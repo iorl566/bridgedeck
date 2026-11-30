@@ -175,8 +175,30 @@ async function trustedDrag(params, fallback, tx) {
   const end = toPoint
     ? { x: toPoint.x + (Number(params.toOffsetX) || 0), y: toPoint.y + (Number(params.toOffsetY) || 0) }
     : { x: start.x + (Number(params.dx) || 0), y: start.y + (Number(params.dy) || 0) };
-  const steps = Math.max(2, Math.min(60, Number(params.steps) || 10));
   const modifiers = Number(params.modifiers) || 0;
+  if (params.html5 === true) {
+    // HTML5 原生拖拽：走 CDP Input.dispatchDragEvent，让页面收到 dragover/drop。
+    const lease = acquireInputLease(tabId, 'trusted:drag-html5', 30000);
+    const endInput = beginInput(tabId, 'pointer');
+    const dragData = {
+      items: [{ mimeType: 'text/plain', data: String(params.text || params.dragText || 'BridgeDeck') }],
+      dragOperationsMask: 1,
+    };
+    if (tx) tx.markDispatched({ phase: 'html5-drag', from: start, to: end });
+    try {
+      await acquire(tabId, 'input');
+      await cdpSend(tabId, 'Page.setWebLifecycleState', { state: 'active' }).catch(() => {});
+      await cdpSend(tabId, 'Input.dispatchDragEvent', { type: 'dragEnter', x: end.x, y: end.y, data: dragData, modifiers });
+      await cdpSend(tabId, 'Input.dispatchDragEvent', { type: 'dragOver', x: end.x, y: end.y, data: dragData, modifiers });
+      await cdpSend(tabId, 'Input.dispatchDragEvent', { type: 'drop', x: end.x, y: end.y, data: dragData, modifiers });
+      return { ok: true, via: 'cdp-drag', html5: true, from: start, to: end };
+    } finally {
+      await cdpSend(tabId, 'Input.dispatchDragEvent', { type: 'dragCancel', x: end.x, y: end.y, data: dragData, modifiers }).catch(() => {});
+      if (endInput) endInput();
+      await release(tabId, 'input').catch(() => {});
+    }
+  }
+  const steps = Math.max(2, Math.min(60, Number(params.steps) || 10));
   const holdMs = Math.max(0, Math.min(5000, Number(params.holdMs) || 0));
   const durationMs = Math.max(0, Math.min(5000, Number(params.durationMs) || 0));
   const pause = durationMs > 0 ? Math.min(200, Math.round(durationMs / steps)) : 0;

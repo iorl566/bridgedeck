@@ -127,6 +127,7 @@ function fieldFlags(field) {
       params.button = button;
     }
     if (flags.modifiers !== undefined) params.modifiers = parseModifiers(flags.modifiers);
+    if (flags.html5 === true) { params.html5 = true; params.trusted = true; }
     const steps = intFlag(flags, 'steps', { min: 2 });
     if (steps !== undefined) params.steps = steps;
     params.holdMs = parseDurationMs(flags.hold, 0);
