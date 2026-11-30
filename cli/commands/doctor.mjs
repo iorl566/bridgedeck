@@ -201,6 +201,28 @@ export function createDoctorCommand({
     add('ok', 'daemon-doctor', '旧 daemon 未提供自检数据（升级后可见 ledger/transfer/queue 状态）');
   }
 
+  // --bundle：把自检结果 + 日志尾部（脱敏）写成一份 JSON，便于用户回传排障。
+  let bundlePath = '';
+  if (flags.bundle === true) {
+    try {
+      const cliVersion = String(JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8')).version || '');
+      const tail = readTailLines(LOG_PATH, 64 * 1024).slice(-400).join('\n');
+      const redacted = tail.replace(/(token|secret|password|authorization)([^\n]{0,80}?)([A-Za-z0-9_\-\.]{8,})/gi, (_, key, gap) => key + gap + '***');
+      bundlePath = path.join(process.cwd(), 'bridge-doctor-' + Date.now() + '.json');
+      fs.writeFileSync(bundlePath, JSON.stringify({
+        generatedAt: new Date().toISOString(),
+        cliVersion,
+        platform: process.platform,
+        node: process.version,
+        checks,
+        logTail: redacted,
+      }, null, 2), 'utf8');
+      add('ok', 'bundle', bundlePath);
+    } catch (err) {
+      add('warn', 'bundle', '写诊断包失败：' + err.message);
+    }
+  }
+
   if (!isJson()) {
     const label = { ok: '[ok]  ', warn: '[warn]', fail: '[fail]' };
     print(checks.map((item) => `${label[item.status] || '[?]   '} ${padEndWidth(item.name, 14)} ${item.detail}`).join('\n'));

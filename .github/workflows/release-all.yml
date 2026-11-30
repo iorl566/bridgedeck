@@ -1,0 +1,120 @@
+name: release-all
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to release (for example v0.3.4)
+        required: true
+        type: string
+      store:
+        description: Also submit the extension to Edge Add-ons
+        type: boolean
+        default: false
+      submit:
+        description: Store submit mode
+        type: choice
+        options: [review, draft-only]
+        default: review
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: release-all-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Validate tag and version
+        env:
+          TAG: ${{ inputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse "refs/tags/$TAG" >/dev/null
+          VERSION="${TAG#v}"
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          MANIFEST_VERSION=$(node -p "require('./extension/manifest.json').version")
+          if [ "$VERSION" != "$PKG_VERSION" ] || [ "$VERSION" != "$MANIFEST_VERSION" ]; then
+            echo "tag=$TAG package=$PKG_VERSION manifest=$MANIFEST_VERSION 不一致" >&2
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          node tools/release-brand-scan.mjs
+
+      - name: Dispatch and wait (extension/cli/plugin)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for WF in release-extension.yml release-cli.yml release-dsh-plugin.yml; do
+            echo "== $WF"
+            BEFORE=$(gh run list --workflow="$WF" --limit 1 --json databaseId --jq '.[0].databaseId')
+            gh workflow run "$WF" --ref main -f tag="$TAG"
+            RUN_ID=""
+            for i in $(seq 1 30); do
+              sleep 5
+              CANDIDATE=$(gh run list --workflow="$WF" --limit 1 --json databaseId --jq '.[0].databaseId')
+              if [ "$CANDIDATE" != "$BEFORE" ]; then RUN_ID="$CANDIDATE"; break; fi
+            done
+            if [ -z "$RUN_ID" ]; then echo "未找到新的 workflow run: $WF" >&2; exit 1; fi
+            echo "run=$RUN_ID"
+            gh run watch "$RUN_ID" --exit-status
+          done
+
+      - name: Sign release manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          VERSION: ${{ inputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          RELEASE_ID=$(gh api "repos/${{ github.repository }}/releases/tags/$TAG" --jq .id)
+          echo "release_id=$RELEASE_ID"
+          BEFORE=$(gh run list --workflow=sign-release.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+          gh workflow run sign-release.yml --ref main -f release_id="$RELEASE_ID" -f version="$VERSION" -f publish=true
+          RUN_ID=""
+          for i in $(seq 1 30); do
+            sleep 5
+            CANDIDATE=$(gh run list --workflow=sign-release.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+            if [ "$CANDIDATE" != "$BEFORE" ]; then RUN_ID="$CANDIDATE"; break; fi
+          done
+          if [ -z "$RUN_ID" ]; then echo "未找到 sign-release run" >&2; exit 1; fi
+          gh run watch "$RUN_ID" --exit-status
+
+      - name: Submit to Edge Add-ons (optional)
+        if: ${{ inputs.store }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          SUBMIT: ${{ inputs.submit }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          BEFORE=$(gh run list --workflow=release-store.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+          gh workflow run release-store.yml --ref main -f tag="$TAG" -f submit="$SUBMIT"
+          RUN_ID=""
+          for i in $(seq 1 30); do
+            sleep 5
+            CANDIDATE=$(gh run list --workflow=release-store.yml --limit 1 --json databaseId --jq '.[0].databaseId')
+            if [ "$CANDIDATE" != "$BEFORE" ]; then RUN_ID="$CANDIDATE"; break; fi
+          done
+          if [ -z "$RUN_ID" ]; then echo "未找到 release-store run" >&2; exit 1; fi
+          gh run watch "$RUN_ID" --exit-status

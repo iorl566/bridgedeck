@@ -10,6 +10,7 @@ on:
 
 jobs:
   edge:
+    if: github.event_name != 'push' || matrix.seed == 'alpha'
     runs-on: windows-latest
     timeout-minutes: 30
     strategy:
@@ -27,6 +28,7 @@ jobs:
           BB_E2E_SEED: ${{ matrix.seed }}
         run: node tools/eval-from-e2e.mjs
   chrome:
+    if: github.event_name != 'push' || matrix.seed == 'alpha'
     runs-on: windows-latest
     timeout-minutes: 30
     strategy:
