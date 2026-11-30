@@ -46,10 +46,10 @@ function defaultHandler(method, params) {
 }
 
 test('SDK 工具目录覆盖 92 个 MCP 工具且与 MCP 注册一致', () => {
-  assert.equal(TOOL_NAMES.length, 92);
+  assert.equal(TOOL_NAMES.length, 95);
   assert.deepEqual(TOOL_NAMES, TOOLS.map((tool) => tool.name));
   const specs = listToolSpecs();
-  assert.equal(specs.length, 92);
+  assert.equal(specs.length, 95);
   for (const spec of specs) {
     assert.deepEqual(spec.methods, TOOL_METHODS[spec.name], spec.name);
     assert.ok(['read', 'mutate', 'destructive'].includes(spec.tier), spec.name);
@@ -62,8 +62,8 @@ test('SDK 工具目录覆盖 92 个 MCP 工具且与 MCP 注册一致', () => {
     assert.ok(spec.properties && typeof spec.properties === 'object');
   }
   const summary = toolTierSummary();
-  assert.equal(summary.total, 92);
-  assert.equal(summary.byTier.read + summary.byTier.mutate + summary.byTier.destructive, 92);
+  assert.equal(summary.total, 95);
+  assert.equal(summary.byTier.read + summary.byTier.mutate + summary.byTier.destructive, 95);
   assert.ok(summary.approvals.includes('browser_evaluate'));
   assert.ok(summary.paginated.includes('browser_observe'));
 });
