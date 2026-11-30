@@ -354,14 +354,14 @@ export function translate(text) {
 
 function translateNode(root) {
   if (!root) return;
-  if (root.nodeType === Node.TEXT_NODE) {
+  if (root.nodeType === (globalThis.Node?.TEXT_NODE ?? 3)) {
     if (root.nodeValue && /[\u4e00-\u9fa5]/.test(root.nodeValue)) {
       const next = translate(root.nodeValue);
       if (next !== root.nodeValue) root.nodeValue = next;
     }
     return;
   }
-  if (root.nodeType !== Node.ELEMENT_NODE) return;
+  if (root.nodeType !== (globalThis.Node?.ELEMENT_NODE ?? 1)) return;
   const tag = root.tagName;
   if (tag === 'SCRIPT' || tag === 'STYLE') return;
   for (const attr of ['title', 'placeholder', 'aria-label']) {
