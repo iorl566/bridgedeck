@@ -295,8 +295,7 @@ export function createProgressSession({
 
   function tick() {
     if (!usable || state.closed) return;
-    // 定时器可能提前 1ms 触发：心跳进度不应低于声明的间隔。
-    const elapsed = Math.max(resolved.intervalMs, now() - startedAt);
+    const elapsed = Math.max(0, now() - startedAt);
     emit('heartbeat', elapsed, resolved.name + ' 运行中（' + Math.round(elapsed) + 'ms，' + resolved.label + '）');
     if (state.emitted >= resolved.maxNotifications) {
       // 达到单次上限：不再续排心跳（记一次 skipped 便于自测核对节流确实生效）。

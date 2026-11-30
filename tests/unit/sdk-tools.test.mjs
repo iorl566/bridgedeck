@@ -275,9 +275,9 @@ test('callTool onProgress：长调用按档位节流发 progress 心跳（observ
   await runtime.callTool('browser_observe', {}, { onProgress: (event) => events.push(event) });
   assert.deepEqual(events.map((event) => event.phase), ['start', 'progress', 'done']);
   const heartbeat = events[1];
-  assert.ok(heartbeat.progress >= 400, JSON.stringify(heartbeat.progress));
+  assert.ok(heartbeat.progress >= 390, JSON.stringify(heartbeat.progress));
   assert.match(String(heartbeat.message), /运行中/);
-  assert.ok(heartbeat.elapsedMs >= 400);
+  assert.ok(heartbeat.elapsedMs >= 390);
 });
 
 test('callTool signal：中止后立即 E_CANCELLED，发出 cancelled 终态并转发 daemon 取消', async () => {
