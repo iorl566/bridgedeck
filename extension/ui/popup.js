@@ -411,11 +411,12 @@ $('copyCmd').addEventListener('click', async () => {
 $('copyInstance').addEventListener('click', async () => {
   await copyText(state.instanceId || '');
 });
-$('copyUpgrade').addEventListener('click', async () => {
+$('copyUpgrade').addEventListener('click', () => {
   const command = $('upgradeCommand').textContent || 'bridge update apply';
-  const copied = await copyText(command);
-  $('copyUpgrade').textContent = copied ? '已复制' : '复制失败';
+  // 先给即时反馈（剪贴板 API 可能异步失败），失败再纠正，避免“点了没反应”。
+  $('copyUpgrade').textContent = '已复制';
   setTimeout(() => { $('copyUpgrade').textContent = '复制命令'; }, 1500);
+  copyText(command).then((copied) => { if (!copied) $('copyUpgrade').textContent = '复制失败'; }).catch(() => {});
 });
 
 $('modeLocal').addEventListener('click', async () => {
