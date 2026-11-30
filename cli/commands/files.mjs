@@ -1,6 +1,7 @@
 // cli/commands/files.mjs —— download 命令（从 bridge 拆出）。
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertUsableOut } from '../lib/output-target.mjs';
 import { ArgError } from '../lib/args.mjs';
 import { formatBytes } from '../lib/format.mjs';
 
@@ -13,6 +14,7 @@ export async function downloadCommand(ctx, flags, pos) {
   else throw new ArgError('download 需要 <ref|selector> 或 --url <url>');
   if (flags.timeout !== undefined) params.timeoutMs = Number(flags.timeout);
   const rpcTimeout = Math.max(timeoutOf(flags), (Number(params.timeoutMs) || 0) + 3000);
+  if (flags.out !== undefined) assertUsableOut(flags.out);
   const body = await callRpc('download', params, rpcTimeout);
   if (!body.ok) return outputFailure(body);
   const result = body.result || {};

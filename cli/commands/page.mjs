@@ -12,6 +12,7 @@ import { redactFillResult, resolveSecretValue } from '../../lib/secrets.mjs';
 import { diffObservation } from '../../lib/observation-delta.mjs';
 import { parseVomWeights } from '../../lib/vom-weight-config.mjs';
 import { RISK } from '../lib/arg-contract.mjs';
+import { assertUsableOut } from '../lib/output-target.mjs';
 import { buildPlan, callStep, dryRunNotes, isDryRun, outputDryRun, rpcStep } from '../lib/action-plan.mjs';
 
 export const PAGE_COMMANDS = new Set([
@@ -475,6 +476,7 @@ function normalizeWaitUntil(value) {
       return r.ok ? 0 : 1;
     }
     case 'get-html': {
+      if (flags.out !== undefined) assertUsableOut(flags.out);
       const target = resolveTarget(flags, pos, 1, { required: false });
       const body = await callRpc('get-html', withControl(flags, { ...(target || {}) }), timeoutOf(flags));
       if (!body.ok) return outputFailure(body);
@@ -536,6 +538,7 @@ function normalizeWaitUntil(value) {
 
     case 'screenshot': {
       const out = flags.out;
+      if (out !== undefined) assertUsableOut(out);
       const mode = flags.mode === undefined
         ? (flags.full === true || flags['full-page'] === true ? 'auto' : 'visible')
         : String(flags.mode);

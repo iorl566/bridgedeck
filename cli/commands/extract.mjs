@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ContractError, RISK } from '../lib/arg-contract.mjs';
+import { assertUsableOut } from '../lib/output-target.mjs';
 import { buildPlan, callStep, dryRunNotes, isDryRun, outputDryRun, rpcStep } from '../lib/action-plan.mjs';
 
 function toCsv(result, csvSafe) {
@@ -86,7 +87,8 @@ export function createExtractCommand({
   }
 
   function buildPlanFor(flags, pos, sub) {
-    const format = flags.format === 'csv' ? 'csv' : 'json';
+    if (flags.out !== undefined) assertUsableOut(flags.out);
+  const format = flags.format === 'csv' ? 'csv' : 'json';
     const base = buildBase(flags);
     // 可选目标：没有 ref/selector 时不算错误（list/default 可读整页），
     // table 的 --target 路径也不要求再给 ref/selector。

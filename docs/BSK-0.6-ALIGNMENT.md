@@ -16,6 +16,9 @@
 | MCP 工具面补齐 | `ledger`、`wait_ms`、`view`，工具面 95；`session stop --all` | MCP selftest 216/216；SDK/审批/契约 68/68 |
 | 空闲策略 | `BSK_SESSION_IDLE`（默认 5m）自动停止空闲会话；`BSK_DAEMON_IDLE`（默认 10m）无会话/扩展时退出；支持 `BB_*` 别名 | selftest 404/404 |
 | window resize 约束 | 返回实际宽高与 `constrained`，不再静默假装成功 | 代码路径 |
+| `--out` 预校验 | screenshot/get-html/download/extract 在触达 daemon 前拒绝空路径、目录、缺失父目录 | CLI selftest |
+| 后台整页截图 | 非显式 focus 时临时启用 `Emulation.setFocusEmulationEnabled`，结束后释放 | 代码路径 |
+| wait-for-navigation 旧页 | 已有 pendingUrl/loading/URL 变化判定，复核确认已具备 | 代码复核 |
 
 ## 未照搬的架构项（明确理由）
 
@@ -39,16 +42,11 @@
 
 以下按 0.6.0 changelog 列出，尚未逐项复现/修复：
 
-- ProseMirror 空编辑器 `fill` 的兼容细节。
-- 后台/最小化窗口整页截图的 `page_hidden` 背景处理。
-- bfcache 下 `back/forward` 的等待与状态。
-- `wait-for-navigation` 在导航进行中可能返回旧页面。
-- 跨会话 download 排队（当前语义需单独定）。
-- `--out` 目标在采集前预校验。
-- VOM 遮挡/stealth 相关的页面事实修正。
-- 录制/recipe 的边界修复。
+- ProseMirror 空编辑器（含 `ProseMirror-widget[contenteditable="false"]` 占位）的 `fill` 兼容细节。
+- 跨会话 download 排队（浏览器全局 `chrome.downloads` 槽位等待语义需单独定）。
+- 录制/recipe 的部分边界修复。
 
-这些项需要逐项夹具与回归，未在本次提交中声称完成。
+已复核具备：bfcache back/forward（`waitForHistorySettled`）、导航中旧页判定、VOM 遮挡事实（`vom-visibility`）、contenteditable fill 基础路径。
 
 ## 发布状态
 
