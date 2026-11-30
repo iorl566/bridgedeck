@@ -45,12 +45,30 @@ export function createNetworkCommand({
       if (since !== undefined) params.since = since;
       const body = await callRpc('network.list', params, timeoutOf(flags));
       if (!body.ok) return outputFailure(body);
-      if (isJson()) return outputJsonBody(body);
       const entries = (body.result && body.result.entries) || [];
       if (!entries.length) {
-        print('(没有抓到请求；先 network start 再操作页面)');
+        // 没在采集：回退到页面 Resource Timing（URL/类型/耗时；无 headers/正文），对应“随时读最近请求”。
+        try {
+          const expression = "JSON.stringify(performance.getEntriesByType('resource').slice(-200).map((e)=>({url:e.name,type:e.initiatorType||'',durationMs:Math.round(e.duration||0),transferSize:e.transferSize||0})))";
+          const passive = await callRpc('evaluate', withControl(flags, { expression }), timeoutOf(flags));
+          const raw = passive.ok && passive.result ? passive.result.value : '';
+          const list = raw ? JSON.parse(raw) : [];
+          if (list.length) {
+            if (isJson()) {
+              body.result = { ...(body.result || {}), passive: true, entries: list.map((item, index) => ({ id: 'passive-' + (index + 1), method: 'GET', status: 0, ...item })) };
+              return outputJsonBody(body);
+            }
+            print('（未开启采集：以下为页面 Resource Timing，无 headers/正文；需要完整请求用 network start）');
+            print(renderTable(['id', 'type', 'ms', 'bytes', 'url'], list.map((item, index) => [
+              'passive-' + (index + 1), item.type || '', String(item.durationMs || 0), String(item.transferSize || 0), truncateText(item.url || '', 64),
+            ])));
+            return 0;
+          }
+        } catch { /* 受限页/无 session 时退回提示 */ }
+        print('(没有抓到请求；先 network start 再操作页面，或打开一个有子资源的页面再试)');
         return 0;
       }
+      if (isJson()) return outputJsonBody(body);
       print(renderTable(['id', 'method', 'status', 'ms', 'type', 'url'], entries.map((entry) => [
         String(entry.id), entry.method || '', entry.status || '', entry.durationMs != null ? String(entry.durationMs) : '', entry.type || '', truncateText(entry.url || '', 64),
       ])));
