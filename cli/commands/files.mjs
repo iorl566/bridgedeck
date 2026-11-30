@@ -29,6 +29,12 @@ export async function downloadCommand(ctx, flags, pos) {
         fs.copyFileSync(result.filename, file);
       }
       result.path = file;
+      if (flags.move === true && !result.transferId) {
+        try {
+          const original = path.resolve(String(result.filename));
+          if (original !== file) { fs.rmSync(original, { force: true }); result.browserCopyRemoved = true; }
+        } catch { /* 删除浏览器副本失败不影响已另存的文件 */ }
+      }
     } catch (error) {
       throw new BridgeError('E_DOWNLOAD_FAILED', '写入下载文件失败：' + error.message);
     }

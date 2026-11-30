@@ -607,6 +607,9 @@ function normalizeWaitUntil(value) {
         const scope = String(flags.scope);
         if (!['viewport', 'document', 'follow', 'current'].includes(scope)) throw new ArgError('--scope 只能是 viewport|document|follow|current');
         params.scope = scope;
+        // document 语义与 --full-page/--mode auto 对齐：整页；viewport 强制可见区。
+        if (scope === 'document') params.fullPage = true;
+        else if (scope === 'viewport') params.fullPage = false;
         if (scope === 'viewport') params.fullPage = false;
         if (scope === 'follow') { params.fullPage = true; params.growth = true; }
         if (scope === 'current') { params.fullPage = true; params.growth = false; }
