@@ -68,6 +68,7 @@ export async function runHeadlessPage(pagePath, options = {}) {
     const args = [
       '--headless=new',
       '--disable-gpu',
+      ...(process.platform === 'linux' ? ['--no-sandbox', '--disable-dev-shm-usage'] : []),
       '--hide-scrollbars',
       '--no-first-run',
       '--no-default-browser-check',
