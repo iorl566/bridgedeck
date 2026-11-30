@@ -145,12 +145,6 @@ export const TOOL_CONTRACTS = Object.freeze({
   browser_session_stop: {
     local: { all: 'cli' },
   },
-  browser_ledger: {
-    local: { action: 'dispatch', id: 'cli', outcome: 'cli' },
-  },
-  browser_wait_ms: {
-    local: { ms: 'extra' },
-  },
   browser_audit: {
     local: { offset: 'extra' },
     typeWiden: {
