@@ -116,6 +116,7 @@ export function createHelpCommand({ print, VERSION, loadSchemaInfo }) {
   press <key> [--ref <ref>]
   select <ref|selector> --value <value> [--heal]
   drag <from> --to <to> | --dx N --dy N [--mode hold|click-move-click] [--hold 500ms] [--duration 800ms] [--modifiers ctrl+shift]
+                                 鼠标式拖拽；页面若只监听 HTML5 dragstart/drop，当前可能不触发
   drag --capture <id> --image-x X --image-y Y --image-dx N --image-dy N   视觉坐标拖拽（截图像素，强制原生输入）
   wheel --delta-y <n> [--delta-x <n>] [--ref @eN | --selector css]
   blur [--ref @eN | --selector css]
