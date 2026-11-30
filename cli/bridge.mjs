@@ -218,6 +218,7 @@ BOOL_FLAGS.add('compare-ax');
 BOOL_FLAGS.add('bundle');
 BOOL_FLAGS.add('apply');
 BOOL_FLAGS.add('move');
+BOOL_FLAGS.add('html5');
 // 兼容目标 0.5.0 CLI 参数对齐（M6-P0②）：click/drag/evaluate/extract/read/open/cancel/ledger。
 // 取值型参数必须在此注册，否则 parseArgs 会当作未知选项拒绝。
 VALUE_FLAGS.add('button');
