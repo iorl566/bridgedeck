@@ -18,9 +18,12 @@ test('manifest 的脚本与后台入口文件都存在', () => {
   }
 });
 
-test('manifest 包含 human-watch 且 host 权限未扩大', () => {
-  const scripts = (manifest.content_scripts || []).flatMap((script) => script.js || []);
-  assert.ok(scripts.includes('content/human-watch.js'), '缺少人工输入监视脚本');
+test('content scripts 按需注入且 host 权限未扩大', () => {
+  assert.equal((manifest.content_scripts || []).length, 0, '不应再有静态 content_scripts');
+  for (const file of ['content/human-watch.js', 'content/cooperation.js', 'content/record-capture.js', 'injected/page-lib.js']) {
+    assert.ok(fs.existsSync(path.join(EXT, file)), '缺少按需注入脚本：' + file);
+  }
+  assert.ok(fs.readFileSync(path.join(EXT, 'src/content-inject.js'), 'utf8').includes('chrome.scripting.executeScript'), '缺少按需注入实现');
   assert.deepEqual(manifest.host_permissions, ['<all_urls>']);
   assert.ok(!(manifest.permissions || []).includes('management'), '不应申请 management 权限');
 });

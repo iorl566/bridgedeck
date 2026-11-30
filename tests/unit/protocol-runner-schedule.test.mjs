@@ -101,7 +101,7 @@ test('capabilitySchedule：默认版本产生 4 段，累计获得 15 特性 / 2
   const schedule = capabilitySchedule({});
   assert.equal(schedule.steps.length, 4);
   assert.deepEqual(schedule.steps.map((step) => step.from + '>' + step.to), [
-    '1.7>1.8', '1.8>1.9', '1.9>1.10', '1.10>2.0',
+    '1.8>1.9', '1.9>2.0', '2.0>2.1', '2.1>3.0',
   ]);
   const upgrade = schedule.steps.find((step) => step.from === '1.8' && step.to === '1.9');
   assert.equal(upgrade.gainedFeatures.length, 15);

@@ -62,7 +62,8 @@ import {
 } from '../../lib/protocol.mjs';
 
 const CURRENT = Object.freeze({ protocol: PROTOCOL_CURRENT });
-const OLD = Object.freeze({ protocol: PROTOCOL_BASELINE });
+/** 1.8 低于 floor 1.9 的 legacy 客户端（1.9 是兼容基线）。 */
+const OLD = Object.freeze({ protocol: '1.8' });
 const UNKNOWN_PEER = Object.freeze({});
 
 /** 每个特性门的真实触发调用（与兼容矩阵测试同口径，测试内自备数据）。 */
@@ -169,10 +170,10 @@ test('floorDecision：与 featureShortfall/requiredFloorFor 结果一致（同�
 // compatibilityReport：可用/拒绝/可降级计数
 // ---------------------------------------------------------------------------
 
-test('compatibilityReport：1.8 全拒绝但 11 个特性可降级，4 个只能升级', () => {
+test('compatibilityReport：1.8 legacy 全拒绝但 11 个特性可降级，4 个只能升级', () => {
   const report = compatibilityReport(OLD);
-  assert.equal(report.protocol, PROTOCOL_BASELINE);
-  assert.equal(report.band, 'baseline');
+  assert.equal(report.protocol, '1.8');
+  assert.equal(report.band, 'legacy');
   assert.equal(report.counts.total, 15);
   assert.equal(report.counts.available, 0);
   assert.equal(report.counts.denied, 15);
@@ -188,7 +189,7 @@ test('compatibilityReport：1.8 全拒绝但 11 个特性可降级，4 个只能
   assert.equal(report.migration.upgradeTo, PROTOCOL_CURRENT);
 });
 
-test('compatibilityReport：1.9 全可用、verdict=compatible、skew=none', () => {
+test('compatibilityReport：2.0 全可用、verdict=compatible、skew=none', () => {
   const report = compatibilityReport(CURRENT);
   assert.equal(report.counts.available, 15);
   assert.equal(report.counts.denied, 0);
@@ -207,11 +208,16 @@ test('compatibilityReport：未知/非法协议的 band=unknown，全部拒绝�
     assert.equal(report.verdict, 'incompatible');
     assert.equal(report.skew.severity, 'fatal');
   }
-  // 1.10 是更高 minor：floor 全部满足（同 major 偏斜兼容）。
+  // 1.10 高于基线但低于当前 major：floor 全部满足，属于兼容窗口内的 intermediate。
   const ahead = compatibilityReport({ protocol: '1.10' });
   assert.equal(ahead.counts.available, 15);
-  assert.equal(ahead.band, 'ahead-minor');
-  assert.equal(ahead.skew.severity, 'info');
+  assert.equal(ahead.band, 'intermediate');
+  assert.equal(ahead.skew.severity, 'warn');
+  // 2.1 是同 major 的更高 minor：ahead-minor / info。
+  const newer = compatibilityReport({ protocol: '2.1' });
+  assert.equal(newer.counts.available, 15);
+  assert.equal(newer.band, 'ahead-minor');
+  assert.equal(newer.skew.severity, 'info');
 });
 
 test('featureMatrix：每个特性带 fallback/migration/blocking/severity，且可用性与 1.8/1.9 反向', () => {
@@ -287,7 +293,7 @@ test('protocolGate 拒绝：错误码/消息/兼容别名/既有 data 字段逐�
     // 新增解释字段
     assert.equal(decision.data.severity, 'needs-user');
     assert.ok(decision.data.explanation && decision.data.explanation.ok === false);
-    assert.equal(decision.data.migration.upgradeTo, '1.9');
+    assert.equal(decision.data.migration.upgradeTo, PROTOCOL_CURRENT);
     assert.ok(decision.data.proof && decision.data.proof.method === method);
     assert.ok(decision.data.recovery && decision.data.recovery.code === 'E_PROTOCOL_UNSUPPORTED');
     assert.equal(decision.data.recovery.action, 'upgrade-extension');
@@ -446,14 +452,14 @@ test('explainFeatureGap：无缺失时结构稳定；有缺失时每个特性带
 test('migrationAdvice：全量/指定特性两种口径，步骤与缺失特性一一对应', () => {
   const all = migrationAdvice(OLD);
   assert.equal(all.peer, '1.8');
-  assert.equal(all.band, 'baseline');
+  assert.equal(all.band, 'legacy');
   assert.equal(all.upgradeTo, PROTOCOL_CURRENT);
   assert.equal(all.upgradeRequired, true);
   assert.equal(all.missingCount, 15);
   assert.equal(all.features.length, 15);
   assert.ok(all.steps.length >= 5, '整体升级步骤过少');
   assert.ok(all.steps.some((step) => step.includes('重新加载')), '缺少扩展重载步骤');
-  assert.ok(all.steps.some((step) => step.includes('1.9')), '缺少目标协议版本');
+  assert.ok(all.steps.some((step) => step.includes(PROTOCOL_CURRENT)), '缺少目标协议版本');
 
   const scoped = migrationAdvice(OLD, { features: ['video'] });
   assert.equal(scoped.missingCount, 1);
@@ -561,12 +567,12 @@ test('negotiate：每个 call 带 proof（六面）与 decision（既有闸门�
 
 test('negotiate：对端版本信息来自 protocol.mjs 的分带/偏斜', () => {
   const current = negotiate(CURRENT, { method: 'click', params: {} });
-  assert.equal(current.peer.protocol, '1.9');
+  assert.equal(current.peer.protocol, PROTOCOL_CURRENT);
   assert.equal(current.peer.band, 'current');
   assert.equal(current.peer.skew.severity, 'none');
   const old = negotiate(OLD, { method: 'click', params: {} });
-  assert.equal(old.peer.band, 'baseline');
-  assert.equal(old.peer.skew.severity, 'warn');
+  assert.equal(old.peer.band, 'legacy');
+  assert.equal(old.peer.skew.severity, 'fatal', '1.8 低于基线且跨 major：按不兼容处理');
   const unknown = negotiate(UNKNOWN_PEER, { method: 'click', params: {} });
   assert.equal(unknown.peer.protocol, 'unknown');
   assert.equal(unknown.peer.band, 'unknown');
@@ -577,20 +583,21 @@ test('negotiate：对端版本信息来自 protocol.mjs 的分带/偏斜', () =>
 // 版本分带 / 偏斜（lib/protocol.mjs）
 // ---------------------------------------------------------------------------
 
-test('protocolBand：baseline=1.8 / current=1.9 / legacy / intermediate / ahead-minor / ahead-major / unknown', () => {
-  assert.equal(protocolBand('1.8'), 'baseline');
-  assert.equal(protocolBand('1.9'), 'current');
+test('protocolBand：baseline=1.9 / current=2.0 / legacy / intermediate / ahead-minor / ahead-major / unknown', () => {
+  assert.equal(protocolBand('1.8'), 'legacy');
+  assert.equal(protocolBand('1.9'), 'baseline');
   assert.equal(protocolBand('1.7'), 'legacy');
   assert.equal(protocolBand('1.7.9'), 'unknown', 'patch 版本不在协议格式内，按 unknown');
   assert.equal(protocolBand('1.8.5'), 'unknown', 'patch 版本不在协议格式内，按 unknown');
-  assert.equal(protocolBand('1.10'), 'ahead-minor');
-  assert.equal(protocolBand('1.99'), 'ahead-minor');
-  assert.equal(protocolBand('2.0'), 'ahead-major');
+  assert.equal(protocolBand('1.10'), 'intermediate');
+  assert.equal(protocolBand('2.0'), 'current');
+  assert.equal(protocolBand('2.1'), 'ahead-minor');
+  assert.equal(protocolBand('3.0'), 'ahead-major');
   assert.equal(protocolBand(''), 'unknown');
   assert.equal(protocolBand(null), 'unknown');
   assert.equal(protocolBand(undefined), 'unknown');
   assert.equal(protocolBand('x'), 'unknown');
-  assert.equal(protocolBand(1.9), 'current', '数字 1.9 与字符串 1.9 同带');
+  assert.equal(protocolBand(1.9), 'baseline', '数字 1.9 与字符串 1.9 同带');
   assert.deepEqual([...PROTOCOL_BANDS], ['unknown', 'legacy', 'baseline', 'intermediate', 'current', 'ahead-minor', 'ahead-major']);
 });
 
@@ -598,11 +605,12 @@ test('protocolBandSnapshot / PROTOCOL_RANGE 与目录常量一致', () => {
   const snapshot = protocolBandSnapshot();
   assert.equal(snapshot.baseline, PROTOCOL_BASELINE);
   assert.equal(snapshot.current, PROTOCOL_CURRENT);
-  assert.equal(snapshot.bands['1.8'], 'baseline');
-  assert.equal(snapshot.bands['1.9'], 'current');
-  assert.equal(snapshot.bands['1.7'], 'legacy');
-  assert.equal(snapshot.bands['1.10'], 'ahead-minor');
-  assert.equal(snapshot.bands['2.0'], 'ahead-major');
+  assert.equal(snapshot.bands['1.8'], 'legacy');
+  assert.equal(snapshot.bands['1.9'], 'baseline');
+  assert.equal(snapshot.bands['2.0'], 'current');
+  assert.equal(snapshot.bands['1.10'], 'intermediate');
+  assert.equal(snapshot.bands['2.1'], 'ahead-minor');
+  assert.equal(snapshot.bands['3.0'], 'ahead-major');
   assert.deepEqual({ ...PROTOCOL_RANGE }, { baseline: PROTOCOL_BASELINE, current: PROTOCOL_CURRENT });
 });
 
@@ -631,11 +639,22 @@ test('protocolSkew：equal / older / newer / major-skew / unknown 五类', () =>
   assert.equal(protocolSkew('1.10', '1.9').severity, 'info');
   assert.equal(protocolSkew('2.0', '1.9').relation, 'major-skew');
   assert.equal(protocolSkew('2.0', '1.9').severity, 'fatal');
+  // 兼容窗口：1.9 基线对 2.0 当前是跨 major 但非致命。
+  const window = protocolSkew('1.9', '2.0');
+  assert.equal(window.relation, 'actual-older');
+  assert.equal(window.severity, 'warn');
+  assert.match(window.message, /兼容窗口/);
+  // 低于基线的旧 major 仍是 major-skew（1.8 不属于兼容窗口）。
+  assert.equal(protocolSkew('1.8', '2.0').relation, 'major-skew');
+  assert.equal(protocolSkew('1.8', '2.0').severity, 'fatal');
+  // 未来 major 不兼容。
+  assert.equal(protocolSkew('3.0', '2.0').relation, 'major-skew');
+  assert.equal(protocolSkew('3.0', '2.0').severity, 'fatal');
   assert.equal(protocolSkew('', '1.9').relation, 'unknown');
   assert.equal(protocolSkew('', '1.9').severity, 'fatal');
   // 客户端较新的提示必须说明“未知字段会被忽略”，而不是说对方坏。
   assert.match(protocolSkew('1.10', '1.9').message, /忽略/);
-  assert.match(protocolSkew('1.8', '1.9').message, /新特性会被 feature floor 拒绝/);
+  assert.match(protocolSkew('1.8', '1.9').message, /feature floor 拒绝/);
 });
 
 test('negotiateProtocolVersion：达到/低于/major 不同/不可解析', () => {
@@ -645,7 +664,7 @@ test('negotiateProtocolVersion：达到/低于/major 不同/不可解析', () =>
   assert.equal(ok.known, true);
   const higher = negotiateProtocolVersion('1.10', '1.9');
   assert.equal(higher.ok, true);
-  assert.equal(higher.band, 'ahead-minor');
+  assert.equal(higher.band, 'intermediate');
   const lower = negotiateProtocolVersion('1.8', '1.9');
   assert.equal(lower.ok, false);
   assert.equal(lower.reason, '低于要求的协议版本');
@@ -666,16 +685,16 @@ test('negotiateProtocolVersion：达到/低于/major 不同/不可解析', () =>
 // 兼容矩阵深化后的兼容性（不改变既有矩阵结论）
 // ---------------------------------------------------------------------------
 
-test('compatibilityMatrix：结论保持不变（基线全拒/当前全允），且每行可映射到降级说明', () => {
+test('compatibilityMatrix：结论与新兼容窗口一致（1.9 基线全允/2.0 当前全允），且每行可映射到降级说明', () => {
   const matrix = compatibilityMatrix();
   assert.equal(matrix.ok, true);
-  assert.deepEqual(matrix.counts['1.8'], { allowed: 0, denied: 15 });
   assert.deepEqual(matrix.counts['1.9'], { allowed: 15, denied: 0 });
-  assert.deepEqual([...COMPAT_PROBE_VERSIONS], ['1.8', '1.9']);
+  assert.deepEqual(matrix.counts['2.0'], { allowed: 15, denied: 0 });
+  assert.deepEqual([...COMPAT_PROBE_VERSIONS], ['1.9', '2.0']);
   for (const row of matrix.features) {
     assert.equal(row.floor, FEATURE_FLOORS[row.feature]);
-    assert.equal(row.allowed['1.8'], false);
     assert.equal(row.allowed['1.9'], true);
+    assert.equal(row.allowed['2.0'], true);
     const degraded = degradationForFeature(row.feature);
     assert.equal(degraded.floor, row.floor);
     assert.equal(degraded.label, row.label);
@@ -691,7 +710,7 @@ test('METHOD_FEATURE 的每个方法 floor 都能被 floorDecision 解释且与�
     assert.deepEqual([...decision.features], [METHOD_FEATURE[method]], method);
     assert.equal(METHOD_FEATURE[method], methodFeature(method), method + ' 两个入口必须同源');
     assert.equal(protocolGate(OLD, method, {}).ok, false, method + ' 1.8 必须拒绝');
-    assert.equal(protocolGate(CURRENT, method, {}).ok, true, method + ' 1.9 必须放行');
+    assert.equal(protocolGate(CURRENT, method, {}).ok, true, method + ' 2.0 必须放行');
   }
 });
 

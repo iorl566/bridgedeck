@@ -6,6 +6,7 @@ import { log } from './log.js';
 import { acquire, release, send as cdpSend } from './debugger.js';
 import { ensureHooks } from './page-hooks.js';
 import { restrictedUrlReason } from './lib/page-policy.js';
+import { ensureSessionContentScripts } from './content-inject.js';
 
 const MAIN_FRAME = 0;
 /** 页面能力库版本；必须与 injected/page-lib.js 的 LIB_VERSION 同步。 */
@@ -131,6 +132,7 @@ export async function waitForPaint(tabId, frameId = 0) {
 
 /** 补注入页面侧能力库（content script 缺失时，例如扩展重载后的旧页面）。 */
 export async function injectPageLib(tabId, frameId = 0) {
+  await ensureSessionContentScripts(tabId).catch(() => {});
   try {
     await chrome.scripting.executeScript({
       target: { tabId, frameIds: [frameId] },

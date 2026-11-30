@@ -2346,11 +2346,11 @@ try {
 
   await check('20r. 协议协商（protocol + capabilities）', async () => {
     const status = expectOk(await cliJson(['status']), 'status protocol');
-    assert(status.protocol === '1.9', 'daemon protocol 不是 1.9：' + JSON.stringify(status.protocol));
+    assert(status.protocol === '2.0', 'daemon protocol 不是 2.0：' + JSON.stringify(status.protocol));
     const browser = (status.browsers || [])[0];
-    assert(browser && browser.protocol === '1.9', '扩展 protocol 不是 1.9：' + JSON.stringify(browser && browser.protocol));
+    assert(browser && browser.protocol === '2.0', '扩展 protocol 不是 2.0：' + JSON.stringify(browser && browser.protocol));
     assert(Array.isArray(browser.capabilities) && browser.capabilities.includes('frames'), '缺少 frames 能力：' + JSON.stringify(browser.capabilities));
-    return 'protocol=1.9 caps=' + browser.capabilities.length;
+    return 'protocol=2.0 caps=' + browser.capabilities.length;
   });
 
   await check('20s. recipe 草稿 → 审批 → 执行', async () => {
@@ -4375,7 +4375,7 @@ try {
     assert(Array.isArray(upgradePlan.batches) && upgradePlan.batches.length >= 3 && upgradePlan.batches.every((batch) => batch.phase && Array.isArray(batch.steps)), 'upgradePlan batches 不完整：' + JSON.stringify(upgradePlan.batches));
     const legacy = compatibilityReport({ protocol: '1.8' });
     const legacyPlan = legacy.upgradePlan || {};
-    assert(legacyPlan.from === '1.8' && legacyPlan.to === '1.9' && legacyPlan.verdict === 'upgrade-required' && legacyPlan.feasible === true, '1.8→1.9 升级计划判定不对：' + JSON.stringify({ verdict: legacyPlan.verdict, feasible: legacyPlan.feasible }));
+    assert(legacyPlan.from === '1.8' && legacyPlan.to === '2.0' && legacyPlan.verdict === 'major-incompatible' && legacyPlan.feasible === false, '1.8→2.0 升级计划判定不对：' + JSON.stringify({ verdict: legacyPlan.verdict, feasible: legacyPlan.feasible }));
     assert(legacyPlan.upgradeRequired === true && legacyPlan.requiredVersion === '1.9', '1.8 升级计划缺少必须升级标记：' + JSON.stringify({ upgradeRequired: legacyPlan.upgradeRequired, requiredVersion: legacyPlan.requiredVersion }));
     assert(Array.isArray(legacyPlan.gainedFeatures) && legacyPlan.gainedFeatures.length === 15, '1.8 升级计划获得特性数不对：' + JSON.stringify(legacyPlan.gainedFeatures));
     assert(Array.isArray(legacyPlan.batches) && legacyPlan.batches.length >= 3, '1.8 升级计划缺少执行批次：' + JSON.stringify(legacyPlan.batches && legacyPlan.batches.length));

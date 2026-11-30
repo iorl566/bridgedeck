@@ -91,7 +91,7 @@ class McpServerIntegrationTest(unittest.TestCase):
         self.assertIn("环境", reference["contents"][0]["text"])
         summary = self.client.read_resource("bridge://protocol/summary")
         payload = json.loads(summary["contents"][0]["text"])
-        self.assertEqual(payload["protocol"]["current"], "1.9")
+        self.assertEqual(payload["protocol"]["current"], "2.0")
         self.assertGreaterEqual(payload["methods"]["total"], 160)
         self.assertGreaterEqual(len(payload["features"]), 9)
         self.assertIn("observe", payload["partialMethods"])

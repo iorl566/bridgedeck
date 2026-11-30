@@ -31,7 +31,7 @@ BridgeDeck 0.3.1 的功能域、实现与验证证据。证据编号对应 `tool
 | MCP | stdio MCP，51 个工具 | 20j |
 | DSH 插件 | 35 个 `browser_*` 工具，高频工具直连 daemon | 插件 26/26、冒烟 11/11 |
 | SDK | Node/Python，`/rpc` 直连 | SDK 8/8 + 8/8 |
-| 协议 | `protocol 1.9` + capabilities 门禁/降级/偏斜标注 | 20r |
+| 协议 | `protocol 2.0` + capabilities 门禁/降级/偏斜标注 | 20r |
 | 审批 | 内容哈希绑定 + 24h 有效期；篡改/过期拒绝 | 20s |
 | 反爬 | 指纹 + 可信点击挑战（本地靶场）；四层实测见 [总报告](ANTI-BOT-REPORT.md)，靶场全量盘点见 [RANGES](ANTI-BOT-RANGES.md) | 20z、[layer1](ANTI-BOT-LAYER1-BENCH.md)、[layer2](ANTI-BOT-LAYER2-BENCH.md)、[国内](ANTI-BOT-LAYER3-DOMESTIC.md)、[靶场](ANTI-BOT-LAYER3-BENCH.md) |
 

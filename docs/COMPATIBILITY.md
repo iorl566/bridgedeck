@@ -4,8 +4,9 @@ BridgeDeck 的兼容性分三层：**协议版本**、**CLI↔扩展版本**、*
 
 ## 1. 协议版本
 
-- 当前协议：`1.9`（`protocol-version.js` / daemon `status.protocol`）。
-- 扩展与 daemon 握手时比较协议；不一致会报 `protocolSkew`，popup 会提示升级对应组件。
+- 当前协议：`2.0`（`protocol-version.js` / daemon `status.protocol`）；兼容基线为 `1.9`。
+- 扩展与 daemon 握手时比较协议；1.9 基线客户端仍在兼容窗口内（能力由 feature floor 逐调用判定），
+  未来 major 或无法解析的版本会报 `protocolSkew`，popup 会提示升级对应组件。
 - 小版本升级优先保持协议兼容；破坏性变更必须提升协议版本并在 `docs/PROTOCOL.md` 记录。
 
 ## 2. CLI / daemon 与扩展版本

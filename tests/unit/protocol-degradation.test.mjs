@@ -36,7 +36,8 @@ import {
   protocolGate,
 } from '../../lib/protocol-features.mjs';
 
-const OLD = Object.freeze({ protocol: PROTOCOL_BASELINE });
+/** 1.8 legacy 客户端（低于 floor 1.9）；1.9 是兼容基线，2.0 是当前协议。 */
+const OLD = Object.freeze({ protocol: '1.8' });
 const CURRENT = Object.freeze({ protocol: PROTOCOL_CURRENT });
 const UNKNOWN = Object.freeze({});
 const AHEAD = Object.freeze({ protocol: '1.10' });

@@ -1052,8 +1052,8 @@ export const FEATURE_LABELS = {
   "click_move_click": "点击-移动-点击拖拽",
   "target_control": "目标控制策略"
 };
-export const PROTOCOL_BASELINE = "1.8";
-export const PROTOCOL_CURRENT = "1.9";
+export const PROTOCOL_BASELINE = "1.9";
+export const PROTOCOL_CURRENT = "2.0";
 export const RECONCILE_STRATEGIES = [
   "none",
   "observe",

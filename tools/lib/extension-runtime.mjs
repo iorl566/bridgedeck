@@ -86,6 +86,8 @@ export function collectRuntimeFiles(root = EXTENSION_ROOT) {
   for (const script of manifest.content_scripts || []) {
     for (const file of script.js || []) addRoot(file);
   }
+  // 按需注入的内容脚本（manifest 不再声明 content_scripts）。
+  for (const file of ['content/human-watch.js', 'content/cooperation.js', 'content/record-capture.js']) addRoot(file);
   if (manifest.action?.default_popup) addRoot(manifest.action.default_popup);
   if (manifest.options_ui?.page) addRoot(manifest.options_ui.page);
 

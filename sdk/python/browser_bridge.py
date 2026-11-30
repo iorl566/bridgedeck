@@ -374,8 +374,8 @@ RECOVERY_HINTS = {
 }
 # recovery-hints:end
 
-PROTOCOL_CURRENT = '1.9'
-PROTOCOL_BASELINE = '1.8'
+PROTOCOL_CURRENT = '2.0'
+PROTOCOL_BASELINE = '1.9'
 PROTOCOL_UNSUPPORTED = 'E_PROTOCOL_UNSUPPORTED'
 
 # ---------------------------------------------------------------------------
@@ -394,7 +394,7 @@ PROTOCOL_UNSUPPORTED = 'E_PROTOCOL_UNSUPPORTED'
 # tool-catalog:begin
 TOOL_CATALOG_META = {
     'tool_count': 95,
-    'protocol': '1.9',
+    'protocol': '2.0',
     'tiers': {'read': 38, 'mutate': 50, 'destructive': 7},
     'order': ('browser_brief', 'browser_update_state', 'browser_session_start', 'browser_session_stop', 'browser_audit', 'browser_settings', 'browser_pair', 'browser_install_skill', 'browser_recipe', 'browser_update', 'browser_record_start', 'browser_record_stop', 'browser_record_list', 'browser_status', 'browser_plan', 'browser_observe', 'browser_navigate', 'browser_click', 'browser_click_backend', 'browser_fill', 'browser_read', 'browser_extract', 'browser_evaluate', 'browser_screenshot', 'browser_longshot_recover', 'browser_download', 'browser_upload', 'browser_pdf', 'browser_tabs', 'browser_tab_new', 'browser_tab_close', 'browser_tab_select', 'browser_tab_move', 'browser_refs_negotiate', 'browser_trace_start', 'browser_trace_stop', 'browser_trace_summary', 'browser_debug_start', 'browser_debug_stop', 'browser_debug_analyze', 'browser_debug_evidence', 'browser_debug_journal', 'browser_debug_query', 'browser_debug_archive', 'browser_debug_archives', 'browser_network_replay_har', 'browser_debug_har', 'browser_debug_har_import', 'browser_network_waterfall', 'browser_network_list', 'browser_rule_list', 'browser_rule_add', 'browser_rule_clear', 'browser_rule_set', 'browser_video_start', 'browser_video_stop', 'browser_video_recover', 'browser_video_status', 'browser_video_list', 'browser_video_trim', 'browser_video_info', 'browser_video_split', 'browser_video_merge', 'browser_window', 'browser_wait_for', 'browser_cooperate_sync', 'browser_dialog', 'browser_ledger', 'browser_wait_ms', 'browser_view', 'browser_press', 'browser_hover', 'browser_select', 'browser_drag', 'browser_scroll_to', 'browser_wheel', 'browser_focus', 'browser_blur', 'browser_reload', 'browser_back', 'browser_forward', 'browser_console', 'browser_session_request_prepare', 'browser_session_request_status', 'browser_session_request_claim', 'browser_session_request_cancel', 'browser_tab_borrow', 'browser_tab_return', 'browser_inspect_html', 'browser_assist_emulate', 'browser_assist_request_help', 'browser_assist_operation_await', 'browser_assist_operation_cancel', 'browser_session_browsers', 'browser_session_list'),
 }

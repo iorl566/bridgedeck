@@ -255,16 +255,16 @@ test('协议：握手表 / 全方法闸门 / 物理协商 / 特性推导（真�
   assert.equal(legacy.decision, 'reject-with-upgrade');
   const unknown = negotiateHandshake('not-a-version');
   assert.equal(unknown.decision, 'reject');
-  const major = negotiateHandshake('2.0');
+  const major = negotiateHandshake('3.0');
   assert.equal(major.decision, 'reject');
   for (const method of METHOD_NAMES) {
     const gate = protocolGate({ protocol: PROTOCOL_CURRENT }, method, {});
     assert.equal(gate.ok, true, '当前协议下方法被拒绝：' + method);
   }
-  assert.equal(protocolGate({ protocol: PROTOCOL_BASELINE }, 'video.start', {}).ok, false);
-  assert.equal(protocolGate({ protocol: PROTOCOL_BASELINE }, 'video.start', {}).code, 'E_PROTOCOL_UNSUPPORTED');
+  assert.equal(protocolGate({ protocol: '1.8' }, 'video.start', {}).ok, false);
+  assert.equal(protocolGate({ protocol: '1.8' }, 'video.start', {}).code, 'E_PROTOCOL_UNSUPPORTED');
   assert.deepEqual(featuresForCall('screenshot', { stream: true }), ['capture.stream']);
-  const negotiation = negotiate({ protocol: PROTOCOL_BASELINE }, { calls: [{ method: 'video.start' }] });
+  const negotiation = negotiate({ protocol: '1.8' }, { calls: [{ method: 'video.start' }] });
   assert.equal(negotiation.ok, false);
   assert.equal(negotiation.verdict === 'degraded' || negotiation.verdict === 'incompatible', true);
   assert(negotiation.missing.includes('video'));

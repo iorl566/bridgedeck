@@ -7,7 +7,7 @@
 //      与 degradationOfCall + protocolGate 完全一致；
 //   4. 降级推荐调用在同一版本上必须真的放行；blocked 调用必须给升级步骤；
 //   5. 版本分带/偏斜/协商判定与 compareProtocol 交叉一致；
-//   6. 1.9 当前版本对全部 9 个触发调用 compatible，1.8/1.7 只允许降级或升级。
+//   6. 2.0 当前版本（以及 1.9/1.10 兼容窗口）对全部 15 个触发调用 compatible，1.8/1.7 只允许降级或升级。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -161,22 +161,26 @@ test('版本矩阵：band 与 compareProtocol 交叉一致', () => {
   }
 });
 
-test('版本矩阵：skew severity 与相对关系一致（unknown/major 致命，旧版 warn，新版 info）', () => {
+test('版本矩阵：skew severity 与相对关系一致（窗口外/未知致命，窗口内旧版 warn，新版 info）', () => {
   for (const version of PARSEABLE) {
     const skew = protocolSkew(version, PROTOCOL_CURRENT);
     const order = compareProtocol(version, PROTOCOL_CURRENT);
+    const baselineOrder = compareProtocol(version, PROTOCOL_BASELINE);
+    const parsed = version.split('.').map(Number);
+    const withinWindow = baselineOrder !== null && baselineOrder >= 0
+      && parsed[0] <= Number(String(PROTOCOL_CURRENT).split('.')[0]);
     if (order === 0) {
       assert.equal(skew.relation, 'equal');
       assert.equal(skew.severity, 'none');
-    } else if (String(version).split('.')[0] !== String(PROTOCOL_CURRENT).split('.')[0]) {
-      assert.equal(skew.relation, 'major-skew');
-      assert.equal(skew.severity, 'fatal');
+    } else if (!withinWindow) {
+      assert.equal(skew.relation, 'major-skew', version);
+      assert.equal(skew.severity, 'fatal', version);
     } else if (order < 0) {
-      assert.equal(skew.relation, 'actual-older');
-      assert.equal(skew.severity, 'warn');
+      assert.equal(skew.relation, 'actual-older', version);
+      assert.equal(skew.severity, 'warn', version);
     } else {
-      assert.equal(skew.relation, 'actual-newer');
-      assert.equal(skew.severity, 'info');
+      assert.equal(skew.relation, 'actual-newer', version);
+      assert.equal(skew.severity, 'info', version);
     }
   }
   for (const version of ['', 'x']) {
@@ -241,22 +245,22 @@ test('negotiationPlan：allowed 计划直接给原调用 + 后置条件；degrad
     assert.ok(single.postconditions.length >= 1, feature + ' 缺少后置条件');
   }
 
-  // 1.8：可降级的给替代调用，不可降级的 blocked 并给升级步骤
+  // 1.8（低于 floor 1.9）：可降级的给替代调用，不可降级的 blocked 并给升级步骤
   for (const feature of FEATURE_NAMES) {
     const [method, params] = TRIGGERS[feature];
-    const degradation = degradationOfCall({ protocol: PROTOCOL_BASELINE }, method, params);
+    const degradation = degradationOfCall({ protocol: '1.8' }, method, params);
     if (degradation.degradable) {
-      const plan = negotiationPlan({ protocol: PROTOCOL_BASELINE }, { method, params });
+      const plan = negotiationPlan({ protocol: '1.8' }, { method, params });
       const single = plan.plans[0];
       assert.equal(single.verdict, 'degraded', feature);
       assert.equal(single.recommendedCall.method, degradation.degraded.method);
       assert.deepEqual({ ...single.recommendedCall.params }, { ...degradation.degraded.params });
       assert.deepEqual([...single.droppedParams], [...degradation.degraded.droppedParams]);
       // 推荐调用必须在同一版本上真的放行。
-      assert.equal(protocolGate({ protocol: PROTOCOL_BASELINE }, single.recommendedCall.method, single.recommendedCall.params).ok, true, feature + ' 降级推荐调用被拒绝');
+      assert.equal(protocolGate({ protocol: '1.8' }, single.recommendedCall.method, single.recommendedCall.params).ok, true, feature + ' 降级推荐调用被拒绝');
       if (degradation.degraded.verification) assert.equal(single.verification.method, degradation.degraded.verification.method);
     } else if (FEATURE_FALLBACKS[feature].kind === 'none') {
-      const plan = negotiationPlan({ protocol: PROTOCOL_BASELINE }, { method, params });
+      const plan = negotiationPlan({ protocol: '1.8' }, { method, params });
       const single = plan.plans[0];
       assert.equal(single.verdict, 'blocked', feature);
       assert.equal(single.recommendedCall, null);
@@ -267,7 +271,7 @@ test('negotiationPlan：allowed 计划直接给原调用 + 后置条件；degrad
 });
 
 test('negotiationPlan：混合调用按顺序给三态计划，summary 指明必须升级的缺口', () => {
-  const plan = negotiationPlan({ protocol: PROTOCOL_BASELINE }, {
+  const plan = negotiationPlan({ protocol: '1.8' }, {
     calls: [
       { method: 'click', params: { ref: '@e1' } },
       { method: 'screenshot', params: { stream: true } },
@@ -367,11 +371,11 @@ test('全量：可降级特性的候选调用在 1.7/1.8/未知协议上复核�
 // compatibilityReport / migrationAdvice：版本矩阵
 // ---------------------------------------------------------------------------
 
-test('compatibilityReport：版本矩阵里只有 1.9/1.10 兼容，其余都要升级', () => {
+test('compatibilityReport：版本矩阵里 1.9+ 兼容窗口全部可用，1.8 及以下都要升级', () => {
   for (const version of VERSIONS) {
     const report = compatibilityReport({ protocol: version });
-    const order = compareProtocol(version, PROTOCOL_CURRENT);
-    if (order !== null && order >= 0) {
+    const baselineOrder = compareProtocol(version, PROTOCOL_BASELINE);
+    if (baselineOrder !== null && baselineOrder >= 0) {
       assert.equal(report.verdict, 'compatible', version);
       assert.equal(report.counts.available, 15, version);
       assert.equal(report.migration.upgradeRequired, false, version);
@@ -384,7 +388,7 @@ test('compatibilityReport：版本矩阵里只有 1.9/1.10 兼容，其余都要
   }
 });
 
-test('migrationAdvice：旧版本给出全部 15 个特性缺口；2.0 不需要升级但 major 偏斜致命', () => {
+test('migrationAdvice：低于基线的版本给出全部 15 个特性缺口；当前协议无需升级', () => {
   for (const version of ['1.0', '1.7', '1.8', '', 'x']) {
     const advice = migrationAdvice({ protocol: version });
     assert.equal(advice.upgradeRequired, true, version);
@@ -392,10 +396,14 @@ test('migrationAdvice：旧版本给出全部 15 个特性缺口；2.0 不需要
     assert.equal(advice.upgradeTo, PROTOCOL_CURRENT, version);
     assert.ok(advice.steps.length >= 5, version);
   }
-  const major = migrationAdvice({ protocol: '2.0' });
-  assert.equal(major.upgradeRequired, false, '2.0 的 floor 已满足');
-  assert.equal(major.missingCount, 0);
-  assert.equal(major.skew.severity, 'fatal', '但 major 偏斜需要 daemon hello 层拒绝');
+  const current = migrationAdvice({ protocol: PROTOCOL_CURRENT });
+  assert.equal(current.upgradeRequired, false, '当前协议的 floor 已满足');
+  assert.equal(current.missingCount, 0);
+  assert.equal(current.skew.severity, 'none');
+  // 未来 major 仍按 major 偏斜处理。
+  const future = migrationAdvice({ protocol: '3.0' });
+  assert.equal(future.upgradeRequired, false, 'floor 已满足');
+  assert.equal(future.skew.severity, 'fatal', '但未来 major 需要 hello 层拒绝');
 });
 
 test('特性降级声明与版本矩阵一致：floor 全部 1.9，低版本全部不可用', () => {

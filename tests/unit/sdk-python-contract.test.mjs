@@ -117,10 +117,10 @@ test('Python 错误码清单覆盖协议全量错误码', () => {
 });
 
 test('Python 协议版本常量与 SDK 能力门禁入口存在', () => {
-  assert.equal(PROTOCOL_CURRENT, '1.9');
-  assert.equal(PROTOCOL_BASELINE, '1.8');
-  assert.ok(PY.includes("PROTOCOL_CURRENT = '1.9'"));
-  assert.ok(PY.includes("PROTOCOL_BASELINE = '1.8'"));
+  assert.equal(PROTOCOL_CURRENT, '2.0');
+  assert.equal(PROTOCOL_BASELINE, '1.9');
+  assert.ok(PY.includes("PROTOCOL_CURRENT = '2.0'"));
+  assert.ok(PY.includes("PROTOCOL_BASELINE = '1.9'"));
   for (const token of ['def protocol_gate', 'def next_page_params', 'def method_floor', 'def required_floor', 'def is_partial', 'def recovery_advice', 'def normalize_error_code', 'enforce_features', 'effect_state']) {
     assert.ok(PY.includes(token), 'Python SDK 缺少 ' + token);
   }

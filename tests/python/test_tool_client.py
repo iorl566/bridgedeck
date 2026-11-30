@@ -117,7 +117,7 @@ class ToolCatalogTest(unittest.TestCase):
     def test_catalog_shape_and_meta(self):
         self.assertEqual(len(TOOL_CATALOG), 92)
         self.assertEqual(TOOL_CATALOG_META["tool_count"], 92)
-        self.assertEqual(TOOL_CATALOG_META["protocol"], "1.9")
+        self.assertEqual(TOOL_CATALOG_META["protocol"], "2.0")
         self.assertEqual(len(TOOL_CATALOG_META["order"]), 92)
         self.assertEqual(len(set(TOOL_CATALOG_META["order"])), 92)
         self.assertEqual(TOOL_CATALOG_META["order"], tuple(row["name"] for row in list_tools()))
