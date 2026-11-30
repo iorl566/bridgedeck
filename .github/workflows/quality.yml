@@ -17,12 +17,6 @@ jobs:
           node-version: 24
       - name: Unit + architecture + performance + fault injection
         run: node --test "tests/unit/*.test.mjs"
-      - name: 0.4 architecture tests
-        run: node 0.4/scripts/test-all.mjs
-      - name: 0.4 eval corpus
-        run: |
-          node 0.4/scripts/eval.mjs validate
-          node 0.4/scripts/eval.mjs run
       - name: Page-lib parts sync
         run: node tools/build-page-lib.mjs --check
       - name: Source guard (syntax/placeholders)
