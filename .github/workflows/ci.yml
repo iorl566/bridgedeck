@@ -36,7 +36,7 @@ jobs:
 
       - name: Unit tests
         shell: bash
-        run: node --test tests/unit/*.test.mjs
+        run: node --test --test-concurrency=1 tests/unit/*.test.mjs
 
       - name: Reference mirror tests
         shell: bash
