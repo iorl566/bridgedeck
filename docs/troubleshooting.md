@@ -78,3 +78,16 @@ node cli/bridge.mjs daemon log --tail 100
 ```
 
 并说明命令、session、页面类型与复现步骤。不要在日志里贴 token 或密码。
+
+## 9. 版本不一致 / 收集诊断包
+
+- popup 显示 `CLI x / Ext y`：两边版本不同，按 `docs/UPGRADE.md` 升级旧的一方并重启 daemon；
+- `bridge doctor` 的 `version-skew` 一行会直接给结论；
+- 需要回传排障材料时：
+
+```powershell
+bridge doctor --bundle
+# 生成 bridge-doctor-<timestamp>.json（含版本/检查项/日志尾部，敏感字段已脱敏）
+```
+
+把该 JSON + 复现步骤一起提交即可。
