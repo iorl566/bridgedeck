@@ -1868,6 +1868,22 @@
   }
 
   /** VOM：表单控件的输入状态（比单纯的 filled/empty 更贴近 AX）。 */
+  /** 富文本空态：忽略 ProseMirror 占位 widget/separator 与纯尾随 br。 */
+  function editableNormalizedText(el) {
+    if (!el) return '';
+    let clone;
+    try { clone = el.cloneNode(true); } catch { return normalizeText(el.textContent || ''); }
+    clone.querySelectorAll && clone.querySelectorAll('.ProseMirror-widget[contenteditable="false"], img.ProseMirror-separator').forEach((node) => node.remove());
+    if (clone.querySelectorAll) {
+      const text = normalizeText(clone.textContent || '');
+      if (!text) {
+        const images = Array.from(clone.querySelectorAll('img')).filter((img) => !img.classList.contains('ProseMirror-separator'));
+        return images.length ? '[image]' : '';
+      }
+    }
+    return normalizeText(clone.textContent || '');
+  }
+
   function nodeInputState(el) {
     if (el.tagName === 'INPUT') {
       const type = String(el.type || 'text').toLowerCase();
@@ -1876,7 +1892,7 @@
       return String(el.value || '') ? 'filled' : 'empty';
     }
     if (el.tagName === 'SELECT' || el.tagName === 'TEXTAREA') return String(el.value || '') ? 'filled' : 'empty';
-    if (el.isContentEditable) return normalizeText(el.textContent || '') ? 'filled' : 'empty';
+    if (el.isContentEditable) return editableNormalizedText(el) ? 'filled' : 'empty';
     return null;
   }
 
@@ -3003,7 +3019,7 @@
     const el = resolveElement(args);
     const expected = normalizeFillExpected(el, typeof args.expected === 'string' ? args.expected : '');
     const sensitive = el ? sensitiveField(el) : false;
-    const actual = el ? String(el.value != null ? el.value : normalizeText(el.textContent || '')) : '';
+    const actual = el ? String(el.value != null ? el.value : (el.isContentEditable ? editableNormalizedText(el) : normalizeText(el.textContent || ''))) : '';
     return { ok: true, sensitive: sensitive, value: sensitive ? null : actual, expected_value: sensitive ? null : expected, formatted: actual !== expected, matches: actual === expected };
   }
 
