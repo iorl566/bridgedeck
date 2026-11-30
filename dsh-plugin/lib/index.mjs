@@ -85,7 +85,30 @@ export function apply(ctx, config) {
     'browser_dialog', 'browser_tab', 'browser_network', 'browser_debug',
   ]);
   const specs = buildToolSpecs(run, { journal: startJournal });
-  const activeSpecs = String(settings.toolGroups || 'all') === 'core' ? specs.filter((spec) => CORE_TOOLS.has(spec.name)) : specs;
+  const group = String(settings.toolGroups || 'all');
+  // lazy：只注册 12 个核心工具 + 一个 browser_toolbox 入口；其余工具按需 list/describe/call。
+  const toolboxSpec = {
+    name: 'browser_toolbox',
+    description: '按需访问未注册的 BridgeDeck 工具：action=list 列出全部工具，describe 查看参数，call 执行 name+args。',
+    parameters: {
+      action: { type: 'string', enum: ['list', 'describe', 'call'], description: 'list/describe/call' },
+      name: { type: 'string', description: '目标工具名（describe/call 时需要）' },
+      args: { type: 'object', additionalProperties: true, description: 'call 时的参数对象' },
+    },
+    async execute(args, exec) {
+      const action = String((args && args.action) || 'list');
+      const name = String((args && args.name) || '');
+      const spec = specs.find((item) => item.name === name);
+      if (action === 'list') return { tools: specs.map((item) => ({ name: item.name, description: item.description })) };
+      if (!spec) throw new Error('未知工具：' + name + '（先 action=list）');
+      if (action === 'describe') return { name: spec.name, description: spec.description, parameters: spec.parameters };
+      if (action === 'call') return spec.execute((args && args.args) || {}, exec);
+      throw new Error('未知 action：' + action);
+    },
+  };
+  const activeSpecs = group === 'core' ? specs.filter((spec) => CORE_TOOLS.has(spec.name))
+    : group === 'lazy' ? [...specs.filter((spec) => CORE_TOOLS.has(spec.name)), toolboxSpec]
+      : specs;
   for (const spec of activeSpecs) {
     ctx.effect(
       () => ctx.tools.register(defineTool({
@@ -102,7 +125,7 @@ export function apply(ctx, config) {
       'browser-bridge-tools:' + spec.name,
     );
   }
-  ctx.logger.info('BridgeDeck已注册 %d 个工具', specs.length);
+  ctx.logger.info('BridgeDeck已注册 %d 个工具（toolGroups=%s）', activeSpecs.length, group);
   // 后台回收上次插件崩溃/超时遗留的 starting 记录；失败不影响工具注册。
   void recoverOrphanStarts({ run, journal: startJournal })
     .then((results) => {
