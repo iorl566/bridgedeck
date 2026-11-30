@@ -882,6 +882,11 @@ function normalizeWaitUntil(value) {
     case 'press': {
       const key = requirePos(pos, 1, '<key>');
       let params = { key };
+      if (flags['hold-ms'] !== undefined) {
+        const hold = parseDurationMs(flags['hold-ms'], 0);
+        const budget = Math.max(0, timeoutOf(flags) - 500);
+        params.holdMs = Math.min(hold, budget);
+      }
       params = defaultInputMode(params, flags);
       if (flags.force === true) params.force = true;
       const target = resolveTarget(flags, pos, 2, { required: false });
