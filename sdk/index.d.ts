@@ -363,10 +363,13 @@ export function createToolRuntime(options: {
   state?: { sessionId?: string | null };
 }): ToolCallRuntime;
 
-/** 92 个 MCP 工具名（与 mcp/tools-*.mjs 注册顺序一致）。 */
+/** 95 个 MCP 工具名（与 mcp/tools-*.mjs 注册顺序一致）。 */
 export type ToolName =
   | 'browser_brief'
   | 'browser_update_state'
+  | 'browser_ledger'
+  | 'browser_wait_ms'
+  | 'browser_view'
   | 'browser_session_start'
   | 'browser_session_stop'
   | 'browser_audit'

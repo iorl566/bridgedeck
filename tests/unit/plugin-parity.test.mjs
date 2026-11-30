@@ -30,6 +30,9 @@ const PLUGIN_METHODS = new Set(Object.values(PLUGIN_TOOL_METHODS).flat());
 // MCP 工具 → 插件工具（插件粒度更粗：click/fill/extract 等归并到 browser_act/browser_read 等）。
 // 每条 MCP 工具必须出现；无法对应时必须给 { exempt: '<理由>' }。
 const MCP_TO_PLUGIN = {
+  browser_ledger: ['browser_ledger'],
+  browser_wait_ms: { exempt: '本地 sleep：CLI/MCP 便捷等待，插件用 browser_plan/act 组合' },
+  browser_view: { exempt: '本地文件查看：插件侧由 browser_read + 宿主文件工具覆盖' },
   browser_audit: ['browser_audit'],
   browser_brief: ['browser_brief'],
   browser_click: ['browser_act'],
@@ -126,7 +129,6 @@ const MCP_TO_PLUGIN = {
 
 // 插件独有工具：MCP 无对应工具，必须显式记录理由。
 const PLUGIN_EXEMPT = {
-  browser_ledger: '插件独有：意图账本 status/resolve；MCP 工具面未暴露对应工具（CLI/daemon 能力）',
 };
 
 // canonical 方法未被 MCP/插件工具面引用的分组豁免（均含理由）。
@@ -194,7 +196,7 @@ function mcpExemptions() {
 }
 
 test('三方清单规模（真实来源）：MCP 67 工具 / 插件 37 工具 / canonical 165 方法', () => {
-  assert.equal(MCP_NAMES.length, 92, 'MCP 工具数变化：' + MCP_NAMES.length);
+  assert.equal(MCP_NAMES.length, 95, 'MCP 工具数变化：' + MCP_NAMES.length);
   assert.equal(PLUGIN_NAMES.length, 37, '插件工具数变化：' + PLUGIN_NAMES.length);
   assert.equal(CANONICAL_METHODS.length, 165, 'canonical 方法数变化：' + CANONICAL_METHODS.length);
 });
@@ -227,7 +229,7 @@ test('MCP→插件覆盖：每个 MCP 工具都映射到插件工具或显式豁
       assert.ok(target.exempt.length >= 8, name + ' 的豁免理由过短');
     }
   }
-  assert.equal(mcpExemptions().length, 33, 'MCP 侧豁免数变化：' + mcpExemptions().length);
+  assert.equal(mcpExemptions().length, 35, 'MCP 侧豁免数变化：' + mcpExemptions().length);
 });
 
 test('插件→MCP 反向覆盖：插件独有工具都有显式理由', () => {

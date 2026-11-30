@@ -90,12 +90,12 @@ test('gradeEnforcement：默认放行 / 显式开启 / 关闭 / mandatory 恒拦
   assert.equal(gradeEnforcement(APPROVAL_GRADES.MANDATORY, {}).reason, 'mandatory-grade');
 });
 
-test('approvalGradeTable / gradeSnapshot：92 工具三档统计与审批清单', () => {
+test('approvalGradeTable / gradeSnapshot：95 工具三档统计与审批清单', () => {
   const table = approvalGradeTable(TOOLS, { policyOf: (tool) => tool.policy });
-  assert.equal(table.length, 92);
+  assert.equal(table.length, 95);
   const snapshot = gradeSnapshot(TOOLS, { policyOf: (tool) => tool.policy });
-  assert.equal(snapshot.total, 92);
-  assert.equal(snapshot.byGrade[APPROVAL_GRADES.NONE], 85);
+  assert.equal(snapshot.total, 95);
+  assert.equal(snapshot.byGrade[APPROVAL_GRADES.NONE], 88);
   assert.equal(snapshot.byGrade[APPROVAL_GRADES.CONFIRM], 6);
   assert.equal(snapshot.byGrade[APPROVAL_GRADES.MANDATORY], 1);
   assert.equal(snapshot.approvals.length, 7);
@@ -124,14 +124,14 @@ test('describeApproval：可解释审批（等级/当前是否拦截/怎么做/�
   assert.throws(() => describeApproval('nope', null), /未知 MCP 工具策略/);
 });
 
-test('auditApprovalGrades：92 工具全部分级且自洽，strict 包装不抛错', () => {
+test('auditApprovalGrades：95 工具全部分级且自洽，strict 包装不抛错', () => {
   const report = auditApprovalGrades(TOOLS);
   assert.equal(report.ok, true);
   assert.deepEqual(report.errors, []);
-  assert.equal(report.stats.tools, 92);
+  assert.equal(report.stats.tools, 95);
   assert.deepEqual([...report.stats.mandatory], ['browser_update']);
   assert.equal(report.stats.confirm.length, 6);
-  assert.deepEqual(report.stats.byGrade, { none: 85, confirm: 6, mandatory: 1 });
+  assert.deepEqual(report.stats.byGrade, { none: 88, confirm: 6, mandatory: 1 });
   assert.doesNotThrow(() => assertApprovalGrades(TOOLS));
 });
 
@@ -159,7 +159,7 @@ test('approvalSnapshot：能力声明与环境状态', () => {
   const snapshot = approvalSnapshot(TOOLS, { policyOf: (tool) => tool.policy, env: { [APPROVAL_ENV]: 'on' } });
   assert.equal(snapshot.supported, true);
   assert.deepEqual({ ...snapshot.grades }, { ...APPROVAL_GRADES });
-  assert.equal(snapshot.total, 92);
+  assert.equal(snapshot.total, 95);
   assert.equal(snapshot.envVariable, APPROVAL_ENV);
   assert.equal(snapshot.envEnforced, true);
   assert.equal(snapshot.envDisabled, false);
