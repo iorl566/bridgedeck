@@ -435,11 +435,12 @@ TOOL_CATALOG = {
     },
     'browser_session_stop': {
         'tier': 'destructive', 'approval_required': True, 'approval_always': False, 'timeout_ms': 300000,
-        'methods': ('session.stop',), 'required': (), 'additional_properties': False,
+        'methods': ('session.stop', 'session.stop_all'), 'required': (), 'additional_properties': False,
         'open_world': True, 'idempotent': False,
         'props': (
             ('session', {'type': 'string'}),
             ('keep', {'type': 'boolean'}),
+            ('all', {'type': 'boolean'}),
         ),
         'pagination': None,
     },
