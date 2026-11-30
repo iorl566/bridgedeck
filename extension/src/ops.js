@@ -1,7 +1,7 @@
 // src/ops.js —— 操作录制：把用户在页面上的点击/输入/导航记成 JSON，供 Agent 参考
 import { execPage } from './inject.js';
 import { log } from './log.js';
-import { ensureRecordContentScript } from './content-inject.js';
+import { ensureRecordContentScript, releaseRecordContentScript } from './content-inject.js';
 import { showRecordOverlay, hideRecordOverlay } from './record-overlay.js';
 import { clearCooperationPassthroughs } from './cooperation.js';
 import { withOverlaysHidden } from './overlay-suppress.js';
@@ -548,6 +548,7 @@ export async function stopRecording(params = {}) {
   } catch {
     // 页面可能已关闭
   }
+  releaseRecordContentScript(tabId);
   void clearCooperationPassthroughs(tabId);
   let finalObservation = null;
   try {

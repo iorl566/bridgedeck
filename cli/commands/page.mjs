@@ -626,6 +626,11 @@ function normalizeWaitUntil(value) {
         }
         params.region = { x: parts[0], y: parts[1], width: parts[2], height: parts[3] };
       }
+      if (flags.format !== undefined) {
+        const format = String(flags.format).toLowerCase();
+        if (!['png', 'jpeg', 'webp'].includes(format)) throw new ArgError('--format 只接受 png|jpeg|webp');
+        params.format = format;
+      }
       const body = await callRpc('screenshot', params, timeoutOf(flags));
       if (!body.ok) {
         // 细分：reason=capture 表示扩展侧捕获失败；reason=write 表示本地写盘失败。

@@ -210,6 +210,7 @@ export function createExtractCommand({
     if (built.format === 'csv') {
       if (!flags.out) throw new ArgError('extract --format csv 需要 --out <path>');
       const file = path.resolve(process.cwd(), String(flags.out));
+      if (fs.existsSync(file) && flags.overwrite !== true) throw new ArgError('目标文件已存在：' + file + '（加 --overwrite 覆盖）');
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(file, '\ufeff' + toCsv(result, flags['csv-safe'] === true), 'utf8');
       if (isJson()) {

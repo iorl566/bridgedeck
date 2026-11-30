@@ -1,6 +1,7 @@
 // cli/commands/video.mjs —— `bridge video *` 子命令（录制/恢复/查询/保存/校验/裁剪/清理）。
 //
 // 依赖由 cli/bridge.mjs 注入（RPC/输出/表格/文件写入），本模块不持有 CLI 全局状态。
+import { assertUsableOut } from '../lib/output-target.mjs';
 import path from 'node:path';
 import { mergeVideoFiles, probeVideoFile, splitVideoFile, trimVideoFile } from '../lib/video-edit.mjs';
 import { isDryRun } from '../lib/action-plan.mjs';
@@ -164,6 +165,7 @@ export function createVideoCommand({
     if (sub === 'save') {
       const id = requirePos(pos, 2, '<recordingId>');
       if (!flags.out) throw new ArgError('video save 需要 --out <path>');
+      assertUsableOut(flags.out);
       let body = await callRpc('video.fetch', { ...session, recording: String(id) }, Math.max(timeoutOf(flags), 120000));
       for (let attempt = 0; attempt < 6 && !body.ok && /找不到录制|E_NOT_FOUND/i.test(String((body.error && body.error.code) || '') + ' ' + String((body.error && body.error.message) || '')); attempt += 1) {
         // 刚 stop 的录制可能还在收尾：save 先宽限等待，再判定不存在。

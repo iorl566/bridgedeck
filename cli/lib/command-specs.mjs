@@ -832,6 +832,8 @@ const RECIPE_SPEC = Object.freeze({
         name: flag('name', { desc: 'recipe 名字' }),
         limit: flag('int', { min: 1, desc: 'run log 最多读取步数' }),
         'max-steps': flag('int', { min: 1, desc: '草稿最多生成步数' }),
+        out: flag('path', { desc: '把草稿 JSON 额外写入该路径' }),
+        overwrite: bool('允许覆盖已存在的目标文件'),
         ...SESSION_FLAGS,
       }),
       checks: [(flags, pos, context) => {
@@ -974,6 +976,7 @@ const EXTRACT_COMMON_FLAGS = mergeFlags({
   'preview-columns': flag('int', { min: 1, desc: 'discover 预览列数' }),
   format: flag('enum', { values: ['json', 'csv'], desc: '导出格式（默认 json）' }),
   out: flag('path', { desc: 'csv 输出文件（--format csv 时必需）' }),
+  overwrite: bool('允许覆盖已存在的目标文件'),
   'csv-safe': bool('CSV 公式注入防护（=+-@ 前缀加 \'）'),
   frame: flag('int', { min: 0, desc: '目标 frameId' }),
   cursor: text('游标（上一次 extract 返回的 cursor）'),

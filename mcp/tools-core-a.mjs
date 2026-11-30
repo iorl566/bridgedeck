@@ -56,7 +56,7 @@ export function createCoreATools({ rpc, ensureSession, withSession, parseDuratio
       description: '创建新的浏览器会话并返回 sessionId。',
       inputSchema: {
         type: 'object',
-        properties: { browser: { type: 'string' }, tab: { type: 'number' }, focus: { type: 'boolean' }, incognito: { type: 'boolean' } },
+        properties: { browser: { type: 'string' }, tab: { type: 'number' }, focus: { type: 'boolean' }, incognito: { type: 'boolean' }, agent_name: { type: 'string' }, project: { type: 'string' }, controller_color: { type: 'string' } },
         additionalProperties: false,
       },
       async run(args) {
@@ -65,6 +65,14 @@ export function createCoreATools({ rpc, ensureSession, withSession, parseDuratio
         if (args.tab) params.tab = args.tab;
         if (args.focus === true) params.noFocus = false; else params.noFocus = true;
         if (args.incognito) params.incognito = true;
+        if (args.agent_name) {
+          const controller = { name: String(args.agent_name) };
+          if (args.project) controller.project = String(args.project);
+          if (args.controller_color) controller.color = String(args.controller_color);
+          params.controller = controller;
+        } else if (args.project || args.controller_color) {
+          throw new Error('project/controller_color 需要同时提供 agent_name');
+        }
         const result = await rpc('session.start', params);
         state.sessionId = result.sessionId;
         return result;

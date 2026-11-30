@@ -10,6 +10,7 @@
 //   - 差异报告：step.expect 期望 vs 实际，落到 <name>.report.json；
 //   - 预检：dry-run 展示展平步骤/风险/幂等标记/阻塞项，真实执行前断言同一份预检。
 import fs from 'node:fs';
+import { assertUsableOut } from '../lib/output-target.mjs';
 import os from 'node:os';
 import path from 'node:path';
 import { isMutatingInCatalog } from '../../lib/method-catalog.mjs';
@@ -981,9 +982,18 @@ export function createRecipeCommand({
       if (isDryRun(flags)) return outputDryRun(planned, io);
       const body = await callStep(planned.steps[0], io);
       if (!body.ok) return outputFailure(body);
+      if (flags.out !== undefined) assertUsableOut(flags.out);
       const { draftRecipeV2 } = await loadDraftV2();
       const maxSteps = intFlag(flags, 'max-steps', { min: 1 });
       const drafted = draftRecipeV2(name, { ...(body.result || {}), sessionId: String(sessionId) }, { maxSteps: maxSteps || 100 });
+      let outFile = null;
+      if (flags.out !== undefined) {
+        const target = path.resolve(process.cwd(), String(flags.out));
+        if (fs.existsSync(target) && flags.overwrite !== true) throw new ArgError('目标文件已存在：' + target + '（加 --overwrite 覆盖）');
+        fs.mkdirSync(path.dirname(target), { recursive: true });
+        fs.writeFileSync(target, JSON.stringify({ name, version: drafted.version, steps: drafted.steps, skipped: drafted.skipped, humanGates: drafted.humanGates }, null, 2), 'utf8');
+        outFile = target;
+      }
       if (!drafted.steps.length) {
         throw new BridgeError('E_RECIPE_DRAFT_EMPTY', 'run log 里没有可回放的步骤（需要 navigate/click/hover/focus 且目标可定位）；跳过：' + JSON.stringify(drafted.skipped.slice(0, 5)));
       }
@@ -1007,6 +1017,7 @@ export function createRecipeCommand({
             humanGates: drafted.humanGates,
             warnings: drafted.warnings,
             source: drafted.source,
+            ...(outFile ? { out: outFile } : {}),
           },
         });
         return 0;

@@ -3475,6 +3475,7 @@ export const METHOD_SCHEMA_KEYS = {
       "grid",
       "gridStep",
       "profile",
+      "quality",
       "ref",
       "region",
       "scale",
