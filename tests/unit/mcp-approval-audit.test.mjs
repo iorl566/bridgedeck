@@ -2,7 +2,7 @@
 //
 // 覆盖：风险评分/等级/升级矩阵、参数摘要（不泄明文）、账本哈希链（append/verify/trim/anchor）、
 // 篡改检测、回执签发/校验、decideApproval 四种决策（not-required/bypassed/denied/approved/
-// mandatory-approved）、审计自检（真实 92 工具 + 合成坏工具）、strict 包装与能力快照。
+// mandatory-approved）、审计自检（真实 95 工具 + 合成坏工具）、strict 包装与能力快照。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -278,12 +278,12 @@ test('decideApproval：未知工具抛错；tool-policy 环境开关与决策一
   assert.ok(decision.gate);
 });
 
-test('auditApprovalAudit：真实 92 工具通过、strict 不抛错、统计正确', () => {
+test('auditApprovalAudit：真实 95 工具通过、strict 不抛错、统计正确', () => {
   const report = auditApprovalAudit(TOOLS);
   assert.equal(report.ok, true);
   assert.deepEqual(report.errors, []);
-  assert.equal(report.stats.tools, 92);
-  assert.equal(report.stats.bands.low + report.stats.bands.medium + report.stats.bands.high + report.stats.bands.critical, 92);
+  assert.equal(report.stats.tools, 95);
+  assert.equal(report.stats.bands.low + report.stats.bands.medium + report.stats.bands.high + report.stats.bands.critical, 95);
   assert.equal(report.stats.escalations.mandatory, 1);
   assert.ok(report.stats.escalations['manual-review'] >= 1);
   assert.equal(report.stats.ledger.size, 3, '审计内部用 3 条记录验证链');
@@ -322,7 +322,7 @@ test('approvalAuditSnapshot：风险/升级分布、账本、回执与审计字�
   const snapshot = approvalAuditSnapshot(TOOLS, { ledger, env: {} });
   assert.equal(snapshot.supported, true);
   assert.equal(snapshot.grades ?? null, null, '快照不重复暴露 grades（由 approval-grades 模块负责）');
-  assert.equal(snapshot.tools.length, 92);
+  assert.equal(snapshot.tools.length, 95);
   assert.equal(snapshot.byBand.critical >= 1, true);
   assert.equal(snapshot.byEscalation.mandatory, 1);
   assert.equal(snapshot.ledger.enabled, true);

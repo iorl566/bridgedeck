@@ -6,6 +6,7 @@ import { METHOD_EFFECT } from '../../lib/protocol.mjs';
 
 // 这些工具只做本地 CLI/文件操作，不直接映射 daemon RPC 方法。
 const LOCAL_ONLY = new Set([
+  'browser_ledger', 'browser_wait_ms', 'browser_view',
   'browser_update_state',
   'browser_install_skill',
   'browser_recipe',
@@ -27,7 +28,7 @@ const LOCAL_ONLY = new Set([
 ]);
 
 test('MCP 工具数量、命名与协议方法映射', () => {
-  assert.equal(TOOLS.length, 92);
+  assert.equal(TOOLS.length, 95);
   assert.equal(new Set(TOOLS.map((tool) => tool.name)).size, TOOLS.length);
   const clickBackend = TOOLS.find((tool) => tool.name === 'browser_click_backend');
   assert.ok(clickBackend && clickBackend.methods.includes('click-backend'), 'browser_click_backend 未映射 click-backend');

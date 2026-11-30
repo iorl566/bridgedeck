@@ -63,9 +63,9 @@ test('SDK_CONTRACT 错误码清单 / 含义 / 恢复建议与 lib 一致', () =>
   }
 });
 
-test('SDK 工具面与 MCP 92 工具 / 分档 / 分页完全一致', () => {
+test('SDK 工具面与 MCP 95 工具 / 分档 / 分页完全一致', () => {
   assert.deepEqual(SDK_CONTRACT.tools.names, TOOLS.map((tool) => tool.name));
-  assert.equal(SDK_CONTRACT.tools.names.length, 92);
+  assert.equal(SDK_CONTRACT.tools.names.length, 95);
   for (const tool of TOOLS) {
     const policy = policyFor(tool.name, tool);
     const pagination = TOOL_PAGINATION[tool.name];
@@ -130,7 +130,7 @@ test('SDK 契约快照可序列化（客户端可直接打印/落盘）', () => 
   const text = JSON.stringify(SDK_CONTRACT);
   assert.ok(text.length > 5000);
   const parsed = JSON.parse(text);
-  assert.equal(parsed.tools.names.length, 92);
+  assert.equal(parsed.tools.names.length, 95);
   assert.equal(parsed.methods.total, METHOD_NAMES.length);
   assert.equal(parsed.errors.codes.length, ERROR_CODE_LIST.length);
 });

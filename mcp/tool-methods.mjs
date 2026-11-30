@@ -3,6 +3,9 @@
 export const TOOL_METHODS = {
   browser_brief: ['observe', 'dialog.status'],
   browser_update_state: [],
+  browser_ledger: [],
+  browser_wait_ms: [],
+  browser_view: [],
   browser_session_start: ['session.start'],
   browser_session_stop: ['session.stop', 'session.stop_all'],
   browser_audit: ['audit.list'],

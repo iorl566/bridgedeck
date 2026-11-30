@@ -78,6 +78,7 @@ export const SCHEMALESS_METHODS = Object.freeze({
 export const LOCAL_ONLY_TOOLS = Object.freeze({
   browser_ledger: '账本经本地 CLI ledger 读取/确认，不直接走 MCP 协议方法',
   browser_wait_ms: '本地 sleep，不触达 daemon/页面',
+  browser_view: '本地文件查看，不触达 daemon/页面',
   browser_update_state: '读取 ~/.browser-bridge/update-state.json',
   browser_install_skill: '把内嵌技能写到 Agent 目录',
   browser_recipe: 'recipe 由本地 CLI 管理与回放（回放时 CLI 自己连 daemon）',
@@ -144,6 +145,15 @@ export const TOOL_CONTRACTS = Object.freeze({
   // task-53 起 session.stop 有规范 schema：MCP 的 keep 直接映射协议 keep（同名同类型）。
   browser_session_stop: {
     local: { all: 'cli' },
+  },
+  browser_ledger: {
+    local: { action: 'dispatch', id: 'cli', outcome: 'cli' },
+  },
+  browser_wait_ms: {
+    local: { ms: 'extra' },
+  },
+  browser_view: {
+    local: { file: 'cli', find: 'cli' },
   },
   browser_audit: {
     local: { offset: 'extra' },
