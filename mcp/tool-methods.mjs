@@ -3,8 +3,10 @@
 export const TOOL_METHODS = {
   browser_brief: ['observe', 'dialog.status'],
   browser_update_state: [],
+  browser_ledger: [],
+  browser_wait_ms: [],
   browser_session_start: ['session.start'],
-  browser_session_stop: ['session.stop'],
+  browser_session_stop: ['session.stop', 'session.stop_all'],
   browser_audit: ['audit.list'],
   browser_settings: ['settings.get', 'settings.set'],
   browser_pair: ['pair.list', 'pair.create', 'pair.redeem', 'pair.revoke'],

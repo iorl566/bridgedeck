@@ -73,8 +73,13 @@ export function createCoreATools({ rpc, ensureSession, withSession, parseDuratio
     {
       name: 'browser_session_stop',
       description: '结束浏览器会话。',
-      inputSchema: { type: 'object', properties: { session: { type: 'string' }, keep: { type: 'boolean' } }, additionalProperties: false },
+      inputSchema: { type: 'object', properties: { session: { type: 'string' }, keep: { type: 'boolean' }, all: { type: 'boolean' } }, additionalProperties: false },
       async run(args) {
+        if (args.all === true) {
+          const result = await rpc('session.stop_all', { keep: args.keep === true });
+          state.sessionId = null;
+          return result;
+        }
         const sessionId = args.session || state.sessionId;
         const result = await rpc('session.stop', { session: sessionId, keep: args.keep === true });
         if (state.sessionId === sessionId) state.sessionId = null;
