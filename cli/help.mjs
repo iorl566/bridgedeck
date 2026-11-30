@@ -74,6 +74,7 @@ export function createHelpCommand({ print, VERSION, loadSchemaInfo }) {
                 [--agent-name <name>] [--project <name>] [--controller-color <#rrggbb>]
                 默认在后台新建 Agent Window（不抢焦点）；--focus 才置前
   session rebind <id> --tab <tabId> [--release-old]
+                                 只能绑定普通窗口标签；Agent 窗口内的标签需先移到普通窗口
   session stop <id> [--keep] | session stop --all           停止一个/所有会话
   session run-log <id> [--limit N]                        会话步骤日志（目标描述，不含输入值；recipe draft 的来源）
   session list
@@ -119,7 +120,8 @@ export function createHelpCommand({ print, VERSION, loadSchemaInfo }) {
   wheel --delta-y <n> [--delta-x <n>] [--ref @eN | --selector css]
   blur [--ref @eN | --selector css]
   upload <ref|selector> --file <path> [--file <path> ...]
-  download <ref|selector> [--out <path>] [--overwrite] | download --url <url>
+  download <ref|selector> [--out <path>] [--overwrite] [--move] | download --url <url>
+                                 --out 默认另存副本（浏览器原下载保留）；--move 删除浏览器副本
   evaluate <expression> [--unverified]
   wait-for-element <selector|@ref> [--state visible] [--timeout 20s]   # 超时 satisfied=false，退出码 0
   wait-for-navigation [--wait-until load|domcontentloaded|networkidle|commit] [--timeout 30s]
