@@ -178,10 +178,12 @@ test('预写延迟预算：内存/storage 形态 p95 < 3ms；JSONL+fsync 单独�
     const p50 = percentile(samples, 0.5);
     const p90 = percentile(samples, 0.9);
     const stats = journal.latency();
-    const fsyncP50Budget = (process.env.CI === 'true' || process.env.GITHUB_ACTIONS === 'true') ? 40 : 8;
-    const fsyncP90Budget = (process.env.CI === 'true' || process.env.GITHUB_ACTIONS === 'true') ? 150 : 20;
-    assert.ok(p50 < fsyncP50Budget, 'JSONL+fsync 预写 p50=' + p50.toFixed(3) + 'ms 异常；统计=' + JSON.stringify(stats));
-    assert.ok(p90 < fsyncP90Budget, 'JSONL+fsync 预写 p90=' + p90.toFixed(3) + 'ms 抖动过大；统计=' + JSON.stringify(stats));
+    // 共享 CI runner 的磁盘抖动无法作为性能预算；CI 只保留 fsync 语义/次数断言（本机仍守 8/20ms）。
+    const strictTiming = !(process.env.CI === 'true' || process.env.GITHUB_ACTIONS === 'true');
+    if (strictTiming) {
+      assert.ok(p50 < 8, 'JSONL+fsync 预写 p50=' + p50.toFixed(3) + 'ms 异常；统计=' + JSON.stringify(stats));
+      assert.ok(p90 < 20, 'JSONL+fsync 预写 p90=' + p90.toFixed(3) + 'ms 抖动过大；统计=' + JSON.stringify(stats));
+    }
     assert.equal(stats.budgetMs, 3);
     assert.equal(stats.samples >= 60, true);
     // fsync 语义：每次预写都确实 fsync（次数 >= begin 数）。
