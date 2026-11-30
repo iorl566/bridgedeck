@@ -161,6 +161,7 @@ async function assertInspectableTab(tabId) {
 /** 调用页面侧能力库上的方法；返回 result 或抛协议错误。 */
 export async function execPage(tabId, name, args, frameId = 0) {
   await assertInspectableTab(tabId);
+  await ensureSessionContentScripts(tabId).catch(() => {});
   let raw = await runInjection(tabId, 'ISOLATED', pageCallFunc, [name, args || {}, PAGE_LIB_VERSION], frameId);
   if (raw && raw.__bbMissing) {
     log(`tab ${tabId} 缺少/过期页面能力库，补注入后重试 ${name}`);
@@ -244,6 +245,7 @@ export async function readConsole(tabId, since, limit, maxTextChars) {
 /** 在所有 frame（含跨源 OOPIF）执行 page-lib 方法。可传 { frameIds } 只扫指定 frame。 */
 export async function execPageAllFrames(tabId, name, args, options = {}) {
   await assertInspectableTab(tabId);
+  await ensureSessionContentScripts(tabId).catch(() => {});
   const safeArgs = [name, args || {}, PAGE_LIB_VERSION].map((value) => (value === undefined ? null : value));
   const frameIds = options && Array.isArray(options.frameIds) ? options.frameIds.filter((id) => Number.isInteger(id)) : [];
   const target = frameIds.length ? { tabId, frameIds } : { tabId, allFrames: true };

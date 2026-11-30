@@ -15,6 +15,7 @@ import { controllerState, transitionBumps } from './lib/controller-state.js';
 import { borrowGate } from './lib/borrow-confirm.js';
 import { describeHumanInput } from './lib/attribution-evidence.js';
 import { readControlledTabs } from './controlled-tabs.js';
+import { ensureSessionContentScripts } from './content-inject.js';
 
 const TAB_METHODS = new Set([
   'click', 'click-backend', 'click-point', 'shadow.click', 'hover', 'fill', 'press', 'select', 'focus', 'blur', 'scroll-to',
@@ -214,6 +215,7 @@ export async function cooperateSync(params = {}) {
       ? 'target'
       : state.policy;
   state.policy = requested;
+  await ensureSessionContentScripts(tabId).catch(() => {});
   const observation = await execPage(tabId, 'observe', { probeHover: params.probeHover === true });
   const media = await execPage(tabId, 'media-progress', {}).catch(() => null);
   // 协作读取：字段/媒体/焦点/文本尾部；内容脚本不可用时返回 null，不阻断 sync。
