@@ -25,7 +25,6 @@ export function createVideoCommand({
   requirePos,
   parseDurationMs,
   writeVideoFile,
-  remuxFaststartBase64,
   formatBytes,
   formatTime,
   renderTable,
@@ -180,7 +179,10 @@ export function createVideoCommand({
       let remuxError = null;
       const alreadyFaststart = result.faststart === true;
       if (!alreadyFaststart && journal && journal.fragmented && result.base64) {
-        try { remux = await remuxFaststartBase64(result.base64); } catch (error) { remuxError = String((error && error.message) || error); }
+        try {
+      const { remuxFaststartBase64 } = await import('../lib/video-remux.mjs');
+      remux = await remuxFaststartBase64(result.base64);
+    } catch (error) { remuxError = String((error && error.message) || error); }
       }
       const written = writeVideoFile(remux ? remux.base64 : result.base64, flags.out, flags.overwrite === true, { completeBytes: remux ? undefined : completeBytes });
       if (isJson()) {

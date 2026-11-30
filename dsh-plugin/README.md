@@ -125,3 +125,15 @@ node tools/plugin-profile-check.mjs  # 建临时 profile 安装并验证组合�
 * 借用用户标签页、人工协助受扩展设置约束，插件不绕过。
 * `browser_network --bodies`、`browser_dialog`、`emulate` 会挂 `chrome.debugger`（浏览器显示调试提示条），
   用完由 `session stop` 统一释放。
+
+## 工具集（toolGroups）
+
+默认注册全部 37 个工具；上下文紧张时可配置：
+
+```yaml
+browser-bridge-tools:
+  config:
+    toolGroups: core   # all（默认）| core（12 个常用工具）
+```
+
+core 包含：status、session start/stop、navigate、observe、act、read、screenshot、dialog、tab、network、debug。其余工具仍可随时改回 all 重新加载插件获得。
