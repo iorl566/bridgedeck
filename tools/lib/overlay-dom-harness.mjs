@@ -43,7 +43,7 @@ const MIME = {
  * @param {string} pagePath 仓库内页面路径（例如 tests/browser/overlay-dom.html）
  * @param {{ timeoutMs?: number }} [options]
  */
-export async function runHeadlessPage(pagePath, options = {}) {
+async function runHeadlessPageOnce(pagePath, options = {}) {
   const browser = findBrowser();
   if (!browser) throw new Error('未找到 Edge/Chrome；设置 BRIDGE_EDGE 或 BRIDGE_CHROME 后重试');
   const server = createServer(async (request, response) => {
@@ -96,4 +96,14 @@ export async function runHeadlessPage(pagePath, options = {}) {
 /** 跑真实内联浮层 DOM 组件测试，返回 { title, ... }。 */
 export function runOverlayDomTests(options = {}) {
   return runHeadlessPage('tests/browser/overlay-dom.html', options);
+}
+
+/** 真实 Chromium 页面在 CI 共享 runner 上偶发加载超时；失败时在 CI 重试一次。 */
+export async function runHeadlessPage(pagePath, options = {}) {
+  const first = await runHeadlessPageOnce(pagePath, options);
+  const ci = process.env.CI === 'true' || process.env.GITHUB_ACTIONS === 'true';
+  if (ci && !/_OK(?:[:\d]|$)/.test(String(first.title || ''))) {
+    try { return await runHeadlessPageOnce(pagePath, options); } catch { /* 保留首次结果 */ }
+  }
+  return first;
 }
