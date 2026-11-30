@@ -33,6 +33,36 @@ function normalizeItem(item) {
  * download：先用 ref/selector 点击或导航到 url，再等该 tab 发起的下载结束。
  * 下载目录由浏览器决定；CLI 需要落盘时自己复制。
  */
+// 浏览器全局下载槽：同一时刻只允许一个 tab 捕获，其他会话在自身超时内排队。
+let downloadSlotTab = null;
+const downloadSlotWaiters = [];
+function busyError(waitedMs) {
+  return bridgeError('E_SESSION_BUSY', '另一个会话正在下载，等待 ' + waitedMs + 'ms 后仍未获得下载槽', { waited_ms: waitedMs });
+}
+function releaseDownloadSlot(tabId) {
+  if (downloadSlotTab !== tabId) return;
+  downloadSlotTab = null;
+  const next = downloadSlotWaiters.shift();
+  if (!next) return;
+  clearTimeout(next.timer);
+  downloadSlotTab = next.tabId;
+  next.resolve(Date.now() - next.at);
+}
+function acquireDownloadSlot(tabId, timeoutMs) {
+  if (downloadSlotTab === null) { downloadSlotTab = tabId; return Promise.resolve(0); }
+  if (downloadSlotTab === tabId) return Promise.reject(busyError(0));
+  const at = Date.now();
+  return new Promise((resolve, reject) => {
+    const waiter = { tabId, at, resolve, reject, timer: null };
+    waiter.timer = setTimeout(() => {
+      const index = downloadSlotWaiters.indexOf(waiter);
+      if (index >= 0) downloadSlotWaiters.splice(index, 1);
+      reject(busyError(Date.now() - at));
+    }, Math.max(0, timeoutMs));
+    downloadSlotWaiters.push(waiter);
+  });
+}
+
 export async function download(params = {}) {
   const tabId = params.tabId;
   if (!Number.isInteger(tabId)) throw bridgeError('E_BAD_ARG', 'download 需要 tabId');
@@ -58,6 +88,7 @@ export async function download(params = {}) {
     started.push(item.id);
     log('观测到下载 id=' + item.id + ' tab=' + item.tabId + ' url=' + (item.url || ''));
   };
+  await acquireDownloadSlot(tabId, timeoutMs);
   chrome.downloads.onCreated.addListener(onCreated);
   try {
     if (hasTarget) {
@@ -125,5 +156,6 @@ export async function download(params = {}) {
     });
   } finally {
     chrome.downloads.onCreated.removeListener(onCreated);
+    releaseDownloadSlot(tabId);
   }
 }
