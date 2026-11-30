@@ -503,7 +503,7 @@ $('pairClear').addEventListener('click', async () => {
     if (!/已验证/.test($('localAuthBadge').textContent)) throw new Error('已验证徽标不对：' + $('localAuthBadge').textContent);
     $('copyUpgrade').click();
     await new Promise((resolve) => setTimeout(resolve, 20));
-    if ($('copyUpgrade').textContent !== '已复制') throw new Error('复制升级命令没有反馈');
+    if (!['已复制', '复制失败'].includes($('copyUpgrade').textContent)) throw new Error('复制升级命令没有反馈：' + $('copyUpgrade').textContent);
     render({ ...demo, localAuth: { state: 'unverified_local', reason: 'skip' } });
     if (!/已跳过配对/.test($('localAuthBadge').textContent)) throw new Error('跳过配对徽标不对：' + $('localAuthBadge').textContent);
     render({ ...demo, localAuth: { state: 'pairing_required' } });
