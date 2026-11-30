@@ -4046,7 +4046,7 @@ try {
   await check('35d. 动作前目标被替换：fail closed，不重放', async () => {
     const vomUrl = pageUrl.replace(/test\.html.*$/, 'vom.html');
     expectOk(await cliJson(['navigate', vomUrl, '--session', sessionId]), 'swap navigate');
-    expectOk(await cliJson(['screenshot', '--out', path.join(ROOT, 'docs/assets/ui/breathing-glow-0.1.11.png'), '--session', sessionId]), 'breathing screenshot');
+    await (async () => { const dir = path.dirname(path.join(ROOT, 'docs/assets/ui/breathing-glow-0.1.11.png')); fs.mkdirSync(dir, { recursive: true }); return expectOk(await cliJson(['screenshot', '--out', path.join(ROOT, 'docs/assets/ui/breathing-glow-0.1.11.png'), '--session', sessionId]), 'breathing screenshot'); })();
     const swapped = await cliJson(['click', '--synthetic', '#focus-swap', '--session', sessionId]);
     assert(swapped.code === 1 && swapped.json && swapped.json.error && swapped.json.error.code === 'E_NOT_ACTIONABLE', '替换目标应 fail closed：' + JSON.stringify(swapped.json));
     assert(swapped.json.error.data && swapped.json.error.data.receipt && swapped.json.error.data.receipt.effectState === 'unknown', '失败动作缺少 receipt：' + JSON.stringify(swapped.json.error.data));
