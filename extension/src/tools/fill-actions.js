@@ -311,7 +311,7 @@ async function trustedPress(params, fallback, tx) {
       if (point) await trustedClickPoint(tabId, point, { human: params.human === true });
       await armCooperationExpectation(tabId, { kinds: ['pointer', 'key', 'focus', 'scroll'], key: String(params.key) }).catch(() => {});
       if (tx) tx.markDispatched({ phase: 'press-key', key: String(params.key) });
-      await trustedKey(tabId, String(params.key));
+      await trustedKey(tabId, String(params.key), params.holdMs);
       return { ok: true, trusted: true, ...committedEffect() };
     } finally {
       if (!isTabArmed(tabId)) void cdpSend(tabId, 'Emulation.setFocusEmulationEnabled', { enabled: false }).catch(() => {});

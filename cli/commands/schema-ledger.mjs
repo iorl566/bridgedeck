@@ -164,7 +164,7 @@ export function createSchemaLedgerCommands(ctx) {
     let observation = null;
     let wait = null;
     if (url) {
-      const waitUntil = flags['wait-until'] === undefined ? 'domcontentloaded' : String(flags['wait-until']);
+      const waitUntil = flags['wait-until'] === undefined ? 'load' : String(flags['wait-until']);
       const navParams = { session: sessionId, url };
       if (waitUntil === 'commit') navParams.timeoutMs = 800;
       else if (waitUntil === 'domcontentloaded') navParams.timeoutMs = 2000;

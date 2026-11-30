@@ -83,7 +83,7 @@ function parseKeySpec(spec) {
   return { ...info, modifiers };
 }
 
-export async function trustedKey(tabId, spec) {
+export async function trustedKey(tabId, spec, holdMs = 0) {
   const endInput = beginInput(tabId, 'key');
   try {
     const info = parseKeySpec(spec);
@@ -97,6 +97,10 @@ export async function trustedKey(tabId, spec) {
     const withText = info.text !== undefined && (info.modifiers & (2 | 4)) === 0;
     await pipeCdp(tabId, [
       ['Input.dispatchKeyEvent', { type: 'keyDown', ...base, ...(withText ? { text: info.text } : {}) }],
+    ]);
+    const hold = Math.max(0, Math.min(5000, Number(holdMs) || 0));
+    if (hold > 0) await new Promise((resolve) => setTimeout(resolve, hold));
+    await pipeCdp(tabId, [
       ['Input.dispatchKeyEvent', { type: 'keyUp', ...base }],
     ]);
   } finally {
