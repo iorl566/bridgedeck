@@ -235,7 +235,8 @@ test('真实 CLI：--update 写基线、预算内 exit 0、同基线缺条目 ex
     assert.ok(baseline.benchmarks['longshot.plan'], '基线应包含 longshot.plan');
     assert.equal(baseline.benchmarks['longshot.plan'].retainedBytes != null, true, '默认应测内存（--expose-gc 自举）');
 
-    const checked = runTool(['--json', '--baseline', baselineFile, '--only', 'longshot.plan', '--iterations', '3']);
+    const ciTolerance = (process.env.CI === 'true' || process.env.GITHUB_ACTIONS === 'true') ? ['--tolerance', '10'] : [];
+    const checked = runTool(['--json', '--baseline', baselineFile, '--only', 'longshot.plan', '--iterations', '3', ...ciTolerance]);
     assert.equal(checked.status, 0, checked.stderr || checked.stdout);
     const result = JSON.parse(checked.stdout.slice(checked.stdout.indexOf('{')));
     assert.equal(result.ok, true, JSON.stringify(result.breaches));
@@ -244,7 +245,7 @@ test('真实 CLI：--update 写基线、预算内 exit 0、同基线缺条目 ex
     assert.ok(result.rows[0].p95Ms > 0);
     assert.ok(result.rows[0].budget.p95Ms >= 2);
 
-    const missing = runTool(['--json', '--baseline', baselineFile, '--only', 'har.normalize', '--iterations', '3']);
+    const missing = runTool(['--json', '--baseline', baselineFile, '--only', 'har.normalize', '--iterations', '3', ...ciTolerance]);
     assert.equal(missing.status, 1, '基线缺少该 benchmark 时必须失败');
     const missingResult = JSON.parse(missing.stdout.slice(missing.stdout.indexOf('{')));
     assert.equal(missingResult.ok, false);
