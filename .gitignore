@@ -44,3 +44,10 @@ i18n.fixed.js
 !vendor/quickjs/ffi-types/dist/
 !vendor/quickjs/ffi-types/dist/**
 vendor/quickjs/*/dist/**/*.map
+
+# QuickJS dist 运行时依赖（仅 ffi-types，80KB；不含 sourcemap）
+!vendor/quickjs/node_modules/
+!vendor/quickjs/node_modules/@jitl/
+!vendor/quickjs/node_modules/@jitl/quickjs-ffi-types/
+!vendor/quickjs/node_modules/@jitl/quickjs-ffi-types/**
+vendor/quickjs/node_modules/@jitl/quickjs-ffi-types/**/*.map
