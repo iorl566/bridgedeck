@@ -137,9 +137,9 @@ test('初始化握手：协议版本 / 能力 / serverInfo', async () => {
   assert.deepEqual(ping, {});
 });
 
-test('tools/list：92 工具 + annotations + 审批分级字段', async () => {
+test('tools/list：95 工具 + annotations + 审批分级字段', async () => {
   const tools = await client.listTools();
-  assert.equal(tools.length, 92);
+  assert.equal(tools.length, 95);
   for (const tool of tools) {
     assert.equal(typeof tool.annotations.readOnlyHint, 'boolean');
     assert.equal(typeof tool._meta['browser-bridge/policy'].approvalGrade, 'string');
@@ -415,10 +415,10 @@ test('withMcpClient：作用域关闭 + 快照 + requiresApproval 语义', async
     assert.equal(scoped.connected, true);
     return scoped.listTools();
   });
-  assert.equal(tools.length, 92);
+  assert.equal(tools.length, 95);
 
   const snapshot = mcpClientSnapshot();
-  assert.equal(snapshot.tools, 92);
+  assert.equal(snapshot.tools, 95);
   assert.equal(snapshot.protocolVersion, MCP_PROTOCOL_VERSION);
   assert.ok(snapshot.methods.includes('completion/complete'));
   assert.equal(MCP_CLIENT_DEFAULTS.approvalRetry, 'after-action');
