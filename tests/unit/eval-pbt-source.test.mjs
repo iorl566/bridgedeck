@@ -98,7 +98,8 @@ test('resolveConsumes：解析、去重、按出现顺序返回', () => {
 
 test('路径逃逸/缺文件/缺符号：错误码明确', () => {
   assert.throws(() => locateSymbol('../outside.mjs', 'x'), (error) => error.code === SOURCE_ESCAPE);
-  assert.throws(() => resolveRepoFile('C:/Windows/notepad.exe'), (error) => error.code === SOURCE_ESCAPE);
+  const outsideRepo = process.platform === 'win32' ? 'C:/Windows/notepad.exe' : '/etc/passwd';
+  assert.throws(() => resolveRepoFile(outsideRepo), (error) => error.code === SOURCE_ESCAPE);
   assert.throws(() => locateSymbol('lib/missing-file.mjs', 'x'), (error) => error.code === SOURCE_MISSING);
   assert.throws(() => locateSymbol('lib/session-queue.mjs', 'totallyMissingSymbol'), (error) => error.code === SOURCE_SYMBOL);
 });

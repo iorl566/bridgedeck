@@ -301,7 +301,7 @@ test('recordToolResult：工具成功后回填 observation/evidence/journal 快�
   assert.equal(journal.uri, 'bridge://debug/journal/s3');
   assert.equal(JSON.parse(registry.read(journal.uri).contents[0].text).payload.count, 1);
 
-  const archive = registry.recordToolResult('browser_debug_query', { file: 'D:\\evidence\\run-7.json' }, { events: [{ seq: 2 }] });
+  const archive = registry.recordToolResult('browser_debug_query', { file: '/evidence/run-7.json' }, { events: [{ seq: 2 }] });
   assert.equal(archive.kind, 'journal');
   assert.equal(archive.key, 'archive:run-7.json');
   assert.equal(registry.read(archive.uri).contents[0].text.includes('run-7.json'), true);
