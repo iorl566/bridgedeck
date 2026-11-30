@@ -11,9 +11,21 @@ export function createCoreBTools({ rpc, ensureSession, withSession, parseDuratio
     {
       name: 'browser_extract',
       description: '从容器元素提取结构化数据。',
-      inputSchema: mcpInputSchema('extract', { omit: ['sessionId', 'tabId'], required: ['selector'] }),
+      inputSchema: mcpInputSchema('extract', { omit: ['sessionId', 'tabId'], required: ['selector'], extra: { out: { type: 'string' }, overwrite: { type: 'boolean' }, format: { type: 'string', enum: ['json', 'csv'] }, csv_safe: { type: 'boolean' } } }),
       async run(args) {
         const sessionId = await ensureSession(args);
+        if (args.out || args.format === 'csv') {
+          const argv = ['extract', 'table'];
+          if (args.ref) argv.push(String(args.ref)); else argv.push('--selector', String(args.selector));
+          if (args.max_rows !== undefined) argv.push('--max-rows', String(args.max_rows));
+          if (args.max_bytes !== undefined) argv.push('--max-bytes', String(args.max_bytes));
+          if (args.out) argv.push('--out', String(args.out));
+          if (args.overwrite === true) argv.push('--overwrite');
+          if (args.format) argv.push('--format', String(args.format));
+          if (args.csv_safe === true) argv.push('--csv-safe');
+          argv.push('--session', sessionId);
+          return runCliJson(argv);
+        }
         const params = args.ref ? { ref: String(args.ref) } : { selector: String(args.selector) };
         if (args.max_rows !== undefined) params.maxRows = Number(args.max_rows);
         if (args.max_bytes !== undefined) params.maxBytes = Number(args.max_bytes);
@@ -39,7 +51,7 @@ export function createCoreBTools({ rpc, ensureSession, withSession, parseDuratio
         properties: {
           out: { type: 'string' }, full_page: { type: 'boolean' }, scope: { type: 'string', enum: ['viewport', 'full', 'follow', 'current'] },
           tile_size: { type: 'integer', minimum: 256, maximum: 8192 }, stale_attempts: { type: 'integer', minimum: 1, maximum: 3 }, segmented: { type: 'boolean' },
-          selector: { type: 'string' }, region: { type: ['string', 'object'] }, annotate: { type: 'boolean' }, overlap: { type: 'number' },
+          selector: { type: 'string' }, region: { type: ['string', 'object'] }, annotate: { type: 'boolean' }, overlap: { type: 'number' }, format: { type: 'string', enum: ['png', 'jpeg', 'webp'] }, quality: { type: 'integer', minimum: 1, maximum: 100 },
           session: { type: 'string' },
         },
         required: ['out'],
@@ -51,6 +63,8 @@ export function createCoreBTools({ rpc, ensureSession, withSession, parseDuratio
         if (args.scope) params.scope = String(args.scope);
         if (args.selector) params.selector = String(args.selector);
         if (args.annotate === true) params.annotate = true;
+        if (args.format) params.format = String(args.format);
+        if (Number.isFinite(args.quality)) params.quality = Math.max(1, Math.min(100, Math.round(args.quality)));
         if (Number.isFinite(args.tile_size)) params.tileSize = Math.max(256, Math.min(8192, Math.round(args.tile_size)));
         if (Number.isFinite(args.stale_attempts)) params.staleAttempts = Math.max(1, Math.min(3, Math.round(args.stale_attempts)));
         if (args.segmented === false) params.segmented = false;

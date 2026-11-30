@@ -1878,7 +1878,9 @@
       const text = normalizeText(clone.textContent || '');
       if (!text) {
         const images = Array.from(clone.querySelectorAll('img')).filter((img) => !img.classList.contains('ProseMirror-separator'));
-        return images.length ? '[image]' : '';
+        if (images.length) return '[image]';
+        const brCount = clone.querySelectorAll('br').length;
+        return brCount > 1 ? '[breaks]' : '';
       }
     }
     return normalizeText(clone.textContent || '');

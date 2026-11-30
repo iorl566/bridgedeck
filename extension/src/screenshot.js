@@ -518,7 +518,8 @@ async function captureViaCdp(tab, params) {
         return await captureTiledFullPage(tabId, tab.url || '', width, height, metrics.dpr, 0, { segmented: params.segmented !== false, tileSize: params.tileSize, staleAttempts: params.staleAttempts });
       }
       options = {
-        format: 'png',
+        format: ['jpeg', 'webp'].includes(params.format) ? params.format : 'png',
+        ...(params.format === 'jpeg' && Number.isFinite(Number(params.quality)) ? { quality: Math.max(1, Math.min(100, Number(params.quality))) } : {}),
         captureBeyondViewport: true,
         clip: { x: 0, y: 0, width, height, scale: 1 },
       };

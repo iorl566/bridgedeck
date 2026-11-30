@@ -62,6 +62,8 @@
 // 写理由）。兼容目标把这 7 个动作所在的 assist/session 整工具标 destructive=true
 // （tools.rs:105-108/192-195），我方按动作 effect 分级更细，与既有 browser_status 口径一致。
 
+import fs from 'node:fs';
+import path from 'node:path';
 import { METHOD_SCHEMAS } from '../lib/schemas.mjs';
 import { mcpInputSchema } from '../lib/mcp-schemas.mjs';
 import { forwardProtocolArgs } from './tools-input.mjs';
@@ -192,12 +194,12 @@ export function createM6bTools({ rpc, ensureSession, withSession }) {
   }
 
   /** operation.await/cancel 的共用实现：operation_id 换算成协议参数 id。 */
-  function operationTool(method, tool, { waiting = false } = {}) {
+  function operationTool(method, tool, { waiting = false, output = false } = {}) {
     return {
       ...tool,
       inputSchema: mcpInputSchema(method, {
         omit: ['sessionId', 'tabId'],
-        extra: { operation_id: OPERATION_ID_PROPERTY },
+        extra: { operation_id: OPERATION_ID_PROPERTY, out: { type: 'string' }, overwrite: { type: 'boolean' } },
       }),
       async run(args) {
         const sessionId = await ensureSession(args);
@@ -215,7 +217,13 @@ export function createM6bTools({ rpc, ensureSession, withSession }) {
         const budget = Number(params.timeoutMs);
         const waitMs = Number.isFinite(budget) && budget > 0 ? Math.min(Math.max(Math.round(budget), 1_000), 300_000) : 10_000;
         params.timeoutMs = waitMs;
-        return rpc(method, withSession(sessionId, params), waitMs + 10_000);
+        const result = await rpc(method, withSession(sessionId, params), waitMs + 10_000);
+        if (!output || !args.out) return result;
+        const file = path.resolve(process.cwd(), String(args.out));
+        if (fs.existsSync(file) && args.overwrite !== true) throw new Error('目标文件已存在：' + file + '（加 overwrite 覆盖）');
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, JSON.stringify(result, null, 2), 'utf8');
+        return { ok: true, out: file, bytes: Buffer.byteLength(JSON.stringify(result)) };
       },
     };
   }
@@ -260,7 +268,7 @@ export function createM6bTools({ rpc, ensureSession, withSession }) {
     operationTool('operation.await', {
       name: 'browser_assist_operation_await',
       description: '取回被原生对话框/下载挂起的原始操作结果（绝不重复执行原动作）。operation_id 必填，可带 timeout_ms 等待预算（默认 10000，≤300000）。对应 兼容目标 assist action=operation_await。',
-    }, { waiting: true }),
+    }, { waiting: true, output: true }),
     operationTool('operation.cancel', {
       name: 'browser_assist_operation_cancel',
       description: '取消挂起的原始操作并拒绝其待处理弹窗（不重复执行原动作）。operation_id 必填。对应 兼容目标 assist action=operation_cancel。',

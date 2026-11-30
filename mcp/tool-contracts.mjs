@@ -134,7 +134,7 @@ export const TOOL_CONTRACTS = Object.freeze({
   // tab 因 MCP 历史 schema 是 number（协议是 integer≥1）保持本地便捷参数并在此说明，
   // 其余共享/域名/配额/控制模式参数不开放（避免 MCP 会话启动面与 CLI 重叠打架）。
   browser_session_start: {
-    local: { tab: 'alias' },
+    local: { tab: 'alias', agent_name: 'cli', project: 'cli', controller_color: 'cli' },
     unexposed: {
       'session.start': {
         reason: 'MCP 会话启动只保留 browser/tab/focus/incognito 四个便捷参数（tab 为 number 历史 schema，工具内部原样转发，范围由 daemon/会话启动器校验）；controller/scope/requestId/noFocus/share/allowDomains/denyDomains/minIntervalMs/controlMode 等精细启动参数由 CLI session start 与协议直连覆盖。noFocus 由 focus 换算（focus=true→noFocus=false），不单独开放以免两个入口语义冲突。',
@@ -207,6 +207,7 @@ export const TOOL_CONTRACTS = Object.freeze({
     actions: { arg: 'action', map: { state: [], check: [], fetch: [], auto: [] } },
   },
   browser_extract: {
+    local: { out: 'cli', overwrite: 'cli', format: 'cli', csv_safe: 'cli' },
     requiredAdds: { selector: 'extract 同时支持 ref 与 selector；MCP 侧把 selector 设为必填以强制目标明确（工具用 ref 时仍可绕过 CLI 校验）。' },
   },
   browser_screenshot: {
@@ -214,7 +215,7 @@ export const TOOL_CONTRACTS = Object.freeze({
     unexposed: {
       screenshot: {
         reason: 'MCP 截图工具只暴露落盘路径与常用长截图开关；ref/grid/scale/format/stream 等 CDP 细粒度参数走 CLI/协议直连，避免工具 schema 过宽。',
-        params: ['ref', 'grid', 'gridStep', 'scale', 'visualIndex', 'profile', 'format', 'stream'],
+        params: ['ref', 'grid', 'gridStep', 'scale', 'visualIndex', 'profile', 'stream'],
       },
     },
   },
@@ -547,10 +548,10 @@ export const TOOL_CONTRACTS = Object.freeze({
   // （cli/commands/cooperate.mjs:70-89、extension/src/dispatch.js:133-137）。工具把
   // operation_id 换算成 id 发送，不静默丢参；两者语义完全一致。
   browser_assist_operation_await: {
-    local: { operation_id: 'alias' },
+    local: { operation_id: 'alias', out: 'cli', overwrite: 'cli' },
   },
   browser_assist_operation_cancel: {
-    local: { operation_id: 'alias' },
+    local: { operation_id: 'alias', out: 'cli', overwrite: 'cli' },
   },
 });
 

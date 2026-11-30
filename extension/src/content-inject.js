@@ -4,6 +4,7 @@ const SESSION_FILES = ['content/human-watch.js', 'content/cooperation.js'];
 const RECORD_FILE = 'content/record-capture.js';
 
 const injected = new Map(); // tabId -> Set<file>
+const recordingTabs = new Set();
 
 function cacheFor(tabId) {
   let set = injected.get(tabId);
@@ -37,7 +38,13 @@ export function ensureSessionContentScripts(tabId) {
 /** 录制：注入录制捕获脚本。 */
 export function ensureRecordContentScript(tabId) {
   if (!Number.isInteger(tabId)) return Promise.resolve(false);
+  recordingTabs.add(tabId);
   return injectFile(tabId, RECORD_FILE, true);
+}
+
+/** 录制结束：停止导航后的自动重注入。 */
+export function releaseRecordContentScript(tabId) {
+  recordingTabs.delete(tabId);
 }
 
 /** 导航/刷新会换 document：清缓存，下一次动作前重新注入。 */
@@ -47,7 +54,9 @@ export function forgetContentScripts(tabId) {
 
 try {
   chrome.webNavigation?.onCommitted?.addListener((details) => {
-    if (details.frameId === 0) forgetContentScripts(details.tabId);
+    if (details.frameId !== 0) return;
+    forgetContentScripts(details.tabId);
+    if (recordingTabs.has(details.tabId)) void injectFile(details.tabId, RECORD_FILE, true);
   });
   chrome.tabs?.onRemoved?.addListener((tabId) => injected.delete(tabId));
 } catch { /* 测试环境无 chrome */ }

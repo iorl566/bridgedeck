@@ -1,6 +1,7 @@
 // cli/commands/cooperate.mjs —— cooperate/operation（从 bridge 拆出）。
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertUsableOut } from '../lib/output-target.mjs';
 
 export function createCooperateCommands(ctx) {
   const { callRpc, withControl, timeoutOf, outputFailure, outputJsonBody, print, isJson, intFlag, parseDurationMs, ArgError, BridgeError, requirePos } = ctx;
@@ -68,9 +69,19 @@ async function cmdOperation(flags, pos) {
     const sub = pos[1];
     if (sub === 'await') {
       const id = requirePos(pos, 2, '<operationId>');
+      if (flags.out !== undefined) assertUsableOut(flags.out);
       const timeoutMs = Math.max(1000, parseDurationMs(flags.timeout, 60000));
       const body = await callRpc('operation.await', withControl(flags, { id, timeoutMs }), timeoutMs + 5000);
       if (!body.ok) return outputFailure(body);
+      if (flags.out !== undefined) {
+        const file = path.resolve(process.cwd(), String(flags.out));
+        if (fs.existsSync(file) && flags.overwrite !== true) throw new ArgError('目标文件已存在：' + file + '（加 --overwrite 覆盖）');
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, JSON.stringify(body.result || {}, null, 2), 'utf8');
+        if (isJson()) return outputJsonBody({ ok: true, result: { out: file, bytes: Buffer.byteLength(JSON.stringify(body.result || {})) } });
+        print('已写入：' + file);
+        return 0;
+      }
       if (isJson()) return outputJsonBody(body);
       const result = body.result || {};
       print('operation ' + id + '：' + (result.state || 'unknown'));

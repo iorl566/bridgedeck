@@ -559,6 +559,7 @@
     on(window, 'popstate', () => onNavigate('popstate'));
     on(window, 'hashchange', () => onNavigate('hashchange'));
     on(window, 'pagehide', () => flush());
+    on(window, 'pageshow', (event) => { if (state && state.active && event && event.persisted) flush(); });
     state.restore = () => {
       history.pushState = originalPush;
       history.replaceState = originalReplace;
