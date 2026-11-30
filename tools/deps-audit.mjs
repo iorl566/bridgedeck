@@ -24,12 +24,15 @@ const licenses = auditLicenses(packages);
 function sha(file) {
   return fs.existsSync(file) ? crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex') : '';
 }
+// 无 node_modules 的环境（CI/冻结机）用仓库内的源哈希清单兜底。
+const pinnedPath = path.join(ROOT, 'vendor', 'mediabunny', 'source-hashes.json');
+const pinned = fs.existsSync(pinnedPath) ? JSON.parse(fs.readFileSync(pinnedPath, 'utf8').replace(/^\uFEFF/, '')) : {};
 const sourceBundle = path.join(ROOT, 'node_modules', 'mediabunny', 'dist', 'bundles', 'mediabunny.min.mjs');
 const sourceLicense = path.join(ROOT, 'node_modules', 'mediabunny', 'LICENSE');
 const entries = [];
 for (const dir of ['cli/vendor/mediabunny', 'extension/vendor/mediabunny']) {
-  entries.push({ path: dir + '/mediabunny.min.mjs', expectedHash: sha(sourceBundle), actualHash: sha(path.join(ROOT, dir, 'mediabunny.min.mjs')) });
-  entries.push({ path: dir + '/LICENSE', expectedHash: sha(sourceLicense), actualHash: sha(path.join(ROOT, dir, 'LICENSE')) });
+  entries.push({ path: dir + '/mediabunny.min.mjs', expectedHash: pinned['mediabunny.min.mjs'] || sha(sourceBundle), actualHash: sha(path.join(ROOT, dir, 'mediabunny.min.mjs')) });
+  entries.push({ path: dir + '/LICENSE', expectedHash: pinned.LICENSE || sha(sourceLicense), actualHash: sha(path.join(ROOT, dir, 'LICENSE')) });
 }
 const drift = vendorDrift(entries);
 const ok = licenses.ok && drift.ok;
