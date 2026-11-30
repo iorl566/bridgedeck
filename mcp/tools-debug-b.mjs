@@ -237,37 +237,6 @@ export function createDebugBTools({ rpc, ensureSession, withSession, parseDurati
         return rpc(method, { session: sessionId, id: args.id, text: args.text });
       },
     },
-    {
-      name: 'browser_ledger',
-      description: '查看/确认预写意图账本：action=status|resolve。',
-      inputSchema: {
-        type: 'object',
-        properties: {
-          action: { type: 'string', enum: ['status', 'resolve'] },
-          id: { type: 'string' },
-          outcome: { type: 'string', enum: ['confirmed', 'not-applied'] },
-        },
-        required: ['action'],
-        additionalProperties: false,
-      },
-      async run(args) {
-        const action = String(args.action);
-        if (action === 'status') return runCliJson(['ledger', 'status', '--json']);
-        if (!args.id) throw new Error('ledger resolve 需要 id');
-        if (!['confirmed', 'not-applied'].includes(String(args.outcome))) throw new Error('outcome 只能是 confirmed|not-applied');
-        return runCliJson(['ledger', 'resolve', String(args.id), '--outcome', String(args.outcome), '--json']);
-      },
-    },
-    {
-      name: 'browser_wait_ms',
-      description: '等待指定毫秒（本地 sleep，不触达页面）。',
-      inputSchema: { type: 'object', properties: { ms: { type: 'number', minimum: 0 } }, required: ['ms'], additionalProperties: false },
-      async run(args) {
-        const ms = Math.max(0, Math.min(600000, Number(args.ms) || 0));
-        await new Promise((resolve) => setTimeout(resolve, ms));
-        return { ok: true, waitedMs: ms };
-      },
-    },
   ];
   return TOOLS;
 }

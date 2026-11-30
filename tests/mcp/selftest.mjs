@@ -193,7 +193,7 @@ const M6B_SESSION_TOOLS = ['browser_session_browsers', 'browser_session_list'];
 const M6B_NEW_TOOLS = [...M6B_INSPECT_TOOLS, ...M6B_ASSIST_TOOLS, ...M6B_SESSION_TOOLS];
 const listedToolNames = new Set(tools.map((tool) => tool.name));
 const m6Tool = (name) => tools.find((tool) => tool.name === name);
-check('MCP 工具总数为 94（67 既有 + 18 M6-P0① + 7 M6-P0② + ledger/wait_ms）', tools.length === 94, String(tools.length));
+check('MCP 工具总数为 92（67 既有 + 18 M6-P0① + 7 M6-P0②）', tools.length === 92, String(tools.length));
 check('包含 M6 输入工具（press/hover/select/drag/scroll_to/wheel/focus/blur）', M6_INPUT_TOOLS.every((name) => listedToolNames.has(name)));
 check('包含 M6 导航/观测工具（back/forward/reload/console）', M6_NAV_TOOLS.every((name) => listedToolNames.has(name)));
 check('包含 M6 tracked session 请求工具（prepare/status/claim/cancel）', M6_REQUEST_TOOLS.every((name) => listedToolNames.has(name)));
@@ -372,7 +372,7 @@ check('browser_evaluate 是 confirm 级审批且可绕过', gradeOf('browser_eva
 check('browser_observe 是 none 级审批', gradeOf('browser_observe') === 'none');
 const gradeMeta = list.result._meta['browser-bridge/policy'];
 check('tools/list 汇总审批分级统计', Boolean(gradeMeta && gradeMeta.approvalGrades)
-  && gradeMeta.approvalGrades.none === 87 && gradeMeta.approvalGrades.confirm === 6 && gradeMeta.approvalGrades.mandatory === 1
+  && gradeMeta.approvalGrades.none === 85 && gradeMeta.approvalGrades.confirm === 6 && gradeMeta.approvalGrades.mandatory === 1
   && gradeMeta.mandatoryApprovals.includes('browser_update'), JSON.stringify(gradeMeta && gradeMeta.approvalGrades));
 check('tools/list 带审批能力快照', Boolean(list.result._meta['browser-bridge/approval'])
   && list.result._meta['browser-bridge/approval'].total === tools.length

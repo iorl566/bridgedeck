@@ -134,7 +134,7 @@ const METHOD_EXEMPTIONS = [
   {
     reason: '会话生命周期/多 Agent 控制面：由 daemon 内部或 CLI 细粒度驱动，插件/MCP 用 session.start/stop 粗粒度入口',
     methods: [
-            'session.stop_all', 'session.pause', 'session.resume', 'session.rebind', 'session.run_log',
+            'session.pause', 'session.resume', 'session.rebind', 'session.run_log',
       'session.claim_control', 'session.release_control', 'session.handoff', 'session.control_status', 'session.control_mode',
     ],
   },
@@ -201,7 +201,7 @@ test('三方清单规模（真实来源）：MCP 67 工具 / 插件 37 工具 / 
 
 test('MCP 工具 ↔ 协议方法映射完整', () => {
   assert.deepEqual(Object.keys(MCP_TOOL_METHODS).sort(), MCP_NAMES, 'MCP 工具有缺映射/多余映射');
-  assert.equal(MCP_METHODS.size, 87, 'MCP 引用的唯一方法数变化：' + MCP_METHODS.size);
+  assert.equal(MCP_METHODS.size, 88, 'MCP 引用的唯一方法数变化：' + MCP_METHODS.size);
 });
 
 test('插件工具 ↔ 协议方法映射完整，且映射随 spec 暴露', () => {
