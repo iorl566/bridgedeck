@@ -559,13 +559,19 @@ async function captureViaCdp(tab, params) {
       return { dataUrl: await blobToDataUrl(cropped), width: sw, height: sh, via: 'cdp' };
     }
     let result = null;
-    for (let attempt = 0; attempt < 2 && !result; attempt += 1) {
-      try {
-        result = await withTimeout(cdpSend(tabId, 'Page.captureScreenshot', options), 8000, 'Page.captureScreenshot');
-      } catch (error) {
-        if (attempt === 1) throw error;
-        await sleep(400);
+    const emulatedFocus = params.fullPage === true && params.focus !== true;
+    if (emulatedFocus) await cdpSend(tabId, 'Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => {});
+    try {
+      for (let attempt = 0; attempt < 2 && !result; attempt += 1) {
+        try {
+          result = await withTimeout(cdpSend(tabId, 'Page.captureScreenshot', options), 8000, 'Page.captureScreenshot');
+        } catch (error) {
+          if (attempt === 1) throw error;
+          await sleep(400);
+        }
       }
+    } finally {
+      if (emulatedFocus) await cdpSend(tabId, 'Emulation.setFocusEmulationEnabled', { enabled: false }).catch(() => {});
     }
     if (!result || typeof result.data !== 'string' || !result.data) {
       throw bridgeError('E_INTERNAL', 'Page.captureScreenshot 没有返回数据');

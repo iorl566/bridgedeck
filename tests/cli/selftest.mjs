@@ -726,6 +726,7 @@ async function runTests() {
     ),
   );
 
+  fs.mkdirSync(path.join(homeDir, 'shots'), { recursive: true });
   const shotPath = path.join(homeDir, 'shots', 'shot.png');
   const shot = await runCli(['screenshot', '--out', shotPath, '--full', '--session', sessionId]);
   check('screenshot 退出码 0', shot.code === 0, shot.stderr);
