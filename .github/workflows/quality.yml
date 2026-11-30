@@ -16,7 +16,7 @@ jobs:
         with:
           node-version: 24
       - name: Unit + architecture + performance + fault injection
-        run: node --test "tests/unit/*.test.mjs"
+        run: node --test --test-concurrency=1 "tests/unit/*.test.mjs"
       - name: Page-lib parts sync
         run: node tools/build-page-lib.mjs --check
       - name: Source guard (syntax/placeholders)
