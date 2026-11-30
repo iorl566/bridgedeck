@@ -14,7 +14,7 @@
 | Open Agent Window minimized | `session start/open --minimized` → `windows.create state:'minimized'` | 代码路径 |
 | select/text-transform 提取 | 表格单元格与 `<select>` 选中项按页面 CSS 输出 | 单元/夹具 |
 | MCP 工具面补齐 | `ledger`、`wait_ms`、`view`，工具面 95；`session stop --all` | MCP selftest 216/216；SDK/审批/契约 68/68 |
-| 空闲策略 | `BSK_SESSION_IDLE`（默认 5m）自动停止空闲会话；`BSK_DAEMON_IDLE`（默认 10m）无会话/扩展时退出；支持 `BB_*` 别名 | selftest 404/404 |
+| 空闲策略 | `BB_SESSION_IDLE`（默认 5m）自动停止空闲会话；`BB_DAEMON_IDLE`（默认 10m）无会话/扩展时退出 | selftest 404/404 |
 | window resize 约束 | 返回实际宽高与 `constrained`，不再静默假装成功 | 代码路径 |
 | `--out` 预校验 | screenshot/get-html/download/extract 在触达 daemon 前拒绝空路径、目录、缺失父目录 | CLI selftest |
 | 后台整页截图 | 非显式 focus 时临时启用 `Emulation.setFocusEmulationEnabled`，结束后释放 | 代码路径 |

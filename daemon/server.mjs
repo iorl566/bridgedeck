@@ -520,10 +520,10 @@ const authResolve = createAuthResolve({ pairing, deviceStore, getLocalTrust: () 
 
 /** sessionId -> { sessionId, instanceId, tabId, windowId, url, title, startedAt } */
 const sessions = new Map();
-// BSK 0.6 空闲策略：会话无 Agent 活动 5m 自动停止；daemon 无会话/扩展 10m 退出。
-// 同时接受 BSK_* 与 BB_* 环境变量（CLI 显式传参优先于这里）。
-const SESSION_IDLE_MS = parseDurationMs(process.env.BSK_SESSION_IDLE || process.env.BB_SESSION_IDLE || '', 5 * 60_000);
-const DAEMON_IDLE_MS = parseDurationMs(process.env.BSK_DAEMON_IDLE || process.env.BB_DAEMON_IDLE || '', 10 * 60_000);
+// 兼容基线 0.6 空闲策略：会话无 Agent 活动 5m 自动停止；daemon 无会话/扩展 10m 退出。
+// 环境变量使用中性前缀 BB_*（CLI 显式传参优先于这里）。
+const SESSION_IDLE_MS = parseDurationMs(process.env.BB_SESSION_IDLE || '', 5 * 60_000);
+const DAEMON_IDLE_MS = parseDurationMs(process.env.BB_DAEMON_IDLE || '', 10 * 60_000);
 let lastDaemonActivityAt = Date.now();
 const idleStopping = new Set();
 const tabReservations = new TabReservations();
