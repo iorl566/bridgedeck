@@ -1,4 +1,5 @@
 // cli/commands/ui-settings.mjs —— ui/settings 命令（从 bridge 拆出）。
+import fs from 'node:fs';
 
 export async function uiCommand(ctx, flags, pos) {
   const { callRpc, timeoutOf, outputFailure, outputJsonBody, print, isJson } = ctx;
@@ -60,6 +61,47 @@ export async function settingsCommand(ctx, flags, pos) {
     if (isJson()) return outputJsonBody(body);
     const settings = (body.result && body.result.settings) || {};
     print('已保存：' + formatSettings(settings));
+    return 0;
+  }
+  if (sub === 'export' || sub === 'import') {
+    const SAVE_KEYS = ['instanceLabel', 'allowHelp', 'pageGuard', 'controlHint', 'longShotMode'];
+    if (sub === 'export') {
+      const body = await callRpc('settings.get', {}, timeoutOf(flags));
+      if (!body.ok) return outputFailure(body);
+      const settings = (body.result && body.result.settings) || {};
+      const data = {};
+      for (const key of SAVE_KEYS) if (settings[key] !== undefined) data[key] = settings[key];
+      const out = flags.out === undefined ? '' : String(flags.out);
+      if (out) {
+        fs.writeFileSync(out, JSON.stringify(data, null, 2), 'utf8');
+        if (isJson()) return outputJsonBody({ ok: true, result: { path: out, settings: data } });
+        print('已导出设置：' + out);
+        return 0;
+      }
+      if (isJson()) return outputJsonBody({ ok: true, result: { settings: data } });
+      print(JSON.stringify(data, null, 2));
+      return 0;
+    }
+    const from = flags.from === undefined ? '' : String(flags.from);
+    if (!from) throw new ArgError('settings import 需要 --from <file.json>');
+    let parsed;
+    try {
+      parsed = JSON.parse(fs.readFileSync(from, 'utf8').replace(/^\uFEFF/, ''));
+    } catch (err) {
+      throw new ArgError('settings import 读取失败：' + err.message);
+    }
+    const patch = {};
+    for (const key of SAVE_KEYS) {
+      if (parsed[key] === undefined) continue;
+      if (key === 'longShotMode' && !['auto', 'manual'].includes(parsed[key])) throw new ArgError('longShotMode 需要 auto|manual');
+      if (key === 'instanceLabel') patch.instanceLabel = String(parsed[key]);
+      else patch[key] = Boolean(parsed[key]);
+    }
+    if (!Object.keys(patch).length) throw new ArgError('settings import 没有可导入字段');
+    const body = await callRpc('settings.set', { patch }, timeoutOf(flags));
+    if (!body.ok) return outputFailure(body);
+    if (isJson()) return outputJsonBody(body);
+    print('已导入设置：' + formatSettings((body.result && body.result.settings) || {}));
     return 0;
   }
   const body = await callRpc('settings.get', {}, timeoutOf(flags));
