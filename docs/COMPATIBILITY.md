@@ -26,7 +26,8 @@ bridge <命令> --error-style compat --json
 
 - 输出 15 个粗粒度 snake_case 码（`invalid_params` / `not_found` / `permission_denied` / `timeout` / `dialog_pending` / `cdp_failed` / `protocol_error` / `cancelled` / `user_aborted` / `version_too_old` / `unknown_method` / `unsupported` / `multiple_browsers_online` / `no_browser_connected` / `pairing_required`）；
 - 原始 `E_*` 保留在 `error.bbCode`；
-- 退出码仍按 BridgeDeck 规则；如需完全外层兼容，请包一层映射（`docs/ERROR-CODE-ALIASES.md`）。
+- 输出顶层 `{code,message,hint,exit_code,data}` 形状，退出码按 15 个码映射（invalid_params/not_found/permission_denied→1，cdp_failed→3，timeout→4，version_too_old/unknown_method→5，dialog_pending→6，protocol_error/cancelled/user_aborted→2）；原始 `E_*` 在 `data.bbCode`。
+- 默认（不带 `--error-style compat`）仍是 `E_*` + `{ok:false,error:{...}}` 信封。
 
 ## 4. 版本支持策略
 

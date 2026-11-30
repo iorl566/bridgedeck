@@ -730,13 +730,36 @@ function mapErrorCode(code) {
   return raw.replace(/^E_/, '').toLowerCase();
 }
 
+const BSK_EXIT_CODES = Object.freeze({
+  unknown_method: 5, unsupported: 1, invalid_params: 1, not_found: 1, permission_denied: 1,
+  timeout: 4, dialog_pending: 6, cdp_failed: 3, protocol_error: 2, cancelled: 2,
+  user_aborted: 2, version_too_old: 5, multiple_browsers_online: 1, no_browser_connected: 1, pairing_required: 1,
+});
+
+function compatExitCode(code) {
+  return BSK_EXIT_CODES[code] !== undefined ? BSK_EXIT_CODES[code] : 2;
+}
+
+/** BSK 兼容错误形状：顶层 {code,message,hint,exit_code,data}（--error-style compat）。 */
+function compatErrorBody(error) {
+  const code = mapErrorCode((error && error.code) || 'E_INTERNAL');
+  const body = { code, message: (error && error.message) || 'unknown error' };
+  if (error && error.hint) body.hint = String(error.hint);
+  body.exit_code = compatExitCode(code);
+  const data = { ...(error && error.data ? error.data : {}), bbCode: (error && error.code) || 'E_INTERNAL' };
+  if (error && error.usage) data.usage = String(error.usage);
+  body.data = data;
+  return body;
+}
+
 function outputFailure(body) {
   const error = body.error || { code: 'E_INTERNAL', message: 'unknown error' };
   if (error.code === 'E_DIALOG_PENDING') {
     const data = error.data || {};
     const dialog = data.dialog || {};
     if (jsonMode) {
-      emitJson(body);
+      if (compatErrorStyle) emitJson(compatErrorBody(error));
+      else emitJson(body);
       return 6;
     }
     process.stderr.write('对话框待处理 [' + (dialog.type || '?') + '] ' + (dialog.message || '') + '\n');
@@ -749,17 +772,19 @@ function outputFailure(body) {
     return 6;
   }
   if (jsonMode) {
-    emitJson(compatErrorStyle ? { ...body, error: { ...error, code: mapErrorCode(error.code), bbCode: error.code } } : body);
+    if (compatErrorStyle) { emitJson(compatErrorBody(error)); return compatExitCode(mapErrorCode(error.code)); }
+    emitJson(body);
   } else {
     process.stderr.write(`错误 ${error.code}: ${error.message}\n`);
     const advice = recoveryHint(error.code);
     if (advice.hint) process.stderr.write(`  下一步（${advice.retry}）：${advice.hint}\n`);
   }
-  return 1;
+  return compatErrorStyle ? compatExitCode(mapErrorCode(error.code)) : 1;
 }
 
 function outputBridgeError(err) {
   if (jsonMode) {
+    if (compatErrorStyle) { emitJson(compatErrorBody(err)); return; }
     emitJson({ ok: false, error: { code: mapErrorCode(err.code || 'E_INTERNAL'), bbCode: err.code || 'E_INTERNAL', message: err.message } });
   } else {
     process.stderr.write(`错误 ${err.code || 'E_INTERNAL'}: ${err.message}\n`);
@@ -2194,21 +2219,23 @@ main(process.argv.slice(2))
       const usage = err.usage || jsonContext.usage || '';
       // 解析阶段失败时 jsonMode 还没设置；仍按 argv 里的 --json 输出 JSON 契约。
       if (jsonMode || process.argv.slice(2).includes('--json')) {
-        const envelope = errorEnvelope({ code, message: err.message, hint: err.hint, usage }, jsonContext);
-        if (compatErrorStyle) envelope.error.bbCode = err.code || 'E_ARG_USAGE';
-        emitJson(envelope);
+        if (compatErrorStyle) emitJson(compatErrorBody({ code: err.code || 'E_ARG_USAGE', message: err.message, hint: err.hint, usage }));
+        else {
+          const envelope = errorEnvelope({ code, message: err.message, hint: err.hint, usage }, jsonContext);
+          emitJson(envelope);
+        }
       }
       process.stderr.write('参数错误：' + err.message + '\n');
       if (code) process.stderr.write('  代码：' + code + '\n');
       if (err.hint) process.stderr.write('  提示：' + err.hint + '\n');
       if (usage && !String(err.hint || '').includes(usage)) process.stderr.write('  用法：' + usage + '\n');
       process.stderr.write('运行 bridge -h 查看用法\n');
-      finish(2);
+      finish(compatErrorStyle ? compatExitCode(mapErrorCode(err.code || 'E_ARG_USAGE')) : 2);
       return;
     }
     if (err instanceof BridgeError) {
       outputBridgeError(err);
-      finish(1);
+      finish(compatErrorStyle ? compatExitCode(mapErrorCode(err.code || 'E_INTERNAL')) : 1);
       return;
     }
     if (err && err.name === 'RecipeStoreError') {
