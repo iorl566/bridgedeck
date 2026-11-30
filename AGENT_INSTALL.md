@@ -8,6 +8,8 @@
 > Set up BridgeDeck on this machine by following
 > https://raw.githubusercontent.com/iorl566/bridgedeck/main/AGENT_INSTALL.md
 > ```
+>
+> 人类安装页：<https://iorl566.github.io/bridgedeck/>
 
 ## 目标状态
 
@@ -105,7 +107,17 @@ bridge install-skill --harness codex --commands         # ~/.codex/prompts/brows
 bridge install-skill --harness cursor --commands        # ~/.cursor/commands/browser-bridge.md
 ```
 
-DSH 额外支持插件内嵌技能：安装 `dsh-plugin` 后直接 `/browser-bridge`，不再需要 `install-skill --harness dsh`。
+DeepSeek Harness（DSH）：安装插件后直接使用 `browser_*` 工具与内嵌技能，不需要再 `install-skill --harness dsh`。
+
+```powershell
+# 从源码目录安装（最稳）
+git clone --depth 1 https://github.com/iorl566/bridgedeck $env:TEMP\bridgedeck-src
+dsh plugin --profile <你的 profile> add $env:TEMP\bridgedeck-src\dsh-plugin
+
+# 或从 GitHub Release 下载 dsh-plugin zip 后本地安装
+```
+
+其他支持 MCP 的宿主（Claude Code / Codex / Cursor 等）可用 `--mcp` 同时注册 MCP server。
 
 ## 3. 验证连接
 
