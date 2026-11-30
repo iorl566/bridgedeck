@@ -730,17 +730,17 @@ function mapErrorCode(code) {
   return raw.replace(/^E_/, '').toLowerCase();
 }
 
-const BSK_EXIT_CODES = Object.freeze({
+const COMPAT_EXIT_CODES = Object.freeze({
   unknown_method: 5, unsupported: 1, invalid_params: 1, not_found: 1, permission_denied: 1,
   timeout: 4, dialog_pending: 6, cdp_failed: 3, protocol_error: 2, cancelled: 2,
   user_aborted: 2, version_too_old: 5, multiple_browsers_online: 1, no_browser_connected: 1, pairing_required: 1,
 });
 
 function compatExitCode(code) {
-  return BSK_EXIT_CODES[code] !== undefined ? BSK_EXIT_CODES[code] : 2;
+  return COMPAT_EXIT_CODES[code] !== undefined ? COMPAT_EXIT_CODES[code] : 2;
 }
 
-/** BSK 兼容错误形状：顶层 {code,message,hint,exit_code,data}（--error-style compat）。 */
+/** 粗粒度兼容错误形状：顶层 {code,message,hint,exit_code,data}（--error-style compat）。 */
 function compatErrorBody(error) {
   const code = mapErrorCode((error && error.code) || 'E_INTERNAL');
   const body = { code, message: (error && error.message) || 'unknown error' };
