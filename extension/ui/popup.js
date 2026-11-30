@@ -78,7 +78,7 @@ function render(next) {
       $('upgradeDesc').textContent = extensionOlder
         ? 'daemon 使用的协议比当前扩展新。请更新 BridgeDeck 扩展后重连。'
         : 'daemon 与扩展协议不一致。请先升级 daemon，再刷新扩展。';
-      $('upgradeCommand').textContent = extensionOlder ? '请更新扩展' : 'bridge update apply';
+      $('upgradeCommand').textContent = extensionOlder ? '请更新扩展' : 'bridge update latest --apply';
       $('upgradeCommand').classList.toggle('hidden', extensionOlder);
       $('copyUpgrade').classList.toggle('hidden', extensionOlder);
       upgrade.classList.remove('hidden');
@@ -88,7 +88,7 @@ function render(next) {
         $('upgradeTitle').textContent = 'CLI 与扩展版本不一致';
         $('upgradeVersion').textContent = 'CLI ' + state.cliVersion + ' / 扩展 ' + extVersion;
         $('upgradeDesc').textContent = '本地 CLI/daemon 版本与扩展不同，请更新 CLI 后重启 daemon。';
-        $('upgradeCommand').textContent = 'bridge update install --from <新版压缩包>';
+        $('upgradeCommand').textContent = 'bridge update latest --apply';
         $('upgradeCommand').classList.remove('hidden');
         $('copyUpgrade').classList.remove('hidden');
         upgrade.classList.remove('hidden');
@@ -412,7 +412,7 @@ $('copyInstance').addEventListener('click', async () => {
   await copyText(state.instanceId || '');
 });
 $('copyUpgrade').addEventListener('click', () => {
-  const command = $('upgradeCommand').textContent || 'bridge update apply';
+  const command = $('upgradeCommand').textContent || 'bridge update latest --apply';
   // 先给即时反馈（剪贴板 API 可能异步失败），失败再纠正，避免“点了没反应”。
   $('copyUpgrade').textContent = '已复制';
   setTimeout(() => { $('copyUpgrade').textContent = '复制命令'; }, 1500);
@@ -498,7 +498,7 @@ $('pairClear').addEventListener('click', async () => {
     if (!/已连接 · 未配对/.test($('localAuthBadge').textContent)) throw new Error('未配对徽标不对：' + $('localAuthBadge').textContent);
     render({ ...demo, protocolSkew: 'daemon_older', protocol: '0.9.0', localAuth: { state: 'verified' } });
     if (!/版本不兼容/.test($('upgradeTitle').textContent)) throw new Error('版本不兼容标题不对：' + $('upgradeTitle').textContent);
-    if ($('upgradeCommand').textContent !== 'bridge update apply') throw new Error('升级命令文案不对：' + $('upgradeCommand').textContent);
+    if ($('upgradeCommand').textContent !== 'bridge update latest --apply') throw new Error('升级命令文案不对：' + $('upgradeCommand').textContent);
     if ($('copyUpgrade').classList.contains('hidden')) throw new Error('版本不兼容时应显示复制命令');
     if (!/已验证/.test($('localAuthBadge').textContent)) throw new Error('已验证徽标不对：' + $('localAuthBadge').textContent);
     $('copyUpgrade').click();

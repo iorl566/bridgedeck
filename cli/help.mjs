@@ -42,6 +42,8 @@ export function createHelpCommand({ print, VERSION, loadSchemaInfo }) {
                                   --mcp 同时写入 Codex/Cursor/Claude 的 MCP 客户端配置；--commands 同时写 Claude/Codex/Cursor 的斜杠命令
   mcp-install [--client claude|claude-desktop|cursor|opencode|vscode|windsurf|kilo|amp|copilot|kiro|qwen|all] [--dry-run]
                                   把 browser-bridge MCP server 写入客户端配置（JSON/JSONC；不覆盖不同配置）
+  update latest [--check] [--apply] [--source <release.json URL>]
+                                  检查/安装最新版本（默认只检查，--apply 下载校验后安装）
   update check|verify|stage|fetch|state|auto [--manifest <path>] [--source <url>] [--out <path>] [--key <file>] [--force] [--download] [--apply --target <dir>]
                                   校验/暂存 dist/release.json（不自动替换当前安装）
   update install --from <zip|tar.gz> [--manifest <release.json>] [--dest <dir>] [--port <n>] [--no-restart] | --rollback <备份目录>
