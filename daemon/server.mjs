@@ -70,6 +70,7 @@ import { validateMethodParams } from '../lib/schemas.mjs';
 import { enforceOperationLimit } from '../lib/limits.mjs';
 import { createAuthGuard } from '../lib/auth-guard.mjs';
 import { createSessionState } from '../lib/session-state.mjs';
+import { parseDurationMs } from '../cli/lib/args.mjs';
 import { createSessionQueue } from '../lib/session-queue.mjs';
 import { authKeyId } from '../lib/auth-challenge.mjs';
 import { createAuthSession } from '../lib/auth-session.mjs';
@@ -519,6 +520,12 @@ const authResolve = createAuthResolve({ pairing, deviceStore, getLocalTrust: () 
 
 /** sessionId -> { sessionId, instanceId, tabId, windowId, url, title, startedAt } */
 const sessions = new Map();
+// BSK 0.6 空闲策略：会话无 Agent 活动 5m 自动停止；daemon 无会话/扩展 10m 退出。
+// 同时接受 BSK_* 与 BB_* 环境变量（CLI 显式传参优先于这里）。
+const SESSION_IDLE_MS = parseDurationMs(process.env.BSK_SESSION_IDLE || process.env.BB_SESSION_IDLE || '', 5 * 60_000);
+const DAEMON_IDLE_MS = parseDurationMs(process.env.BSK_DAEMON_IDLE || process.env.BB_DAEMON_IDLE || '', 10 * 60_000);
+let lastDaemonActivityAt = Date.now();
+const idleStopping = new Set();
 const tabReservations = new TabReservations();
 // 共享 tab 的控制权/租约/handoff。只在同一 tab 有多个会话时参与仲裁。
 const tabControl = new TabControl();
@@ -1804,6 +1811,24 @@ async function dispatchInner(method, params, timeoutMs) {
 
 
 
+
+// 空闲 reaper：unref 不阻塞退出；shutdown 时清理。
+const idleSweeper = setInterval(async () => {
+  const now = Date.now();
+  for (const [sessionId, session] of sessions) {
+    if (idleStopping.has(sessionId)) continue;
+    const last = Number(session.lastAgentActivity || session.lastActionAt || session.startedAt || 0);
+    if (!last || now - last < SESSION_IDLE_MS) continue;
+    idleStopping.add(sessionId);
+    log('session ' + sessionId + ' 空闲超过 ' + SESSION_IDLE_MS + 'ms，自动停止');
+    try { await stopSessionWithLease({ session: sessionId, keep: false }, 15000); } catch (error) { logError('空闲停止会话失败：' + ((error && error.message) || error)); } finally { idleStopping.delete(sessionId); }
+  }
+  if (sessions.size === 0 && instances.size === 0 && DAEMON_IDLE_MS > 0 && now - lastDaemonActivityAt >= DAEMON_IDLE_MS) {
+    log('daemon 空闲超过 ' + DAEMON_IDLE_MS + 'ms，退出');
+    shutdown('idle').catch(() => {});
+  }
+}, Math.min(30000, Math.max(1000, Math.floor(SESSION_IDLE_MS / 2))));
+if (idleSweeper.unref) idleSweeper.unref();
 
 const startRequests = createStartRequests({ startJournal, normalizeStartToken, BridgeError });
 
