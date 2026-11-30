@@ -172,6 +172,7 @@ VALUE_FLAGS.add('hold-ms');
 VALUE_FLAGS.add('max-touch-points');
 VALUE_FLAGS.add('run-id');
 VALUE_FLAGS.add('error-style');
+VALUE_FLAGS.add('replay-file');
 VALUE_FLAGS.add('max-console');
 VALUE_FLAGS.add('request-id');
 VALUE_FLAGS.add('encoder');

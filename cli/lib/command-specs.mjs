@@ -2151,13 +2151,17 @@ const DEBUG_SPEC = Object.freeze({
       }),
     }),
     replay: planSub('replay', {
-      usage: 'bridge debug replay <id> [--session <id>] [--dry-run]',
-      summary: '用当前页面同源 fetch 重放请求（会真实改服务端数据）',
-      examples: ['bridge debug replay 5', 'bridge debug replay 5 --dry-run'],
+      usage: 'bridge debug replay <id> | --replay-file <har.json> [--method GET] [--url <substr>] [--session <id>] [--dry-run]',
+      summary: '重放请求：按采集 id，或从 HAR 文件选一条（会真实改服务端数据）',
+      examples: ['bridge debug replay 5', 'bridge debug replay --replay-file run.har --method GET --url /api/', 'bridge debug replay 5 --dry-run'],
       risk: RISK.BROWSER_MUTATION,
-      positionals: { min: 1, max: 1, labels: ['<id>'] },
-      positionalKinds: [{ index: 0, kind: 'int', label: '<id>' }],
-      flags: mergeFlags({ ...SESSION_FLAGS }),
+      positionals: { min: 0, max: 1, labels: ['<id>'] },
+      flags: mergeFlags({
+        'replay-file': text('HAR 文件路径（与 <id> 二选一）'),
+        method: text('按 HTTP 方法筛选 HAR 条目'),
+        url: text('按 URL 子串筛选 HAR 条目'),
+        ...SESSION_FLAGS,
+      }),
     }),
     history: planSub('history', {
       usage: 'bridge debug history [--session <id>] [--dry-run]',
