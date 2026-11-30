@@ -21,6 +21,8 @@ export const Config = z.object({
   sessionScope: z.string().default('').volatile(),
   /** 单次 CLI 调用超时。 */
   timeoutMs: z.number().default(120000).volatile(),
+  /** 工具集：all（默认，37 个）| core（常用 12 个，降低上下文占用）。 */
+  toolGroups: z.string().default('all').volatile(),
 });
 
 function readConfig(config, key, fallback) {
@@ -77,8 +79,14 @@ export function apply(ctx, config) {
   }
 
   const startJournal = createPluginStartJournal({ filePath: defaultJournalPath(settings.home) });
+  const CORE_TOOLS = new Set([
+    'browser_status', 'browser_session_start', 'browser_session_stop', 'browser_navigate',
+    'browser_observe', 'browser_act', 'browser_read', 'browser_screenshot',
+    'browser_dialog', 'browser_tab', 'browser_network', 'browser_debug',
+  ]);
   const specs = buildToolSpecs(run, { journal: startJournal });
-  for (const spec of specs) {
+  const activeSpecs = String(settings.toolGroups || 'all') === 'core' ? specs.filter((spec) => CORE_TOOLS.has(spec.name)) : specs;
+  for (const spec of activeSpecs) {
     ctx.effect(
       () => ctx.tools.register(defineTool({
         name: spec.name,

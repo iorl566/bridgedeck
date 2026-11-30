@@ -12,7 +12,6 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { charWidth, textWidth, padEndWidth, truncateText, renderTable, formatUptime, formatTime, formatLease, formatBytes } from './lib/format.mjs';
 import { ArgError, intFlag, requirePos, parseDurationMs, parseOnOff } from './lib/args.mjs';
-import { remuxFaststartBase64 } from './lib/video-remux.mjs';
 import { createBatchCommand } from './commands/batch.mjs';
 import { createLeaseCommand } from './commands/lease.mjs';
 import { createReleaseHelpers } from './commands/release-helpers.mjs';
@@ -1461,7 +1460,6 @@ const __videoCtx = {
   requirePos,
   parseDurationMs,
   writeVideoFile,
-  remuxFaststartBase64,
   formatBytes,
   formatTime,
   renderTable,
