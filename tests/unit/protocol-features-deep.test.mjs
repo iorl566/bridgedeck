@@ -43,7 +43,8 @@ import {
 import { compareProtocol } from '../../lib/protocol.mjs';
 
 const CURRENT = Object.freeze({ protocol: PROTOCOL_CURRENT });
-const OLD = Object.freeze({ protocol: PROTOCOL_BASELINE });
+/** 1.8 低于 floor 1.9 的 legacy 客户端（用于拒绝/降级负例）。 */
+const OLD = Object.freeze({ protocol: '1.8' });
 
 // ---------------------------------------------------------------------------
 // FEATURE_META / FEATURE_PARAM_RULES 元数据
@@ -177,7 +178,7 @@ test('compatibilityMatrix：自定义版本子集与空版本列表', () => {
   assert.equal(five.ok, true);
   assert.deepEqual(five.counts['1.9'], { allowed: 15, denied: 0 });
   assert.equal(five.counts['1.0'].allowed, 0);
-  assert.deepEqual([...COMPAT_PROBE_VERSIONS], ['1.8', '1.9']);
+  assert.deepEqual([...COMPAT_PROBE_VERSIONS], ['1.9', '2.0']);
 });
 
 // ---------------------------------------------------------------------------
@@ -220,7 +221,7 @@ test('negotiationPlan：空请求 → ok=true、无计划、summary 正常', () 
   assert.deepEqual(plan.degraded, []);
   assert.deepEqual(plan.steps, []);
   assert.match(plan.summary, /0 个调用|可直接执行/);
-  assert.equal(plan.peer.band, 'baseline');
+  assert.equal(plan.peer.band, 'legacy');
 });
 
 test('negotiationPlan：所有 plan 都冻结且可序列化（可缓存/跨进程传输）', () => {
@@ -276,7 +277,7 @@ test('特性相关返回值冻结：featureMatrix / floorDecision / degradationF
 test('negotiate：返回结构含 peer/floor/calls/migration/explanation 五段', () => {
   const result = negotiate(OLD, { calls: [{ method: 'read', params: {} }] });
   assert.deepEqual(Object.keys(result).sort(), ['calls', 'degradations', 'explanation', 'features', 'floor', 'migration', 'missing', 'ok', 'peer', 'verdict'].sort());
-  assert.equal(result.peer.band, 'baseline');
+  assert.equal(result.peer.band, 'legacy');
   assert.equal(result.floor, '1.9');
   assert.equal(result.calls.length, 1);
   assert.equal(result.migration.upgradeRequired, true);

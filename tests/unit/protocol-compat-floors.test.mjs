@@ -3,8 +3,8 @@
 // 证明三件事（都是机械可复核的）：
 //   1) 6 个门在单一目录里存在，floor=1.9，且带 基线侧原始 floor/operation 证据；
 //   2) 触发面与 参考实现的 FeatureWhen 同形（Present/True/Equals/ControlPolicy/Always）；
-//   3) 协议闸门在三处一致：1.8 拒绝（E_PROTOCOL_UNSUPPORTED，data.feature 精确）、
-//      1.9 放行、降级声明与生成物/文档都来自同一份目录。
+//   3) 协议闸门在三处一致：1.8 legacy 拒绝（E_PROTOCOL_UNSUPPORTED，data.feature 精确）、
+//      1.9 基线 / 2.0 当前放行、降级声明与生成物/文档都来自同一份目录。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -34,7 +34,9 @@ import {
 } from '../../lib/protocol-features.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const OLD = Object.freeze({ protocol: PROTOCOL_BASELINE });
+/** 1.8 低于 floor 1.9 的 legacy 客户端；1.9 是兼容基线。 */
+const OLD = Object.freeze({ protocol: '1.8' });
+const BASELINE = Object.freeze({ protocol: PROTOCOL_BASELINE });
 const CURRENT = Object.freeze({ protocol: PROTOCOL_CURRENT });
 
 /** 6 个兼容门 → 我方位面与基线证据。 */
@@ -134,7 +136,7 @@ test('门覆盖的方法/参数在 METHOD_FEATURE 反向表与参数规则表里
   assert.deepEqual(paramsFor('target_control'), ['control_policy', 'policy']);
 });
 
-test('协议闸门三处一致：1.8 拒绝（精确 data）/ 1.9 放行 / 版本矩阵同步', () => {
+test('协议闸门三处一致：1.8 legacy 拒绝（精确 data）/ 1.9 基线放行 / 版本矩阵同步', () => {
   for (const [feature, spec] of Object.entries(COMPAT_FEATURES)) {
     const [method, params] = spec.trigger;
     const denied = protocolGate(OLD, method, params);
@@ -144,13 +146,16 @@ test('协议闸门三处一致：1.8 拒绝（精确 data）/ 1.9 放行 / 版�
     assert.equal(denied.data.required, '1.9');
     assert.equal(denied.data.actual, '1.8');
     assert.deepEqual(denied.features, [feature], feature + ' 不得夹带无关特性');
-    assert.deepEqual(featureShortfall(CURRENT, [feature]), [], feature + ' 1.9 无缺口');
-    assert.equal(protocolGate(CURRENT, method, params).ok, true, feature + ' 1.9 应放行');
-    // 版本矩阵：基线全拒、当前全允（与 compatibilityMatrix 的单一事实一致）
+    assert.deepEqual(featureShortfall(BASELINE, [feature]), [], feature + ' 1.9 基线无缺口');
+    assert.equal(protocolGate(BASELINE, method, params).ok, true, feature + ' 1.9 基线应放行');
+    assert.deepEqual(featureShortfall(CURRENT, [feature]), [], feature + ' 当前协议无缺口');
+    assert.equal(protocolGate(CURRENT, method, params).ok, true, feature + ' 当前协议应放行');
+    // 版本矩阵：基线全允、当前全允（与 compatibilityMatrix 的单一事实一致）
     const matrix = compatibilityMatrix();
-    assert.equal(matrix.matrix['1.8'][feature], false, feature + ' 矩阵基线格');
-    assert.equal(matrix.matrix['1.9'][feature], true, feature + ' 矩阵当前格');
+    assert.equal(matrix.matrix[PROTOCOL_BASELINE][feature], true, feature + ' 矩阵基线格');
+    assert.equal(matrix.matrix[PROTOCOL_CURRENT][feature], true, feature + ' 矩阵当前格');
     assert.equal(featureMatrix(OLD)[feature].available, false, feature);
+    assert.equal(featureMatrix(BASELINE)[feature].available, true, feature);
     assert.equal(featureMatrix(CURRENT)[feature].available, true, feature);
   }
 });

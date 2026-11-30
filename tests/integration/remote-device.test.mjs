@@ -69,7 +69,7 @@ async function rpc(port, token, method, params = {}) {
 
 function hello(token) {
   return {
-    type: 'hello', protocol: '1.9', pairToken: token,
+    type: 'hello', protocol: '2.0', pairToken: token,
     browser: 'edge', browserVersion: '157.0.0.0', extVersion: '0.1.8',
     instanceId: 'deadbeef', label: 'remote-integration', settings: {},
   };

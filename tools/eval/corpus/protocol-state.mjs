@@ -210,11 +210,16 @@ export const area = {
         const order = compareProtocol(version, PROTOCOL_CURRENT);
         assertEqual(skew.order, order, 'skew.order 与 compareProtocol 不一致');
         assertEqual(skew.band, protocolBand(version), 'skew.band 与 protocolBand 不一致');
+        const parsed = parseProtocol(version);
+        const currentParsed = parseProtocol(PROTOCOL_CURRENT);
+        const baselineOrder = compareProtocol(version, PROTOCOL_BASELINE);
+        const withinWindow = parsed !== null && currentParsed !== null && baselineOrder !== null && baselineOrder >= 0
+          && parsed.major <= currentParsed.major;
         if (order === 0) {
           assertIn(['same', 'equal'], skew.relation, '同版本 relation 不是 same/equal');
           assertEqual(skew.severity, 'none', '同版本 severity 不是 none');
-        } else if (!isSameProtocolMajor(version, PROTOCOL_CURRENT)) {
-          assertEqual(skew.relation, 'major-skew', 'major 不同时 relation 不是 major-skew');
+        } else if (!withinWindow) {
+          assertEqual(skew.relation, 'major-skew', '兼容窗口外 relation 不是 major-skew');
         } else {
           assertIn(['actual-older', 'actual-newer'], skew.relation, 'relation 非法');
           assertEqual(skew.relation, order < 0 ? 'actual-older' : 'actual-newer', 'relation 方向不符');
@@ -236,18 +241,24 @@ export const area = {
         assertIn(['none', 'info', 'warn', 'fatal'], first.severity, '握手 severity 非法');
         assert(Array.isArray(first.steps) && first.steps.length > 0, '握手缺少升级步骤');
         const known = isProtocolKnown(version);
-        const samesMajor = known && isSameProtocolMajor(version, PROTOCOL_CURRENT);
-        if (!known || !samesMajor) {
-          assertEqual(first.decision, 'reject', '未知/major 不同没有 reject');
+        const parsed = parseProtocol(version);
+        const currentParsed = parseProtocol(PROTOCOL_CURRENT);
+        const baselineOrder = compareProtocol(version, PROTOCOL_BASELINE);
+        if (!known || !parsed || !currentParsed) {
+          assertEqual(first.decision, 'reject', '未知版本没有 reject');
           assertEqual(first.severity, 'fatal', 'reject 的 severity 不是 fatal');
           return true;
         }
-        const baselineOrder = compareProtocol(version, PROTOCOL_BASELINE);
         if (baselineOrder !== null && baselineOrder < 0) {
           assertEqual(first.decision, 'reject-with-upgrade', '低于基线没有 reject-with-upgrade');
           return true;
         }
-        assertEqual(first.decision, 'accept', '合法偏斜没有 accept');
+        if (parsed.major > currentParsed.major) {
+          assertEqual(first.decision, 'reject', '未来 major 没有 reject');
+          assertEqual(first.severity, 'fatal', 'reject 的 severity 不是 fatal');
+          return true;
+        }
+        assertEqual(first.decision, 'accept', '兼容窗口内没有 accept');
         assert(first.severity === 'none' || first.severity === 'warn' || first.severity === 'info', 'accept 的 severity 非法');
         return true;
       },
@@ -317,9 +328,10 @@ export const area = {
       consumes: [FEATURE_GATE],
       check: ({ method, params }) => {
         const bag = featureParams(params);
-        const gate = protocolGate({ protocol: PROTOCOL_BASELINE }, method, bag);
+        const legacy = '1.8';
+        const gate = protocolGate({ protocol: legacy }, method, bag);
         const features = featuresForCall(method, bag);
-        const missing = featureShortfall({ protocol: PROTOCOL_BASELINE }, features);
+        const missing = featureShortfall({ protocol: legacy }, features);
         assertEqual(gate.ok, missing.length === 0, '旧协议闸门结论与缺口不一致');
         if (gate.ok) {
           assertDeepEqual(gate.missing, [], '通过时仍有缺口');
@@ -329,10 +341,10 @@ export const area = {
         assert(gate.missing.length > 0, '拒绝时没有缺口证据');
         for (const item of gate.missing) {
           assertIn(FEATURE_NAMES_IN_ORDER, item.feature, '缺口特性未注册');
-          const order = compareProtocol(PROTOCOL_BASELINE, item.required);
+          const order = compareProtocol(legacy, item.required);
           assert(order !== null && order < 0, '缺口特性的 required 不高于对端版本');
         }
-        assert(gate.data && gate.data.actual === PROTOCOL_BASELINE, '拒绝 evidence.actual 不符');
+        assert(gate.data && gate.data.actual === legacy, '拒绝 evidence.actual 不符');
         assert(gate.message.length > 0, '拒绝缺少 message');
         return true;
       },

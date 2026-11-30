@@ -242,14 +242,14 @@ test('protocolSurfaceSummary：紧凑快照含事实/分区/迁移摘要，可 J
   assert.equal(summary.counts.methods, 165);
   assert.equal(summary.counts.sections, 9);
   assert.equal(summary.sections.length, 9);
-  assert.equal(summary.migration.from, '1.8');
-  assert.equal(summary.migration.to, '1.9');
-  assert.equal(summary.migration.verdict, 'upgrade-required');
-  assert.equal(summary.migration.gainedFeatures, 15);
+  assert.equal(summary.migration.from, '1.9');
+  assert.equal(summary.migration.to, '2.0');
+  assert.equal(summary.migration.verdict, 'major-incompatible');
+  assert.equal(summary.migration.gainedFeatures, 0);
   assert.match(summary.migration.fingerprint, /^[0-9a-f]{8}$/, '迁移计划指纹格式');
   assert.notEqual(summary.migration.fingerprint, summary.fingerprint, '迁移指纹不应等于审计指纹');
   const wire = JSON.parse(JSON.stringify(summary));
-  assert.equal(wire.migration.feasible, true);
+  assert.equal(wire.migration.feasible, false);
   assert.equal(typeof wire.summary, 'string');
 });
 

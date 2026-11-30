@@ -114,7 +114,7 @@ test('闸门拒绝的 data 穿过 JSON 序列化后，解释/降级/迁移/六�
   // 模拟 daemon/server.mjs requireFeatures 的 data 合成逻辑（与源码同构）。
   let thrown = null;
   try {
-    assertProtocolCompatible({ protocol: PROTOCOL_BASELINE }, 'video.start', {}, compareProtocol);
+    assertProtocolCompatible({ protocol: '1.8' }, 'video.start', {}, compareProtocol);
   } catch (error) {
     const base = error.data && typeof error.data === 'object' ? error.data : {};
     thrown = {
@@ -147,7 +147,7 @@ test('闸门拒绝的 data 穿过 JSON 序列化后，解释/降级/迁移/六�
   // 可降级调用：data.degradation 里带可执行的替代调用。
   let degradable = null;
   try {
-    assertProtocolCompatible({ protocol: PROTOCOL_BASELINE }, 'screenshot', { stream: true }, compareProtocol);
+    assertProtocolCompatible({ protocol: '1.8' }, 'screenshot', { stream: true }, compareProtocol);
   } catch (error) {
     degradable = error.data;
   }
@@ -174,7 +174,7 @@ test('daemon /health + daemon.status 的 compatibility 段消费 featureMatrix�
     PUBLIC_URL: null,
     instances: new Map([['i1', {}]]),
     sessions: new Map(),
-    browserList: () => [{ instanceId: 'i1', protocol: PROTOCOL_BASELINE }],
+    browserList: () => [{ instanceId: 'i1', protocol: '1.8' }],
     sessionList: () => [],
     inflightList: () => [],
     sessionQueue: { snapshot: () => ({}) },
@@ -200,7 +200,7 @@ test('daemon /health + daemon.status 的 compatibility 段消费 featureMatrix�
     assert.equal(daemonFeatures[feature].severity, 'none', feature);
   }
   const oldBrowser = wire.compatibility.browsers[0];
-  assert.equal(oldBrowser.protocol, PROTOCOL_BASELINE);
+  assert.equal(oldBrowser.protocol, '1.8');
   assert.equal(oldBrowser.features.video.available, false);
   assert.equal(oldBrowser.features.video.severity, 'needs-user');
   assert.equal(oldBrowser.features.video.fallback.kind, 'none');
@@ -216,7 +216,7 @@ test('daemon /health + daemon.status 的 compatibility 段消费 featureMatrix�
 // ---------------------------------------------------------------------------
 
 test('compatibilityReport 作为 status/doctor 的单入口快照（不再各自拼表）', () => {
-  const report = compatibilityReport({ protocol: PROTOCOL_BASELINE });
+  const report = compatibilityReport({ protocol: '1.8' });
   const wire = JSON.parse(JSON.stringify(report));
   assert.equal(wire.verdict, 'incompatible');
   assert.equal(wire.counts.degradable, 11);
@@ -265,7 +265,7 @@ test('既有错误码与兼容别名语义不变（只加字段）', () => {
   assert.equal(PROTOCOL_UNSUPPORTED, 'E_PROTOCOL_UNSUPPORTED');
   assert.equal(LEGACY_CAPABILITY_UNSUPPORTED, 'E_UNSUPPORTED_CAPABILITY');
   assert.deepEqual([...PROTOCOL_UNSUPPORTED_ALIASES], ['E_PROTOCOL_UNSUPPORTED', 'E_UNSUPPORTED_CAPABILITY']);
-  const denied = protocolGate({ protocol: PROTOCOL_BASELINE }, 'read', {});
+  const denied = protocolGate({ protocol: '1.8' }, 'read', {});
   // 既有 data 字段一个不少
   for (const key of ['code', 'method', 'feature', 'features', 'missing', 'required', 'actual', 'legacyCode', 'aliasCodes']) {
     assert.ok(Object.prototype.hasOwnProperty.call(denied.data, key), 'data 缺少既有字段：' + key);

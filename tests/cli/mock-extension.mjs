@@ -614,7 +614,7 @@ function handleMessage(conn, raw, isBinary) {
 function runConnection(conn) {
   const hello = {
     type: 'hello',
-    protocol: '1.9',
+    protocol: '2.0',
     capabilities: ['observe', 'dialog', 'unverified', 'dom-read'],
     extVersion: EXT_VERSION,
     browser: opts.browser,

@@ -156,7 +156,7 @@ class ThreeWayContractTest(unittest.TestCase):
             policy = self.mcp_tools[name]["_meta"]["browser-bridge/policy"]
             self.assertEqual(list(node["featureGates"]), list(policy["featureGates"]), name + '.featureGates')
             self.assertEqual(node["minProtocol"], policy["minProtocol"], name + '.minProtocol')
-        self.assertEqual(TOOL_CATALOG_META["protocol"], "1.9")
+        self.assertEqual(TOOL_CATALOG_META["protocol"], "2.0")
 
     def test_06_error_codes_and_recovery_three_way(self):
         node_codes = set(self.node["errorCodes"])

@@ -156,7 +156,7 @@ check('本机 pair 生成 link/code/token', Boolean(localPair && localPair.token
 const localUrl = 'ws://127.0.0.1:' + PORT + '/ws?role=extension&v=0.1.2';
 const localHello = (token, extra = {}) => ({
   ...helloBase,
-  protocol: '1.9',
+  protocol: '2.0',
   capabilities: [],
   authChallenge: true,
   authKeyId: sha256Hex(token).slice(0, 32),

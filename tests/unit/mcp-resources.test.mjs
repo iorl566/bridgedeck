@@ -97,8 +97,8 @@ test('按需读取技能文档：主文档 / 参考 / 未知 / 穿越', () => {
 test('协议摘要资源反映方法目录（只读 JSON）', () => {
   const registry = createResourceRegistry({ home: tempHome() });
   const payload = JSON.parse(registry.read('bridge://protocol/summary').contents[0].text);
-  assert.equal(payload.protocol.current, '1.9');
-  assert.equal(payload.protocol.baseline, '1.8');
+  assert.equal(payload.protocol.current, '2.0');
+  assert.equal(payload.protocol.baseline, '1.9');
   assert.ok(payload.methods.total >= 160);
   assert.ok(Object.keys(payload.features).length >= 9);
   assert.ok(payload.partialMethods.includes('observe'));

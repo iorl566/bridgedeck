@@ -86,7 +86,7 @@ test('normalizePlanOptions：默认目标当前协议、源未知、调用过滤
 // ---------------------------------------------------------------------------
 
 test('migrationLadder：1.8 → 1.9 两级阶梯，1.9 获得全部 15 个特性', () => {
-  const ladder = migrationLadder(PROTOCOL_BASELINE, PROTOCOL_CURRENT);
+  const ladder = migrationLadder('1.8', '1.9');
   assert.equal(ladder.ok, true);
   assert.equal(ladder.sameMajor, true);
   assert.equal(ladder.direction, 'upgrade');
@@ -94,7 +94,7 @@ test('migrationLadder：1.8 → 1.9 两级阶梯，1.9 获得全部 15 个特性
   assert.deepEqual([...ladder.rungs[0].gainedFeatures], []);
   assert.deepEqual([...ladder.rungs[1].gainedFeatures], ALL_FEATURES);
   assert.equal(ladder.rungs[1].acquiredMethods.length, 29);
-  assert.equal(ladder.rungs[1].band, 'current');
+  assert.equal(ladder.rungs[1].band, 'baseline');
   assert.match(ladder.reason, /1\.8 → 1\.9/);
 });
 
@@ -154,7 +154,7 @@ test('requiredVersionForMethod：gated 方法 1.9、无门方法 null', () => {
 // ---------------------------------------------------------------------------
 
 test('planMigration 1.8 → 1.9：upgrade-required、六阶段齐全、可执行', () => {
-  const plan = planMigration({ from: PROTOCOL_BASELINE, to: PROTOCOL_CURRENT });
+  const plan = planMigration({ from: '1.8', to: '1.9' });
   assert.equal(plan.planVersion, MIGRATION_PLAN_VERSION);
   assert.equal(plan.from, '1.8');
   assert.equal(plan.to, '1.9');
@@ -162,8 +162,8 @@ test('planMigration 1.8 → 1.9：upgrade-required、六阶段齐全、可执行
   assert.equal(plan.sameMajor, true);
   assert.equal(plan.feasible, true);
   assert.equal(plan.verdict, 'upgrade-required');
-  assert.equal(plan.bandFrom, 'baseline');
-  assert.equal(plan.bandTo, 'current');
+  assert.equal(plan.bandFrom, 'legacy');
+  assert.equal(plan.bandTo, 'baseline');
   assert.equal(plan.handshake.severity, 'warn');
   assert.equal(plan.delta.counts.gainedFeatures, 15);
   assert.equal(plan.delta.counts.gainedMethods, 29);
@@ -398,28 +398,28 @@ test('migrationChecklist：major 不兼容时阻断步骤标 blocked', () => {
   assert.ok(checklist.items.some((item) => item.status === 'blocked' && item.kind === 'blocking'));
 });
 
-test('migrationSnapshot：基线 → 当前的标准剧本', () => {
+test('migrationSnapshot：基线 → 当前的标准剧本（跨 major 需整包升级）', () => {
   const snapshot = migrationSnapshot();
   assert.equal(snapshot.from, PROTOCOL_BASELINE);
   assert.equal(snapshot.to, PROTOCOL_CURRENT);
-  assert.equal(snapshot.verdict, 'upgrade-required');
-  assert.equal(snapshot.feasible, true);
+  assert.equal(snapshot.verdict, 'major-incompatible');
+  assert.equal(snapshot.feasible, false);
   assert.equal(snapshot.direction, 'upgrade');
-  assert.equal(snapshot.gainedFeatures.length, 15);
-  assert.equal(snapshot.gainedMethods.length, 29);
-  assert.equal(snapshot.batches.length, 2);
+  assert.equal(snapshot.gainedFeatures.length, 0);
+  assert.equal(snapshot.gainedMethods.length, 0);
+  assert.equal(snapshot.batches.length, 0);
   assert.equal(snapshot.phases.length, 6);
   assert.match(snapshot.fingerprint, /^[0-9a-f]{8}$/);
   const wire = JSON.parse(JSON.stringify(snapshot));
-  assert.equal(wire.gainedFeatures.length, 15);
+  assert.equal(wire.gainedFeatures.length, 0);
 });
 
 test('planUpgradeFrom：闸门拒绝用的紧凑计划，JSON 安全且含批次', () => {
   const plan = planUpgradeFrom({ protocol: '1.8' }, { features: ['video'] });
   assert.equal(plan.from, '1.8');
   assert.equal(plan.to, PROTOCOL_CURRENT);
-  assert.equal(plan.verdict, 'upgrade-required');
-  assert.equal(plan.feasible, true);
+  assert.equal(plan.verdict, 'major-incompatible');
+  assert.equal(plan.feasible, false);
   assert.equal(plan.upgradeRequired, true);
   assert.deepEqual([...plan.gainedFeatures], ['video']);
   assert.equal(plan.requiredVersion, '1.9');
@@ -430,7 +430,7 @@ test('planUpgradeFrom：闸门拒绝用的紧凑计划，JSON 安全且含批次
   assert.equal(wire.gainedFeatures[0], 'video');
   assert.equal(typeof wire.summary, 'string');
   // 已满足的对端：不需要升级
-  const satisfied = planUpgradeFrom({ protocol: '1.9' }, { features: ['video'] });
+  const satisfied = planUpgradeFrom({ protocol: '2.0' }, { features: ['video'] });
   assert.equal(satisfied.verdict, 'compatible');
   assert.equal(satisfied.upgradeRequired, false);
   // 字符串/数字/空输入都安全

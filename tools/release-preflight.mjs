@@ -181,6 +181,13 @@ export function checkVersionConsistency({ packageVersion, extensionVersion, rele
     { packageVersion, extensionVersion, releaseVersion, artifactVersions: [...artifactVersions] });
 }
 
+/** 版本号按 (major, minor) 数值比较；仅用于发布前一致性检查。 */
+function compareVersionParts(a, b) {
+  const pa = String(a).split('.').map(Number);
+  const pb = String(b).split('.').map(Number);
+  return (pa[0] - pb[0]) || ((pa[1] || 0) - (pb[1] || 0));
+}
+
 /** 2) 协议版本一致性：daemon 握手常量、目录单源、生成物三处一致。 */
 export function checkProtocolVersions({ daemonSource, catalogCurrent, catalogBaseline, generatedCurrent, generatedBaseline } = {}) {
   const problems = [];
@@ -198,12 +205,11 @@ export function checkProtocolVersions({ daemonSource, catalogCurrent, catalogBas
   else if (String(generatedBaseline) !== String(catalogBaseline)) {
     problems.push('生成物 PROTOCOL_BASELINE ' + generatedBaseline + ' ≠ 目录 ' + catalogBaseline);
   }
-  // 基线必须低于或等于当前协议，且同 major（同 major minor 偏斜是兼容模型的前提）。
+  // 兼容窗口允许基线跨 major（1.9 → 2.0），但基线不得高于当前协议。
   if (catalogBaseline && catalogCurrent) {
-    const base = String(catalogBaseline).split('.').map(Number);
-    const current = String(catalogCurrent).split('.').map(Number);
-    if (base[0] !== current[0]) problems.push('兼容基线 major ' + catalogBaseline + ' 与当前协议 ' + catalogCurrent + ' 不同 major');
-    if (base[1] > current[1]) problems.push('兼容基线 ' + catalogBaseline + ' 高于当前协议 ' + catalogCurrent);
+    if (compareVersionParts(catalogBaseline, catalogCurrent) > 0) {
+      problems.push('兼容基线 ' + catalogBaseline + ' 高于当前协议 ' + catalogCurrent);
+    }
   }
   return check('protocol.versions', '协议版本（daemon/目录/生成物）', problems.length === 0,
     problems.length ? problems.join('；') : 'daemon ' + daemonVersion + '、目录 ' + catalogCurrent + '（基线 ' + catalogBaseline + '）、生成物一致',
@@ -245,7 +251,7 @@ export function checkMethodSurface({ catalogCount, catalogNames, generatedCount,
 }
 
 /** 4) 特性门：目录 floor ↔ 生成物 ↔ 文档特性门表（生成器产出）三方一致。 */
-export function checkFeatureTable({ catalogFloors, catalogMeta, catalogMethods, generatedFloors, generatedFeatureNames, generatedMethods, docsFeatureRows, currentProtocol = PROTOCOL_CURRENT } = {}) {
+export function checkFeatureTable({ catalogFloors, catalogMeta, catalogMethods, generatedFloors, generatedFeatureNames, generatedMethods, docsFeatureRows, currentProtocol = PROTOCOL_CURRENT, baselineProtocol = PROTOCOL_BASELINE } = {}) {
   const problems = [];
   const expectedFeatures = [...FEATURE_NAMES];
   const floors = catalogFloors || FEATURE_FLOORS;
@@ -255,9 +261,8 @@ export function checkFeatureTable({ catalogFloors, catalogMeta, catalogMethods, 
   for (const feature of expectedFeatures) {
     const floor = String(floors[feature] || '');
     if (!/^\d+(?:\.\d+)?$/.test(floor)) { problems.push('特性 ' + feature + ' floor 非法：' + floor); continue; }
-    const parsed = floor.split('.').map(Number);
-    const current = String(currentProtocol).split('.').map(Number);
-    if (parsed[0] !== current[0] || parsed[1] > current[1]) problems.push('特性 ' + feature + ' floor ' + floor + ' 高于当前协议 ' + currentProtocol);
+    if (compareVersionParts(floor, currentProtocol) > 0) problems.push('特性 ' + feature + ' floor ' + floor + ' 高于当前协议 ' + currentProtocol);
+    if (compareVersionParts(floor, baselineProtocol) < 0) problems.push('特性 ' + feature + ' floor ' + floor + ' 低于兼容基线 ' + baselineProtocol);
   }
   if (generatedFloors && typeof generatedFloors === 'object') {
     const generatedDiff = diff(floorNames, Object.keys(generatedFloors), '生成物 FEATURE_MIN_PROTOCOL');

@@ -116,7 +116,7 @@ test('checkProtocolVersions：daemon/目录/生成物一致；漂移或基线倒
     generatedBaseline: GENERATED.PROTOCOL_BASELINE,
   });
   assert.equal(pass.ok, true, pass.detail);
-  assert.equal(pass.data.daemonVersion, '1.9');
+  assert.equal(pass.data.daemonVersion, '2.0');
 
   const daemonDrift = checkProtocolVersions({
     daemonSource: "const PROTOCOL_VERSION = '1.8';",

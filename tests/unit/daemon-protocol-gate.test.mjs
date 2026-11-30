@@ -4,7 +4,7 @@
 // WebSocket 冒充浏览器扩展完成 hello 握手，再经 HTTP `/rpc` 发命令，断言：
 //   1) 1.8 客户端请求 1.9 特性 → 扩展**收不到命令**，RPC 返回 E_PROTOCOL_UNSUPPORTED，
 //      data 里带 method/feature/required/actual，并保留 E_UNSUPPORTED_CAPABILITY 兼容别名；
-//   2) 1.9 客户端同一批请求照常派发；
+//   2) 2.0 当前客户端同一批请求照常派发；
 //   3) 能力位缺失（hello caps 不含 video）仍报旧码 E_UNSUPPORTED_CAPABILITY —— 旧语义未放宽。
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -137,7 +137,7 @@ function connectFakeExtension(port, { protocol, instanceId, capabilities, tabId 
   });
 }
 
-/** 1.9 客户端应有的能力位；故意不含 video，用来验证旧码语义仍然生效。 */
+/** 2.0 当前客户端应有的能力位；故意不含 video，用来验证旧码语义仍然生效。 */
 const CURRENT_CAPS = ['observe', 'frames', 'dialog', 'screenshot', 'network', 'rules', 'unverified', 'dom-read', 'recording', 'pairing', 'tls'];
 
 test('协议门禁错误码与兼容别名（纯数据，先于真实 daemon 断言）', () => {
@@ -150,7 +150,7 @@ test('协议门禁错误码与兼容别名（纯数据，先于真实 daemon 断
   assert.equal(isProtocolUnsupportedCode('E_NO_SESSION'), false);
 });
 
-test('真实 daemon：1.8 客户端被特性门拒绝、1.9 客户端放行、能力位旧码保留', { timeout: 90000 }, async () => {
+test('真实 daemon：1.8 legacy 客户端被特性门拒绝、2.0 当前客户端放行、能力位旧码保留', { timeout: 90000 }, async () => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'bb-daemon-gate-'));
   const port = await freePort();
   let child = startDaemon(home, port);
@@ -216,9 +216,9 @@ test('真实 daemon：1.8 客户端被特性门拒绝、1.9 客户端放行、�
     legacyExt.conn.close();
     await sleep(300);
 
-    // ---- 1.9 当前客户端：同一批能力全放行；能力位缺失仍报旧码 ----
+    // ---- 2.0 当前客户端：同一批能力全放行；能力位缺失仍报旧码 ----
     const currentExt = await connectFakeExtension(port, {
-      protocol: '1.9',
+      protocol: '2.0',
       instanceId: 'bbbb2222',
       capabilities: CURRENT_CAPS,
     });
@@ -254,7 +254,7 @@ test('真实 daemon：1.8 客户端被特性门拒绝、1.9 客户端放行、�
   }
 });
 
-test('真实 daemon：hello 阶段 major 不兼容仍直接 E_PROTOCOL_UNSUPPORTED', { timeout: 30000 }, async () => {
+test('真实 daemon：hello 阶段未来 major 不兼容仍直接 E_PROTOCOL_UNSUPPORTED', { timeout: 30000 }, async () => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'bb-daemon-gate-major-'));
   const port = await freePort();
   const child = startDaemon(home, port);
@@ -272,7 +272,7 @@ test('真实 daemon：hello 阶段 major 不兼容仍直接 E_PROTOCOL_UNSUPPORT
             resolve(msg);
           }
         });
-        conn.sendJson({ type: 'hello', protocol: '2.0', browser: 'edge', instanceId: 'cccc3333', capabilities: [] });
+        conn.sendJson({ type: 'hello', protocol: '3.0', browser: 'edge', instanceId: 'cccc3333', capabilities: [] });
       })();
     });
     assert.equal(rejected.timeout, undefined, 'daemon 没有在 hello 阶段拒绝不兼容 major');

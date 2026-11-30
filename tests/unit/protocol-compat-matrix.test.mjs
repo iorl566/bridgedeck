@@ -1,7 +1,7 @@
-// tests/unit/protocol-compat-matrix.test.mjs —— 协议兼容矩阵：1.8/1.9 客户端 × 15 个 feature floor。
+// tests/unit/protocol-compat-matrix.test.mjs —— 协议兼容矩阵：1.9 基线 / 2.0 当前 × 15 个 feature floor。
 //
-// 全部是纯函数/纯数据断言：不连 daemon、不起浏览器。1.8 客户端由 `{ protocol: '1.8' }`
-// 构造（与 daemon hello 帧里的实例字段同形），闸门拒绝必须给 E_PROTOCOL_UNSUPPORTED。
+// 全部是纯函数/纯数据断言：不连 daemon、不起浏览器。1.8 legacy 客户端由 `{ protocol: '1.8' }`
+// 构造（低于 floor 1.9），闸门拒绝必须给 E_PROTOCOL_UNSUPPORTED。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -48,10 +48,11 @@ export const FEATURE_TRIGGERS = Object.freeze({
   target_control: ['cooperate.sync', { policy: 'target' }],
 });
 
-const OLD = Object.freeze({ protocol: PROTOCOL_BASELINE });
+/** 低于 floor 1.9 的 legacy 客户端；1.9 是基线，floor 1.9 在基线上已满足。 */
+const OLD = Object.freeze({ protocol: '1.8' });
 const CURRENT = Object.freeze({ protocol: PROTOCOL_CURRENT });
 
-test('十五个 feature floor：名称与最低协议版本 1.9（基线 1.8）', () => {
+test('十五个 feature floor：名称与最低协议版本 1.9（基线 1.9 / 当前 2.0）', () => {
   assert.equal(Object.keys(FEATURE_FLOORS).length, 15);
   assert.deepEqual([...FEATURE_NAMES].sort(), [...FEATURE_NAMES_IN_ORDER].sort());
   assert.deepEqual([...FEATURE_NAMES].sort(), Object.keys(FEATURE_FLOORS).sort());
@@ -61,9 +62,9 @@ test('十五个 feature floor：名称与最低协议版本 1.9（基线 1.8）'
     assert.equal(typeof FEATURE_META[feature].label, 'string', feature + ' 缺少可读标签');
     assert.ok(FEATURE_META[feature].label.length >= 2, feature + ' 标签过短');
   }
-  assert.equal(PROTOCOL_BASELINE, '1.8');
-  assert.equal(PROTOCOL_CURRENT, '1.9');
-  assert.deepEqual([...COMPAT_PROBE_VERSIONS], ['1.8', '1.9']);
+  assert.equal(PROTOCOL_BASELINE, '1.9');
+  assert.equal(PROTOCOL_CURRENT, '2.0');
+  assert.deepEqual([...COMPAT_PROBE_VERSIONS], ['1.9', '2.0']);
 });
 
 test('每个特性门都有真实触发调用，且该调用只推导出这一个特性', () => {
@@ -77,27 +78,27 @@ test('每个特性门都有真实触发调用，且该调用只推导出这一�
   }
 });
 
-test('兼容矩阵：1.8 客户端 × 15 floor 全部拒绝，1.9 客户端全部允许', () => {
+test('兼容矩阵：1.9 基线客户端 × 15 floor 全部允许，2.0 当前客户端全部允许', () => {
   const matrix = compatibilityMatrix();
   assert.equal(matrix.ok, true);
-  assert.deepEqual(matrix.versions, ['1.8', '1.9']);
+  assert.deepEqual(matrix.versions, ['1.9', '2.0']);
   assert.equal(matrix.features.length, 15);
-  assert.deepEqual(matrix.counts['1.8'], { allowed: 0, denied: 15 });
   assert.deepEqual(matrix.counts['1.9'], { allowed: 15, denied: 0 });
+  assert.deepEqual(matrix.counts['2.0'], { allowed: 15, denied: 0 });
   for (const row of matrix.features) {
     assert.equal(row.floor, '1.9', row.feature);
-    assert.equal(row.allowed['1.8'], false, row.feature + ' 1.8 不应允许');
-    assert.equal(row.allowed['1.9'], true, row.feature + ' 1.9 应允许');
-    assert.equal(matrix.matrix['1.8'][row.feature], false);
+    assert.equal(row.allowed['1.9'], true, row.feature + ' 1.9 基线应允许（floor=1.9）');
+    assert.equal(row.allowed['2.0'], true, row.feature + ' 2.0 当前应允许');
     assert.equal(matrix.matrix['1.9'][row.feature], true);
+    assert.equal(matrix.matrix['2.0'][row.feature], true);
   }
   for (const feature of FEATURE_NAMES) {
-    assert.ok(feature in matrix.matrix['1.8'], feature + ' 不在 1.8 矩阵');
     assert.ok(feature in matrix.matrix['1.9'], feature + ' 不在 1.9 矩阵');
+    assert.ok(feature in matrix.matrix['2.0'], feature + ' 不在 2.0 矩阵');
   }
 });
 
-test('1.8 客户端请求被 E_PROTOCOL_UNSUPPORTED 拒绝（逐 floor）', () => {
+test('1.8 legacy 客户端请求被 E_PROTOCOL_UNSUPPORTED 拒绝（逐 floor）', () => {
   const denied = [];
   for (const feature of FEATURE_NAMES) {
     const [method, params] = FEATURE_TRIGGERS[feature];
@@ -123,14 +124,20 @@ test('1.8 客户端请求被 E_PROTOCOL_UNSUPPORTED 拒绝（逐 floor）', () =
   assert.equal(denied.length, 15);
 });
 
-test('1.9 客户端同一批请求全部放行', () => {
+test('1.9 基线客户端同一批请求全部放行', () => {
+  const baseline = { protocol: PROTOCOL_BASELINE };
   for (const feature of FEATURE_NAMES) {
     const [method, params] = FEATURE_TRIGGERS[feature];
-    const decision = protocolGate(CURRENT, method, params);
-    assert.equal(decision.ok, true, feature + ' 1.9 应放行');
+    const decision = protocolGate(baseline, method, params);
+    assert.equal(decision.ok, true, feature + ' 1.9 基线应放行（floor=1.9）');
     assert.equal(decision.code, null);
     assert.deepEqual(decision.missing, []);
     assert.equal(decision.floor, '1.9');
+  }
+  // 当前 2.0 也全部放行。
+  for (const feature of FEATURE_NAMES) {
+    const [method, params] = FEATURE_TRIGGERS[feature];
+    assert.equal(protocolGate(CURRENT, method, params).ok, true, feature + ' 2.0 应放行');
   }
 });
 
@@ -142,9 +149,9 @@ test('缺少 protocol 的旧客户端按 unknown 处理并被拒绝，格式非�
     assert.ok(decision.missing[0].actual === 'unknown' || decision.missing[0].actual !== '1.9');
   }
   assert.equal(protocolGate({ protocol: '1.10' }, 'video.start').ok, true, '1.10 允许（更高 minor）');
-  // 更高 major 的 floor 比较是 >=，但 daemon hello 层仍会以 E_PROTOCOL_UNSUPPORTED 拒绝 major 不兼容；
-  // 这里只验证 floor 函数本身不误杀未知格式。
+  // 2.0 是当前协议；未来 major 的 floor 比较是 >=，daemon hello 层仍会拒绝 major 不兼容。
   assert.equal(protocolGate({ protocol: '2.0' }, 'video.start').ok, true);
+  assert.equal(protocolGate({ protocol: '3.0' }, 'video.start').ok, true);
 });
 
 test('没有特性门的方法在旧客户端上照常放行', () => {
@@ -204,16 +211,19 @@ test('参数级 capture.stream：stream / segmented / staleAttempts 三种写法
   }
 });
 
-test('featureMatrix 与兼容矩阵逐格一致；旧客户端 actual 是 1.8', () => {
+test('featureMatrix 与兼容矩阵逐格一致；1.8 legacy 客户端 actual 是 1.8', () => {
   const old = featureMatrix(OLD);
+  const baseline = featureMatrix({ protocol: PROTOCOL_BASELINE });
   const current = featureMatrix(CURRENT);
   const matrix = compatibilityMatrix();
   for (const feature of FEATURE_NAMES) {
     assert.equal(old[feature].required, '1.9', feature);
     assert.equal(old[feature].actual, '1.8', feature);
-    assert.equal(old[feature].available, matrix.matrix['1.8'][feature], feature);
-    assert.equal(current[feature].available, matrix.matrix['1.9'][feature], feature);
+    assert.equal(old[feature].available, false, feature + ' 1.8 低于 floor 1.9');
+    assert.equal(baseline[feature].available, matrix.matrix['1.9'][feature], feature);
+    assert.equal(current[feature].available, matrix.matrix['2.0'][feature], feature);
     assert.equal(matrix.matrix['1.9'][feature], true);
+    assert.equal(matrix.matrix['2.0'][feature], true);
   }
   const unknown = featureMatrix({});
   for (const feature of FEATURE_NAMES) {
@@ -250,7 +260,7 @@ test('兼容矩阵支持自定义探测版本且不误伤未知版本', () => {
 
 test('错误信息包含错误码与升级提示（可被 CLI/MCP 直接展示）', () => {
   assert.ok(FEATURE_RECOVERY.includes('E_PROTOCOL_UNSUPPORTED'));
-  assert.ok(FEATURE_RECOVERY.includes('1.9'));
+  assert.ok(FEATURE_RECOVERY.includes(PROTOCOL_CURRENT));
   const decision = protocolGate({ protocol: '1.7' }, 'video.start');
   assert.match(decision.message, /video/);
   assert.match(decision.message, /1\.7/);

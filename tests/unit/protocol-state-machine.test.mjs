@@ -220,8 +220,8 @@ test('生成物特性表与目录相同：15 floor / 8 个方法级特性 / 29 g
     assert.equal(METHOD_FEATURE_FLOOR[method], '1.9');
     assert.ok(FEATURE_METHODS[feature].includes(method), method + ' 未出现在特性的正表');
   }
-  assert.equal(GENERATED_BASELINE, '1.8');
-  assert.equal(GENERATED_CURRENT, '1.9');
+  assert.equal(GENERATED_BASELINE, '1.9');
+  assert.equal(GENERATED_CURRENT, '2.0');
 });
 
 test('docs/PROTOCOL-METHODS.md：索引 172 行 / 特性门 15 行 / 状态机 165 行', () => {

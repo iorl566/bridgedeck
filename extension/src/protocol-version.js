@@ -1,6 +1,6 @@
 // src/protocol-version.js —— 协议版本解析/比较（与 daemon/lib 的规则保持一致）
-export const PROTOCOL_VERSION = '1.9';
-export const PROTOCOL_MAJOR = 1;
+export const PROTOCOL_VERSION = '2.0';
+export const PROTOCOL_MAJOR = 2;
 
 export function parseProtocol(value) {
   const match = /^(\d+)(?:\.(\d+))?$/.exec(String(value == null ? '' : value).trim());

@@ -107,7 +107,7 @@ test('闸门拒绝帧携带 obligations/upgradePlan，且既有 data 字段逐�
   // 与 daemon/server.mjs requireFeatures 同构的 data 合成逻辑。
   let thrown = null;
   try {
-    assertProtocolCompatible({ protocol: PROTOCOL_BASELINE }, 'video.start', {}, compareProtocol);
+    assertProtocolCompatible({ protocol: '1.8' }, 'video.start', {}, compareProtocol);
   } catch (error) {
     const base = error.data && typeof error.data === 'object' ? error.data : {};
     thrown = {
@@ -120,7 +120,7 @@ test('闸门拒绝帧携带 obligations/upgradePlan，且既有 data 字段逐�
       },
     };
   }
-  assert.ok(thrown, '1.8 客户端请求 video.start 必须被拒绝');
+  assert.ok(thrown, '1.8 legacy 客户端请求 video.start 必须被拒绝');
   // daemon → CLI/MCP 之间是 JSON 帧：序列化再解析，新字段不能丢。
   const wire = JSON.parse(JSON.stringify(thrown));
   assert.equal(wire.code, PROTOCOL_UNSUPPORTED);
@@ -145,17 +145,17 @@ test('闸门拒绝帧携带 obligations/upgradePlan，且既有 data 字段逐�
   assert.equal(wire.data.obligations.featureScoped[0].floor, '1.9');
   assert.match(wire.data.obligations.note, /静默忽略/);
   assert.ok(wire.data.upgradePlan, '错误帧缺少 data.upgradePlan');
-  assert.equal(wire.data.upgradePlan.from, PROTOCOL_BASELINE);
+  assert.equal(wire.data.upgradePlan.from, '1.8');
   assert.equal(wire.data.upgradePlan.to, PROTOCOL_CURRENT);
-  assert.equal(wire.data.upgradePlan.verdict, 'upgrade-required');
-  assert.equal(wire.data.upgradePlan.feasible, true);
+  assert.equal(wire.data.upgradePlan.verdict, 'major-incompatible');
+  assert.equal(wire.data.upgradePlan.feasible, false);
   assert.deepEqual([...wire.data.upgradePlan.gainedFeatures], ['video']);
   assert.equal(wire.data.upgradePlan.requiredVersion, '1.9');
   assert.ok(wire.data.upgradePlan.batches.length >= 3);
   assert.match(wire.data.upgradePlan.fingerprint, /^[0-9a-f]{8}$/);
   // 顶层也带同一份字段（调用方不必只从 data 取）
   assert.ok(thrown.data.obligations);
-  const decision = protocolGate({ protocol: PROTOCOL_BASELINE }, 'video.start', {});
+  const decision = protocolGate({ protocol: '1.8' }, 'video.start', {});
   assert.ok(decision.obligations);
   assert.ok(decision.upgradePlan);
 });
@@ -163,7 +163,7 @@ test('闸门拒绝帧携带 obligations/upgradePlan，且既有 data 字段逐�
 test('可降级调用：错误帧同时带 degradation 与 obligations/upgradePlan', () => {
   let data = null;
   try {
-    assertProtocolCompatible({ protocol: PROTOCOL_BASELINE }, 'screenshot', { stream: true }, compareProtocol);
+    assertProtocolCompatible({ protocol: '1.8' }, 'screenshot', { stream: true }, compareProtocol);
   } catch (error) {
     data = error.data;
   }
@@ -193,7 +193,7 @@ function buildHealth() {
     instances: new Map([['i1', {}]]),
     sessions: new Map(),
     browserList: () => [
-      { instanceId: 'i1', protocol: PROTOCOL_BASELINE },
+      { instanceId: 'i1', protocol: '1.8' },
       { instanceId: 'i2', protocol: PROTOCOL_CURRENT },
     ],
     sessionList: () => [],
@@ -232,18 +232,18 @@ test('daemon.status compatibility 段：每个特性行带 obligations 与 suppo
     assert.ok(row.support, feature + ' 缺少 support');
     assert.equal(row.support.feature, feature);
     assert.equal(row.support.floor, '1.9');
-    assert.equal(row.support.baselineAllowed, false);
+    assert.equal(row.support.baselineAllowed, true);
     assert.equal(row.support.currentAllowed, true);
     assert.equal(row.support.firstSupporting, '1.9');
     assert.equal(row.support.monotone, true);
   }
   // 旧协议浏览器：特性不可用 + 义务说明仍完整
   const oldBrowser = wire.compatibility.browsers[0];
-  assert.equal(oldBrowser.protocol, PROTOCOL_BASELINE);
+  assert.equal(oldBrowser.protocol, '1.8');
   assert.equal(oldBrowser.features.video.available, false);
   assert.equal(oldBrowser.features.video.severity, 'needs-user');
   assert.equal(oldBrowser.features.video.fallback.kind, 'none');
-  assert.equal(oldBrowser.features.video.support.baselineAllowed, false);
+  assert.equal(oldBrowser.features.video.support.baselineAllowed, true);
   assert.ok(oldBrowser.features.video.obligations.riskyMethods.length > 0);
   // 当前协议浏览器：全可用
   assert.equal(wire.compatibility.browsers[1].features.video.available, true);
@@ -273,7 +273,7 @@ test('CLI status --json 把 daemon.status 原样输出：新字段可被 CLI 消
 // ---------------------------------------------------------------------------
 
 test('SDK methodProtocolGate：missing 项字段由协议面派生，并带第二轮新增解释字段', () => {
-  const gate = methodProtocolGate('read', {}, PROTOCOL_BASELINE);
+  const gate = methodProtocolGate('read', {}, '1.8');
   assert.equal(gate.ok, false);
   assert.equal(gate.code, PROTOCOL_UNSUPPORTED);
   assert.equal(gate.missing.length, 1);
@@ -286,9 +286,10 @@ test('SDK methodProtocolGate：missing 项字段由协议面派生，并带第�
   assert.equal(entry.degradable, true);
   assert.equal(entry.fallback.kind, 'method');
   assert.equal(typeof entry.migration, 'string');
-  // 当前协议放行
+  // 当前协议放行；1.9 基线也放行（floor=1.9）
   assert.equal(methodProtocolGate('read', {}, PROTOCOL_CURRENT).ok, true);
-  assert.equal(methodProtocolGate('click', {}, PROTOCOL_BASELINE).ok, true);
+  assert.equal(methodProtocolGate('read', {}, PROTOCOL_BASELINE).ok, true);
+  assert.equal(methodProtocolGate('click', {}, '1.8').ok, true);
 });
 
 test('SDK toolProtocolGate：参数级特性同样带解释字段', () => {
@@ -296,7 +297,7 @@ test('SDK toolProtocolGate：参数级特性同样带解释字段', () => {
     methods: ['click'],
     featureGates: [],
     params: { unverified: true },
-  }, PROTOCOL_BASELINE);
+  }, '1.8');
   assert.equal(gate.ok, false);
   assert.equal(gate.missing.length, 1);
   assert.equal(gate.missing[0].feature, 'unverified');
@@ -347,7 +348,7 @@ test('protocolGate 放行结果：既有字段不变，新增 obligation 摘要'
 });
 
 test('featureShortfall 既有三字段语义不变，只追加解释字段', () => {
-  const missing = featureShortfall({ protocol: PROTOCOL_BASELINE }, ['video', 'har']);
+  const missing = featureShortfall({ protocol: '1.8' }, ['video', 'har']);
   assert.equal(missing.length, 2);
   assert.deepEqual(missing.map((item) => item.feature), ['video', 'har']);
   for (const entry of missing) {
@@ -363,7 +364,7 @@ test('featureShortfall 既有三字段语义不变，只追加解释字段', () 
 });
 
 test('negotiate 返回结构保持第一轮字段集合（不在该结构里加字段）', () => {
-  const result = negotiate({ protocol: PROTOCOL_BASELINE }, { calls: [{ method: 'read', params: {} }] });
+  const result = negotiate({ protocol: '1.8' }, { calls: [{ method: 'read', params: {} }] });
   assert.deepEqual(Object.keys(result).sort(), [
     'calls', 'degradations', 'explanation', 'features', 'floor', 'migration',
     'missing', 'ok', 'peer', 'verdict',
@@ -373,7 +374,7 @@ test('negotiate 返回结构保持第一轮字段集合（不在该结构里加�
 });
 
 test('compatibilityReport 新增 obligations/upgradePlan/matrix，既有字段不变', () => {
-  const report = compatibilityReport({ protocol: PROTOCOL_BASELINE });
+  const report = compatibilityReport({ protocol: '1.8' });
   assert.equal(report.verdict, 'incompatible');
   assert.equal(report.counts.degradable, 11);
   assert.equal(report.features.video.fallback.kind, 'none');
@@ -383,8 +384,8 @@ test('compatibilityReport 新增 obligations/upgradePlan/matrix，既有字段�
   assert.equal(report.obligations.dimensions.methods, 165);
   assert.ok(report.obligations.risks.counts.risky > 0);
   assert.equal(report.obligations.features.length, 15);
-  assert.equal(report.upgradePlan.from, PROTOCOL_BASELINE);
-  assert.equal(report.upgradePlan.verdict, 'upgrade-required');
+  assert.equal(report.upgradePlan.from, '1.8');
+  assert.equal(report.upgradePlan.verdict, 'major-incompatible');
   assert.equal(report.matrix.methods, 165);
   assert.equal(report.matrix.monotonic, true);
   assert.equal(report.matrix.selfCheck.ok, true);
@@ -398,8 +399,8 @@ test('METHOD_EFFECT 与协议版本事实未被第二轮改动（默认语义不
   assert.equal(METHOD_NAMES.length, 165);
   assert.equal(FEATURE_NAMES.length, 15);
   assert.equal(compareProtocol(PROTOCOL_BASELINE, PROTOCOL_CURRENT) < 0, true);
-  // 1.8 老调用继续放行，1.9 新能力继续拒绝/放行边界一致
-  assert.equal(protocolGate({ protocol: PROTOCOL_BASELINE }, 'click', {}).ok, true);
-  assert.equal(protocolGate({ protocol: PROTOCOL_BASELINE }, 'read', {}).ok, false);
+  // 1.8 legacy 非 gated 调用继续放行；1.9 基线及以上 gated 能力放行
+  assert.equal(protocolGate({ protocol: '1.8' }, 'click', {}).ok, true);
+  assert.equal(protocolGate({ protocol: '1.8' }, 'read', {}).ok, false);
   assert.equal(protocolGate({ protocol: PROTOCOL_CURRENT }, 'read', {}).ok, true);
 });

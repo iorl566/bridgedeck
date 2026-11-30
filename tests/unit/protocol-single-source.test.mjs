@@ -44,8 +44,8 @@ test('单一目录：165 个 canonical 方法、15 个 feature floor、五维状
   assert.equal(Object.keys(METHOD_STATE).length, 165);
   assert.equal(METHOD_PARTIAL.length, 12);
   assert.equal(METHOD_UNKNOWN.length, 75);
-  assert.equal(PROTOCOL_BASELINE, '1.8');
-  assert.equal(PROTOCOL_CURRENT, '1.9');
+  assert.equal(PROTOCOL_BASELINE, '1.9');
+  assert.equal(PROTOCOL_CURRENT, '2.0');
   // catalog 解释入口与旧字段兼容（包括新增五维）
   assert.equal(describeMethod('click').receipt, true);
   assert.equal(describeMethod('click').owner, 'session');
@@ -125,7 +125,7 @@ test('负例：故意构造不一致时审计 fail（临时对象，不改真实
     { name: '参数别名生成物被改', scope: 'schema.aliases', method: 'observe', mutate: (x) => { delete x.generated.PARAM_ALIASES.observe; } },
     { name: '文档索引缺行', scope: 'docs.count', method: '<文档>', mutate: (x) => { x.docsRows = x.docsRows.slice(1); } },
     { name: '文档过期', scope: 'docs.text', method: '<文档>', mutate: (x) => { x.docsText += '\n'; } },
-    { name: '兼容矩阵允许基线客户端', scope: 'compat.baseline', method: 'unverified', mutate: (x) => { x.compat.perFeature[0].baselineAllowed = true; } },
+    { name: '兼容矩阵错误拒绝基线客户端', scope: 'compat.baseline', method: 'unverified', mutate: (x) => { x.compat.perFeature[0].baselineAllowed = false; } },
     { name: 'MCP 映射引用未知方法', scope: 'mcp', method: 'not-a-method', mutate: (x) => { x.mcp.tools[0].methods = [...x.mcp.tools[0].methods, 'not-a-method']; } },
     { name: '运行时 effect 值漂移', scope: 'runtime.effect', method: 'click', mutate: (x) => { x.runtime.protocol.methodEffect.click = 'passive_read'; } },
     { name: '运行时手工表回流', scope: 'runtime.literal-table', method: 'click', mutate: (x) => { x.runtime.sources.protocol = "import { METHOD_EFFECT_TABLE } from './method-catalog.mjs';\nconst M = ['click', 'fill', 'press', 'select', 'drag', 'wheel', 'scroll-to', 'upload'];\n"; } },

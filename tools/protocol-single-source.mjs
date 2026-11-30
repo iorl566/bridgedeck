@@ -12,7 +12,7 @@
 //   6) extension/src/generated/protocol.js（生成物：表 + 逐字节比对）
 //   7) docs/PROTOCOL-METHODS.md（生成索引 + 逐字节比对）
 //   8) mcp/tool-methods.mjs 与 mcp/server.mjs 的 TOOLS（MCP 工具 → 方法映射）
-//   9) 兼容策略：feature floor 必须让 1.8 基线客户端全部拒绝、1.9 客户端全部允许
+//   9) 兼容策略：feature floor 不得低于 1.9 基线（死门），当前 2.0 协议必须满足全部 floor
 //  10) 运行时单源收口：lib/protocol.mjs / lib/methods.mjs 不得再含手工方法 MAP，
 //      METHOD_EFFECT/LOCAL/SESSION/INSTANCE/EXT/BYPASS/isMutating/methodScope 必须由目录派生，
 //      且依赖方向只能是 method-catalog → protocol → methods（禁止反向/循环）
@@ -532,15 +532,16 @@ export function auditSingleSource(inputs = {}) {
         push(differences, 'feature-methods', feature, '特性方法表与 METHOD_FEATURE 互逆不一致', JSON.stringify(expected), JSON.stringify(actual));
       }
     }
-    // 兼容策略：基线客户端必须被全部 floor 拒绝；当前协议必须满足全部 floor。
+    // 兼容策略：floor 不得低于基线（否则是永远不触发的死门）；当前协议必须满足全部 floor。
+    // 基线 1.9 与当前 2.0 是兼容窗口：floor==基线 时基线客户端应全部放行。
     const baseline = policy.baseline || PROTOCOL_BASELINE;
     const current = policy.current || PROTOCOL_CURRENT;
     for (const [feature, version] of Object.entries(floors)) {
-      const baselineOrder = compareProtocol(baseline, version);
-      const currentOrder = compareProtocol(current, version);
-      if (baselineOrder === null || baselineOrder >= 0) {
-        push(differences, 'feature-floor', feature, '基线协议 ' + baseline + ' 不应满足特性门 ' + version + '（旧客户端必须被拒绝）');
+      const floorVsBaseline = compareProtocol(version, baseline);
+      if (floorVsBaseline === null || floorVsBaseline < 0) {
+        push(differences, 'feature-floor', feature, '特性 floor ' + version + ' 低于兼容基线 ' + baseline + '（死门）');
       }
+      const currentOrder = compareProtocol(current, version);
       if (currentOrder === null || currentOrder < 0) {
         push(differences, 'feature-floor', feature, '当前协议 ' + current + ' 不满足特性门 ' + version);
       }
@@ -683,11 +684,16 @@ export function auditSingleSource(inputs = {}) {
       const feature = item && item.feature;
       if (!(feature in floors)) { push(differences, 'compat', String(feature), '兼容矩阵包含未定义特性'); continue; }
       if (item.floor !== floors[feature]) push(differences, 'compat.floor', feature, '矩阵 floor=' + item.floor + '，目录=' + floors[feature]);
-      if (item.baselineAllowed === true) push(differences, 'compat.baseline', feature, '基线客户端被错误地允许：' + feature);
+      // 兼容窗口：floor<=基线 时基线客户端应允许；floor>基线 时应拒绝。
+      const floorVsBaseline = compareProtocol(floors[feature], policy.baseline || PROTOCOL_BASELINE);
+      const expectedBaseline = floorVsBaseline !== null && floorVsBaseline <= 0;
+      if (item.baselineAllowed !== expectedBaseline) {
+        push(differences, 'compat.baseline', feature, '基线客户端可用性与 floor 不一致（floor=' + floors[feature] + '）');
+      }
       if (item.currentAllowed !== true) push(differences, 'compat.current', feature, '当前协议缺少特性：' + feature);
     }
     const matrix = compatibilityMatrix(compareProtocol);
-    if (matrix.ok !== true) push(differences, 'compat.matrix', '<矩阵>', 'compatibilityMatrix 出现基线允许/当前拒绝');
+    if (matrix.ok !== true) push(differences, 'compat.matrix', '<矩阵>', 'compatibilityMatrix 出现 policy 不一致（floor 低于基线或当前拒绝）');
   });
 
   section('runtime', () => {

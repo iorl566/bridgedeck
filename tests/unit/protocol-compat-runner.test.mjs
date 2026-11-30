@@ -60,13 +60,13 @@ const ALL_FEATURES = [...FEATURE_NAMES];
 
 test('默认版本集合从目录派生：legacy/baseline/current/ahead/aheadMajor 且升序去重', () => {
   const probes = protocolProbes();
-  assert.equal(probes.legacy, '1.7');
+  assert.equal(probes.legacy, '1.8');
   assert.equal(probes.baseline, PROTOCOL_BASELINE);
   assert.equal(probes.current, PROTOCOL_CURRENT);
-  assert.equal(probes.ahead, '1.10');
-  assert.equal(probes.aheadMajor, '2.0');
+  assert.equal(probes.ahead, '2.1');
+  assert.equal(probes.aheadMajor, '3.0');
   const versions = defaultRunnerVersions();
-  assert.deepEqual([...versions], ['1.7', '1.8', '1.9', '1.10', '2.0']);
+  assert.deepEqual([...versions], ['1.8', '1.9', '2.0', '2.1', '3.0']);
   assert.ok(Object.isFrozen(versions));
   assert.equal(new Set(versions).size, versions.length);
 });
@@ -137,11 +137,12 @@ test('methodGateAt：无门方法全版本放行，gated 方法按 floor 判定'
   assert.equal(methodGateAt('video.start', '1.9').allowed, true);
   assert.equal(methodGateAt('video.start', '1.10').allowed, true);
   assert.equal(methodGateAt('video.start', '2.0').allowed, true);
-  const cell = methodGateAt('video.start', '1.8');
+  const cell = methodGateAt('video.start', '1.9');
   assert.equal(cell.feature, 'video');
   assert.equal(cell.floor, '1.9');
   assert.equal(cell.band, 'baseline');
   assert.match(cell.reason, /1\.9/);
+  assert.equal(methodGateAt('video.start', '1.8').band, 'legacy');
 });
 
 test('methodGateAt / featureGateAt：不可解析版本一律拒绝并标 unknown', () => {
@@ -156,11 +157,12 @@ test('methodGateAt / featureGateAt：不可解析版本一律拒绝并标 unknow
   for (const state of CELL_STATES) assert.equal(typeof state, 'string');
 });
 
-test('featureGateAt：15 个特性在基线全拒、当前全放；未知特性不参与判定', () => {
+test('featureGateAt：15 个特性在基线全放（floor=1.9）、当前全放；未知特性不参与判定', () => {
   for (const feature of ALL_FEATURES) {
-    assert.equal(featureGateAt(feature, PROTOCOL_BASELINE).allowed, false, feature + '@baseline');
+    assert.equal(featureGateAt(feature, PROTOCOL_BASELINE).allowed, true, feature + '@baseline');
     assert.equal(featureGateAt(feature, PROTOCOL_CURRENT).allowed, true, feature + '@current');
     assert.equal(featureGateAt(feature, PROTOCOL_CURRENT).floor, '1.9');
+    assert.equal(featureGateAt(feature, '1.8').allowed, false, feature + '@1.8');
   }
   assert.equal(featureGateAt('no-such-feature', '1.8').allowed, true);
   assert.equal(featureGateAt('no-such-feature', '1.8').floor, null);
@@ -179,17 +181,17 @@ test('methodGateAt / featureGateAt：注入比较器时不依赖真实版本解�
 // 3. 完整矩阵
 // ---------------------------------------------------------------------------
 
-test('runCompatibilityMatrix：5 版本 × 165 方法 × 9 特性，结构完整', () => {
+test('runCompatibilityMatrix：5 版本 × 165 方法 × 15 特性，结构完整', () => {
   const report = runCompatibilityMatrix({});
   assert.equal(report.reportVersion, RUNNER_REPORT_VERSION);
-  assert.deepEqual([...report.versions], ['1.7', '1.8', '1.9', '1.10', '2.0']);
+  assert.deepEqual([...report.versions], ['1.8', '1.9', '2.0', '2.1', '3.0']);
   assert.equal(report.methods.length, 165);
   assert.equal(report.features.length, 15);
   assert.equal(report.baseline, PROTOCOL_BASELINE);
   assert.equal(report.current, PROTOCOL_CURRENT);
   assert.equal(report.methodRows.length, 165);
   assert.equal(report.featureRows.length, 15);
-  assert.equal(report.methodRows[0].cells['1.8'].state, 'allowed');
+  assert.equal(report.methodRows[0].cells['1.9'].state, 'allowed');
   assert.ok(report.summary.includes('5 版本'));
   assert.match(report.fingerprint, /^[0-9a-f]{8}$/);
   const wire = JSON.parse(JSON.stringify(report));
@@ -221,14 +223,16 @@ test('runCompatibilityMatrix：特性格与 featureShortfall 定义的可用性�
   }
 });
 
-test('runCompatibilityMatrix：1.8 放行 136 方法 / 拒绝 29 个 gated；4 个探针版本计数正确', () => {
+test('runCompatibilityMatrix：1.8 放行 136 方法 / 拒绝 29 个 gated；基线/当前计数正确', () => {
   const report = runCompatibilityMatrix({});
   assert.deepEqual(report.counts['1.8'].methods, { allowed: 136, denied: 29, unknown: 0 });
-  assert.deepEqual(report.counts['1.7'].methods, { allowed: 136, denied: 29, unknown: 0 });
   assert.deepEqual(report.counts['1.9'].methods, { allowed: 165, denied: 0, unknown: 0 });
   assert.deepEqual(report.counts['1.8'].features, { allowed: 0, denied: 15, unknown: 0 });
   assert.deepEqual(report.counts['1.9'].features, { allowed: 15, denied: 0, unknown: 0 });
   assert.equal(report.counts['2.0'].methods.allowed, 165);
+  assert.deepEqual(report.counts['2.0'].features, { allowed: 15, denied: 0, unknown: 0 });
+  assert.equal(report.counts['2.1'].methods.allowed, 165);
+  assert.equal(report.counts['3.0'].methods.allowed, 165);
 });
 
 test('runCompatibilityMatrix：风险画像只统计该版本可调用方法', () => {
@@ -278,15 +282,15 @@ test('runCompatibilityMatrix：不可解析版本计入 unknownVersions 且按�
 // 4. 单调性报告
 // ---------------------------------------------------------------------------
 
-test('monotonicity：默认矩阵同 major 6 组对照全部向上封闭', () => {
+test('monotonicity：默认矩阵同 major 2 组对照全部向上封闭', () => {
   const report = defaultRunnerReport();
   const mono = report.monotonicity;
   assert.deepEqual([...MONOTONICITY_DIMENSIONS], ['method-allowance', 'feature-allowance']);
   assert.equal(mono.ok, true);
   assert.equal(mono.complete, true);
-  assert.deepEqual([...mono.order], ['1.7', '1.8', '1.9', '1.10', '2.0']);
-  assert.equal(mono.counts.pairs, 6, '1.x 四个版本应有 6 组同 major 对照');
-  assert.equal(mono.crossMajorPairs.length, 4, '1.7/1.8/1.9/1.10 各与 2.0 组成跨 major 对照');
+  assert.deepEqual([...mono.order], ['1.8', '1.9', '2.0', '2.1', '3.0']);
+  assert.equal(mono.counts.pairs, 2, '1.8→1.9 与 2.0→2.1 两组同 major 对照');
+  assert.equal(mono.crossMajorPairs.length, 8, '10 组两两对照中 8 组跨 major');
   assert.equal(mono.violations.length, 0);
   assert.match(mono.summary, /单调性通过/);
 });
@@ -473,25 +477,28 @@ test('validateMatrixReport 负例：版本集合与期望不一致、空版本�
   assert.ok(empty.some((issue) => issue.scope === 'report.versions'));
 });
 
-test('validateFloorPolicy：目录策略成立；注入总是放行的比较器会被抓到', () => {
+test('validateFloorPolicy：目录策略成立；注入 floor 低于基线的比较器会被抓到', () => {
   assert.deepEqual(validateFloorPolicy(), []);
-  const alwaysAllow = () => 1;
-  const issues = validateFloorPolicy(alwaysAllow);
-  assert.ok(issues.length >= 15, '基线允许特性必须被发现');
+  // 全部判定为“低于基线” → 每个特性同时触发 floor.baseline 与 floor.current。
+  const alwaysDeny = () => -1;
+  const issues = validateFloorPolicy(alwaysDeny);
+  assert.ok(issues.length >= 15, 'floor 低于基线必须被发现');
   assert.ok(issues.every((issue) => issue.scope === 'floor.baseline' || issue.scope === 'floor.current'));
+  // 全部判定为“满足”→ 策略成立（基线=floor 时本来就应满足）。
+  assert.deepEqual(validateFloorPolicy(() => 1), []);
 });
 
 // ---------------------------------------------------------------------------
 // 7. 状态面压缩画像
 // ---------------------------------------------------------------------------
 
-test('featureSupportProfile：15 个特性首版 1.9、基线拒绝、当前允许、单调', () => {
+test('featureSupportProfile：15 个特性首版 1.9、基线放行、当前放行、单调', () => {
   for (const feature of ALL_FEATURES) {
     const profile = featureSupportProfile(feature);
     assert.equal(profile.feature, feature);
     assert.equal(profile.known, true);
     assert.equal(profile.floor, '1.9');
-    assert.equal(profile.baselineAllowed, false, feature + ' 基线不应允许');
+    assert.equal(profile.baselineAllowed, true, feature + ' 基线=floor 应允许');
     assert.equal(profile.currentAllowed, true, feature + ' 当前协议应允许');
     assert.equal(profile.firstSupporting, '1.9');
     assert.equal(profile.monotone, true);
@@ -499,6 +506,7 @@ test('featureSupportProfile：15 个特性首版 1.9、基线拒绝、当前允�
     assert.equal(profile.scope, methodsForFeature(feature).scope);
     const wire = JSON.parse(JSON.stringify(profile));
     assert.equal(wire.versions['1.9'], true);
+    assert.equal(wire.versions['1.8'], false);
   }
   const unknown = featureSupportProfile('no-such-feature');
   assert.equal(unknown.known, false);
@@ -506,7 +514,7 @@ test('featureSupportProfile：15 个特性首版 1.9、基线拒绝、当前允�
   assert.equal(unknown.firstSupporting, null);
 });
 
-test('methodSupportProfile：gated 方法基线拒绝、无门方法全放行', () => {
+test('methodSupportProfile：gated 方法基线放行、无门方法全放行', () => {
   for (const method of ALL_METHODS) {
     const profile = methodSupportProfile(method);
     assert.equal(profile.method, method);
@@ -514,9 +522,9 @@ test('methodSupportProfile：gated 方法基线拒绝、无门方法全放行', 
     assert.equal(profile.currentAllowed, true, method + ' 当前协议应放行');
     if (methodFloor(method) === null) {
       assert.equal(profile.baselineAllowed, true, method + ' 无门方法基线应放行');
-      assert.equal(profile.firstSupporting, '1.7');
+      assert.equal(profile.firstSupporting, '1.8');
     } else {
-      assert.equal(profile.baselineAllowed, false, method + ' gated 方法基线不应放行');
+      assert.equal(profile.baselineAllowed, true, method + ' gated 方法基线=floor 应放行');
       assert.equal(profile.firstSupporting, '1.9');
     }
   }
@@ -542,12 +550,13 @@ test('describeVersions：分带/方向/计数/结论', () => {
   const rows = describeVersions();
   assert.equal(rows.length, 5);
   const byVersion = Object.fromEntries(rows.map((row) => [row.version, row]));
-  assert.equal(byVersion['1.7'].band, 'legacy');
-  assert.equal(byVersion['1.8'].band, 'baseline');
-  assert.equal(byVersion['1.9'].band, 'current');
-  assert.equal(byVersion['1.10'].band, 'ahead-minor');
-  assert.equal(byVersion['2.0'].band, 'ahead-major');
-  assert.equal(byVersion['1.9'].direction, 'same');
+  assert.equal(byVersion['1.8'].band, 'legacy');
+  assert.equal(byVersion['1.9'].band, 'baseline');
+  assert.equal(byVersion['2.0'].band, 'current');
+  assert.equal(byVersion['2.1'].band, 'ahead-minor');
+  assert.equal(byVersion['3.0'].band, 'ahead-major');
+  assert.equal(byVersion['2.0'].direction, 'same');
+  assert.equal(byVersion['1.9'].direction, 'older');
   assert.equal(byVersion['1.8'].direction, 'older');
   assert.equal(byVersion['1.9'].verdict, 'compatible');
   assert.equal(byVersion['1.8'].verdict, 'incompatible');
@@ -579,7 +588,7 @@ test('compatibilitySnapshot：压缩报告可 JSON 序列化且自检通过', ()
   assert.equal(snapshot.perVersion.length, 5);
   assert.match(snapshot.fingerprint, /^[0-9a-f]{8}$/);
   const wire = JSON.parse(JSON.stringify(snapshot));
-  assert.equal(wire.perVersion[2].version, '1.9');
+  assert.equal(wire.perVersion[2].version, '2.0');
 });
 
 test('versionDelta：1.8→1.9 获得 15 特性/29 方法，反向丢失同样数量', () => {
