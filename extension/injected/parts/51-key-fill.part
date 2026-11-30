@@ -145,7 +145,7 @@
     const el = resolveElement(args);
     const expected = normalizeFillExpected(el, typeof args.expected === 'string' ? args.expected : '');
     const sensitive = el ? sensitiveField(el) : false;
-    const actual = el ? String(el.value != null ? el.value : normalizeText(el.textContent || '')) : '';
+    const actual = el ? String(el.value != null ? el.value : (el.isContentEditable ? editableNormalizedText(el) : normalizeText(el.textContent || ''))) : '';
     return { ok: true, sensitive: sensitive, value: sensitive ? null : actual, expected_value: sensitive ? null : expected, formatted: actual !== expected, matches: actual === expected };
   }
 
