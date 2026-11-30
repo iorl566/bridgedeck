@@ -140,6 +140,25 @@ export function createDoctorCommand({
     add('warn', 'extension-ui', '浏览器未连接，跳过');
   }
 
+  // CLI/daemon 与扩展版本漂移：两者独立升级，版本不一致会导致行为/参数错配。
+  if (found.info) {
+    try {
+      const body = await postRpc(found.info, 'browsers', {}, 3000);
+      const versions = [...new Set(((body.result && body.result.browsers) || []).map((item) => String(item.extVersion || '')).filter(Boolean))];
+      const cliVersion = String(JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8')).version || '');
+      const mismatched = versions.filter((version) => version !== cliVersion);
+      if (versions.length === 0) {
+        add('ok', 'version-skew', '无已连接扩展，跳过版本比对');
+      } else if (mismatched.length) {
+        add('warn', 'version-skew', `CLI/daemon v${cliVersion} 与扩展 v${mismatched.join('/')} 不一致：更新 CLI 或扩展后重启 daemon（bridge update install --from <包>）`);
+      } else {
+        add('ok', 'version-skew', `CLI/daemon 与扩展均为 v${cliVersion}`);
+      }
+    } catch {
+      add('warn', 'version-skew', '读取扩展版本失败（daemon 未响应？）');
+    }
+  }
+
   // 配对状态：可选/必需模式、已知设备、未配对连接。
   if (found.info) {
     try {

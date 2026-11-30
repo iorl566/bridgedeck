@@ -199,6 +199,9 @@ jobs:
           path: dist
           merge-multiple: true
 
+      - name: Build CLI bundle
+        run: node tools/build-cli-bundle.mjs
+
       - name: Generate release manifest
         env:
           VERSION: ${{ needs.resolve.outputs.version }}
