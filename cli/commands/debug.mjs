@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ArgError, intFlag, requirePos } from '../lib/args.mjs';
+import { parseHarReplayEntries, findHarReplayEntry } from '../../lib/har-replay.mjs';
 import { isDryRun } from '../lib/action-plan.mjs';
 import { dryRunIo, preflight } from '../lib/command-plans.mjs';
 import { formatBytes } from '../lib/format.mjs';
@@ -944,6 +945,22 @@ export function createDebugCommand({
   }
 
   if (sub === 'replay') {
+    if (flags['replay-file'] !== undefined) {
+      const file = String(flags['replay-file']);
+      let har;
+      try { har = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), file), 'utf8').replace(/^\uFEFF/, '')); }
+      catch (error) { throw new ArgError('HAR 不是合法 JSON：' + error.message); }
+      const entries = parseHarReplayEntries(har);
+      if (!entries.length) throw new ArgError('HAR 没有可重放请求');
+      const entry = findHarReplayEntry(entries, { method: flags.method, url: flags.url, index: flags.index });
+      if (!entry) throw new ArgError('没有匹配的 HAR 请求');
+      const body = await callRpc('network.replay', withControl(flags, { request: { url: entry.url, method: entry.method, headers: entry.headers, ...(entry.body != null ? { body: entry.body } : {}) }, id: entry.index }), Math.max(timeoutOf(flags), 120000));
+      if (!body.ok) return outputFailure(body);
+      if (isJson()) return outputJsonBody(body);
+      const result = body.result || {};
+      print('HTTP ' + (result.status || '?') + '（' + (result.durationMs || 0) + 'ms）');
+      return 0;
+    }
     const id = requirePos(pos, 2, '<id>');
     const body = await callRpc('network.replay', { ...session, id: Number(id) }, Math.max(timeoutOf(flags), 120000));
     if (!body.ok) return outputFailure(body);
