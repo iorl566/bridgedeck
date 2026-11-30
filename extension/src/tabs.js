@@ -687,10 +687,8 @@ export async function windowResize(params = {}) {
   }
   const tab = await getTab(tabId);
   try {
-    await chrome.windows.update(tab.windowId, {
-      width: Math.round(width),
-      height: Math.round(height),
-    });
+    const updated = await chrome.windows.update(tab.windowId, { width: Math.round(width), height: Math.round(height) });
+    return { ok: true, width: updated && updated.width, height: updated && updated.height, constrained: Boolean(updated && (updated.width !== Math.round(width) || updated.height !== Math.round(height))) };
   } catch (error) {
     throw mapChromeError(error, '调整窗口大小失败');
   }
