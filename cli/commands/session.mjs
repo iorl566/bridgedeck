@@ -58,6 +58,7 @@ export function createSessionCommand({
       params.share = true;
     }
     if (flags.control !== undefined) params.controlMode = String(flags.control);
+    if (flags.minimized === true) params.minimized = true;
     // 可恢复启动：调用方生成 <expiry>:<id> 作为 requestId；同 token 重试返回既有会话。
     const requestId = flags['request-id'] !== undefined ? String(flags['request-id']) : null;
     if (requestId) params.requestId = requestId;
@@ -129,7 +130,13 @@ export function createSessionCommand({
       });
     }
     const sessionId = pos[2] || flags.session;
-    if (!sessionId) throw new ArgError('用法：bridge session stop <sessionId> [--keep] | bridge session stop --all');
+    if (!sessionId) {
+      const error = new ArgError('缺少 sessionId（或使用 --all 停止全部）');
+      error.code = 'E_ARG_MISSING';
+      error.hint = '给出 sessionId，或用 --all 停止全部会话。';
+      error.usage = 'bridge session stop <sessionId> [--keep] | bridge session stop --all';
+      throw error;
+    }
     const params = { session: String(sessionId), keep: flags.keep === true };
     return buildPlan({
       command: 'session',
