@@ -1768,7 +1768,7 @@ const AUDIT_DIR = path.join(HOME_DIR, 'audit');
 const SKILL_SOURCE = path.join(REPO_ROOT, 'skill');
 
 const SKILL_TARGETS = {
-  dsh: () => path.join(os.homedir(), '.dsh', 'skills', 'browser-bridge'),
+  dsh: () => path.join(process.env.DSH_HOME || path.join(os.homedir(), '.dsh'), 'skills', 'browser-bridge'),
   'claude-code': () => path.join(os.homedir(), '.claude', 'skills', 'browser-bridge'),
   claude: () => path.join(os.homedir(), '.claude', 'skills', 'browser-bridge'),
   codex: () => path.join(os.homedir(), '.agents', 'skills', 'browser-bridge'),
@@ -2152,6 +2152,8 @@ if (STARTUP_TRACE) process.on('exit', (code) => traceStartup('exit:' + code));
 
 async function main(argv) {
   traceStartup('main');
+  // DSH 宿主会注入 DSH_SESSION_ID：作为隐式会话 scope 的兜底（显式 --session/BB_SESSION_SCOPE 优先）。
+  if (!process.env.BB_SESSION_SCOPE && process.env.DSH_SESSION_ID) process.env.BB_SESSION_SCOPE = process.env.DSH_SESSION_ID;
   const isVersionArg = (arg) => ['--version', '-v', 'version'].includes(arg);
   if (argv.length >= 1 && isVersionArg(argv[0]) && argv.every((arg) => isVersionArg(arg) || arg === '--json' || arg === '--quiet')) {
     if (argv.includes('--json')) {

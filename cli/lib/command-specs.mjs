@@ -174,6 +174,7 @@ const SESSION_SPEC = Object.freeze({
       flags: mergeFlags({
         focus: bool('显式置前（默认后台）'),
         'no-focus': bool('保留兼容：显式要求不置前（默认即如此）'),
+        minimized: bool('Agent Window 直接以最小化启动（不闪窗口）'),
         incognito: bool('无痕窗口'),
         browser: text('目标浏览器实例 id / 名字 / edge|chrome'),
         scope: text('会话 scope（多 agent 隔离）'),
@@ -918,7 +919,7 @@ const OPEN_SPEC = Object.freeze({
         'wait-for': text('等待渲染后的 VOM 包含该文本（有界轮询）'),
         'wait-not': text('等待渲染后的 VOM 不再包含该文本（有界轮询）'),
         'timeout-ms': flag('int', { min: 1, desc: '--wait-for/--wait-not 的轮询上限（默认 5000ms）' }),
-        'wait-until': flag('enum', { values: ['load', 'domcontentloaded', 'commit'], desc: '导航等待阶段（默认 domcontentloaded；load 会等整页加载完）' }),
+        'wait-until': flag('enum', { values: ['load', 'domcontentloaded', 'networkidle', 'commit'], desc: '导航等待阶段（默认 domcontentloaded；networkidle 额外等网络空闲）' }),
         'reuse-window': bool('复用已存在的 Agent Window（更快；默认新建）'),
         snapshot: bool('等同 --observe：open 同时返回观察结果'),
         // 显式声明以便给出"open 会新建会话"的针对性错误，而不是"未知参数"。

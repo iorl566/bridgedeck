@@ -91,6 +91,7 @@ export function createSchemaLedgerCommands(ctx) {
     const url = pos.slice(1).find((value) => /^https?:\/\//i.test(value)) || '';
     const startParams = { focus: flags.focus === true };
     if (flags.incognito === true) startParams.incognito = true;
+  if (flags.minimized === true) startParams.minimized = true;
     if (flags.browser !== undefined) startParams.browser = String(flags.browser);
     if (flags.scope !== undefined) startParams.scope = String(flags.scope);
     else if (process.env.BB_SESSION_SCOPE && process.env.BB_SESSION_SCOPE.trim()) startParams.scope = process.env.BB_SESSION_SCOPE.trim();

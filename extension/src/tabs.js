@@ -497,7 +497,7 @@ export async function tabNew(params = {}) {
   if (params.newWindow === true) {
     let win;
     try {
-      win = await chrome.windows.create({ url, focused: !noFocus });
+      win = await chrome.windows.create({ url, focused: params.minimized === true ? false : !noFocus, ...(params.minimized === true ? { state: 'minimized' } : {}) });
     } catch (error) {
       throw mapChromeError(error, '新建窗口失败');
     }
