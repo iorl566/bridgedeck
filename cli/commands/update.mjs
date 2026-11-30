@@ -2,7 +2,9 @@
 //
 // update 库与低层 helper（verifyRelease/sha256File/releaseVerifyKey/子命令实现）由 bridge 注入。
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { ArgError, intFlag, parseDurationMs } from '../lib/args.mjs';
 
 export function createUpdateCommand({
@@ -25,8 +27,50 @@ export function createUpdateCommand({
   return async function cmdUpdate(flags, pos) {
   const { readUpdateState, writeUpdateState, verifyReleaseSignature } = await loadUpdate();
   const sub = pos && pos[1] ? String(pos[1]) : (flags.check === true ? 'check' : '');
-  if (sub && !['check', 'verify', 'stage', 'apply', 'rollback', 'fetch', 'state', 'auto', 'install'].includes(sub)) {
-    throw new ArgError('update 只支持 check|verify|stage|apply|rollback|fetch|state|auto|install');
+  if (sub && !['check', 'verify', 'stage', 'apply', 'rollback', 'fetch', 'state', 'auto', 'install', 'latest'].includes(sub)) {
+    throw new ArgError('update 只支持 latest|check|verify|stage|apply|rollback|fetch|state|auto|install');
+  }
+  if (sub === 'latest') {
+    const DEFAULT_SOURCE = 'https://github.com/iorl566/bridgedeck/releases/latest/download/release.json';
+    const source = flags.source ? String(flags.source) : DEFAULT_SOURCE;
+    let manifest;
+    try {
+      const response = await fetch(source, { redirect: 'follow' });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      manifest = await response.json();
+    } catch (error) {
+      throw new BridgeError('E_DAEMON', '无法获取更新清单：' + error.message + '（可用 --source 指定镜像）');
+    }
+    const latest = String(manifest.version || '');
+    if (!latest) throw new BridgeError('E_INTERNAL', '更新清单缺少 version');
+    const platform = process.platform;
+    const arch = process.arch;
+    const suffix = platform === 'win32' ? '.zip' : '.tar.gz';
+    const artifact = (manifest.artifacts || []).find((item) => String(item.name || '').includes('-' + platform + '-' + arch + suffix));
+    if (flags.check === true || (!flags.apply && latest === VERSION)) {
+      if (isJson()) { emitJson({ ok: true, result: { current: VERSION, latest, artifact: artifact ? artifact.name : null, upToDate: latest === VERSION } }); return 0; }
+      print('当前 v' + VERSION + '，最新 v' + latest + (latest === VERSION ? '（已是最新）' : '（可升级）'));
+      if (artifact) print('下载：' + artifact.name);
+      return 0;
+    }
+    if (latest === VERSION && flags.apply !== true) {
+      if (isJson()) { emitJson({ ok: true, result: { current: VERSION, latest, upToDate: true } }); return 0; }
+      print('当前已是最新 v' + VERSION);
+      return 0;
+    }
+    if (!artifact) throw new BridgeError('E_UNSUPPORTED', '清单里没有 ' + platform + '-' + arch + ' 的安装包');
+    const base = source.replace(/\/release\.json(?:[?#].*)?$/, '');
+    const url = base + '/' + encodeURIComponent(artifact.name);
+    print('下载 ' + url + ' …');
+    const dl = await fetch(url, { redirect: 'follow' });
+    if (!dl.ok) throw new BridgeError('E_DAEMON', '下载失败：HTTP ' + dl.status);
+    const buffer = Buffer.from(await dl.arrayBuffer());
+    const actual = crypto.createHash('sha256').update(buffer).digest('hex');
+    if (artifact.sha256 && artifact.sha256 !== actual) throw new BridgeError('E_INTERNAL', 'sha256 校验失败：' + artifact.name);
+    const file = path.join(os.tmpdir(), artifact.name);
+    fs.writeFileSync(file, buffer);
+    print('已下载并校验：' + file);
+    return cmdUpdateInstall({ ...flags, from: file });
   }
   if (sub === 'install') return cmdUpdateInstall(flags);
   if (sub === 'apply') return cmdUpdateApply(flags);

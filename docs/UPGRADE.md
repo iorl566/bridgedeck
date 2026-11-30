@@ -40,7 +40,15 @@ Popup 底部也会显示 `CLI x / Ext y / 协议 vN`。**两者不一致时以�
    bridge doctor
    ```
 
-也可以使用内置安装器：
+也可以一条命令检查并安装最新版：
+
+```powershell
+bridge update latest --check     # 只看有没有新版本
+bridge update latest --apply     # 下载 → sha256 校验 → 安装
+bridge daemon restart
+```
+
+或使用离线包：
 
 ```powershell
 bridge update install --from <下载的 zip> --no-restart
