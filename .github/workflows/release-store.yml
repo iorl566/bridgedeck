@@ -54,6 +54,12 @@ jobs:
           }
           $zip = Get-ChildItem dist/BridgeDeck-extension-*.zip | Select-Object -First 1
           if (-not $zip) { throw 'extension zip not found' }
-          $args = @('tools/edge-publish.mjs', '--package', $zip.FullName, '--notes-file', 'docs/assets/store/certification-notes-0.3.1.md')
+                    $version = '${{ inputs.tag }}' -replace '^v', ''
+          $notes = "docs/releases/certification-notes-$version.md"
+          if (-not (Test-Path $notes)) {
+            $fallback = Get-ChildItem 'docs/releases/certification-notes-*.md' -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -First 1
+            if ($fallback) { $notes = $fallback.FullName } else { $notes = 'docs/releases/RELEASE-NOTES.md' }
+          }
+          $args = @('tools/edge-publish.mjs', '--package', $zip.FullName, '--notes-file', $notes)
           if ($env:SUBMIT -eq 'draft-only') { $args += '--draft-only' }
           node @args

@@ -83,7 +83,18 @@ function render(next) {
       $('copyUpgrade').classList.toggle('hidden', extensionOlder);
       upgrade.classList.remove('hidden');
     } else {
-      upgrade.classList.add('hidden');
+      const extVersion = chrome.runtime.getManifest().version;
+      if (state.cliVersion && state.cliVersion !== extVersion) {
+        $('upgradeTitle').textContent = 'CLI 与扩展版本不一致';
+        $('upgradeVersion').textContent = 'CLI ' + state.cliVersion + ' / 扩展 ' + extVersion;
+        $('upgradeDesc').textContent = '本地 CLI/daemon 版本与扩展不同，请更新 CLI 后重启 daemon。';
+        $('upgradeCommand').textContent = 'bridge update install --from <新版压缩包>';
+        $('upgradeCommand').classList.remove('hidden');
+        $('copyUpgrade').classList.remove('hidden');
+        upgrade.classList.remove('hidden');
+      } else {
+        upgrade.classList.add('hidden');
+      }
     }
   }
   setSwitch($('connToggle'), connectionEnabled);
