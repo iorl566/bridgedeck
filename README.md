@@ -82,6 +82,9 @@ DSH 不需要命令文件：插件会通过 skills 服务注册内嵌技能，�
 
 BridgeDeck 由三部分组成：**浏览器扩展 + 本机 daemon + CLI**。扩展负责操作页面，daemon 与 CLI 负责把能力交给 Agent。
 
+> **给 Agent 的安装页**：<https://iorl566.github.io/bridgedeck/>  
+> 直接把 `https://raw.githubusercontent.com/iorl566/bridgedeck/main/AGENT_INSTALL.md` 交给任意能执行 Shell 的 Agent，它会自己完成 CLI/daemon/skill 安装并引导你装扩展。
+
 ### 方案 A：商店一键安装（推荐）
 
 在 Microsoft Edge 加载项商店安装 **BridgeDeck**：
