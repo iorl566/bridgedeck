@@ -19,7 +19,8 @@ test('manifest 的脚本与后台入口文件都存在', () => {
 });
 
 test('content scripts 按需注入且 host 权限未扩大', () => {
-  assert.equal((manifest.content_scripts || []).length, 0, '不应再有静态 content_scripts');
+  const staticScripts = (manifest.content_scripts || []).flatMap((script) => script.js || []);
+  assert.deepEqual(staticScripts, ['injected/page-lib.js'], '只保留 page-lib 的 document_start 静态注入');
   for (const file of ['content/human-watch.js', 'content/cooperation.js', 'content/record-capture.js', 'injected/page-lib.js']) {
     assert.ok(fs.existsSync(path.join(EXT, file)), '缺少按需注入脚本：' + file);
   }
