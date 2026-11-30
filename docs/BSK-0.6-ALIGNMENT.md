@@ -19,6 +19,7 @@
 | `--out` 预校验 | screenshot/get-html/download/extract 在触达 daemon 前拒绝空路径、目录、缺失父目录 | CLI selftest |
 | 后台整页截图 | 非显式 focus 时临时启用 `Emulation.setFocusEmulationEnabled`，结束后释放 | 代码路径 |
 | wait-for-navigation 旧页 | 已有 pendingUrl/loading/URL 变化判定，复核确认已具备 | 代码复核 |
+| 跨会话 download 排队 | 扩展增加浏览器全局下载槽，其他会话在自身超时内等待，超时返回 `E_SESSION_BUSY` + `waited_ms` | 代码路径 |
 
 ## 未照搬的架构项（明确理由）
 
@@ -43,7 +44,6 @@
 以下按 0.6.0 changelog 列出，尚未逐项复现/修复：
 
 - ProseMirror 空编辑器（含 `ProseMirror-widget[contenteditable="false"]` 占位）的 `fill` 兼容细节。
-- 跨会话 download 排队（浏览器全局 `chrome.downloads` 槽位等待语义需单独定）。
 - 录制/recipe 的部分边界修复。
 
 已复核具备：bfcache back/forward（`waitForHistorySettled`）、导航中旧页判定、VOM 遮挡事实（`vom-visibility`）、contenteditable fill 基础路径。
