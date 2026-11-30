@@ -13,3 +13,18 @@ sdk/python/browser_bridge.py text eol=lf
 /ref export-ignore
 /reference export-ignore
 /docs/bsk-study export-ignore
+
+# 统一文本换行：避免 Windows 检出 CRLF 导致生成物/门禁逐字节比较在 CI 误报
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.wasm binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.zip binary
+*.exe binary
+*.mp4 binary

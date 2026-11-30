@@ -3708,7 +3708,7 @@ try {
     } finally {
       await closePage(tabId);
     }
-    assert(title.includes('快捷功能'), '快捷功能页标题不对：' + JSON.stringify(title));
+    assert(/快捷功能|Quick actions/i.test(title), '快捷功能页标题不对：' + JSON.stringify(title));
     return 'title=' + title;
   });
 
