@@ -133,7 +133,9 @@ node tools/plugin-profile-check.mjs  # 建临时 profile 安装并验证组合�
 ```yaml
 browser-bridge-tools:
   config:
-    toolGroups: core   # all（默认）| core（12 个常用工具）
+    toolGroups: lazy   # all（默认）| core（12 个常用）| lazy（12 个 + browser_toolbox 按需调用其余）
 ```
 
-core 包含：status、session start/stop、navigate、observe、act、read、screenshot、dialog、tab、network、debug。其余工具仍可随时改回 all 重新加载插件获得。
+core 包含：status、session start/stop、navigate、observe、act、read、screenshot、dialog、tab、network、debug。
+
+lazy 在 core 基础上再加一个 `browser_toolbox`：`action=list` 列出全部工具、`describe` 查看参数、`call` 执行（参数放在 `args`）。适合上下文紧张的 Agent。
