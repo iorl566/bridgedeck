@@ -818,9 +818,10 @@ export function buildToolSpecs(run, options = {}) {
     },
     {
       name: 'browser_update',
-      description: '更新状态：action=state|auto|check|fetch。auto 可开启/关闭后台检查。',
+      description: '更新状态：action=state|auto|check|fetch|latest。latest 检查/安装最新版（apply=true 才下载安装）。auto 可开启/关闭后台检查。',
       parameters: {
-        action: { type: 'string', required: true, description: 'state | auto | check | fetch' },
+        action: { type: 'string', required: true, description: 'state | auto | check | fetch | latest' },
+        apply: { type: 'boolean', description: 'latest 时 true=下载并安装，默认只检查。' },
         enable: { type: 'boolean', description: 'auto 时开启/关闭。' },
         source: { type: 'string', description: 'auto/fetch 的 https 清单地址。' },
         out: { type: 'string', description: 'fetch 的输出文件。' },
@@ -829,6 +830,13 @@ export function buildToolSpecs(run, options = {}) {
       async execute(args, exec) {
         const action = String(args.action || '');
         if (action === 'state') return run(['update', 'state', '--json'], exec);
+        if (action === 'latest') {
+          const argv = ['update', 'latest'];
+          if (args.apply !== true) argv.push('--check');
+          if (typeof args.source === 'string' && args.source) argv.push('--source', args.source);
+          argv.push('--json');
+          return run(argv, exec);
+        }
         if (action === 'auto') {
           const argv = ['update', 'auto'];
           if (args.enable === true) argv.push('--enable'); else if (args.enable === false) argv.push('--disable');
