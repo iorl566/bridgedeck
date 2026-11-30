@@ -35,3 +35,12 @@ tools/store-fill.mjs
 tools/publish-edge.ps1
 tools/bench-perf.mjs
 i18n.fixed.js
+
+# vendor 运行时产物：CI/发布环境没有 QuickJS 构建步骤，必须随仓库提供（不包含 sourcemap）
+!vendor/quickjs/core/dist/
+!vendor/quickjs/core/dist/**
+!vendor/quickjs/async/dist/
+!vendor/quickjs/async/dist/**
+!vendor/quickjs/ffi-types/dist/
+!vendor/quickjs/ffi-types/dist/**
+vendor/quickjs/*/dist/**/*.map
