@@ -3678,8 +3678,25 @@
     return { fields: [fieldInfo(resolveElement(args))] };
   }
 
+  /** 按页面 CSS text-transform 渲染文本（与用户看到的一致）。 */
+  function applyTextTransform(el, text) {
+    const value = String(text || '');
+    if (!value) return value;
+    let transform = '';
+    try { transform = String(getComputedStyle(el).textTransform || ''); } catch { transform = ''; }
+    if (transform === 'uppercase') return value.toUpperCase();
+    if (transform === 'lowercase') return value.toLowerCase();
+    if (transform === 'capitalize') return value.replace(/\b\p{L}/gu, (ch) => ch.toUpperCase());
+    return value;
+  }
+
   function cellText(cell) {
-    return normalizeText(cell.textContent || '');
+    const select = cell && cell.querySelector ? cell.querySelector('select') : null;
+    if (select && select.selectedOptions && select.selectedOptions.length) {
+      const option = select.selectedOptions[0];
+      return applyTextTransform(select, normalizeText(option.textContent || option.label || ''));
+    }
+    return applyTextTransform(cell, normalizeText(cell.textContent || ''));
   }
 
   function rowIsHeader(row) {
