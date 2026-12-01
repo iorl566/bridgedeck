@@ -3063,17 +3063,21 @@
     }
     const wanted = args.value;
     const options = Array.from(el.options);
-    const available = options.slice(0, 12).map((item) => normalizeText(item.textContent));
+    const isSelectable = (item) => !item.disabled && !(item.parentElement && item.parentElement.tagName === 'OPTGROUP' && item.parentElement.disabled);
+    const available = options.filter(isSelectable).slice(0, 12).map((item) => normalizeText(item.textContent));
     // 先校验再滚动/聚焦：选不到目标时页面没被改动，调用方可以安全重试而不用 resolve 账本。
-    let chosen = options.find((item) => item.value === wanted);
+    let chosen = options.find((item) => item.value === wanted && isSelectable(item));
+    if (!chosen && options.some((item) => item.value === wanted && !isSelectable(item))) {
+      pageError('E_BAD_ARG', `选项 ${wanted} 已被禁用，无法选择`, { phase: 'precondition', dispatched: false, reason: 'option_disabled', available });
+    }
     if (!chosen) {
-      let byLabel = options.filter((item) => normalizeText(item.textContent) === wanted);
+      let byLabel = options.filter((item) => isSelectable(item) && normalizeText(item.textContent) === wanted);
       if (!byLabel.length) {
         const lower = wanted.toLowerCase();
-        byLabel = options.filter((item) => normalizeText(item.textContent).toLowerCase() === lower);
+        byLabel = options.filter((item) => isSelectable(item) && normalizeText(item.textContent).toLowerCase() === lower);
       }
       if (!byLabel.length) {
-        byLabel = options.filter((item) => normalizeText(item.getAttribute('label') || '') === wanted
+        byLabel = options.filter((item) => isSelectable(item) && normalizeText(item.getAttribute('label') || '') === wanted
           || normalizeText(item.getAttribute('label') || '').toLowerCase() === wanted.toLowerCase());
       }
       if (byLabel.length > 1) {
