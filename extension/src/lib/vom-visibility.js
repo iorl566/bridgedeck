@@ -68,7 +68,7 @@ function insideRect(x, y, rect) {
   return x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height;
 }
 
-/** BSK 0.6 口径：9 个内缩采样点全部被覆盖才算遮挡，避免角/边部分重叠误杀。 */
+/** 9 个内缩采样点全部被覆盖才算遮挡，避免角/边部分重叠误杀。 */
 function fullyCovered(rect, candidate) {
   for (const fx of [0.1, 0.5, 0.9]) {
     for (const fy of [0.1, 0.5, 0.9]) {
