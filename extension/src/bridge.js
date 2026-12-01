@@ -591,6 +591,15 @@ function installMessageBridge() {
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     const type = message && message.type;
     if (message && message.target === 'offscreen') return false;
+    if (type === 'bb.page.ensure') {
+      const tabId = sender && sender.tab && Number.isInteger(sender.tab.id) ? sender.tab.id : null;
+      const frameId = sender && Number.isInteger(sender.frameId) ? sender.frameId : 0;
+      if (tabId == null) { sendResponse({ ok: false }); return false; }
+      chrome.scripting.executeScript({ target: { tabId, frameIds: [frameId] }, world: 'ISOLATED', files: ['injected/page-lib.js'] })
+        .then(() => sendResponse({ ok: true }))
+        .catch(() => sendResponse({ ok: false }));
+      return true;
+    }
     if (type === 'bb.rec.done') {
       handleRecDone(message);
       const mb = message.bytes ? (message.bytes / (1024 * 1024)).toFixed(1) + ' MB' : '视频';

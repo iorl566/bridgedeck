@@ -1721,16 +1721,14 @@ bridge debug operation <id>
 
 ## 52. 协议版本 2.0 与协商
 
-- `protocol` 字段为字符串 **`"2.0"`**，与协议 2.0 对齐；兼容基线为 **`"1.9"`**，
-  1.9 客户端仍在兼容窗口内可连接（跨 major 的基线兼容，能力由 feature floor 逐调用判定）。
-- 兼容规则：当前 major 为 2，同 major 内允许 minor 偏斜；基线所在的旧 major 1 仍可连接
-  （1.8/1.9 老扩展走能力位/特性门降级），但低于基线 1.9 的版本按 legacy 建议升级。
-  `browsers`/`status` 里用 `protocolSkew: "older" | "newer" | null` 标注偏斜方向。
-- 不兼容（未来 major 3+ 或无法解析）时返回 `E_PROTOCOL_UNSUPPORTED` 并以 4004 关闭连接；
-  不带 protocol 的旧客户端按 **1.0** 处理。
+- `protocol` 字段为字符串 **`"2.0"`**，与协议 2.0 对齐；**最低兼容为 `2.0`**，
+  1.9 及以下客户端在握手阶段直接拒绝。
+- 兼容规则：当前 major 为 2，同 major 内允许 minor 偏斜（`protocolSkew: "older" | "newer" | null`）。
+  不兼容（1.x、未来 major 3+ 或无法解析）时返回 `E_PROTOCOL_UNSUPPORTED` 并以 4004 关闭连接；
+  不带 protocol 的旧客户端同样拒绝。
 - hello / hello-ack / status / `browsers` 均返回 `"2.0"`；能力仍由 `capabilities` 协商（见 §49）。
-- 1.9 引入的能力（`unverified`、`dom-read` 等）保留 floor 1.9：基线 1.9 客户端已满足这些门；
-  老扩展缺少能力时，新命令返回 `E_UNSUPPORTED_CAPABILITY`，其余功能照常。
+- feature floor 仍是 1.9：2.0 客户端天然满足这些门；老扩展缺少能力时，新命令返回
+  `E_UNSUPPORTED_CAPABILITY`，其余功能照常。
 
 - `recipe approve` 会把步骤哈希写入 recipe，并记录 24 小时有效期；审批后修改步骤返回 `E_RECIPE_CHANGED`，超过有效期返回 `E_RECIPE_EXPIRED`。
 

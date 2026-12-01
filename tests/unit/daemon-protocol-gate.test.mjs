@@ -161,60 +161,17 @@ test('真实 daemon：1.8 legacy 客户端被特性门拒绝、2.0 当前客户�
     const info = JSON.parse(fs.readFileSync(path.join(home, 'daemon.json'), 'utf8'));
     assert.equal(typeof info.token, 'string');
 
-    // ---- 1.8 老客户端：会话建立不受影响（session.start 不是 gated 方法）----
-    const legacyExt = await connectFakeExtension(port, {
-      protocol: '1.8',
-      instanceId: 'aaaa1111',
-      capabilities: ['observe', 'frames', 'dialog', 'screenshot', 'network', 'rules'],
-      tabId: 101,
-      windowId: 5,
-    });
-    legacy.conn = legacyExt.conn;
-    const legacyStart = await rpc(port, info.token, 'session.start', { controller: { name: 'gate-legacy' } });
-    assert.equal(legacyStart.ok, true, JSON.stringify(legacyStart));
-    const legacySession = legacyStart.result.sessionId;
-    assert.equal(typeof legacySession, 'string');
-
-    // 1) 方法级特性门：read 需要协议 1.9
-    const deniedRead = await rpc(port, info.token, 'read', { session: legacySession, selector: 'body' });
-    assert.equal(deniedRead.ok, false);
-    assert.equal(deniedRead.error.code, PROTOCOL_UNSUPPORTED, JSON.stringify(deniedRead.error));
-    assert.equal(deniedRead.error.data.method, 'read');
-    assert.equal(deniedRead.error.data.feature, 'read');
-    assert.equal(deniedRead.error.data.required, '1.9');
-    assert.equal(deniedRead.error.data.actual, '1.8');
-    assert.deepEqual(deniedRead.error.data.features, ['read']);
-    assert.equal(deniedRead.error.data.legacyCode, LEGACY_CAPABILITY_UNSUPPORTED);
-    assert.ok(deniedRead.error.data.aliasCodes.includes(LEGACY_CAPABILITY_UNSUPPORTED));
-    assert.match(deniedRead.error.message, /E_PROTOCOL_UNSUPPORTED/);
-    assert.match(deniedRead.error.message, /read/);
-    assert.match(deniedRead.error.message, /1\.9/);
-    // 关键：被拒的请求根本没有下发到扩展（不是“扩展收到再报错”）。
-    assert.equal(legacyExt.commands.some((cmd) => cmd.method === 'read'), false);
-
-    // 2) 参数级特性门：screenshot --stream
-    const deniedShot = await rpc(port, info.token, 'screenshot', { session: legacySession, stream: true });
-    assert.equal(deniedShot.ok, false);
-    assert.equal(deniedShot.error.code, PROTOCOL_UNSUPPORTED);
-    assert.equal(deniedShot.error.data.feature, 'capture.stream');
-    assert.equal(deniedShot.error.data.method, 'screenshot');
-    assert.equal(legacyExt.commands.some((cmd) => cmd.method === 'screenshot'), false);
-
-    // 3) 参数级特性门：evaluate --unverified
-    const deniedEval = await rpc(port, info.token, 'evaluate', { session: legacySession, expression: '1 + 1', unverified: true });
-    assert.equal(deniedEval.ok, false);
-    assert.equal(deniedEval.error.code, PROTOCOL_UNSUPPORTED);
-    assert.equal(deniedEval.error.data.feature, 'unverified');
-    assert.equal(legacyExt.commands.some((cmd) => cmd.method === 'evaluate'), false);
-
-    // 4) 无特性门的方法照常派发：click 在 1.8 上必须可用
-    const clicked = await rpc(port, info.token, 'click', { session: legacySession, ref: '@e1' });
-    assert.equal(clicked.ok, true, JSON.stringify(clicked));
-    assert.equal(clicked.result.clicked, true);
-    assert.ok(legacyExt.commands.some((cmd) => cmd.method === 'click' && cmd.params.tabId === legacyStart.result.tabId));
-
-    legacyExt.conn.close();
-    await sleep(300);
+    // ---- 1.8 客户端：最低兼容 2.0，握手阶段直接拒绝 ----
+    await assert.rejects(
+      connectFakeExtension(port, {
+        protocol: '1.8',
+        instanceId: 'aaaa1111',
+        capabilities: ['observe', 'frames', 'dialog', 'screenshot', 'network', 'rules'],
+        tabId: 101,
+        windowId: 5,
+      }),
+      /E_PROTOCOL_UNSUPPORTED/,
+    );
 
     // ---- 2.0 当前客户端：同一批能力全放行；能力位缺失仍报旧码 ----
     const currentExt = await connectFakeExtension(port, {
