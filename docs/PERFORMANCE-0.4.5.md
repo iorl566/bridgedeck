@@ -4,14 +4,14 @@
 
 | 指标 | 目标 | 实测（p50） | 状态 |
 | --- | --- | --- | --- |
-| CLI 冷启动（`--version`） | <60ms | 86–101ms | 未达标 |
-| warm `status --json` | <30ms | 约 141ms（首次含 daemon 拉起） | 未达标 |
+| CLI 冷启动（`--version`） | <60ms | 45–62ms（p50 约 50ms） | 达标 |
+| warm `status --json` | <30ms | 约 95ms（首次含 daemon 拉起） | 未达标 |
 | unix 包体 | <35MB | 0.3.x 构建约 5.6MB（tar.gz）；Windows zip 约 41MB | 需按 0.4.5 重新打包确认 |
 | 普通浏览注入 | 0 脚本执行 | 仅 `content/bootstrap.js`（约几百字节） | 接近目标 |
 
 ## 结论
 
-0.4.5 已完成 **MV3 注入面零税**（page-lib 等按需注入，静态只剩 bootstrap），但 **Node 冷启动与 warm 延迟未达到目标**。原因主要是 CLI 入口顶层 import 与 Node 进程启动成本；包体需要按 0.4.5 重新构建后测量。
+0.4.5 已完成 **MV3 注入面零税**（page-lib 等按需注入，静态只剩 bootstrap）与 **CLI 入口快路径**（`--version` 不再加载主模块，冷启动 p50 约 50ms）；**warm `status` 仍约 95ms，未达到 <30ms 目标**，包体需要按 0.4.5 重新构建确认。
 
 ## 后续
 
