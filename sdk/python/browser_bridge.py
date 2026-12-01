@@ -689,6 +689,7 @@ TOOL_CATALOG = {
             ('selector', {'type': 'string', 'minLength': 1}),
             ('stable_ref', {'type': 'string', 'minLength': 1}),
             ('all', {'type': 'boolean'}),
+            ('context', {'type': 'string'}),
             ('fields_json', {'type': 'string'}),
             ('fields', {'type': 'array', 'maxItems': 32, 'items_type': 'object'}),
             ('timeout_ms', {'type': 'integer', 'minimum': 1}),
