@@ -59,6 +59,10 @@ export async function upload(params = {}) {
     const rect = await execPage(tabId, 'element-rect', { ref: params.ref, selector: params.selector });
     const x = Math.round(rect.x + rect.width / 2);
     const y = Math.round(rect.y + rect.height / 2);
+    const actionable = await execPage(tabId, 'actionability', { ref: params.ref, selector: params.selector }).catch(() => null);
+    if (actionable && actionable.occludedBy) {
+      throw bridgeError('E_NOT_ACTIONABLE', 'upload drop target occluded', { occludedBy: actionable.occludedBy, reason: 'drop_target_occluded' });
+    }
     const dragData = { items: [], files: paths, dragOperationsMask: 1 };
     await acquire(tabId, 'upload-drop');
     try {

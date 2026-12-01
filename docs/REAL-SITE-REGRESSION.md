@@ -16,7 +16,7 @@
 | ProseMirror caret 接受规则 | TODO | 未复刻 BSK 的 caret 位置接受逻辑 |
 | OOPIF / iframe 几何 | 已覆盖 | E2E 23p3/23p7/23p8 通过 |
 | file chooser fencing | TODO | 需要原生选择器拦截时序夹具 |
-| upload drop 遮挡校验 | TODO | 现有 upload 未做目标点遮挡验证 |
+| upload drop 遮挡校验 | 部分 | drop 前调用 actionability，occludedBy 时拒绝；缺专门夹具 |
 | select disabled option/optgroup | 已覆盖 | page-lib select 拒绝 disabled |
 | press 每步 abort | TODO | 未做每 key 事件 pre-dispatch abort 夹具 |
 | exFAT 无硬链接保存 | 部分 | `writeFileAtomic` 用 rename，理论兼容；未在 exFAT 卷验证 |
