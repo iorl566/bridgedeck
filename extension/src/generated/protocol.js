@@ -3160,6 +3160,7 @@ export const METHOD_SCHEMA_KEYS = {
     "required": [],
     "properties": [
       "all",
+      "context",
       "fields",
       "fieldsJson",
       "maxBytes",
