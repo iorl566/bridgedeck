@@ -87,13 +87,13 @@ function waitMessage(conn, ms) {
 }
 
 const bad = await connectWs(wsUrl, { timeoutMs: 5000, rejectUnauthorized: false });
-bad.sendJson({ type: 'hello', role: 'extension', browser: 'edge', browserVersion: 'test', extVersion: '0.1.2' });
+bad.sendJson({ type: 'hello', protocol: '2.0', role: 'extension', browser: 'edge', browserVersion: 'test', extVersion: '0.1.2' });
 const badReply = await waitMessage(bad, 3000);
 check('无 token 的 wss 连接被拒绝', badReply.type === 'hello-error' && badReply.code === 'E_PAIR_REQUIRED', JSON.stringify(badReply));
 try { bad.close(1000, 'done'); } catch { /* 忽略 */ }
 
 const good = await connectWs(wsUrl, { timeoutMs: 5000, rejectUnauthorized: false });
-good.sendJson({ type: 'hello', role: 'extension', browser: 'edge', browserVersion: 'test', extVersion: '0.1.2', pairToken: created && created.token });
+good.sendJson({ type: 'hello', protocol: '2.0', role: 'extension', browser: 'edge', browserVersion: 'test', extVersion: '0.1.2', pairToken: created && created.token });
 const goodReply = await waitMessage(good, 5000);
 check('带 token 的 wss 握手成功', goodReply.type === 'hello-ack' && Boolean(goodReply.instanceId), JSON.stringify(goodReply));
 

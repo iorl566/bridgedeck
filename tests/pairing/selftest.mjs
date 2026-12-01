@@ -88,7 +88,7 @@ function waitClose(conn, ms) {
   });
 }
 
-const helloBase = { type: 'hello', role: 'extension', browser: 'edge', browserVersion: 'test', extVersion: '0.1.2', browserId: 'selftest-browser-a' };
+const helloBase = { type: 'hello', protocol: '2.0', role: 'extension', browser: 'edge', browserVersion: 'test', extVersion: '0.1.2', browserId: 'selftest-browser-a' };
 
 const bad = await connectWs(wsUrl, { timeoutMs: 5000 });
 bad.sendJson(helloBase);

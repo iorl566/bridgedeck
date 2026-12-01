@@ -32,7 +32,7 @@ async function waitMessage(socket, timeoutMs = 3000) {
 }
 function hello(token, code) {
   return {
-    type: 'hello',
+    type: 'hello', protocol: '2.0',
     role: 'extension',
     browser: 'edge',
     browserVersion: 'test',
