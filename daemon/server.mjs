@@ -116,11 +116,12 @@ const VERSION = (() => {
 })();
 const SERVICE = 'browser-bridge';
 const PROTOCOL_VERSION = '2.0';
-const PROTOCOL_BASELINE = '1.9';
+const PROTOCOL_BASELINE = '2.0';
+const MIN_COMPATIBLE_PROTOCOL = '2.0';
 const PROTOCOL_MAJOR = 2;
 const PROTOCOL_MINOR = 0;
-// 兼容窗口：1.9 基线所在的旧 major 仍可连接（1.8/1.9 老扩展按能力位/特性门降级）。
-const PROTOCOL_LEGACY_MAJOR = 1;
+// 最低兼容 2.0：1.x 扩展直接拒绝，保留 2.x minor 偏斜。
+const PROTOCOL_LEGACY_MAJOR = null;
 
 function parseProtocol(value) {
   if (typeof value === 'number') return Number.isFinite(value) ? { major: value, minor: 0 } : null;
@@ -130,13 +131,11 @@ function parseProtocol(value) {
 }
 
 function protocolSupported(value) {
-  // 旧客户端不带 protocol：按 1.0 处理，保持兼容。
-  // 当前 major（2.x）按 minor 偏斜接受；基线所在的旧 major（1.x）仍可连接，
-  // 由能力位与 feature floor 决定新功能是否可用；未来 major（3.x+）直接拒绝。
-  if (value === undefined || value === null || value === '') return true;
+  // 最低兼容 2.0：缺省/1.x 一律拒绝；2.x 按 minor 偏斜接受；3.x+ 拒绝。
+  if (value === undefined || value === null || value === '') return false;
   const parsed = parseProtocol(value);
   if (!parsed) return false;
-  return parsed.major === PROTOCOL_MAJOR || parsed.major === PROTOCOL_LEGACY_MAJOR;
+  return parsed.major === PROTOCOL_MAJOR;
 }
 
 /** 同 major 下的 minor 偏斜：null=一致，older=对方更旧，newer=对方更新。 */
