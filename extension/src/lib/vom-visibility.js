@@ -64,6 +64,20 @@ function intersects(a, b) {
   return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
 }
 
+function insideRect(x, y, rect) {
+  return x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height;
+}
+
+/** BSK 0.6 口径：9 个内缩采样点全部被覆盖才算遮挡，避免角/边部分重叠误杀。 */
+function fullyCovered(rect, candidate) {
+  for (const fx of [0.1, 0.5, 0.9]) {
+    for (const fy of [0.1, 0.5, 0.9]) {
+      if (!insideRect(rect.x + rect.width * fx, rect.y + rect.height * fy, candidate)) return false;
+    }
+  }
+  return true;
+}
+
 function overlapArea(a, b) {
   if (!intersects(a, b)) return 0;
   const width = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
@@ -252,6 +266,8 @@ export function resolveOcclusion(nodes, options = {}) {
     const info = layerInfoOf(node);
     const explicitBlocking = node.blocking === true || node.layerKind === 'blocking' || node.layerKind === 'top-layer';
     const dialogRole = ['dialog', 'alertdialog', 'overlay', 'mask', 'backdrop'].includes(String(node.role || '').toLowerCase());
+    const tag = String(node.tag || node.tagName || '').toLowerCase();
+    if (['html', 'body', 'main'].includes(tag)) continue;
     if (explicitBlocking || dialogRole) {
       candidates.push({ id, rect, node, rank: info.rank, zIndex: info.zIndex, paintOrder: info.paintOrder });
     }
@@ -286,6 +302,7 @@ export function resolveOcclusion(nodes, options = {}) {
     for (const candidate of candidates) {
       if (candidate.id === id) continue;
       if (ancestry.has(candidate.id)) continue;
+      if (!fullyCovered(rect, candidate.rect)) continue;
       const coverage = overlapArea(rect, candidate.rect) / area;
       if (coverage < threshold) continue;
       byId.set(id, { occluderId: candidate.id, coverage: Math.round(coverage * 1000) / 1000 });
