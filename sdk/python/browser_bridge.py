@@ -1296,6 +1296,13 @@ TOOL_CATALOG = {
         'open_world': True, 'idempotent': True,
         'props': (
             ('session', {'type': 'string'}),
+            ('policy', {'type': 'string', 'enum': ('auto', 'strict', 'target')}),
+            ('match_text', {'type': 'string'}),
+            ('context_lines', {'type': 'integer', 'minimum': 0, 'maximum': 20}),
+            ('wait_for', {'type': 'string'}),
+            ('wait_not', {'type': 'string'}),
+            ('timeout_ms', {'type': 'integer', 'minimum': 1, 'maximum': 120000}),
+            ('settle', {'type': 'boolean'}),
         ),
         'pagination': None,
     },
