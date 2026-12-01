@@ -419,10 +419,11 @@ export const TOOL_CONTRACTS = Object.freeze({
     },
   },
   browser_cooperate_sync: {
+    local: { wait_for: 'cli', wait_not: 'cli', settle: 'cli' },
     unexposed: {
       'cooperate.sync': {
-        reason: 'MCP 协作同步工具只签发 context/observation 收据；policy/probeHover/matchText/contextLines/timeoutMs 由 daemon 协作策略决定，工具面不开放以免破坏 authority 语义。',
-        params: ['policy', 'probeHover', 'matchText', 'contextLines', 'timeoutMs'],
+        reason: 'MCP 只开放策略/过滤/等待的便捷面；probeHover 与 timeoutMs 由 daemon 协作策略决定。',
+        params: ['probeHover'],
       },
     },
   },
