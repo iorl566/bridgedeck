@@ -339,12 +339,13 @@ export function createCoreATools({ rpc, ensureSession, withSession, parseDuratio
     {
       name: 'browser_read',
       description: '读取元素文本。',
-      inputSchema: mcpInputSchema('read', { omit: ['sessionId', 'tabId'] }),
+      inputSchema: mcpInputSchema('read', { omit: ['sessionId', 'tabId'], extra: { context: { type: 'string' } } }),
       async run(args) {
         const sessionId = await ensureSession(args);
         const params = args.ref ? { ref: String(args.ref) } : { selector: String(args.selector) };
         if (args.all !== undefined) params.all = args.all === true;
         if (args.fields_json !== undefined) params.fieldsJson = String(args.fields_json);
+        if (args.context) params.context = String(args.context);
         return rpc('read', withSession(sessionId, params));
       },
     },
