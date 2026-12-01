@@ -5,13 +5,13 @@
 | 指标 | 目标 | 实测（p50） | 状态 |
 | --- | --- | --- | --- |
 | CLI 冷启动（`--version`） | <60ms | 45–62ms（p50 约 50ms） | 达标 |
-| warm `status --json` | <30ms | 约 95ms（首次含 daemon 拉起） | 未达标 |
+| warm `status --json` | <30ms | 约 90–102ms（含 daemon 拉起） | 未达标 |
 | unix 包体（内置 Node） | <35MB | **50.4MB**（0.4.5 linux-x64 tar.gz） | 未达标；去掉内置 Node 为 5.7MB，但违反既定 G10 策略 |
 | 普通浏览注入 | 0 脚本执行 | 仅 `content/bootstrap.js`（约几百字节） | 接近目标 |
 
 ## 结论
 
-0.4.5 已完成 **MV3 注入面零税**（page-lib 等按需注入，静态只剩 bootstrap）与 **CLI 入口快路径**（`--version` 不再加载主模块，冷启动 p50 约 50ms）；**warm `status` 仍约 95ms，未达到 <30ms 目标**，包体已按 0.4.5 构建：内置 Node 的 linux-x64 为 50.4MB，未达到 <35MB；`--no-node` 为 5.7MB，但与“保留内置 Node”的既定策略冲突。
+0.4.5 已完成 **MV3 注入面零税**（page-lib 等按需注入，静态只剩 bootstrap）与 **CLI 入口快路径**（`--version` 不再加载主模块，冷启动 p50 约 50ms）；**warm `status` 仍约 90–102ms（已加 daemon.json + HTTP 快路径，收益有限），未达到 <30ms 目标**，包体已按 0.4.5 构建：内置 Node 的 linux-x64 为 50.4MB，未达到 <35MB；`--no-node` 为 5.7MB，但与“保留内置 Node”的既定策略冲突。
 
 ## 后续
 
