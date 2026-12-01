@@ -202,10 +202,45 @@ export function createDebugBTools({ rpc, ensureSession, withSession, parseDurati
     {
       name: 'browser_cooperate_sync',
       description: '签发 context/observation 收据。',
-      inputSchema: { type: 'object', properties: { session: { type: 'string' } }, additionalProperties: false },
+      inputSchema: {
+        type: 'object',
+        properties: {
+          session: { type: 'string' },
+          policy: { type: 'string', enum: ['auto', 'strict', 'target'] },
+          match_text: { type: 'string' },
+          context_lines: { type: 'integer', minimum: 0, maximum: 20 },
+          wait_for: { type: 'string' }, wait_not: { type: 'string' },
+          timeout_ms: { type: 'integer', minimum: 1, maximum: 120000 },
+          settle: { type: 'boolean' },
+        },
+        additionalProperties: false,
+      },
       async run(args) {
         const sessionId = await ensureSession(args);
-        return rpc('cooperate.sync', { session: sessionId });
+        const params = { session: sessionId };
+        if (args.policy) params.policy = String(args.policy);
+        if (args.match_text) params.matchText = String(args.match_text);
+        if (Number.isInteger(args.context_lines)) params.contextLines = Math.max(0, Math.min(20, args.context_lines));
+        const deadline = Date.now() + (Number.isInteger(args.timeout_ms) ? Math.max(1, Math.min(120000, args.timeout_ms)) : 5000);
+        let last = null;
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+          try { last = await rpc('cooperate.sync', params); break; } catch (error) {
+            if (args.settle !== true || attempt === 2) throw error;
+            await new Promise((resolve) => setTimeout(resolve, 200));
+          }
+        }
+        const waitFor = args.wait_for === undefined ? null : String(args.wait_for);
+        const waitNot = args.wait_not === undefined ? null : String(args.wait_not);
+        if (waitFor === null && waitNot === null) return last;
+        while (Date.now() < deadline) {
+          const text = String((last && last.observation && last.observation.text) || (last && last.text) || JSON.stringify(last || ''));
+          if (waitFor !== null && !text.includes(waitFor)) { await new Promise((resolve) => setTimeout(resolve, 200)); last = await rpc('cooperate.sync', params); continue; }
+          if (waitNot !== null && text.includes(waitNot)) { await new Promise((resolve) => setTimeout(resolve, 200)); last = await rpc('cooperate.sync', params); continue; }
+          last.wait_satisfied = true;
+          return last;
+        }
+        last.wait_satisfied = false;
+        return last;
       },
     },
     {
