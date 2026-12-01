@@ -34,7 +34,7 @@ test('换算集中在 resolveCapturePoint，拖拽强制 trusted', () => {
 });
 
 test('CLI 接受视觉坐标拖拽参数', () => {
-  const flagsCli = fs.readFileSync(path.join(ROOT, 'cli', 'bridge.mjs'), 'utf8');
+  const flagsCli = fs.readFileSync(path.join(ROOT, 'cli', 'main.mjs'), 'utf8');
   assert.match(flagsCli, /'image-dx', 'image-dy'/);
   const pageCli = fs.readFileSync(path.join(ROOT, 'cli', 'commands', 'page.mjs'), 'utf8');
   assert.match(pageCli, /params\.imageDx = Number/);
@@ -49,7 +49,7 @@ test('截图网格与剖面参数已接入', () => {  const schemas = fs.readFil
   }
   const generated = fs.readFileSync(path.join(ROOT, 'extension', 'src', 'generated', 'protocol.js'), 'utf8');
   assert.match(generated, /"grid_step":\s*"gridStep"/);
-  const cli = fs.readFileSync(path.join(ROOT, 'cli', 'bridge.mjs'), 'utf8');
+  const cli = fs.readFileSync(path.join(ROOT, 'cli', 'main.mjs'), 'utf8');
   assert.match(cli, /'annotate', 'grid'/);
   assert.match(cli, /'grid-step', 'profile'/);
   const ext = fs.readFileSync(path.join(ROOT, 'extension', 'src', 'screenshot.js'), 'utf8');
@@ -116,7 +116,7 @@ test('观测代数守卫：observe 返回 revision，动作可要求同一代数
   assert.match(observation, /revision: typeof base\.revision === 'number'/, '扩展要把 revision 透出');
   const schemas = fs.readFileSync(path.join(ROOT, 'lib', 'schemas.mjs'), 'utf8');
   assert.match(schemas, /expectRevision: \{ type: 'integer'/, '协议要声明 expectRevision');
-  const cli = fs.readFileSync(path.join(ROOT, 'cli', 'bridge.mjs'), 'utf8');
+  const cli = fs.readFileSync(path.join(ROOT, 'cli', 'main.mjs'), 'utf8');
   assert.match(cli, /'expect-revision'/, 'CLI 要接受 --expect-revision');
 });
 
@@ -129,7 +129,7 @@ test('多段手势：visual-gesture 支持点击序列 / 长按拖拽 / 等待',
   assert.match(cli, /type === 'wait'/, '支持等待步');
   assert.match(cli, /const hold = parseDurationMs\(step\.hold, 0\)/, '拖拽步支持长按');
   assert.match(cli, /step\.dx/, '拖拽步支持位移');
-  const flagsCli = fs.readFileSync(path.join(ROOT, 'cli', 'bridge.mjs'), 'utf8');
+  const flagsCli = fs.readFileSync(path.join(ROOT, 'cli', 'main.mjs'), 'utf8');
   assert.ok(flagsCli.includes("'points'") && flagsCli.includes("'plan'"), '--points/--plan 要进值旗标表');
 });
 
