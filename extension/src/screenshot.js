@@ -515,7 +515,13 @@ async function captureViaCdp(tab, params) {
       const width = Math.max(1, Math.round(metrics.scrollWidth || metrics.innerWidth));
       const height = Math.max(1, Math.round(metrics.scrollHeight));
       if (height > MAX_SINGLE_CAPTURE_HEIGHT || width > MAX_SINGLE_CAPTURE_WIDTH) {
-        return await captureTiledFullPage(tabId, tab.url || '', width, height, metrics.dpr, 0, { segmented: params.segmented !== false, tileSize: params.tileSize, staleAttempts: params.staleAttempts });
+        const emulateFocus = params.focus !== true;
+        if (emulateFocus) await cdpSend(tabId, 'Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => {});
+        try {
+          return await captureTiledFullPage(tabId, tab.url || '', width, height, metrics.dpr, 0, { segmented: params.segmented !== false, tileSize: params.tileSize, staleAttempts: params.staleAttempts });
+        } finally {
+          if (emulateFocus) await cdpSend(tabId, 'Emulation.setFocusEmulationEnabled', { enabled: false }).catch(() => {});
+        }
       }
       options = {
         format: ['jpeg', 'webp'].includes(params.format) ? params.format : 'png',
