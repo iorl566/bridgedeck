@@ -211,14 +211,28 @@ export function createExtractCommand({
       if (!flags.out) throw new ArgError('extract --format csv 需要 --out <path>');
       const file = path.resolve(process.cwd(), String(flags.out));
       if (fs.existsSync(file) && flags.overwrite !== true) throw new ArgError('目标文件已存在：' + file + '（加 --overwrite 覆盖）');
+      const metaFile = file + '.meta.json';
+      if (fs.existsSync(metaFile) && flags.overwrite !== true) throw new ArgError('元数据文件已存在：' + metaFile + '（加 --overwrite 覆盖）');
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(file, '\ufeff' + toCsv(result, flags['csv-safe'] === true), 'utf8');
+      const meta = { path: file, metaPath: metaFile, kind: result.kind, columns: result.columns, rowCount: result.rowCount || 0, totalRows: result.totalRows, truncated: result.truncated === true, complete: result.complete !== false, coverage: result.coverage, warnings: result.warnings || [], format: 'csv', csvSafe: flags['csv-safe'] === true, generatedAt: new Date().toISOString() };
+      fs.writeFileSync(metaFile, JSON.stringify(meta, null, 2), 'utf8');
       if (isJson()) {
-        emitJson({ ok: true, result: { path: file, rowCount: result.rowCount || 0, truncated: result.truncated === true, coverage: result.coverage } });
+        emitJson({ ok: true, result: { path: file, metaPath: metaFile, rowCount: meta.rowCount, truncated: meta.truncated, coverage: result.coverage } });
         return 0;
       }
       print('已导出 ' + (result.rowCount || 0) + ' 行 → ' + file + (result.truncated ? '（已截断）' : ''));
+      print('元数据：' + metaFile);
       if (result.coverage) print('覆盖度：' + formatCoverage(result.coverage));
+      return 0;
+    }
+    if (flags.out !== undefined) {
+      const file = path.resolve(process.cwd(), String(flags.out));
+      if (fs.existsSync(file) && flags.overwrite !== true) throw new ArgError('目标文件已存在：' + file + '（加 --overwrite 覆盖）');
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, JSON.stringify(result, null, 2), 'utf8');
+      if (isJson()) { emitJson({ ok: true, result: { path: file, rowCount: result.rowCount || 0, truncated: result.truncated === true } }); return 0; }
+      print('已导出 JSON → ' + file);
       return 0;
     }
     if (isJson()) {
