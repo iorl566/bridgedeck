@@ -1,12 +1,12 @@
 // lib/vom-graph.js —— VOM 完整关系图的规范化（纯函数）。
 //
 // 页面侧（page-lib）负责收集一张“元素级”的图：
-//   { nodes: [{ key, ref, tag, domId, role, parentKey }], edges: [{ type, from, to }], truncated }
+// { nodes: [{ key, ref, tag, domId, role, parentKey }], edges: [{ type, from, to }], truncated }
 // 这里把它规范化成对 Agent 稳定的公开结构：
-//   - 每个节点有唯一 `id`（ref > stableRef > `vom:<key>`；重名时追加 key 保证唯一）；
-//   - 边端点全部换成 id，未知端点丢弃，按 type+from+to 去重；
-//   - 祖先链换成 id 链（近 → 远），并给出 roots；
-//   - 有上限（nodes/edges）与 truncated 标记，避免大页面把观测撑爆。
+// - 每个节点有唯一 `id`（ref > stableRef > `vom:<key>`；重名时追加 key 保证唯一）；
+// - 边端点全部换成 id，未知端点丢弃，按 type+from+to 去重；
+// - 祖先链换成 id 链（近 → 远），并给出 roots；
+// - 有上限（nodes/edges）与 truncated 标记，避免大页面把观测撑爆。
 //
 // 没有页面图（旧 AX 管线 / 降级观察）时返回 available:false，调用方保留旧的
 // best-effort ancestors 行为。
@@ -78,9 +78,9 @@ export function buildVomGraph({ graph = null, nodes = [], limits = {} } = {}) {
       domId: raw.domId || null,
       frameIndex: Number.isInteger(raw.frameIndex) ? raw.frameIndex : null,
       srcUrl: raw.srcUrl || null,
-      // 图节点也带 affordance：没有富化节点时退回页面图的 tag/role 事实。
+ // 图节点也带 affordance：没有富化节点时退回页面图的 tag/role 事实。
       affordance: affordanceForNode(observed || { tag: raw.tag, role: raw.role, ref: raw.ref, name: raw.name }),
-      // 行事实同 payload：图里也能直接看到 anchor，跨帧子图（frame-vom）按 spread 保留。
+ // 行事实同 payload：图里也能直接看到 anchor，跨帧子图（frame-vom）按 spread 保留。
       ...(anchor ? { anchor } : {}),
       parentId: null,
       observed: Boolean(observed),
@@ -89,7 +89,7 @@ export function buildVomGraph({ graph = null, nodes = [], limits = {} } = {}) {
     if (observed) info.set(observed, { id, parentId: '', ancestorIds: [] });
   }
 
-  // parent + roots
+ // parent + roots
   const byId = new Map(publicNodes.map((item) => [item.id, item]));
   const roots = [];
   for (const raw of rawNodes) {
@@ -100,7 +100,7 @@ export function buildVomGraph({ graph = null, nodes = [], limits = {} } = {}) {
     if (!parentId) roots.push(id);
   }
 
-  // ancestorIds（近 → 远）
+ // ancestorIds（近 → 远）
   const ancestorOf = (id) => {
     const out = [];
     let current = byId.get(id);
@@ -119,7 +119,7 @@ export function buildVomGraph({ graph = null, nodes = [], limits = {} } = {}) {
     record.ancestorIds = (node && node.ancestorIds) || [];
   }
 
-  // edges：端点换成 id，未知端点丢弃，去重
+ // edges：端点换成 id，未知端点丢弃，去重
   const edgeSeen = new Set();
   const edges = [];
   const byType = {};

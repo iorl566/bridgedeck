@@ -3,14 +3,14 @@
 // 为什么独立于 `bb.ui`：`bb.ui` 的 op 白名单在 src/ui/messages.ts 里硬校验，record 是
 // background 自己的服务（不经过 daemon），因此用独立的 `bb.record.*` 消息类型：
 //
-//   页面/内容脚本 → background：
-//     {type:'bb.record.start'|'stop'|'list'|'export'|'status'|'remove', params}
-//     {type:'bb.record.event', event}     内容脚本上报页面事件（sender 带 tab/frame/documentId）
-//     {type:'bb.record.finish'}           录制浮层“结束”按钮
+// 页面/内容脚本 → background：
+// {type:'bb.record.start'|'stop'|'list'|'export'|'status'|'remove', params}
+// {type:'bb.record.event', event} 内容脚本上报页面事件（sender 带 tab/frame/documentId）
+// {type:'bb.record.finish'} 录制浮层“结束”按钮
 //
 // background 侧只加一个分支：
-//   const handled = recordMessages.handle(raw, sender);
-//   if (handled) { void handled.then(sendResponse); return true; }
+// const handled = recordMessages.handle(raw, sender);
+// if (handled) { void handled.then(sendResponse); return true; }
 //
 // 权限边界：页面 op 只接受**本扩展上下文**（sender.id / chrome-extension:// URL）；
 // 事件上报只接受内容脚本（sender.tab.id），页面不能伪造别人的 tab id。
@@ -31,7 +31,7 @@ const PAGE_OP_SET: ReadonlySet<string> = new Set<string>(RECORD_PAGE_OPS);
 
 export interface ParsedRecordMessage {
   type: RecordRuntimeMessageType;
-  /** 页面 op（`bb.record.event`/`finish` 为 null）。 */
+ /** 页面 op（`bb.record.event`/`finish` 为 null）。 */
   op: RecordPageOp | null;
   params: Record<string, unknown>;
   event?: unknown;
@@ -84,11 +84,11 @@ export function parseRecordMessage(raw: unknown): ParsedRecordMessage | RecordPa
 }
 
 export interface RecordMessageHandlerOptions {
-  /** 本扩展的 origin（`chrome.runtime.getURL('')`，如 chrome-extension://<id>/）。 */
+ /** 本扩展的 origin（`chrome.runtime.getURL('')`，如 chrome-extension://<id>/）。 */
   extensionOrigin?: string;
-  /** 本扩展 id（sender.id 校验；缺省时退化为 URL 前缀判定）。 */
+ /** 本扩展 id（sender.id 校验；缺省时退化为 URL 前缀判定）。 */
   extensionId?: string;
-  /** 单测/嵌入场景可关闭扩展上下文校验（默认开启）。 */
+ /** 单测/嵌入场景可关闭扩展上下文校验（默认开启）。 */
   requireExtensionSender?: boolean;
 }
 
@@ -112,8 +112,8 @@ export class RecordMessageHandler {
     const origin = this.options.extensionOrigin;
     if (origin && url.startsWith(origin)) return true;
     if (/^(chrome|moz|ms-browser)-extension:\/\//i.test(url)) return true;
-    // 扩展页面/弹窗（popup 没有 tab.url，sender.url 可能是空的）：只认扩展 id，
-    // 且不能是带 http(s) url 的内容脚本（内容脚本的 sender.id 也是扩展 id）。
+ // 扩展页面/弹窗（popup 没有 tab.url，sender.url 可能是空的）：只认扩展 id，
+ // 且不能是带 http(s) url 的内容脚本（内容脚本的 sender.id 也是扩展 id）。
     if (!url) {
       if (this.options.extensionId) return sender.id === this.options.extensionId;
       return typeof sender.id === 'string' && sender.id !== '';

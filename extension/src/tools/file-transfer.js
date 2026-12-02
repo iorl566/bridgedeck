@@ -89,7 +89,7 @@ export async function upload(params = {}) {
           await release(tabId, 'upload').catch(() => {});
         }
       } catch {
-        // 继续用页面内 base64 赋值
+ // 继续用页面内 base64 赋值
       }
     }
     return execPage(tabId, 'upload', params);
@@ -109,7 +109,7 @@ export async function upload(params = {}) {
     unsubscribe = onEvent(dbg, 'Page.fileChooserOpened', (event) => {
       chooser = event;
     });
-    // 先把目标滚进视口，否则 CDP 点击坐标落在视口外
+ // 先把目标滚进视口，否则 CDP 点击坐标落在视口外
     await execPage(tabId, 'scroll-to', { ref: params.ref, selector: params.selector }).catch(() => {});
     await sleep(200);
     const rect = await execPage(tabId, 'element-rect', { ref: params.ref, selector: params.selector });
@@ -128,17 +128,17 @@ export async function upload(params = {}) {
     const deadline = Date.now() + 5000;
     while (!chooser && Date.now() < deadline) await sleep(100);
     if (!chooser || !chooser.backendNodeId) {
-      // 选择器没拦住：优先用 CDP 把真实路径赋给页面里的 file input（大文件 staging 也适用）
+ // 选择器没拦住：优先用 CDP 把真实路径赋给页面里的 file input（大文件 staging 也适用）
       if (paths.length) {
         try {
           if (await setFirstFileInputFiles(tabId, paths, params.selector)) {
             return { ok: true, ...committedEffect('upload'), names: paths.map((item) => item.split(/[\\/]/).pop()), via: 'hidden-input' };
           }
         } catch {
-          // 继续尝试 base64 兜底
+ // 继续尝试 base64 兜底
         }
       }
-      // 有些站点用程序化 click 打开选择器，CDP 拦截不到；退回给页面里的隐藏 file input 赋值
+ // 有些站点用程序化 click 打开选择器，CDP 拦截不到；退回给页面里的隐藏 file input 赋值
       if (Array.isArray(params.files) && params.files.length) {
         const fallback = await execPage(tabId, 'upload-first', { files: params.files });
         return { ok: true, ...committedEffect('upload'), names: (fallback && fallback.names) || [], via: 'hidden-input' };

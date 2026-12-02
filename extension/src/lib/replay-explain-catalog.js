@@ -5,10 +5,10 @@
 // replay-explain.js 在这张表之上做分类/解释/报告；其它模块只依赖本文件也能拿到码表。
 //
 // 不变量：
-//   - 条目形状固定（entry() 统一构造），severity/retriable/needsHuman/sideEffectPossible
-//     必须显式或走安全默认：默认不可重试、不需要人工、不会已产生副作用；
-//   - remediation 有界（≤ EXPLAIN_LIMITS.maxRemediation 条）；
-//   - code 归一（canonicalCode）只做“别名 → 目录码”，不发明新语义。
+// - 条目形状固定（entry() 统一构造），severity/retriable/needsHuman/sideEffectPossible
+//    必须显式或走安全默认：默认不可重试、不需要人工、不会已产生副作用；
+// - remediation 有界（≤ EXPLAIN_LIMITS.maxRemediation 条）；
+// - code 归一（canonicalCode）只做“别名 → 目录码”，不发明新语义。
 
 /** 输出上限。 */
 export const EXPLAIN_LIMITS = Object.freeze({
@@ -42,7 +42,7 @@ function entry(code, category, title, detail, hint, remediation, flags = {}) {
  * sideEffectPossible 表示失败点可能已经产生了服务端/页面副作用（不能盲目重跑）。
  */
 export const REPLAY_ERROR_CODES = Object.freeze({
-  // --- 边界（replay-boundary / replay-boundary-plan） ---
+ // --- 边界（replay-boundary / replay-boundary-plan） ---
   BOUNDARY_DOCUMENT_CHANGED: entry(
     'BOUNDARY_DOCUMENT_CHANGED', 'boundary',
     '文档已变化，录制窗口失效',
@@ -130,7 +130,7 @@ export const REPLAY_ERROR_CODES = Object.freeze({
     { retriable: true },
   ),
 
-  // --- 目标还原（replay-target） ---
+ // --- 目标还原（replay-target） ---
   TARGET_NOT_FOUND: entry(
     'TARGET_NOT_FOUND', 'target',
     '目标元素找不到',
@@ -201,7 +201,7 @@ export const REPLAY_ERROR_CODES = Object.freeze({
     { needsHuman: true },
   ),
 
-  // --- 差异校验（replay-diff） ---
+ // --- 差异校验（replay-diff） ---
   DIFF_EXPECTATION_FAILED: entry(
     'DIFF_EXPECTATION_FAILED', 'diff',
     '回放结果与录制预期不一致',
@@ -243,7 +243,7 @@ export const REPLAY_ERROR_CODES = Object.freeze({
     { sideEffectPossible: true },
   ),
 
-  // --- 计划（replay-plan） ---
+ // --- 计划（replay-plan） ---
   PLAN_BLOCKED: entry(
     'PLAN_BLOCKED', 'plan',
     '计划存在阻断项，不能回放',
@@ -327,7 +327,7 @@ export const REPLAY_ERROR_CODES = Object.freeze({
     { severity: 'warning', retriable: true },
   ),
 
-  // --- 网络回放（network.replay） ---
+ // --- 网络回放（network.replay） ---
   NETWORK_REPLAY_BAD_URL: entry(
     'NETWORK_REPLAY_BAD_URL', 'network',
     '重放 URL 非法',
@@ -396,7 +396,7 @@ export const REPLAY_ERROR_CODES = Object.freeze({
     { severity: 'warning', retriable: true },
   ),
 
-  // --- 校验（replay-verify） ---
+ // --- 校验（replay-verify） ---
   VERIFY_PLAN_SHAPE: entry(
     'VERIFY_PLAN_SHAPE', 'verify',
     '计划结构不合法',
@@ -441,7 +441,7 @@ export const REPLAY_ERROR_CODES = Object.freeze({
     ['重新 planTargetRestoration', '检查 steps 数量', '重试'],
   ),
 
-  // --- 运行时 ---
+ // --- 运行时 ---
   REPLAY_INTERRUPTED: entry(
     'REPLAY_INTERRUPTED', 'runtime',
     '回放被中断',
@@ -508,7 +508,7 @@ export function catalogByCategory() {
  * / replay-target / replay-diff / replay-verify 的码优先直接命中目录，否则走别名表。
  */
 const CODE_ALIASES = Object.freeze({
-  // record-program.js PROGRAM_CODES
+ // record-program.js PROGRAM_CODES
   REPLAY_EMPTY: 'PLAN_EMPTY',
   REPLAY_DUPLICATE: 'PLAN_DUPLICATE',
   REPLAY_SIDE_EFFECT: 'PLAN_SIDE_EFFECT',
@@ -516,13 +516,13 @@ const CODE_ALIASES = Object.freeze({
   REPLAY_RETRY_BUDGET: 'PLAN_RETRY_BUDGET',
   REPLAY_LOOP: 'PLAN_LOOP_CLAMPED',
   REPLAY_VALIDATION: 'PLAN_VALIDATION',
-  // replay-plan.js PLAN_CODES
+ // replay-plan.js PLAN_CODES
   PLAN_HUMAN_VALUE_MISSING: 'PLAN_HUMAN_REQUIRED',
   PLAN_BOUNDARY_UNRESTORABLE: 'PLAN_BLOCKED',
   PLAN_TARGET_UNRESOLVED: 'PLAN_BLOCKED',
   PLAN_NETWORK_REQUEST: 'NETWORK_REPLAY_BAD_URL',
   PLAN_TRUNCATED: 'PLAN_TOO_LARGE',
-  // replay-target.js TARGET_CODES
+ // replay-target.js TARGET_CODES
   TARGET_EXACT_SELECTOR: 'TARGET_NOT_FOUND',
   TARGET_UNIQUE_MATCH: 'TARGET_NOT_FOUND',
   TARGET_GEOMETRY_TIEBREAK: 'TARGET_AMBIGUOUS',
@@ -530,7 +530,7 @@ const CODE_ALIASES = Object.freeze({
   TARGET_NO_MATCH: 'TARGET_NOT_FOUND',
   TARGET_INVALID_DESCRIPTOR: 'TARGET_ANONYMOUS',
   TARGET_NOT_REQUIRED: 'REPLAY_NOT_ATTEMPTED',
-  // replay-diff.js DIFF_CODES
+ // replay-diff.js DIFF_CODES
   DIFF_OK: 'REPLAY_NOT_ATTEMPTED',
   DIFF_URL_MISMATCH: 'DIFF_EXPECTATION_FAILED',
   DIFF_VALUE_MISMATCH: 'DIFF_EXPECTATION_FAILED',
@@ -545,11 +545,11 @@ const CODE_ALIASES = Object.freeze({
   DIFF_SHAPE_MISMATCH: 'DIFF_EXPECTATION_FAILED',
   DIFF_SNAPSHOT_CHANGED: 'DIFF_OBSERVATION_CHANGED',
   DIFF_NUMERIC_TOLERATED: 'DIFF_EXPECTATION_FAILED',
-  // replay-verify.js VERIFY_CODES
+ // replay-verify.js VERIFY_CODES
   VERIFY_PLAN: 'VERIFY_PLAN_SHAPE',
   VERIFY_PLAN_DETERMINISM: 'VERIFY_DETERMINISM',
   VERIFY_TARGET: 'VERIFY_TARGET_PLAN',
-  // 边界/目标模块里少量直接码
+ // 边界/目标模块里少量直接码
   BOUNDARY_NAVIGATION_FAILED: 'BOUNDARY_NAVIGATION_REQUIRED',
   BOUNDARY_REPLAY_WINDOW_MATCHED: 'REPLAY_NOT_ATTEMPTED',
   BOUNDARY_DOCUMENT_CONFLICT: 'BOUNDARY_DOCUMENT_CHANGED',

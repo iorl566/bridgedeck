@@ -48,7 +48,7 @@ export function normalizePortCandidates(values: unknown): number[] {
  * 解析端口锚点文本。
  *
  * @returns 端口数组；找不到 `const PORTS = [...]` 行时返回 null（调用方回退默认表），
- *          行存在但内容非法/为空时返回空数组（明确“没有可用候选”）。
+ * 行存在但内容非法/为空时返回空数组（明确“没有可用候选”）。
  */
 export function parsePortsAsset(text: unknown): number[] | null {
   if (typeof text !== 'string' || text.length === 0) return null;
@@ -59,13 +59,13 @@ export function parsePortsAsset(text: unknown): number[] | null {
 }
 
 export interface CandidateOptions {
-  /** 设置里显式配置的 daemonPort（最高优先级；只有用户真的写过才给）。 */
+ /** 设置里显式配置的 daemonPort（最高优先级；只有用户真的写过才给）。 */
   settingsPort?: number | null;
-  /** storage.session 里上次成功连接的端口（次高）。 */
+ /** storage.session 里上次成功连接的端口（次高）。 */
   lastPort?: number | null;
-  /** 端口锚点解析结果；null/undefined 表示不可用。 */
+ /** 端口锚点解析结果；null/undefined 表示不可用。 */
   assetPorts?: readonly number[] | null;
-  /** 默认候选表（测试可覆盖）。 */
+ /** 默认候选表（测试可覆盖）。 */
   defaults?: readonly number[];
 }
 

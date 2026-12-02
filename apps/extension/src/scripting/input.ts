@@ -11,7 +11,7 @@
 // - click = mouseMoved（到点）→ mousePressed → mouseReleased；hover 只发 mouseMoved 序列；
 // - 后台派发时开 `Emulation.setFocusEmulationEnabled(true)`，完成后按 tab 的 armed 状态决定是否关闭；
 // - `clickBackendNode` 用 `DOM.resolveNode + scrollIntoView + getBoundingClientRect` 拿坐标，
-//   返回 `via:'cdp-backend'`（7/7b 的断言）。
+//    返回 `via:'cdp-backend'`（7/7b 的断言）。
 
 import type { CdpChannel } from '../debug/cdp-channel.ts';
 
@@ -161,7 +161,7 @@ export class InputService {
     }));
   }
 
-  /** 单调递增的 CDP 事件时间戳（秒）。 */
+ /** 单调递增的 CDP 事件时间戳（秒）。 */
   private stamp(): number {
     const now = this.now() / 1000;
     this.lastTimestamp = Math.max(now, this.lastTimestamp + 0.001);
@@ -180,7 +180,7 @@ export class InputService {
     state.focusEmulation = true;
   }
 
-  /** 显式关闭焦点仿真（armed/需要真实焦点语义时不要调用）。 */
+ /** 显式关闭焦点仿真（armed/需要真实焦点语义时不要调用）。 */
   async releaseFocusEmulation(tabId: number): Promise<void> {
     const id = Number(tabId);
     const state = this.tabs.get(id);
@@ -189,7 +189,7 @@ export class InputService {
     await this.client.send(id, 'Emulation.setFocusEmulationEnabled', { enabled: false }).catch(() => undefined);
   }
 
-  /** 可信悬停：若干 mouseMoved（默认 5 段，至少 3 次 mousemove 才能过 antibot 挑战）。 */
+ /** 可信悬停：若干 mouseMoved（默认 5 段，至少 3 次 mousemove 才能过 antibot 挑战）。 */
   async hoverPoint(
     tabId: number,
     point: TrustedPoint,
@@ -221,7 +221,7 @@ export class InputService {
     }
   }
 
-  /** 可信点击：move（可多段）→ pressed → released；失败时补发 released，避免卡住鼠标状态。 */
+ /** 可信点击：move（可多段）→ pressed → released；失败时补发 released，避免卡住鼠标状态。 */
   async clickPoint(
     tabId: number,
     point: TrustedPoint,
@@ -290,7 +290,7 @@ export class InputService {
     }
   }
 
-  /** 可信拖拽：mouseMoved → pressed → 多段 moved → released。 */
+ /** 可信拖拽：mouseMoved → pressed → 多段 moved → released。 */
   async dragPath(
     tabId: number,
     from: TrustedPoint,
@@ -334,10 +334,11 @@ export class InputService {
     }
   }
 
-  /** 可信按键（keyDown + keyUp；带 text 的按键会真正插入字符）。 */
-  async pressKey(tabId: number, spec: unknown): Promise<Record<string, unknown>> {
+ /** 可信按键（keyDown + keyUp；带 text 的按键会真正插入字符；holdMs>0 时按住再松开）。 */
+  async pressKey(tabId: number, spec: unknown, options: { holdMs?: number } = {}): Promise<Record<string, unknown>> {
     const id = Number(tabId);
     const info = parseKeySpec(spec);
+    const holdMs = Math.max(0, Math.min(60_000, Math.floor(Number(options.holdMs) || 0)));
     await this.client.acquire(id, 'input-trusted');
     try {
       await this.ensureFocusEmulation(id);
@@ -355,18 +356,20 @@ export class InputService {
         ...(withText ? { text: info.text } : {}),
         timestamp: this.stamp(),
       });
+ // 按住：真实按键才会产生"长按"语义（内容脚本路径做不到，见 content pressKey）
+      if (holdMs > 0) await new Promise((resolve) => setTimeout(resolve, holdMs));
       await this.client.send(id, 'Input.dispatchKeyEvent', {
         type: 'keyUp',
         ...base,
         timestamp: this.stamp(),
       });
-      return { ok: true, trusted: true, key: info.key, code: info.code, via: 'cdp-input' };
+      return { ok: true, trusted: true, key: info.key, code: info.code, modifiers: info.modifiers, holdMs, via: 'cdp-input' };
     } finally {
       this.client.release(id, 'input-trusted');
     }
   }
 
-  /** 可信文本输入（Input.insertText：产生 isTrusted 的 input 事件）。 */
+ /** 可信文本输入（Input.insertText：产生 isTrusted 的 input 事件）。 */
   async insertText(tabId: number, text: string): Promise<Record<string, unknown>> {
     const id = Number(tabId);
     await this.client.acquire(id, 'input-trusted');
@@ -379,7 +382,7 @@ export class InputService {
     }
   }
 
-  /** 全选（Ctrl+A）：替换输入框内容前的标准动作。 */
+ /** 全选（Ctrl+A）：替换输入框内容前的标准动作。 */
   async selectAll(tabId: number): Promise<void> {
     const id = Number(tabId);
     await this.client.acquire(id, 'input-trusted');
@@ -408,7 +411,7 @@ export class InputService {
     }
   }
 
-  /** 按 backendNodeId 可信点击（7/7b：via='cdp-backend'）。 */
+ /** 按 backendNodeId 可信点击（7/7b：via='cdp-backend'）。 */
   async clickBackendNode(
     tabId: number,
     backendNodeId: number,
@@ -457,7 +460,7 @@ export class InputService {
     }
   }
 
-  /** tab 关闭/会话回收：关闭焦点仿真并清理轨迹缓存。 */
+ /** tab 关闭/会话回收：关闭焦点仿真并清理轨迹缓存。 */
   async forgetTab(tabId: number): Promise<void> {
     const id = Number(tabId);
     this.lastPoints.delete(id);

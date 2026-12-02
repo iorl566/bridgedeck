@@ -4,10 +4,10 @@
 //! 与 `cli/bridge.mjs`（`readDaemonInfo` / `locateDaemon`）：
 //! - 状态目录：`BB_HOME`（非空则 `path.resolve`）优先，否则 `os.homedir()/.browser-bridge`；
 //! - `daemon.json` 字段：`pid`（number）、`port`（number，必填）、`token`（string，必填）、
-//!   `version`、`startedAt`（ms 时间戳）、`tls`（bool）；daemon 原子写（临时文件 + rename）；
+//!    `version`、`startedAt`（ms 时间戳）、`tls`（bool）；daemon 原子写（临时文件 + rename）；
 //! - 文件缺失/半截/字段非法时，Node CLI 会静默回退到端口探测；Rust 侧**不猜测**：
-//!   缺失 → `E_NO_DAEMON`，坏 JSON/坏字段 → `E_CONFIG_INVALID`，都带结构化 `data`
-//!   （含解析后的绝对路径、home 来源、JSON 偏移），方便调用方给出可执行下一步。
+//!    缺失 → `E_NO_DAEMON`，坏 JSON/坏字段 → `E_CONFIG_INVALID`，都带结构化 `data`
+//!    （含解析后的绝对路径、home 来源、JSON 偏移），方便调用方给出可执行下一步。
 //!
 //! 不做的事（有意）：不探测端口兜底（那需要 token 才能鉴权，探测到也调不通 `/rpc`，
 //! 只会产生误导性成功）；不判断 pid 存活（`/health` 才是唯一可信的存在性证据）。
@@ -37,11 +37,11 @@ pub const WS_PATH: &str = "/ws";
 /// 状态目录来源（诊断用）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HomeSource {
-    /// 显式 `BB_HOME`。
+ /// 显式 `BB_HOME`。
     Env,
-    /// `USERPROFILE`（Windows）。
+ /// `USERPROFILE`（Windows）。
     UserProfile,
-    /// `HOME`（Unix / 兼容环境）。
+ /// `HOME`（Unix / 兼容环境）。
     Home,
 }
 
@@ -63,13 +63,13 @@ pub struct DaemonHome {
 }
 
 impl DaemonHome {
-    /// 从进程环境解析（`BB_HOME` → `USERPROFILE` → `HOME`）。
+ /// 从进程环境解析（`BB_HOME` → `USERPROFILE` → `HOME`）。
     pub fn from_env() -> Result<Self, RpcError> {
         let read = |name: &str| std::env::var_os(name);
         Self::resolve(read(HOME_ENV), read("USERPROFILE"), read("HOME"), std::env::current_dir().ok())
     }
 
-    /// 纯函数版本：便于用固定环境测试，不触碰真实进程环境（避免测试并行时的环境竞态）。
+ /// 纯函数版本：便于用固定环境测试，不触碰真实进程环境（避免测试并行时的环境竞态）。
     pub fn resolve(
         env_home: Option<OsString>,
         user_profile: Option<OsString>,
@@ -109,7 +109,7 @@ impl DaemonHome {
         self.dir.join(DAEMON_FILE_NAME)
     }
 
-    /// 读取并解析 `daemon.json`；文件缺失 → `E_NO_DAEMON`，内容坏 → `E_CONFIG_INVALID`。
+ /// 读取并解析 `daemon.json`；文件缺失 → `E_NO_DAEMON`，内容坏 → `E_CONFIG_INVALID`。
     pub fn read_metadata(&self) -> Result<DaemonMetadata, RpcError> {
         let path = self.daemon_file();
         let text = match std::fs::read_to_string(&path) {
@@ -135,7 +135,7 @@ impl DaemonHome {
         Ok(metadata)
     }
 
-    /// 发现相关的结构化 data（不含 token）。
+ /// 发现相关的结构化 data（不含 token）。
     pub fn discovery_data(&self, path: &Path) -> Json {
         crate::json_obj! {
             "home" => Json::string(self.dir.display().to_string()),
@@ -152,7 +152,7 @@ pub struct DaemonMetadata {
     pub port: u16,
     pub token: String,
     pub version: Option<String>,
-    /// daemon 写入的毫秒时间戳（`Date.now()`）。
+ /// daemon 写入的毫秒时间戳（`Date.now()`）。
     pub started_at: Option<u64>,
     pub tls: bool,
     pub path: PathBuf,
@@ -161,17 +161,17 @@ pub struct DaemonMetadata {
 }
 
 impl DaemonMetadata {
-    /// HTTP 端点（daemon 只监听回环地址；`server.mjs` 默认 `127.0.0.1`）。
+ /// HTTP 端点（daemon 只监听回环地址；`server.mjs` 默认 `127.0.0.1`）。
     pub fn endpoint_label(&self) -> String {
         format!("127.0.0.1:{}", self.port)
     }
 
-    /// token 长度（输出用，绝不输出 token 本体）。
+ /// token 长度（输出用，绝不输出 token 本体）。
     pub fn token_len(&self) -> usize {
         self.token.len()
     }
 
-    /// `status --json` 的 `daemon` 段：路径 + 端口 + token 存在性，不含明文 token。
+ /// `status --json` 的 `daemon` 段：路径 + 端口 + token 存在性，不含明文 token。
     pub fn to_json(&self) -> Json {
         crate::json_obj! {
             "reachable" => Json::Bool(true),
@@ -213,7 +213,7 @@ pub fn parse_daemon_json(text: &str, path: &Path) -> Result<DaemonMetadata, RpcE
 
     let port = match value.get("port") {
         Some(Json::Number(number)) if number.is_finite() && *number >= 1.0 && *number <= 65535.0 && number.fract() == 0.0 => {
-            *number as u16
+ *number as u16
         }
         Some(other) => {
             return Err(invalid_field(path, "port", format!("必须是 1..=65535 的整数，实际 {other}")));
@@ -228,7 +228,7 @@ pub fn parse_daemon_json(text: &str, path: &Path) -> Result<DaemonMetadata, RpcE
         None => return Err(invalid_field(path, "token", "缺少必填字段")),
     };
 
-    // 可选字段：类型不符时忽略（daemon 未来可能扩字段，宽容读取但不猜测语义）。
+ // 可选字段：类型不符时忽略（daemon 未来可能扩字段，宽容读取但不猜测语义）。
     let pid = value.get("pid").and_then(Json::as_u64).filter(|pid| *pid > 0 && *pid <= u64::from(u32::MAX));
     let started_at = value.get("startedAt").and_then(Json::as_u64);
     let version = value
@@ -279,7 +279,7 @@ mod tests {
 
     static UNIQUE: AtomicU64 = AtomicU64::new(0);
 
-    /// 独立临时目录（测试并行安全；名字带时间 + 计数器）。
+ /// 独立临时目录（测试并行安全；名字带时间 + 计数器）。
     struct TempDir {
         path: PathBuf,
     }
@@ -291,8 +291,8 @@ mod tests {
                 .map(|duration| duration.as_nanos())
                 .unwrap_or(0);
             let unique = UNIQUE.fetch_add(1, Ordering::Relaxed);
-            // 测试临时目录放在 crate 的 target/ 下：不依赖 %TEMP% 的权限（某些受限环境会拒绝
-            // 在系统临时目录下创建子目录），且随 `cargo clean` 一起清理。
+ // 测试临时目录放在 crate 的 target/ 下：不依赖 %TEMP% 的权限（某些受限环境会拒绝
+ // 在系统临时目录下创建子目录），且随 `cargo clean` 一起清理。
             let base = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("target").join("test-tmp");
             std::fs::create_dir_all(&base).expect("创建测试临时目录根");
             let path = base.join(format!("discovery-{tag}-{}-{nanos}-{unique}", std::process::id()));
@@ -342,7 +342,7 @@ mod tests {
         assert_eq!(unix.source, HomeSource::Home);
         assert_eq!(unix.dir, PathBuf::from("/home/u").join(DEFAULT_HOME_DIRNAME));
 
-        // 空 BB_HOME 视为未设置。
+ // 空 BB_HOME 视为未设置。
         let skipped = DaemonHome::resolve(Some(OsString::new()), Some(OsString::from(r"C:\x")), None, None).expect("跳过空值");
         assert_eq!(skipped.source, HomeSource::UserProfile);
     }
@@ -358,7 +358,7 @@ mod tests {
 
     #[test]
     fn parses_real_daemon_json_shape() {
-        // 取自本机 %USERPROFILE%\.browser-bridge\daemon.json 的真实形状（token 已替换为假值）。
+ // 取自本机 %USERPROFILE%\.browser-bridge\daemon.json 的真实形状（token 已替换为假值）。
         let text = r#"{"pid":2216,"port":52900,"token":"f357544091f6998cbdb61fcd02b6e5d9","version":"0.3.0","startedAt":1795598248515,"tls":false}"#;
         let metadata = parse_daemon_json(text, Path::new(r"C:\Users\CFT\.browser-bridge\daemon.json")).expect("解析");
         assert_eq!(metadata.port, 52900);
@@ -379,7 +379,7 @@ mod tests {
         assert_eq!(metadata.version, None);
         assert_eq!(metadata.started_at, None);
         assert!(!metadata.tls);
-        // 可选字段类型不符：忽略而不是报错（向前兼容）。
+ // 可选字段类型不符：忽略而不是报错（向前兼容）。
         let metadata = parse_daemon_json(
             r#"{"port":8080,"token":"t","pid":"nope","version":7,"startedAt":-1,"tls":"yes"}"#,
             Path::new("d.json"),
@@ -390,7 +390,7 @@ mod tests {
         assert_eq!(metadata.version, None);
         assert_eq!(metadata.started_at, None);
         assert!(!metadata.tls);
-        // tls:true 要正确读出。
+ // tls:true 要正确读出。
         let metadata = parse_daemon_json(r#"{"port":8443,"token":"t","tls":true}"#, Path::new("d.json")).expect("tls");
         assert!(metadata.tls);
     }
@@ -434,7 +434,7 @@ mod tests {
         let data = error.data.expect("data");
         assert!(data.get("jsonOffset").and_then(Json::as_u64).is_some());
         assert!(data.get("jsonError").and_then(Json::as_str).is_some());
-        // 顶层不是对象同样拒绝。
+ // 顶层不是对象同样拒绝。
         for text in ["[]", "null", "42"] {
             let error = parse_daemon_json(text, Path::new("d.json")).expect_err("顶层必须对象");
             assert_eq!(error.code, ErrorCode::ConfigInvalid);

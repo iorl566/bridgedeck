@@ -2,17 +2,17 @@
 //
 // 背景：长截图分片（IndexedDB tile + manifest）与视频（OPFS 分段 + 分片日记）都会长期占用
 // chrome.storage.local / IndexedDB / OPFS。0.3.0 只按“条数/天数”清理，没有配额视图：
-//   * 不知道当前用量离配额多远，采集写满后才失败（分片半途丢失）；
-//   * 删除顺序按时间，可能删掉“未封版、仍可恢复”的 capture，留下已封版的大文件；
-//   * 新采集进来前不做“够不够、要淘汰谁、淘汰多少”的决策，只能失败重试。
+// * 不知道当前用量离配额多远，采集写满后才失败（分片半途丢失）；
+// * 删除顺序按时间，可能删掉“未封版、仍可恢复”的 capture，留下已封版的大文件；
+// * 新采集进来前不做“够不够、要淘汰谁、淘汰多少”的决策，只能失败重试。
 //
 // 本模块把存储预算收敛成可单测的纯函数：
-//   resolveStorageBudget()   —— 默认配额/水位/各 kind 份额；
-//   captureFootprint()       —— 单条产物的字节足迹（kind/segments/bytes 归并）；
-//   estimateStorageUsage()   —— 总用量/分 kind 用量/压力等级；
-//   selectEvictions()        —— 给定需要腾出的字节，选最少代价的淘汰集合（保护未封版/pinned）；
-//   planStorageBudget()      —— 新产物进来前的决策：accept / warn / evict / reject + 证据；
-//   storageBudgetWire()/describeStorageBudget() —— 协议字段与一行日志。
+// resolveStorageBudget() —— 默认配额/水位/各 kind 份额；
+// captureFootprint() —— 单条产物的字节足迹（kind/segments/bytes 归并）；
+// estimateStorageUsage() —— 总用量/分 kind 用量/压力等级；
+// selectEvictions() —— 给定需要腾出的字节，选最少代价的淘汰集合（保护未封版/pinned）；
+// planStorageBudget() —— 新产物进来前的决策：accept / warn / evict / reject + 证据；
+// storageBudgetWire()/describeStorageBudget() —— 协议字段与一行日志。
 //
 // 约束：纯计算，不碰 chrome.*/IDB/OPFS；运行时（capture-persist / video-persist）拿计划后执行删除。
 
@@ -33,18 +33,18 @@ export const STORAGE_CODES = Object.freeze({
 });
 
 export const STORAGE_DEFAULTS = Object.freeze({
-  // 默认给采集产物留 512MB（浏览器配额因 profile/磁盘而异，这是保守内部分配额而不是浏览器真配额）。
+ // 默认给采集产物留 512MB（浏览器配额因 profile/磁盘而异，这是保守内部分配额而不是浏览器真配额）。
   quotaBytes: 512 * 1024 * 1024,
-  // 水位：warn 85%，critical 95%；到 100% 直接 reject。
+ // 水位：warn 85%，critical 95%；到 100% 直接 reject。
   warnRatio: 0.85,
   criticalRatio: 0.95,
-  // 预留：给 manifest/journal/元数据等小文件的固定余量。
+ // 预留：给 manifest/journal/元数据等小文件的固定余量。
   reserveBytes: 4 * 1024 * 1024,
-  // 单次采集最多占配额的比例（防止一次 300MB 的长截图把历史全挤掉）。
+ // 单次采集最多占配额的比例（防止一次 300MB 的长截图把历史全挤掉）。
   maxCaptureRatio: 0.5,
-  // 各 kind 的配额份额（未命中 kind 的按 'other'）。
+ // 各 kind 的配额份额（未命中 kind 的按 'other'）。
   shares: Object.freeze({ longshot: 0.55, video: 0.4, other: 0.05 }),
-  // 清理时至少保留的条数与天数（与 capture-manifest 的默认 TTL 对齐：7 天）。
+ // 清理时至少保留的条数与天数（与 capture-manifest 的默认 TTL 对齐：7 天）。
   minKeep: 1,
   minAgeMs: 60 * 60 * 1000,
   ttlMs: 7 * 24 * 60 * 60 * 1000,
@@ -94,11 +94,11 @@ export function resolveStorageBudget(options = {}) {
   }
   const totalShare = shares.longshot + shares.video + shares.other;
   if (totalShare > 0 && Math.abs(totalShare - 1) > 1e-6) {
-    // 份额和不为 1 时按比例归一（调用方可以只给 longshot 0.8，其余按默认权重分配）。
+ // 份额和不为 1 时按比例归一（调用方可以只给 longshot 0.8，其余按默认权重分配）。
     for (const kind of Object.keys(shares)) shares[kind] = Number((shares[kind] / totalShare).toFixed(6));
   }
   const quotaInput = intOr(options.quotaBytes, STORAGE_DEFAULTS.quotaBytes);
-  // quotaBytes<=0 不是“无上限”，而是非法值：回落默认，避免 0 配额让所有采集被拒。
+ // quotaBytes<=0 不是“无上限”，而是非法值：回落默认，避免 0 配额让所有采集被拒。
   const quotaBytes = Math.max(1, quotaInput > 0 ? quotaInput : STORAGE_DEFAULTS.quotaBytes);
   const warnRatio = clampRatio(options.warnRatio, STORAGE_DEFAULTS.warnRatio);
   const criticalRatio = Math.max(warnRatio, clampRatio(options.criticalRatio, STORAGE_DEFAULTS.criticalRatio));
@@ -243,7 +243,7 @@ export function selectEvictions(captures, needBytes, options = {}) {
       protectedEntries.push({ ...footprint, protect: 'pinned' });
       continue;
     }
-    // 写入时间未知（老索引没有 at）的产物不能当作“最旧”淘汰：先保留并在证据里标明。
+ // 写入时间未知（老索引没有 at）的产物不能当作“最旧”淘汰：先保留并在证据里标明。
     if (footprint.at <= 0) {
       protectedEntries.push({ ...footprint, protect: 'unknown-age' });
       continue;
@@ -306,8 +306,8 @@ function decisionOf({ incomingBytes, allowanceBytes, pressure, eviction, budget 
  * 新采集进来前的存储预算决策。
  *
  * @param {{
- *   captures?: object[], usedBytes?: number, incomingBytes?: number,
- *   kind?: string, quotaBytes?: number, ...budget,
+ * captures?: object[], usedBytes?: number, incomingBytes?: number,
+ * kind?: string, quotaBytes?: number, ...budget,
  * }} [options]
  * @returns {object} plan（action/allowance/eviction/pressure/evidence）
  */

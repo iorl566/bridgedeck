@@ -1,0 +1,13 @@
+[package]
+name = "bb-update"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "自更新（上游计划 §3）"
+
+# Phase 0 骨架：不引入外部依赖；可用依赖见根 Cargo.toml 的 [workspace.dependencies]。
+[dependencies]
+
+[lints]
+workspace = true

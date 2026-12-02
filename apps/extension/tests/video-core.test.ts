@@ -182,8 +182,8 @@ test('video-mp4：fMP4 分片日记按 moof+mdat 成对记录；容器层 moov �
   const fragmented = makeFragmentedMp4();
   const container = analyzeContainer(fragmented);
   assert.equal(container.fragmented, true);
-  // 容器层只看 box 偏移：moov 在第一个 mdat 之前，所以 faststart=true；
-  // 服务/离屏把「有 moof」排除在 faststart 声明之外（见 offscreen.ts assembleResult）。
+ // 容器层只看 box 偏移：moov 在第一个 mdat 之前，所以 faststart=true；
+ // 服务/离屏把「有 moof」排除在 faststart 声明之外（见 offscreen.ts assembleResult）。
   assert.equal(container.faststart, true);
   const journal = fragmentJournal(fragmented);
   assert.equal(journal.fragments.length, 2);
@@ -199,7 +199,7 @@ test('video-mp4：fMP4 分片日记按 moof+mdat 成对记录；容器层 moov �
 test('video-mp4：完帧裁切按 completeBytes 截断并过滤越界分片', () => {
   const raw = makeFaststartMp4();
   const journal = fragmentJournal(raw);
-  // 人为制造尾部截断：completeBytes 指向 mdat 之前。
+ // 人为制造尾部截断：completeBytes 指向 mdat 之前。
   const trimmedJournal = { ...journal, completeBytes: journal.completeBytes - 4 };
   const fragments: FragmentEntry[] = [
     { index: 0, at: 1, bytes: 4, sha256: 'a'.repeat(64) },

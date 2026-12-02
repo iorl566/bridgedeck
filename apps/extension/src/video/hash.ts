@@ -68,7 +68,7 @@ export function base64FromBytes(bytes: Uint8Array): string {
     }
     return scope.btoa(binary);
   }
-  // Node 单测兜底（Buffer 在浏览器里不存在，走不到这里）。
+ // Node 单测兜底（Buffer 在浏览器里不存在，走不到这里）。
   const bufferCtor = (globalThis as unknown as { Buffer?: { from(input: Uint8Array): { toString(encoding: string): string } } }).Buffer;
   return bufferCtor ? bufferCtor.from(view).toString('base64') : '';
 }
@@ -93,7 +93,7 @@ export function newRecordingId(scope?: { randomUUID?: () => string }): string {
   try {
     if (api && typeof api.randomUUID === 'function') return api.randomUUID();
   } catch {
-    // 落到下面的兜底
+ // 落到下面的兜底
   }
   return 'rec-' + Date.now().toString(36) + '-' + Math.random().toString(16).slice(2, 10);
 }

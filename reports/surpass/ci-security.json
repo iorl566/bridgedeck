@@ -1,0 +1,23 @@
+{
+  "schema": "bridge.ci-security/1",
+  "capturedAt": "2026-12-02T06:43:06.872Z",
+  "deny": {
+    "ok": true,
+    "skipped": false,
+    "binary": ".tmp\\tools\\deny\\cargo-deny-0.22.2-x86_64-pc-windows-msvc\\cargo-deny.exe",
+    "checks": "bans ok, licenses ok, sources ok",
+    "advisoriesNote": "advisories are covered by cargo-audit; cargo-deny advisories requires a network git clone of the RustSec DB",
+    "exitCode": 0
+  },
+  "audit": {
+    "ok": true,
+    "skipped": false,
+    "binary": ".tmp\\tools\\audit\\cargo-audit-x86_64-pc-windows-msvc-v0.23.0\\cargo-audit.exe",
+    "advisoriesLoaded": 1594,
+    "scannedCrates": 55,
+    "vulnerabilities": 0,
+    "exitCode": 0
+  },
+  "advisoriesSource": ".tmp\\tools\\rustsec-advisory-db-8b46c1a",
+  "allOk": true
+}

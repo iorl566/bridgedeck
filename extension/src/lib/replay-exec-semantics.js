@@ -166,7 +166,7 @@ export function normalizeExecutionOptions(options = {}) {
     measureDurations: source.measureDurations === true,
     ignoreBlockers: source.ignoreBlockers === true,
     dryRun: source.dryRun === true,
-    // 虚拟时间基准：调用方不给 now 时固定为 0（保证轨迹完全确定）。
+ // 虚拟时间基准：调用方不给 now 时固定为 0（保证轨迹完全确定）。
     virtualClock: true,
     maxEvidence: clampInt(source.maxEvidence, 1, EXECUTOR_LIMITS.maxEvidence),
   };

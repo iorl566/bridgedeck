@@ -56,7 +56,17 @@ export function createCoreATools({ rpc, ensureSession, withSession, parseDuratio
       description: '创建新的浏览器会话并返回 sessionId。',
       inputSchema: {
         type: 'object',
-        properties: { browser: { type: 'string' }, tab: { type: 'number' }, focus: { type: 'boolean' }, incognito: { type: 'boolean' }, agent_name: { type: 'string' }, project: { type: 'string' }, controller_color: { type: 'string' } },
+        properties: {
+          browser: { type: 'string' },
+          tab: { type: 'number' },
+          focus: { type: 'boolean' },
+          incognito: { type: 'boolean' },
+          agent_name: { type: 'string' },
+          project: { type: 'string' },
+          controller_color: { type: 'string' },
+          width: { type: 'integer', minimum: 1, maximum: 10000 },
+          height: { type: 'integer', minimum: 1, maximum: 10000 },
+        },
         additionalProperties: false,
       },
       async run(args) {
@@ -73,6 +83,8 @@ export function createCoreATools({ rpc, ensureSession, withSession, parseDuratio
         } else if (args.project || args.controller_color) {
           throw new Error('project/controller_color 需要同时提供 agent_name');
         }
+        if (args.width !== undefined) params.width = Number(args.width);
+        if (args.height !== undefined) params.height = Number(args.height);
         const result = await rpc('session.start', params);
         state.sessionId = result.sessionId;
         return result;
@@ -296,15 +308,32 @@ export function createCoreATools({ rpc, ensureSession, withSession, parseDuratio
       inputSchema: mcpInputSchema('navigate', { omit: ['sessionId', 'tabId'] }),
       async run(args) {
         const sessionId = await ensureSession(args);
-        return rpc('navigate', withSession(sessionId, { url: String(args.url) }));
+        const params = { url: String(args.url) };
+        if (args.wait_until !== undefined) params.waitUntil = String(args.wait_until);
+        return rpc('navigate', withSession(sessionId, params));
       },
     },
     {
       name: 'browser_click',
-      description: '点击元素（ref 或 CSS selector）。',
-      inputSchema: mcpInputSchema('click'),
+      description: '点击元素（ref 或 CSS selector）；也可按截图坐标点击（image_x/image_y，配合 capture_id）。',
+      inputSchema: mcpInputSchema('click', {
+        extra: {
+          capture_id: { type: 'string' },
+          image_x: { type: 'integer' },
+          image_y: { type: 'integer' },
+        },
+      }),
       async run(args) {
         const sessionId = await ensureSession(args);
+ // 坐标点击： click(capture_id,image_x,image_y) 语义 → 我方已有的 click-point 方法。
+ // 只在这三个参数出现时才路由，普通 ref/selector 点击行为完全不变。
+        if (args.capture_id !== undefined || args.image_x !== undefined || args.image_y !== undefined) {
+          const point = {};
+          if (args.capture_id !== undefined) point.capture = String(args.capture_id);
+          if (args.image_x !== undefined) point.imageX = Number(args.image_x);
+          if (args.image_y !== undefined) point.imageY = Number(args.image_y);
+          return rpc('click-point', withSession(sessionId, point));
+        }
         const params = args.ref ? { ref: String(args.ref) } : { selector: String(args.selector) };
         if (args.trusted !== undefined) params.trusted = args.trusted === true;
         if (args.force !== undefined) params.force = args.force === true;

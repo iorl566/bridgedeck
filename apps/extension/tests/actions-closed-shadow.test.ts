@@ -4,10 +4,10 @@
 // 这 4 处属 actions 写域（R2b 不能改 actions/**）：
 // 1) params.ts observe 归一放行 closedShadowNodes/unmappedAx/cdpSessionId；
 // 2) finishObserve 给 refDetails 写 cdpSessionId（tabId:0）并回填 hitTest/occludedBy/
-//    inViewport/pointerEvents（只改展示字段，不改 identity/stableRef）；
+// inViewport/pointerEvents（只改展示字段，不改 identity/stableRef）；
 // 3) registerObservation 之后登记 closed shadow ref（source='closed-shadow'）；
 // 4) dispatch 对 closed-shadow ref 走注入的 pierce（clickRefNode/readRefNode），
-//    未注入时 E_UNSUPPORTED_CAPABILITY。
+// 未注入时 E_UNSUPPORTED_CAPABILITY。
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -115,7 +115,7 @@ test('params：observe 放行 closedShadowNodes / unmappedAx / cdpSessionId，�
   });
   assert.equal((normalized.params.unmappedAx as Array<Record<string, unknown>>)[0]?.backendNodeId, 9001);
 
-  // 显式空 cdpSessionId 不写入（不伪造会话标识）。
+ // 显式空 cdpSessionId 不写入（不伪造会话标识）。
   const without = normalizePageAction('observe', { tabId: 7, cdpSessionId: '   ' });
   assert.equal(without.params.cdpSessionId, undefined);
 });
@@ -127,7 +127,7 @@ test('finishObserve：refDetails 写 cdpSessionId=tabId:0 并回填 hitTest/occl
     closedShadowRegistered: number;
     closedShadow?: Array<Record<string, unknown>>;
   };
-  // observe 请求要带 cdpSessionId，内容脚本才能算出与 refDetails 相同的 stableRef（5b）。
+ // observe 请求要带 cdpSessionId，内容脚本才能算出与 refDetails 相同的 stableRef（5b）。
   const observeCall = content.callsFor('observe')[0];
   assert.equal(observeCall?.request.params.cdpSessionId, '7:0');
 
@@ -141,14 +141,14 @@ test('finishObserve：refDetails 写 cdpSessionId=tabId:0 并回填 hitTest/occl
   assert.equal(submit?.hitTest, 'blocked');
   assert.deepEqual(submit?.occludedBy, { tag: 'div', role: null, id: 'cover', name: null });
 
-  // closed shadow：registerObservation 之后登记，source='closed-shadow' + backendNodeId。
+ // closed shadow：registerObservation 之后登记，source='closed-shadow' + backendNodeId。
   assert.equal(observed.closedShadowRegistered, 1);
   assert.deepEqual(observed.closedShadow?.map((item) => item.ref), ['@e3']);
   const entry = refs.get(7, '@e3');
   assert.equal(entry?.source, 'closed-shadow');
   assert.equal(entry?.key.backendNodeId, 777);
   assert.equal(entry?.name, '封闭按钮');
-  // 主文档 ref 仍是 dom 来源（不被 closed shadow 路由抢走）。
+ // 主文档 ref 仍是 dom 来源（不被 closed shadow 路由抢走）。
   assert.equal(refs.get(7, '@e1')?.source, 'dom');
 });
 

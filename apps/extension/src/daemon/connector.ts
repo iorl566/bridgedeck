@@ -42,9 +42,9 @@ export interface DaemonConnectorOptions {
   candidatePorts: CandidatePortsProvider;  /** 单端口握手等待；默认 2500ms（与 JS 扩展 CONNECT_TIMEOUT_MS 对齐）。 */
   connectTimeoutMs?: number;
   now?: () => number;
-  /** 连接成功后的接线（挂事件/命令处理器等）。 */
+ /** 连接成功后的接线（挂事件/命令处理器等）。 */
   onConnected?: (socket: ConnectableSocket, port: number) => void;
-  /** 端口失败回调（日志/诊断）。 */
+ /** 端口失败回调（日志/诊断）。 */
   onAttempt?: (attempt: ConnectorAttempt) => void;
 }
 
@@ -70,8 +70,8 @@ function messageOf(error: unknown): string {
  *
  * ```ts
  * const connector = new DaemonConnector({
- *   socketFactory: (port) => createSocket(port),
- *   candidatePorts: async () => resolvePortCandidates({ settingsPort }),
+ * socketFactory: (port) => createSocket(port),
+ * candidatePorts: async () => resolvePortCandidates({ settingsPort }),
  * });
  * const socket = await connector.ensure();
  * ```
@@ -107,12 +107,12 @@ export class DaemonConnector {
     this.onAttempt = options.onAttempt ?? null;
   }
 
-  /** 当前连接（可能为 null 或已断开）。 */
+ /** 当前连接（可能为 null 或已断开）。 */
   current(): ConnectableSocket | null {
     return this.socket;
   }
 
-  /** 当前连接端口（未连接时 null）。 */
+ /** 当前连接端口（未连接时 null）。 */
   currentPort(): number | null {
     return this.socket && this.socket.isConnected() ? this.port : null;
   }
@@ -121,7 +121,7 @@ export class DaemonConnector {
     return Boolean(this.socket && this.socket.isConnected());
   }
 
-  /** 已尝试的端口记录（最近的在最后；环形保留 32 条）。 */
+ /** 已尝试的端口记录（最近的在最后；环形保留 32 条）。 */
   attempts(): ConnectorAttempt[] {
     return [...this.attemptLog];
   }
@@ -136,10 +136,10 @@ export class DaemonConnector {
     };
   }
 
-  /**
-   * 确保有一条可用连接：已连接直接返回；否则按候选顺序探测，全部失败抛
-   * `E_NO_DAEMON`（data.attempts 带每个端口的原因）。
-   */
+ /**
+ * 确保有一条可用连接：已连接直接返回；否则按候选顺序探测，全部失败抛
+ * `E_NO_DAEMON`（data.attempts 带每个端口的原因）。
+ */
   ensure(): Promise<ConnectableSocket> {
     if (this.socket && this.socket.isConnected()) return Promise.resolve(this.socket);
     if (this.inFlight) return this.inFlight;
@@ -150,7 +150,7 @@ export class DaemonConnector {
     return running;
   }
 
-  /** 主动断开并清空状态（例如设置切换了端口）。 */
+ /** 主动断开并清空状态（例如设置切换了端口）。 */
   stop(code = 1000, reason = 'client stop'): void {
     const socket = this.socket;
     this.socket = null;
@@ -159,12 +159,12 @@ export class DaemonConnector {
       try {
         socket.stop(code, reason);
       } catch {
-        // 已关闭/已停止都忽略
+ // 已关闭/已停止都忽略
       }
     }
   }
 
-  /** 重建连接（跳过当前 socket，重新按候选探测）。 */
+ /** 重建连接（跳过当前 socket，重新按候选探测）。 */
   reconnect(): Promise<ConnectableSocket> {
     this.stop(1000, 'manual reconnect');
     this.lastError = null;
@@ -172,7 +172,7 @@ export class DaemonConnector {
   }
 
   private async connectCandidates(): Promise<ConnectableSocket> {
-    // 先试当前 socket 的恢复（DaemonSocket 自己有退避重连，给它一次机会）。
+ // 先试当前 socket 的恢复（DaemonSocket 自己有退避重连，给它一次机会）。
     const existing = this.socket;
     if (existing) {
       try {
@@ -192,7 +192,7 @@ export class DaemonConnector {
     try {
       ports = [...await resolveProvider(this.provider)];
     } catch (error) {
-      // 候选来源不可读（设置/存储故障）：直接给结构化错误，不假装“没有端口”。
+ // 候选来源不可读（设置/存储故障）：直接给结构化错误，不假装“没有端口”。
       this.lastError = '读取候选端口失败：' + messageOf(error);
       throw daemonError('E_NO_DAEMON', this.lastError, {
         category: 'transport',
@@ -219,7 +219,7 @@ export class DaemonConnector {
         try {
           candidate.stop(1000, 'connect failed');
         } catch {
-          // 忽略
+ // 忽略
         }
       }
     }

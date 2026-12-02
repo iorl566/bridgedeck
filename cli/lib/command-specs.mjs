@@ -3,10 +3,10 @@
 // 每个命令声明：用法、示例、风险级别、位置参数、允许的 flag、依赖/互斥关系、
 // 以及少量无法用声明表达的检查（JSON steps、controller 信息、policy 组合等）。
 // 本文件被三处消费：
-//   1) bridge.mjs 的命令入口 —— 先校验、再执行（非法组合在参数层就退出 2）；
-//   2) cli/help.mjs + `bridge help <命令>` —— 帮助与 examples 由同一份声明渲染；
-//   3) 命令实现（session/tab/plan/recipe/extract/page/schema-ledger）—— dry-run 用
-//      同一份风险与用法信息，避免“帮助说一套、执行做一套”。
+// 1) bridge.mjs 的命令入口 —— 先校验、再执行（非法组合在参数层就退出 2）；
+// 2) cli/help.mjs + `bridge help <命令>` —— 帮助与 examples 由同一份声明渲染；
+// 3) 命令实现（session/tab/plan/recipe/extract/page/schema-ledger）—— dry-run 用
+// 同一份风险与用法信息，避免“帮助说一套、执行做一套”。
 import fs from 'node:fs';
 import path from 'node:path';
 import { isControllerInfo } from '../../extension/src/lib/controller-info.js';
@@ -511,8 +511,8 @@ const TAB_SPEC = Object.freeze({
       positionals: { min: 1, max: 1, labels: ['<tabId>'] },
       positionalKinds: [{ index: 0, kind: 'tab-id', label: '<tabId>' }],
       flags: mergeFlags({
-        // 兼容目标 BorrowConfirmationTimeout：显式 confirmation_timeout_ms 需要 1.9 扩展理解，
-        // 旧扩展会静默忽略 —— 由协议特性门 borrow_confirmation_timeout 在派发前拒绝。
+ // 兼容目标 BorrowConfirmationTimeout：显式 confirmation_timeout_ms 需要 1.9 扩展理解，
+ // 旧扩展会静默忽略 —— 由协议特性门 borrow_confirmation_timeout 在派发前拒绝。
         'confirmation-timeout': flag('duration', { desc: '借用确认超时（默认扩展本地 60s）' }),
         ...SESSION_FLAGS,
       }),
@@ -917,14 +917,14 @@ const OPEN_SPEC = Object.freeze({
         project: flag('name', { desc: 'controller 项目名' }),
         'controller-color': flag('color', { desc: 'controller 颜色 #rrggbb' }),
         'max-tokens': flag('int', { min: 1, desc: 'observe 的 token 预算（需 --observe）' }),
-        // 兼容目标 0.5.0 对齐：对渲染后的 VOM 做有界轮询（真实 observe），默认 5000ms。
+ // 兼容目标 0.5.0 对齐：对渲染后的 VOM 做有界轮询（真实 observe），默认 5000ms。
         'wait-for': text('等待渲染后的 VOM 包含该文本（有界轮询）'),
         'wait-not': text('等待渲染后的 VOM 不再包含该文本（有界轮询）'),
         'timeout-ms': flag('int', { min: 1, desc: '--wait-for/--wait-not 的轮询上限（默认 5000ms）' }),
         'wait-until': flag('enum', { values: ['load', 'domcontentloaded', 'networkidle', 'commit'], desc: '导航等待阶段（默认 load；networkidle 额外等网络空闲）' }),
         'reuse-window': bool('复用已存在的 Agent Window（更快；默认新建）'),
         snapshot: bool('等同 --observe：open 同时返回观察结果'),
-        // 显式声明以便给出"open 会新建会话"的针对性错误，而不是"未知参数"。
+ // 显式声明以便给出"open 会新建会话"的针对性错误，而不是"未知参数"。
         session: text('open 不接受 --session（它总会新建会话）'),
       }),
       requires: [
@@ -994,8 +994,8 @@ const EXTRACT_SPEC = Object.freeze({
   command: 'extract',
   summary: '表格/列表导出（JSON/CSV、覆盖度、游标分页）',
   topic: 'extract',
-  // 默认子命令是“直接导出”，但 pos[1] 也可能是目标（bridge extract '#people'），
-  // 因此用 subOf 显式区分“已知子命令名”与“位置参数目标”。
+ // 默认子命令是“直接导出”，但 pos[1] 也可能是目标（bridge extract '#people'），
+ // 因此用 subOf 显式区分“已知子命令名”与“位置参数目标”。
   subOf: (pos) => (pos[1] && ['list', 'table', 'discover'].includes(String(pos[1])) ? String(pos[1]) : 'default'),
   notes: [
     '默认子命令是“直接导出”：bridge extract --selector table。',
@@ -1068,7 +1068,7 @@ const EXTRACT_SPEC = Object.freeze({
       positionalKinds: [{ index: 0, kind: 'optional-string', label: '[ref|selector]' }],
       flags: EXTRACT_COMMON_FLAGS,
       checks: [(flags, pos, context) => {
-        // --target <id>（来自 extract discover）本身就是目标来源，不再要求 ref/selector。
+ // --target <id>（来自 extract discover）本身就是目标来源，不再要求 ref/selector。
         if (!isSet(flags, 'target')) requireTargetSource(flags, pos, 2, { ...context, label: 'extract table' });
         if (isSet(flags, 'format') && String(flags.format) === 'csv' && !isSet(flags, 'out')) {
           throw new ContractError('E_ARG_REQUIRES', '--format csv 需要 --out <path>', {
@@ -1091,7 +1091,7 @@ const EXTRACT_SPEC = Object.freeze({
       positionalKinds: [{ index: 0, kind: 'optional-string', label: '[ref|selector]' }],
       flags: EXTRACT_COMMON_FLAGS,
       checks: [(flags, pos, context) => {
-        // list 的目标是可选的（--cursor 续取/整页列表），不强制 ref/selector。
+ // list 的目标是可选的（--cursor 续取/整页列表），不强制 ref/selector。
         if (isSet(flags, 'item-selector') && !/^[^\s]+$/.test(String(flags['item-selector']))) {
           throw new ContractError('E_ARG_TYPE', '--item-selector 需要 CSS selector', {
             hint: '例如 --item-selector li。', usage: context.usage,
@@ -1362,8 +1362,8 @@ const VIDEO_SPEC = Object.freeze({
       risk: RISK.READ_ONLY,
       positionals: { min: 1, max: 1, labels: ['<file>'] },
       positionalKinds: [{ index: 0, kind: 'file', label: '<file>' }],
-      // info/merge/split/trim 是纯本机命令：--session 不参与任何逻辑，
-      // 但既有 E2E 与脚本会顺手带上它；参数层保持接受、执行层继续忽略。
+ // info/merge/split/trim 是纯本机命令：--session 不参与任何逻辑，
+ // 但既有 E2E 与脚本会顺手带上它；参数层保持接受、执行层继续忽略。
       flags: mergeFlags({ ...SESSION_FLAGS }),
     }),
     merge: planSub('merge', {
@@ -2264,8 +2264,8 @@ export function resolveSub(spec, flags, pos) {
   }
   const fallback = spec.defaultSub || (spec.subs.default ? 'default' : null);
   if (fallback) {
-    // 单子命令命令（plan/open/wait-*）不允许任意位置参数被当成子命令；
-    // 剩余位置参数由 positionals 规则判定（多出来的会报 E_ARG_UNEXPECTED）。
+ // 单子命令命令（plan/open/wait-*）不允许任意位置参数被当成子命令；
+ // 剩余位置参数由 positionals 规则判定（多出来的会报 E_ARG_UNEXPECTED）。
     return { name: fallback, subSpec: spec.subs[fallback] };
   }
   if (!requested) {
@@ -2346,7 +2346,7 @@ export function validateInvocation(command, flags, pos) {
     try {
       check(flags, pos, context);
     } catch (error) {
-      // 自定义检查可能没带 usage：统一补上，保证 --json 的 error.usage 恒有值。
+ // 自定义检查可能没带 usage：统一补上，保证 --json 的 error.usage 恒有值。
       if (error instanceof ContractError && !error.usage) error.usage = usage;
       throw error;
     }

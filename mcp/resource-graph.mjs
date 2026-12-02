@@ -1,26 +1,26 @@
 // mcp/resource-graph.mjs —— MCP resources 的关系图谱层（节点 / 边 / 子图 / 差量 / 硬审计）。
 //
 // 目标（第十一批-C ①：resource graph 与订阅 diff）：
-//   resources/list 只能给“一行一个 URI”的平铺集合。真实使用时客户端真正想知道的是关系：
-//   “这个会话的观察/证据/journal 是同一组”、“latest 是哪一个会话的别名”、“技能参考属于
-//   哪份主文档”、“我刚收到 updated 通知，还应该读哪些相关资源”。本模块把这些关系显式化成
-//   一张有向图：
-//     - 资源节点：URI → kind/动态/静态/session/别名/模板引用（由 URI 形状派生，不信任行内字段）；
-//     - 虚拟节点：session:{id}（会话聚合点）与 template:{uriTemplate}（模板声明点）；
-//     - 边：template-instance / session-scope / session-sibling / latest-shadow / skill-parent。
+// resources/list 只能给“一行一个 URI”的平铺集合。真实使用时客户端真正想知道的是关系：
+// “这个会话的观察/证据/journal 是同一组”、“latest 是哪一个会话的别名”、“技能参考属于
+// 哪份主文档”、“我刚收到 updated 通知，还应该读哪些相关资源”。本模块把这些关系显式化成
+// 一张有向图：
+// - 资源节点：URI → kind/动态/静态/session/别名/模板引用（由 URI 形状派生，不信任行内字段）；
+// - 虚拟节点：session:{id}（会话聚合点）与 template:{uriTemplate}（模板声明点）；
+// - 边：template-instance / session-scope / session-sibling / latest-shadow / skill-parent。
 //
 // 设计约束：
-//   1. 纯函数、无 IO：输入就是 resources/list 的行（RESOURCES.list() 的返回），不读盘、不访问 daemon；
-//   2. 默认顺序稳定：节点按输入行顺序 + 虚拟节点按发现顺序；边按去重后的插入顺序；
-//   3. 有界：节点数 = 行数 + session 数 + 模板数（快照 LRU 本身有界，图天然有界）；
-//   4. 差量可解释：diff 给 added/removed/changed 的完整 id 列表与计数，客户端不必自己比 JSON；
-//   5. 审计不猜：未知 URI 形状、悬空边、模板缺失都进 errors，由 server 启动期/单测断言。
+// 1. 纯函数、无 IO：输入就是 resources/list 的行（RESOURCES.list() 的返回），不读盘、不访问 daemon；
+// 2. 默认顺序稳定：节点按输入行顺序 + 虚拟节点按发现顺序；边按去重后的插入顺序；
+// 3. 有界：节点数 = 行数 + session 数 + 模板数（快照 LRU 本身有界，图天然有界）；
+// 4. 差量可解释：diff 给 added/removed/changed 的完整 id 列表与计数，客户端不必自己比 JSON；
+// 5. 审计不猜：未知 URI 形状、悬空边、模板缺失都进 errors，由 server 启动期/单测断言。
 //
 // 调用点（真实消费）：
-//   - mcp/server.mjs：initialize 的 experimental['browser-bridge/resource-graph'] 能力声明；
-//   - resources/list 的 _meta['browser-bridge/resources'].graph / .graphDiff（与上一次 list 的差量）；
-//   - resources/subscribe / unsubscribe 的回执 _meta.related（图谱邻居，告诉客户端“还该订阅什么”）；
-//   - 单测 tests/unit/mcp-resource-graph.test.mjs。
+// - mcp/server.mjs：initialize 的 experimental['browser-bridge/resource-graph'] 能力声明；
+// - resources/list 的 _meta['browser-bridge/resources'].graph / .graphDiff（与上一次 list 的差量）；
+// - resources/subscribe / unsubscribe 的回执 _meta.related（图谱邻居，告诉客户端“还该订阅什么”）；
+// - 单测 tests/unit/mcp-resource-graph.test.mjs。
 //
 // 与 mcp/resource-index.mjs 的分工：resource-index 负责“平铺列表的过滤/排序/分布”，本模块
 // 负责“行与行之间的关系”；kind 判定复用同一份规则（INDEX_KINDS），避免两处漂移。
@@ -40,15 +40,15 @@ export const VIRTUAL_NODE_KINDS = Object.freeze([GRAPH_NODE_KINDS.SESSION, GRAPH
 
 /** 图谱边类型（有方向；语义见下）。 */
 export const GRAPH_EDGE_TYPES = Object.freeze({
-  /** 实例 → 模板声明（bridge://observation/s1 → bridge://observation/{session}）。 */
+ /** 实例 → 模板声明（bridge://observation/s1 → bridge://observation/{session}）。 */
   TEMPLATE_INSTANCE: 'template-instance',
-  /** 会话级资源 → session 虚拟节点（聚合点）。 */
+ /** 会话级资源 → session 虚拟节点（聚合点）。 */
   SESSION_SCOPE: 'session-scope',
-  /** 同一会话的不同种类资源之间（observation ↔ evidence ↔ journal）。 */
+ /** 同一会话的不同种类资源之间（observation ↔ evidence ↔ journal）。 */
   SESSION_SIBLING: 'session-sibling',
-  /** latest 别名 → 各会话实例（bridge://observation/latest → bridge://observation/s1）。 */
+ /** latest 别名 → 各会话实例（bridge://observation/latest → bridge://observation/s1）。 */
   LATEST_SHADOW: 'latest-shadow',
-  /** 技能参考 → 技能主文档（bridge://skill/references/x.md → bridge://skill/SKILL.md）。 */
+ /** 技能参考 → 技能主文档（bridge://skill/references/x.md → bridge://skill/SKILL.md）。 */
   SKILL_PARENT: 'skill-parent',
 });
 
@@ -103,9 +103,9 @@ function splitUri(uri) {
  *
  * @param {string} uri
  * @returns {{
- *   uri:string, baseUri:string, query:string, host:string, segments:ReadonlyArray<string>,
- *   kind:string, key:(string|null), session:(string|null), alias:boolean,
- *   template:(string|null), reference:(string|null), dynamic:boolean,
+ * uri:string, baseUri:string, query:string, host:string, segments:ReadonlyArray<string>,
+ * kind:string, key:(string|null), session:(string|null), alias:boolean,
+ * template:(string|null), reference:(string|null), dynamic:boolean,
  * }}
  */
 export function parseResourceUri(uri) {
@@ -201,18 +201,18 @@ function sortedIds(iterable) {
  * 由 resources/list 的行构建关系图。
  *
  * 建图规则（顺序稳定、可解释）：
- *   1. 每个非空行 → 一个资源节点（id=baseUri；undefined/null 行忽略）；
- *   2. 每种被引用的模板 → 一个 template 虚拟节点；每个会话 → 一个 session 虚拟节点；
- *   3. 模板实例边、会话归属边、会话兄弟边、latest 影子边、技能父子边按规则补齐；
- *   4. 同一对节点同一类型只保留一条边（去重），重复行也会被发现（duplicates）。
+ * 1. 每个非空行 → 一个资源节点（id=baseUri；undefined/null 行忽略）；
+ * 2. 每种被引用的模板 → 一个 template 虚拟节点；每个会话 → 一个 session 虚拟节点；
+ * 3. 模板实例边、会话归属边、会话兄弟边、latest 影子边、技能父子边按规则补齐；
+ * 4. 同一对节点同一类型只保留一条边（去重），重复行也会被发现（duplicates）。
  *
  * @param {Array<object>} rows RESOURCES.list() 的行
  * @param {{templates?:Array<object>|null}} [options]
  * @returns {{
- *   nodes: Map<string, object>, edges: ReadonlyArray<object>,
- *   templates: ReadonlyArray<object>, sessions: ReadonlyArray<string>,
- *   duplicates: ReadonlyArray<string>, unknown: ReadonlyArray<string>,
- *   fingerprint: string,
+ * nodes: Map<string, object>, edges: ReadonlyArray<object>,
+ * templates: ReadonlyArray<object>, sessions: ReadonlyArray<string>,
+ * duplicates: ReadonlyArray<string>, unknown: ReadonlyArray<string>,
+ * fingerprint: string,
  * }}
  */
 export function buildResourceGraph(rows, { templates = GRAPH_TEMPLATES } = {}) {
@@ -242,7 +242,7 @@ export function buildResourceGraph(rows, { templates = GRAPH_TEMPLATES } = {}) {
     nodes.set(node.id, node);
   }
 
-  // 模板虚拟节点：只给“真正被实例引用”的模板建节点（templates 参数里声明的模板也保留声明节点）。
+ // 模板虚拟节点：只给“真正被实例引用”的模板建节点（templates 参数里声明的模板也保留声明节点）。
   const templateSet = new Map();
   for (const template of declaredTemplates) {
     if (!template || typeof template.uriTemplate !== 'string') continue;
@@ -251,7 +251,7 @@ export function buildResourceGraph(rows, { templates = GRAPH_TEMPLATES } = {}) {
     if (!nodes.has(id)) nodes.set(id, virtualNode(id, GRAPH_NODE_KINDS.TEMPLATE, { template: template.uriTemplate, title: template.uriTemplate }));
   }
 
-  // 会话虚拟节点 + 实例边。
+ // 会话虚拟节点 + 实例边。
   for (const node of [...nodes.values()]) {
     if (node.virtual) continue;
     if (node.template && !node.alias) {
@@ -264,7 +264,7 @@ export function buildResourceGraph(rows, { templates = GRAPH_TEMPLATES } = {}) {
     }
   }
 
-  // 同一会话的兄弟边（observation/evidence/journal 两两互连，供“还应读哪些”提示）。
+ // 同一会话的兄弟边（observation/evidence/journal 两两互连，供“还应读哪些”提示）。
   const bySession = new Map();
   for (const node of nodes.values()) {
     if (node.session && SESSION_SCOPED_KINDS.includes(node.kind)) {
@@ -281,7 +281,7 @@ export function buildResourceGraph(rows, { templates = GRAPH_TEMPLATES } = {}) {
     }
   }
 
-  // latest 别名 → 同类会话实例（影子关系）。
+ // latest 别名 → 同类会话实例（影子关系）。
   for (const [kind, aliasUri] of Object.entries(LATEST_ALIASES)) {
     const aliasId = aliasUri;
     if (!nodes.has(aliasId)) continue;
@@ -291,7 +291,7 @@ export function buildResourceGraph(rows, { templates = GRAPH_TEMPLATES } = {}) {
     }
   }
 
-  // 技能参考 → 主文档（主文档不在行集合里时跳过：图不伪造不存在的节点）。
+ // 技能参考 → 主文档（主文档不在行集合里时跳过：图不伪造不存在的节点）。
   const skillMain = nodes.get(SKILL_MAIN_URI);
   if (skillMain) {
     for (const node of nodes.values()) {
@@ -512,9 +512,9 @@ export function sessionIndex(graph) {
 /**
  * 图谱摘要（resources/list 的 _meta.graph 用）。
  * @returns {{ nodes:number, edges:number, sessions:number, templates:number,
- *             byKind:object, byEdge:object, dynamic:number, staticNodes:number,
- *             virtualNodes:number, components:number, orphans:Array<string>,
- *             unknown:Array<string>, duplicates:Array<string>, fingerprint:string }}
+ * byKind:object, byEdge:object, dynamic:number, staticNodes:number,
+ * virtualNodes:number, components:number, orphans:Array<string>,
+ * unknown:Array<string>, duplicates:Array<string>, fingerprint:string }}
  */
 export function summarizeGraph(graph) {
   const target = graphFromInput(graph);
@@ -562,9 +562,9 @@ export function summarizeGraph(graph) {
  * 两张图的差量（resources/list 的 _meta.graphDiff 用）。
  * 差量同时给“节点级”与“边级”，并把 changed 的字段差异列出来（kind/template/session 变化）。
  * @returns {{ nodesAdded:ReadonlyArray<string>, nodesRemoved:ReadonlyArray<string>,
- *             nodesChanged:ReadonlyArray<{id:string, changes:object}>,
- *             edgesAdded:number, edgesRemoved:number, unchanged:boolean,
- *             before:object|null, after:object, fingerprintChanged:boolean }}
+ * nodesChanged:ReadonlyArray<{id:string, changes:object}>,
+ * edgesAdded:number, edgesRemoved:number, unchanged:boolean,
+ * before:object|null, after:object, fingerprintChanged:boolean }}
  */
 export function diffResourceGraphs(before, after) {
   const next = graphFromInput(after);
@@ -622,11 +622,11 @@ export function diffResourceGraphs(before, after) {
 /**
  * 图谱一致性审计（server 可用 assertResourceGraph 做硬门禁；单测也用它）。
  * 规则：
- *   - 每个资源节点 id 以 bridge:// 开头且 kind 不为 unknown（未知形状必须暴露）；
- *   - 每条边的两个端点都存在，类型在已知集合内，不允许自环；
- *   - 会话级实例必须同时有 template-instance 与 session-scope 边；
- *   - latest 别名不得带 session；技能参考必须有 reference；
- *   - duplicates/unknown 必须为空（重复 URI 会让客户端对不上）。
+ * - 每个资源节点 id 以 bridge:// 开头且 kind 不为 unknown（未知形状必须暴露）；
+ * - 每条边的两个端点都存在，类型在已知集合内，不允许自环；
+ * - 会话级实例必须同时有 template-instance 与 session-scope 边；
+ * - latest 别名不得带 session；技能参考必须有 reference；
+ * - duplicates/unknown 必须为空（重复 URI 会让客户端对不上）。
  * @returns {{ ok:boolean, errors:Array<{code:string,target:string,message:string}>, stats:object }}
  */
 export function auditResourceGraph(graph) {

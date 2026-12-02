@@ -2,9 +2,9 @@
 //
 // 两条流程与 tools/e2e.mjs 的 35/35r 断言一一对应：
 // - selftest=1：真实录制（video.start → 等 → video.stop）→ 读回落库记录 → 标题
-//   `SELFTEST:ok:video:<count>:<mp4|webm>:<bytes>`；
+//    `SELFTEST:ok:video:<count>:<mp4|webm>:<bytes>`；
 // - selftest=seed：页面用真实 MediaRecorder 生成一小段视频 → 按两个分片写分片库
-//   （供 `bridge video recover` 扫描拼回）→ 标题 `SELFTEST:ok:seed:<id>:<bytes>:<mp4|webm>`。
+//    （供 `bridge video recover` 扫描拼回）→ 标题 `SELFTEST:ok:seed:<id>:<bytes>:<mp4|webm>`。
 //
 // 页面（record.ts）只负责把浏览器的真实能力注入进来；这里的逻辑失败一律抛错，
 // 由页面 reportSelftest(..., ok=false) 变成 SELFTEST:fail:（绝不伪造 ok 标题）。
@@ -89,20 +89,20 @@ export interface RecordSelftestStartResult {
 }
 
 export interface RecordSelftestDeps {
-  /** 选目标标签页（页面用 chrome.tabs.query + pickRecordTarget 实现）。 */
+ /** 选目标标签页（页面用 chrome.tabs.query + pickRecordTarget 实现）。 */
   pickTargetTab(): Promise<number | null>;
-  /** 真实 video.start（页面经 bb.ui op；测试用 fake）。 */
+ /** 真实 video.start（页面经 bb.ui op；测试用 fake）。 */
   start(params: { tabId: number; durationMs?: number; forceFrames?: boolean }): Promise<RecordSelftestStartResult>;
-  /** 真实 video.stop。 */
+ /** 真实 video.stop。 */
   stop(params: { recording: string }): Promise<Record<string, unknown>>;
-  /** 读回记录（页面读 IndexedDB；测试用内存）。 */
+ /** 读回记录（页面读 IndexedDB；测试用内存）。 */
   listRecords(): Promise<SelftestRecordLike[]>;
-  /** 可选：真实 video.status（验证停止后 active=false 的 ready 态）。 */
+ /** 可选：真实 video.status（验证停止后 active=false 的 ready 态）。 */
   status?(recordingId: string): Promise<Record<string, unknown>>;
-  /** 可选：把落库记录读回来验容器魔数（页面「保存/回读」这一步，不伪造）。 */
+ /** 可选：把落库记录读回来验容器魔数（页面「保存/回读」这一步，不伪造）。 */
   inspectRecord?(recordingId: string): Promise<{ bytes: number; container: 'mp4' | 'webm' | 'unknown' }>;
   sleep(ms: number): Promise<void>;
-  /** 录制时长（毫秒）；默认 1200ms，够编码器出帧又不拖慢 E2E。 */
+ /** 录制时长（毫秒）；默认 1200ms，够编码器出帧又不拖慢 E2E。 */
   recordMs?: number;
 }
 
@@ -123,7 +123,7 @@ export async function runRecordSelftest(deps: RecordSelftestDeps): Promise<strin
   try {
     await deps.sleep(recordMs);
   } finally {
-    // 即使等待被中断也要尝试收尾，避免页面关闭后离屏还在录。
+ // 即使等待被中断也要尝试收尾，避免页面关闭后离屏还在录。
     await deps.stop({ recording: recordingId }).catch(() => { /* 尽力而为；读回阶段仍会给出真实失败 */ });
   }
   if (deps.status) {
@@ -159,12 +159,12 @@ export interface SeedChunkWrite {
 }
 
 export interface SeedSelftestDeps {
-  /** 用真实 canvas.captureStream + MediaRecorder 生成一小段视频。 */
+ /** 用真实 canvas.captureStream + MediaRecorder 生成一小段视频。 */
   recordClip(options: { ms: number }): Promise<SeedClip>;
-  /** 把字节按 index 切成两片写入分片库（meta 带 mime/startedAt）。 */
+ /** 把字节按 index 切成两片写入分片库（meta 带 mime/startedAt）。 */
   saveChunks(input: SeedChunkWrite): Promise<void>;
   now(): number;
-  /** 录制时长（毫秒）；默认 1000ms。 */
+ /** 录制时长（毫秒）；默认 1000ms。 */
   recordMs?: number;
 }
 

@@ -2,7 +2,7 @@
 //
 // 覆盖：
 // 1) trusted:true 的 click/fill 走 CDP（假 InputService + 假定位器），回包带
-//    via:'cdp-backend' / trusted:true / inputMode:'cdp-input'，并把 backendNodeId 回填注册表；
+// via:'cdp-backend' / trusted:true / inputMode:'cdp-input'，并把 backendNodeId 回填注册表；
 // 2) 非 trusted / --synthetic 保持内容脚本路径（35d 的 fail-closed 语义不变）；
 // 3) stableRef 解析后同样走 CDP；
 // 4) 遮挡 → E_OCCLUDED（带 occludedBy，35b），定位不到 → 回退内容脚本（不假成功）；
@@ -37,7 +37,7 @@ class FakeInput implements TrustedInputPort {
   readonly clickPoints: Array<{ tabId: number; point: { x: number; y: number }; options: Record<string, unknown> | undefined }> = [];
   readonly hoverPoints: Array<{ tabId: number; point: { x: number; y: number }; options: Record<string, unknown> | undefined }> = [];
   readonly backendClicks: Array<{ tabId: number; backendNodeId: number; options: Record<string, unknown> | undefined }> = [];
-  readonly pressed: Array<{ tabId: number; key: unknown }> = [];
+  readonly pressed: Array<{ tabId: number; key: unknown; holdMs: number }> = [];
   readonly inserted: Array<{ tabId: number; text: string }> = [];
   readonly selectAlls: number[] = [];
   readonly drags: Array<{ tabId: number; from: { x: number; y: number }; to: { x: number; y: number }; options: Record<string, unknown> | undefined }> = [];
@@ -52,9 +52,9 @@ class FakeInput implements TrustedInputPort {
     return { ok: true, trusted: true, x: point.x, y: point.y, moves: 5, via: 'cdp-input' };
   }
 
-  async pressKey(tabId: number, spec: unknown): Promise<Record<string, unknown>> {
-    this.pressed.push({ tabId, key: spec });
-    return { ok: true, trusted: true, key: String(spec), code: 'Enter', via: 'cdp-input' };
+  async pressKey(tabId: number, spec: unknown, options?: { holdMs?: number }): Promise<Record<string, unknown>> {
+    this.pressed.push({ tabId, key: spec, holdMs: options?.holdMs ?? 0 });
+    return { ok: true, trusted: true, key: String(spec), code: 'Enter', holdMs: options?.holdMs ?? 0, via: 'cdp-input' };
   }
 
   async insertText(tabId: number, text: string): Promise<Record<string, unknown>> {
@@ -226,13 +226,17 @@ test('click --trusted：ref 走 CDP 节点路由，回 via=cdp-backend / trusted
   assert.equal(elementStates[0]?.request.params.documentId, 'doc-a');
   assert.equal(input.backendClicks.length, 1);
   assert.equal(input.backendClicks[0]?.backendNodeId, 42);
-  // 定位器拿到的描述符来自内容脚本 element-state（不是猜的 tag）。
+ // 定位器拿到的描述符来自内容脚本 element-state（不是猜的 tag）。
   assert.deepEqual(
     { tag: locator.locateCalls[0]?.tag, id: locator.locateCalls[0]?.id, role: locator.locateCalls[0]?.role },
     { tag: 'button', id: 'submit-btn', role: 'button' },
   );
-  // CDP 解析出的 backendNodeId 回填注册表（后续动作复用）。
+ // CDP 解析出的 backendNodeId 回填注册表（后续动作复用）。
   assert.equal(refs.get(7, '@e2')?.key.backendNodeId, 42);
+ // click.modifiers：可信路径把修饰键转成 CDP 位掩码（ctrl=2/shift=8）
+  await registry.dispatch('click', { tabId: 7, ref: '@e2', trusted: true, force: true, modifiers: ['ctrl', 'shift'] });
+  assert.equal(input.backendClicks.length, 2);
+  assert.equal(input.backendClicks[1]?.options?.['modifiers'], 2 | 8);
 });
 
 test('stableRef 驱动 click：注册表解析 s- → @eN 后同样走 CDP（7b）', async () => {
@@ -315,7 +319,7 @@ test('fill --trusted：可信聚焦 + 全选 + insertText + 读回；不可填�
   const refs = new RefRegistry();
   const input = new FakeInput();
   const locator = new FakeLocator({ value: { tag: 'input', value: '', editable: true, readOnly: false, disabled: false, type: 'text' } });
-  // 读回值：从 insertText 的记录里返回（模拟写入成功）。
+ // 读回值：从 insertText 的记录里返回（模拟写入成功）。
   const originalDescribe = locator.describeValue.bind(locator);
   let afterWrite = false;
   locator.describeValue = async () => (afterWrite
@@ -340,7 +344,7 @@ test('fill --trusted：可信聚焦 + 全选 + insertText + 读回；不可填�
   assert.equal(input.inserted[0]?.text, 'hello bridge');
   assert.equal(content.callsFor('fill').length, 0);
 
-  // checkbox：非 fillable → 回退内容脚本（原口径错误语义由内容脚本负责）。
+ // checkbox：非 fillable → 回退内容脚本（原口径错误语义由内容脚本负责）。
   const locator2 = new FakeLocator({ value: { tag: 'input', value: '', editable: false, readOnly: false, disabled: false, type: 'checkbox' } });
   const registry2 = new ActionRegistry({ content, refs: new RefRegistry(), input, backend: locator2, random: () => 0, now: () => 1000 });
   const fallback = await registry2.dispatch('fill', { tabId: 7, selector: '#agree', value: 'x', trusted: true }) as Record<string, unknown>;
@@ -368,6 +372,12 @@ test('hover/press/drag --trusted：CDP 原语被调用（press 用 DOM.focus，�
   assert.equal(pressed.trusted, true);
   assert.equal(pressed.via, 'cdp-input');
   assert.deepEqual(input.pressed.map((item) => item.key), ['Enter']);
+
+ // press.modifiers / hold_ms：组合成 ctrl+shift+<key> 交给 CDP，并透传 holdMs
+  const combo = await extended.dispatch('press', { tabId: 7, key: 'a', modifiers: ['ctrl', 'shift'], holdMs: 120, trusted: true }) as Record<string, unknown>;
+  assert.equal(input.pressed[1]?.key, 'ctrl+shift+a');
+  assert.equal(input.pressed[1]?.holdMs, 120);
+  assert.equal(combo.holdMs, 120);
 
   const pressedTarget = await extended.dispatch('press', { tabId: 7, key: 'Tab', ref: '@e1', trusted: true }) as Record<string, unknown>;
   assert.equal(pressedTarget.trusted, true);
@@ -424,7 +434,7 @@ test('原生输入归因：cooperate.sync 合并可信输入计数（23h3/23h4 �
   assert.equal(frame.agentAttributedByTimestamp, 0);
   assert.ok(Number(frame.agentAttributedByTimestamp) + Number(frame.agentAttributedByCoordinate) <= Number(frame.agentAttributed));
 
-  // 第二次 sync：增量已消费，不再重复计数。
+ // 第二次 sync：增量已消费，不再重复计数。
   const second = await extended.dispatch('cooperate.sync', { tabId: 7 }) as { cooperation: { frameState: Record<string, unknown> } };
   assert.equal(second.cooperation.frameState.agentAttributed, 0);
 });

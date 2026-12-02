@@ -80,27 +80,27 @@ interface Quad {
 }
 
 const QUADS: Record<string, Quad> = {
-  // 101：纯 rect（同源无变换）
+ // 101：纯 rect（同源无变换）
   'obj-101': {
     p1: { x: 10, y: 20 }, p2: { x: 410, y: 20 }, p4: { x: 10, y: 220 },
     width: 400, height: 200, borderLeft: 0, borderTop: 0, transformed: false, perspective: false,
   },
-  // 102：2D 变换（rotate 90°，宽 400 高 200）
+ // 102：2D 变换（rotate 90°，宽 400 高 200）
   'obj-102': {
     p1: { x: 0, y: 0 }, p2: { x: 0, y: 400 }, p4: { x: -200, y: 0 },
     width: 400, height: 200, borderLeft: 0, borderTop: 0, transformed: true, perspective: false,
   },
-  // 103：3D + perspective（单位正方形 + 右下角 p3）
+ // 103：3D + perspective（单位正方形 + 右下角 p3）
   'obj-103': {
     p1: { x: 0, y: 0 }, p2: { x: 100, y: 0 }, p3: { x: 100, y: 100 }, p4: { x: 0, y: 100 },
     width: 100, height: 100, borderLeft: 0, borderTop: 0, transformed: true, perspective: true,
   },
-  // 201：OOPIF 内层 owner（外层文档视口坐标）
+ // 201：OOPIF 内层 owner（外层文档视口坐标）
   'obj-201': {
     p1: { x: 30, y: 40 }, p2: { x: 430, y: 40 }, p4: { x: 30, y: 240 },
     width: 400, height: 200, borderLeft: 0, borderTop: 0, transformed: false, perspective: false,
   },
-  // 202：OOPIF 外层 owner（顶层文档视口坐标）
+ // 202：OOPIF 外层 owner（顶层文档视口坐标）
   'obj-202': {
     p1: { x: 5, y: 6 }, p2: { x: 605, y: 6 }, p4: { x: 5, y: 306 },
     width: 600, height: 300, borderLeft: 0, borderTop: 0, transformed: false, perspective: false,
@@ -141,7 +141,7 @@ function scriptedCommand(
 ): (target: CdpTarget, method: string, params: Record<string, unknown>) => Promise<unknown> {
   return async (target, method, params) => {
     if (method === 'Target.setAutoAttach' && !target.sessionId) {
-      // 只在 root 开关时上线 OOPIF 子 session（模拟 Target.attachedToTarget 事件）。
+ // 只在 root 开关时上线 OOPIF 子 session（模拟 Target.attachedToTarget 事件）。
       return {};
     }
     if (method === 'Page.getFrameTree') {
@@ -214,7 +214,7 @@ test('readFrameGraph：root + OOPIF 子 session 合并，同名 frame 由子 ses
   assert.equal(inner?.sessionId, 'S-OOPIF');
   assert.equal(inner?.parentFrameId, 'F-OUTER');
   assert.equal(graph.byId.get('ROOT')?.sessionId, '');
-  // URL 链：目标 → 父 → 根
+ // URL 链：目标 → 父 → 根
   const innerChain = frameChainByUrl(graph, INNER_URL);
   assert.deepEqual(innerChain?.map((frame) => frame.frameId), ['F-INNER', 'F-OUTER', 'ROOT']);
   await client.dispose();
@@ -276,7 +276,7 @@ test('嵌套 OOPIF：owner 链逐段在父文档 session 解析，坐标逐层�
   assert.equal(projection.owners[1]?.cdpFrameId, 'F-OUTER');
   assert.equal(projection.owners[1]?.crossOrigin, true, '外层与顶层跨源');
   assert.equal(projection.owners[1]?.ownerSessionId, '', '外层 owner 在 root 文档里解析');
-  // 内层 (1,2) → 外层文档 (31,42) → 顶层 (36,48)
+ // 内层 (1,2) → 外层文档 (31,42) → 顶层 (36,48)
   assert.equal(projection.x, 36);
   assert.equal(projection.y, 48);
   await client.dispose();
@@ -298,7 +298,7 @@ test('frameOwnerGeometry：frames 列表用的 owner/几何（origin + rect + ch
 test('降级：URL 不存在 / owner 命令失败 / OOPIF session 缺失都返回 null，不抛错', async () => {
   const { client, graph } = await setupGraph();
   assert.equal(await projectFrameOwnerPoint(client, graph, { url: 'http://a/unknown.html' }), null);
-  // 根帧没有 owner（链长度 1）
+ // 根帧没有 owner（链长度 1）
   assert.equal(await projectFrameOwnerPoint(client, graph, { url: ROOT_URL }), null);
   const failed = await setupGraph({ failOwnerFor: new Set(['F-INNER', 'F-OUTER']) });
   assert.equal(await projectFrameOwnerPoint(failed.client, failed.graph, { url: INNER_URL }), null);
@@ -317,17 +317,17 @@ test('isCrossOriginSegment：端口/opaque origin 判定（securityOrigin 优先
     crossProcess: false,
     ...overrides,
   });
-  // 同端口同源
+ // 同端口同源
   assert.equal(isCrossOriginSegment(
     frame({ url: 'http://127.0.0.1:1000/frame.html' }),
     frame({ url: 'http://127.0.0.1:1000/top.html' }),
   ), false);
-  // 不同端口 → 跨源（页面侧读不到 contentDocument；E2E 23p3 场景）
+ // 不同端口 → 跨源（页面侧读不到 contentDocument；E2E 23p3 场景）
   assert.equal(isCrossOriginSegment(
     frame({ url: 'http://127.0.0.1:2000/outer.html' }),
     frame({ url: 'http://127.0.0.1:1000/top.html' }),
   ), true);
-  // securityOrigin 优先（sandbox/opaque origin：URL 相同但源不同）
+ // securityOrigin 优先（sandbox/opaque origin：URL 相同但源不同）
   assert.equal(isCrossOriginSegment(
     frame({ url: 'http://a/frame.html', securityOrigin: 'null' }),
     frame({ url: 'http://a/top.html', securityOrigin: 'http://a' }),
@@ -340,7 +340,7 @@ test('isCrossOriginSegment：端口/opaque origin 判定（securityOrigin 优先
     frame({ url: 'http://a/frame.html', securityOrigin: 'http://a' }),
     frame({ url: 'http://a/top.html', securityOrigin: 'http://a' }),
   ), false);
-  // about:blank / 非法 URL 保守 false
+ // about:blank / 非法 URL 保守 false
   assert.equal(isCrossOriginSegment(
     frame({ url: 'about:blank' }),
     frame({ url: 'http://a/top.html' }),
@@ -352,9 +352,9 @@ test('buildFrameGraph：没有子 session 时 OOPIF 只是 root 树叶（链仍�
   const graph = await readFrameGraph(client, 7, { settleMs: 0, timeoutMs: 500, now: () => 1 });
   assert.equal(graph.sessions.length, 0);
   assert.equal(graph.byId.get('F-OUTER')?.sessionId, '');
-  // 内层帧不可见 → URL 链找不到
+ // 内层帧不可见 → URL 链找不到
   assert.equal(frameChainByUrl(graph, INNER_URL), null);
-  // 手工构造合并：子 session 覆盖 root 的 OOPIF 节点
+ // 手工构造合并：子 session 覆盖 root 的 OOPIF 节点
   const merged = buildFrameGraph(7, 2, [
     { sessionId: '', tree: ROOT_TREE.frameTree },
     { sessionId: 'S-OOPIF', tree: OOPIF_TREE.frameTree },

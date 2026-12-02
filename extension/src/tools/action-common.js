@@ -45,19 +45,19 @@ export async function ensureInputFocus(tabId, options = {}) {
           }
         }
       } catch {
-        // 标签/窗口已关闭或权限受限：继续尝试派发，失败会回退到页面内动作
+ // 标签/窗口已关闭或权限受限：继续尝试派发，失败会回退到页面内动作
       }
       try {
         const state = await evalInMain(tabId, 'document.visibilityState');
         if (state && state.value === 'visible') return true;
       } catch {
-        // 注入失败时按不可见处理，继续重试
+ // 注入失败时按不可见处理，继续重试
       }
       await sleep(120);
     }
     return false;
   }
-  // 后台路径：临时焦点仿真 + active 生命周期，不激活 tab / 窗口。
+ // 后台路径：临时焦点仿真 + active 生命周期，不激活 tab / 窗口。
   try {
     await cdpSend(tabId, 'Page.setWebLifecycleState', { state: 'active' }).catch(() => {});
     await cdpSend(tabId, 'Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => {});

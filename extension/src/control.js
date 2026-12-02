@@ -93,8 +93,8 @@ function syncControllerState(tabId, facts = {}) {
   } else if (current === 'held') {
     moved = controllerState.transition(tabId, 'hold.release', { source });
   } else if (current == null || current === 'idle') {
-    // service worker 重启后 controller 状态丢失：借用中的 tab 用 adopt 恢复 borrowed，
-    // 其余按 Agent 会话认领恢复（不伪造一次陌生迁移）。
+ // service worker 重启后 controller 状态丢失：借用中的 tab 用 adopt 恢复 borrowed，
+ // 其余按 Agent 会话认领恢复（不伪造一次陌生迁移）。
     moved = borrowed
       ? controllerState.adopt(tabId, 'borrowed', { event: 'sync.restore', source })
       : controllerState.transition(tabId, 'agent.claim', { source, hasSession: facts.hasSession !== false });
@@ -186,7 +186,7 @@ export async function checkControlRevision(params = {}) {
         },
       });
     }
-    // 目标节点没变（只可能是页面别处或纯几何变化）：放行。
+ // 目标节点没变（只可能是页面别处或纯几何变化）：放行。
     return;
   }
   if (!Number.isInteger(state.revision)) return;
@@ -218,22 +218,22 @@ export async function cooperateSync(params = {}) {
   await ensureSessionContentScripts(tabId).catch(() => {});
   const observation = await execPage(tabId, 'observe', { probeHover: params.probeHover === true });
   const media = await execPage(tabId, 'media-progress', {}).catch(() => null);
-  // 协作读取：字段/媒体/焦点/文本尾部；内容脚本不可用时返回 null，不阻断 sync。
+ // 协作读取：字段/媒体/焦点/文本尾部；内容脚本不可用时返回 null，不阻断 sync。
   const cooperation = await readCooperationFrames(tabId).catch(() => null);
   const previousContextId = state.contextId;
   state.contextId = uuid();
   state.observationId = uuid();
   if (previousContextId !== state.contextId) {
-    // 上下文换代：四项计数里 epoch 与 frameEpoch 一起推进（迁移表之外的显式变化）。
+ // 上下文换代：四项计数里 epoch 与 frameEpoch 一起推进（迁移表之外的显式变化）。
     bumpRevisions(tabId, { epoch: 1, frameEpoch: 1 });
   }
   state.generation = bumpControlGeneration(tabId);
   state.strictUsed = new Set();
   state.observedAt = Date.now();
   state.revision = Number.isInteger(observation.revision) ? observation.revision : null;
-  // DOM revision 走 revision-chain：同文档取 max，换文档按文档重置（不是回退）。
+ // DOM revision 走 revision-chain：同文档取 max，换文档按文档重置（不是回退）。
   const revisionRecord = observeControlRevisions(tabId, { revision: state.revision, document: observation.url || '' });
-  // controller 状态对齐：暂停 → held；借用中的用户标签页 → borrowed；其余 → agent。
+ // controller 状态对齐：暂停 → held；借用中的用户标签页 → borrowed；其余 → agent。
   const takeoverBefore = getTakeoverState(tabId);
   const controlledBefore = await readControlledTabs().catch(() => []);
   syncControllerState(tabId, {
@@ -241,7 +241,7 @@ export async function cooperateSync(params = {}) {
     held: takeoverBefore && takeoverBefore.paused === true,
     borrowed: Array.isArray(controlledBefore) && controlledBefore.includes(tabId),
   });
-  // 节点级校验：把当前 ref 表的节点签名记录下来，供 --node-scope 的后续动作/读取比对。
+ // 节点级校验：把当前 ref 表的节点签名记录下来，供 --node-scope 的后续动作/读取比对。
   state.refSignatures = new Map();
   try {
     const captured = await execPage(tabId, 'ref-signatures', { limit: 200 });
@@ -270,7 +270,7 @@ export async function cooperateSync(params = {}) {
   log('cooperate sync tab=' + tabId + ' policy=' + state.policy + ' context=' + state.contextId);
   const takeover = getTakeoverState(tabId);
   const tabPolicy = await getTabPolicy(tabId).catch(() => null);
-  // 快照要在协作读取之后构造：归因证据用的是刚缓存的 frameState。
+ // 快照要在协作读取之后构造：归因证据用的是刚缓存的 frameState。
   const snapshot = cooperationControllerSnapshot(tabId);
   const records = controlGenerationRecord(tabId) || {};
   const authorityFour = buildAuthority({
@@ -387,7 +387,7 @@ export async function cooperateWait(params = {}) {
     if (active && state) state.pendingHumanAt = Math.max(Number(state.pendingHumanAt) || 0, last);
     if (active && !sawHuman) {
       sawHuman = true;
-      // 检测到真实人工输入：controller 进入 human 态并撤销动作许可（authorityRevision）。
+ // 检测到真实人工输入：controller 进入 human 态并撤销动作许可（authorityRevision）。
       noteHumanControl(tabId, { source: 'cooperate.wait', humanAt: last });
     }
     if (!active) {
@@ -433,7 +433,7 @@ export function checkControl(params = {}) {
     throw bridgeError('E_SESSION_PAUSED', '人工接管中：请先在浮层点“交给 Agent”或执行 cooperate handback');
   }
   if (actionMethod) {
-    // controller 状态机是 pause/借用的显式表达：held/handoff 拒绝动作并给证据。
+ // controller 状态机是 pause/借用的显式表达：held/handoff 拒绝动作并给证据。
     const gate = controllerState.actionGate(tabId, method);
     if (!gate.allowed) {
       if (gate.code === 'E_SESSION_PAUSED') {
@@ -445,7 +445,7 @@ export function checkControl(params = {}) {
   }
   const state = states.get(tabId);
   if (params.unverified === true) {
-    // --unverified：跳过观察/上下文一致性校验，但暂停、会话归属与标签页归属仍然生效。
+ // --unverified：跳过观察/上下文一致性校验，但暂停、会话归属与标签页归属仍然生效。
     return;
   }
   if (state && state.policy === 'strict' && params.context == null && (params.ref || params.selector)) {
@@ -481,7 +481,7 @@ export async function cooperateHandback(params = {}) {
   if (!Number.isInteger(tabId)) throw bridgeError('E_BAD_ARG', 'cooperate.handback 需要 tabId');
   const state = ensure(tabId);
   state.humanClearedAt = Date.now();
-  // human → agent（或 idle/agent 幂等）：按迁移表推进 controlRevision。
+ // human → agent（或 idle/agent 幂等）：按迁移表推进 controlRevision。
   const moved = controllerState.transition(tabId, 'human.return', { source: 'cooperate.handback' });
   if (moved && moved.ok) applyTransitionBumps(tabId, moved);
   else if (moved) {
@@ -511,7 +511,7 @@ export function noteNavigation(tabId) {
   state.contextId = null;
   state.observationId = null;
   state.generation = bumpControlGeneration(tabId);
-  // 文档替换：frameEpoch + epoch 一起推进；DOM revision 由下一次 observe 按文档重置。
+ // 文档替换：frameEpoch + epoch 一起推进；DOM revision 由下一次 observe 按文档重置。
   bumpRevisions(tabId, { frameEpoch: 1, epoch: 1 });
   state.strictUsed = new Set();
   log('cooperate context 已因导航失效 tab=' + tabId);

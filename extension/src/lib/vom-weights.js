@@ -49,7 +49,7 @@ function areaOf(node) {
 
 export function scoreVomNode(node, weights = DEFAULT_VOM_WEIGHTS) {
   const w = { ...DEFAULT_VOM_WEIGHTS, ...(weights || {}) };
-  // 统一的可见性口径；与 vom-visibility 的 gate 判定同源，避免打分/过滤两套标准。
+ // 统一的可见性口径；与 vom-visibility 的 gate 判定同源，避免打分/过滤两套标准。
   const visibility = visibilityFlags(node);
   const factors = [];
   const add = (name, value, weight) => {
@@ -146,7 +146,7 @@ export function estimateTextTokens(text) {
     else if (isCjk(code)) cjk += 1;
     else if (!/\s/.test(char)) other += 1;
   }
-  // emoji 通常占 2 token；比按 Latin 字符/4 更接近真实计费。
+ // emoji 通常占 2 token；比按 Latin 字符/4 更接近真实计费。
   return Math.ceil((cjk + emoji * 2 + other / 4) * VOM_TOKEN_SAFETY_FACTOR);
 }
 

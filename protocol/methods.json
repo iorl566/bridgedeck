@@ -1,0 +1,3715 @@
+{
+  "count": 165,
+  "effectTable": {
+    "actionable": "passive_read",
+    "audit.list": "control_plane",
+    "blur": "browser_mutation",
+    "browsers": "control_plane",
+    "click": "browser_mutation",
+    "click-backend": "browser_mutation",
+    "click-point": "browser_mutation",
+    "console": "passive_read",
+    "control-hint": "browser_mutation",
+    "cooperate.handback": "control_plane",
+    "cooperate.hold": "control_plane",
+    "cooperate.sync": "passive_read",
+    "cooperate.wait": "control_plane",
+    "daemon.stop": "control_plane",
+    "debug.capabilities": "control_plane",
+    "debug.coverage": "passive_read",
+    "debug.current": "passive_read",
+    "debug.delete": "control_plane",
+    "debug.fetch_probe": "browser_mutation",
+    "debug.history": "control_plane",
+    "debug.performance": "passive_read",
+    "debug.pin": "browser_mutation",
+    "debug.pinned": "control_plane",
+    "debug.request": "passive_read",
+    "debug.rule_add": "browser_mutation",
+    "debug.rule_clear": "browser_mutation",
+    "debug.rule_disable": "browser_mutation",
+    "debug.rule_enable": "browser_mutation",
+    "debug.rule_export": "passive_read",
+    "debug.rule_import": "browser_mutation",
+    "debug.rule_list": "passive_read",
+    "debug.rule_remove": "browser_mutation",
+    "debug.start": "browser_mutation",
+    "debug.stop": "browser_mutation",
+    "debugger.detach": "browser_mutation",
+    "debugger.simulate-detach": "browser_mutation",
+    "diagnostics.ui": "control_plane",
+    "dialog.accept": "browser_mutation",
+    "dialog.arm": "browser_mutation",
+    "dialog.disarm": "browser_mutation",
+    "dialog.dismiss": "browser_mutation",
+    "dialog.handle": "browser_mutation",
+    "dialog.list": "control_plane",
+    "dialog.status": "control_plane",
+    "download": "browser_mutation",
+    "drag": "browser_mutation",
+    "emulate": "browser_mutation",
+    "evaluate": "browser_mutation",
+    "extract": "passive_read",
+    "extract.discover": "passive_read",
+    "extract.list": "passive_read",
+    "extract.table": "passive_read",
+    "fill": "browser_mutation",
+    "focus": "browser_mutation",
+    "get-html": "passive_read",
+    "hover": "transient_input",
+    "local.pair": "control_plane",
+    "local.trust": "control_plane",
+    "longshot.recover": "passive_read",
+    "navigate": "browser_mutation",
+    "navigate-back": "browser_mutation",
+    "navigate-forward": "browser_mutation",
+    "network.detail": "passive_read",
+    "network.list": "passive_read",
+    "network.replay": "browser_mutation",
+    "network.start": "browser_mutation",
+    "network.stop": "browser_mutation",
+    "network.waterfall": "passive_read",
+    "observe": "passive_read",
+    "observe-frames": "passive_read",
+    "operation.await": "passive_read",
+    "operation.cancel": "control_plane",
+    "operations.get": "control_plane",
+    "operations.list": "control_plane",
+    "pair.create": "control_plane",
+    "pair.list": "control_plane",
+    "pair.redeem": "control_plane",
+    "pair.renew": "control_plane",
+    "pair.revoke": "control_plane",
+    "pdf": "passive_read",
+    "plan": "control_plane",
+    "press": "browser_mutation",
+    "read": "passive_read",
+    "record.list": "control_plane",
+    "record.start": "browser_mutation",
+    "record.status": "control_plane",
+    "record.stop": "browser_mutation",
+    "refs.negotiate": "passive_read",
+    "reload": "browser_mutation",
+    "request-help": "browser_mutation",
+    "screenshot": "passive_read",
+    "screenshot.manual.frame": "browser_mutation",
+    "screenshot.manual.save": "browser_mutation",
+    "screenshot.manual.start": "browser_mutation",
+    "screenshot.read": "passive_read",
+    "screenshot.release": "passive_read",
+    "scroll-to": "browser_mutation",
+    "select": "browser_mutation",
+    "session.claim_control": "control_plane",
+    "session.control_mode": "control_plane",
+    "session.control_status": "control_plane",
+    "session.handoff": "control_plane",
+    "session.list": "control_plane",
+    "session.pause": "control_plane",
+    "session.rebind": "control_plane",
+    "session.release_control": "control_plane",
+    "session.request_cancel": "control_plane",
+    "session.request_claim": "control_plane",
+    "session.request_prepare": "control_plane",
+    "session.request_status": "passive_read",
+    "session.resume": "control_plane",
+    "session.run_log": "passive_read",
+    "session.start": "control_plane",
+    "session.start_tracked": "control_plane",
+    "session.stop": "control_plane",
+    "session.stop_all": "control_plane",
+    "settings.get": "control_plane",
+    "settings.set": "control_plane",
+    "shadow.click": "browser_mutation",
+    "shadow.read": "passive_read",
+    "snapshot": "passive_read",
+    "status": "control_plane",
+    "step": "browser_mutation",
+    "tab.alias": "control_plane",
+    "tab.borrow": "browser_mutation",
+    "tab.cleanup": "browser_mutation",
+    "tab.close": "browser_mutation",
+    "tab.list": "control_plane",
+    "tab.move": "browser_mutation",
+    "tab.new": "browser_mutation",
+    "tab.policy": "control_plane",
+    "tab.return": "browser_mutation",
+    "tab.select": "browser_mutation",
+    "trace.start": "browser_mutation",
+    "trace.status": "passive_read",
+    "trace.stop": "browser_mutation",
+    "transfer.begin": "control_plane",
+    "transfer.chunk": "control_plane",
+    "transfer.finish": "control_plane",
+    "transfer.read": "control_plane",
+    "transfer.release": "control_plane",
+    "ui.open": "control_plane",
+    "upload": "browser_mutation",
+    "video.discard": "browser_mutation",
+    "video.fetch": "browser_mutation",
+    "video.list": "control_plane",
+    "video.prune": "control_plane",
+    "video.recover": "browser_mutation",
+    "video.start": "browser_mutation",
+    "video.status": "control_plane",
+    "video.stop": "browser_mutation",
+    "video.verify": "read",
+    "view": "passive_read",
+    "wait-for-element": "passive_read",
+    "wait-for-navigation": "passive_read",
+    "wait-ms": "passive_read",
+    "webmcp.call": "browser_mutation",
+    "webmcp.list": "read",
+    "wheel": "browser_mutation",
+    "window.close": "browser_mutation",
+    "window.ensureAgent": "browser_mutation",
+    "window.focus": "browser_mutation",
+    "window.list": "control_plane",
+    "window.newAgent": "browser_mutation",
+    "window.resize": "browser_mutation"
+  },
+  "featureFloorTable": {
+    "debug.delete": "1.9",
+    "debug.history": "1.9",
+    "debug.pin": "1.9",
+    "debug.pinned": "1.9",
+    "dialog.accept": "1.9",
+    "dialog.arm": "1.9",
+    "dialog.disarm": "1.9",
+    "dialog.dismiss": "1.9",
+    "dialog.handle": "1.9",
+    "dialog.list": "1.9",
+    "dialog.status": "1.9",
+    "longshot.recover": "1.9",
+    "network.replay": "1.9",
+    "operation.await": "1.9",
+    "operation.cancel": "1.9",
+    "plan": "1.9",
+    "read": "1.9",
+    "request-help": "1.9",
+    "screenshot.read": "1.9",
+    "screenshot.release": "1.9",
+    "video.discard": "1.9",
+    "video.fetch": "1.9",
+    "video.list": "1.9",
+    "video.prune": "1.9",
+    "video.recover": "1.9",
+    "video.start": "1.9",
+    "video.status": "1.9",
+    "video.stop": "1.9",
+    "video.verify": "1.9"
+  },
+  "featureTable": {
+    "debug.delete": "debug.journal",
+    "debug.history": "debug.journal",
+    "debug.pin": "debug.journal",
+    "debug.pinned": "debug.journal",
+    "dialog.accept": "dialog_control",
+    "dialog.arm": "dialog_control",
+    "dialog.disarm": "dialog_control",
+    "dialog.dismiss": "dialog_control",
+    "dialog.handle": "dialog_control",
+    "dialog.list": "dialog_control",
+    "dialog.status": "dialog_control",
+    "longshot.recover": "capture.stream",
+    "network.replay": "har",
+    "operation.await": "dialog_control",
+    "operation.cancel": "dialog_control",
+    "plan": "plan",
+    "read": "read",
+    "request-help": "interaction_policy",
+    "screenshot.read": "capture.stream",
+    "screenshot.release": "capture.stream",
+    "video.discard": "video",
+    "video.fetch": "video",
+    "video.list": "video",
+    "video.prune": "video",
+    "video.recover": "video",
+    "video.start": "video",
+    "video.status": "video",
+    "video.stop": "video",
+    "video.verify": "video"
+  },
+  "idempotentCount": 99,
+  "idempotentTable": {
+    "actionable": true,
+    "audit.list": true,
+    "blur": true,
+    "browsers": true,
+    "click": false,
+    "click-backend": false,
+    "click-point": false,
+    "console": true,
+    "control-hint": false,
+    "cooperate.handback": false,
+    "cooperate.hold": false,
+    "cooperate.sync": true,
+    "cooperate.wait": false,
+    "daemon.stop": false,
+    "debug.capabilities": true,
+    "debug.coverage": true,
+    "debug.current": true,
+    "debug.delete": true,
+    "debug.fetch_probe": false,
+    "debug.history": true,
+    "debug.performance": true,
+    "debug.pin": true,
+    "debug.pinned": true,
+    "debug.request": true,
+    "debug.rule_add": false,
+    "debug.rule_clear": false,
+    "debug.rule_disable": false,
+    "debug.rule_enable": false,
+    "debug.rule_export": true,
+    "debug.rule_import": false,
+    "debug.rule_list": true,
+    "debug.rule_remove": false,
+    "debug.start": true,
+    "debug.stop": true,
+    "debugger.detach": true,
+    "debugger.simulate-detach": true,
+    "diagnostics.ui": false,
+    "dialog.accept": false,
+    "dialog.arm": true,
+    "dialog.disarm": true,
+    "dialog.dismiss": false,
+    "dialog.handle": false,
+    "dialog.list": true,
+    "dialog.status": true,
+    "download": false,
+    "drag": false,
+    "emulate": true,
+    "evaluate": false,
+    "extract": true,
+    "extract.discover": true,
+    "extract.list": true,
+    "extract.table": true,
+    "fill": false,
+    "focus": true,
+    "get-html": true,
+    "hover": true,
+    "local.pair": true,
+    "local.trust": true,
+    "longshot.recover": true,
+    "navigate": false,
+    "navigate-back": false,
+    "navigate-forward": false,
+    "network.detail": true,
+    "network.list": true,
+    "network.replay": false,
+    "network.start": true,
+    "network.stop": true,
+    "network.waterfall": true,
+    "observe": true,
+    "observe-frames": true,
+    "operation.await": true,
+    "operation.cancel": true,
+    "operations.get": true,
+    "operations.list": true,
+    "pair.create": false,
+    "pair.list": true,
+    "pair.redeem": false,
+    "pair.renew": true,
+    "pair.revoke": true,
+    "pdf": true,
+    "plan": false,
+    "press": false,
+    "read": true,
+    "record.list": true,
+    "record.start": false,
+    "record.status": true,
+    "record.stop": true,
+    "refs.negotiate": true,
+    "reload": false,
+    "request-help": false,
+    "screenshot": true,
+    "screenshot.manual.frame": false,
+    "screenshot.manual.save": false,
+    "screenshot.manual.start": false,
+    "screenshot.read": true,
+    "screenshot.release": true,
+    "scroll-to": true,
+    "select": false,
+    "session.claim_control": false,
+    "session.control_mode": true,
+    "session.control_status": true,
+    "session.handoff": false,
+    "session.list": true,
+    "session.pause": true,
+    "session.rebind": false,
+    "session.release_control": true,
+    "session.request_cancel": true,
+    "session.request_claim": false,
+    "session.request_prepare": false,
+    "session.request_status": true,
+    "session.resume": true,
+    "session.run_log": true,
+    "session.start": false,
+    "session.start_tracked": false,
+    "session.stop": true,
+    "session.stop_all": true,
+    "settings.get": true,
+    "settings.set": true,
+    "shadow.click": false,
+    "shadow.read": true,
+    "snapshot": true,
+    "status": true,
+    "step": false,
+    "tab.alias": true,
+    "tab.borrow": false,
+    "tab.cleanup": false,
+    "tab.close": false,
+    "tab.list": true,
+    "tab.move": true,
+    "tab.new": false,
+    "tab.policy": true,
+    "tab.return": false,
+    "tab.select": true,
+    "trace.start": true,
+    "trace.status": true,
+    "trace.stop": true,
+    "transfer.begin": false,
+    "transfer.chunk": false,
+    "transfer.finish": false,
+    "transfer.read": true,
+    "transfer.release": true,
+    "ui.open": false,
+    "upload": false,
+    "video.discard": false,
+    "video.fetch": false,
+    "video.list": true,
+    "video.prune": true,
+    "video.recover": false,
+    "video.start": false,
+    "video.status": true,
+    "video.stop": true,
+    "video.verify": true,
+    "view": true,
+    "wait-for-element": true,
+    "wait-for-navigation": true,
+    "wait-ms": true,
+    "webmcp.call": false,
+    "webmcp.list": true,
+    "wheel": false,
+    "window.close": false,
+    "window.ensureAgent": false,
+    "window.focus": true,
+    "window.list": true,
+    "window.newAgent": false,
+    "window.resize": true
+  },
+  "methodNames": [
+    "session.start",
+    "session.start_tracked",
+    "session.request_prepare",
+    "session.request_claim",
+    "session.request_cancel",
+    "session.request_status",
+    "session.stop",
+    "session.stop_all",
+    "session.run_log",
+    "session.list",
+    "session.rebind",
+    "session.pause",
+    "session.resume",
+    "session.control_status",
+    "session.claim_control",
+    "session.release_control",
+    "session.handoff",
+    "session.control_mode",
+    "browsers",
+    "status",
+    "settings.get",
+    "settings.set",
+    "pair.create",
+    "pair.list",
+    "pair.redeem",
+    "pair.revoke",
+    "pair.renew",
+    "local.pair",
+    "local.trust",
+    "audit.list",
+    "operations.list",
+    "operations.get",
+    "daemon.stop",
+    "video.list",
+    "video.prune",
+    "record.list",
+    "debug.history",
+    "debug.delete",
+    "diagnostics.ui",
+    "transfer.begin",
+    "transfer.chunk",
+    "transfer.finish",
+    "transfer.read",
+    "transfer.release",
+    "observe",
+    "observe-frames",
+    "snapshot",
+    "get-html",
+    "read",
+    "view",
+    "extract",
+    "extract.discover",
+    "extract.table",
+    "extract.list",
+    "console",
+    "network.list",
+    "network.detail",
+    "screenshot",
+    "screenshot.read",
+    "screenshot.release",
+    "debug.current",
+    "debug.request",
+    "debug.performance",
+    "debug.coverage",
+    "cooperate.sync",
+    "hover",
+    "navigate",
+    "reload",
+    "navigate-back",
+    "navigate-forward",
+    "click",
+    "click-backend",
+    "fill",
+    "press",
+    "select",
+    "focus",
+    "blur",
+    "scroll-to",
+    "wheel",
+    "drag",
+    "upload",
+    "download",
+    "evaluate",
+    "webmcp.list",
+    "webmcp.call",
+    "emulate",
+    "network.start",
+    "network.stop",
+    "debug.start",
+    "debug.stop",
+    "trace.start",
+    "trace.stop",
+    "trace.status",
+    "pdf",
+    "refs.negotiate",
+    "longshot.recover",
+    "record.start",
+    "record.stop",
+    "video.start",
+    "video.stop",
+    "request-help",
+    "cooperate.wait",
+    "cooperate.handback",
+    "cooperate.hold",
+    "dialog.arm",
+    "dialog.disarm",
+    "dialog.accept",
+    "dialog.dismiss",
+    "tab.list",
+    "tab.new",
+    "tab.policy",
+    "tab.alias",
+    "tab.cleanup",
+    "tab.close",
+    "tab.select",
+    "tab.move",
+    "tab.borrow",
+    "tab.return",
+    "window.list",
+    "window.close",
+    "window.focus",
+    "window.resize",
+    "dialog.list",
+    "dialog.status",
+    "dialog.handle",
+    "video.status",
+    "video.fetch",
+    "video.recover",
+    "video.verify",
+    "video.discard",
+    "record.status",
+    "network.replay",
+    "network.waterfall",
+    "debug.capabilities",
+    "debug.pin",
+    "debug.pinned",
+    "debugger.detach",
+    "debugger.simulate-detach",
+    "screenshot.manual.start",
+    "screenshot.manual.frame",
+    "screenshot.manual.save",
+    "shadow.click",
+    "shadow.read",
+    "click-point",
+    "control-hint",
+    "ui.open",
+    "operation.await",
+    "operation.cancel",
+    "wait-ms",
+    "wait-for-element",
+    "wait-for-navigation",
+    "actionable",
+    "plan",
+    "step",
+    "debug.rule_add",
+    "debug.rule_clear",
+    "debug.rule_enable",
+    "debug.rule_disable",
+    "debug.rule_remove",
+    "debug.rule_import",
+    "debug.rule_list",
+    "debug.rule_export",
+    "debug.fetch_probe",
+    "window.ensureAgent",
+    "window.newAgent"
+  ],
+  "methods": [
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "session.start",
+      "owner": "local",
+      "state": {
+        "effect": "control_plane",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "ledger"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "session.start_tracked",
+      "owner": "local",
+      "state": {
+        "effect": "control_plane",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "ledger"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "session.request_prepare",
+      "owner": "local",
+      "state": {
+        "effect": "control_plane",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "session.request_claim",
+      "owner": "local",
+      "state": {
+        "effect": "control_plane",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "session.request_cancel",
+      "owner": "local",
+      "state": {
+        "effect": "control_plane",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "passive_read",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "session.request_status",
+      "owner": "local",
+      "state": {
+        "effect": "passive_read",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "session.stop",
+      "owner": "local",
+      "state": {
+        "effect": "control_plane",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "ledger"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "session.stop_all",
+      "owner": "local",
+      "state": {
+        "effect": "control_plane",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "passive_read",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "session.run_log",
+      "owner": "local",
+      "state": {
+        "effect": "passive_read",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "session.list",
+      "owner": "local",
+      "state": {
+        "effect": "control_plane",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "session.rebind",
+      "owner": "local",
+      "state": {
+        "effect": "control_plane",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "ledger"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "session.pause",
+      "owner": "local",
+      "state": {
+        "effect": "control_plane",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "ledger"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "session.resume",
+      "owner": "local",
+      "state": {
+        "effect": "control_plane",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "session.control_status",
+      "owner": "local",
+      "state": {
+        "effect": "control_plane",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "session.claim_control",
+      "owner": "local",
+      "state": {
+        "effect": "control_plane",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "session.release_control",
+      "owner": "local",
+      "state": {
+        "effect": "control_plane",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "session.handoff",
+      "owner": "local",
+      "state": {
+        "effect": "control_plane",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "session.control_mode",
+      "owner": "local",
+      "state": {
+        "effect": "control_plane",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "browsers",
+      "owner": "local",
+      "state": {
+        "effect": "control_plane",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "status",
+      "owner": "local",
+      "state": {
+        "effect": "control_plane",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "settings.get",
+      "owner": "local",
+      "state": {
+        "effect": "control_plane",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "settings.set",
+      "owner": "local",
+      "state": {
+        "effect": "control_plane",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "pair.create",
+      "owner": "local",
+      "state": {
+        "effect": "control_plane",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "pair.list",
+      "owner": "local",
+      "state": {
+        "effect": "control_plane",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "pair.redeem",
+      "owner": "local",
+      "state": {
+        "effect": "control_plane",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "pair.revoke",
+      "owner": "local",
+      "state": {
+        "effect": "control_plane",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "pair.renew",
+      "owner": "local",
+      "state": {
+        "effect": "control_plane",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "local.pair",
+      "owner": "local",
+      "state": {
+        "effect": "control_plane",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "local.trust",
+      "owner": "local",
+      "state": {
+        "effect": "control_plane",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "audit.list",
+      "owner": "local",
+      "state": {
+        "effect": "control_plane",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "operations.list",
+      "owner": "local",
+      "state": {
+        "effect": "control_plane",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "operations.get",
+      "owner": "local",
+      "state": {
+        "effect": "control_plane",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "daemon.stop",
+      "owner": "local",
+      "state": {
+        "effect": "control_plane",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": "video",
+      "floor": "1.9",
+      "idempotent": true,
+      "name": "video.list",
+      "owner": "session",
+      "state": {
+        "effect": "control_plane",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": "video",
+      "floor": "1.9",
+      "idempotent": true,
+      "name": "video.prune",
+      "owner": "session",
+      "state": {
+        "effect": "control_plane",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "record.list",
+      "owner": "session",
+      "state": {
+        "effect": "control_plane",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": "debug.journal",
+      "floor": "1.9",
+      "idempotent": true,
+      "name": "debug.history",
+      "owner": "session",
+      "state": {
+        "effect": "control_plane",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": "debug.journal",
+      "floor": "1.9",
+      "idempotent": true,
+      "name": "debug.delete",
+      "owner": "session",
+      "state": {
+        "effect": "control_plane",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "diagnostics.ui",
+      "owner": "instance",
+      "state": {
+        "effect": "control_plane",
+        "owner": "instance",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "transfer.begin",
+      "owner": "local",
+      "state": {
+        "effect": "control_plane",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "transfer.chunk",
+      "owner": "local",
+      "state": {
+        "effect": "control_plane",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "transfer.finish",
+      "owner": "local",
+      "state": {
+        "effect": "control_plane",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "transfer.read",
+      "owner": "local",
+      "state": {
+        "effect": "control_plane",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "transfer.release",
+      "owner": "local",
+      "state": {
+        "effect": "control_plane",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "passive_read",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "observe",
+      "owner": "session",
+      "state": {
+        "effect": "passive_read",
+        "owner": "session",
+        "partial": true,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "passive_read",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "observe-frames",
+      "owner": "session",
+      "state": {
+        "effect": "passive_read",
+        "owner": "session",
+        "partial": true,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "passive_read",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "snapshot",
+      "owner": "session",
+      "state": {
+        "effect": "passive_read",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "passive_read",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "get-html",
+      "owner": "session",
+      "state": {
+        "effect": "passive_read",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "passive_read",
+      "feature": "read",
+      "floor": "1.9",
+      "idempotent": true,
+      "name": "read",
+      "owner": "session",
+      "state": {
+        "effect": "passive_read",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "passive_read",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "view",
+      "owner": "local",
+      "state": {
+        "effect": "passive_read",
+        "owner": "local",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "passive_read",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "extract",
+      "owner": "session",
+      "state": {
+        "effect": "passive_read",
+        "owner": "session",
+        "partial": true,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "passive_read",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "extract.discover",
+      "owner": "session",
+      "state": {
+        "effect": "passive_read",
+        "owner": "session",
+        "partial": true,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "passive_read",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "extract.table",
+      "owner": "session",
+      "state": {
+        "effect": "passive_read",
+        "owner": "session",
+        "partial": true,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "passive_read",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "extract.list",
+      "owner": "session",
+      "state": {
+        "effect": "passive_read",
+        "owner": "session",
+        "partial": true,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "passive_read",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "console",
+      "owner": "session",
+      "state": {
+        "effect": "passive_read",
+        "owner": "session",
+        "partial": true,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "passive_read",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "network.list",
+      "owner": "session",
+      "state": {
+        "effect": "passive_read",
+        "owner": "session",
+        "partial": true,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "passive_read",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "network.detail",
+      "owner": "session",
+      "state": {
+        "effect": "passive_read",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "passive_read",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "screenshot",
+      "owner": "session",
+      "state": {
+        "effect": "passive_read",
+        "owner": "session",
+        "partial": true,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "passive_read",
+      "feature": "capture.stream",
+      "floor": "1.9",
+      "idempotent": true,
+      "name": "screenshot.read",
+      "owner": "session",
+      "state": {
+        "effect": "passive_read",
+        "owner": "session",
+        "partial": true,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "passive_read",
+      "feature": "capture.stream",
+      "floor": "1.9",
+      "idempotent": true,
+      "name": "screenshot.release",
+      "owner": "session",
+      "state": {
+        "effect": "passive_read",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "passive_read",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "debug.current",
+      "owner": "session",
+      "state": {
+        "effect": "passive_read",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "passive_read",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "debug.request",
+      "owner": "session",
+      "state": {
+        "effect": "passive_read",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "passive_read",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "debug.performance",
+      "owner": "session",
+      "state": {
+        "effect": "passive_read",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "passive_read",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "debug.coverage",
+      "owner": "session",
+      "state": {
+        "effect": "passive_read",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "passive_read",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "cooperate.sync",
+      "owner": "session",
+      "state": {
+        "effect": "passive_read",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "transient_input",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "hover",
+      "owner": "session",
+      "state": {
+        "effect": "transient_input",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "navigate",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "reload",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "navigate-back",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "navigate-forward",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "click",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "click-backend",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "fill",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "press",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "select",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "focus",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "blur",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "scroll-to",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "wheel",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "drag",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "upload",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "download",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "evaluate",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "read",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "webmcp.list",
+      "owner": "session",
+      "state": {
+        "effect": "read",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "webmcp.call",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "emulate",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "network.start",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "network.stop",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "debug.start",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": "debug.current",
+          "strategy": "status"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "debug.stop",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": "debug.current",
+          "strategy": "status"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "trace.start",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": "trace.status",
+          "strategy": "status"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "trace.stop",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": "trace.status",
+          "strategy": "status"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "passive_read",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "trace.status",
+      "owner": "session",
+      "state": {
+        "effect": "passive_read",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "passive_read",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "pdf",
+      "owner": "session",
+      "state": {
+        "effect": "passive_read",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "passive_read",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "refs.negotiate",
+      "owner": "session",
+      "state": {
+        "effect": "passive_read",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "passive_read",
+      "feature": "capture.stream",
+      "floor": "1.9",
+      "idempotent": true,
+      "name": "longshot.recover",
+      "owner": "session",
+      "state": {
+        "effect": "passive_read",
+        "owner": "session",
+        "partial": true,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "record.start",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": "record.status",
+          "strategy": "status"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "record.stop",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": "record.status",
+          "strategy": "status"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": "video",
+      "floor": "1.9",
+      "idempotent": false,
+      "name": "video.start",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": "video.status",
+          "strategy": "status"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": "video",
+      "floor": "1.9",
+      "idempotent": true,
+      "name": "video.stop",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": "video.status",
+          "strategy": "status"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": "interaction_policy",
+      "floor": "1.9",
+      "idempotent": false,
+      "name": "request-help",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "cooperate.wait",
+      "owner": "session",
+      "state": {
+        "effect": "control_plane",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "cooperate.handback",
+      "owner": "session",
+      "state": {
+        "effect": "control_plane",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "cooperate.hold",
+      "owner": "session",
+      "state": {
+        "effect": "control_plane",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": "dialog_control",
+      "floor": "1.9",
+      "idempotent": true,
+      "name": "dialog.arm",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": "dialog_control",
+      "floor": "1.9",
+      "idempotent": true,
+      "name": "dialog.disarm",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": "dialog_control",
+      "floor": "1.9",
+      "idempotent": false,
+      "name": "dialog.accept",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": "dialog.status",
+          "strategy": "status"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": "dialog_control",
+      "floor": "1.9",
+      "idempotent": false,
+      "name": "dialog.dismiss",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": "dialog.status",
+          "strategy": "status"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "tab.list",
+      "owner": "instance",
+      "state": {
+        "effect": "control_plane",
+        "owner": "instance",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "tab.new",
+      "owner": "instance",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "instance",
+        "partial": false,
+        "reconcile": {
+          "method": "tab.list",
+          "strategy": "status"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "tab.policy",
+      "owner": "session",
+      "state": {
+        "effect": "control_plane",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "tab.alias",
+      "owner": "instance",
+      "state": {
+        "effect": "control_plane",
+        "owner": "instance",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "tab.cleanup",
+      "owner": "instance",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "instance",
+        "partial": false,
+        "reconcile": {
+          "method": "tab.list",
+          "strategy": "status"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "tab.close",
+      "owner": "instance",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "instance",
+        "partial": false,
+        "reconcile": {
+          "method": "tab.list",
+          "strategy": "status"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "tab.select",
+      "owner": "instance",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "instance",
+        "partial": false,
+        "reconcile": {
+          "method": "tab.list",
+          "strategy": "status"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "tab.move",
+      "owner": "instance",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "instance",
+        "partial": false,
+        "reconcile": {
+          "method": "tab.list",
+          "strategy": "status"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "tab.borrow",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": "tab.list",
+          "strategy": "status"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "tab.return",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": "tab.list",
+          "strategy": "status"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "window.list",
+      "owner": "instance",
+      "state": {
+        "effect": "control_plane",
+        "owner": "instance",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "window.close",
+      "owner": "instance",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "instance",
+        "partial": false,
+        "reconcile": {
+          "method": "window.list",
+          "strategy": "status"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "window.focus",
+      "owner": "instance",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "instance",
+        "partial": false,
+        "reconcile": {
+          "method": "window.list",
+          "strategy": "status"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "window.resize",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": "window.list",
+          "strategy": "status"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": "dialog_control",
+      "floor": "1.9",
+      "idempotent": true,
+      "name": "dialog.list",
+      "owner": "session",
+      "state": {
+        "effect": "control_plane",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": "dialog_control",
+      "floor": "1.9",
+      "idempotent": true,
+      "name": "dialog.status",
+      "owner": "session",
+      "state": {
+        "effect": "control_plane",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": "dialog_control",
+      "floor": "1.9",
+      "idempotent": false,
+      "name": "dialog.handle",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": "dialog.status",
+          "strategy": "status"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": "video",
+      "floor": "1.9",
+      "idempotent": true,
+      "name": "video.status",
+      "owner": "session",
+      "state": {
+        "effect": "control_plane",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": "video",
+      "floor": "1.9",
+      "idempotent": false,
+      "name": "video.fetch",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": "video.status",
+          "strategy": "status"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": "video",
+      "floor": "1.9",
+      "idempotent": false,
+      "name": "video.recover",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": "video.status",
+          "strategy": "status"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "read",
+      "feature": "video",
+      "floor": "1.9",
+      "idempotent": true,
+      "name": "video.verify",
+      "owner": "session",
+      "state": {
+        "effect": "read",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": "video",
+      "floor": "1.9",
+      "idempotent": false,
+      "name": "video.discard",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": "video.list",
+          "strategy": "status"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "record.status",
+      "owner": "session",
+      "state": {
+        "effect": "control_plane",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": "har",
+      "floor": "1.9",
+      "idempotent": false,
+      "name": "network.replay",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "passive_read",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "network.waterfall",
+      "owner": "session",
+      "state": {
+        "effect": "passive_read",
+        "owner": "session",
+        "partial": true,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "debug.capabilities",
+      "owner": "session",
+      "state": {
+        "effect": "control_plane",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": "debug.journal",
+      "floor": "1.9",
+      "idempotent": true,
+      "name": "debug.pin",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": "debug.journal",
+      "floor": "1.9",
+      "idempotent": true,
+      "name": "debug.pinned",
+      "owner": "session",
+      "state": {
+        "effect": "control_plane",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "debugger.detach",
+      "owner": "instance",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "instance",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "debugger.simulate-detach",
+      "owner": "instance",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "instance",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "screenshot.manual.start",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "screenshot.manual.frame",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "screenshot.manual.save",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "shadow.click",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "passive_read",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "shadow.read",
+      "owner": "session",
+      "state": {
+        "effect": "passive_read",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "click-point",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "control-hint",
+      "owner": "instance",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "instance",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "ui.open",
+      "owner": "instance",
+      "state": {
+        "effect": "control_plane",
+        "owner": "instance",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "passive_read",
+      "feature": "dialog_control",
+      "floor": "1.9",
+      "idempotent": true,
+      "name": "operation.await",
+      "owner": "session",
+      "state": {
+        "effect": "passive_read",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": "dialog_control",
+      "floor": "1.9",
+      "idempotent": true,
+      "name": "operation.cancel",
+      "owner": "session",
+      "state": {
+        "effect": "control_plane",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "passive_read",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "wait-ms",
+      "owner": "session",
+      "state": {
+        "effect": "passive_read",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "passive_read",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "wait-for-element",
+      "owner": "session",
+      "state": {
+        "effect": "passive_read",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "passive_read",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "wait-for-navigation",
+      "owner": "session",
+      "state": {
+        "effect": "passive_read",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "passive_read",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "actionable",
+      "owner": "session",
+      "state": {
+        "effect": "passive_read",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "control_plane",
+      "feature": "plan",
+      "floor": "1.9",
+      "idempotent": false,
+      "name": "plan",
+      "owner": "session",
+      "state": {
+        "effect": "control_plane",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "ledger"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "step",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "debug.rule_add",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "debug.rule_clear",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "debug.rule_enable",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "debug.rule_disable",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "debug.rule_remove",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "debug.rule_import",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "passive_read",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "debug.rule_list",
+      "owner": "session",
+      "state": {
+        "effect": "passive_read",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "passive_read",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "debug.rule_export",
+      "owner": "session",
+      "state": {
+        "effect": "passive_read",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "debug.fetch_probe",
+      "owner": "session",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "observe"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "window.ensureAgent",
+      "owner": "instance",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "instance",
+        "partial": false,
+        "reconcile": {
+          "method": "window.list",
+          "strategy": "status"
+        },
+        "unknown": true
+      }
+    },
+    {
+      "effect": "browser_mutation",
+      "feature": null,
+      "floor": null,
+      "idempotent": false,
+      "name": "window.newAgent",
+      "owner": "instance",
+      "state": {
+        "effect": "browser_mutation",
+        "owner": "instance",
+        "partial": false,
+        "reconcile": {
+          "method": "window.list",
+          "strategy": "status"
+        },
+        "unknown": true
+      }
+    }
+  ],
+  "minCompatible": "2.0",
+  "ownerCounts": {
+    "instance": 17,
+    "local": 39,
+    "session": 109
+  },
+  "ownerTable": {
+    "actionable": "session",
+    "audit.list": "local",
+    "blur": "session",
+    "browsers": "local",
+    "click": "session",
+    "click-backend": "session",
+    "click-point": "session",
+    "console": "session",
+    "control-hint": "instance",
+    "cooperate.handback": "session",
+    "cooperate.hold": "session",
+    "cooperate.sync": "session",
+    "cooperate.wait": "session",
+    "daemon.stop": "local",
+    "debug.capabilities": "session",
+    "debug.coverage": "session",
+    "debug.current": "session",
+    "debug.delete": "session",
+    "debug.fetch_probe": "session",
+    "debug.history": "session",
+    "debug.performance": "session",
+    "debug.pin": "session",
+    "debug.pinned": "session",
+    "debug.request": "session",
+    "debug.rule_add": "session",
+    "debug.rule_clear": "session",
+    "debug.rule_disable": "session",
+    "debug.rule_enable": "session",
+    "debug.rule_export": "session",
+    "debug.rule_import": "session",
+    "debug.rule_list": "session",
+    "debug.rule_remove": "session",
+    "debug.start": "session",
+    "debug.stop": "session",
+    "debugger.detach": "instance",
+    "debugger.simulate-detach": "instance",
+    "diagnostics.ui": "instance",
+    "dialog.accept": "session",
+    "dialog.arm": "session",
+    "dialog.disarm": "session",
+    "dialog.dismiss": "session",
+    "dialog.handle": "session",
+    "dialog.list": "session",
+    "dialog.status": "session",
+    "download": "session",
+    "drag": "session",
+    "emulate": "session",
+    "evaluate": "session",
+    "extract": "session",
+    "extract.discover": "session",
+    "extract.list": "session",
+    "extract.table": "session",
+    "fill": "session",
+    "focus": "session",
+    "get-html": "session",
+    "hover": "session",
+    "local.pair": "local",
+    "local.trust": "local",
+    "longshot.recover": "session",
+    "navigate": "session",
+    "navigate-back": "session",
+    "navigate-forward": "session",
+    "network.detail": "session",
+    "network.list": "session",
+    "network.replay": "session",
+    "network.start": "session",
+    "network.stop": "session",
+    "network.waterfall": "session",
+    "observe": "session",
+    "observe-frames": "session",
+    "operation.await": "session",
+    "operation.cancel": "session",
+    "operations.get": "local",
+    "operations.list": "local",
+    "pair.create": "local",
+    "pair.list": "local",
+    "pair.redeem": "local",
+    "pair.renew": "local",
+    "pair.revoke": "local",
+    "pdf": "session",
+    "plan": "session",
+    "press": "session",
+    "read": "session",
+    "record.list": "session",
+    "record.start": "session",
+    "record.status": "session",
+    "record.stop": "session",
+    "refs.negotiate": "session",
+    "reload": "session",
+    "request-help": "session",
+    "screenshot": "session",
+    "screenshot.manual.frame": "session",
+    "screenshot.manual.save": "session",
+    "screenshot.manual.start": "session",
+    "screenshot.read": "session",
+    "screenshot.release": "session",
+    "scroll-to": "session",
+    "select": "session",
+    "session.claim_control": "local",
+    "session.control_mode": "local",
+    "session.control_status": "local",
+    "session.handoff": "local",
+    "session.list": "local",
+    "session.pause": "local",
+    "session.rebind": "local",
+    "session.release_control": "local",
+    "session.request_cancel": "local",
+    "session.request_claim": "local",
+    "session.request_prepare": "local",
+    "session.request_status": "local",
+    "session.resume": "local",
+    "session.run_log": "local",
+    "session.start": "local",
+    "session.start_tracked": "local",
+    "session.stop": "local",
+    "session.stop_all": "local",
+    "settings.get": "local",
+    "settings.set": "local",
+    "shadow.click": "session",
+    "shadow.read": "session",
+    "snapshot": "session",
+    "status": "local",
+    "step": "session",
+    "tab.alias": "instance",
+    "tab.borrow": "session",
+    "tab.cleanup": "instance",
+    "tab.close": "instance",
+    "tab.list": "instance",
+    "tab.move": "instance",
+    "tab.new": "instance",
+    "tab.policy": "session",
+    "tab.return": "session",
+    "tab.select": "instance",
+    "trace.start": "session",
+    "trace.status": "session",
+    "trace.stop": "session",
+    "transfer.begin": "local",
+    "transfer.chunk": "local",
+    "transfer.finish": "local",
+    "transfer.read": "local",
+    "transfer.release": "local",
+    "ui.open": "instance",
+    "upload": "session",
+    "video.discard": "session",
+    "video.fetch": "session",
+    "video.list": "session",
+    "video.prune": "session",
+    "video.recover": "session",
+    "video.start": "session",
+    "video.status": "session",
+    "video.stop": "session",
+    "video.verify": "session",
+    "view": "local",
+    "wait-for-element": "session",
+    "wait-for-navigation": "session",
+    "wait-ms": "session",
+    "webmcp.call": "session",
+    "webmcp.list": "session",
+    "wheel": "session",
+    "window.close": "instance",
+    "window.ensureAgent": "instance",
+    "window.focus": "instance",
+    "window.list": "instance",
+    "window.newAgent": "instance",
+    "window.resize": "session"
+  },
+  "protocolBaseline": "1.9",
+  "protocolCurrent": "2.0",
+  "schemaVersion": 1
+}

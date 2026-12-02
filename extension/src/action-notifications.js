@@ -19,7 +19,7 @@ export function systemNotification(id, options) {
     });
     if (result && typeof result.catch === 'function') result.catch(() => {});
   } catch {
-    // 通知失败不影响主流程。
+ // 通知失败不影响主流程。
   }
 }
 
@@ -35,7 +35,7 @@ export async function notifyActionRequest(kind, message) {
     const tab = await chrome.tabs.get(tabId);
     tabTitle = tab.title || tab.url || '';
   } catch {
-    // 标签页可能已关闭。
+ // 标签页可能已关闭。
   }
   const safeTitle = String(tabTitle).slice(0, 80);
   const title = kind === 'borrow'
@@ -69,7 +69,7 @@ export function clearActionNotificationById(notificationId) {
       chrome.notifications.clear(notificationId).catch(() => {});
     }
   } catch {
-    // 忽略。
+ // 忽略。
   }
 }
 

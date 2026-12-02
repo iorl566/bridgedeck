@@ -4,18 +4,18 @@
 //
 // Lifecycle notes:
 // * Attaching twice to the same tab fails with "Another debugger is already
-//   attached"; attachments are tracked in `attachedTabs` to coalesce. The
-//   protocol version pinned here ("1.3") is the stable revision drivers target.
+//    attached"; attachments are tracked in `attachedTabs` to coalesce. The
+//    protocol version pinned here ("1.3") is the stable revision drivers target.
 // * Closing a tab implicitly detaches; higher-level code calls `detach()`
-//   explicitly when a session stops so the "agent controlling" infobar is
-//   visible only while it is actually needed.
+//    explicitly when a session stops so the "agent controlling" infobar is
+//    visible only while it is actually needed.
 // * A background service worker can be evicted mid-call. The wrapper
-//   propagates debugger failures as thrown Errors so callers can decide
-//   whether to retry or surface a normalized failure.
+//    propagates debugger failures as thrown Errors so callers can decide
+//    whether to retry or surface a normalized failure.
 // * Native dialogs (alert / confirm / prompt / beforeunload) block the protocol
-//   until dismissed. `Page.javascriptDialogOpening` retains pending state until
-//   an explicit agent decision, and the actual closing event is recorded for
-//   tool results.
+//    until dismissed. `Page.javascriptDialogOpening` retains pending state until
+//    an explicit agent decision, and the actual closing event is recorded for
+//    tool results.
 
 import { BackgroundExecution } from './background-execution.js';
 import { CdpReadGate, CdpReadTimeoutError, READ_TIMEOUT_MS } from './command-deadline.js';
@@ -288,10 +288,10 @@ export const chromeDebuggerApi = {
  */
 /** Lifecycle core of the CDP-backed BrowserDriver. Observation domains are added separately. */
 export class ChromiumCdp {
-  /**
-   * @param {CdpDebuggerApi} [api] Debugger surface; defaults to the extension global.
-   * @param {ChromiumCdpOptions} [options] Observation and control hooks.
-   */
+ /**
+ * @param {CdpDebuggerApi} [api] Debugger surface; defaults to the extension global.
+ * @param {ChromiumCdpOptions} [options] Observation and control hooks.
+ */
   constructor(api = chromeDebuggerApi, options = {}) {
     this.api = api;
     this.options = options;
@@ -327,17 +327,17 @@ export class ChromiumCdp {
       (tabId) => this.attachmentIds.get(tabId),
       (tabId, enabled) => this.api.sendCommand({ tabId }, 'Emulation.setFocusEmulationEnabled', { enabled }),
     );
-    // One listener per observation domain instead of one unified dispatcher.
+ // One listener per observation domain instead of one unified dispatcher.
     this.bindAutoDetach();
     this.bindDialogHandler();
     this.bindConsoleHandler();
     this.bindNetworkHandler();
     this.bindFrameTargetHandler();
   }
-  /**
-   * Track debugger releases; the browser detaches on tab close or eviction.
-   * @returns {void}
-   */
+ /**
+ * Track debugger releases; the browser detaches on tab close or eviction.
+ * @returns {void}
+ */
   bindAutoDetach() {
     if (this.detachSubscription) return;
     const listener = (source, reason) => {
@@ -362,45 +362,45 @@ export class ChromiumCdp {
     this.api.onDetach.addListener(listener);
     this.detachSubscription = { dispose: () => this.api.onDetach.removeListener(listener) };
   }
-  /**
-   * Track root-document and flattened child-session events.
-   * @returns {void}
-   */
+ /**
+ * Track root-document and flattened child-session events.
+ * @returns {void}
+ */
   bindFrameTargetHandler() {
     if (this.frameTargetSubscription) return;
     const listener = (source, method, params) => this.onFrameTargetEvent(source, method, params);
     this.api.onEvent.addListener(listener);
     this.frameTargetSubscription = { dispose: () => this.api.onEvent.removeListener(listener) };
   }
-  /**
-   * Identity of this actual debugger attachment, independent of frame topology.
-   * @param {number} tabId
-   * @returns {string | undefined}
-   */
+ /**
+ * Identity of this actual debugger attachment, independent of frame topology.
+ * @param {number} tabId
+ * @returns {string | undefined}
+ */
   getAttachmentId(tabId) { return this.attachmentIds.get(tabId); }
-  /**
-   * True once `ensureAttached` succeeded and before the next detach.
-   * @param {number} tabId
-   * @returns {boolean}
-   */
+ /**
+ * True once `ensureAttached` succeeded and before the next detach.
+ * @param {number} tabId
+ * @returns {boolean}
+ */
   isAttached(tabId) { return this.attachedTabs.has(tabId); }
-  /**
-   * Attach to `tabId` if this driver has not already, then reconcile the
-   * focus/visibility override with the sessions that still own the tab.
-   * @param {number} tabId
-   * @returns {Promise<void>}
-   */
+ /**
+ * Attach to `tabId` if this driver has not already, then reconcile the
+ * focus/visibility override with the sessions that still own the tab.
+ * @param {number} tabId
+ * @returns {Promise<void>}
+ */
   async ensureAttached(tabId) {
     await this.ensureRawAttached(tabId);
     await this.backgroundExecution.synchronize(tabId);
   }
-  /**
-   * Attach without touching background execution. Concurrent callers share
-   * one in-flight attach; a release during setup fences it and rolls the
-   * native attachment back.
-   * @param {number} tabId
-   * @returns {Promise<void>}
-   */
+ /**
+ * Attach without touching background execution. Concurrent callers share
+ * one in-flight attach; a release during setup fences it and rolls the
+ * native attachment back.
+ * @param {number} tabId
+ * @returns {Promise<void>}
+ */
   async ensureRawAttached(tabId) {
     const detaching = this.detachInFlight.get(tabId);
     if (detaching) await detaching;
@@ -429,12 +429,12 @@ export class ChromiumCdp {
         });
         check();
       } catch (error) {
-        // A domain enable failed after the raw attach succeeded (for example
-        // Page.enable rejects for a privileged page). `attachedTabs` does not
-        // hold the tab yet, so without rolling back the debugger would stay
-        // attached and every later attempt would fail with "Another debugger
-        // is already attached". Detach directly so the next attempt starts
-        // from a clean slate.
+ // A domain enable failed after the raw attach succeeded (for example
+ // Page.enable rejects for a privileged page). `attachedTabs` does not
+ // hold the tab yet, so without rolling back the debugger would stay
+ // attached and every later attempt would fail with "Another debugger
+ // is already attached". Detach directly so the next attempt starts
+ // from a clean slate.
         if ((this.attachmentVersions.get(tabId) ?? 0) !== version) {
           this.attachedTabs.delete(tabId);
           this.attachmentIds.delete(tabId);
@@ -450,20 +450,20 @@ export class ChromiumCdp {
     this.attachInFlight.set(tabId, attach);
     await attach;
   }
-  /**
-   * Enable page lifecycle events so navigation and dialog events arrive.
-   * @param {number} tabId
-   * @returns {Promise<unknown>}
-   */
+ /**
+ * Enable page lifecycle events so navigation and dialog events arrive.
+ * @param {number} tabId
+ * @returns {Promise<unknown>}
+ */
   enablePageDomain(tabId) {
     return this.command({ tabId }, 'Page.enable', {});
   }
-  /**
-   * Enable network capture where the page allows it; a refusal is logged and
-   * never blocks the attach.
-   * @param {number} tabId
-   * @returns {Promise<void>}
-   */
+ /**
+ * Enable network capture where the page allows it; a refusal is logged and
+ * never blocks the attach.
+ * @param {number} tabId
+ * @returns {Promise<void>}
+ */
   async enableNetworkDomainBestEffort(tabId) {
     try {
       await this.enableNetworkDomain(tabId);
@@ -471,16 +471,16 @@ export class ChromiumCdp {
       console.debug('[bb cdp] network domain enable failed', { tabId, err });
     }
   }
-  /**
-   * Send a CDP command and decode the result as the caller's type. Attaches
-   * the tab first; throws on any debugger error, normalized to an `Error`.
-   * @template T
-   * @param {number} tabId
-   * @param {string} method Protocol method name.
-   * @param {object} [params] Protocol payload.
-   * @param {AbortSignal} [signal] Checked before and after attaching.
-   * @returns {Promise<T>}
-   */
+ /**
+ * Send a CDP command and decode the result as the caller's type. Attaches
+ * the tab first; throws on any debugger error, normalized to an `Error`.
+ * @template T
+ * @param {number} tabId
+ * @param {string} method Protocol method name.
+ * @param {object} [params] Protocol payload.
+ * @param {AbortSignal} [signal] Checked before and after attaching.
+ * @returns {Promise<T>}
+ */
   async send(tabId, method, params, signal) {
     signal?.throwIfAborted();
     await this.ensureAttached(tabId);
@@ -491,21 +491,21 @@ export class ChromiumCdp {
       throw normalizeError(error);
     }
   }
-  /**
-   * Low-level command path shared by every read. Applies the read gate, learns
-   * the root frame from `Page.getFrameTree`, and never reconnects on its own.
-   * @param {CdpDebuggee} target
-   * @param {string} method
-   * @param {object} params
-   * @param {number} [readTimeoutMs] Deadline for renderer-backed reads.
-   * @param {() => void} [beforeDispatch] Guard run immediately before native send.
-   * @param {AbortSignal} [signal]
-   * @returns {Promise<any>}
-   */
+ /**
+ * Low-level command path shared by every read. Applies the read gate, learns
+ * the root frame from `Page.getFrameTree`, and never reconnects on its own.
+ * @param {CdpDebuggee} target
+ * @param {string} method
+ * @param {object} params
+ * @param {number} [readTimeoutMs] Deadline for renderer-backed reads.
+ * @param {() => void} [beforeDispatch] Guard run immediately before native send.
+ * @param {AbortSignal} [signal]
+ * @returns {Promise<any>}
+ */
   async command(target, method, params, readTimeoutMs, beforeDispatch, signal) {
     const { tabId } = target;
-    // Page.enable does not replay navigation for an already loaded tab. Learn
-    // its root from every tree-read path, including guarded passive reads.
+ // Page.enable does not replay navigation for an already loaded tab. Learn
+ // its root from every tree-read path, including guarded passive reads.
     const rootState = method === 'Page.getFrameTree' && !target.sessionId && typeof tabId === 'number'
       ? this.frameDiscoveryState(tabId)
       : undefined;
@@ -515,7 +515,7 @@ export class ChromiumCdp {
       beforeDispatch?.();
       return this.api.sendCommand(target, method, params);
     }, readTimeoutMs, signal);
-    // A delayed reply must not overwrite a newer attachment or root event.
+ // A delayed reply must not overwrite a newer attachment or root event.
     if (rootState
       && typeof tabId === 'number'
       && this.frameDiscovery.get(tabId) === rootState
@@ -526,15 +526,15 @@ export class ChromiumCdp {
     }
     return result;
   }
-  /**
-   * Send a command to one frame-discovery target after attaching its tab.
-   * @template T
-   * @param {CdpTarget} target
-   * @param {string} method
-   * @param {object} [params]
-   * @param {number} [readTimeoutMs]
-   * @returns {Promise<T>}
-   */
+ /**
+ * Send a command to one frame-discovery target after attaching its tab.
+ * @template T
+ * @param {CdpTarget} target
+ * @param {string} method
+ * @param {object} [params]
+ * @param {number} [readTimeoutMs]
+ * @returns {Promise<T>}
+ */
   async sendToTarget(target, method, params = {}, readTimeoutMs) {
     await this.ensureAttached(target.tabId);
     try {
@@ -543,17 +543,17 @@ export class ChromiumCdp {
       throw normalizeError(error);
     }
   }
-  /**
-   * Send only while `guard` still describes the live attachment. The guard
-   * runs after any asynchronous attach and immediately before native send, so
-   * a cancelled or stale command never reaches the browser.
-   * @template T
-   * @param {CdpTarget} target
-   * @param {string} method
-   * @param {object} [params]
-   * @param {CdpDispatchGuard} guard
-   * @returns {Promise<T>}
-   */
+ /**
+ * Send only while `guard` still describes the live attachment. The guard
+ * runs after any asynchronous attach and immediately before native send, so
+ * a cancelled or stale command never reaches the browser.
+ * @template T
+ * @param {CdpTarget} target
+ * @param {string} method
+ * @param {object} [params]
+ * @param {CdpDispatchGuard} guard
+ * @returns {Promise<T>}
+ */
   async sendGuarded(target, method, params, guard) {
     guard.signal?.throwIfAborted();
     if (guard.attachmentId === undefined) await this.ensureAttached(target.tabId);
@@ -569,12 +569,12 @@ export class ChromiumCdp {
       throw normalizeError(error);
     }
   }
-  /**
-   * Detach if attached; never throws.
-   * @param {number} tabId
-   * @param {string} [expectedAttachmentId] Skip when the live attachment no longer matches.
-   * @returns {Promise<void>}
-   */
+ /**
+ * Detach if attached; never throws.
+ * @param {number} tabId
+ * @param {string} [expectedAttachmentId] Skip when the live attachment no longer matches.
+ * @returns {Promise<void>}
+ */
   async detach(tabId, expectedAttachmentId) {
     if (expectedAttachmentId !== undefined && this.getAttachmentId(tabId) !== expectedAttachmentId) return;
     this.attachmentVersions.set(tabId, (this.attachmentVersions.get(tabId) ?? 0) + 1);
@@ -583,8 +583,8 @@ export class ChromiumCdp {
       await cleanupWait(existing);
       return;
     }
-    // Leave pending raw attachments fenced until they settle. Their version
-    // check rolls them back before another acquisition may attach to this tab.
+ // Leave pending raw attachments fenced until they settle. Their version
+ // check rolls them back before another acquisition may attach to this tab.
     if (!this.attachedTabs.has(tabId)) return;
     this.attachedTabs.delete(tabId);
     this.attachmentIds.delete(tabId);
@@ -598,17 +598,17 @@ export class ChromiumCdp {
       try {
         await this.api.detach({ tabId });
       } catch (err) {
-        // The tab may already be gone: the browser detaches on close.
+ // The tab may already be gone: the browser detaches on close.
         console.debug('[bb cdp] detach failed (tab likely already closed)', err);
       }
     })().finally(() => this.detachInFlight.delete(tabId));
     this.detachInFlight.set(tabId, pending);
     await cleanupWait(pending);
   }
-  /**
-   * Best-effort detach of every cached tab. Used when a session stops.
-   * @returns {Promise<void>}
-   */
+ /**
+ * Best-effort detach of every cached tab. Used when a session stops.
+ * @returns {Promise<void>}
+ */
   async detachAll() {
     const tabs = [...this.attachedTabs];
     for (const tabId of new Set([...tabs, ...this.attachInFlight.keys()])) {
@@ -636,13 +636,13 @@ export class ChromiumCdp {
       try { await this.api.detach({ tabId }); } catch { /* tab already gone */ }
     }));
   }
-  /**
-   * Subscribe to every CDP event seen by this driver. The handler is a
-   * listener on the debugger surface itself, so domain listeners cannot
-   * deliver the same event to it more than once.
-   * @param {(source: CdpDebuggee, method: string, params: object) => void} handler
-   * @returns {{ dispose: () => void }}
-   */
+ /**
+ * Subscribe to every CDP event seen by this driver. The handler is a
+ * listener on the debugger surface itself, so domain listeners cannot
+ * deliver the same event to it more than once.
+ * @param {(source: CdpDebuggee, method: string, params: object) => void} handler
+ * @returns {{ dispose: () => void }}
+ */
   onEvent(handler) {
     this.handlers.add(handler);
     this.api.onEvent.addListener(handler);
@@ -653,14 +653,14 @@ export class ChromiumCdp {
       },
     };
   }
-  /**
-   * Take the persistent focus/visibility override for this session. Only
-   * explicit automation control may retain it; a release during setup rolls
-   * back the claim.
-   * @param {string} sessionId
-   * @param {number} tabId
-   * @returns {Promise<void>}
-   */
+ /**
+ * Take the persistent focus/visibility override for this session. Only
+ * explicit automation control may retain it; a release during setup rolls
+ * back the claim.
+ * @param {string} sessionId
+ * @param {number} tabId
+ * @returns {Promise<void>}
+ */
   async acquireBackgroundExecution(sessionId, tabId) {
     const attempts = this.claimAttempts.get(tabId) ?? new Map();
     const attempt = {};
@@ -681,39 +681,39 @@ export class ChromiumCdp {
       throw error;
     }
   }
-  /**
-   * True when this session owns the persistent focus/visibility override for the tab.
-   * @param {string} sessionId
-   * @param {number} tabId
-   * @returns {boolean}
-   */
+ /**
+ * True when this session owns the persistent focus/visibility override for the tab.
+ * @param {string} sessionId
+ * @param {number} tabId
+ * @returns {boolean}
+ */
   ownsBackgroundExecution(sessionId, tabId) {
     return this.backgroundExecution.has(sessionId, tabId);
   }
-  /**
-   * Shared tabs retain debugger ownership but relinquish persistent focus emulation.
-   * @param {string} sessionId
-   * @param {number} tabId
-   * @returns {Promise<void>}
-   */
+ /**
+ * Shared tabs retain debugger ownership but relinquish persistent focus emulation.
+ * @param {string} sessionId
+ * @param {number} tabId
+ * @returns {Promise<void>}
+ */
   async releaseBackgroundExecution(sessionId, tabId) {
     this.backgroundExecution.release(sessionId, tabId);
     await this.backgroundExecution.synchronize(tabId);
   }
-  /**
-   * Resend this session's override when the browser lost it without clearing
-   * the applied-state cache.
-   * @param {string} sessionId
-   * @param {number} tabId
-   * @returns {Promise<void>}
-   */
+ /**
+ * Resend this session's override when the browser lost it without clearing
+ * the applied-state cache.
+ * @param {string} sessionId
+ * @param {number} tabId
+ * @returns {Promise<void>}
+ */
   async restoreBackgroundExecution(sessionId, tabId) {
     if (!this.backgroundExecution.has(sessionId, tabId)) throw new Error('Background execution is not owned by this session');
     await this.ensureRawAttached(tabId);
     await this.backgroundExecution.reapply(tabId);
     if (!this.backgroundExecution.has(sessionId, tabId)) throw new Error('Background execution was released during restore');
   }
-  /** Remove internal debugger listeners and drop buffered observation state. */
+ /** Remove internal debugger listeners and drop buffered observation state. */
   dispose() {
     for (const handler of this.handlers) this.api.onEvent.removeListener(handler);
     this.handlers.clear();

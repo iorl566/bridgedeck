@@ -5,18 +5,18 @@
 // 同时给大文本一个可续读的分页协议（?limit=&cursor=），避免一次打满 MCP 通道。
 //
 // 设计约束：
-//   1. 全部只读：不提供 resources/write，不修改页面/文件状态；但支持订阅变更通知
-//      （capabilities.subscribe=true）：快照更新后由订阅集合发 notifications/resources/updated，
-//      详见 mcp/subscriptions.mjs；
-//   2. 按需读取：技能文档只在 resources/read 时从磁盘读（不做启动期全量加载）；
-//   3. 路径安全：技能文档只允许 skill/SKILL.md 与 skill/references/*.md，参考名必须在
-//      磁盘上真实存在，禁止 ../ 穿越；
-//   4. 大小上限：单段文本上限 256 KiB（UTF-8），超出截断并保留可读标记；
-//   5. 分页：`?limit=`（1..65536 字符）与 `?cursor=`/`?offset=`（非负字符偏移）在
-//      resources/read 前完成校验；结果 _meta 带 totalChars/nextCursor/nextUri，
-//      客户端不需要猜“还有没有下一页”；
-//   6. 快照有界：观察/证据/journal 快照按 session 做 LRU（默认 32/16/16 条）；
-//   7. 无 daemon 依赖：resources/read 不启动会话、不访问网络，可离线使用。
+// 1. 全部只读：不提供 resources/write，不修改页面/文件状态；但支持订阅变更通知
+//    （capabilities.subscribe=true）：快照更新后由订阅集合发 notifications/resources/updated，
+//    详见 mcp/subscriptions.mjs；
+// 2. 按需读取：技能文档只在 resources/read 时从磁盘读（不做启动期全量加载）；
+// 3. 路径安全：技能文档只允许 skill/SKILL.md 与 skill/references/*.md，参考名必须在
+//    磁盘上真实存在，禁止 ../ 穿越；
+// 4. 大小上限：单段文本上限 256 KiB（UTF-8），超出截断并保留可读标记；
+// 5. 分页：`?limit=`（1..65536 字符）与 `?cursor=`/`?offset=`（非负字符偏移）在
+//    resources/read 前完成校验；结果 _meta 带 totalChars/nextCursor/nextUri，
+//    客户端不需要猜“还有没有下一页”；
+// 6. 快照有界：观察/证据/journal 快照按 session 做 LRU（默认 32/16/16 条）；
+// 7. 无 daemon 依赖：resources/read 不启动会话、不访问网络，可离线使用。
 //
 // 调用点：mcp/server.mjs 的 resources/list、resources/templates/list、resources/read、
 // capabilities 声明，以及 tools/call 成功后的 recordToolResult（工具结果 → 最新快照）。
@@ -125,11 +125,11 @@ export class SnapshotStore {
     this.restored = 0;
   }
 
-  /**
-   * 写入一条快照（同 key 覆盖并刷新 LRU 顺序）。
-   * 返回描述里额外带 evicted：本次因超过 limit 被淘汰的 key 列表，供上层发资源删除式更新通知
-   * （被淘汰的 URI 再 read 会得到 E_NOT_FOUND，如实让客户端知道“它没了”）。
-   */
+ /**
+ * 写入一条快照（同 key 覆盖并刷新 LRU 顺序）。
+ * 返回描述里额外带 evicted：本次因超过 limit 被淘汰的 key 列表，供上层发资源删除式更新通知
+ * （被淘汰的 URI 再 read 会得到 E_NOT_FOUND，如实让客户端知道“它没了”）。
+ */
   record(key, payload, meta = {}) {
     const name = String(key || 'latest');
     if (this.entries.has(name)) this.entries.delete(name);
@@ -151,7 +151,7 @@ export class SnapshotStore {
     return Object.freeze({ ...this.describe(name), evicted: Object.freeze(evicted) });
   }
 
-  /** 落盘当前全部条目；任何磁盘错误只记录，不影响内存快照。 */
+ /** 落盘当前全部条目；任何磁盘错误只记录，不影响内存快照。 */
   persistNow() {
     if (!this.persistence) return null;
     try {
@@ -163,10 +163,10 @@ export class SnapshotStore {
     }
   }
 
-  /**
-   * 从磁盘条目恢复（保持文件中的 LRU 顺序；同 key 以磁盘为准）。
-   * @returns {{ restored:number, skipped:number }}
-   */
+ /**
+ * 从磁盘条目恢复（保持文件中的 LRU 顺序；同 key 以磁盘为准）。
+ * @returns {{ restored:number, skipped:number }}
+ */
   hydrate(loadedEntries) {
     let restored = 0;
     let skipped = 0;
@@ -202,7 +202,7 @@ export class SnapshotStore {
     return { restored, skipped };
   }
 
-  /** 丢弃超过 TTL 的条目并落盘；返回被丢弃的 key 列表。 */
+ /** 丢弃超过 TTL 的条目并落盘；返回被丢弃的 key 列表。 */
   pruneExpired() {
     if (!this.ttlMs) return [];
     const cutoff = this.now() - this.ttlMs;
@@ -422,7 +422,7 @@ export function parseResourceUri(uri) {
       const rest = base.slice('skill/references/'.length);
       if (!rest || rest.includes('/')) throw new ResourceError(RESOURCE_ERRORS.BAD_URI, '技能参考名非法：' + raw);
       const name = decodeComponent(rest, raw);
-      // 与 readSkillReference 同一规则：非法名字在解析阶段就拒绝（含 ../ 穿越）。
+ // 与 readSkillReference 同一规则：非法名字在解析阶段就拒绝（含 ../ 穿越）。
       if (!/^[a-z0-9._-]+\.md$/i.test(name)) throw new ResourceError(RESOURCE_ERRORS.BAD_URI, '技能参考名非法：' + raw);
       return { raw, baseUri, kind: RESOURCE_KINDS.SKILL_REFERENCE, key: name, paging };
     }
@@ -550,21 +550,21 @@ function journalPayload(tool, raw, events) {
  * 创建资源注册表。
  *
  * 传入 home 时默认开启磁盘持久化（`home/mcp-snapshots`）：
- *   - 启动时 maybeSweep() 清理过期/损坏/临时文件；
- *   - 每个 store 读回自己的快照文件并 hydrate，进程重启后 latest 仍可读；
- *   - 之后每次 record 原子落盘（见 mcp/snapshots.mjs）。
+ * - 启动时 maybeSweep() 清理过期/损坏/临时文件；
+ * - 每个 store 读回自己的快照文件并 hydrate，进程重启后 latest 仍可读；
+ * - 之后每次 record 原子落盘（见 mcp/snapshots.mjs）。
  * 单测/离线场景可用 persist:false 或 persistence:null 关闭；自定义 store 的持久化由调用方负责。
  *
  * @param {{
- *   home: string,
- *   observations?: SnapshotStore,
- *   evidence?: SnapshotStore,
- *   journals?: SnapshotStore,
- *   persistence?: SnapshotPersistence|null,
- *   persist?: boolean,
- *   limits?: object,
- *   now?: () => number,
- *   onUpdate?: (event:object)=>void,
+ * home: string,
+ * observations?: SnapshotStore,
+ * evidence?: SnapshotStore,
+ * journals?: SnapshotStore,
+ * persistence?: SnapshotPersistence|null,
+ * persist?: boolean,
+ * limits?: object,
+ * now?: () => number,
+ * onUpdate?: (event:object)=>void,
  * }} options
  */
 export function createResourceRegistry({
@@ -621,23 +621,23 @@ export function createResourceRegistry({
         restored.corrupt += 1;
       }
     }
-    // 恢复后按 TTL 再剪一次（文件可能来自更早的进程）。
+ // 恢复后按 TTL 再剪一次（文件可能来自更早的进程）。
     for (const store of [observationStore, evidenceStore, journalStore]) {
       if (typeof store.pruneExpired === 'function') store.pruneExpired();
     }
   }
   const persistenceDir = snapshotPersistence ? snapshotPersistence.dir : null;
 
-  // -------------------------------------------------------------------------
-  // 快照更新事件（W7-C）：每次记录/淘汰/过期剪枝都产生一个 update 事件，事件里给出
-  // 语义上“内容已变化”的 baseUri 列表；server 把它转成 resources/updated 通知。
-  // 事件只描述事实（哪些 URI 变了、因为什么动作），不关心客户端是否订阅。
-  // -------------------------------------------------------------------------
+ // -------------------------------------------------------------------------
+ // 快照更新事件（W7-C）：每次记录/淘汰/过期剪枝都产生一个 update 事件，事件里给出
+ // 语义上“内容已变化”的 baseUri 列表；server 把它转成 resources/updated 通知。
+ // 事件只描述事实（哪些 URI 变了、因为什么动作），不关心客户端是否订阅。
+ // -------------------------------------------------------------------------
   const updateSinks = [];
   const updateState = { emitted: 0, sinkErrors: 0, lastUpdate: null };
   if (typeof onUpdate === 'function') updateSinks.push(onUpdate);
 
-  /** 注册一个更新事件接收器；返回取消函数（server 用来只为一轮工具调用收集事件）。 */
+ /** 注册一个更新事件接收器；返回取消函数（server 用来只为一轮工具调用收集事件）。 */
   function addUpdateSink(sink) {
     if (typeof sink !== 'function') throw new Error('addUpdateSink 需要函数');
     updateSinks.push(sink);
@@ -651,7 +651,7 @@ export function createResourceRegistry({
     };
   }
 
-  /** 发一个快照更新事件；接收器异常只计数，不影响写入结果。 */
+ /** 发一个快照更新事件；接收器异常只计数，不影响写入结果。 */
   function emitSnapshotUpdate(event) {
     const frozen = Object.freeze({
       ...event,
@@ -670,16 +670,16 @@ export function createResourceRegistry({
     return frozen;
   }
 
-  /** kind/key → 订阅 URI；未知 kind 返回 null（不伪造 URI）。 */
+ /** kind/key → 订阅 URI；未知 kind 返回 null（不伪造 URI）。 */
   function uriFor(kind, key) {
     return resourceUriFor(kind, key);
   }
 
-  /**
-   * 写入 store 并发出更新事件。
-   * uris 同时包含“具体会话 URI”和“latest 别名”：订阅任一者都应收到通知，
-   * 因为 latest 永远指向刚写入的那条。被 LRU 淘汰的 key 也一并通知（再读会 E_NOT_FOUND）。
-   */
+ /**
+ * 写入 store 并发出更新事件。
+ * uris 同时包含“具体会话 URI”和“latest 别名”：订阅任一者都应收到通知，
+ * 因为 latest 永远指向刚写入的那条。被 LRU 淘汰的 key 也一并通知（再读会 E_NOT_FOUND）。
+ */
   function recordWithUpdate(store, kind, key, payload, meta = {}) {
     const entry = store.record(key, payload, meta);
     const uris = [];
@@ -920,7 +920,7 @@ export function createResourceRegistry({
     };
   }
 
-  /** 解析并读取一个 resource URI；返回 MCP resources/read 的 contents。 */
+ /** 解析并读取一个 resource URI；返回 MCP resources/read 的 contents。 */
   function read(uri) {
     const parsed = parseResourceUri(uri);
     if (parsed.kind === RESOURCE_KINDS.SKILL_MAIN) {
@@ -962,7 +962,7 @@ export function createResourceRegistry({
     throw new ResourceError(RESOURCE_ERRORS.NOT_FOUND, '未知资源：' + parsed.raw);
   }
 
-  /** 工具成功后缓存观察快照；只存可序列化的裁剪结果，避免把整个返回原文塞进内存。 */
+ /** 工具成功后缓存观察快照；只存可序列化的裁剪结果，避免把整个返回原文塞进内存。 */
   function recordObservation(sessionId, result, { tool = null } = {}) {
     const raw = result && typeof result === 'object' ? result : {};
     const observation = raw.observation;
@@ -991,10 +991,10 @@ export function createResourceRegistry({
     return recordWithUpdate(evidenceStore, RESOURCE_KINDS.EVIDENCE, key, payload, { tool: tool || null, kind: RESOURCE_KINDS.EVIDENCE });
   }
 
-  /**
-   * 归一化调试时间线：保留最近 JOURNAL_MAX_EVENTS 条事件，其余只留计数/序号范围，
-   * 避免一次把几十万条事件复制进内存与 MCP 文本。
-   */
+ /**
+ * 归一化调试时间线：保留最近 JOURNAL_MAX_EVENTS 条事件，其余只留计数/序号范围，
+ * 避免一次把几十万条事件复制进内存与 MCP 文本。
+ */
   function recordJournal(sessionId, result, { tool = null } = {}) {
     const raw = result && typeof result === 'object' ? result : { result };
     const events = eventArrayOf(raw);
@@ -1002,10 +1002,10 @@ export function createResourceRegistry({
     return recordWithUpdate(journalStore, RESOURCE_KINDS.JOURNAL, key, journalPayload(tool, raw, events), { tool: tool || null, kind: RESOURCE_KINDS.JOURNAL });
   }
 
-  /**
-   * 工具成功后的快照回填（server tools/call 的唯一入口）。
-   * 返回 { kind, key, uri } 或 null；不认识的成功结果不做任何事。
-   */
+ /**
+ * 工具成功后的快照回填（server tools/call 的唯一入口）。
+ * 返回 { kind, key, uri } 或 null；不认识的成功结果不做任何事。
+ */
   function recordToolResult(toolName, args = {}, result = null) {
     const name = String(toolName || '');
     const argsBag = args && typeof args === 'object' ? args : {};
@@ -1023,7 +1023,7 @@ export function createResourceRegistry({
       return entry ? { kind: RESOURCE_KINDS.JOURNAL, key: entry.key, uri: resourceUriFor(RESOURCE_KINDS.JOURNAL, entry.key) } : null;
     }
     if (name === 'browser_debug_query') {
-      // 离线归档查询不是“最新时间线”：用 archive:<文件名> 作 key，避免覆盖实时 journal。
+ // 离线归档查询不是“最新时间线”：用 archive:<文件名> 作 key，避免覆盖实时 journal。
       const file = String(argsBag.file || '').trim();
       const key = file ? 'archive:' + path.basename(file) : String(sessionKey || 'archive');
       const entry = recordJournal(key, result, { tool: name });
@@ -1052,11 +1052,11 @@ export function createResourceRegistry({
     });
   }
 
-  /**
-   * 手动过期清理（测试/运维用）：剪掉三个 store 中超过 TTL 的条目并落盘。
-   * 每条被剪掉的快照都会产生一个 action=prune-expired 的更新事件（latest 也在通知里），
-   * 订阅客户端据此重读并看到 E_NOT_FOUND，而不是继续用过期缓存。
-   */
+ /**
+ * 手动过期清理（测试/运维用）：剪掉三个 store 中超过 TTL 的条目并落盘。
+ * 每条被剪掉的快照都会产生一个 action=prune-expired 的更新事件（latest 也在通知里），
+ * 订阅客户端据此重读并看到 E_NOT_FOUND，而不是继续用过期缓存。
+ */
   function pruneSnapshots() {
     const removed = Object.freeze({
       observation: observationStore.pruneExpired ? observationStore.pruneExpired() : [],
@@ -1079,7 +1079,7 @@ export function createResourceRegistry({
     return removed;
   }
 
-  /** 只读更新事件统计（server 的 resources/list 与单测使用）。 */
+ /** 只读更新事件统计（server 的 resources/list 与单测使用）。 */
   function updateStats() {
     return Object.freeze({
       emitted: updateState.emitted,

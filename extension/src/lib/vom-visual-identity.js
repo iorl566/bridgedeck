@@ -2,13 +2,13 @@
 //
 // 页面侧每次 observe 都会重新收集视觉对象（canvas/图表/图片/自绘区域 + @eN 坐标），
 // 原始条目只有 {kind, index, tag, id, rect} 或 {kind, ref, role, name, rect}：
-//   1) 同一个 canvas 在两次 observe 之间 index 可能变化，Agent 需要**稳定 id**才能说
-//      “还是那个图表”；本模块给每个对象分配 `voId`（签名哈希，跨帧不变），并用上一轮
-//      观察做匹配，标注 stable / moved / resized / replaced / added / removed 及置信度；
-//   2) 视觉对象只有“能落到动作目标”才有意义：closure 明确给出 click/hover 的 ref、
-//      backendNodeId、DIP 坐标与图像坐标（×DPR）；region 类对象只给
-//      screenshot --visual → click --capture --image-x/--image-y 的两步链；
-//   3) 缺 ref / 缺 backendNodeId / 缺几何时如实标 blockedReason + evidence，不伪造目标。
+// 1) 同一个 canvas 在两次 observe 之间 index 可能变化，Agent 需要**稳定 id**才能说
+// “还是那个图表”；本模块给每个对象分配 `voId`（签名哈希，跨帧不变），并用上一轮
+// 观察做匹配，标注 stable / moved / resized / replaced / added / removed 及置信度；
+// 2) 视觉对象只有“能落到动作目标”才有意义：closure 明确给出 click/hover 的 ref、
+// backendNodeId、DIP 坐标与图像坐标（×DPR）；region 类对象只给
+// screenshot --visual → click --capture --image-x/--image-y 的两步链；
+// 3) 缺 ref / 缺 backendNodeId / 缺几何时如实标 blockedReason + evidence，不伪造目标。
 //
 // 纯函数；不读 DOM，不碰 CDP。
 
@@ -134,7 +134,7 @@ function previousOf(object) {
     object,
     voId: identity ? identity.voId : null,
     signature,
-    // 身份键不含尺寸/位置：用来区分“同一对象变化”与“换了对象”。
+ // 身份键不含尺寸/位置：用来区分“同一对象变化”与“换了对象”。
     identityKey: [parts.kind, parts.tag || '', parts.domId || '', parts.role || '', parts.name || ''].join('\u0000'),
     kind: String((object && object.kind) || 'object'),
     ref: object && object.ref ? String(object.ref) : null,
@@ -153,7 +153,7 @@ function classifyChange(previous, next) {
     && (Math.abs(previous.rect.width - next.rect.width) > VISUAL_IDENTITY_LIMITS.sizeTolerance
       || Math.abs(previous.rect.height - next.rect.height) > VISUAL_IDENTITY_LIMITS.sizeTolerance);
   const replaced = previous.identityKey !== next.identityKey;
-  // 换了对象且几何也对不上 → replaced；同一对象尺寸变化 → resized；仅位置变化 → moved。
+ // 换了对象且几何也对不上 → replaced；同一对象尺寸变化 → resized；仅位置变化 → moved。
   if (replaced && iou < VISUAL_IDENTITY_LIMITS.minIou) return 'replaced';
   if (resized) return 'resized';
   if (moved > VISUAL_IDENTITY_LIMITS.moveTolerance) return 'moved';
@@ -162,7 +162,7 @@ function classifyChange(previous, next) {
 }
 
 function matchScore(previous, next) {
-  // 返回 {score, match} 或 null。match 是证据来源，决定 confidence。
+ // 返回 {score, match} 或 null。match 是证据来源，决定 confidence。
   if (previous.kind !== next.kind) return null;
   if (previous.kind === 'ref' && previous.ref && next.ref && previous.ref === next.ref) {
     return { score: 0.97, match: 'ref' };
@@ -311,7 +311,7 @@ export function assignVisualIdentity(objects, options = {}) {
  */
 export function visualActionClosure(object, options = {}) {
   const item = object && typeof object === 'object' ? object : {};
-  // DPR 未知时不要拿 1 冒充：image 坐标返回 null，只给 DIP point。
+ // DPR 未知时不要拿 1 冒充：image 坐标返回 null，只给 DIP point。
   const dprValue = Number(options.dpr);
   const dpr = Number.isFinite(dprValue) && dprValue > 0 ? dprValue : null;
   const rect = visualRect(item);
@@ -372,8 +372,8 @@ export function visualActionClosure(object, options = {}) {
       evidence,
     };
   }
-  // region（canvas/图片/自绘区域）：没有 ref 时不伪造，走 screenshot --visual → click --capture 两步链。
-  // 第二步需要 DPR 换算出的图像坐标；DPR 未知时只给第一步，并标 dpr-unknown。
+ // region（canvas/图片/自绘区域）：没有 ref 时不伪造，走 screenshot --visual → click --capture 两步链。
+ // 第二步需要 DPR 换算出的图像坐标；DPR 未知时只给第一步，并标 dpr-unknown。
   const index = Number.isInteger(item.index) ? item.index : null;
   const targets = index == null
     ? []

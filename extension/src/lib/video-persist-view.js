@@ -3,16 +3,16 @@
 // 背景：video.js 是 0.3.0 的录制编排入口，职责已经很多（tabCapture/offscreen/debugger/降级/
 // 恢复）。第十批-D 要把“分片日记 + 帧校验 + 预算”的证据接进 start/stop/verify/recover/status，
 // 如果直接把视图拼装写在 video.js 里，会同时踩两件事：
-//   1) extension/src 有 1100 行/文件的复杂度预算（architecture-guards.test.mjs）；
-//   2) 视图逻辑（字段取舍、截断、record 缺字段时的回退）无法在 Node 单测里覆盖。
+// 1) extension/src 有 1100 行/文件的复杂度预算（architecture-guards.test.mjs）；
+// 2) 视图逻辑（字段取舍、截断、record 缺字段时的回退）无法在 Node 单测里覆盖。
 //
 // 所以这里把“纯视图”集中起来，video.js 只保留 IO（chrome.storage / IndexedDB / offscreen）：
-//   persistenceBrief()          —— 一次会话的精简证据（start/status 用）；
-//   persistSummaryOf()          —— 落盘记录里的 persist_* 摘要（list/status 回读用）；
-//   persistRecordFragments()    —— 把 offscreen 的 fragments 反建成日记条目（幂等）；
-//   sealPersistenceFromFragments() —— stop 收尾：反建→密封→记录字段（一次调用）；
-//   persistenceVerifyView()     —— verify 的持久化诊断视图（含 record 缺字段回退）；
-//   persistenceRecoveryView()   —— recover 的恢复结论视图（含 record_patch）。
+// persistenceBrief() —— 一次会话的精简证据（start/status 用）；
+// persistSummaryOf() —— 落盘记录里的 persist_* 摘要（list/status 回读用）；
+// persistRecordFragments() —— 把 offscreen 的 fragments 反建成日记条目（幂等）；
+// sealPersistenceFromFragments() —— stop 收尾：反建→密封→记录字段（一次调用）；
+// persistenceVerifyView() —— verify 的持久化诊断视图（含 record 缺字段回退）；
+// persistenceRecoveryView() —— recover 的恢复结论视图（含 record_patch）。
 
 import { frameReport } from './video-frames.js';
 import { summarizeJournal } from './video-journal.js';
@@ -159,7 +159,7 @@ export function persistenceBrief(session) {
   const frames = Array.isArray(session.frames) ? session.frames : [];
   const report = frames.length ? frameReport(frames, { planRepair: false }) : null;
   const journal = summarizeJournal(session.journal, { maxListed: 4 });
-  // 第十一批-E：帧时间轴/封装/存储证据（只加字段；老会话没有 segments 时给稳定降级值）。
+ // 第十一批-E：帧时间轴/封装/存储证据（只加字段；老会话没有 segments 时给稳定降级值）。
   const evidence = videoEvidenceOf(session, {});
   const evidenceWire = videoEvidenceWire(evidence);
   return {
@@ -175,7 +175,7 @@ export function persistenceBrief(session) {
     frames_fps: report ? report.fps.fps : 0,
     seal_ok: session.seal ? session.seal.ok === true : null,
     seal_digest: session.seal ? String(session.seal.digest || '').slice(0, 16) : null,
-    // 第十一批-E 新增：帧级对账 / 封装预算 / 分片存储预算 / 重编计划（没有数据时为 null）。
+ // 第十一批-E 新增：帧级对账 / 封装预算 / 分片存储预算 / 重编计划（没有数据时为 null）。
     frame_axis: evidenceWire ? evidenceWire.frames : null,
     mux_budget: evidenceWire ? evidenceWire.mux : null,
     segment_budget: evidenceWire ? evidenceWire.storage : null,
@@ -254,7 +254,7 @@ export function persistenceVerifyView(record, options = {}) {
   try {
     const session = persistenceFromRecord({ ...source, recordingId: source.recordingId || source.id || '' }, { now });
     if (!session) return null;
-    // 第十一批-E：verify 视图只加字段地带“帧时间轴/转码/封装/存储”证据（record 缺尺寸时转码为 null）。
+ // 第十一批-E：verify 视图只加字段地带“帧时间轴/转码/封装/存储”证据（record 缺尺寸时转码为 null）。
     const evidence = videoEvidenceOf(session, {
       durationMs: options.durationMs != null ? options.durationMs : source.durationMs,
       fps: options.fps != null ? options.fps : source.fps,

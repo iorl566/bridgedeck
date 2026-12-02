@@ -1,0 +1,7 @@
+# clippy 配置（Phase 0：只放无害项）
+#
+# lint 级别不在本文件里放宽，统一由 `cargo clippy --workspace -- -D warnings` 控制；
+# 本文件只保留一个语义明确、不改变现有代码行为的开关。
+# `avoid-breaking-exported-api`：Phase 0 骨架无对外稳定 API，关闭该项可减少无意义的兼容性提示；
+# 若未来需要稳定 API 兼容检查，改回 true 即可。
+avoid-breaking-exported-api = false

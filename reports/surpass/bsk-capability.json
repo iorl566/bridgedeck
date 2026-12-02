@@ -1,0 +1,136 @@
+{
+  "schema": "bridge.bsk-capability/1",
+  "generatedAt": "2026-12-02T10:20:06.421Z",
+  "source": {
+    "src": ".ref\\bsk-0.6.0-src",
+    "exists": true,
+    "exe": ".ref\\bsk-0.6.0-bin\\bsk.exe",
+    "exeExists": true
+  },
+  "claims": [
+    {
+      "id": "daemon-lease-arbitration",
+      "question": "BSK daemon 是否实现租约仲裁（arbitration/registry）",
+      "expectation": "不存在（0 命中）",
+      "observed": "0 命中",
+      "ok": true,
+      "evidence": {
+        "pattern": "arbitration|LeaseRegistry",
+        "hits": []
+      },
+      "impact": "若为 0：对照文档\"抄完整 scopes/lease 仲裁\"不成立，我方 tab_control 已超出；真差距改为 scope 路由/队列语义/WAL 闸门/设备代际"
+    },
+    {
+      "id": "queue-priority-fairness",
+      "question": "BSK 命令队列是否支持优先级/公平性/指标",
+      "expectation": "不存在（0 命中；注释里的 \"priority\" 不算）",
+      "observed": "0 命中",
+      "ok": true,
+      "evidence": {
+        "pattern": "struct/enum Priority|priority: <int>|fairness|starvation（去注释）",
+        "hits": []
+      },
+      "impact": "若为 0：队列公平性指标（W2.3 超越项）是 BSK 无法复现能力"
+    },
+    {
+      "id": "recipe-block-syntax",
+      "question": "BSK recipe 是否支持 if/loop/branch 块语法",
+      "expectation": "不存在（0 命中类型定义），RECIPE_VERSION=1",
+      "observed": "0 命中，RECIPE_VERSION=1",
+      "ok": true,
+      "evidence": {
+        "pattern": "enum Block|IfThen|struct/enum Branch|enum Loop（去注释）",
+        "hits": [],
+        "recipeVersion": "1"
+      },
+      "impact": "若为 0：BSK 是线性 segments/steps；Rust CLI 的块引擎对齐自家 Node 后即超越"
+    },
+    {
+      "id": "update-signing",
+      "question": "BSK 升级验签算法",
+      "expectation": "只有 sha256（0 命中 ed25519/hmac）",
+      "observed": "0 命中 ed25519/hmac",
+      "ok": true,
+      "evidence": {
+        "pattern": "ed25519|hmac",
+        "hits": []
+      },
+      "impact": "若为 0：我方 sha256+hmac+ed25519 三验签是更严的升级信任根"
+    },
+    {
+      "id": "policy-fields",
+      "question": "所谓 100 个策略参数实际是几个字段名",
+      "expectation": "4 个字段名 × 工具参数（不是 100 个独立字段）",
+      "observed": "字段命中 {\"context_id\":39,\"observation_id\":30,\"expect\":24,\"depends_on\":24}；合计 117",
+      "ok": true,
+      "evidence": {
+        "fields": {
+          "context_id": 39,
+          "observation_id": 30,
+          "expect": 24,
+          "depends_on": 24
+        },
+        "files": 173
+      },
+      "impact": "若成立：协议层补齐 4 个字段 + 差分即可，无需复刻 100 个独立参数"
+    },
+    {
+      "id": "single-binary",
+      "question": "BSK 交付形态",
+      "expectation": "单 exe，版本 bsk 0.6.0",
+      "observed": "bsk 0.6.0 / 27534376 B",
+      "ok": true,
+      "evidence": {
+        "exe": ".ref\\bsk-0.6.0-bin\\bsk.exe",
+        "bytes": 27534376,
+        "version": "bsk 0.6.0"
+      },
+      "impact": "单 exe 体积/冷启动对比的分母"
+    },
+    {
+      "id": "daemon-module-shape",
+      "question": "BSK daemon 的大模块（真差距定位）",
+      "expectation": "scopes/sessions/browsers 等路由与会话模块占大头",
+      "observed": "start.rs:86914, queue.rs:86823, intent_wal.rs:73894, ws.rs:73102, sessions.rs:66528, tool_pipeline.rs:56744, scopes.rs:56347, audit.rs:50069",
+      "ok": true,
+      "evidence": {
+        "modules": [
+          {
+            "name": "start.rs",
+            "bytes": 86914
+          },
+          {
+            "name": "queue.rs",
+            "bytes": 86823
+          },
+          {
+            "name": "intent_wal.rs",
+            "bytes": 73894
+          },
+          {
+            "name": "ws.rs",
+            "bytes": 73102
+          },
+          {
+            "name": "sessions.rs",
+            "bytes": 66528
+          },
+          {
+            "name": "tool_pipeline.rs",
+            "bytes": 56744
+          },
+          {
+            "name": "scopes.rs",
+            "bytes": 56347
+          },
+          {
+            "name": "audit.rs",
+            "bytes": 50069
+          }
+        ]
+      },
+      "impact": "按此把 W2 预算放在 scope 路由/会话生命周期，而不是不存在的租约仲裁"
+    }
+  ],
+  "ok": true
+}

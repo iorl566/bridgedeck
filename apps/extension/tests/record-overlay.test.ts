@@ -157,7 +157,7 @@ function withFakeDom(run: (harness: FakeHarness) => void): void {
   try {
     run({ document, sent });
   } finally {
-    // 断言失败时也要清掉浮层定时器，避免 Node 测试进程被 interval 挂住。
+ // 断言失败时也要清掉浮层定时器，避免 Node 测试进程被 interval 挂住。
     const timer = (globalThis as unknown as { __bbRecordOverlayTimer?: ReturnType<typeof setInterval> }).__bbRecordOverlayTimer;
     if (timer) clearInterval(timer);
     globals.document = previous.document;

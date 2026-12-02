@@ -1,0 +1,16 @@
+{
+  "schema": "bridge.real-extension-e2e/1",
+  "verdict": "PASS",
+  "browser": "edge",
+  "passed": 222,
+  "total": 222,
+  "skipped": 0,
+  "failed": 0,
+  "exitCode": 0,
+  "capturedAt": "2026-12-01T16:31:32.553Z",
+  "extensionKind": "product-0.4.5",
+  "extDir": "extension",
+  "command": "node tools/e2e.mjs --browser edge",
+  "log": "reports/phase3/real-extension-e2e.log",
+  "note": "真实 Edge + 0.4.5 产品扩展（extension/）+ 真实 daemon/CLI；TS 扩展产物（apps/extension）另需单独验证"
+}

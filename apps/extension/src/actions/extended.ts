@@ -3,12 +3,12 @@
 // 与 src/actions/registry.ts（第二批的 observe/click/fill/read/select/get-html/evaluate）
 // 的分工：
 // - 这一层只注册**第三批**新增的方法：scroll-to / hover / focus / press / wheel / blur /
-//   drag / click-point / snapshot / actionable / extract 家族 / wait-* / cancel /
-//   operation.cancel / request-help / cooperate.*（最小实现）；
+//    drag / click-point / snapshot / actionable / extract 家族 / wait-* / cancel /
+//    operation.cancel / request-help / cooperate.*（最小实现）；
 // - 参数校验、feature gate、ref 生命周期、错误映射与第二批同一套语义（复用 params.ts 的
-//   别名表与 refs 注册表），所以 daemon 看到的错误码不会因为方法换了实现层而变化；
+//    别名表与 refs 注册表），所以 daemon 看到的错误码不会因为方法换了实现层而变化；
 // - 结果字段按 CLI/E2E 契约补齐（例如 wait-for-element 的 satisfied/timedOut/elapsedMs、
-//   extract 的 rowCount/columns/rows/budget/cursor）。
+//    extract 的 rowCount/columns/rows/budget/cursor）。
 //
 // 不使用 chrome.debugger：所有页面动作都是内容脚本里的合成事件，证据里 via:'content-script'
 // 与 trusted:false 如实标注；等待类方法通过 AbortController 支持 daemon 的 cancel 帧。
@@ -60,7 +60,7 @@ export interface CaptureRecordView {
 }
 
 export interface CaptureLookup {
-  /** 单次消费：取走 capture（同一张图只允许派发一次坐标动作）。 */
+ /** 单次消费：取走 capture（同一张图只允许派发一次坐标动作）。 */
   consume(id: string): CaptureRecordView | null;
 }
 
@@ -72,21 +72,21 @@ export interface ExtendedRegistryOptions {
   random?: () => number;
   defaultTimeoutMs?: number;
   captures?: CaptureLookup | null;
-  /** settings 读取（request-help 的 allowHelp 开关）。 */
+ /** settings 读取（request-help 的 allowHelp 开关）。 */
   readSettings?: (() => Promise<{ allowHelp?: boolean }>) | null;
-  /** per-tab 策略授权（cooperate.sync 的 authority.four.action 使用）。 */
+ /** per-tab 策略授权（cooperate.sync 的 authority.four.action 使用）。 */
   authorize?: ((tabId: number, method: string) => { ok: true } | { ok: false; code: string; message: string; data?: unknown }) | null;
-  /** 观察收据/context（cooperate.sync 换发 context 与 observation 收据）。 */
+ /** 观察收据/context（cooperate.sync 换发 context 与 observation 收据）。 */
   receipts?: ReceiptStore | null;
-  /** 人工接管 hold 闸门状态（cooperate.hold 使用，动作侧由 background authorize 拒绝）。 */
+ /** 人工接管 hold 闸门状态（cooperate.hold 使用，动作侧由 background authorize 拒绝）。 */
   control?: { isHeld(tabId: number): boolean; setHeld(tabId: number, held: boolean): void } | null;
   setTimer?: (handler: () => void, ms: number) => unknown;
   clearTimer?: (handle: unknown) => void;
-  /** 可信输入（20z）：CDP Input 原语；与 backend 同时可用才路由。 */
+ /** 可信输入（20z）：CDP Input 原语；与 backend 同时可用才路由。 */
   input?: TrustedInputPort | null;
-  /** CDP DOM 节点定位器（backend-locator.ts）。 */
+ /** CDP DOM 节点定位器（backend-locator.ts）。 */
   backend?: BackendNodeLocatorPort | null;
-  /** 原生输入归因时钟（缺省共享实例；cooperate.sync 取走增量）。 */
+ /** 原生输入归因时钟（缺省共享实例；cooperate.sync 取走增量）。 */
   inputClock?: TrustedInputClock | null;
 }
 
@@ -164,6 +164,19 @@ function requireTabId(params: Record<string, unknown>): number {
     throw new RpcMethodError('E_BAD_ARG', '扩展动作需要整数 tabId（由 daemon 按会话注入）', { tabId: params.tabId ?? null });
   }
   return tabId;
+}
+
+/** 修饰键解析：接受字符串数组或 drag 同口径的位掩码（alt=1/ctrl=2/meta=4/shift=8）。 */
+function parseModifierNames(raw: unknown): string[] {
+  if (Array.isArray(raw)) return raw.map((item) => String(item).toLowerCase()).filter(Boolean);
+  const bits = Number(raw);
+  if (!Number.isInteger(bits) || bits <= 0) return [];
+  const names: string[] = [];
+  if (bits & 1) names.push('alt');
+  if (bits & 2) names.push('ctrl');
+  if (bits & 4) names.push('meta');
+  if (bits & 8) names.push('shift');
+  return names;
 }
 
 function optionalInteger(params: Record<string, unknown>, key: string, min: number): number | undefined {
@@ -246,7 +259,7 @@ export class ExtendedActionRegistry {
   private readonly clearTimer: (handle: unknown) => void;
   private readonly inputBridge: ActionInputBridge | null;
   private readonly inputClock: TrustedInputClock;
-  /** cooperate.sync 的控制策略是会话级固定值（只有显式 --policy 才换，见 23w）。 */
+ /** cooperate.sync 的控制策略是会话级固定值（只有显式 --policy 才换，见 23w）。 */
   private readonly controlPolicy = new Map<number, 'auto' | 'strict' | 'target'>();
   private peerValue: ProtocolPeer;
   private readonly methodsValue: readonly string[];
@@ -306,22 +319,22 @@ export class ExtendedActionRegistry {
     this.peerValue = peer ?? {};
   }
 
-  /** 进行中的等待操作数（诊断用）。 */
+ /** 进行中的等待操作数（诊断用）。 */
   pendingCount(): number {
     return this.pending.size + this.operations.size;
   }
 
-  /** 进行中的 operationId（诊断用）。 */
+ /** 进行中的 operationId（诊断用）。 */
   pendingOperationIds(): string[] {
     return [...this.operations.keys()];
   }
 
-  /**
-   * 分派一个扩展方法。
-   *
-   * @throws RpcMethodError 参数/ref/内容脚本业务错误
-   * @throws ProtocolError feature gate 拒绝
-   */
+ /**
+ * 分派一个扩展方法。
+ *
+ * @throws RpcMethodError 参数/ref/内容脚本业务错误
+ * @throws ProtocolError feature gate 拒绝
+ */
   async dispatch(method: string, rawParams: unknown, options: ExtendedDispatchOptions = {}): Promise<unknown> {
     const spec = this.specs.get(method);
     if (!spec) {
@@ -385,18 +398,18 @@ export class ExtendedActionRegistry {
     }
   }
 
-  // -------------------------------------------------------------------------
-  // 目标与内容脚本调用
-  // -------------------------------------------------------------------------
+ // -------------------------------------------------------------------------
+ // 目标与内容脚本调用
+ // -------------------------------------------------------------------------
 
   private normalTarget(params: Record<string, unknown>): NormalizedTarget {
     return normalizeTarget(params);
   }
 
-  /**
-   * 目标 → 内容脚本参数（ref/selector/text + documentId/expectRevision）。
-   * stableRef 在 background 注册表里解析成 @eN；解析失败回 E_STALE_REF。
-   */
+ /**
+ * 目标 → 内容脚本参数（ref/selector/text + documentId/expectRevision）。
+ * stableRef 在 background 注册表里解析成 @eN；解析失败回 E_STALE_REF。
+ */
   private targetParams(tabId: number, target: NormalizedTarget, params: Record<string, unknown>): Record<string, unknown> {
     const out: Record<string, unknown> = {};
     let ref = target.ref;
@@ -427,11 +440,11 @@ export class ExtendedActionRegistry {
     return out;
   }
 
-  /**
-   * ref/stableRef → CDP 节点描述符（内容脚本 element-state 提供 tag/id/role/name）。
-   * selector 目标直接返回 selector；文本目标（--text）不走 CDP。
-   * 返回 null 时调用方回退内容脚本路径。
-   */
+ /**
+ * ref/stableRef → CDP 节点描述符（内容脚本 element-state 提供 tag/id/role/name）。
+ * selector 目标直接返回 selector；文本目标（--text）不走 CDP。
+ * 返回 null 时调用方回退内容脚本路径。
+ */
   private async nativeDescriptor(
     tabId: number,
     contentParams: Record<string, unknown>,
@@ -480,9 +493,9 @@ export class ExtendedActionRegistry {
     return normalized.result;
   }
 
-  // -------------------------------------------------------------------------
-  // 薄动作
-  // -------------------------------------------------------------------------
+ // -------------------------------------------------------------------------
+ // 薄动作
+ // -------------------------------------------------------------------------
 
   private async scrollTo(params: Record<string, unknown>, options: ExtendedDispatchOptions): Promise<unknown> {
     const tabId = requireTabId(params);
@@ -508,7 +521,7 @@ export class ExtendedActionRegistry {
     if (hasTarget === false && op !== 'focus' && op !== 'blur') {
       throw new RpcMethodError('E_BAD_ARG', op + ' 需要 ref/selector/text 目标');
     }
-    // 20z：hover --trusted 走 CDP 可信 mousemove（antibot 需要 ≥3 次 isTrusted mousemove）。
+ // 20z：hover --trusted 走 CDP 可信 mousemove（antibot 需要 ≥3 次 isTrusted mousemove）。
     if (op === 'hover' && this.inputBridge && params.trusted === true && hasTarget && !target.text) {
       const routed = await this.tryTrustedHover(tabId, target, params, options);
       if (routed) return routed;
@@ -518,7 +531,7 @@ export class ExtendedActionRegistry {
     return { ...result, effectState: 'none' };
   }
 
-  /** 可信悬停：内容脚本 element-state 取描述符 → CDP 节点定位 → hoverPoint。 */
+ /** 可信悬停：内容脚本 element-state 取描述符 → CDP 节点定位 → hoverPoint。 */
   private async tryTrustedHover(
     tabId: number,
     target: NormalizedTarget,
@@ -543,16 +556,23 @@ export class ExtendedActionRegistry {
     if (!key) throw new RpcMethodError('E_BAD_ARG', 'press 需要非空 key');
     const target = this.normalTarget(params);
     const hasTarget = Boolean(target.ref || target.selector || target.stableRef || target.text);
+ // modifiers：数组或位掩码（与 drag 同口径）；holdMs 只在可信输入路径生效
+    const modifiers = parseModifierNames(params.modifiers);
+    const holdMs = optionalInteger(params, 'holdMs', 0) ?? 0;
     const contentParams: Record<string, unknown> = { key };
+    if (modifiers.length) contentParams.modifiers = modifiers;
+    if (holdMs > 0) contentParams.holdMs = holdMs;
     if (hasTarget) Object.assign(contentParams, this.targetParams(tabId, target, params));
-    // 20z：press --trusted 走 CDP 可信按键；有目标时用 DOM.focus 聚焦（不派发 pointer 事件，
-    // 23h4 依赖这一点：press --ref 不应产生点击）。
+ // 20z：press --trusted 走 CDP 可信按键；有目标时用 DOM.focus 聚焦（不派发 pointer 事件，
+ // 23h4 依赖这一点：press --ref 不应产生点击）。
     if (this.inputBridge && params.trusted === true) {
       const descriptor = hasTarget && !target.text
         ? await this.nativeDescriptor(tabId, contentParams, target.selector, options)
         : null;
       if (!hasTarget || descriptor) {
-        const routed = await this.inputBridge.press(tabId, key, descriptor);
+ // CDP 的 parseKeySpec 认 "ctrl+shift+a" 这种组合键写法
+        const spec = modifiers.length ? modifiers.join('+') + '+' + key : key;
+        const routed = await this.inputBridge.press(tabId, spec, descriptor, { holdMs });
         if (routed) return routed;
       }
     }
@@ -575,8 +595,8 @@ export class ExtendedActionRegistry {
 
   private async drag(params: Record<string, unknown>, options: ExtendedDispatchOptions): Promise<unknown> {
     const tabId = requireTabId(params);
-    // CLI drag 的起点走 `from`（目标对象），也接受直接给 ref/selector；`to` 只用作终点语义，
-    // 本实现的合成拖拽按 dx/dy 位移派发（没有原生输入通道，不做惯性/多点轨迹）。
+ // CLI drag 的起点走 `from`（目标对象），也接受直接给 ref/selector；`to` 只用作终点语义，
+ // 本实现的合成拖拽按 dx/dy 位移派发（没有原生输入通道，不做惯性/多点轨迹）。
     const source = isRecord(params.from) ? params.from : params;
     const target = this.normalTarget(source);
     if (!target.ref && !target.selector && !target.stableRef && !target.text) {
@@ -588,7 +608,7 @@ export class ExtendedActionRegistry {
     const dy = Number(params.dy ?? 0);
     if (!Number.isFinite(dx) || !Number.isFinite(dy)) throw new RpcMethodError('E_BAD_ARG', 'drag 需要数值 dx/dy');
     const toTarget = isRecord(params.to) ? this.normalTarget(params.to) : null;
-    // CLI 的 --modifiers 是位掩码（alt=1/ctrl=2/meta=4/shift=8），也接受数组形式。
+ // CLI 的 --modifiers 是位掩码（alt=1/ctrl=2/meta=4/shift=8），也接受数组形式。
     const modifiers: string[] = (() => {
       const raw = params.modifiers;
       if (Array.isArray(raw)) return raw.map((item) => String(item).toLowerCase());
@@ -612,8 +632,8 @@ export class ExtendedActionRegistry {
       ...(toTarget && toTarget.ref ? { toRef: toTarget.ref } : {}),
       ...(modifiers.length ? { modifiers } : {}),
     };
-    // 20z：drag --trusted 走 CDP 可信鼠标序列（pointerdown/pointerup 由输入管线产生），
-    // 终点用 --to 目标或 dx/dy 位移；任一目标定位失败就回退内容脚本。
+ // 20z：drag --trusted 走 CDP 可信鼠标序列（pointerdown/pointerup 由输入管线产生），
+ // 终点用 --to 目标或 dx/dy 位移；任一目标定位失败就回退内容脚本。
     if (this.inputBridge && params.trusted === true && !target.text) {
       const routed = await this.tryTrustedDrag(tabId, target, toTarget, contentParams, { dx, dy, modifiers, options });
       if (routed) return routed;
@@ -673,7 +693,7 @@ export class ExtendedActionRegistry {
     if (capture.tabId !== tabId) {
       throw new RpcMethodError('E_BAD_ARG', 'capture 属于另一个标签页', { capture: captureId, captureTabId: capture.tabId, tabId });
     }
-    // 截图之后页面滚动过就作废：否则坐标会打到错误位置。
+ // 截图之后页面滚动过就作废：否则坐标会打到错误位置。
     const metrics = await this.callContent(tabId, 'metrics', {}, options) as { scrollX?: number; scrollY?: number };
     if (Math.abs(Number(metrics?.scrollX ?? 0) - capture.scrollX) > 1 || Math.abs(Number(metrics?.scrollY ?? 0) - capture.scrollY) > 1) {
       throw new RpcMethodError('E_CAPTURE_STALE', '截图后页面已滚动，capture 作废（请重新截图）', {
@@ -695,13 +715,23 @@ export class ExtendedActionRegistry {
     };
   }
 
-  // -------------------------------------------------------------------------
-  // 只读事实
-  // -------------------------------------------------------------------------
+ // -------------------------------------------------------------------------
+ // 只读事实
+ // -------------------------------------------------------------------------
 
   private async snapshot(params: Record<string, unknown>, options: ExtendedDispatchOptions): Promise<unknown> {
     const tabId = requireTabId(params);
-    const result = await this.callContent(tabId, 'observe', { force: true }, options) as {
+ // snapshot.max_tokens / max_depth：换算成内容脚本 observe 的预算
+ // （与 observe 同口径：maxChars = clamp(maxTokens*4, 400, 200000)；maxNodes = clamp(maxTokens/2, 40, 4000)）
+    const budget: Record<string, unknown> = { force: true };
+    const maxTokens = optionalInteger(params, 'maxTokens', 1);
+    if (maxTokens !== undefined) {
+      budget.maxChars = Math.min(Math.max(maxTokens * 4, 400), 200_000);
+      budget.maxNodes = Math.min(Math.max(Math.floor(maxTokens / 2), 40), 4000);
+    }
+    const maxDepth = optionalInteger(params, 'maxDepth', 0);
+    if (maxDepth !== undefined) budget.maxDepth = maxDepth;
+    const result = await this.callContent(tabId, 'observe', budget, options) as {
       url?: string;
       title?: string;
       observation?: string;
@@ -762,9 +792,9 @@ export class ExtendedActionRegistry {
     };
   }
 
-  // -------------------------------------------------------------------------
-  // 提取
-  // -------------------------------------------------------------------------
+ // -------------------------------------------------------------------------
+ // 提取
+ // -------------------------------------------------------------------------
 
   private async extract(
     params: Record<string, unknown>,
@@ -791,7 +821,7 @@ export class ExtendedActionRegistry {
       };
     }
     if (mode === 'list') {
-      // 游标类型必须与提取方法一致（同一个游标跨方法复用会被明确拒绝）。
+ // 游标类型必须与提取方法一致（同一个游标跨方法复用会被明确拒绝）。
       this.assertCursorKind(params, 'extract.list');
       if (!target.ref && !target.selector && !target.stableRef && !target.text) {
         throw new RpcMethodError('E_BAD_ARG', 'extract.list 需要 selector/ref 目标');
@@ -807,7 +837,7 @@ export class ExtendedActionRegistry {
       const payload = await this.callContent(tabId, 'extract', contentParams, options) as ContentExtractPayload;
       return this.budgetExtract('list', payload, params, this.extractCursorKind('extract.list'));
     }
-    // extract / extract.table
+ // extract / extract.table
     const methodKind = this.extractCursorKind(mode === 'extract' ? 'extract' : 'extract.table');
     this.assertCursorKind(params, methodKind);
     const contentParams: Record<string, unknown> = { mode: 'auto' };
@@ -826,12 +856,12 @@ export class ExtendedActionRegistry {
     return this.budgetExtract('table', payload, params, this.extractCursorKind(mode === 'extract' ? 'extract' : 'extract.table'));
   }
 
-  /** cursor 里的 kind：同一个游标不能跨方法复用（CLI/E2E 明确验证 E_CURSOR_STALE）。 */
+ /** cursor 里的 kind：同一个游标不能跨方法复用（CLI/E2E 明确验证 E_CURSOR_STALE）。 */
   private extractCursorKind(method: string): 'extract' | 'extract.list' | 'extract.table' {
     return method === 'extract.list' ? 'extract.list' : method === 'extract.table' ? 'extract.table' : 'extract';
   }
 
-  /** 提前校验游标类型；无效/跨方法都回 E_CURSOR_STALE（不先做目标解析）。 */
+ /** 提前校验游标类型；无效/跨方法都回 E_CURSOR_STALE（不先做目标解析）。 */
   private assertCursorKind(params: Record<string, unknown>, kind: 'extract' | 'extract.list' | 'extract.table'): void {
     const cursor = typeof params.cursor === 'string' && params.cursor ? params.cursor : '';
     if (!cursor) return;
@@ -847,12 +877,12 @@ export class ExtendedActionRegistry {
     }
   }
 
-  /**
-   * 把内容脚本返回的完整行列按预算裁剪，并生成 budget/coverage/cursor。
-   *
-   * 预算顺序与 JS 提取器一致：rows → cells → bytes；任何一项命中都会写 stopReason，
-   * complete=false 且 truncated=true（不静默丢行）。
-   */
+ /**
+ * 把内容脚本返回的完整行列按预算裁剪，并生成 budget/coverage/cursor。
+ *
+ * 预算顺序与 JS 提取器一致：rows → cells → bytes；任何一项命中都会写 stopReason，
+ * complete=false 且 truncated=true（不静默丢行）。
+ */
   private budgetExtract(
     kind: 'table' | 'list',
     payload: ContentExtractPayload,
@@ -875,7 +905,7 @@ export class ExtendedActionRegistry {
           actualKind: cursorKind,
         });
       }
-      // DOM 指纹不一致 = 提取之后页面变过：游标里的 offset 已经没有意义，明确失效。
+ // DOM 指纹不一致 = 提取之后页面变过：游标里的 offset 已经没有意义，明确失效。
       if (payload.fingerprint && match[3] !== payload.fingerprint) {
         throw new RpcMethodError('E_CURSOR_STALE', 'extract 游标已失效（页面在提取后发生变化），请重新提取', {
           cursor,
@@ -942,9 +972,9 @@ export class ExtendedActionRegistry {
     };
   }
 
-  // -------------------------------------------------------------------------
-  // 等待 / 取消
-  // -------------------------------------------------------------------------
+ // -------------------------------------------------------------------------
+ // 等待 / 取消
+ // -------------------------------------------------------------------------
 
   private async waitMs(params: Record<string, unknown>, options: ExtendedDispatchOptions): Promise<unknown> {
     const ms = optionalInteger(params, 'ms', 0);
@@ -981,6 +1011,9 @@ export class ExtendedActionRegistry {
     }
     const state = normalizeWaitState(params.state);
     const waitTimeout = optionalInteger(params, 'timeoutMs', 0) ?? Math.max(1000, Math.min(timeoutMs, 30_000));
+ // wait_for_element.poll_ms：轮询间隔（默认 100ms，钳制 10–5000ms）
+    const pollRaw = optionalInteger(params, 'pollMs', 0);
+    const pollMs = pollRaw !== undefined ? Math.min(Math.max(pollRaw, 10), 5000) : POLL_INTERVAL_MS;
     const operationId = typeof params.operationId === 'string' && params.operationId ? params.operationId : '';
     const contentParams = this.targetParams(tabId, target, params);
     const controller = new AbortController();
@@ -1007,8 +1040,8 @@ export class ExtendedActionRegistry {
         } catch (error) {
           last = null;
           lastError = error;
-          // 等待场景下“目标不存在/ref 失效/内容脚本暂时不可用”都不是失败：继续轮询到超时。
-          // 只有真正的调用错误（例如 tab 关闭）才向上抛。
+ // 等待场景下“目标不存在/ref 失效/内容脚本暂时不可用”都不是失败：继续轮询到超时。
+ // 只有真正的调用错误（例如 tab 关闭）才向上抛。
           const code = error instanceof RpcMethodError ? error.code : '';
           if (!/E_NO_CONTENT|E_TIMEOUT|E_CONTENT_ERROR|E_NOT_FOUND|E_STALE_REF|E_BAD_ARG/.test(code)) throw error;
         }
@@ -1020,7 +1053,7 @@ export class ExtendedActionRegistry {
           timedOut = true;
           break;
         }
-        await this.sleep(Math.min(POLL_INTERVAL_MS, Math.max(1, waitTimeout - (this.now() - startedAt))), controller.signal);
+        await this.sleep(Math.min(pollMs, Math.max(1, waitTimeout - (this.now() - startedAt))), controller.signal);
       }
     } finally {
       this.unregisterPending(pending);
@@ -1108,7 +1141,7 @@ export class ExtendedActionRegistry {
     if (!requestId) return null;
     const entry: PendingOperation = { controller, method, at: this.now() };
     this.pending.set(requestId, entry);
-    // 挂到操作表也便于诊断（requestId 与 operationId 是两套 id，daemon cancel 用前者）。
+ // 挂到操作表也便于诊断（requestId 与 operationId 是两套 id，daemon cancel 用前者）。
     return entry;
   }
 
@@ -1145,9 +1178,9 @@ export class ExtendedActionRegistry {
     });
   }
 
-  // -------------------------------------------------------------------------
-  // 人工协助 / 协作最小面
-  // -------------------------------------------------------------------------
+ // -------------------------------------------------------------------------
+ // 人工协助 / 协作最小面
+ // -------------------------------------------------------------------------
 
   private async requestHelp(params: Record<string, unknown>): Promise<unknown> {
     requireTabId(params);
@@ -1199,8 +1232,8 @@ export class ExtendedActionRegistry {
     this.refs.registerObservation(tabId, input);
     const counters = this.nextCooperation(tabId);
     const revision = Number(action.revision ?? 0);
-    // 控制策略是会话级固定值：只有显式 --policy 才换（23w：strict 之后的普通 sync
-    // 不能把策略退回 auto，否则 context 单次消费语义会丢）。
+ // 控制策略是会话级固定值：只有显式 --policy 才换（23w：strict 之后的普通 sync
+ // 不能把策略退回 auto，否则 context 单次消费语义会丢）。
     const requestedPolicy = typeof params.policy === 'string' ? String(params.policy) : '';
     const policy: 'auto' | 'strict' | 'target' = requestedPolicy === 'strict'
       ? 'strict'
@@ -1211,8 +1244,8 @@ export class ExtendedActionRegistry {
           : (this.controlPolicy.get(tabId) ?? 'auto');
     this.controlPolicy.set(tabId, policy);
     this.receipts?.setPolicy(tabId, policy);
-    // 页面协作时钟（MutationObserver/事件监听）：内容脚本不支持该 op 时降级为空计数器
-    // （旧版本的 stub/旧内容脚本仍可用，不把“没有计数器”变成动作失败）。
+ // 页面协作时钟（MutationObserver/事件监听）：内容脚本不支持该 op 时降级为空计数器
+ // （旧版本的 stub/旧内容脚本仍可用，不把“没有计数器”变成动作失败）。
     type CoopStatePayload = {
       frameState?: Record<string, unknown>;
       fingerprint?: string;
@@ -1227,8 +1260,8 @@ export class ExtendedActionRegistry {
       coopState = null;
     }
     const trackerFrame = coopState && coopState.frameState ? coopState.frameState : {};
-    // 原生（CDP）输入不经过内容脚本的 begin/endAgentInput 窗口，归因由 background 时钟补上：
-    // 一次 sync 汇报「自上次 sync 以来」的可信输入，与 tracker 的计数相加（23h3/23h4）。
+ // 原生（CDP）输入不经过内容脚本的 begin/endAgentInput 窗口，归因由 background 时钟补上：
+ // 一次 sync 汇报「自上次 sync 以来」的可信输入，与 tracker 的计数相加（23h3/23h4）。
     const nativeInput = this.inputClock.take(tabId);
     const trackerAgent = Number(trackerFrame.agentAttributed ?? 0);
     const trackerClock = Number(trackerFrame.inputClock ?? 0);
@@ -1364,8 +1397,8 @@ export class ExtendedActionRegistry {
 
   private cooperateHold(params: Record<string, unknown>): unknown {
     const tabId = requireTabId(params);
-    // CLI 发送 `held`（cooperate hold → held:true；cooperate hold --release → held:false）；
-    // 同时接受 release:true 的旧形态。
+ // CLI 发送 `held`（cooperate hold → held:true；cooperate hold --release → held:false）；
+ // 同时接受 release:true 的旧形态。
     const release = params.release === true || params.held === false;
     if (this.control) this.control.setHeld(tabId, !release);
     const held = this.control ? this.control.isHeld(tabId) : !release;

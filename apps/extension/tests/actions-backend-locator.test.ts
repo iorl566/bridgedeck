@@ -31,7 +31,7 @@ class FakeChannel implements CdpChannel {
   }
 
   release(): void {
-    // no-op
+ // no-op
   }
 
   async send<T = unknown>(_tabId: number, method: string, params: Record<string, unknown> = {}): Promise<T> {

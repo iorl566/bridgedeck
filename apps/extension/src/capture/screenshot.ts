@@ -2,10 +2,10 @@
 //
 // 语义边界（与 JS 扩展的差别必须显式）：
 // - 只用 `chrome.tabs.captureVisibleTab`，**不接 chrome.debugger**：因此能拍“可见区域”、
-//   能通过滚动 + 拼接得到整页、能按元素/区域裁剪，但不能拍到被别的标签页挡住的窗口、
-//   也不能在页面未激活时后台拍（本实现会在拍之前临时激活目标 tab，拍完还原本来的活动 tab）；
+//    能通过滚动 + 拼接得到整页、能按元素/区域裁剪，但不能拍到被别的标签页挡住的窗口、
+//    也不能在页面未激活时后台拍（本实现会在拍之前临时激活目标 tab，拍完还原本来的活动 tab）；
 // - 明确不迁移的能力（`--visual` 候选、`--annotate` 之外的网格/剖面、CDP 分块 tiling）
-//   返回 E_NOT_IMPLEMENTED，而不是悄悄降级成别的图；
+//    返回 E_NOT_IMPLEMENTED，而不是悄悄降级成别的图；
 // - 大图走 `--stream`：dataUrl 暂存在扩展内存，CLI 用 screenshot.read 分块取；
 // - 区域截图按 CSS 像素输出（与 JS 的 CDP clip scale=1 口径一致），元素截图按设备像素输出。
 //
@@ -69,26 +69,26 @@ export interface CaptureContentTransport {
 
 export interface ScreenshotServiceOptions {
   api: CaptureTabsApi;
-  /** 窗口能力（可选）：readback 失败时把窗口拉回 normal/focused 再重试（与 JS 基线一致）。 */
+ /** 窗口能力（可选）：readback 失败时把窗口拉回 normal/focused 再重试（与 JS 基线一致）。 */
   windows?: { update(windowId: number, props: Record<string, unknown>): Promise<unknown> };
   content: CaptureContentTransport;
   codec: CanvasCodec;
   captures?: CaptureStore;
   streams?: CaptureStreamStore;
-  /** 长截图分片仓库（默认按 IndexedDB 自动创建；单测注入内存后端）。 */
+ /** 长截图分片仓库（默认按 IndexedDB 自动创建；单测注入内存后端）。 */
   longshots?: LongshotStore;
   longshotOptions?: LongshotStoreOptions;
   peer?: ProtocolPeer;
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
-  /** 两帧 captureVisibleTab 的最小间隔（浏览器限速约 2 次/秒）。 */
+ /** 两帧 captureVisibleTab 的最小间隔（浏览器限速约 2 次/秒）。 */
   captureIntervalMs?: number;
   maxFullPageFrames?: number;
-  /** 单张画布的最大高度（超过则按段输出；长截图单画布上限 40000）。 */
+ /** 单张画布的最大高度（超过则按段输出；长截图单画布上限 40000）。 */
   maxCanvasHeight?: number;
-  /** 分段输出时的段高（默认 20000，控制单段内存）。 */
+ /** 分段输出时的段高（默认 20000，控制单段内存）。 */
   segmentHeight?: number;
-  /** 单次 captureVisibleTab 的硬超时。 */
+ /** 单次 captureVisibleTab 的硬超时。 */
   captureTimeoutMs?: number;
   captureRetries?: number;
 }
@@ -103,7 +103,7 @@ export interface ScreenshotFrameState {
   width: number;
   height: number;
   at: number;
-  /** 截图 scope（viewport/document/region/element）；差分容差只对视口截图生效。 */
+ /** 截图 scope（viewport/document/region/element）；差分容差只对视口截图生效。 */
   scope?: string;
 }
 
@@ -255,16 +255,16 @@ export class ScreenshotService {
     this.peerValue = peer ?? {};
   }
 
-  // -------------------------------------------------------------------------
-  // 入口
-  // -------------------------------------------------------------------------
+ // -------------------------------------------------------------------------
+ // 入口
+ // -------------------------------------------------------------------------
 
-  /** screenshot 命令入口（参数校验 → 抓取 → 后处理）。 */
+ /** screenshot 命令入口（参数校验 → 抓取 → 后处理）。 */
   async takeScreenshot(rawParams: unknown, options: ScreenshotOptions = {}): Promise<Record<string, unknown>> {
     const params = isRecord(rawParams) ? rawParams : {};
     const tabId = positiveInt(params.tabId);
     if (tabId === null) throw new RpcMethodError('E_BAD_ARG', 'screenshot 需要正整数 tabId（由 daemon 按会话注入）', { tabId: params.tabId ?? null });
-    // feature gate：stream/segmented/staleAttempts 是 1.9 参数，旧扩展会被明确拒绝。
+ // feature gate：stream/segmented/staleAttempts 是 1.9 参数，旧扩展会被明确拒绝。
     assertProtocolCompatible(this.peerValue, 'screenshot', params);
     this.assertSupportedParams(params);
 
@@ -299,9 +299,9 @@ export class ScreenshotService {
     }
 
     const visualBefore = annotate ? await this.visualRefs(tabId, options) : null;
-    // 24d：截图前隐藏接管浮层，截图后恢复（hide → capture → restore）。
-    // 抑制失败（没有内容脚本/op 未登记/超时）不阻塞截图；恢复在 finally 里无条件执行，
-    // 即使 capture 抛错也不会把浮层永久留在隐藏状态。
+ // 24d：截图前隐藏接管浮层，截图后恢复（hide → capture → restore）。
+ // 抑制失败（没有内容脚本/op 未登记/超时）不阻塞截图；恢复在 finally 里无条件执行，
+ // 即使 capture 抛错也不会把浮层永久留在隐藏状态。
     const overlaySuppressed = await this.setOverlaySuppressed(tabId, true, options);
     let base: Record<string, unknown>;
     try {
@@ -315,7 +315,7 @@ export class ScreenshotService {
         try {
           await this.api.tabs.update(activeTabId, { active: true });
         } catch {
-          // 原活动 tab 可能已关闭：忽略
+ // 原活动 tab 可能已关闭：忽略
         }
       }
     }
@@ -326,11 +326,11 @@ export class ScreenshotService {
       windowId,
       via: base.via ?? 'capture-visible-tab',
       capturedAt: this.now(),
-      // 浮层抑制证据（24d）：true = 内容脚本确认在截图窗口内隐藏了扩展浮层。
+ // 浮层抑制证据（24d）：true = 内容脚本确认在截图窗口内隐藏了扩展浮层。
       overlaySuppressed,
       ...base,
-      // scope 以入口判定为权威：整页采集的 base 里也带 scope（滚动规划的入参），
-      // 不能在 spread 后把 'document' 覆盖回 'viewport'（差分容差按 scope 区分，见 computeDiff）。
+ // scope 以入口判定为权威：整页采集的 base 里也带 scope（滚动规划的入参），
+ // 不能在 spread 后把 'document' 覆盖回 'viewport'（差分容差按 scope 区分，见 computeDiff）。
       scope: fullPage ? 'document' : (region ? 'region' : (elementTarget ? 'element' : 'viewport')),
     };
 
@@ -359,7 +359,7 @@ export class ScreenshotService {
     return result;
   }
 
-  /** screenshot.read：按 base64 字符 offset 分块读取流式暂存的大截图。 */
+ /** screenshot.read：按 base64 字符 offset 分块读取流式暂存的大截图。 */
   readChunk(rawParams: unknown): StreamReadResult {
     const params = isRecord(rawParams) ? rawParams : {};
     const captureId = typeof params.captureId === 'string' ? params.captureId : (typeof params.capture_id === 'string' ? params.capture_id : '');
@@ -369,7 +369,7 @@ export class ScreenshotService {
     return chunk;
   }
 
-  /** screenshot.release：释放暂存的大截图。 */
+ /** screenshot.release：释放暂存的大截图。 */
   releaseStream(rawParams: unknown): Record<string, unknown> {
     const params = isRecord(rawParams) ? rawParams : {};
     const captureId = typeof params.captureId === 'string' ? params.captureId : (typeof params.capture_id === 'string' ? params.capture_id : '');
@@ -377,7 +377,7 @@ export class ScreenshotService {
     return { ok: true, released: this.streams.release(captureId) };
   }
 
-  /** screenshot.manual.frame：手动画布的一帧（可见区域），按 tab 暂存。 */
+ /** screenshot.manual.frame：手动画布的一帧（可见区域），按 tab 暂存。 */
   async manualFrame(rawParams: unknown, options: ScreenshotOptions = {}): Promise<Record<string, unknown>> {
     const params = isRecord(rawParams) ? rawParams : {};
     const tabId = positiveInt(params.tabId);
@@ -386,8 +386,8 @@ export class ScreenshotService {
     const windowId = positiveInt(tab.windowId);
     if (windowId === null) throw new RpcMethodError('E_NO_WINDOW', 'tab 没有 windowId');
     const shot = await this.captureSingle(tab, windowId, options);
-    // 手动长截图浮层（占位 UI）：让用户/测试看到“正在手动截长图”的可见状态，
-    // 拼接完成后移除；浮层不参与像素结果。
+ // 手动长截图浮层（占位 UI）：让用户/测试看到“正在手动截长图”的可见状态，
+ // 拼接完成后移除；浮层不参与像素结果。
     await this.requestContent(tabId, 'manual-overlay', { show: true }, options).catch(() => null);
     const frames = this.manualFrames.get(tabId) ?? [];
     frames.push(String(shot.dataUrl ?? ''));
@@ -404,7 +404,7 @@ export class ScreenshotService {
     };
   }
 
-  /** screenshot.manual.save：把暂存帧纵向拼成一张 PNG 并清空。 */
+ /** screenshot.manual.save：把暂存帧纵向拼成一张 PNG 并清空。 */
   async manualSave(rawParams: unknown): Promise<Record<string, unknown>> {
     const params = isRecord(rawParams) ? rawParams : {};
     const tabId = positiveInt(params.tabId);
@@ -436,9 +436,9 @@ export class ScreenshotService {
     };
   }
 
-  // -------------------------------------------------------------------------
-  // 参数
-  // -------------------------------------------------------------------------
+ // -------------------------------------------------------------------------
+ // 参数
+ // -------------------------------------------------------------------------
 
   private assertSupportedParams(params: Record<string, unknown>): void {
     if (params.visualIndex !== undefined && params.visualIndex !== null) {
@@ -449,8 +449,8 @@ export class ScreenshotService {
     if (params.grid === true || (params.profile !== undefined && params.profile !== null) || params.gridStep !== undefined) {
       throw new RpcMethodError('E_NOT_IMPLEMENTED', 'TS 运行时尚未迁移截图网格/剖面叠加（--grid/--profile/--grid-step）');
     }
-    // 第四批：--tile-size / --segmented 已迁移（captureVisibleTab 分块拼接）；--stale-attempts
-    // 需要 CDP 的稳定页快照，本批仍不补拍，但参数不再整体拒绝（结果里带 stale_attempts 证据）。
+ // 第四批：--tile-size / --segmented 已迁移（captureVisibleTab 分块拼接）；--stale-attempts
+ // 需要 CDP 的稳定页快照，本批仍不补拍，但参数不再整体拒绝（结果里带 stale_attempts 证据）。
   }
 
   private async getTab(tabId: number): Promise<CaptureTabLike> {
@@ -471,9 +471,9 @@ export class ScreenshotService {
     }
   }
 
-  // -------------------------------------------------------------------------
-  // captureVisibleTab 底座（限速 + 重试 + 硬超时）
-  // -------------------------------------------------------------------------
+ // -------------------------------------------------------------------------
+ // captureVisibleTab 底座（限速 + 重试 + 硬超时）
+ // -------------------------------------------------------------------------
 
   private async captureVisibleRaw(windowId: number): Promise<string> {
     const last = this.lastCaptureAt.get(windowId) ?? 0;
@@ -493,10 +493,10 @@ export class ScreenshotService {
         const mapped = mapCaptureError(error);
         const retryable = mapped.code === 'E_CAPTURE_RATE_LIMIT' || (mapped.data as { retryable?: boolean } | undefined)?.retryable === true;
         if (!retryable || attempt >= this.captureRetries) throw mapped;
-        // readback 类失败通常是窗口被最小化/遮挡导致合成器没有可读帧：先把窗口拉回
-        // normal + focused 并激活 tab，再退避重试（JS 基线同样在重试前 normalize 窗口）。
+ // readback 类失败通常是窗口被最小化/遮挡导致合成器没有可读帧：先把窗口拉回
+ // normal + focused 并激活 tab，再退避重试（JS 基线同样在重试前 normalize 窗口）。
         if (mapped.code === 'E_CAPTURE_FAILED') await this.normalizeWindowVisibility(windowId);
-        // 限速退避更久；readback 类错误短退避后重试。
+ // 限速退避更久；readback 类错误短退避后重试。
         const backoff = mapped.code === 'E_CAPTURE_RATE_LIMIT'
           ? 1200 + this.captureIntervalMs * attempt
           : 700 + this.captureIntervalMs * (attempt - 1);
@@ -506,24 +506,24 @@ export class ScreenshotService {
     throw mapCaptureError(lastError);
   }
 
-  /**
-   * readback 失败时的窗口/标签页归一：窗口最小化或被遮挡会导致 captureVisibleTab
-   * 返回 "image readback failed"。这里把窗口拉回 normal 且 focused，再激活窗口内 tab，
-   * 给合成器一个可读帧（失败只记日志不阻断重试流程）。
-   */
+ /**
+ * readback 失败时的窗口/标签页归一：窗口最小化或被遮挡会导致 captureVisibleTab
+ * 返回 "image readback failed"。这里把窗口拉回 normal 且 focused，再激活窗口内 tab，
+ * 给合成器一个可读帧（失败只记日志不阻断重试流程）。
+ */
   private async normalizeWindowVisibility(windowId: number): Promise<void> {
     if (!this.windows) return;
     try {
       await this.windows.update(windowId, { state: 'normal', focused: true });
     } catch {
-      // 窗口已关闭/无权限：继续走普通退避重试。
+ // 窗口已关闭/无权限：继续走普通退避重试。
     }
     try {
       const tabs = await this.api.tabs.query({ windowId, active: true });
       const active = Array.isArray(tabs) && tabs[0] && Number.isInteger(tabs[0].id) ? Number(tabs[0].id) : null;
       if (active !== null) await this.api.tabs.update(active, { active: true });
     } catch {
-      // tabs.query/update 失败不阻断重试。
+ // tabs.query/update 失败不阻断重试。
     }
     await this.sleep(200);
   }
@@ -556,9 +556,9 @@ export class ScreenshotService {
     });
   }
 
-  // -------------------------------------------------------------------------
-  // 内容脚本只读事实
-  // -------------------------------------------------------------------------
+ // -------------------------------------------------------------------------
+ // 内容脚本只读事实
+ // -------------------------------------------------------------------------
 
   private async requestContent<T>(tabId: number, op: ContentRequest['op'], params: Record<string, unknown>, options: ScreenshotOptions): Promise<T> {
     const request: ContentRequest = { type: 'bb.content', requestId: options.requestId ?? ('shot-' + op + '-' + String(tabId)), op, params };
@@ -587,24 +587,24 @@ export class ScreenshotService {
     return this.requestContent<ContentVisualRefsResult>(tabId, 'visual-refs', {}, options);
   }
 
-  // -------------------------------------------------------------------------
-  // 24d：截图期间隐藏接管浮层（best-effort，恢复必须执行）
-  // -------------------------------------------------------------------------
+ // -------------------------------------------------------------------------
+ // 24d：截图期间隐藏接管浮层（best-effort，恢复必须执行）
+ // -------------------------------------------------------------------------
 
-  /**
-   * 通知内容脚本隐藏/恢复扩展浮层（takeover 等）。
-   *
-   * 语义：
-   * - 内容脚本没有这个 op（E_UNKNOWN_OP）/没有内容脚本（E_NO_CONTENT）/超时，都只当
-   *   “这个页面没有可抑制的浮层”，**绝不阻塞截图**；
-   * - `hidden=false` 的恢复由调用方在 finally 里无条件调用（哪怕 hide 回包丢了，也可能
-   *   已经生效），保证浮层不会永久消失；
-   * - 返回是否拿到内容脚本的成功回包（作为 result.overlaySuppressed 证据）。
-   */
+ /**
+ * 通知内容脚本隐藏/恢复扩展浮层（takeover 等）。
+ *
+ * 语义：
+ * - 内容脚本没有这个 op（E_UNKNOWN_OP）/没有内容脚本（E_NO_CONTENT）/超时，都只当
+ * “这个页面没有可抑制的浮层”，**绝不阻塞截图**；
+ * - `hidden=false` 的恢复由调用方在 finally 里无条件调用（哪怕 hide 回包丢了，也可能
+ * 已经生效），保证浮层不会永久消失；
+ * - 返回是否拿到内容脚本的成功回包（作为 result.overlaySuppressed 证据）。
+ */
   private async setOverlaySuppressed(tabId: number, hidden: boolean, options: ScreenshotOptions): Promise<boolean> {
     try {
-      // op 名与内容脚本侧共用 `src/content/takeover-overlay.ts` 的常量；ContentRequest
-      // 的 op 联合类型需要 lead 在 protocol 白名单里登记后才不用这层断言。
+ // op 名与内容脚本侧共用 `src/content/takeover-overlay.ts` 的常量；ContentRequest
+ // 的 op 联合类型需要 lead 在 protocol 白名单里登记后才不用这层断言。
       const request: ContentRequest = {
         type: 'bb.content',
         requestId: (options.requestId ?? 'shot') + '-overlay-' + (hidden ? 'hide' : 'restore') + '-' + String(tabId),
@@ -615,14 +615,14 @@ export class ScreenshotService {
       const reply = await this.content.request(tabId, request, { timeoutMs });
       return Boolean(reply && reply.ok === true);
     } catch {
-      // 浮层抑制失败不能影响截图本身
+ // 浮层抑制失败不能影响截图本身
       return false;
     }
   }
 
-  // -------------------------------------------------------------------------
-  // 采集模式
-  // -------------------------------------------------------------------------
+ // -------------------------------------------------------------------------
+ // 采集模式
+ // -------------------------------------------------------------------------
 
   private async captureSingle(tab: CaptureTabLike, windowId: number, _options: ScreenshotOptions): Promise<Record<string, unknown>> {
     const dataUrl = await this.captureVisibleRaw(windowId);
@@ -637,15 +637,15 @@ export class ScreenshotService {
     };
   }
 
-  /**
-   * 整页截图：交给 LongshotCapture（滚动分段 + 拼接 + 固定带重绘 + stale 重拍 + 分片落盘）。
-   *
-   * 与旧实现的差别（M-C 第五批）：
-   * - 规划/几何/降级全部收敛到 `longshot-plan.ts` 纯函数，并用 `LongshotCapture` 驱动；
-   * - 单画布上限从 32000 提到 40000（与 JS 基线一致），超过 40000 才分段输出；
-   * - 每段结束都落盘成分片并写 manifest，`longshot.recover` 可跨进程拼回来；
-   * - stale 检测变成真实重拍（不再只是"回执参数"）。
-   */
+ /**
+ * 整页截图：交给 LongshotCapture（滚动分段 + 拼接 + 固定带重绘 + stale 重拍 + 分片落盘）。
+ *
+ * 与旧实现的差别（M-C 第五批）：
+ * - 规划/几何/降级全部收敛到 `longshot-plan.ts` 纯函数，并用 `LongshotCapture` 驱动；
+ * - 单画布上限从 32000 提到 40000（与 JS 基线一致），超过 40000 才分段输出；
+ * - 每段结束都落盘成分片并写 manifest，`longshot.recover` 可跨进程拼回来；
+ * - stale 检测变成真实重拍（不再只是"回执参数"）。
+ */
   private async captureFullPage(
     tab: CaptureTabLike,
     windowId: number,
@@ -740,10 +740,10 @@ export class ScreenshotService {
     return base;
   }
 
-  /**
-   * longshot.recover：按分片把整页拼回来（CLI `bridge longshot recover <id>` / MCP 共用）。
-   * 不带 id 时恢复最近一张；分片不完整时仍尽力拼接并标 `complete:false`。
-   */
+ /**
+ * longshot.recover：按分片把整页拼回来（CLI `bridge longshot recover <id>` / MCP 共用）。
+ * 不带 id 时恢复最近一张；分片不完整时仍尽力拼接并标 `complete:false`。
+ */
   async longshotRecover(rawParams: unknown): Promise<Record<string, unknown>> {
     const params = isRecord(rawParams) ? rawParams : {};
     const engine = new LongshotCapture({
@@ -770,7 +770,7 @@ export class ScreenshotService {
     }
   }
 
-  /** 本地可恢复的长截图清单（长截图页展示用）。 */
+ /** 本地可恢复的长截图清单（长截图页展示用）。 */
   async longshotManifests(): Promise<Record<string, unknown>> {
     const engine = new LongshotCapture({
       metrics: async () => ({}) as never,
@@ -814,7 +814,7 @@ export class ScreenshotService {
         scrolled = true;
         state = await this.requestContent(tabId, 'element-state', { ...target }, options);
       } catch {
-        // 滚动失败时继续尝试按当前几何裁剪
+ // 滚动失败时继续尝试按当前几何裁剪
       }
     }
     try {
@@ -845,7 +845,7 @@ export class ScreenshotService {
         try {
           await this.scroll(tabId, { x: original.x, y: original.y }, options);
         } catch {
-          // 忽略
+ // 忽略
         }
       }
     }
@@ -885,9 +885,9 @@ export class ScreenshotService {
     };
   }
 
-  // -------------------------------------------------------------------------
-  // 后处理：标注 / 差分 / 流式
-  // -------------------------------------------------------------------------
+ // -------------------------------------------------------------------------
+ // 后处理：标注 / 差分 / 流式
+ // -------------------------------------------------------------------------
 
   private async annotateResult(
     result: Record<string, unknown>,
@@ -927,11 +927,11 @@ export class ScreenshotService {
       width: Math.round(ref.rect.width * scale),
       height: Math.round(ref.rect.height * scale),
     }));
-    // 坐标 capture 只以 snake_case 的 `capture_id` 暴露：camelCase 的 `captureId` 是
-    // “分块流暂存”的 id 契约（CLI 会拿它调 screenshot.read）。以前这里把坐标 capture 的 id
-    // 也塞进 captureId，CLI 见 captureId 就按流式读取 → screenshot.read 找不到流 →
-    // E_NOT_FOUND「读取截图块失败」（真实 E2E 23q 的根因）。数据量超过内联上限时，
-    // streamResult() 会把 captureId 覆盖成真正的流 id，同时保留 capture_id 不变。
+ // 坐标 capture 只以 snake_case 的 `capture_id` 暴露：camelCase 的 `captureId` 是
+ // “分块流暂存”的 id 契约（CLI 会拿它调 screenshot.read）。以前这里把坐标 capture 的 id
+ // 也塞进 captureId，CLI 见 captureId 就按流式读取 → screenshot.read 找不到流 →
+ // E_NOT_FOUND「读取截图块失败」（真实 E2E 23q 的根因）。数据量超过内联上限时，
+ // streamResult() 会把 captureId 覆盖成真正的流 id，同时保留 capture_id 不变。
     return {
       dataUrl: annotated.dataUrl,
       width: annotated.width,
@@ -973,7 +973,7 @@ export class ScreenshotService {
         const scope = typeof result.scope === 'string' ? result.scope : '';
         const deltaWidth = Math.abs(before.width - after.width);
         const deltaHeight = Math.abs(before.height - after.height);
-        // 视口截图容差：窗口 chrome/合成器重排造成的几像素漂移不算几何变化 → 左上角对齐裁剪后再差分。
+ // 视口截图容差：窗口 chrome/合成器重排造成的几像素漂移不算几何变化 → 左上角对齐裁剪后再差分。
         if (tolerantViewportSizeDelta(scope, previous.scope, deltaWidth, deltaHeight)) {
           const width = Math.min(before.width, after.width);
           const height = Math.min(before.height, after.height);
@@ -1023,12 +1023,12 @@ export class ScreenshotService {
     };
   }
 
-  /** 最近一次截图（诊断用）。 */
+ /** 最近一次截图（诊断用）。 */
   lastShotOf(tabId: number): ScreenshotFrameState | null {
     return this.lastShots.get(Number(tabId)) ?? null;
   }
 
-  /** 坐标 capture 查询（click-point 用；单次消费由调用方负责）。 */
+ /** 坐标 capture 查询（click-point 用；单次消费由调用方负责）。 */
   captureOf(id: unknown): CaptureRecord | null {
     return this.captures.get(id);
   }

@@ -85,7 +85,7 @@ function finishExtract(result, params, cursor) {
   return result;
 }
 export async function extract(params = {}) {
-  // compat extract action：tool.extract 用 action=table|list|discover 选择导出方式。
+ // compat extract action：tool.extract 用 action=table|list|discover 选择导出方式。
   if (params && params.action) {
     const action = String(params.action);
     const next = { ...params };
@@ -176,8 +176,8 @@ export async function evaluate(params = {}) {
   if (typeof params.expression !== 'string' || !params.expression.trim()) {
     throw bridgeError('E_BAD_ARG', 'evaluate 需要非空 expression');
   }
-  // 会话标签页已挂 CDP：Runtime.evaluate 快路径（也天然绕过页面 CSP）。
-  // 未挂载（借用 tab / 预挂失败）时退回注入式 eval，语义一致。
+ // 会话标签页已挂 CDP：Runtime.evaluate 快路径（也天然绕过页面 CSP）。
+ // 未挂载（借用 tab / 预挂失败）时退回注入式 eval，语义一致。
   let result = null;
   if (isAttached(tabId)) {
     result = await evalByCdp(tabId, params.expression).catch(() => null);

@@ -33,7 +33,7 @@ export function buildRefDetails(nodes, context = {}) {
         node.name || '',
       ].join('|');
       const identityKey = 'i-' + hash(identity);
-      // 同页相同 tag/id/role/name 可能重复：用出现序号区分，仍保持稳定顺序。
+ // 同页相同 tag/id/role/name 可能重复：用出现序号区分，仍保持稳定顺序。
       const count = (used.get(identityKey) || 0) + 1;
       used.set(identityKey, count);
       const stableRef = 's-' + hash(identity + '#' + count);

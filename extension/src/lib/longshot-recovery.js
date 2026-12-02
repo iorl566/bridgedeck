@@ -2,15 +2,15 @@
 //
 // longshot-recover 原本的语义：把 IndexedDB tile 按 index 排序、按 (x, drawY) 画回一张画布，
 // 用“index 是否等于排序位置”判断 gaps。这条语义必须保留（0.3.0 的 E2E 依赖它），但缺三样东西：
-//   * 没有 manifest 时无法知道“本来该有几段”，只能报告缺口位置，无法给出下一步（重取哪一段）；
-//   * 有 manifest 时没有把“磁盘分片 ↔ 索引 hash”对上，恢复可能悄悄用错图；
-//   * 恢复结束没有显式状态语义（长期只有 result.complete 一个布尔）。
+// * 没有 manifest 时无法知道“本来该有几段”，只能报告缺口位置，无法给出下一步（重取哪一段）；
+// * 有 manifest 时没有把“磁盘分片 ↔ 索引 hash”对上，恢复可能悄悄用错图；
+// * 恢复结束没有显式状态语义（长期只有 result.complete 一个布尔）。
 //
 // 本模块在“不重造渲染”的前提下补齐规划层：
-//   normalizeRecoveryTiles()      —— 排序/去重/丢弃非法 tile（保留旧排序语义）；
-//   planLongshotRecovery()        —— 生成 rebuild 计划（present/missing/gaps/宽高/action）；
-//   applyRecoveryVerification()   —— 用 manifest hash 校验已落盘分片，产出 refetch 列表；
-//   buildRecoveryResult()         —— 组装与旧 longshot.recover 兼容的结果 + recovered/sealed/manifest 证据。
+// normalizeRecoveryTiles() —— 排序/去重/丢弃非法 tile（保留旧排序语义）；
+// planLongshotRecovery() —— 生成 rebuild 计划（present/missing/gaps/宽高/action）；
+// applyRecoveryVerification() —— 用 manifest hash 校验已落盘分片，产出 refetch 列表；
+// buildRecoveryResult() —— 组装与旧 longshot.recover 兼容的结果 + recovered/sealed/manifest 证据。
 //
 // 渲染（OffscreenCanvas/createImageBitmap）仍留在 longshot-recover.js；这里只做可单测的纯逻辑。
 
@@ -240,7 +240,7 @@ export function applyRecoveryVerification(plan, options = {}) {
     });
     return { ...segment, verified: false, refetchReason: check.reason };
   });
-  // manifest 记录过、但磁盘分片已不存在的段：也进 refetch（否则恢复会少画一段却不报）。
+ // manifest 记录过、但磁盘分片已不存在的段：也进 refetch（否则恢复会少画一段却不报）。
   const presentIndexes = new Set(plan.segments.map((segment) => segment.index));
   for (const [index, expected] of expectedByIndex) {
     if (presentIndexes.has(index)) continue;
@@ -252,7 +252,7 @@ export function applyRecoveryVerification(plan, options = {}) {
       reason: 'missing',
     });
   }
-  // missing 段本来就没有 tile：也进 refetch，方便调用方一次性补齐。
+ // missing 段本来就没有 tile：也进 refetch，方便调用方一次性补齐。
   for (const index of plan.missing) {
     if (refetch.some((item) => item.index === index)) continue;
     const expected = expectedByIndex.get(index);
@@ -293,7 +293,7 @@ export function buildRecoveryResult(options = {}) {
   const plan = options.plan && typeof options.plan === 'object' ? options.plan : null;
   const captureId = String(options.captureId || (plan && plan.captureId) || '');
   const complete = Boolean(plan && plan.complete && plan.hashVerified !== false);
-  // 只读派生证据：任何一个子分析失败都给 null，不影响既有恢复结果。
+ // 只读派生证据：任何一个子分析失败都给 null，不影响既有恢复结果。
   const derived = recoveryDerivedEvidence(plan, options);
   return {
     ok: true,
@@ -357,7 +357,7 @@ function recoveryDerivedEvidence(plan, options) {
         role: 'middle',
       }))
       : null;
-    // manifest 只记了已落盘的段：缺号段（plan.missing）也要进“期望帧”，否则帧对账发现不了缺口。
+ // manifest 只记了已落盘的段：缺号段（plan.missing）也要进“期望帧”，否则帧对账发现不了缺口。
     if (expected) {
       for (const index of Array.isArray(plan.missing) ? plan.missing : []) {
         if (expected.some((frame) => frame.index === index)) continue;
@@ -400,7 +400,7 @@ function recoveryDerivedEvidence(plan, options) {
     })), { dpr: manifest && manifest.dpr });
     result.storage = compressionWire(compression);
   } catch {
-    // 证据增强失败：保持四块为 null，恢复结果本身不受影响。
+ // 证据增强失败：保持四块为 null，恢复结果本身不受影响。
   }
   return result;
 }

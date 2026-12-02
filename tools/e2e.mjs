@@ -11,7 +11,7 @@
 // 退出码：0 全通过，1 有失败。
 import { spawn, spawnSync } from 'node:child_process';
 import { createServer, request as httpRequest } from 'node:http';
-import { existsSync, mkdtempSync, readFileSync, writeFileSync, rmSync, mkdirSync, copyFileSync, cpSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync, appendFileSync, rmSync, mkdirSync, copyFileSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -325,7 +325,9 @@ function cli(args, { timeoutMs = 90000 } = {}) {
   return new Promise((resolve) => {
     const child = spawn(NODE, [CLI, ...args], {
       cwd: ROOT,
-      env: { ...process.env, BB_HOME: bbHome, BB_PORT: String(port), BB_NO_PROBE: '1' },
+      env: { ...process.env, BB_HOME: bbHome, BB_PORT: String(port), BB_NO_PROBE: '1', BB_SESSION_IDLE: process.env.BB_SESSION_IDLE || '3600000' },
+      // 上面 BB_SESSION_IDLE 默认 1h：验收套件里个别慢用例（尤其 TS 栈排障阶段）会让主会话空闲 >5min，
+      // 默认 5min 的空闲回收会把整条后半段测试串成 E_NO_SESSION；这是测试环境参数，不改产品默认值。
       windowsHide: true,
       stdio: ['ignore', 'pipe', 'pipe'],
     });
@@ -342,7 +344,26 @@ function cli(args, { timeoutMs = 90000 } = {}) {
     }, timeoutMs);
     const settle = (code) => {
       clearTimeout(timer);
-      resolve({ code, stdout: stdout.trim(), stderr: stderr.trim(), timedOut });
+      const trimmed = stdout.trim();
+      // BB_E2E_TRACE=1：只记录会话生命周期相关的 CLI 调用，便于定位“session 消失”类级联。
+      if (process.env.BB_E2E_TRACE === '1' && /^(session|open|daemon|status|rebind)$/.test(String(args[0] || ''))) {
+        try {
+          const line = trimmed.split(/\r?\n/).filter((item) => item.trim().startsWith('{')).pop();
+          let parsed = null;
+          if (line) {
+            try { parsed = JSON.parse(line); } catch { parsed = null; }
+          }
+          const sessionId = parsed?.result?.sessionId ?? parsed?.sessionId ?? null;
+          const errorCode = parsed?.error?.code ?? null;
+          const sessionCount = Array.isArray(parsed?.result?.sessions) ? parsed.result.sessions.length : null;
+          appendFileSync(
+            path.join(ROOT, '.tmp', 'e2e-session-trace.log'),
+            `${new Date().toISOString()} code=${code} args=${args.join(' ')} sessionId=${sessionId ?? ''} errorCode=${errorCode ?? ''} sessions=${sessionCount ?? ''}\n`,
+            'utf8',
+          );
+        } catch { /* 追踪失败不影响主流程 */ }
+      }
+      resolve({ code, stdout: trimmed, stderr: stderr.trim(), timedOut });
     };
     child.on('error', (error) => { stderr += String((error && error.message) || error); settle(null); });
     child.on('close', (code) => settle(code));

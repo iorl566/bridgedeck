@@ -20,7 +20,7 @@ function sha256File(file) {
         bytes = buffer.length;
         sha256 = crypto.createHash('sha256').update(buffer).digest('hex');
       } catch {
-        // 缺失文件保持 null
+ // 缺失文件保持 null
       }
       return {
         name: item.name || path.basename(file),

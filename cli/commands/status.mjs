@@ -26,7 +26,7 @@ function browserTable(browsers) {
   
   
   async function cmdStatus(flags) {
-    // 默认请求 {}（与 0.3.0 一致）；只有显式 --views 才追加参数。
+ // 默认请求 {}（与 0.3.0 一致）；只有显式 --views 才追加参数。
     const params = {};
     if (flags.views !== undefined && flags.views !== '') {
       params.views = String(flags.views).split(',').map((item) => item.trim()).filter(Boolean);
@@ -89,7 +89,7 @@ function browserTable(browsers) {
     } else {
       lines.push('  (无进行中命令)');
     }
-    // 显式视图：追加段落（默认路径不会走到这里，输出与基线一致）。
+ // 显式视图：追加段落（默认路径不会走到这里，输出与基线一致）。
     if (params.views && params.views.length) {
       const viewsText = renderStatusViews(result);
       if (viewsText) lines.push(viewsText);
@@ -99,9 +99,9 @@ function browserTable(browsers) {
   }
   
   async function cmdCancel(flags, pos) {
-    // 默认路径（bridge cancel <commandId>）保持 0.3.0 语义：command.cancel + 原输出。
-    // 兼容目标 通用取消入口：--rpc-id / --request-id / --operation-id 走 daemon 的 `cancel` RPC
-    //（cancel { rpc_id } → cancelled/forwarded；未知 id 回 cancelled:false 而不是报错）。
+ // 默认路径（bridge cancel <commandId>）保持 0.3.0 语义：command.cancel + 原输出。
+ // 兼容目标 通用取消入口：--rpc-id / --request-id / --operation-id 走 daemon 的 `cancel` RPC
+ //（cancel { rpc_id } → cancelled/forwarded；未知 id 回 cancelled:false 而不是报错）。
     const generic = {};
     if (flags['rpc-id'] !== undefined) generic.rpc_id = String(flags['rpc-id']);
     if (flags['request-id'] !== undefined) generic.request_id = String(flags['request-id']);

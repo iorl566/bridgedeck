@@ -34,7 +34,7 @@ function fieldFlags(field) {
       return 0;
     }
     const params = withControl(flags, {});
-    // 兼容目标 read --max-nodes / --max-bytes：真实进入 read 协议参数（daemon 侧按上限截断结果）。
+ // 兼容目标 read --max-nodes / --max-bytes：真实进入 read 协议参数（daemon 侧按上限截断结果）。
     if (flags['max-nodes'] !== undefined) params.maxNodes = intFlag(flags, 'max-nodes', { min: 1 });
     if (flags['max-bytes'] !== undefined) params.maxBytes = intFlag(flags, 'max-bytes', { min: 1 });
     if (flags['expect-revision'] !== undefined) {
@@ -92,8 +92,8 @@ function fieldFlags(field) {
     if (flags.dx !== undefined) params.dx = Number(flags.dx);
     if (flags.dy !== undefined) params.dy = Number(flags.dy);
   
-    // 视觉坐标拖拽：起点用截图里的像素坐标，位移也用图片像素（--image-dx/--image-dy）。
-    // 换算成页面坐标由扩展侧完成（含滚动与缩放），模型只需要"看图 → 报坐标"。
+ // 视觉坐标拖拽：起点用截图里的像素坐标，位移也用图片像素（--image-dx/--image-dy）。
+ // 换算成页面坐标由扩展侧完成（含滚动与缩放），模型只需要"看图 → 报坐标"。
     if (imageCapture) {
       if (flags['image-x'] === undefined || flags['image-y'] === undefined) {
         throw new ArgError('drag --capture 需要同时给 --image-x 与 --image-y');
@@ -111,14 +111,14 @@ function fieldFlags(field) {
       throw new ArgError('drag 需要 --to <ref|selector>、--dx/--dy，或 --image-dx/--image-dy');
     }
     if (flags.mode !== undefined) params.mode = String(flags.mode);
-    // 兼容目标 drag --observation-id：显式观察基线（visual/untargeted 动作），并复用为 strict 策略的
-    // observation 上下文（扩展 control.js 只认 params.observation）。
+ // 兼容目标 drag --observation-id：显式观察基线（visual/untargeted 动作），并复用为 strict 策略的
+ // observation 上下文（扩展 control.js 只认 params.observation）。
     if (flags['observation-id'] !== undefined) {
       const observationId = String(flags['observation-id']);
       params.observationId = observationId;
       if (params.observation === undefined) params.observation = observationId;
     }
-    // 兼容目标 drag --button：left|middle|right，真实进入 drag 协议参数（扩展 trusted 路径按 button 分流）。
+ // 兼容目标 drag --button：left|middle|right，真实进入 drag 协议参数（扩展 trusted 路径按 button 分流）。
     if (flags.button !== undefined) {
       const button = String(flags.button).toLowerCase();
       if (!['left', 'middle', 'right'].includes(button)) {

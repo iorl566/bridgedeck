@@ -74,8 +74,8 @@ export function createExtractCommand({
     }
     const maxCells = intFlag(flags, 'max-cells', { min: 1 });
     if (maxCells !== undefined) base.maxCells = maxCells;
-    // 兼容目标 extract --max-columns：真实进入 extract 协议参数；daemon 在返回前按列截断
-    // （table 结果 columns/rows 同步裁剪并带 truncated/limits 证据）。
+ // 兼容目标 extract --max-columns：真实进入 extract 协议参数；daemon 在返回前按列截断
+ // （table 结果 columns/rows 同步裁剪并带 truncated/limits 证据）。
     const maxColumns = intFlag(flags, 'max-columns', { min: 1 });
     if (maxColumns !== undefined) base.maxColumns = maxColumns;
     const maxTargets = intFlag(flags, 'max-targets', { min: 1 });
@@ -90,8 +90,8 @@ export function createExtractCommand({
     if (flags.out !== undefined) assertUsableOut(flags.out);
   const format = flags.format === 'csv' ? 'csv' : 'json';
     const base = buildBase(flags);
-    // 可选目标：没有 ref/selector 时不算错误（list/default 可读整页），
-    // table 的 --target 路径也不要求再给 ref/selector。
+ // 可选目标：没有 ref/selector 时不算错误（list/default 可读整页），
+ // table 的 --target 路径也不要求再给 ref/selector。
     const tryResolveTarget = (index) => {
       try {
         return resolveTarget(flags, pos, index, { required: false });

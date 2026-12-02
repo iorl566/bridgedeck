@@ -60,7 +60,7 @@ export async function fragmentJournalFromBlob(blob, options = {}) {
       if (!hasMoov) continue;
       if (!initBytes) initBytes = box.offset;
       if (pending) {
-        // 上一个 moof 没有 mdat：保留为不完整分片，不进入 fragments
+ // 上一个 moof 没有 mdat：保留为不完整分片，不进入 fragments
         pending = null;
       }
       pending = {

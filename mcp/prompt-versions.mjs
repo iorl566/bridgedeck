@@ -1,30 +1,30 @@
 // mcp/prompt-versions.mjs —— MCP prompts 的版本化（语义版本 / 结构指纹 / 协商 / 差量分类）。
 //
 // 目标（第十一批-C ②：prompts 版本化 / 参数补全）：
-//   prompts 是客户端会缓存、会拼进系统提示的“协议面文本”。一旦模板内容或参数声明变了，
-//   客户端缓存的旧 prompt 就会与实际渲染不一致。此前 prompts/list 只有 name/title/description，
-//   客户端没有任何“这份 prompt 是不是我上次看到的版本”的依据。本模块补上：
-//     1. 每个 prompt 一个 semver 版本 + 人类可读 changelog（单一登记表 PROMPT_VERSION_HISTORY）；
-//     2. 结构指纹 fingerprint：由「声明（参数名/必填/枚举/资源/标签）+ 样例渲染文本」派生，
-//        版本号相同但指纹变了 = 有人在未升版本的情况下改了 prompt（硬审计直接失败）；
-//     3. 协商：prompts/get 可带 version（additive 扩展）；不支持的老版本不假装支持，
-//        回退到当前版本并在 _meta 里显式标 fallback/reason；
-//     4. 差量分类：diffPromptSignatures 把两个签名快照的差异分成 breaking / additive / patch，
-//        并校验“版本号跳变与差量分类一致”（breaking 必须 major，additive 只能 minor/major）。
+// prompts 是客户端会缓存、会拼进系统提示的“协议面文本”。一旦模板内容或参数声明变了，
+// 客户端缓存的旧 prompt 就会与实际渲染不一致。此前 prompts/list 只有 name/title/description，
+// 客户端没有任何“这份 prompt 是不是我上次看到的版本”的依据。本模块补上：
+// 1. 每个 prompt 一个 semver 版本 + 人类可读 changelog（单一登记表 PROMPT_VERSION_HISTORY）；
+// 2. 结构指纹 fingerprint：由「声明（参数名/必填/枚举/资源/标签）+ 样例渲染文本」派生，
+//    版本号相同但指纹变了 = 有人在未升版本的情况下改了 prompt（硬审计直接失败）；
+// 3. 协商：prompts/get 可带 version（additive 扩展）；不支持的老版本不假装支持，
+//    回退到当前版本并在 _meta 里显式标 fallback/reason；
+// 4. 差量分类：diffPromptSignatures 把两个签名快照的差异分成 breaking / additive / patch，
+//    并校验“版本号跳变与差量分类一致”（breaking 必须 major，additive 只能 minor/major）。
 //
 // 设计约束：
-//   1. 纯函数、无 IO：签名由当前 PROMPT_DEFINITIONS 派生，不读盘、不访问 daemon；
-//   2. 默认行为不变：不带 version 时按当前版本渲染，与历史 prompts/get 输出一致（只新增 _meta）；
-//   3. 不伪造历史：只有登记在 PROMPT_VERSION_HISTORY 里的版本才算“存在”；服务端永远渲染当前
-//      定义，因此请求老版本时如实标记 fallback（而不是返回一个假的旧渲染）；
-//   4. 指纹稳定：样例参数取 sampleArguments()（枚举取首值），渲染结果参与哈希，避免“声明没变
-//      但模板文本变了”被漏检。
+// 1. 纯函数、无 IO：签名由当前 PROMPT_DEFINITIONS 派生，不读盘、不访问 daemon；
+// 2. 默认行为不变：不带 version 时按当前版本渲染，与历史 prompts/get 输出一致（只新增 _meta）；
+// 3. 不伪造历史：只有登记在 PROMPT_VERSION_HISTORY 里的版本才算“存在”；服务端永远渲染当前
+//    定义，因此请求老版本时如实标记 fallback（而不是返回一个假的旧渲染）；
+// 4. 指纹稳定：样例参数取 sampleArguments()（枚举取首值），渲染结果参与哈希，避免“声明没变
+//    但模板文本变了”被漏检。
 //
 // 调用点（真实消费）：
-//   - mcp/server.mjs：prompts/list 每个声明的 _meta['browser-bridge/prompt'].version；
-//     prompts/get 的版本协商 _meta['browser-bridge/prompt'].version；
-//     initialize experimental['browser-bridge/prompt-versions']；启动期 assertPromptVersions()；
-//   - 单测 tests/unit/mcp-prompt-versions.test.mjs。
+// - mcp/server.mjs：prompts/list 每个声明的 _meta['browser-bridge/prompt'].version；
+//    prompts/get 的版本协商 _meta['browser-bridge/prompt'].version；
+//    initialize experimental['browser-bridge/prompt-versions']；启动期 assertPromptVersions()；
+// - 单测 tests/unit/mcp-prompt-versions.test.mjs。
 
 import { createHash } from 'node:crypto';
 import { PROMPT_DEFINITIONS, promptDefinition, sampleArguments } from './prompts.mjs';
@@ -65,10 +65,10 @@ export const PROMPT_VERSION_PARAM = 'version';
  * prompt 版本登记表（单一来源）。
  *
  * 约定：
- *   - 每个 prompt 必须有一条历史记录，且最后一条的 version 就是当前服务端版本；
- *   - 修改 prompts.mjs 里的声明或渲染文本 → 必须新增一条历史（升版本）并更新指纹，
- *     否则 auditPromptVersions() 会以 prompt-version-fingerprint 失败（server 启动即挂）；
- *   - 指纹由 promptFingerprint() 计算（见文件头注释），不要手写。
+ * - 每个 prompt 必须有一条历史记录，且最后一条的 version 就是当前服务端版本；
+ * - 修改 prompts.mjs 里的声明或渲染文本 → 必须新增一条历史（升版本）并更新指纹，
+ * 否则 auditPromptVersions() 会以 prompt-version-fingerprint 失败（server 启动即挂）；
+ * - 指纹由 promptFingerprint() 计算（见文件头注释），不要手写。
  *
  * 说明：这些 prompt 在第十一批-C 之前没有版本号；本次为既有内容建立 1.0.0 基线，
  * 指纹取“登记当时”的实际声明 + 渲染文本，因此历史是真实的（不是编造的变更记录）。
@@ -229,9 +229,9 @@ function latestHistory(history) {
 /**
  * 单 prompt 的版本视图。
  * @returns null | { name:string, version:string, date:string, stability:string,
- *                   deprecated:boolean, changelog:ReadonlyArray<object>,
- *                   fingerprint:string, declaredFingerprint:(string|null), versionCount:number,
- *                   signature:object }
+ * deprecated:boolean, changelog:ReadonlyArray<object>,
+ * fingerprint:string, declaredFingerprint:(string|null), versionCount:number,
+ * signature:object }
  */
 export function promptVersionOf(name, prompts = PROMPT_DEFINITIONS) {
   const key = String(name || '');
@@ -279,15 +279,15 @@ export function promptVersionExists(name, version) {
  * 版本协商：prompts/get 的 version 参数（additive）→ 该prompt的版本决定。
  *
  * 规则（诚实优先，绝不假装支持未登记版本）：
- *   - 不传 / 空 / 'latest' → 当前版本，exact=true；
- *   - 严格等于当前版本 → exact=true；
- *   - 格式非法 → fallback=true，reason=invalid-version（不抛错，避免老客户端拼错就完全不可用）；
- *   - 登记过但不是当前（旧版本）→ 服务端只保留当前渲染函数，fallback=true，reason=version-not-served；
- *   - 未来版本 / major 不一致 → fallback=true（客户端应视为降级，决定是否接受）。
+ * - 不传 / 空 / 'latest' → 当前版本，exact=true；
+ * - 严格等于当前版本 → exact=true；
+ * - 格式非法 → fallback=true，reason=invalid-version（不抛错，避免老客户端拼错就完全不可用）；
+ * - 登记过但不是当前（旧版本）→ 服务端只保留当前渲染函数，fallback=true，reason=version-not-served；
+ * - 未来版本 / major 不一致 → fallback=true（客户端应视为降级，决定是否接受）。
  *
  * @returns {{ name:string, requested:(string|null), current:string, version:string,
- *             exact:boolean, fallback:boolean, compatible:boolean, reason:string,
- *             availableVersions:ReadonlyArray<string>, deprecated:boolean }}
+ * exact:boolean, fallback:boolean, compatible:boolean, reason:string,
+ * availableVersions:ReadonlyArray<string>, deprecated:boolean }}
  */
 export function resolvePromptVersion(name, requested, prompts = PROMPT_DEFINITIONS) {
   const entry = promptVersionOf(name, prompts);
@@ -312,8 +312,8 @@ export function resolvePromptVersion(name, requested, prompts = PROMPT_DEFINITIO
     return Object.freeze({ ...base, requested: raw, version: current, exact: false, fallback: true, compatible: sameMajor, reason: PROMPT_VERSION_REASONS.NOT_SERVED });
   }
   const greater = compareVersions(raw, current) > 0;
-  // 语义优先看 major：跨 major 的请求一律标 major-mismatch（比“未来版本”更精确）；
-  // 同 major 内：更新版本 → future-version，更旧版本 → version-not-served。
+ // 语义优先看 major：跨 major 的请求一律标 major-mismatch（比“未来版本”更精确）；
+ // 同 major 内：更新版本 → future-version，更旧版本 → version-not-served。
   return Object.freeze({
     ...base,
     requested: raw,
@@ -336,7 +336,7 @@ export function resolvePromptVersion(name, requested, prompts = PROMPT_DEFINITIO
  * @param {object} from promptSignature 快照
  * @param {object} to promptSignature 快照
  * @returns {{ classification:'identical'|'additive'|'breaking', breaking:boolean, additive:boolean,
- *             changes:object, summary:ReadonlyArray<string> }}
+ * changes:object, summary:ReadonlyArray<string> }}
  */
 export function diffPromptSignatures(from, to) {
   const before = from && typeof from === 'object' ? from : {};
@@ -471,13 +471,13 @@ export function promptVersionMeta(name, { requestedVersion = null, prompts = PRO
 /**
  * prompt 版本审计（server 启动期 assertPromptVersions 与单测共用）。
  * 硬规则：
- *   - 每个 prompt 都有登记且版本格式合法；
- *   - 同 prompt 内版本不重复且按语义降序登记（数组内不要求顺序，这里检查排序后的连续性）；
- *   - 最后（最高）版本必须等于服务端当前渲染的版本视图；
- *   - 最新登记指纹必须与当前声明+渲染文本一致（未升版本改 prompt 会被抓出来）；
- *   - changelog 每条至少一句说明；
- *   - 相邻版本若带 signature 快照，则版本跳变必须与差量分类一致；
- *   - 登记表里不能有已不存在 prompt 的“孤儿版本”。
+ * - 每个 prompt 都有登记且版本格式合法；
+ * - 同 prompt 内版本不重复且按语义降序登记（数组内不要求顺序，这里检查排序后的连续性）；
+ * - 最后（最高）版本必须等于服务端当前渲染的版本视图；
+ * - 最新登记指纹必须与当前声明+渲染文本一致（未升版本改 prompt 会被抓出来）；
+ * - changelog 每条至少一句说明；
+ * - 相邻版本若带 signature 快照，则版本跳变必须与差量分类一致；
+ * - 登记表里不能有已不存在 prompt 的“孤儿版本”。
  * @returns {{ ok:boolean, errors:Array<{code:string,prompt:string,message:string}>, stats:object }}
  */
 export function auditPromptVersions({ prompts = PROMPT_DEFINITIONS, history = PROMPT_VERSION_HISTORY } = {}) {
@@ -530,7 +530,7 @@ export function auditPromptVersions({ prompts = PROMPT_DEFINITIONS, history = PR
     if (view.stability === PROMPT_STABILITY.DEPRECATED && view.versionCount < 2) {
       push('prompt-version-deprecated', name, 'deprecated prompt 至少需要一个历史版本');
     }
-    // 相邻版本带签名快照时，版本跳变必须与差量分类一致（breaking 必须 major）。
+ // 相邻版本带签名快照时，版本跳变必须与差量分类一致（breaking 必须 major）。
     for (let index = 1; index < (Array.isArray(entries) ? entries.length : 0); index += 1) {
       const previous = entries[index - 1];
       const next = entries[index];

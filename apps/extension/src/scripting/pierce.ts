@@ -5,8 +5,8 @@
 // 这是 closed shadow 唯一可信的访问路径。
 //
 // 流程（与 JS 参考 extension/src/tools/shadow.js 同口径）：
-//   DOM.enable → DOM.getDocument(pierce) → 递归找候选交互元素 → DOM.resolveNode
-//   → Runtime.callFunctionOn 读 textContent/visibility → 命中后 Input.dispatchMouseEvent 点击。
+// DOM.enable → DOM.getDocument(pierce) → 递归找候选交互元素 → DOM.resolveNode
+// → Runtime.callFunctionOn 读 textContent/visibility → 命中后 Input.dispatchMouseEvent 点击。
 //
 // 本模块提供两套入口：
 // - `shadowClick` / `shadowRead`：按可见文本查找（CLI `--closed-shadow-text`）；
@@ -17,9 +17,9 @@ import type { CdpChannel } from '../debug/cdp-channel.ts';
 import type { InputService } from './input.ts';
 
 export interface ClosedShadowEntry {
-  /** 元素文本（trim + 截断 120/160 字符）。 */
+ /** 元素文本（trim + 截断 120/160 字符）。 */
   text: string;
-  /** 小写标签名。 */
+ /** 小写标签名。 */
   tag: string;
   visible: boolean;
   backendNodeId: number;
@@ -28,7 +28,7 @@ export interface ClosedShadowEntry {
 
 export interface PierceServiceOptions {
   client: CdpChannel;
-  /** 可信输入服务；缺省时按 backendNodeId 点击会退化为 Runtime 派发（仍可坐标点击）。 */
+ /** 可信输入服务；缺省时按 backendNodeId 点击会退化为 Runtime 派发（仍可坐标点击）。 */
   input?: Pick<InputService, 'clickBackendNode'> | null;
   now?: () => number;
 }
@@ -162,12 +162,12 @@ export class PierceService {
     this.now = options.now ?? Date.now;
   }
 
-  /** 枚举 closed shadow 内的可见交互元素（limit 默认 50）。 */
+ /** 枚举 closed shadow 内的可见交互元素（limit 默认 50）。 */
   entries(tabId: number, limit = 50): Promise<ClosedShadowEntry[]> {
     return browseClosedShadow(this.client, tabId, { limit });
   }
 
-  /** shadow.click：按可见文本点击 closed shadow 内元素。 */
+ /** shadow.click：按可见文本点击 closed shadow 内元素。 */
   async shadowClick(rawParams: unknown): Promise<Record<string, unknown>> {
     const params = asRecord(rawParams);
     const tabId = Number(params['tabId']);
@@ -190,7 +190,7 @@ export class PierceService {
     };
   }
 
-  /** shadow.read：按可见文本读取 closed shadow 内元素文本。 */
+ /** shadow.read：按可见文本读取 closed shadow 内元素文本。 */
   async shadowRead(rawParams: unknown): Promise<Record<string, unknown>> {
     const params = asRecord(rawParams);
     const tabId = Number(params['tabId']);
@@ -202,7 +202,7 @@ export class PierceService {
     return { ok: true, matched: found.text, tag: found.tag, via: 'cdp-closed-shadow', backendNodeId: found.backendNodeId, at: this.now() };
   }
 
-  /** 按 backendNodeId 可信点击（closed shadow ref 路径；via='closed-shadow-ref'）。 */
+ /** 按 backendNodeId 可信点击（closed shadow ref 路径；via='closed-shadow-ref'）。 */
   async clickRefNode(tabId: number, backendNodeId: number): Promise<Record<string, unknown>> {
     const id = Number(tabId);
     const backendId = Number(backendNodeId);
@@ -218,7 +218,7 @@ export class PierceService {
         at: this.now(),
       };
     }
-    // 没有 InputService 时的兜底：Runtime 计算坐标后由调用方（actions）派发。
+ // 没有 InputService 时的兜底：Runtime 计算坐标后由调用方（actions）派发。
     const resolved = await this.client.send<Record<string, unknown>>(id, 'DOM.resolveNode', { backendNodeId: backendId });
     const objectId = String(asRecord(resolved['object'])['objectId'] ?? '');
     if (!objectId) throw Object.assign(new Error('ref 指向的节点已失效'), { code: 'E_STALE_REF' });
@@ -238,7 +238,7 @@ export class PierceService {
     }
   }
 
-  /** 按 backendNodeId 读取文本（closed shadow ref 读取路径）。 */
+ /** 按 backendNodeId 读取文本（closed shadow ref 读取路径）。 */
   async readRefNode(tabId: number, backendNodeId: number): Promise<Record<string, unknown>> {
     const id = Number(tabId);
     const backendId = Number(backendNodeId);

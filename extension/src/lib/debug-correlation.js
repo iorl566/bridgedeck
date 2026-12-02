@@ -5,13 +5,13 @@
 // args.data.url），长截图 manifest 产出带时间戳的截图，debug-events 产出动作事件。
 // 本模块把它们合成「一个请求一条 link」，并提供：
 //
-//   - buildDebugCorrelation：按 requestId 优先、URL 兜底关联 trace；按时间窗关联截图
-//     （有显式 requestId 时优先）；按时间窗/commandId 关联 journal 事件；输出统一 timeline；
-//   - aggregateByRequestId：同一请求可能同时出现在 network 与 HAR（requestId 缺失时按
-//     method+URL+秒级时间归并），合并成一个 record 并保留 sources；
-//   - queryRequests：url/method/status/时间窗过滤 + 分页（offset/limit 或 page），
-//     返回 total / hasMore / nextOffset（debug.history.detail 与离线导出复用）；
-//   - summarizeCorrelation：压缩摘要（落 history 索引，避免把整份 trace 写进 storage）。
+// - buildDebugCorrelation：按 requestId 优先、URL 兜底关联 trace；按时间窗关联截图
+//    （有显式 requestId 时优先）；按时间窗/commandId 关联 journal 事件；输出统一 timeline；
+// - aggregateByRequestId：同一请求可能同时出现在 network 与 HAR（requestId 缺失时按
+//    method+URL+秒级时间归并），合并成一个 record 并保留 sources；
+// - queryRequests：url/method/status/时间窗过滤 + 分页（offset/limit 或 page），
+//    返回 total / hasMore / nextOffset（debug.history.detail 与离线导出复用）；
+// - summarizeCorrelation：压缩摘要（落 history 索引，避免把整份 trace 写进 storage）。
 //
 // 纯函数：clock/window 可注入，不依赖 chrome/DOM。
 export const CORRELATION_VERSION = 1;
@@ -60,9 +60,9 @@ function toCount(value) {
 
 /**
  * 归一一条请求记录。兼容三种来源：
- *   - network.js publicEntry：{ id, requestId, method, url, status, startedAt, durationMs }
- *   - HAR 1.2 entry：{ startedDateTime, time, request: { method, url }, response: { status } }
- *   - 归档/导出的扁平记录（同上字段名）。
+ * - network.js publicEntry：{ id, requestId, method, url, status, startedAt, durationMs }
+ * - HAR 1.2 entry：{ startedDateTime, time, request: { method, url }, response: { status } }
+ * - 归档/导出的扁平记录（同上字段名）。
  */
 export function normalizeRequestRecord(raw, index = 0) {
   if (!raw || typeof raw !== 'object') return null;
@@ -233,7 +233,7 @@ export function mergeRequestRecords(records) {
       }
       const ownKey = 'har:' + record.requestId;
       groups.set(ownKey, { ...record, sources: sourcesOf(record) });
-      // 单独的 HAR 记录也登记到 urlGroups，后续同 URL 的 HAR 可以合并到它上面。
+ // 单独的 HAR 记录也登记到 urlGroups，后续同 URL 的 HAR 可以合并到它上面。
       const ownUrlKey = record.method + ' ' + urlKey(record.url);
       if (!urlGroups.has(ownUrlKey)) urlGroups.set(ownUrlKey, []);
       urlGroups.get(ownUrlKey).push(record);
@@ -333,7 +333,7 @@ function pickScreenshots(screenshots, request, { windowMs, used }) {
 
 function pickJournalEvents(journalEvents, request, { windowMs }) {
   if (request.startedAt == null) return [];
-  // 动作事件比截图稀疏，用更紧的窗口，避免把几秒前的无关动作算进请求。
+ // 动作事件比截图稀疏，用更紧的窗口，避免把几秒前的无关动作算进请求。
   const effective = Math.min(windowMs, DEFAULT_JOURNAL_WINDOW_MS);
   const start = request.startedAt - effective;
   const end = (request.endAt == null ? request.startedAt : request.endAt) + effective;
@@ -359,17 +359,17 @@ function pickJournalEvents(journalEvents, request, { windowMs }) {
 /**
  * 构建关联报告。
  * @param {{
- *   session?: object,
- *   requests?: object[],
- *   har?: object,
- *   trace?: object[]|{traceEvents: object[]},
- *   traceOrigin?: number|null,
- *   screenshots?: object[],
- *   journal?: object[]|{events: object[]},
- *   windowMs?: number,
- *   screenshotWindowMs?: number,
- *   now?: number,
- *   limit?: number,
+ * session?: object,
+ * requests?: object[],
+ * har?: object,
+ * trace?: object[]|{traceEvents: object[]},
+ * traceOrigin?: number|null,
+ * screenshots?: object[],
+ * journal?: object[]|{events: object[]},
+ * windowMs?: number,
+ * screenshotWindowMs?: number,
+ * now?: number,
+ * limit?: number,
  * }} [input]
  */
 export function buildDebugCorrelation(input = {}) {

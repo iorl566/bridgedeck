@@ -2,7 +2,7 @@
 //
 // 覆盖 tools/e2e.mjs 里真实暴露过的断点：
 // - 20c/35r：chrome.runtime.sendMessage 是 JSON 序列化，Uint8Array 会变数字键对象 →
-//   离屏结果必须走 data_base64；service 侧要能解码（并兼容同上下文 Uint8Array / 旧数字键对象）。
+//    离屏结果必须走 data_base64；service 侧要能解码（并兼容同上下文 Uint8Array / 旧数字键对象）。
 // - 20c2/20g/35：失败/超时/离屏 error 后的僵尸活动录制必须被清掉，新 start 不被永久阻塞。
 // - 35r：video list 只读 store，不因离屏文档/结果缺失整体报错；prune/recover 在失败过的状态仍可用。
 
@@ -266,7 +266,7 @@ test('video-transport：缺字节时给出结构化 transport 证据（不伪造
   assert.equal(missing.transport.has_base64, false);
   assert.equal(missing.transport.data_shape, 'undefined');
 
-  // 旧实现：Uint8Array 被 JSON 序列化成数字键对象 → 仍能重建（兼容历史回包）。
+ // 旧实现：Uint8Array 被 JSON 序列化成数字键对象 → 仍能重建（兼容历史回包）。
   const result = await makeOffscreenResult();
   const legacy: Record<string, string> = {};
   for (let i = 0; i < result.data.length; i += 1) legacy[String(i)] = String(result.data[i]);
@@ -291,14 +291,14 @@ test('video-recovery：tabCapture 拒绝 → CDP 截帧兜底 → base64 回包 
   assert.equal(cdp?.called('Page.startScreencast'), true);
   assert.equal(port.lastPost('bb.rec.start'), null);
 
-  // fake CDP 帧序列 → service 转发给离屏（data URL）。
+ // fake CDP 帧序列 → service 转发给离屏（data URL）。
   cdp?.emit(7, 'Page.screencastFrame', { data: 'AAAA', sessionId: 1 });
   cdp?.emit(7, 'Page.screencastFrame', { data: 'BBBB', sessionId: 2 });
   await waitFor(() => port.countPosts('bb.rec.frame') === 2);
   assert.equal(port.lastPost('bb.rec.frame')?.data, 'data:image/jpeg;base64,BBBB');
   assert.equal(cdp?.called('Page.screencastFrameAck'), true);
 
-  // 离屏结果按真实 messaging 走一圈（JSON）：Uint8Array 必须被换成 base64。
+ // 离屏结果按真实 messaging 走一圈（JSON）：Uint8Array 必须被换成 base64。
   const result = await makeOffscreenResult();
   const wire = jsonRoundTrip(encodeOffscreenResult(result)) as Record<string, unknown>;
   port.emit({ from: 'offscreen', type: 'bb.rec.done', result: wire });
@@ -331,7 +331,7 @@ test('video-recovery：离屏结果缺字节 → 清活动态 + list 不抛错 +
   await service.start({ tabId: 7, durationMs: 3000 });
   assert.equal(service.phase(), 'recording');
 
-  // 模拟 JSON 传输丢字节（旧 bug 的形状）：id 有、data 没有。
+ // 模拟 JSON 传输丢字节（旧 bug 的形状）：id 有、data 没有。
   port.emit({
     from: 'offscreen',
     type: 'bb.rec.done',
@@ -348,7 +348,7 @@ test('video-recovery：离屏结果缺字节 → 清活动态 + list 不抛错 +
   assert.equal(status.active, false);
   assert.equal(status.state, 'none');
 
-  // 新 start 不再被僵尸挡住。
+ // 新 start 不再被僵尸挡住。
   port.replies.set('bb.rec.start', { ok: true, mime: 'video/mp4', startedAt: 2_000_000, mode: 'stream' });
   const again = await service.start({ tabId: 7 });
   assert.equal(again.recordingId, 'rec-test-2');
@@ -364,7 +364,7 @@ test('video-recovery：stop 拿不到结果 → stop 超时清活动态，list �
   const { service, port, area, store } = createHarness({ now: () => clock });
   await store.putRecord(fakeStoredRecord('rec-existing', { startedAt: 900, endedAt: 900 }));
   port.replies.set('bb.rec.start', { ok: true, mime: 'video/mp4', startedAt: clock, mode: 'stream' });
-  // STOP/LAST 明确无结果（离屏结果丢了）。
+ // STOP/LAST 明确无结果（离屏结果丢了）。
   port.replies.set('bb.rec.stop', { ok: true });
   port.replies.set('bb.rec.last', { ok: true });
   await service.start({ tabId: 7, durationMs: 1000 });
@@ -380,7 +380,7 @@ test('video-recovery：stop 拿不到结果 → stop 超时清活动态，list �
   const ids = (listed.recordings as Array<{ id?: string }>).map((item) => item.id);
   assert.deepEqual(ids, ['rec-existing'], 'list 只读 store，不应因离屏结果缺失报错');
 
-  // 旧录制被清理后，新 start 可接管。
+ // 旧录制被清理后，新 start 可接管。
   port.replies.set('bb.rec.start', { ok: true, mime: 'video/mp4', startedAt: clock, mode: 'stream' });
   const again = await service.start({ tabId: 7 });
   assert.equal(again.recordingId, 'rec-test-2');
@@ -477,7 +477,7 @@ test('video-recovery：--force-frames 首帧编码失败 → 回退 tabCapture �
   const started = await service.start({ tabId: 7, durationMs: 3000, forceFrames: true });
   assert.equal(started.mime, 'video/mp4');
   assert.equal(started.mode, 'tabCapture', '逐帧编码器起不来时必须回退 tabCapture 而不是直接失败');
-  // 首帧尝试在离屏回 ok:false 前已 Page.enable，但没走到 startScreencast 就回退了。
+ // 首帧尝试在离屏回 ok:false 前已 Page.enable，但没走到 startScreencast 就回退了。
   assert.equal(cdp?.called('Page.enable'), true);
   assert.equal(cdp?.called('Page.startScreencast'), false);
   assert.equal(port.lastPost('bb.rec.start')?.streamId, 'stream-1');

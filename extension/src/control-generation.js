@@ -3,11 +3,11 @@
 // 0.3.0 只在内存 Map 里记 generation：service worker 重启后归零，而内容脚本仍持有
 // 更高的 authority，于是后台消息被判 stale（这是已修过一次的问题，但根因是“计数
 // 不持久、不单调”）。现在 generation 由 revision-chain 承载：
-//   - 单调递增，绝不让 retry 把 generation 抬到比分发时更小的值；
-//   - 落 chrome.storage.session，service worker 重启后恢复且按 max 合并（不倒退）；
-//   - 与四项 revision/epoch（control/authority/revision/frameEpoch）共用一条链，
-//     便于合作快照一次读全。
-// 仍然导出原来的四个同步函数，调用方不用改。
+// - 单调递增，绝不让 retry 把 generation 抬到比分发时更小的值；
+// - 落 chrome.storage.session，service worker 重启后恢复且按 max 合并（不倒退）；
+// - 与四项 revision/epoch（control/authority/revision/frameEpoch）共用一条链，
+//    便于合作快照一次读全。
+//    仍然导出原来的四个同步函数，调用方不用改。
 
 import { createRevisionChain, createSessionPersistence } from './lib/revision-chain.js';
 
@@ -20,7 +20,7 @@ let restorePromise = null;
 const stats = { bumps: 0, raises: 0, restores: 0, flushOk: 0, flushFail: 0 };
 
 function tabIdOf(tabId) {
-  // null/''/非数字都视为没有 tab（Number(null)===0 会把“没传”误判成 tab 0）。
+ // null/''/非数字都视为没有 tab（Number(null)===0 会把“没传”误判成 tab 0）。
   if (tabId == null || tabId === '') return null;
   const id = Number(tabId);
   return Number.isInteger(id) ? id : null;

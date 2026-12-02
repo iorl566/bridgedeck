@@ -5,7 +5,7 @@
 // 2) TS 侧：vom-facts.projectVomFacts → packages/vom（affordance/relations/context）；
 // 3) JS 侧：tests/support/vom-js-reference.mjs 的独立投影 → extension/src/lib/vom-*.js；
 // 4) 断言：entries/graph/frames 投影逐字段相等；每节点 affordance 逐字段相等；
-//    relations 图、context 模型逐字段相等；groups 摘要与 JS context.stats/组列表一致。
+// relations 图、context 模型逐字段相等；groups 摘要与 JS context.stats/组列表一致。
 //
 // 已知差异（不是“差不多”，而是明确的边界）写在 KNOWN_DIFFERENCES 里，每项都有可执行断言
 // 证明它真实存在；除这些项之外不允许有差异。
@@ -238,12 +238,12 @@ function affordanceInputOf(node: VomPageFacts['nodes'][number]): Record<string, 
 for (const name of FIXTURES) {
   test('差分[' + name + ']：投影 + affordance + relations + context 与 JS 逐字段相等', async () => {
     const bundle = await diffBundle(name);
-    // 1) 投影（facts → packages/vom / vom-*.js 输入）必须逐字段一致。
+ // 1) 投影（facts → packages/vom / vom-*.js 输入）必须逐字段一致。
     assertSameJson(bundle.jsProjection.entries, bundle.tsProjection.entries, name + ' entries 投影不一致');
     assertSameJson(bundle.jsProjection.graph, bundle.tsProjection.graph, name + ' graph 投影不一致');
     assertSameJson(bundle.jsProjection.frames, bundle.tsProjection.frames, name + ' frames 投影不一致');
     assertSameJson(bundle.jsProjection.limits, bundle.tsProjection.limits, name + ' limits 投影不一致');
-    // 2) 每节点 affordance。
+ // 2) 每节点 affordance。
     assert.equal(bundle.tsSummary.nodes.length, bundle.facts.nodes.length);
     for (let index = 0; index < bundle.facts.nodes.length; index += 1) {
       const node = bundle.facts.nodes[index];
@@ -253,11 +253,11 @@ for (const name of FIXTURES) {
       assertSameJson(bundle.jsAffordances[index], view.affordance, name + ' 节点 ' + node.id + ' affordance 不一致');
     }
     assertSameJson(bundle.jsAffordanceSummary, bundle.tsSummary.affordance, name + ' affordance 汇总不一致');
-    // 3) relations 图整图逐字段（含 stats/groups/contexts/frames/frameStats）。
+ // 3) relations 图整图逐字段（含 stats/groups/contexts/frames/frameStats）。
     assertSameJson(bundle.jsRelations, bundle.tsSummary.relations, name + ' relations 图不一致');
-    // 4) context 模型整图逐字段（含 groups/contexts/frames/stats）。
+ // 4) context 模型整图逐字段（含 groups/contexts/frames/stats）。
     assertSameJson(bundle.jsContext, bundle.tsSummary.context, name + ' context 模型不一致');
-    // 5) groups 摘要与 JS context 的统计/组列表一致（摘要只是压缩视图，不能改数）。
+ // 5) groups 摘要与 JS context 的统计/组列表一致（摘要只是压缩视图，不能改数）。
     const jsContextStats = (bundle.jsContext as { stats?: Record<string, number> }).stats ?? {};
     const groups = bundle.tsSummary.groups;
     assert.equal(groups.total, jsContextStats.groups);
@@ -454,7 +454,7 @@ test('差分（深水区）：mergeAxIntoGraph 与 JS ax-graph.js 逐字段相�
   assert.equal(tsMerged.addedEdges, jsMerged.addedEdges);
   assert.equal(tsMerged.addedNodes, jsMerged.addedNodes);
   assert.equal(tsMerged.dropped, jsMerged.dropped);
-  // 上限：edges=1 时超出的 AX 边计入 dropped。
+ // 上限：edges=1 时超出的 AX 边计入 dropped。
   const limitedTs = mergeAxIntoGraph(tsBase.payload, { axNodes, nodes: observedForTs, info: tsBase.info, limits: { edges: 1, nodes: 1 } });
   const limitedJs = jsMerge(jsBase.payload, { axNodes, nodes: observedForJs, info: jsBase.info, limits: { edges: 1, nodes: 1 } }) as { graph: Record<string, unknown>; dropped: number };
   assertSameJson(limitedJs.graph, limitedTs.graph, 'mergeAxIntoGraph 上限分支不一致');
@@ -507,7 +507,7 @@ test('差分（深水区）：buildFrameVomGraphs 与 JS frame-vom.js 逐字段�
   const ts = buildFrameVomGraphs(entries, options);
   const js = jsFrameVom(entries, options) as Record<string, unknown>;
   assertSameJson(js, ts, 'buildFrameVomGraphs 不一致');
-  // 帧上限分支。
+ // 帧上限分支。
   const limitedOptions = { ...options, limits: { frames: 1 } };
   assertSameJson(jsFrameVom(entries, limitedOptions) as Record<string, unknown>, buildFrameVomGraphs(entries, limitedOptions), 'buildFrameVomGraphs 上限分支不一致');
 });
@@ -589,7 +589,7 @@ test('已知差异清单：key 唯一、非空，且每项都有可执行断言�
   const { libs } = await loadJs();
   const jsBuildGroups = fnOf(libs.jsGroups, 'buildVomGroups');
 
-  // groups-shape：JS 遗留 groups 结构与 TS context groups 结构确实不同。
+ // groups-shape：JS 遗留 groups 结构与 TS context groups 结构确实不同。
   const bundle = await diffBundle('basic-form');
   const projection = bundle.jsProjection;
   const legacyGroups = jsBuildGroups(projection.entries) as Record<string, unknown>;
@@ -597,20 +597,20 @@ test('已知差异清单：key 唯一、非空，且每项都有可执行断言�
   assert.equal('sections' in bundle.tsSummary.groups, false, 'TS groups 不应伪装成 JS legacy groups');
   assert.equal(typeof bundle.tsSummary.groups.byKind, 'object');
 
-  // backend-node-id：facts 的 backendNodeId 全是整数且限制说明写明 DOM 顺序号。
+ // backend-node-id：facts 的 backendNodeId 全是整数且限制说明写明 DOM 顺序号。
   for (const node of bundle.facts.nodes) assert.equal(Number.isInteger(node.backendNodeId), true);
   assert.ok(bundle.facts.limitations.some((line) => line.includes('DOM 顺序号')));
 
-  // vom-weights-billing：TS 摘要没有 billing 字段，限制说明写明不含账本。
+ // vom-weights-billing：TS 摘要没有 billing 字段，限制说明写明不含账本。
   assert.equal('billing' in bundle.tsSummary.stats, false);
   assert.ok(bundle.tsSummary.limitations.some((line) => line.includes('计费账本')));
 
-  // cross-frame-background-aggregation：单文档 facts 的 frames 为空，frames 夹具需要显式传入。
+ // cross-frame-background-aggregation：单文档 facts 的 frames 为空，frames 夹具需要显式传入。
   assert.deepEqual(readFixture('basic-form').frames, []);
   assert.equal(readFixture('frames').frames.length, 3);
   assert.ok(bundle.tsSummary.limitations.some((line) => line.includes('本帧')));
 
-  // graph-public-id：TS 页面图节点带 vomId（公开 id 用 rich 节点 id），JS 基线没有这个字段。
+ // graph-public-id：TS 页面图节点带 vomId（公开 id 用 rich 节点 id），JS 基线没有这个字段。
   const graphFake = createFakeDom([
     { tag: 'button', id: 'b', type: 'button', text: '按钮' },
     { tag: 'label', id: 'l', attrs: { for: 'b' }, text: '标签' },
@@ -626,16 +626,16 @@ test('已知差异清单：key 唯一、非空，且每项都有可执行断言�
   assert.ok((rawGraph.nodes ?? []).length > 0);
   assert.equal((rawGraph.nodes ?? []).every((node) => typeof (node as { vomId?: unknown }).vomId === 'string'), true, 'TS 原始图节点应带 vomId');
   assert.equal('vomId' in ((rawGraph.nodes ?? [])[0] as object), true);
-  // 去掉 vomId 后（JS 输入形状）buildVomGraph 与 JS 逐字段相等——见上面的深水区差分用例。
+ // 去掉 vomId 后（JS 输入形状）buildVomGraph 与 JS 逐字段相等——见上面的深水区差分用例。
   assert.equal('key' in ((rawGraph.nodes ?? [])[0] as object), true);
 
-  // ax-projection-dom：DOM 投影必然补 ax-root 上下文节点（没有真实 AX 根）。
+ // ax-projection-dom：DOM 投影必然补 ax-root 上下文节点（没有真实 AX 根）。
   const axButton = graphFake.document.getElementById?.('b') ?? null;
   const axProjection = buildAxProjection([{ axId: 'ax1', element: axButton, role: 'button' }]);
   assert.ok(axProjection.some((node) => node.nodeId === 'ax-root' && node.parentId === null));
   assert.ok(axProjection.some((node) => node.nodeId === 'ax1' && node.parentId === 'ax-root'));
 
-  // layer-scan-dom：TS 直接从 DOM 事实产出 L2 带（kind 只可能是 modal/mask）。
+ // layer-scan-dom：TS 直接从 DOM 事实产出 L2 带（kind 只可能是 modal/mask）。
   const layerFake = createFakeDom([
     { tag: 'div', id: 'mask', style: { position: 'fixed', zIndex: '10' }, rect: { left: 0, top: 0, width: 1280, height: 800 } },
     { tag: 'div', id: 'dlg', attrs: { role: 'dialog' }, style: { position: 'fixed', zIndex: '11' }, rect: { left: 100, top: 80, width: 400, height: 300 } },
@@ -646,14 +646,14 @@ test('已知差异清单：key 唯一、非空，且每项都有可执行断言�
   for (const layer of layers) assert.ok(layer.kind === 'modal' || layer.kind === 'mask', 'layer.kind 越界：' + layer.kind);
   assert.ok(layers.every((layer) => Number.isInteger(layer.paintOrder)));
 
-  // color-pure-parse：无 canvas 时纯解析器仍然给出确定数值（浏览器里 canvas 只是兜底）。
+ // color-pure-parse：无 canvas 时纯解析器仍然给出确定数值（浏览器里 canvas 只是兜底）。
   assert.equal(createCanvasColorParser(layerFake.env), undefined, 'fake DOM 没有 canvas，canvas 解析器应为 undefined');
   const pureOklch = parseCssColor('oklch(0.2 0.05 240)');
   assert.ok(pureOklch && Number.isFinite(pureOklch.r) && Number.isFinite(pureOklch.b));
 });
 
 test('差分口径自检：投影实现确实独立（JS 参考不使用 TS 模块）', () => {
-  // JS 参考文件不应 import 任何 apps/extension 源码；否则差分变成自己和自己比。
+ // JS 参考文件不应 import 任何 apps/extension 源码；否则差分变成自己和自己比。
   const reference = fs.readFileSync(path.join(HERE, 'support', 'vom-js-reference.mjs'), 'utf8');
   assert.equal(/from ['"].*src\/content/.test(reference), false, 'JS 参考投影不得 import TS 实现');
   assert.equal(/from ['"].*packages\/vom/.test(reference), false, 'JS 参考投影不得 import packages/vom');

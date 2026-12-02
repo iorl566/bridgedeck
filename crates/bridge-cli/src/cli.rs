@@ -10,7 +10,7 @@
 //! - 多余参数/互斥视图 → `E_ARG_UNEXPECTED`
 //! - `--timeout` 缺值/非整数/越界 → `E_ARG_MISSING` / `E_ARG_TYPE` / `E_ARG_RANGE`
 //! - 会话/观察参数（`--tab`/`--share`/`--control`/`--max-tokens`…）→ `E_ARG_*` 单源码，
-//!   校验在解析期完成，退出码 2（与 Node CLI 的通用退出码 1 不同，这里给脚本更精确的语义）。
+//!    校验在解析期完成，退出码 2（与 Node CLI 的通用退出码 1 不同，这里给脚本更精确的语义）。
 //!
 //! TLS：`daemon.json` 的 `tls:true` 由 `tls_policy` 在任何网络请求前拒绝
 //! （`E_UNSUPPORTED_CAPABILITY` + 可执行替代），不会假装支持 wss。
@@ -24,13 +24,13 @@ use crate::session_cmd::{Controller, ListOptions, SessionCommand, StartOptions, 
 /// `protocol` 子视图。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ProtocolView {
-    /// 协议摘要（默认）：方法/错误码/feature floor/兼容矩阵/会话状态/握手示例。
+ /// 协议摘要（默认）：方法/错误码/feature floor/兼容矩阵/会话状态/握手示例。
     Summary,
-    /// 158 个错误码 + 恢复建议。
+ /// 158 个错误码 + 恢复建议。
     Codes,
-    /// 9 个 feature floor + 1.8/1.9/2.0 可用性。
+ /// 9 个 feature floor + 1.8/1.9/2.0 可用性。
     Features,
-    /// hello / hello-ack 示例 + 版本协商。
+ /// hello / hello-ack 示例 + 版本协商。
     Handshake,
 }
 
@@ -60,15 +60,15 @@ pub enum Command {
     Help,
     Version,
     Protocol { view: ProtocolView, json: bool },
-    /// 真实 daemon 摘要（发现 + /health + /rpc status）。
+ /// 真实 daemon 摘要（发现 + /health + /rpc status）。
     Status { json: bool, timeout_ms: Option<u64> },
-    /// 只做 `GET /health`（不需要 token），排查 daemon 是否活着。
+ /// 只做 `GET /health`（不需要 token），排查 daemon 是否活着。
     Health { json: bool, timeout_ms: Option<u64> },
-    /// 真实 WebSocket 握手 + hello/hello-ack 探测。
+ /// 真实 WebSocket 握手 + hello/hello-ack 探测。
     WsHello { json: bool, timeout_ms: Option<u64> },
-    /// 会话命令：`session start|stop|list`（真实 `/rpc`）。
+ /// 会话命令：`session start|stop|list`（真实 `/rpc`）。
     Session(SessionCommand),
-    /// 只读观察：`observe`。
+ /// 只读观察：`observe`。
     Observe(ObserveOptions),
 }
 
@@ -288,7 +288,7 @@ impl<'a> FlagCursor<'a> {
         item
     }
 
-    /// 取 `--flag` 的值（内联 `=value` 优先，否则吃下一个 token）。
+ /// 取 `--flag` 的值（内联 `=value` 优先，否则吃下一个 token）。
     fn value(&mut self, flag: &str, inline: Option<&str>) -> Result<String, CliError> {
         match inline {
             Some(value) if !value.is_empty() => Ok(value.to_string()),
@@ -714,7 +714,7 @@ mod tests {
             parse(&args(&["status", "--json", "--timeout=3000"])),
             Ok(Command::Status { json: true, timeout_ms: Some(3000) })
         );
-        // 选项顺序无关。
+ // 选项顺序无关。
         assert_eq!(
             parse(&args(&["status", "--timeout", "900", "--json"])),
             Ok(Command::Status { json: true, timeout_ms: Some(900) })
@@ -828,13 +828,13 @@ mod tests {
         assert!(HELP.contains("TLS 策略（不支持 wss）"));
         assert!(HELP.contains("E_UNSUPPORTED_CAPABILITY"));
         assert!(HELP.contains("退出码：0 成功；2 参数/命令错误；3 daemon 不可达或调用失败"));
-        // 帮助不能再宣称"未接线"。
+ // 帮助不能再宣称"未接线"。
         assert!(!HELP.contains("未接线"));
     }
 
-    // ------------------------------------------------------------------
-    // session start|stop|list
-    // ------------------------------------------------------------------
+ // ------------------------------------------------------------------
+ // session start|stop|list
+ // ------------------------------------------------------------------
 
     #[test]
     fn session_start_parses_all_options() {
@@ -898,7 +898,7 @@ mod tests {
             panic!("应解析为 session start");
         };
         assert_eq!(options, StartOptions::default());
-        // 默认 focus=false（Node 侧 `focus: flags.focus === true`），参数里仍显式带 focus。
+ // 默认 focus=false（Node 侧 `focus: flags.focus === true`），参数里仍显式带 focus。
         assert_eq!(options.to_params().to_compact_string(), r#"{"focus":false}"#);
     }
 
@@ -984,7 +984,7 @@ mod tests {
         assert_eq!(options.session, "abcd");
         assert!(!options.keep);
 
-        // 位置参数与 --session 相同取值：允许（等价写法）；不同取值：冲突。
+ // 位置参数与 --session 相同取值：允许（等价写法）；不同取值：冲突。
         assert!(parse(&args(&["session", "stop", "abcd", "--session", "abcd"])).is_ok());
         assert_eq!(
             parse(&args(&["session", "stop", "abcd", "--session", "efgh"])).expect_err("冲突").code,
@@ -1018,9 +1018,9 @@ mod tests {
         );
     }
 
-    // ------------------------------------------------------------------
-    // observe（只读）
-    // ------------------------------------------------------------------
+ // ------------------------------------------------------------------
+ // observe（只读）
+ // ------------------------------------------------------------------
 
     #[test]
     fn observe_parses_read_only_options() {
@@ -1082,7 +1082,7 @@ mod tests {
         assert_eq!(options.baseline.as_deref(), Some("o1"));
         assert!(options.delta);
         assert_eq!(options.timeout_ms, Some(3_000));
-        // baseline 隐含 delta（与 Node CLI 一致）。
+ // baseline 隐含 delta（与 Node CLI 一致）。
         let params = options.to_params();
         assert_eq!(params.get("delta").and_then(crate::json::Json::as_bool), Some(true));
     }
@@ -1135,7 +1135,7 @@ mod tests {
             parse(&args(&["observe", "--ax=1"])).expect_err("开关不接受值").code,
             ErrorCode::ArgUnexpected
         );
-        // observe 没有写入口：任何动作类参数都应被当成未知选项拒绝。
+ // observe 没有写入口：任何动作类参数都应被当成未知选项拒绝。
         for flag in ["--ref", "--selector", "--url", "--text", "--click"] {
             assert_eq!(
                 parse(&args(&["observe", flag, "x"])).expect_err("写入口必须拒绝").code,

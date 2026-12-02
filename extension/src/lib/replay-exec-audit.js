@@ -36,7 +36,7 @@ export function normalizeStepOutcomeValue(step, value) {
     durationMs: finiteNumber(result.durationMs),
     valueKind: result.value === undefined ? 'undefined' : (Array.isArray(result.value) ? 'array' : typeof result.value),
     changed: result.changed === true,
-    // 供 validateStepOutcome 使用的“可比较事实”（正文不落盘，只在内存里参与比较）。
+ // 供 validateStepOutcome 使用的“可比较事实”（正文不落盘，只在内存里参与比较）。
     facts: {
       ok: result.ok !== false,
       url: finalUrl.valid ? String(result.url || '') : String(result.url || ''),

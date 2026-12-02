@@ -3,9 +3,9 @@
 //! 为什么单独一层（而不是在 `session_cmd`、`observe_cmd` 里各写一遍）：
 //! - **TLS 守卫必须在任何网络请求之前**：`open` 里先 `tls_policy::guard`，再谈调用；
 //! - **错误语义统一**：所有失败都带 `E_*` 单源错误码 + 发现文件/端点上下文（不含 token），
-//!   `--json` 与文本模式的退出码一致（3）；
+//!    `--json` 与文本模式的退出码一致（3）；
 //! - **超时归一**：`--timeout` → [`rpc_client::normalize_timeout_ms`]（1..=600000，缺省 60s），
-//!   业务命令不重复实现。
+//!    业务命令不重复实现。
 //!
 //! 只读约束：本模块不判断方法是否只读（那是 `observe_cmd` 的 `assert_read_only`），
 //! 也不缓存连接（一次命令一连接，与 daemon `connection: close` 契约一致）。
@@ -26,35 +26,35 @@ pub struct DaemonContext {
 }
 
 impl DaemonContext {
-    /// 从进程环境发现 daemon（`BB_HOME` → `%USERPROFILE%\.browser-bridge`）并做 TLS 守卫。
+ /// 从进程环境发现 daemon（`BB_HOME` → `%USERPROFILE%\.browser-bridge`）并做 TLS 守卫。
     pub fn open(timeout_ms: Option<u64>) -> Result<Self, RpcError> {
         let home = DaemonHome::from_env()?;
         Self::open_with(home, timeout_ms)
     }
 
-    /// 纯函数版本：便于测试用固定目录，不触碰进程环境（避免测试并行时的环境竞态）。
+ /// 纯函数版本：便于测试用固定目录，不触碰进程环境（避免测试并行时的环境竞态）。
     pub fn open_with(home: DaemonHome, timeout_ms: Option<u64>) -> Result<Self, RpcError> {
         let timeout_ms = rpc_client::normalize_timeout_ms(timeout_ms);
         let metadata = home.read_metadata()?;
-        // 运行时路径上的 TLS 策略：`tls:true` 的 daemon 在发起任何请求之前就被明确拒绝。
+ // 运行时路径上的 TLS 策略：`tls:true` 的 daemon 在发起任何请求之前就被明确拒绝。
         crate::tls_policy::guard(&metadata)?;
         let client = DaemonClient::new(metadata.clone());
         Ok(Self { metadata, client, timeout_ms })
     }
 
-    /// `POST /rpc <method>`；失败时统一补上发现上下文（端点/发现文件/端口，不含 token）。
+ /// `POST /rpc <method>`；失败时统一补上发现上下文（端点/发现文件/端口，不含 token）。
     pub fn call(&self, method: &str, params: Json) -> Result<Json, RpcError> {
         self.client
             .call(method, params, self.timeout_ms)
             .map_err(|error| status::enrich_discovery(error, &self.metadata))
     }
 
-    /// 成功输出里的 `daemon` 段（`tokenPresent`/`tokenLength`，绝不含明文 token）。
+ /// 成功输出里的 `daemon` 段（`tokenPresent`/`tokenLength`，绝不含明文 token）。
     pub fn daemon_json(&self) -> Json {
         self.metadata.to_json()
     }
 
-    /// 失败输出：`--json` 写 stdout 结构化错误，文本写 stderr；退出码 3。
+ /// 失败输出：`--json` 写 stdout 结构化错误，文本写 stderr；退出码 3。
     pub fn failure(&self, error: &RpcError, json: bool) -> CommandOutput {
         status::error_output(&status::enrich_discovery(error.clone(), &self.metadata), json)
     }
@@ -125,7 +125,7 @@ mod tests {
     #[test]
     fn tls_daemon_is_rejected_before_any_network_call() {
         let temp = TempHome::new("tls");
-        // 端口 1 上没有服务；如果守卫没有在请求前生效，错误会是 E_NO_DAEMON 而不是 TLS 拒绝。
+ // 端口 1 上没有服务；如果守卫没有在请求前生效，错误会是 E_NO_DAEMON 而不是 TLS 拒绝。
         temp.write_daemon_json(r#"{"pid":1,"port":1,"token":"t","version":"0.3.0","tls":true}"#);
         let error = DaemonContext::open_with(temp.context(), Some(200)).expect_err("TLS 必须拒绝");
         assert_eq!(error.code, ErrorCode::UnsupportedCapability);
@@ -153,7 +153,7 @@ mod tests {
     #[test]
     fn call_to_dead_port_is_structured_and_enriched() {
         let temp = TempHome::new("dead");
-        // 选一个当前必然没人监听的端口：先绑定再释放（同一进程内测试独占，概率足够）。
+ // 选一个当前必然没人监听的端口：先绑定再释放（同一进程内测试独占，概率足够）。
         let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("绑定");
         let port = listener.local_addr().expect("地址").port();
         drop(listener);

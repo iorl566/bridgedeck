@@ -17,8 +17,8 @@ const active = new Map(); // tabId -> { tabId, url, title, startedAt, events }
 /** 可选的按步骤截图：仅当录制页是当前窗口的活动标签页时截一张缩略图。 */
 async function captureStepShot(session, event) {
   if (!session.screenshots || session.shotCount >= MAX_SHOTS) return;
-  // 【接线】录制步骤截图也走 capture 抑制：截之前 acquire、finally release，
-  // 失败/超时同样释放（suppression-scope 的看门狗兜底），避免录制浮层被截进图里。
+ // 【接线】录制步骤截图也走 capture 抑制：截之前 acquire、finally release，
+ // 失败/超时同样释放（suppression-scope 的看门狗兜底），避免录制浮层被截进图里。
   await suppressionScope.run(session.tabId, { kind: SUPPRESSION_KINDS.RECORD_SHOT, method: 'record.step-shot', owner: 'ops' }, () =>
     withOverlaysHidden(session.tabId, () => captureStepShotInner(session, event)),
   );
@@ -29,7 +29,7 @@ async function captureStepShotInner(session, event) {
     const tabs = await chrome.tabs.query({ active: true, windowId: session.windowId });
     if (!tabs.length || tabs[0].id !== session.tabId) return;
     const dataUrl = await chrome.tabs.captureVisibleTab(session.windowId, { format: 'jpeg', quality: 45 });
-    // 截图是异步的：期间用户可能切走标签页，切走则丢弃，避免把别的页面录进 trace。
+ // 截图是异步的：期间用户可能切走标签页，切走则丢弃，避免把别的页面录进 trace。
     const after = await chrome.tabs.query({ active: true, windowId: session.windowId });
     if (!after.length || after[0].id !== session.tabId) return;
     const base64 = String(dataUrl || '').split(',')[1] || '';
@@ -52,7 +52,7 @@ async function captureStepShotInner(session, event) {
     event.screenshot = 'data:image/jpeg;base64,' + btoa(text);
     session.shotCount += 1;
   } catch {
-    // 截图失败不影响录制本身
+ // 截图失败不影响录制本身
   }
 }
 
@@ -210,7 +210,7 @@ function recorderFunc() {
           title: String(reply.result.title || ''),
         });
       } catch {
-        // 页面不可观察时忽略该步状态
+ // 页面不可观察时忽略该步状态
       }
     }, 300);
   };
@@ -288,7 +288,7 @@ function recorderFunc() {
   document.addEventListener('input', onInput, true);
   document.addEventListener('change', onChange, true);
 
-  // 同页导航（pushState/replaceState/popstate/hashchange）也作为步骤记录。
+ // 同页导航（pushState/replaceState/popstate/hashchange）也作为步骤记录。
   let lastNavUrl = location.href;
   const onNavigate = (source) => {
     if (!state.active || location.href === lastNavUrl) return;
@@ -380,7 +380,7 @@ async function sendToAllFrames(tabId, message) {
 
 async function activateContentRecorder(tabId, startedAt, includeAgent) {
   const replied = await sendToAllFrames(tabId, { type: 'bb.record.activate', startedAt, includeAgent: includeAgent === true });
-  // 跨源 iframe 的 tabs.sendMessage 可能拿不到接收者；按 frame 逐个注入，携带 documentId。
+ // 跨源 iframe 的 tabs.sendMessage 可能拿不到接收者；按 frame 逐个注入，携带 documentId。
   let frames = [];
   try {
     if (chrome.webNavigation && typeof chrome.webNavigation.getAllFrames === 'function') {
@@ -535,7 +535,7 @@ export async function stopRecording(params = {}) {
           await execFunc(tabId, stopperFunc);
         }
       } else {
-        // 内容脚本的 deactivate 会先 flush 队列；留一拍让消息落库。
+ // 内容脚本的 deactivate 会先 flush 队列；留一拍让消息落库。
         await new Promise((resolve) => setTimeout(resolve, 150));
       }
     } else {
@@ -546,7 +546,7 @@ export async function stopRecording(params = {}) {
       }
     }
   } catch {
-    // 页面可能已关闭
+ // 页面可能已关闭
   }
   releaseRecordContentScript(tabId);
   void clearCooperationPassthroughs(tabId);
@@ -561,7 +561,7 @@ export async function stopRecording(params = {}) {
       at: Date.now(),
     };
   } catch {
-    // 录制页面可能已导航/关闭，允许没有最终观察
+ // 录制页面可能已导航/关闭，允许没有最终观察
   }
   if (finalObservation && session.events.length) {
     const last = [...session.events].reverse().find((event) => event && event.kind !== 'state');
@@ -592,7 +592,7 @@ export async function stopRecording(params = {}) {
     supportsTabSwitchSteps: session.supportsTabSwitchSteps === true,
   };
   list.unshift(recording);
-  // 持久化失败（如配额不足）时重试一次并裁剪，确保已捕获的步骤不丢。
+ // 持久化失败（如配额不足）时重试一次并裁剪，确保已捕获的步骤不丢。
   let saved = false;
   let saveError = '';
   for (let attempt = 0; attempt < 2 && !saved; attempt += 1) {
@@ -648,7 +648,7 @@ export async function recordTabSwitch(tabId) {
       event.stateAt = Date.now();
       event.stateUrl = observation.url || event.url;
     } catch {
-      // 新标签页可能是受限页面，保留 tab-switch 元数据即可
+ // 新标签页可能是受限页面，保留 tab-switch 元数据即可
     }
   }
 }
@@ -693,6 +693,6 @@ export async function reattach(tabId) {
     session.capture = 'injected';
     log('操作录制：tab=' + tabId + ' 导航后重新挂载');
   } catch {
-    // 页面可能还没准备好，下一次导航再试
+ // 页面可能还没准备好，下一次导航再试
   }
 }

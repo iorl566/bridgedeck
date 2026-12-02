@@ -2,16 +2,16 @@
 //
 // 为什么需要这一层：
 // - W7-E 之前 `apps/extension/src/content/rich.ts` 自己拼 VOM 摘要（nodes/edges/stages/
-//   semantic 都是页面侧临时逻辑），与 `extension/src/lib/vom-*.js` 是两套实现；
+//    semantic 都是页面侧临时逻辑），与 `extension/src/lib/vom-*.js` 是两套实现；
 // - 现在 VOM 的 affordance / relations / context 全部由 `packages/vom` 计算（单一实现），
-//   本模块只做三件事：调用顺序、结果聚合（groups/stats）、以及自检（verifyVomSummary）；
+//    本模块只做三件事：调用顺序、结果聚合（groups/stats）、以及自检（verifyVomSummary）；
 // - 与 JS 版逐字段等价由 `tests/vom-diff.test.ts` 用同一组 facts JSON 对拍证明，不靠“差不多”。
 //
 // 输出边界（如实标注）：
 // - 摘要只覆盖 affordance / relations / context / groups；六阶段评分、vomScore、计费账本、
-//   预算裁剪仍不在本层（vomScore 由 rich.ts 的启发式给出，字段名保持既有契约）；
+//    预算裁剪仍不在本层（vomScore 由 rich.ts 的启发式给出，字段名保持既有契约）；
 // - facts 只来自本帧 DOM（无 CDP），跨 frame 汇总需要调用方提供 frames 子图，TS background
-//   尚未聚合（见 D 报告与 limitations）。
+//    尚未聚合（见 D 报告与 limitations）。
 //
 // 调用链：rich.ts（observe --vom）→ buildVomPageFacts → buildVomSummary → 回包字段。
 
@@ -137,10 +137,10 @@ export interface VomUnifiedSummary {
   nodes: VomNodeAffordance[];
   affordance: AffordanceSummary;
   edges: VomSummaryEdge[];
-  /**
-   * 关系端点全集：本帧节点 + 页面图节点（含 frame:<id>）+ frame 子图节点。
-   * 关系图允许跨 frame 端点（如 f5:btn），因此自检不能只看本帧 nodes。
-   */
+ /**
+ * 关系端点全集：本帧节点 + 页面图节点（含 frame:<id>）+ frame 子图节点。
+ * 关系图允许跨 frame 端点（如 f5:btn），因此自检不能只看本帧 nodes。
+ */
   knownNodeIds: string[];
   relations: VomRelationGraph;
   context: VomContextModel;
@@ -333,7 +333,7 @@ export function verifyVomSummary(summary: VomUnifiedSummary | null | undefined):
   const ids = nodeIdsOf(summary);
   const nodeCount = summary.nodes.length;
 
-  // 1) affordance：类型枚举、置信度、汇总自洽。
+ // 1) affordance：类型枚举、置信度、汇总自洽。
   const affordanceTypes = new Set<string>([...AFFORDANCE_TYPES, 'none']);
   for (const node of summary.nodes) {
     if (!node || !node.id) {
@@ -360,7 +360,7 @@ export function verifyVomSummary(summary: VomUnifiedSummary | null | undefined):
     violations.push('affordance.byType 求和 != total');
   }
 
-  // 2) relations：类型/置信度/端点/来源。
+ // 2) relations：类型/置信度/端点/来源。
   const relationKinds = new Set<string>(RELATION_KINDS);
   const relationTypes: Record<string, number> = {};
   for (const relation of summary.relations.relations) {
@@ -386,7 +386,7 @@ export function verifyVomSummary(summary: VomUnifiedSummary | null | undefined):
     if (Number(count) !== (relationTypes[type] || 0)) violations.push('byRelationType 与关系列表不一致：' + type);
   }
 
-  // 3) context/groups：计数与组列表自洽、组 id 不重复。
+ // 3) context/groups：计数与组列表自洽、组 id 不重复。
   if (summary.groups.total !== summary.context.groups.length) {
     violations.push('groups.total 与 context.groups 长度不一致');
   }
@@ -409,7 +409,7 @@ export function verifyVomSummary(summary: VomUnifiedSummary | null | undefined):
   }
   if (summary.groups.shown > summary.groups.total) violations.push('groups.shown 超过 total');
 
-  // 4) stats 截断标记与各图一致。
+ // 4) stats 截断标记与各图一致。
   if (summary.stats.truncated.relations !== summary.relations.stats.truncated) {
     violations.push('stats.truncated.relations 与关系图不一致');
   }

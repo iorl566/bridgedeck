@@ -2,28 +2,28 @@
 //
 // 现状：src/longshot-render.js 的 layoutCanvas() 只做“把每帧裁剪进画布 + 算总高”，
 // planStitch() 再做“按 drawY 或顺序累加”。它们保证“画得出来”，但不保证“画得对”：
-//   1) 中间少一帧（相机/滚动失败、tile 落盘失败）时，画布高度按已拍内容收缩，用户看到一张
-//      变短的图却不知道底部被截断了（没有任何证据）；
-//   2) 滚动重叠（overlap>0）时相邻帧有重复像素，但没有任何“哪几帧重叠了多少”的记录，
-//      final exposure 帧更可能整块覆盖上一帧；
-//   3) `drawY` 被夹到画布内（Math.min(drawY, limit - bitmapHeight)）后，帧与帧的相对位置可能
-//      被悄悄改变，接缝错位却没有证据。
+// 1) 中间少一帧（相机/滚动失败、tile 落盘失败）时，画布高度按已拍内容收缩，用户看到一张
+// 变短的图却不知道底部被截断了（没有任何证据）；
+// 2) 滚动重叠（overlap>0）时相邻帧有重复像素，但没有任何“哪几帧重叠了多少”的记录，
+// final exposure 帧更可能整块覆盖上一帧；
+// 3) `drawY` 被夹到画布内（Math.min(drawY, limit - bitmapHeight)）后，帧与帧的相对位置可能
+// 被悄悄改变，接缝错位却没有证据。
 //
 // 本模块把“拼完之后到底覆盖了哪些像素行、哪里缺、哪里重、尾部差多少”算清楚：
-//   analyzePlacements() —— 逐帧布局的覆盖分析（gaps/overlaps/覆盖比/尾部/hash 签名）；
-//   stitchCoverage()    —— 直接从 frames 算（不必先 layout）；
-//   planRenderLayout()  —— 覆盖分析 + 修正后的 placements（drawY 抖动 > snapTolerance 时给出提示）；
-//   describeStitch()    —— 一行日志；
-//   stitchWire()        —— 协议字段（只加字段，旧字段不动）。
+// analyzePlacements() —— 逐帧布局的覆盖分析（gaps/overlaps/覆盖比/尾部/hash 签名）；
+// stitchCoverage() —— 直接从 frames 算（不必先 layout）；
+// planRenderLayout() —— 覆盖分析 + 修正后的 placements（drawY 抖动 > snapTolerance 时给出提示）；
+// describeStitch() —— 一行日志；
+// stitchWire() —— 协议字段（只加字段，旧字段不动）。
 //
 // 坐标约定：placements 是设备像素、画布内坐标；totalHeight 是目标画布高度。
 
 export const STITCH_DEFAULTS = Object.freeze({
-  // 允许的 drawY 抖动（设备像素）：超过就认为布局被 clamp 改过。
+ // 允许的 drawY 抖动（设备像素）：超过就认为布局被 clamp 改过。
   snapTolerance: 1,
-  // 覆盖率低于该值视为“明显缺帧”（用于 degraded 标记）。
+ // 覆盖率低于该值视为“明显缺帧”（用于 degraded 标记）。
   minCoverageRatio: 0.98,
-  // 协议里最多列出几段缺口/重叠。
+ // 协议里最多列出几段缺口/重叠。
   maxListed: 8,
 });
 
@@ -54,10 +54,10 @@ export function normalizePlacements(frames) {
 /**
  * 覆盖分析：把 placements 排序后算缺口/重叠/覆盖比。
  * @returns {{
- *   ok: boolean, totalHeight: number, width: number, covered: number, coverageRatio: number,
- *   gaps: Array<{from: number, to: number}>, overlaps: Array<{from: number, to: number, by: number, frames: number[]}>,
- *   tail: number, head: number, clamped: number, frames: number, seamless: boolean,
- *   degraded: boolean, signature: string,
+ * ok: boolean, totalHeight: number, width: number, covered: number, coverageRatio: number,
+ * gaps: Array<{from: number, to: number}>, overlaps: Array<{from: number, to: number, by: number, frames: number[]}>,
+ * tail: number, head: number, clamped: number, frames: number, seamless: boolean,
+ * degraded: boolean, signature: string,
  * }}
  */
 export function analyzePlacements(frames, options = {}) {
@@ -99,7 +99,7 @@ export function analyzePlacements(frames, options = {}) {
     capturedBottom = Math.max(capturedBottom, bottom);
   }
   const totalHeight = explicitTotal > 0 ? explicitTotal : Math.max(1, capturedBottom);
-  // 尾部未覆盖也记成一段缺口：调用方可以直接把 gaps 转成补拍区间。
+ // 尾部未覆盖也记成一段缺口：调用方可以直接把 gaps 转成补拍区间。
   if (capturedBottom < totalHeight) gaps.push({ from: capturedBottom, to: totalHeight });
   const clampedCovered = Math.min(covered, totalHeight);
   const coverageRatio = totalHeight > 0 ? Math.min(1, Math.round((clampedCovered / totalHeight) * 1000) / 1000) : 0;
@@ -121,7 +121,7 @@ export function analyzePlacements(frames, options = {}) {
     frames: ordered.length,
     seamless,
     degraded,
-    // 覆盖签名：帧边界 + 画布高度，不含图片内容，用于日志去重与 frameSignature 互补。
+ // 覆盖签名：帧边界 + 画布高度，不含图片内容，用于日志去重与 frameSignature 互补。
     signature: 'stitch:' + totalHeight + ':' + ordered.map((placement) => placement.drawY + '+' + placement.height).join(','),
   };
 }

@@ -3,10 +3,10 @@
 // 单点脱敏：journal 事件、HAR 请求、trace 参数、截图元数据、历史记录在落盘前
 // 全部走这里，而不是各调用点各自 redact（漏一个字段就把 secret 写进 storage）。
 // 规则分四类：
-//   1. 敏感键名（password/token/cookie/session/api_key/… 含中文别名）→ 整值替换；
-//   2. 请求头 / 响应头 / Cookie 数组 → 按名字判定，cookie 值一律不落盘；
-//   3. URL 类字段 → 交给 redactUrl（只替换敏感 query 值，保留可分析结构）；
-//   4. 正文 / 文本类字段 → 交给 redactBody（JSON 递归 + 表单文本正则）。
+// 1. 敏感键名（password/token/cookie/session/api_key/… 含中文别名）→ 整值替换；
+// 2. 请求头 / 响应头 / Cookie 数组 → 按名字判定，cookie 值一律不落盘；
+// 3. URL 类字段 → 交给 redactUrl（只替换敏感 query 值，保留可分析结构）；
+// 4. 正文 / 文本类字段 → 交给 redactBody（JSON 递归 + 表单文本正则）。
 //
 // 脱敏后仍会做深度/键数/数组/字符串长度截断，避免一次异常事件把 storage 写爆
 // （截断本身带显式标记，coverage/gaps 能据此报告 dropped 原因）。
@@ -67,8 +67,8 @@ export function redactText(value, maxString = DEFAULT_REDACT_OPTIONS.maxString) 
   const text = clip(String(value == null ? '' : value), maxString);
   if (!text) return text;
   try {
-    // 先处理 "Bearer <token>"（否则凭据正则只吃掉 scheme 词，token 会漏在文本里），
-    // 再交给 redactBody 处理 key=value / JSON 形态。
+ // 先处理 "Bearer <token>"（否则凭据正则只吃掉 scheme 词，token 会漏在文本里），
+ // 再交给 redactBody 处理 key=value / JSON 形态。
     const schemeRedacted = text.replace(
       /\b(Bearer|Basic|Digest|Bot)\s+[A-Za-z0-9._~+/=-]{4,}/gi,
       (match, scheme) => scheme + ' ' + REDACTED,
@@ -85,8 +85,8 @@ function hasTextSignal(value) {
 
 /**
  * 请求头/响应头脱敏。兼容两种形态：
- *   - `{ 'Authorization': 'Bearer x' }`
- *   - `[{ name: 'Authorization', value: 'Bearer x' }]`
+ * - `{ 'Authorization': 'Bearer x' }`
+ * - `[{ name: 'Authorization', value: 'Bearer x' }]`
  * 返回同形态的副本，不修改入参。
  */
 export function redactHeadersDeep(headers, options = {}) {
@@ -164,14 +164,14 @@ function walk(value, settings, depth, key, secretParent, seen) {
   if (seen.has(value)) return '[circular]';
   seen.add(value);
   try {
-    // 容器语义优先：headers/cookies 既可能是对象也可能是 [{name,value}] 数组。
+ // 容器语义优先：headers/cookies 既可能是对象也可能是 [{name,value}] 数组。
     if (HEADER_KEYS.has(compact)) return redactHeadersDeep(value, settings);
     if (COOKIE_KEYS.has(compact)) return redactCookiesDeep(value, settings);
     if (Array.isArray(value)) {
       const out = [];
       const limit = Math.min(value.length, settings.maxArray);
       for (let index = 0; index < limit; index += 1) {
-        // 数组元素不继承父键名（否则 [{name,value}] 会被当成 headers map 误判）。
+ // 数组元素不继承父键名（否则 [{name,value}] 会被当成 headers map 误判）。
         const item = walk(value[index], settings, depth + 1, '', secretParent, seen);
         if (item !== undefined) out.push(item);
       }
@@ -189,7 +189,7 @@ function walk(value, settings, depth, key, secretParent, seen) {
         }
         keys += 1;
         const childCompact = String(childKey).toLowerCase().replace(/[^a-z0-9_]/g, '');
-        // headers/cookies 容器交给容器规则处理，不能整块替换（否则丢证据结构）。
+ // headers/cookies 容器交给容器规则处理，不能整块替换（否则丢证据结构）。
         const container = HEADER_KEYS.has(childCompact) || COOKIE_KEYS.has(childCompact);
         if (!container && isSecretKey(childKey)) {
           out[childKey] = REDACTED;
@@ -200,7 +200,7 @@ function walk(value, settings, depth, key, secretParent, seen) {
       }
       return out;
     }
-    // 其他对象（Map/Set/typed array 等）：转字符串并做文本脱敏。
+ // 其他对象（Map/Set/typed array 等）：转字符串并做文本脱敏。
     return clip(redactText(String(value), settings.maxString), settings.maxString);
   } finally {
     seen.delete(value);

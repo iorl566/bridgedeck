@@ -2,16 +2,16 @@
 //
 // 为什么需要单独的规划层：
 // - TS 运行时没有 chrome.debugger，整页长截图只能靠 `captureVisibleTab` 滚动分段拍再拼接；
-//   与 CDP 的 `Page.captureScreenshot({captureBeyondViewport:true})` 不同，滚动采集会遇到
-//   固定顶/底栏（每次滚动都贴在视口里，拼到画布中间会变成重复的横条）、页面在采集期间
-//   继续增长（stale）、单画布高度上限（>40000px 的分段输出）三类几何问题；
+//    与 CDP 的 `Page.captureScreenshot({captureBeyondViewport:true})` 不同，滚动采集会遇到
+//    固定顶/底栏（每次滚动都贴在视口里，拼到画布中间会变成重复的横条）、页面在采集期间
+//    继续增长（stale）、单画布高度上限（>40000px 的分段输出）三类几何问题；
 // - 这三类问题的答案都只取决于页面度量与预算参数，因此独立成纯函数：运行时只负责
-//   滚动/抓帧/落盘，几何与降级策略在这里断言，单测可用任意假页面度量驱动。
+//    滚动/抓帧/落盘，几何与降级策略在这里断言，单测可用任意假页面度量驱动。
 //
 // 坐标约定（与 JS 基线实现保持一致，便于对拍）：
 // - `deviceHeight`/`deviceWidth` 是**设备像素**（画布像素）；`dpr` 是小数也可能（1.25/1.5/2）；
 // - `segment.pageY`/`pageHeight` 是页面设备像素区间；`drawY`/`drawHeight` 是"绘制"语义
-//   （第 i>0 段从上一段尾部借 overlapTop 个设备像素一起拍，因此 drawY = pageY - overlapTop）；
+//    （第 i>0 段从上一段尾部借 overlapTop 个设备像素一起拍，因此 drawY = pageY - overlapTop）；
 // - 固定顶带只画在首段、固定底带只画在末段（中间段重复画会得到贯穿整页的假页眉）。
 
 /** 单张画布的设备像素高度上限（超过即分段输出）。 */
@@ -42,13 +42,13 @@ export interface LongshotMetrics {
   scrollWidth?: number;
   scrollHeight?: number;
   devicePixelRatio?: number;
-  /** 固定顶栏高度（CSS 像素）。 */
+ /** 固定顶栏高度（CSS 像素）。 */
   fixedTopHeight?: number;
-  /** 固定页脚高度（CSS 像素）。 */
+ /** 固定页脚高度（CSS 像素）。 */
   fixedBottomHeight?: number;
-  /** 固定带明细（最多 8 条）。 */
+ /** 固定带明细（最多 8 条）。 */
   fixedBands?: LongshotBandFact[];
-  /** 文档 revision（DOM 变更计数；stale 判定用）。 */
+ /** 文档 revision（DOM 变更计数；stale 判定用）。 */
   revision?: number;
 }
 
@@ -58,9 +58,9 @@ export interface FixedBandPlan {
   cssHeight: number;
   topCss: number;
   bottomCss: number;
-  /** 固定顶栏设备像素高度（0 表示没有/被丢弃）。 */
+ /** 固定顶栏设备像素高度（0 表示没有/被丢弃）。 */
   fixedTop: number;
-  /** 固定页脚设备像素高度。 */
+ /** 固定页脚设备像素高度。 */
   fixedBottom: number;
   bands: LongshotBandFact[];
 }
@@ -79,19 +79,19 @@ export interface SegmentPlanInput {
 export interface SegmentPlanEntry {
   index: number;
   role: 'single' | 'first' | 'middle' | 'last';
-  /** 绘制起点（设备像素，页面坐标）。 */
+ /** 绘制起点（设备像素，页面坐标）。 */
   drawY: number;
-  /** 绘制高度（设备像素，含重叠区）。 */
+ /** 绘制高度（设备像素，含重叠区）。 */
   drawHeight: number;
-  /** 页面坐标（不含重叠区）。 */
+ /** 页面坐标（不含重叠区）。 */
   pageY: number;
   pageHeight: number;
-  /** wire 语义：可直接按 offsetY 拼回整页。 */
+ /** wire 语义：可直接按 offsetY 拼回整页。 */
   offsetY: number;
-  /** 该段内固定顶/底带高度（设备像素；只有首/末段非 0）。 */
+ /** 该段内固定顶/底带高度（设备像素；只有首/末段非 0）。 */
   fixedTop: number;
   fixedBottom: number;
-  /** 段内 CSS 坐标区间（滚动规划用）。 */
+ /** 段内 CSS 坐标区间（滚动规划用）。 */
   cssY: number;
   cssHeight: number;
   width: number;
@@ -114,7 +114,7 @@ export interface SegmentPlan {
   totalSegments: number;
   segments: SegmentPlanEntry[];
   notes: string[];
-  /** 是否因为超过单画布上限而分段。 */
+ /** 是否因为超过单画布上限而分段。 */
   segmented: boolean;
 }
 
@@ -153,7 +153,7 @@ function clampInt(value: unknown, min: number, max: number, fallback: number): n
 export function normalizeDpr(value: unknown): number {
   const number = Number(value);
   if (!Number.isFinite(number) || number <= 0) return 1;
-  // 浏览器报的 DPR 可能是 1.2500000000000002 这种；保留 4 位避免比较噪声。
+ // 浏览器报的 DPR 可能是 1.2500000000000002 这种；保留 4 位避免比较噪声。
   return Math.round(number * 10_000) / 10_000;
 }
 
@@ -263,7 +263,7 @@ export function planLongshotSegments(params: SegmentPlanInput): SegmentPlan {
     const pageHeightOfSegment = heights[index] ?? 1;
     const first = index === 0;
     const last = index === heights.length - 1;
-    // 重叠区不能跨过页面顶部；也不能吃掉上一段的全部高度。
+ // 重叠区不能跨过页面顶部；也不能吃掉上一段的全部高度。
     const previousHeight = index > 0 ? (heights[index - 1] ?? 1) : 0;
     const overlapTop = first ? 0 : Math.min(requestedOverlap, pageY, previousHeight - 1);
     const fixedTop = first ? Math.min(fixedTopRaw, pageHeightOfSegment) : 0;
@@ -311,10 +311,10 @@ export function planLongshotSegments(params: SegmentPlanInput): SegmentPlan {
 }
 
 export interface ScrollFrame {
-  /** 滚动到的页面 CSS 坐标（captureVisibleTab 前先滚到这里）。 */
+ /** 滚动到的页面 CSS 坐标（captureVisibleTab 前先滚到这里）。 */
   scrollX: number;
   scrollY: number;
-  /** 该帧在画布上的设备像素落点（页面坐标 × dpr）。 */
+ /** 该帧在画布上的设备像素落点（页面坐标 × dpr）。 */
   drawX: number;
   drawY: number;
 }
@@ -623,7 +623,7 @@ export function estimateLongshotBudget(options: {
   const rawWidth = Math.max(1, canvasDevicePx(options.scrollWidth, dpr));
   const rawHeight = Math.max(1, canvasDevicePx(options.scrollHeight, dpr));
   const deviceWidth = Math.min(rawWidth, maxDimension);
-  // 总像素预算（画布内存 ≈ pixels × 4 字节）：宽度定了之后高度上限可以精确算出。
+ // 总像素预算（画布内存 ≈ pixels × 4 字节）：宽度定了之后高度上限可以精确算出。
   const pixelHeightCap = Math.max(1, Math.floor(maxTotalPixels / Math.max(1, deviceWidth)));
   const deviceHeight = Math.min(rawHeight, pixelHeightCap);
   const segmented = deviceHeight > maxSegmentHeight;

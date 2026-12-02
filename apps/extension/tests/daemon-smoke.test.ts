@@ -82,7 +82,7 @@ async function startRealDaemon(): Promise<RealDaemon> {
     try {
       fs.rmSync(home, { recursive: true, force: true });
     } catch {
-      // 临时目录清理失败不影响测试结论
+ // 临时目录清理失败不影响测试结论
     }
   };
 
@@ -102,7 +102,7 @@ async function startRealDaemon(): Promise<RealDaemon> {
       };
       if (typeof info.port === 'number' && typeof info.token === 'string' && info.token) break;
     } catch {
-      // 还没写出来，继续等
+ // 还没写出来，继续等
     }
     await delay(100);
   }
@@ -126,7 +126,7 @@ async function startRealDaemon(): Promise<RealDaemon> {
           try {
             child.kill('SIGKILL');
           } catch {
-            // 已经退出
+ // 已经退出
           }
           await waitForChildExit(child, 2_000);
         }
@@ -134,12 +134,12 @@ async function startRealDaemon(): Promise<RealDaemon> {
       try {
         fs.rmSync(home, { recursive: true, force: true });
       } catch {
-        // 忽略
+ // 忽略
       }
     },
   };
 
-  // 等 /health 真正可服务（daemon.json 写入后可能还差几毫秒）。
+ // 等 /health 真正可服务（daemon.json 写入后可能还差几毫秒）。
   const client = new DaemonHttpClient({ port: started.port, defaultTimeoutMs: 2_000 });
   const healthDeadline = Date.now() + 10_000;
   for (;;) {
@@ -147,7 +147,7 @@ async function startRealDaemon(): Promise<RealDaemon> {
       const health = await client.health({ timeoutMs: 1_000 });
       if (health.ok && health.pid === started.pid) break;
     } catch {
-      // 继续等
+ // 继续等
     }
     if (Date.now() > healthDeadline) {
       await started.stop();
@@ -195,8 +195,8 @@ test('真实 daemon：/health 与 /rpc status/session.list 只读调用', { time
   const health = await client.health();
   assert.equal(health.ok, true);
   assert.equal(health.service, 'browser-bridge');
-  assert.equal(health.protocol, '1.9');
-  assert.equal(health.version, '0.3.0');
+  assert.equal(health.protocol, '2.0');
+  assert.equal(health.version, '0.4.5');
   assert.equal(health.pid, current.pid);
   assert.equal(health.port, current.port);
   assert.equal(health.bind, '127.0.0.1');
@@ -204,7 +204,7 @@ test('真实 daemon：/health 与 /rpc status/session.list 只读调用', { time
 
   const status = await client.status();
   assert.equal(status.service, 'browser-bridge');
-  assert.equal(status.protocol, '1.9');
+  assert.equal(status.protocol, '2.0');
   assert.equal(status.pid, current.pid);
   assert.equal(status.port, current.port);
   assert.ok(Array.isArray(status.browsers), 'status.browsers 应是数组');
@@ -272,13 +272,13 @@ test('真实 daemon：WS hello-ack → status call-res；非白名单方法被�
     return;
   }
   assert.equal(socket.state, 'connected');
-  assert.equal(socket.daemonProtocol, '1.9');
-  assert.equal(socket.daemonVersion, '0.3.0');
+  assert.equal(socket.daemonProtocol, '2.0');
+  assert.equal(socket.daemonVersion, '0.4.5');
   assert.match(socket.instanceId ?? '', /^[0-9a-f]{8}$/);
 
   const status = await socket.call<{ service: string; protocol: string; pid: number }>('status', {});
   assert.equal(status.service, 'browser-bridge');
-  assert.equal(status.protocol, '1.9');
+  assert.equal(status.protocol, '2.0');
   assert.equal(status.pid, current.pid);
 
   await assert.rejects(socket.call('navigate', { url: 'https://example.test' }), (error: unknown) => {

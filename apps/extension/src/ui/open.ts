@@ -32,11 +32,11 @@ export interface UiTabsApi {
 
 export interface UiPageServiceOptions {
   api: UiTabsApi;
-  /** `browser.runtime.getURL`（Node 单测注入纯函数）。 */
+ /** `browser.runtime.getURL`（Node 单测注入纯函数）。 */
   resolveUrl: (path: string) => string;
-  /** 打开后是否激活（默认 true：设置/长截图页需要在前台）。 */
+ /** 打开后是否激活（默认 true：设置/长截图页需要在前台）。 */
   activateByDefault?: boolean;
-  /** Agent 自建 tab 归属表（默认进程内单例；follow/rebind 借用判定用）。 */
+ /** Agent 自建 tab 归属表（默认进程内单例；follow/rebind 借用判定用）。 */
   agentTabs?: AgentOwnedTabRegistry;
   now?: () => number;
 }
@@ -121,7 +121,7 @@ export class UiPageService {
     this.now = options.now ?? Date.now;
   }
 
-  /** 打开一个子页面；未知页名抛 UiPageError(E_BAD_ARG)。 */
+ /** 打开一个子页面；未知页名抛 UiPageError(E_BAD_ARG)。 */
   async open(rawParams: unknown): Promise<UiOpenResult> {
     const params = isRecord(rawParams) ? rawParams : {};
     const requested = params.page === undefined || params.page === null || params.page === ''
@@ -147,11 +147,11 @@ export class UiPageService {
     }
     let tab: UiTabLike = created;
     const tabId = Number.isInteger(Number(created?.id)) ? Number(created.id) : null;
-    // 扩展 UI 页是 Agent 的控制面（不是用户标签页）：登记归属后，`session start/rebind
-    // --tab <uiTab>` 不会被“Agent 窗口标签页不可借用”误挡（follow/rebind 语义）。
+ // 扩展 UI 页是 Agent 的控制面（不是用户标签页）：登记归属后，`session start/rebind
+ // --tab <uiTab>` 不会被“Agent 窗口标签页不可借用”误挡（follow/rebind 语义）。
     if (tabId !== null) this.agentTabs.mark(tabId, 'extension-ui');
     if (tabId !== null) {
-      // 少数浏览器在 create 回包里不给 title；补读一次（页面 title 由页面脚本设置）。
+ // 少数浏览器在 create 回包里不给 title；补读一次（页面 title 由页面脚本设置）。
       try {
         tab = { ...created, ...(await this.api.tabs.get(tabId)) };
       } catch {
@@ -171,7 +171,7 @@ export class UiPageService {
     };
   }
 
-  /** 列出目标标签页（子页面的目标选择器用；排除扩展页与浏览器内部页）。 */
+ /** 列出目标标签页（子页面的目标选择器用；排除扩展页与浏览器内部页）。 */
   async targetTabs(): Promise<Array<{ tabId: number; url: string; title: string; windowId: number | null; active: boolean }>> {
     const selfPrefix = this.resolveUrl('');
     let tabs: UiTabLike[] = [];
@@ -196,7 +196,7 @@ export class UiPageService {
         active: tab.active === true,
       });
     }
-    // 最近活跃的在前：优先当前活动标签页，其次按 id 倒序（一般新的 id 更大）。
+ // 最近活跃的在前：优先当前活动标签页，其次按 id 倒序（一般新的 id 更大）。
     result.sort((a, b) => (Number(b.active) - Number(a.active)) || (b.tabId - a.tabId));
     return result;
   }

@@ -104,7 +104,7 @@ async function handleOpening(tabId, event) {
     dialog.pending = true;
     const pending = { dialog, timer: null };
     state.pending = pending;
-    // 队列模式下最多挂 60s，超时自动 dismiss，避免页面永久卡死
+ // 队列模式下最多挂 60s，超时自动 dismiss，避免页面永久卡死
     pending.timer = setTimeout(async () => {
       if (state.pending !== pending) return;
       state.pending = null;
@@ -163,7 +163,7 @@ export async function dialogDisarm(params = {}) {
       pending.dialog.pending = false;
       pending.dialog.action = 'dismissed-on-disarm';
     } catch {
-      // 页面可能已关闭
+ // 页面可能已关闭
     }
   }
   runtime.delete(tabId);

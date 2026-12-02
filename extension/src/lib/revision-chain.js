@@ -2,24 +2,24 @@
 //
 // 0.3.0 的四项计数分散在 control.js 的一次性对象、content/cooperation.js 的
 // frameState 与 control-generation.js 的 Map 里，问题有三个：
-//   1. service worker 重启后内存 Map 清空，generation/revision 回退到 0，
-//      内容脚本的 authority 更高，于是后台消息被判 stale；
-//   2. 没有统一的“谁比谁旧”判定，各处自己写 `<` 比较，方向经常搞反；
-//   3. 计数与文档（navigation 后 DOM revision 归零）没有区分，导航会被误判成回退。
+// 1. service worker 重启后内存 Map 清空，generation/revision 回退到 0，
+//    内容脚本的 authority 更高，于是后台消息被判 stale；
+// 2. 没有统一的“谁比谁旧”判定，各处自己写 `<` 比较，方向经常搞反；
+// 3. 计数与文档（navigation 后 DOM revision 归零）没有区分，导航会被误判成回退。
 //
 // 本模块是这四个计数的单源：
-//   controlRevision   控制面变化（接管/交回/借用/暂停/交接）
-//   authorityRevision 动作许可被撤销（人工介入/暂停）
-//   revision          当前文档的 DOM 代数（文档内单调；换文档按 document 重置）
-//   frameEpoch        文档/frame 集合变化（导航、top-layer 重建）
+// controlRevision 控制面变化（接管/交回/借用/暂停/交接）
+// authorityRevision 动作许可被撤销（人工介入/暂停）
+// revision 当前文档的 DOM 代数（文档内单调；换文档按 document 重置）
+// frameEpoch 文档/frame 集合变化（导航、top-layer 重建）
 // 另外一并维护 epoch、generation、documentEpoch 三个辅助计数（内容脚本 authority
 // 与上下文代），保证“跨 service worker 重启不倒退”。
 //
 // 不变量：
-//   - 所有计数只增不减（revision 只在 document 变化时重置，并推进 documentEpoch）；
-//   - 载入持久化状态时按字段取 max（restore/adopt），绝不覆盖成更小的值；
-//   - 写入持久化前先读再 merge-max，避免旧快照把新计数写回去；
-//   - stale 判定只在一处实现：compareRevisionVectors。
+// - 所有计数只增不减（revision 只在 document 变化时重置，并推进 documentEpoch）；
+// - 载入持久化状态时按字段取 max（restore/adopt），绝不覆盖成更小的值；
+// - 写入持久化前先读再 merge-max，避免旧快照把新计数写回去；
+// - stale 判定只在一处实现：compareRevisionVectors。
 
 export const REVISION_FIELDS = Object.freeze(['controlRevision', 'authorityRevision', 'revision', 'frameEpoch']);
 export const AUX_FIELDS = Object.freeze(['epoch', 'generation']);
@@ -55,11 +55,11 @@ export function normalizeRevisionVector(value) {
 /**
  * 纯函数：比较两个计数向量。
  * @returns {{
- *   equal: boolean,
- *   stale: boolean,
- *   side: 'local'|'remote'|null,
- *   fields: Array<{field:string, local:number, remote:number, delta:number, side:'local'|'remote'}>,
- *   behind: string[], ahead: string[], maxDistance: number
+ * equal: boolean,
+ * stale: boolean,
+ * side: 'local'|'remote'|null,
+ * fields: Array<{field:string, local:number, remote:number, delta:number, side:'local'|'remote'}>,
+ * behind: string[], ahead: string[], maxDistance: number
  * }}
  * side='remote' 表示 remote 落后（内容脚本/会话持有旧 authority，需要把它们抬高）；
  * side='local' 表示本进程落后（重启后回退，需要 adopt remote 的更大值）。
@@ -146,7 +146,7 @@ export function createSessionPersistence(options = {}) {
 }
 
 function normalizeTabId(tabId) {
-  // null/''/非数字都不是合法 tabId（Number(null)===0 会把“没传”误判成 tab 0）。
+ // null/''/非数字都不是合法 tabId（Number(null)===0 会把“没传”误判成 tab 0）。
   if (tabId == null || tabId === '') return null;
   const id = Number(tabId);
   return Number.isInteger(id) ? id : null;
@@ -214,7 +214,7 @@ export function normalizeBump(delta) {
 /**
  * 创建一个 revision 链实例。
  * @param {{now?: () => number, persist?: {load: Function, save: Function}, persistKey?: string,
- *          maxTabs?: number, debounceMs?: number, autoLoad?: boolean}} [options]
+ * maxTabs?: number, debounceMs?: number, autoLoad?: boolean}} [options]
  */
 export function createRevisionChain(options = {}) {
   const now = typeof options.now === 'function' ? options.now : Date.now;
@@ -242,7 +242,7 @@ export function createRevisionChain(options = {}) {
     return record;
   }
 
-  /** 递增若干计数；返回新向量。非法 tabId 返回 null（不抛异常）。 */
+ /** 递增若干计数；返回新向量。非法 tabId 返回 null（不抛异常）。 */
   function bump(tabId, delta) {
     const record = recordFor(tabId);
     if (!record) return null;
@@ -256,10 +256,10 @@ export function createRevisionChain(options = {}) {
     return toVector(record);
   }
 
-  /**
-   * 记录一次“外部权威”的计数（每字段取 max）：service worker 重启后从内容脚本/
-   * 会话恢复更大的 authority 时用它，保证本进程不回退。
-   */
+ /**
+ * 记录一次“外部权威”的计数（每字段取 max）：service worker 重启后从内容脚本/
+ * 会话恢复更大的 authority 时用它，保证本进程不回退。
+ */
   function retain(tabId, patch) {
     const record = recordFor(tabId);
     if (!record) return null;
@@ -278,11 +278,11 @@ export function createRevisionChain(options = {}) {
     return toVector(record);
   }
 
-  /**
-   * 观察当前文档的 DOM revision。
-   * 同文档：revision 取 max（不倒退）；document 变化：revision 重置为观测值并推进
-   * documentEpoch（导航后内容脚本 revision 从 0 重来，这不是“回退”）。
-   */
+ /**
+ * 观察当前文档的 DOM revision。
+ * 同文档：revision 取 max（不倒退）；document 变化：revision 重置为观测值并推进
+ * documentEpoch（导航后内容脚本 revision 从 0 重来，这不是“回退”）。
+ */
   function observe(tabId, observation = {}) {
     const record = recordFor(tabId);
     if (!record) return null;
@@ -309,17 +309,17 @@ export function createRevisionChain(options = {}) {
     return { ...toVector(record), document: record.document, documentEpoch: record.documentEpoch, reset: false, sameDocument };
   }
 
-  /** 本进程当前向量。 */
+ /** 本进程当前向量。 */
   function record(tabId) {
     const id = normalizeTabId(tabId);
     const stored = id == null ? null : tabs.get(id);
     return stored ? stripRecord(stored) : { ...emptyRecord(id, now()), document: '', documentEpoch: 0, alignedAt: 0, staleAt: 0, staleSide: null };
   }
 
-  /**
-   * stale 检测 + 对齐：远端（内容脚本/会话/其它进程）的计数可能落后或超前。
-   * 对齐规则：每字段取 max 写回本进程（绝不倒退），并返回方向证据。
-   */
+ /**
+ * stale 检测 + 对齐：远端（内容脚本/会话/其它进程）的计数可能落后或超前。
+ * 对齐规则：每字段取 max 写回本进程（绝不倒退），并返回方向证据。
+ */
   function align(tabId, remote) {
     const stored = recordFor(tabId);
     if (!stored) return null;
@@ -359,7 +359,7 @@ export function createRevisionChain(options = {}) {
     };
   }
 
-  /** 用持久化记录恢复单个 tab（按字段 max，不倒退）。 */
+ /** 用持久化记录恢复单个 tab（按字段 max，不倒退）。 */
   function restore(tabId, persisted) {
     const record = recordFor(tabId);
     if (!record || !persisted || typeof persisted !== 'object') return record ? stripRecord(record) : null;
@@ -373,7 +373,7 @@ export function createRevisionChain(options = {}) {
     return stripRecord(record);
   }
 
-  /** 把持久化载荷（{tabs:{id:record}} 或 {id:record} 或数组）恢复进内存。 */
+ /** 把持久化载荷（{tabs:{id:record}} 或 {id:record} 或数组）恢复进内存。 */
   function restorePayload(payload) {
     if (!payload || typeof payload !== 'object') return { restored: 0, tabs: [] };
     const source = payload.tabs && typeof payload.tabs === 'object' ? payload.tabs : payload;
@@ -393,7 +393,7 @@ export function createRevisionChain(options = {}) {
     return { restored: restored.length, tabs: restored };
   }
 
-  /** 从持久化载入（service worker 重启后第一步）。 */
+ /** 从持久化载入（service worker 重启后第一步）。 */
   async function load() {
     if (!persist) return { restored: 0, tabs: [], skipped: 'no-persist' };
     const payload = await persist.load().catch(() => null);
@@ -408,10 +408,10 @@ export function createRevisionChain(options = {}) {
     return { version: 1, key: persistKey, at: now(), tabs: tabsPayload };
   }
 
-  /**
-   * 写入持久化。先读回已有快照再按字段 merge-max：即使本进程是刚启动的空白实例，
-   * 也不会把别人写入的更大计数覆盖成 0。
-   */
+ /**
+ * 写入持久化。先读回已有快照再按字段 merge-max：即使本进程是刚启动的空白实例，
+ * 也不会把别人写入的更大计数覆盖成 0。
+ */
   async function flush() {
     if (!persist) return { ok: false, code: 'NO_PERSIST' };
     if (!dirty) return { ok: true, skipped: true, writes: stats.writes };

@@ -3,9 +3,9 @@
 // 为什么需要这个文件：这五类命令原来只在执行路径里内联拼参数，`--dry-run` 无从预检；
 // 但它们的 RPC 方法 / 本机文件操作 / 风险级别其实是可以静态声明的。于是把“将要发生什么”
 // 收敛到一张表：
-//   - `--dry-run`：`preflight()` 只构造并打印 plan，绝不发 RPC、绝不写文件；
-//   - 真实执行：命令实现继续用同一份参数构造逻辑（模块里显式镜像，靠单测对拍）；
-//   - 帮助/README：子命令与 `--dry-run` 支持情况由 command-specs 声明，两边共用一张表。
+// - `--dry-run`：`preflight()` 只构造并打印 plan，绝不发 RPC、绝不写文件；
+// - 真实执行：命令实现继续用同一份参数构造逻辑（模块里显式镜像，靠单测对拍）；
+// - 帮助/README：子命令与 `--dry-run` 支持情况由 command-specs 声明，两边共用一张表。
 //
 // 本模块是纯函数：不读文件、不碰网络、不读环境变量（会话参数由调用方用 withControl 传进来）。
 // 因此可以在单测里直接构造任意 plan，也可以被 `bridge <命令> --dry-run` 安全调用。
@@ -153,7 +153,7 @@ function videoPlan(sub, context) {
   if (sub === 'status') {
     const params = { ...session };
     const steps = [step('video.status', params, '查询当前录制状态', { risk: RISK.READ_ONLY })];
-    // 执行路径：status 没命中进行中的录制时会再查 video.list 找已完成的录制。
+ // 执行路径：status 没命中进行中的录制时会再查 video.list 找已完成的录制。
     steps.push(step('video.list', { ...session }, '查找已完成的录制（status 未命中时）', { risk: RISK.READ_ONLY }));
     return planOf('video', 'status', steps, {
       flags,

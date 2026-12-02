@@ -10,10 +10,10 @@
 | toast `timedOut` 语义 | TODO | 需要借用确认超时夹具 |
 | 拼接整页截图 `page_hidden` | 部分 | CDP 分段已临时 focus；captureVisibleTab 兜底未覆盖 |
 | VOM 9 点覆盖 | 已覆盖 | `vom-visibility.js` `fullyCovered`，单测 27/27 |
-| VOM 负 z-index 背景 | TODO | 未实现 BSK 的 root stacking context 规则 |
+| VOM 负 z-index 背景 | TODO | 未实现 root stacking context 规则 |
 | VOM fixed/absolute/sticky 部分重叠 | 部分 | 9 点规则已避免角/边误杀；复杂多区域未专门夹具 |
 | ProseMirror 真实图片/多 `<br>` | 已覆盖 | `editableNormalizedText` 返回 `[image]`/`[breaks]` |
-| ProseMirror caret 接受规则 | TODO | 未复刻 BSK 的 caret 位置接受逻辑 |
+| ProseMirror caret 接受规则 | TODO | 未复刻 caret 位置接受逻辑 |
 | OOPIF / iframe 几何 | 已覆盖 | E2E 23p3/23p7/23p8 通过 |
 | file chooser fencing | TODO | 需要原生选择器拦截时序夹具 |
 | upload drop 遮挡校验 | 部分 | drop 前调用 actionability，occludedBy 时拒绝；缺专门夹具 |

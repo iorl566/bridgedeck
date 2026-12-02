@@ -51,13 +51,16 @@ export class FakeBrowserApi implements BrowserApiLike {
   readonly tabsData: FakeTab[] = [];
   readonly storage = { local: new FakeStorageArea(), session: new FakeStorageArea() };
   readonly listeners: TabUpdatedListener[] = [];
-  /** 模拟 Edge 启动早期：即使传 focused:false，新窗口也会抢到焦点。 */
+ /** 模拟 Edge 启动早期：即使传 focused:false，新窗口也会抢到焦点。 */
   forceFocusOnCreate = false;
   private nextWindowId = 1;
   private nextTabId = 100;
 
   readonly tabs: TabsLike;
   readonly windows: WindowsLike;
+
+ /** 最近一次 tabs.reload 的入参（测试用）。 */
+  lastReload: { tabId: number; props: Record<string, unknown> | null } | null = null;
 
   constructor() {
     this.tabs = {
@@ -66,7 +69,7 @@ export class FakeBrowserApi implements BrowserApiLike {
       update: async (tabId: number, props: Record<string, unknown>) => this.updateTab(tabId, props),
       create: async (props: Record<string, unknown>) => this.createTab(props),
       remove: async (tabId: number) => this.removeTab(tabId),
-      reload: async (tabId: number) => this.reloadTab(tabId),
+      reload: async (tabId: number, props?: Record<string, unknown>) => this.reloadTab(tabId, props),
       move: async (tabId: number, props: Record<string, unknown>) => this.moveTab(tabId, props),
       onUpdated: {
         addListener: (listener: TabUpdatedListener) => {
@@ -109,7 +112,11 @@ export class FakeBrowserApi implements BrowserApiLike {
     });
   }
 
+ /** tabs.create 的入参历史（index 等断言用；注意 windows.create 内部也会建 tab）。 */
+  readonly tabCreateHistory: Array<Record<string, unknown>> = [];
+
   private createTab(props: Record<string, unknown>): FakeTab {
+    this.tabCreateHistory.push({ ...props });
     const windowId = Number.isInteger(Number(props.windowId))
       ? Number(props.windowId)
       : (this.windowsData[0]?.id ?? this.createWindow({}).id);
@@ -146,7 +153,9 @@ export class FakeBrowserApi implements BrowserApiLike {
     this.tabsData.splice(index, 1);
   }
 
-  private reloadTab(tabId: number): void {
+  private reloadTab(tabId: number, props?: Record<string, unknown>): void {
+ // 记录最后一次 reload 的参数，供测试断言 bypassCache（hard=true）真的传到了 chrome.tabs.reload。
+    this.lastReload = { tabId, props: props ?? null };
     const tab = this.getTab(tabId);
     tab.status = 'complete';
     this.emit(tabId, { status: 'complete', url: tab.url }, tab);
@@ -171,7 +180,11 @@ export class FakeBrowserApi implements BrowserApiLike {
     }));
   }
 
+ /** 最近一次 windows.create 的入参（尺寸/焦点断言用）。 */
+  lastWindowCreate: Record<string, unknown> | null = null;
+
   private createWindow(props: Record<string, unknown>): FakeWindow {
+    this.lastWindowCreate = { ...props };
     const shouldFocus = this.forceFocusOnCreate || props.focused === true;
     if (shouldFocus) for (const other of this.windowsData) other.focused = false;
     const window: FakeWindow = {
@@ -209,12 +222,12 @@ export class FakeBrowserApi implements BrowserApiLike {
       try {
         listener(tabId, info, tab);
       } catch {
-        // 监听器异常不影响测试主流程
+ // 监听器异常不影响测试主流程
       }
     }
   }
 
-  // ---- 测试驱动面 ----
+ // ---- 测试驱动面 ----
 
   seedWindow(props: { focused?: boolean; url?: string } = {}): FakeWindow {
     return this.createWindow({ focused: props.focused ?? false, url: props.url ?? 'about:blank' });

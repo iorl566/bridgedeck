@@ -1,0 +1,2485 @@
+{
+  "schema": "bridge.daemon-matrix/1",
+  "generatedAt": "2026-12-02T03:58:01.149Z",
+  "measuredWithoutExtension": true,
+  "total": 164,
+  "covered": 164,
+  "coverage": 100,
+  "byOwner": {
+    "local": {
+      "total": 38,
+      "covered": 38
+    },
+    "session": {
+      "total": 109,
+      "covered": 109
+    },
+    "instance": {
+      "total": 17,
+      "covered": 17
+    }
+  },
+  "missingMethods": [],
+  "rows": [
+    {
+      "method": "session.start",
+      "owner": "local",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "session.start_tracked",
+      "owner": "local",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "session.request_prepare",
+      "owner": "local",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "session.request_claim",
+      "owner": "local",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "session.request_cancel",
+      "owner": "local",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "session.request_status",
+      "owner": "local",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "session.stop",
+      "owner": "local",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "session.stop_all",
+      "owner": "local",
+      "node": {
+        "http": 200,
+        "ok": true,
+        "code": null
+      },
+      "rust": {
+        "http": 200,
+        "ok": true,
+        "code": null
+      },
+      "status": "covered"
+    },
+    {
+      "method": "session.run_log",
+      "owner": "local",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "session.list",
+      "owner": "local",
+      "node": {
+        "http": 200,
+        "ok": true,
+        "code": null
+      },
+      "rust": {
+        "http": 200,
+        "ok": true,
+        "code": null
+      },
+      "status": "covered"
+    },
+    {
+      "method": "session.rebind",
+      "owner": "local",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "session.pause",
+      "owner": "local",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "session.resume",
+      "owner": "local",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "session.control_status",
+      "owner": "local",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "session.claim_control",
+      "owner": "local",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "session.release_control",
+      "owner": "local",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "session.handoff",
+      "owner": "local",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "session.control_mode",
+      "owner": "local",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "browsers",
+      "owner": "local",
+      "node": {
+        "http": 200,
+        "ok": true,
+        "code": null
+      },
+      "rust": {
+        "http": 200,
+        "ok": true,
+        "code": null
+      },
+      "status": "covered"
+    },
+    {
+      "method": "status",
+      "owner": "local",
+      "node": {
+        "http": 200,
+        "ok": true,
+        "code": null
+      },
+      "rust": {
+        "http": 200,
+        "ok": true,
+        "code": null
+      },
+      "status": "covered"
+    },
+    {
+      "method": "settings.get",
+      "owner": "local",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "settings.set",
+      "owner": "local",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "pair.create",
+      "owner": "local",
+      "node": {
+        "http": 200,
+        "ok": true,
+        "code": null
+      },
+      "rust": {
+        "http": 200,
+        "ok": true,
+        "code": null
+      },
+      "status": "covered"
+    },
+    {
+      "method": "pair.list",
+      "owner": "local",
+      "node": {
+        "http": 200,
+        "ok": true,
+        "code": null
+      },
+      "rust": {
+        "http": 200,
+        "ok": true,
+        "code": null
+      },
+      "status": "covered"
+    },
+    {
+      "method": "pair.redeem",
+      "owner": "local",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_PAIR_INVALID"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_PAIR_INVALID"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "pair.revoke",
+      "owner": "local",
+      "node": {
+        "http": 200,
+        "ok": true,
+        "code": null
+      },
+      "rust": {
+        "http": 200,
+        "ok": true,
+        "code": null
+      },
+      "status": "covered"
+    },
+    {
+      "method": "pair.renew",
+      "owner": "local",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_PAIR_INVALID"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_PAIR_INVALID"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "local.pair",
+      "owner": "local",
+      "node": {
+        "http": 200,
+        "ok": true,
+        "code": null
+      },
+      "rust": {
+        "http": 200,
+        "ok": true,
+        "code": null
+      },
+      "status": "covered"
+    },
+    {
+      "method": "local.trust",
+      "owner": "local",
+      "node": {
+        "http": 200,
+        "ok": true,
+        "code": null
+      },
+      "rust": {
+        "http": 200,
+        "ok": true,
+        "code": null
+      },
+      "status": "covered"
+    },
+    {
+      "method": "audit.list",
+      "owner": "local",
+      "node": {
+        "http": 200,
+        "ok": true,
+        "code": null
+      },
+      "rust": {
+        "http": 200,
+        "ok": true,
+        "code": null
+      },
+      "status": "covered"
+    },
+    {
+      "method": "operations.list",
+      "owner": "local",
+      "node": {
+        "http": 200,
+        "ok": true,
+        "code": null
+      },
+      "rust": {
+        "http": 200,
+        "ok": true,
+        "code": null
+      },
+      "status": "covered"
+    },
+    {
+      "method": "operations.get",
+      "owner": "local",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "video.list",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "video.prune",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "record.list",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "debug.history",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "debug.delete",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "diagnostics.ui",
+      "owner": "instance",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "transfer.begin",
+      "owner": "local",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "transfer.chunk",
+      "owner": "local",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "transfer.finish",
+      "owner": "local",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "transfer.read",
+      "owner": "local",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "transfer.release",
+      "owner": "local",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "observe",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "observe-frames",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "snapshot",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "get-html",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "read",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "view",
+      "owner": "local",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "extract",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "extract.discover",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "extract.table",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "extract.list",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "console",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "network.list",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "network.detail",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "screenshot",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "screenshot.read",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "screenshot.release",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "debug.current",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "debug.request",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "debug.performance",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "debug.coverage",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "cooperate.sync",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "hover",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "navigate",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "reload",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "navigate-back",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "navigate-forward",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "click",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "click-backend",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "fill",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "press",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "select",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "focus",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "blur",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "scroll-to",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "wheel",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "drag",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "upload",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "download",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "evaluate",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "webmcp.list",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "webmcp.call",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "emulate",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "network.start",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "network.stop",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "debug.start",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "debug.stop",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "trace.start",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "trace.stop",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "trace.status",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "pdf",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "refs.negotiate",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "longshot.recover",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "record.start",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "record.stop",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "video.start",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "video.stop",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "request-help",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "cooperate.wait",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "cooperate.handback",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "cooperate.hold",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "dialog.arm",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "dialog.disarm",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "dialog.accept",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "dialog.dismiss",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "tab.list",
+      "owner": "instance",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "tab.new",
+      "owner": "instance",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "tab.policy",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "tab.alias",
+      "owner": "instance",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "tab.cleanup",
+      "owner": "instance",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "tab.close",
+      "owner": "instance",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "tab.select",
+      "owner": "instance",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "tab.move",
+      "owner": "instance",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "tab.borrow",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "tab.return",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "window.list",
+      "owner": "instance",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "window.close",
+      "owner": "instance",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "window.focus",
+      "owner": "instance",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "window.resize",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "dialog.list",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "dialog.status",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "dialog.handle",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "video.status",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "video.fetch",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "video.recover",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "video.verify",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "video.discard",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "record.status",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "network.replay",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "network.waterfall",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "debug.capabilities",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "debug.pin",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "debug.pinned",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "debugger.detach",
+      "owner": "instance",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "debugger.simulate-detach",
+      "owner": "instance",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "screenshot.manual.start",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "screenshot.manual.frame",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "screenshot.manual.save",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "shadow.click",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "shadow.read",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "click-point",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "control-hint",
+      "owner": "instance",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "ui.open",
+      "owner": "instance",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "operation.await",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "operation.cancel",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "wait-ms",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "wait-for-element",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "wait-for-navigation",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "actionable",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "plan",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_BAD_ARG"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "step",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "debug.rule_add",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "debug.rule_clear",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "debug.rule_enable",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "debug.rule_disable",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "debug.rule_remove",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "debug.rule_import",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "debug.rule_list",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "debug.rule_export",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "debug.fetch_probe",
+      "owner": "session",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_SESSION"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "window.ensureAgent",
+      "owner": "instance",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "status": "covered"
+    },
+    {
+      "method": "window.newAgent",
+      "owner": "instance",
+      "node": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "rust": {
+        "http": 200,
+        "ok": false,
+        "code": "E_NO_BROWSER"
+      },
+      "status": "covered"
+    }
+  ]
+}

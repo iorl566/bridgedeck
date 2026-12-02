@@ -12,7 +12,7 @@ const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwx
 
 /// 编码后长度（含 `=` 填充）。
 pub const fn encoded_len(input_len: usize) -> usize {
-    // 每 3 字节一组 → 4 字符；不足一组按 4 字符算（填充补齐）。
+ // 每 3 字节一组 → 4 字符；不足一组按 4 字符算（填充补齐）。
     input_len.div_ceil(3) * 4
 }
 
@@ -91,7 +91,7 @@ mod tests {
     #[test]
     fn high_bytes_and_ws_key_vector() {
         assert_eq!(encode(&[0xff, 0x00, 0x80]), "/wCA");
-        // RFC 6455 §1.3 示例 key 的 16 字节随机源（解码后）编码结果。
+ // RFC 6455 §1.3 示例 key 的 16 字节随机源（解码后）编码结果。
         let key_bytes = [0x01u8, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef, 0xfe, 0xdc, 0xba, 0x98, 0x76, 0x54, 0x32, 0x10];
         assert_eq!(encode(&key_bytes), "ASNFZ4mrze/+3LqYdlQyEA==");
     }

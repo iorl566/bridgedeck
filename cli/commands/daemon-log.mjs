@@ -24,7 +24,7 @@ function cmdDaemonLog(flags) {
     return 0;
   }
   
-  /** 持续跟踪 daemon 日志：先按 --tail 打一段，再等新增字节；Ctrl+C 结束。 */
+ /** 持续跟踪 daemon 日志：先按 --tail 打一段，再等新增字节；Ctrl+C 结束。 */
   async function followLog(tailWanted) {
     if (!fs.existsSync(LOG_PATH)) {
       print('日志文件不存在：' + LOG_PATH);

@@ -39,7 +39,7 @@ import { FrameObservationService } from '@/src/frames/service';
 import type { WebNavigationApi } from '@/src/frames/service';
 import { DownloadService, UploadService } from '@/src/native/service';
 import type { DownloadsApi } from '@/src/native/service';
-import { DialogService } from '@/src/dialog/service';
+import { DialogService, type DialogCdpClient } from '@/src/dialog/service';
 import { DebugService, OperationTimeline } from '@/src/debug/service';
 import { RuleService } from '@/src/debug/rules';
 import type { DnrRulesApi } from '@/src/debug/service';
@@ -353,6 +353,7 @@ export default defineBackground(() => {
   const dialogs = new DialogService({
     content,
     scripting: extensionScripting ? ({ scripting: extensionScripting } as unknown as ScriptingApi) : null,
+    cdp: cdpClient as unknown as DialogCdpClient,
     now,
   });
   const debug = new DebugService({
@@ -364,6 +365,13 @@ export default defineBackground(() => {
       ?? (browser as unknown as { declarativeNetRequest?: unknown }).declarativeNetRequest) as DnrRulesApi,
     cdp: { client: cdpClient },
     now,
+  });
+  // network.start --bodies 需要调试器采集；NetworkService 先构造，这里延迟接线。
+  network.attachDebug({
+    start: (params) => debug.start(params),
+    stop: (params) => debug.stop(params),
+    requests: (params) => debug.requests(params),
+    request: (params) => debug.request(params),
   });
   const ruleService = new RuleService({
     rules: (((globalThis as unknown as { chrome?: { declarativeNetRequest?: unknown } }).chrome?.declarativeNetRequest)
@@ -474,10 +482,20 @@ export default defineBackground(() => {
   const router = new CommandRouter();
 
   // 实例/标签页/导航/设置命令（session.start → navigate → status 链路依赖它们）。
+  // 借用登记表：tab.borrow 登记 / tab.return 释放（进程内；SW 重启清空是已知边界）。
+  const borrowedTabs = new Set<number>();
+  const injectPage = async (tabId: number, func: unknown, fnArgs?: unknown[]): Promise<unknown> => {
+    if (!scriptingApi || typeof scriptingApi.executeScript !== 'function') return null;
+    const results = await scriptingApi.executeScript({ target: { tabId, frameIds: [0] }, world: 'ISOLATED', func, args: fnArgs ?? [] });
+    const first = Array.isArray(results) ? results[0] : null;
+    return first && 'result' in first ? (first as { result?: unknown }).result : null;
+  };
   router.registerAll(createRuntimeCommands({
     api: browser as unknown as BrowserApiLike,
     policies,
     activity,
+    inject: injectPage,
+    borrowedTabs,
   }));
   // tab 控制面（alias / policy / cleanup）。
   router.registerAll(createTabCommands({
@@ -847,6 +865,31 @@ export default defineBackground(() => {
     return resolvePortCandidates({ settingsPort, lastPort, assetPorts });
   }
 
+  // daemon 侧 instanceId 必须跨 SW 回收/重连保持稳定：否则每次重连都变成"新实例"，
+  // 老实例名下的 session 全被判成“所属实例已断开”，CLI 侧表现为 E_NO_SESSION。
+  // 与 JS 基线一致，把 hello-ack 拿到的 instanceId 落到 storage.local，下次 hello 带上。
+  const INSTANCE_ID_KEY = 'bb.instanceId';
+  let restoredInstanceId: string | null = null;
+  let instanceIdLoad: Promise<string | null> | null = null;
+  function loadInstanceId(): Promise<string | null> {
+    if (!instanceIdLoad) {
+      instanceIdLoad = (async () => {
+        try {
+          const local = (browser.storage as unknown as { local?: { get(key: string): Promise<Record<string, unknown>> } }).local;
+          if (!local) return null;
+          const stored = await local.get(INSTANCE_ID_KEY);
+          const value = stored ? stored[INSTANCE_ID_KEY] : null;
+          restoredInstanceId = typeof value === 'string' && value ? value : null;
+          return restoredInstanceId;
+        } catch {
+          return null;
+        }
+      })();
+    }
+    return instanceIdLoad;
+  }
+  void loadInstanceId();
+
   let socketRef: DaemonSocket | null = null;
 
   const connector = new DaemonConnector({
@@ -856,6 +899,7 @@ export default defineBackground(() => {
         extVersion: version,
         browser: detectBrowser(),
         userAgent: (globalThis.navigator && typeof navigator.userAgent === 'string') ? navigator.userAgent : '',
+        ...(restoredInstanceId ? { instanceId: restoredInstanceId } : {}),
       });
       socket.setCommandHandler((frame: DaemonCommandFrame) => {
         // 24d：收到带 tabId 的会话命令时确保接管浮层可见（最小语义，controlHint=false 不显示）。
@@ -901,6 +945,13 @@ export default defineBackground(() => {
             const sessionArea = (browser.storage as unknown as { session?: { set(items: Record<string, unknown>): Promise<void> } }).session;
             if (sessionArea) void sessionArea.set({ [LAST_PORT_KEY]: connectedPort }).catch(() => undefined);
           }
+          // 记住 daemon 分配的 instanceId（storage.local：SW 回收/浏览器重启后仍是同一实例）。
+          const connectedInstance = snapshot.instanceId;
+          if (typeof connectedInstance === 'string' && connectedInstance) {
+            restoredInstanceId = connectedInstance;
+            const local = (browser.storage as unknown as { local?: { set(items: Record<string, unknown>): Promise<void> } }).local;
+            if (local) void local.set({ [INSTANCE_ID_KEY]: connectedInstance }).catch(() => undefined);
+          }
         } else {
           // 断连/重连：接管浮层全部收起，避免页面残留“接管中”。
           for (const tabId of [...takeoverShownTabs]) void setTakeoverOverlay(tabId, false);
@@ -918,11 +969,13 @@ export default defineBackground(() => {
   let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
   /** 确保连接；失败时排一次 5s 重试（SW 被回收后由 alarms 兜底）。 */
-  function ensureConnection(): Promise<DaemonSocket> {
+  async function ensureConnection(): Promise<DaemonSocket> {
     if (retryTimer !== null) {
       clearTimeout(retryTimer);
       retryTimer = null;
     }
+    // hello 里要带稳定 instanceId：先等本地存储读出来（首次连接前）；失败不阻塞连接。
+    await loadInstanceId();
     return connector.ensure().then(
       (socket) => socket as DaemonSocket,
       (error: unknown) => {

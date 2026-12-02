@@ -1,19 +1,19 @@
 // extension/src/lib/video-restore.js —— 崩溃恢复的“策略层”：partial 重组、坏片重取、过期清理、重组后对账。
 //
 // 分工（不重复实现已有逻辑）：
-//   - video-manifest.planSegmentRecovery：给定 manifest + 已落盘分片，算“可播放前缀”，
-//     并把缺片/截断/校验和不匹配逐条记成 problem；
-//   - opfs-encoded-store：真正的 OPFS 读写与 Blob 组装（offscreen 侧执行）；
-//   - 本模块：在恢复计划之上做**策略决策**，回答运行时真正需要的问题：
-//       1) 这一条坏片是“重取一次”还是“直接拒绝/丢弃”？重取预算还剩几次？
-//       2) 前后分片怎么拼（按 offset 的有序 range 列表），能否形成连续可播放前缀；
-//       3) 恢复出的字节数与计划是否一致（对账，防止 offscreen 组装/截断出错）；
-//       4) 长期残留的 OPFS 分片目录哪些该清、哪些还要留着等恢复（过期清理策略）。
+// - video-manifest.planSegmentRecovery：给定 manifest + 已落盘分片，算“可播放前缀”，
+//    并把缺片/截断/校验和不匹配逐条记成 problem；
+// - opfs-encoded-store：真正的 OPFS 读写与 Blob 组装（offscreen 侧执行）；
+// - 本模块：在恢复计划之上做**策略决策**，回答运行时真正需要的问题：
+//    1) 这一条坏片是“重取一次”还是“直接拒绝/丢弃”？重取预算还剩几次？
+//    2) 前后分片怎么拼（按 offset 的有序 range 列表），能否形成连续可播放前缀；
+//    3) 恢复出的字节数与计划是否一致（对账，防止 offscreen 组装/截断出错）；
+//    4) 长期残留的 OPFS 分片目录哪些该清、哪些还要留着等恢复（过期清理策略）。
 //
 // 运行时消费点：
-//   - video.recover（video.js recoverVideo）：扫描候选后为每条候选算 restore plan
-//     （重取/拒绝/range 证据），恢复成功后再用 reconcileAssembled 对账；
-//   - video.prune（video.js videoPrune）：用 stalePartsPlan 清理过期/不可恢复的残留分片目录。
+// - video.recover（video.js recoverVideo）：扫描候选后为每条候选算 restore plan
+//    （重取/拒绝/range 证据），恢复成功后再用 reconcileAssembled 对账；
+// - video.prune（video.js videoPrune）：用 stalePartsPlan 清理过期/不可恢复的残留分片目录。
 
 import { planSegmentRecovery, summarizeManifest } from './video-manifest.js';
 import { VIDEO_RESTORE_CODES } from './video-codes.js';
@@ -83,8 +83,8 @@ export function normalizeRestorePart(part) {
 /**
  * 单片重取决策。
  * @param {{index:number, expectedBytes?:number, expectedChecksum?:string, actualBytes?:number,
- *          actualChecksum?:string, reason?:string, attempts?:number, canRefetch?:boolean,
- *          maxAttempts?:number, policy?:'strict'|'lenient'}} input
+ * actualChecksum?:string, reason?:string, attempts?:number, canRefetch?:boolean,
+ * maxAttempts?:number, policy?:'strict'|'lenient'}} input
  */
 export function decidePartRefetch(input = {}) {
   const index = Number(input.index);
@@ -162,8 +162,8 @@ function canRefetchIndex(options, index) {
  * @param {object} manifest 完整 v2 manifest
  * @param {Array} parts OPFS 已落盘分片（index/bytes/checksum/position）
  * @param {{recordingId?:string, now?:number, refetch?:boolean|number[], maxAttempts?:number,
- *          attempts?:object, checksumPolicy?:'strict'|'lenient', salvageTruncated?:boolean,
- *          skipSealed?:boolean, force?:boolean}} options
+ * attempts?:object, checksumPolicy?:'strict'|'lenient', salvageTruncated?:boolean,
+ * skipSealed?:boolean, force?:boolean}} options
  */
 export function planPartialReassembly(manifest, parts, options = {}) {
   const normalizedParts = (Array.isArray(parts) ? parts : []).map(normalizeRestorePart).filter(Boolean);
@@ -197,7 +197,7 @@ export function planPartialReassembly(manifest, parts, options = {}) {
     }, options);
   }
 
-  // 重复序号：同一 index 出现多次时选“校验和/字节数与 manifest 匹配优先”的那份。
+ // 重复序号：同一 index 出现多次时选“校验和/字节数与 manifest 匹配优先”的那份。
   const byIndex = new Map();
   for (const part of normalizedParts) {
     const list = byIndex.get(part.index) || [];
@@ -240,7 +240,7 @@ export function planPartialReassembly(manifest, parts, options = {}) {
       const decision = pushedRefetch(refetch, denied, problems, { index, expectedBytes, expectedChecksum, actualBytes, actualChecksum, reason: 'checksum_mismatch' }, options);
       droppedBytes += expectedBytes;
       if (decision.action !== 'refetch' && String(options.checksumPolicy || 'strict') === 'lenient' && keep.length > 0) {
-        // lenient：坏片之后的内容不可信，但前缀仍可播放 → 保留前缀、终止扫描。
+ // lenient：坏片之后的内容不可信，但前缀仍可播放 → 保留前缀、终止扫描。
         problems.push(problem(VIDEO_RESTORE_CODES.PREFIX, 'warning', '校验和不匹配且不允许重取，仅保留其前的前缀', { index, kept: keep.length }));
       }
       stopped = true;
@@ -567,7 +567,7 @@ function lastActivityOf(candidate) {
 /** 对外紧凑摘要（video.recover 返回的 restore 字段用）。 */
 export function summarizeRestore(plan) {
   if (!plan || typeof plan !== 'object') return null;
-  // 第十一批-E：只加派生的封装/存储预算（子分析失败只给 null，不影响既有字段）。
+ // 第十一批-E：只加派生的封装/存储预算（子分析失败只给 null，不影响既有字段）。
   let mux = null;
   let storage = null;
   try {

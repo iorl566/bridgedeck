@@ -3001,6 +3001,7 @@ export const METHOD_SCHEMA_KEYS = {
       "session",
       "sessionId",
       "tabId",
+      "timeoutMs",
       "vom",
       "vomBillingModel",
       "vomDeep",
@@ -3031,7 +3032,8 @@ export const METHOD_SCHEMA_KEYS = {
       "session",
       "sessionId",
       "since",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "navigate": {
@@ -3042,7 +3044,9 @@ export const METHOD_SCHEMA_KEYS = {
       "session",
       "sessionId",
       "tabId",
-      "url"
+      "timeoutMs",
+      "url",
+      "waitUntil"
     ]
   },
   "wait-ms": {
@@ -3054,13 +3058,15 @@ export const METHOD_SCHEMA_KEYS = {
       "ms",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "wait-for-element": {
     "required": [],
     "properties": [
       "operationId",
+      "pollMs",
       "ref",
       "selector",
       "session",
@@ -3087,10 +3093,13 @@ export const METHOD_SCHEMA_KEYS = {
       "button",
       "clickCount",
       "force",
+      "modifiers",
       "ref",
       "selector",
+      "settleMs",
       "stableRef",
       "text",
+      "timeoutMs",
       "trusted",
       "waitTimeoutMs"
     ]
@@ -3101,16 +3110,20 @@ export const METHOD_SCHEMA_KEYS = {
       "backendId",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "hover": {
     "required": [],
     "properties": [
       "force",
+      "modifiers",
       "ref",
       "selector",
+      "settleMs",
       "stableRef",
+      "timeoutMs",
       "trusted",
       "waitTimeoutMs"
     ]
@@ -3124,7 +3137,9 @@ export const METHOD_SCHEMA_KEYS = {
       "noClear",
       "ref",
       "selector",
+      "settleMs",
       "stableRef",
+      "timeoutMs",
       "trusted",
       "value",
       "waitTimeoutMs"
@@ -3136,23 +3151,28 @@ export const METHOD_SCHEMA_KEYS = {
     ],
     "properties": [
       "force",
+      "holdMs",
       "key",
+      "modifiers",
       "ref",
       "selector",
+      "settleMs",
       "stableRef",
+      "timeoutMs",
       "trusted",
       "waitTimeoutMs"
     ]
   },
   "select": {
-    "required": [
-      "value"
-    ],
+    "required": [],
     "properties": [
       "ref",
       "selector",
+      "settleMs",
       "stableRef",
+      "timeoutMs",
       "value",
+      "values",
       "waitTimeoutMs"
     ]
   },
@@ -3185,6 +3205,7 @@ export const METHOD_SCHEMA_KEYS = {
       "session",
       "sessionId",
       "tabId",
+      "timeoutMs",
       "unverified"
     ]
   },
@@ -3196,6 +3217,7 @@ export const METHOD_SCHEMA_KEYS = {
       "modifiers",
       "ref",
       "selector",
+      "settleMs",
       "timeoutMs"
     ]
   },
@@ -3204,7 +3226,8 @@ export const METHOD_SCHEMA_KEYS = {
     "properties": [
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "webmcp.call": {
@@ -3216,7 +3239,8 @@ export const METHOD_SCHEMA_KEYS = {
       "name",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "drag": {
@@ -3234,6 +3258,7 @@ export const METHOD_SCHEMA_KEYS = {
       "mode",
       "modifiers",
       "observationId",
+      "settleMs",
       "source",
       "steps",
       "target",
@@ -3346,7 +3371,8 @@ export const METHOD_SCHEMA_KEYS = {
       "session",
       "sessionId",
       "steps",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "extract": {
@@ -3376,7 +3402,8 @@ export const METHOD_SCHEMA_KEYS = {
       "previewColumns",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "extract.table": {
@@ -3393,7 +3420,8 @@ export const METHOD_SCHEMA_KEYS = {
       "session",
       "sessionId",
       "tabId",
-      "target"
+      "target",
+      "timeoutMs"
     ]
   },
   "extract.list": {
@@ -3410,7 +3438,8 @@ export const METHOD_SCHEMA_KEYS = {
       "selector",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "longshot.recover": {
@@ -3432,7 +3461,8 @@ export const METHOD_SCHEMA_KEYS = {
       "sessionId",
       "stableRef",
       "stableRefs",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "upload": {
@@ -3464,7 +3494,8 @@ export const METHOD_SCHEMA_KEYS = {
       "scale",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "screenshot": {
@@ -3489,6 +3520,7 @@ export const METHOD_SCHEMA_KEYS = {
       "stream",
       "tabId",
       "tileSize",
+      "timeoutMs",
       "visualIndex"
     ]
   },
@@ -3502,7 +3534,8 @@ export const METHOD_SCHEMA_KEYS = {
       "offset",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "screenshot.release": {
@@ -3513,7 +3546,8 @@ export const METHOD_SCHEMA_KEYS = {
       "captureId",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "record.start": {
@@ -3528,6 +3562,7 @@ export const METHOD_SCHEMA_KEYS = {
       "sessionId",
       "supportsTabSwitchSteps",
       "tabId",
+      "timeoutMs",
       "traceVersion",
       "url"
     ]
@@ -3546,7 +3581,8 @@ export const METHOD_SCHEMA_KEYS = {
     "properties": [
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "trace.start": {
@@ -3555,7 +3591,8 @@ export const METHOD_SCHEMA_KEYS = {
       "categories",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "trace.stop": {
@@ -3563,7 +3600,8 @@ export const METHOD_SCHEMA_KEYS = {
     "properties": [
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "trace.status": {
@@ -3571,7 +3609,8 @@ export const METHOD_SCHEMA_KEYS = {
     "properties": [
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "video.start": {
@@ -3587,7 +3626,8 @@ export const METHOD_SCHEMA_KEYS = {
       "quality",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "video.stop": {
@@ -3596,7 +3636,8 @@ export const METHOD_SCHEMA_KEYS = {
       "recording",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "network.rule_add": {
@@ -3611,10 +3652,12 @@ export const METHOD_SCHEMA_KEYS = {
   "reload": {
     "required": [],
     "properties": [
+      "hard",
       "session",
       "sessionId",
       "tabId",
-      "timeoutMs"
+      "timeoutMs",
+      "waitUntil"
     ]
   },
   "navigate-back": {
@@ -3623,7 +3666,8 @@ export const METHOD_SCHEMA_KEYS = {
       "session",
       "sessionId",
       "tabId",
-      "timeoutMs"
+      "timeoutMs",
+      "waitUntil"
     ]
   },
   "navigate-forward": {
@@ -3632,15 +3676,19 @@ export const METHOD_SCHEMA_KEYS = {
       "session",
       "sessionId",
       "tabId",
-      "timeoutMs"
+      "timeoutMs",
+      "waitUntil"
     ]
   },
   "snapshot": {
     "required": [],
     "properties": [
+      "maxDepth",
+      "maxTokens",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "observe-frames": {
@@ -3652,6 +3700,7 @@ export const METHOD_SCHEMA_KEYS = {
       "session",
       "sessionId",
       "tabId",
+      "timeoutMs",
       "vom"
     ]
   },
@@ -3664,7 +3713,8 @@ export const METHOD_SCHEMA_KEYS = {
       "session",
       "sessionId",
       "stableRef",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "blur": {
@@ -3676,7 +3726,8 @@ export const METHOD_SCHEMA_KEYS = {
       "session",
       "sessionId",
       "stableRef",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "focus": {
@@ -3688,19 +3739,24 @@ export const METHOD_SCHEMA_KEYS = {
       "session",
       "sessionId",
       "stableRef",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "get-html": {
     "required": [],
     "properties": [
       "expectRevision",
+      "maxBytes",
+      "maxChars",
+      "outer",
       "ref",
       "selector",
       "session",
       "sessionId",
       "stableRef",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "scroll-to": {
@@ -3711,8 +3767,10 @@ export const METHOD_SCHEMA_KEYS = {
       "selector",
       "session",
       "sessionId",
+      "settleMs",
       "stableRef",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "shadow.read": {
@@ -3724,7 +3782,8 @@ export const METHOD_SCHEMA_KEYS = {
       "session",
       "sessionId",
       "stableRef",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "shadow.click": {
@@ -3737,13 +3796,16 @@ export const METHOD_SCHEMA_KEYS = {
       "sessionId",
       "stableRef",
       "tabId",
-      "text"
+      "text",
+      "timeoutMs"
     ]
   },
   "download": {
     "required": [],
     "properties": [
+      "browserRelativeDir",
       "expectRevision",
+      "maxByteSize",
       "out",
       "ref",
       "selector",
@@ -3751,6 +3813,7 @@ export const METHOD_SCHEMA_KEYS = {
       "sessionId",
       "stableRef",
       "tabId",
+      "timeoutMs",
       "url"
     ]
   },
@@ -3762,7 +3825,8 @@ export const METHOD_SCHEMA_KEYS = {
       "imageY",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "screenshot.manual.start": {
@@ -3770,7 +3834,8 @@ export const METHOD_SCHEMA_KEYS = {
     "properties": [
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "screenshot.manual.frame": {
@@ -3778,7 +3843,8 @@ export const METHOD_SCHEMA_KEYS = {
     "properties": [
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "screenshot.manual.save": {
@@ -3786,7 +3852,8 @@ export const METHOD_SCHEMA_KEYS = {
     "properties": [
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "tab.list": {
@@ -3795,7 +3862,8 @@ export const METHOD_SCHEMA_KEYS = {
       "scope",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "tab.new": {
@@ -3804,12 +3872,14 @@ export const METHOD_SCHEMA_KEYS = {
       "allowedOrigins",
       "focus",
       "incognito",
+      "index",
       "newWindow",
       "noFocus",
       "readOnly",
       "session",
       "sessionId",
       "tabId",
+      "timeoutMs",
       "url",
       "windowId"
     ]
@@ -3822,7 +3892,8 @@ export const METHOD_SCHEMA_KEYS = {
       "readOnly",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "tab.alias": {
@@ -3832,7 +3903,8 @@ export const METHOD_SCHEMA_KEYS = {
       "alias",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "tab.cleanup": {
@@ -3842,7 +3914,8 @@ export const METHOD_SCHEMA_KEYS = {
       "idleMs",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "tab.close": {
@@ -3866,10 +3939,12 @@ export const METHOD_SCHEMA_KEYS = {
   "tab.borrow": {
     "required": [],
     "properties": [
+      "confirm",
       "confirmationTimeoutMs",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "tab.return": {
@@ -3888,6 +3963,7 @@ export const METHOD_SCHEMA_KEYS = {
       "session",
       "sessionId",
       "tabId",
+      "timeoutMs",
       "windowId"
     ]
   },
@@ -3896,7 +3972,8 @@ export const METHOD_SCHEMA_KEYS = {
     "properties": [
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "window.close": {
@@ -3905,6 +3982,7 @@ export const METHOD_SCHEMA_KEYS = {
       "session",
       "sessionId",
       "tabId",
+      "timeoutMs",
       "windowId"
     ]
   },
@@ -3914,6 +3992,7 @@ export const METHOD_SCHEMA_KEYS = {
       "session",
       "sessionId",
       "tabId",
+      "timeoutMs",
       "windowId"
     ]
   },
@@ -3924,6 +4003,7 @@ export const METHOD_SCHEMA_KEYS = {
       "session",
       "sessionId",
       "tabId",
+      "timeoutMs",
       "width"
     ]
   },
@@ -3935,7 +4015,8 @@ export const METHOD_SCHEMA_KEYS = {
       "noFocus",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "window.newAgent": {
@@ -3946,7 +4027,8 @@ export const METHOD_SCHEMA_KEYS = {
       "noFocus",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "dialog.list": {
@@ -3954,7 +4036,8 @@ export const METHOD_SCHEMA_KEYS = {
     "properties": [
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "dialog.status": {
@@ -3963,7 +4046,8 @@ export const METHOD_SCHEMA_KEYS = {
       "clear",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "dialog.arm": {
@@ -3977,7 +4061,8 @@ export const METHOD_SCHEMA_KEYS = {
       "queue",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "dialog.disarm": {
@@ -3985,16 +4070,19 @@ export const METHOD_SCHEMA_KEYS = {
     "properties": [
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "dialog.accept": {
     "required": [],
     "properties": [
+      "id",
       "session",
       "sessionId",
       "tabId",
-      "text"
+      "text",
+      "timeoutMs"
     ]
   },
   "dialog.dismiss": {
@@ -4003,7 +4091,9 @@ export const METHOD_SCHEMA_KEYS = {
       "id",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "text",
+      "timeoutMs"
     ]
   },
   "dialog.handle": {
@@ -4014,7 +4104,8 @@ export const METHOD_SCHEMA_KEYS = {
       "promptText",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "network.start": {
@@ -4024,6 +4115,7 @@ export const METHOD_SCHEMA_KEYS = {
       "session",
       "sessionId",
       "tabId",
+      "timeoutMs",
       "wsPayloadLimit"
     ]
   },
@@ -4032,7 +4124,8 @@ export const METHOD_SCHEMA_KEYS = {
     "properties": [
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "network.list": {
@@ -4040,19 +4133,23 @@ export const METHOD_SCHEMA_KEYS = {
     "properties": [
       "filter",
       "limit",
+      "maxTextChars",
       "session",
       "sessionId",
       "since",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "network.detail": {
     "required": [],
     "properties": [
       "id",
+      "maxTextChars",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "network.waterfall": {
@@ -4061,7 +4158,8 @@ export const METHOD_SCHEMA_KEYS = {
       "limit",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "network.replay": {
@@ -4072,7 +4170,8 @@ export const METHOD_SCHEMA_KEYS = {
       "request",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "debug.start": {
@@ -4104,6 +4203,7 @@ export const METHOD_SCHEMA_KEYS = {
       "state",
       "status",
       "tabId",
+      "timeoutMs",
       "url",
       "waitMs",
       "windowMs"
@@ -4115,6 +4215,7 @@ export const METHOD_SCHEMA_KEYS = {
       "session",
       "sessionId",
       "tabId",
+      "timeoutMs",
       "trace",
       "traceOrigin"
     ]
@@ -4125,6 +4226,7 @@ export const METHOD_SCHEMA_KEYS = {
       "session",
       "sessionId",
       "tabId",
+      "timeoutMs",
       "trace"
     ]
   },
@@ -4156,6 +4258,7 @@ export const METHOD_SCHEMA_KEYS = {
       "state",
       "status",
       "tabId",
+      "timeoutMs",
       "url",
       "waitMs",
       "windowMs"
@@ -4166,7 +4269,8 @@ export const METHOD_SCHEMA_KEYS = {
     "properties": [
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "debug.coverage": {
@@ -4174,7 +4278,8 @@ export const METHOD_SCHEMA_KEYS = {
     "properties": [
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "debug.history": {
@@ -4182,7 +4287,8 @@ export const METHOD_SCHEMA_KEYS = {
     "properties": [
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "debug.delete": {
@@ -4190,7 +4296,8 @@ export const METHOD_SCHEMA_KEYS = {
     "properties": [
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "debug.fetch_probe": {
@@ -4199,7 +4306,8 @@ export const METHOD_SCHEMA_KEYS = {
       "ms",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "debug.pin": {
@@ -4207,7 +4315,8 @@ export const METHOD_SCHEMA_KEYS = {
     "properties": [
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "debug.pinned": {
@@ -4215,7 +4324,8 @@ export const METHOD_SCHEMA_KEYS = {
     "properties": [
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "debug.capabilities": {
@@ -4223,7 +4333,8 @@ export const METHOD_SCHEMA_KEYS = {
     "properties": [
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "debug.rule_add": {
@@ -4232,7 +4343,8 @@ export const METHOD_SCHEMA_KEYS = {
       "rule",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "debug.rule_list": {
@@ -4240,7 +4352,8 @@ export const METHOD_SCHEMA_KEYS = {
     "properties": [
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "debug.rule_clear": {
@@ -4248,7 +4361,8 @@ export const METHOD_SCHEMA_KEYS = {
     "properties": [
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "debug.rule_enable": {
@@ -4257,7 +4371,8 @@ export const METHOD_SCHEMA_KEYS = {
       "id",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "debug.rule_disable": {
@@ -4266,7 +4381,8 @@ export const METHOD_SCHEMA_KEYS = {
       "id",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "debug.rule_remove": {
@@ -4275,7 +4391,8 @@ export const METHOD_SCHEMA_KEYS = {
       "id",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "debug.rule_export": {
@@ -4284,7 +4401,8 @@ export const METHOD_SCHEMA_KEYS = {
       "output",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "debug.rule_import": {
@@ -4293,7 +4411,8 @@ export const METHOD_SCHEMA_KEYS = {
       "rules",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "video.status": {
@@ -4302,7 +4421,8 @@ export const METHOD_SCHEMA_KEYS = {
       "recording",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "video.list": {
@@ -4310,7 +4430,8 @@ export const METHOD_SCHEMA_KEYS = {
     "properties": [
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "video.fetch": {
@@ -4319,7 +4440,8 @@ export const METHOD_SCHEMA_KEYS = {
       "recording",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "video.discard": {
@@ -4328,7 +4450,8 @@ export const METHOD_SCHEMA_KEYS = {
       "recording",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "video.prune": {
@@ -4337,6 +4460,7 @@ export const METHOD_SCHEMA_KEYS = {
       "session",
       "sessionId",
       "tabId",
+      "timeoutMs",
       "ttlMs"
     ]
   },
@@ -4345,7 +4469,8 @@ export const METHOD_SCHEMA_KEYS = {
     "properties": [
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "video.verify": {
@@ -4354,7 +4479,8 @@ export const METHOD_SCHEMA_KEYS = {
       "recording",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "record.status": {
@@ -4371,6 +4497,7 @@ export const METHOD_SCHEMA_KEYS = {
     "properties": [
       "contextLines",
       "matchText",
+      "maxTokens",
       "policy",
       "probeHover",
       "session",
@@ -4385,7 +4512,8 @@ export const METHOD_SCHEMA_KEYS = {
       "held",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "cooperate.wait": {
@@ -4402,7 +4530,8 @@ export const METHOD_SCHEMA_KEYS = {
     "properties": [
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "operation.await": {
@@ -4421,17 +4550,23 @@ export const METHOD_SCHEMA_KEYS = {
       "id",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "request-help": {
     "required": [],
     "properties": [
+      "criteria",
+      "prompt",
       "reason",
       "session",
       "sessionId",
       "tabId",
-      "timeoutMs"
+      "target",
+      "targets",
+      "timeoutMs",
+      "title"
     ]
   },
   "emulate": {
@@ -4449,6 +4584,7 @@ export const METHOD_SCHEMA_KEYS = {
       "session",
       "sessionId",
       "tabId",
+      "timeoutMs",
       "timezone",
       "touch",
       "ua",
@@ -4465,6 +4601,7 @@ export const METHOD_SCHEMA_KEYS = {
       "session",
       "sessionId",
       "tabId",
+      "timeoutMs",
       "untilVisible",
       "waitTimeoutMs"
     ]
@@ -4476,7 +4613,8 @@ export const METHOD_SCHEMA_KEYS = {
       "query",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "diagnostics.ui": {
@@ -4485,7 +4623,8 @@ export const METHOD_SCHEMA_KEYS = {
       "page",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "control-hint": {
@@ -4494,7 +4633,8 @@ export const METHOD_SCHEMA_KEYS = {
       "enabled",
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "debugger.detach": {
@@ -4502,7 +4642,8 @@ export const METHOD_SCHEMA_KEYS = {
     "properties": [
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "debugger.simulate-detach": {
@@ -4510,7 +4651,8 @@ export const METHOD_SCHEMA_KEYS = {
     "properties": [
       "session",
       "sessionId",
-      "tabId"
+      "tabId",
+      "timeoutMs"
     ]
   },
   "browsers": {
@@ -4607,6 +4749,7 @@ export const METHOD_SCHEMA_KEYS = {
       "controller",
       "denyDomains",
       "focus",
+      "height",
       "incognito",
       "minIntervalMs",
       "noFocus",
@@ -4616,7 +4759,8 @@ export const METHOD_SCHEMA_KEYS = {
       "sessionId",
       "share",
       "tab",
-      "tabId"
+      "tabId",
+      "width"
     ]
   },
   "session.start_tracked": {
@@ -4628,6 +4772,7 @@ export const METHOD_SCHEMA_KEYS = {
       "controller",
       "denyDomains",
       "focus",
+      "height",
       "incognito",
       "minIntervalMs",
       "noFocus",
@@ -4637,7 +4782,8 @@ export const METHOD_SCHEMA_KEYS = {
       "sessionId",
       "share",
       "tab",
-      "tabId"
+      "tabId",
+      "width"
     ]
   },
   "session.request_prepare": {
@@ -4721,6 +4867,7 @@ export const PARAM_ALIASES = {
     "probe_hover": "probeHover",
     "session_id": "sessionId",
     "tab_id": "tabId",
+    "timeout_ms": "timeoutMs",
     "vom_billing_model": "vomBillingModel",
     "vom_deep": "vomDeep",
     "vom_exclude_hidden": "vomExcludeHidden",
@@ -4744,19 +4891,24 @@ export const PARAM_ALIASES = {
     "include_stack": "includeStack",
     "max_text_chars": "maxTextChars",
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "navigate": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs",
+    "wait_until": "waitUntil"
   },
   "wait-ms": {
     "command_id": "commandId",
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "wait-for-element": {
     "operation_id": "operationId",
+    "poll_ms": "pollMs",
     "session_id": "sessionId",
     "stable_ref": "stableRef",
     "tab_id": "tabId",
@@ -4770,29 +4922,41 @@ export const PARAM_ALIASES = {
   },
   "click": {
     "click_count": "clickCount",
+    "settle_ms": "settleMs",
     "stable_ref": "stableRef",
+    "timeout_ms": "timeoutMs",
     "wait_timeout_ms": "waitTimeoutMs"
   },
   "click-backend": {
     "backend_id": "backendId",
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "hover": {
+    "settle_ms": "settleMs",
     "stable_ref": "stableRef",
+    "timeout_ms": "timeoutMs",
     "wait_timeout_ms": "waitTimeoutMs"
   },
   "fill": {
     "no_clear": "noClear",
+    "settle_ms": "settleMs",
     "stable_ref": "stableRef",
+    "timeout_ms": "timeoutMs",
     "wait_timeout_ms": "waitTimeoutMs"
   },
   "press": {
+    "hold_ms": "holdMs",
+    "settle_ms": "settleMs",
     "stable_ref": "stableRef",
+    "timeout_ms": "timeoutMs",
     "wait_timeout_ms": "waitTimeoutMs"
   },
   "select": {
+    "settle_ms": "settleMs",
     "stable_ref": "stableRef",
+    "timeout_ms": "timeoutMs",
     "wait_timeout_ms": "waitTimeoutMs"
   },
   "read": {
@@ -4808,20 +4972,24 @@ export const PARAM_ALIASES = {
     "await_promise": "awaitPromise",
     "return_by_value": "returnByValue",
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "wheel": {
     "delta_x": "deltaX",
     "delta_y": "deltaY",
+    "settle_ms": "settleMs",
     "timeout_ms": "timeoutMs"
   },
   "webmcp.list": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "webmcp.call": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "drag": {
     "duration_ms": "durationMs",
@@ -4831,6 +4999,7 @@ export const PARAM_ALIASES = {
     "image_x": "imageX",
     "image_y": "imageY",
     "observation_id": "observationId",
+    "settle_ms": "settleMs",
     "timeout_ms": "timeoutMs",
     "wait_timeout_ms": "waitTimeoutMs"
   },
@@ -4874,7 +5043,8 @@ export const PARAM_ALIASES = {
   },
   "plan": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "extract": {
     "item_selector": "itemSelector",
@@ -4891,7 +5061,8 @@ export const PARAM_ALIASES = {
     "max_targets": "maxTargets",
     "preview_columns": "previewColumns",
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "extract.table": {
     "frame_id": "frameId",
@@ -4900,7 +5071,8 @@ export const PARAM_ALIASES = {
     "max_columns": "maxColumns",
     "max_rows": "maxRows",
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "extract.list": {
     "frame_id": "frameId",
@@ -4910,7 +5082,8 @@ export const PARAM_ALIASES = {
     "max_columns": "maxColumns",
     "max_rows": "maxRows",
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "longshot.recover": {
     "capture_id": "captureId",
@@ -4923,7 +5096,8 @@ export const PARAM_ALIASES = {
     "session_id": "sessionId",
     "stable_ref": "stableRef",
     "stable_refs": "stableRefs",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "upload": {
     "expect_revision": "expectRevision",
@@ -4938,7 +5112,8 @@ export const PARAM_ALIASES = {
     "prefer_css_page_size": "preferCssPageSize",
     "print_background": "printBackground",
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "screenshot": {
     "full_page": "fullPage",
@@ -4947,17 +5122,20 @@ export const PARAM_ALIASES = {
     "stale_attempts": "staleAttempts",
     "tab_id": "tabId",
     "tile_size": "tileSize",
+    "timeout_ms": "timeoutMs",
     "visual_index": "visualIndex"
   },
   "screenshot.read": {
     "capture_id": "captureId",
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "screenshot.release": {
     "capture_id": "captureId",
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "record.start": {
     "include_agent": "includeAgent",
@@ -4966,6 +5144,7 @@ export const PARAM_ALIASES = {
     "session_id": "sessionId",
     "supports_tab_switch_steps": "supportsTabSwitchSteps",
     "tab_id": "tabId",
+    "timeout_ms": "timeoutMs",
     "trace_version": "traceVersion"
   },
   "record.stop": {
@@ -4975,19 +5154,23 @@ export const PARAM_ALIASES = {
   },
   "record.list": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "trace.start": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "trace.stop": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "trace.status": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "video.start": {
     "duration_ms": "durationMs",
@@ -4997,11 +5180,13 @@ export const PARAM_ALIASES = {
     "max_segment_bytes": "maxSegmentBytes",
     "max_total_bytes": "maxTotalBytes",
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "video.stop": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "network.rule_add": {
     "session_id": "sessionId",
@@ -5010,97 +5195,122 @@ export const PARAM_ALIASES = {
   "reload": {
     "session_id": "sessionId",
     "tab_id": "tabId",
-    "timeout_ms": "timeoutMs"
+    "timeout_ms": "timeoutMs",
+    "wait_until": "waitUntil"
   },
   "navigate-back": {
     "session_id": "sessionId",
     "tab_id": "tabId",
-    "timeout_ms": "timeoutMs"
+    "timeout_ms": "timeoutMs",
+    "wait_until": "waitUntil"
   },
   "navigate-forward": {
     "session_id": "sessionId",
     "tab_id": "tabId",
-    "timeout_ms": "timeoutMs"
+    "timeout_ms": "timeoutMs",
+    "wait_until": "waitUntil"
   },
   "snapshot": {
+    "max_depth": "maxDepth",
+    "max_tokens": "maxTokens",
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "observe-frames": {
     "max_depth": "maxDepth",
     "max_tokens": "maxTokens",
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "actionable": {
     "expect_revision": "expectRevision",
     "session_id": "sessionId",
     "stable_ref": "stableRef",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "blur": {
     "expect_revision": "expectRevision",
     "session_id": "sessionId",
     "stable_ref": "stableRef",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "focus": {
     "expect_revision": "expectRevision",
     "session_id": "sessionId",
     "stable_ref": "stableRef",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "get-html": {
     "expect_revision": "expectRevision",
+    "max_bytes": "maxBytes",
+    "max_chars": "maxChars",
     "session_id": "sessionId",
     "stable_ref": "stableRef",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "scroll-to": {
     "expect_revision": "expectRevision",
     "session_id": "sessionId",
+    "settle_ms": "settleMs",
     "stable_ref": "stableRef",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "shadow.read": {
     "expect_revision": "expectRevision",
     "session_id": "sessionId",
     "stable_ref": "stableRef",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "shadow.click": {
     "expect_revision": "expectRevision",
     "session_id": "sessionId",
     "stable_ref": "stableRef",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "download": {
+    "browser_relative_dir": "browserRelativeDir",
     "expect_revision": "expectRevision",
+    "max_byte_size": "maxByteSize",
     "session_id": "sessionId",
     "stable_ref": "stableRef",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "click-point": {
     "image_x": "imageX",
     "image_y": "imageY",
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "screenshot.manual.start": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "screenshot.manual.frame": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "screenshot.manual.save": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "tab.list": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "tab.new": {
     "allowed_origins": "allowedOrigins",
@@ -5109,23 +5319,27 @@ export const PARAM_ALIASES = {
     "read_only": "readOnly",
     "session_id": "sessionId",
     "tab_id": "tabId",
+    "timeout_ms": "timeoutMs",
     "window_id": "windowId"
   },
   "tab.policy": {
     "allowed_origins": "allowedOrigins",
     "read_only": "readOnly",
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "tab.alias": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "tab.cleanup": {
     "dry_run": "dryRun",
     "idle_ms": "idleMs",
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "tab.close": {
     "session_id": "sessionId",
@@ -5140,7 +5354,8 @@ export const PARAM_ALIASES = {
   "tab.borrow": {
     "confirmation_timeout_ms": "confirmationTimeoutMs",
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "tab.return": {
     "session_id": "sessionId",
@@ -5150,91 +5365,113 @@ export const PARAM_ALIASES = {
   "tab.move": {
     "session_id": "sessionId",
     "tab_id": "tabId",
+    "timeout_ms": "timeoutMs",
     "window_id": "windowId"
   },
   "window.list": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "window.close": {
     "session_id": "sessionId",
     "tab_id": "tabId",
+    "timeout_ms": "timeoutMs",
     "window_id": "windowId"
   },
   "window.focus": {
     "session_id": "sessionId",
     "tab_id": "tabId",
+    "timeout_ms": "timeoutMs",
     "window_id": "windowId"
   },
   "window.resize": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "window.ensureAgent": {
     "no_focus": "noFocus",
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "window.newAgent": {
     "no_focus": "noFocus",
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "dialog.list": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "dialog.status": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "dialog.arm": {
     "before_unload": "beforeUnload",
     "prompt_text": "promptText",
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "dialog.disarm": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "dialog.accept": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "dialog.dismiss": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "dialog.handle": {
     "prompt_text": "promptText",
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "network.start": {
     "session_id": "sessionId",
     "tab_id": "tabId",
+    "timeout_ms": "timeoutMs",
     "ws_payload_limit": "wsPayloadLimit"
   },
   "network.stop": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "network.list": {
+    "max_text_chars": "maxTextChars",
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "network.detail": {
+    "max_text_chars": "maxTextChars",
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "network.waterfall": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "network.replay": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "debug.start": {
     "command_id": "commandId",
@@ -5245,17 +5482,20 @@ export const PARAM_ALIASES = {
     "session_id": "sessionId",
     "slow_ms": "slowMs",
     "tab_id": "tabId",
+    "timeout_ms": "timeoutMs",
     "wait_ms": "waitMs",
     "window_ms": "windowMs"
   },
   "debug.stop": {
     "session_id": "sessionId",
     "tab_id": "tabId",
+    "timeout_ms": "timeoutMs",
     "trace_origin": "traceOrigin"
   },
   "debug.current": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "debug.request": {
     "command_id": "commandId",
@@ -5266,101 +5506,125 @@ export const PARAM_ALIASES = {
     "session_id": "sessionId",
     "slow_ms": "slowMs",
     "tab_id": "tabId",
+    "timeout_ms": "timeoutMs",
     "wait_ms": "waitMs",
     "window_ms": "windowMs"
   },
   "debug.performance": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "debug.coverage": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "debug.history": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "debug.delete": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "debug.fetch_probe": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "debug.pin": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "debug.pinned": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "debug.capabilities": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "debug.rule_add": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "debug.rule_list": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "debug.rule_clear": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "debug.rule_enable": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "debug.rule_disable": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "debug.rule_remove": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "debug.rule_export": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "debug.rule_import": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "video.status": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "video.list": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "video.fetch": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "video.discard": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "video.prune": {
     "session_id": "sessionId",
     "tab_id": "tabId",
+    "timeout_ms": "timeoutMs",
     "ttl_ms": "ttlMs"
   },
   "video.recover": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "video.verify": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "record.status": {
     "session_id": "sessionId",
@@ -5370,6 +5634,7 @@ export const PARAM_ALIASES = {
   "cooperate.sync": {
     "context_lines": "contextLines",
     "match_text": "matchText",
+    "max_tokens": "maxTokens",
     "probe_hover": "probeHover",
     "session_id": "sessionId",
     "tab_id": "tabId",
@@ -5377,7 +5642,8 @@ export const PARAM_ALIASES = {
   },
   "cooperate.hold": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "cooperate.wait": {
     "session_id": "sessionId",
@@ -5386,7 +5652,8 @@ export const PARAM_ALIASES = {
   },
   "cooperate.handback": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "operation.await": {
     "session_id": "sessionId",
@@ -5395,7 +5662,8 @@ export const PARAM_ALIASES = {
   },
   "operation.cancel": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "request-help": {
     "session_id": "sessionId",
@@ -5406,34 +5674,41 @@ export const PARAM_ALIASES = {
     "accept_language": "acceptLanguage",
     "session_id": "sessionId",
     "tab_id": "tabId",
+    "timeout_ms": "timeoutMs",
     "user_agent": "userAgent"
   },
   "step": {
     "save_full": "saveFull",
     "session_id": "sessionId",
     "tab_id": "tabId",
+    "timeout_ms": "timeoutMs",
     "until_visible": "untilVisible",
     "wait_timeout_ms": "waitTimeoutMs"
   },
   "ui.open": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "diagnostics.ui": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "control-hint": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "debugger.detach": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "debugger.simulate-detach": {
     "session_id": "sessionId",
-    "tab_id": "tabId"
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
   },
   "browsers": {
     "session_id": "sessionId",

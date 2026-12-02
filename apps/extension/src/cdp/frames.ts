@@ -1,9 +1,9 @@
 // src/cdp/frames.ts —— frame 域对 CDP 的门面（懒 attach / 帧图缓存 / owner 投影 / 降级）。
 //
 // 上层（src/frames/service.ts）只依赖窄接口：
-//   inspectFrames(tabId, urls)  → 每帧的 owner/几何（frames 列表用，一次 attach 批量算）
-//   projectFramePoint(tabId, {url,x,y}) → 动作点投影（dispatchInFrame 用）
-//   status(tabId)               → 诊断（是否挂上 / 子 session 数 / 缓存时间）
+// inspectFrames(tabId, urls) → 每帧的 owner/几何（frames 列表用，一次 attach 批量算）
+// projectFramePoint(tabId, {url,x,y}) → 动作点投影（dispatchInFrame 用）
+// status(tabId) → 诊断（是否挂上 / 子 session 数 / 缓存时间）
 // 所有方法失败都返回 null（降级），绝不把 CDP 异常抛给业务层 —— OOPIF 投影是增强，
 // 不是动作的前置条件（JS 兼容目标同样在 CDP 不可用时回退页面侧投影）。
 
@@ -17,21 +17,21 @@ import type { FrameOwnerGeometry, FrameOwnerProjection } from './frame-owner.ts'
 import { frameOwnerGeometry, projectFrameOwnerPoint } from './frame-owner.ts';
 
 export interface FrameCdpOptions {
-  /** 显式注入 chrome.debugger（测试用假实现）；undefined = 惰性从 globalThis 解析；null = 禁用。 */
+ /** 显式注入 chrome.debugger（测试用假实现）；undefined = 惰性从 globalThis 解析；null = 禁用。 */
   api?: ChromeDebuggerApi | null;
-  /** 复用外部 CdpClient（多域共享一个通道）；与 api 互斥，优先 client。 */
+ /** 复用外部 CdpClient（多域共享一个通道）；与 api 互斥，优先 client。 */
   client?: CdpClient | null;
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
-  /** 帧图缓存 TTL（默认 1000ms；0 = 不缓存）。 */
+ /** 帧图缓存 TTL（默认 1000ms；0 = 不缓存）。 */
   graphTtlMs?: number;
-  /** autoAttach 后等子 session 的静默窗口（默认 250ms）。 */
+ /** autoAttach 后等子 session 的静默窗口（默认 250ms）。 */
   settleMs?: number;
-  /** 等子 session 的总超时（默认 3000ms）。 */
+ /** 等子 session 的总超时（默认 3000ms）。 */
   sessionWaitMs?: number;
-  /** 单条 CDP 命令超时（默认 5000ms）。 */
+ /** 单条 CDP 命令超时（默认 5000ms）。 */
   timeoutMs?: number;
-  /** 空闲软分离窗口（默认 75000ms）。 */
+ /** 空闲软分离窗口（默认 75000ms）。 */
   idleDetachMs?: number;
 }
 
@@ -99,12 +99,12 @@ export class FrameCdpService {
     }
   }
 
-  /** chrome.debugger 是否可用（不 attach）。 */
+ /** chrome.debugger 是否可用（不 attach）。 */
   available(): boolean {
     return !this.disposed && (this.client?.available() ?? false);
   }
 
-  /** 诊断状态（frames 结果的 cdp 摘要字段用）。 */
+ /** 诊断状态（frames 结果的 cdp 摘要字段用）。 */
   status(tabId: number): FrameCdpStatus {
     const id = Number(tabId);
     const cached = this.cache.get(id);
@@ -118,7 +118,7 @@ export class FrameCdpService {
     };
   }
 
-  /** 取帧图：优先 TTL 内缓存；fresh=true 强制重读。失败返回 null（降级）。 */
+ /** 取帧图：优先 TTL 内缓存；fresh=true 强制重读。失败返回 null（降级）。 */
   async snapshot(tabId: number, options: FrameCdpSnapshotOptions = {}): Promise<CdpFrameGraph | null> {
     const client = this.client;
     if (!client || this.disposed) return null;
@@ -149,7 +149,7 @@ export class FrameCdpService {
     }
   }
 
-  /** 用已有帧图算某帧的 owner 投影（动作点）。失败返回 null。 */
+ /** 用已有帧图算某帧的 owner 投影（动作点）。失败返回 null。 */
   async projectInGraph(
     graph: CdpFrameGraph,
     options: { url: string; point?: CdpPoint; timeoutMs?: number },
@@ -167,7 +167,7 @@ export class FrameCdpService {
     }
   }
 
-  /** 动作点投影：内部 snapshot（可命中 1s 缓存）→ owner 链。失败返回 null。 */
+ /** 动作点投影：内部 snapshot（可命中 1s 缓存）→ owner 链。失败返回 null。 */
   async projectFramePoint(tabId: number, options: FrameCdpPointOptions): Promise<FrameOwnerProjection | null> {
     if (!this.client || this.disposed || !options.url) return null;
     const graph = await this.snapshot(tabId);
@@ -180,7 +180,7 @@ export class FrameCdpService {
     });
   }
 
-  /** 批量 owner 几何（frames 列表用）：一次 fresh 帧图 + 每帧 owner 链；失败位置为 null。 */
+ /** 批量 owner 几何（frames 列表用）：一次 fresh 帧图 + 每帧 owner 链；失败位置为 null。 */
   async inspectFrames(
     tabId: number,
     urls: readonly string[],
@@ -209,7 +209,7 @@ export class FrameCdpService {
     return result;
   }
 
-  /** tab 关闭清理（缓存 + 会话 + 事件监听）。 */
+ /** tab 关闭清理（缓存 + 会话 + 事件监听）。 */
   forgetTab(tabId: number): void {
     const id = Number(tabId);
     this.cache.delete(id);
@@ -217,7 +217,7 @@ export class FrameCdpService {
     void this.client?.forgetTab(id).catch(() => {});
   }
 
-  /** 释放本服务（background 卸载/测试收尾）。 */
+ /** 释放本服务（background 卸载/测试收尾）。 */
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;

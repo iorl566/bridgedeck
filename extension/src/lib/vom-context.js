@@ -1,9 +1,9 @@
 // lib/vom-context.js —— VOM 语义上下文/分组（landmark / 表单 / 表格，纯函数）。
 //
 // 语义图 v2（lib/vom-semantic.js）只回答“节点属于哪个强锚点组”；本模块补上下文层：
-//   - 一次遍历给出每个节点的完整上下文链：表格 > 表单 > landmark（近 → 远），带父组关系；
-//   - 三类分组各自带结构事实：landmark 的 groupKind/name、表单的控件成员、表格的表头/行数/题注；
-//   - 组有 parent/children/depth，跨 frame 的节点按 `f<frameId>:` 前缀归到对应 frame。
+// - 一次遍历给出每个节点的完整上下文链：表格 > 表单 > landmark（近 → 远），带父组关系；
+// - 三类分组各自带结构事实：landmark 的 groupKind/name、表单的控件成员、表格的表头/行数/题注；
+// - 组有 parent/children/depth，跨 frame 的节点按 `f<frameId>:` 前缀归到对应 frame。
 //
 // 输入全部是观测已产生的事实（payload entries + 页面图），不读 DOM，可单测。
 // 与 lib/vom-semantic.js 的关系：语义图负责“保留哪些组”的预算决策，本模块负责“上下文是什么”。
@@ -94,7 +94,7 @@ export function classifyContextAnchor(item) {
 }
 
 function tokenCost(node) {
-  // 与 vom-weights.estimateVomTokens 同口径（name+role + 固定结构开销），这里只做分组汇总。
+ // 与 vom-weights.estimateVomTokens 同口径（name+role + 固定结构开销），这里只做分组汇总。
   const name = String((node && node.name) || '');
   const role = String((node && node.role) || '');
   return 8 + Math.ceil(name.length / 4) + Math.ceil(role.length / 4);
@@ -102,9 +102,9 @@ function tokenCost(node) {
 
 /**
  * @param {{entries?:Array, graph?:object|null, frames?:Array,
- *          limits?:{groups?:number,contexts?:number,headers?:number,depth?:number}}} [input]
+ * limits?:{groups?:number,contexts?:number,headers?:number,depth?:number}}} [input]
  * @returns {{version:number, groups:object[], roots:string[], contexts:object[],
- *            frames:object[], stats:object}}
+ * frames:object[], stats:object}}
  */
 export function buildVomContext(input = {}) {
   const entries = Array.isArray(input.entries) ? input.entries.filter((entry) => entry && entry.id) : [];
@@ -145,7 +145,7 @@ export function buildVomContext(input = {}) {
     }
   }
 
-  // 祖先事实补名称：页面图节点不带名字时，用 entry.node.ancestors 上的 name 反填。
+ // 祖先事实补名称：页面图节点不带名字时，用 entry.node.ancestors 上的 name 反填。
   const resolveAncestorId = (ancestor) => {
     if (!ancestor) return null;
     if (ancestor.id && domIdToId.has(String(ancestor.id))) return domIdToId.get(String(ancestor.id));
@@ -236,7 +236,7 @@ export function buildVomContext(input = {}) {
       }
     }
     if (chain.length > maxDepth) chain.length = maxDepth;
-    // 节点自身也可能是锚点（例如被观察到的 table/dialog 容器）。
+ // 节点自身也可能是锚点（例如被观察到的 table/dialog 容器）。
     const candidates = [];
     const graphMeta = metaById.get(String(entry.id)) || null;
     const ownMeta = {
@@ -258,7 +258,7 @@ export function buildVomContext(input = {}) {
       attach(group, entry);
       nodeGroups.push({ kind: classified.kind, group, anchorId: candidate.id });
     }
-    // 近 → 远（table > form > landmark）生成上下文链。
+ // 近 → 远（table > form > landmark）生成上下文链。
     nodeGroups.sort((a, b) => (KIND_RANK[b.kind] ?? -1) - (KIND_RANK[a.kind] ?? -1));
     for (let index = 0; index < nodeGroups.length; index += 1) {
       const current = nodeGroups[index].group;
@@ -282,7 +282,7 @@ export function buildVomContext(input = {}) {
     }
   }
 
-  // 组深度：沿 parentId 向上数（有环保护）。
+ // 组深度：沿 parentId 向上数（有环保护）。
   const groupsById = new Map([...groups.values()].map((group) => [group.id, group]));
   for (const group of groups.values()) {
     let depth = 0;
@@ -298,7 +298,7 @@ export function buildVomContext(input = {}) {
     group.depth = depth;
   }
 
-  // 表格结构事实：表头单元格、行数、题注（都从页面图/入口事实推导，不重新遍历 DOM）。
+ // 表格结构事实：表头单元格、行数、题注（都从页面图/入口事实推导，不重新遍历 DOM）。
   const isDescendantOf = (nodeId, anchorId) => {
     let current = nodeById.get(String(nodeId));
     let guard = 0;

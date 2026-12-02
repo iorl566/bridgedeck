@@ -104,7 +104,7 @@ export function planFillSteps(facts = {}) {
   const tag = lower(input.tag);
   const rich = control.kind === 'contenteditable' || input.isContentEditable === true || (tag !== '' && tag !== 'input' && tag !== 'textarea');
   const empty = input.hadValue === false && rich !== true;
-  // kind 保持既有对外语义（rich-text/text-control）；更细的控件类型放 control_kind。
+ // kind 保持既有对外语义（rich-text/text-control）；更细的控件类型放 control_kind。
   const kind = rich ? 'rich-text' : 'text-control';
   const controlKind = control.kind;
   if (noClear) {
@@ -142,7 +142,7 @@ export function planFillSteps(facts = {}) {
     steps: ['focus', 'clear', 'insert'],
     step_count: 3,
     needs_clear: true,
-    // 普通 input/textarea 的 clear 由 fill-focus 的 select() 完成；富文本只能键盘 Ctrl+A。
+ // 普通 input/textarea 的 clear 由 fill-focus 的 select() 完成；富文本只能键盘 Ctrl+A。
     clear_via: rich ? 'keyboard' : 'page-select',
     insert_text_calls: 1,
     reason: rich ? (controlKind === 'contenteditable' ? 'contenteditable' : 'rich-text') : 'existing-value',

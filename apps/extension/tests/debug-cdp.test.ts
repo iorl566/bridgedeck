@@ -183,11 +183,11 @@ test('DebugCdpRecorder：Network 事件 → 请求条目（方法/状态/耗时/
   assert.deepEqual(detail['responseHeaders'], [{ name: 'content-type', value: 'application/json' }]);
   assert.equal(detail['mode'], 'cdp-network');
 
-  // 停止后仍可读取最后一份快照（debug.request 在 stop 之后调用）
+ // 停止后仍可读取最后一份快照（debug.request 在 stop 之后调用）
   await recorder.stop(7);
   const afterStop = await recorder.requestDetail(7, entry?.id);
   assert.equal(afterStop['responseBody'], '{"ok":true}');
-  // stop 后 live 表清空，但只读面回落到最后一次快照（20b3 场景依赖这一点）。
+ // stop 后 live 表清空，但只读面回落到最后一次快照（20b3 场景依赖这一点）。
   assert.equal(recorder.requests(7).length, 1, 'stop 后 requests 应返回最后一次快照');
   assert.equal(recorder.hasSnapshot(7), true);
   await recorder.dispose();
@@ -289,8 +289,8 @@ test('DebugService（CDP 会话）：start/current/request/console/performance/c
   const history = debug.historyList();
   assert.equal((history['history'] as Array<Record<string, unknown>>).length, 1);
 
-  // 20b3 回归：stop 之后 CLI `debug requests`（= debug.current）仍要能读最近一次采集快照，
-  // 不得报 E_NOT_ACTIVE（active 明确为 false，但不是“没有数据”）。
+ // 20b3 回归：stop 之后 CLI `debug requests`（= debug.current）仍要能读最近一次采集快照，
+ // 不得报 E_NOT_ACTIVE（active 明确为 false，但不是“没有数据”）。
   const afterStop = await debug.current({ tabId: 7 });
   assert.equal(afterStop['ok'], true);
   assert.equal(afterStop['active'], false);
@@ -309,7 +309,7 @@ test('DebugService（CDP 会话）：start/current/request/console/performance/c
 });
 
 test('DebugService：start 成功后 requests/current 必须处于活跃态（CDP 与降级两路）', async () => {
-  // 路 1：CDP 活跃
+ // 路 1：CDP 活跃
   const channel = new FakeChannel();
   standardCommands(channel);
   const content = {
@@ -328,7 +328,7 @@ test('DebugService：start 成功后 requests/current 必须处于活跃态（CD
   assert.equal(cdpRequests['ok'], true);
   await cdpDebug.stop({ tabId: 7 });
 
-  // 路 2：CDP 不可用 → 显式降级，但 active 仍为 true（不允许“已 start 但未激活”）
+ // 路 2：CDP 不可用 → 显式降级，但 active 仍为 true（不允许“已 start 但未激活”）
   const failing = new FakeChannel();
   failing.commandImpl = async (_tabId, method) => {
     if (method === 'Network.enable') throw new Error('debugger unavailable');

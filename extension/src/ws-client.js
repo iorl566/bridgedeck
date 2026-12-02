@@ -36,7 +36,7 @@ async function ensureBrowserId() {
       return cachedBrowserId;
     }
   } catch {
-    // storage 不可用时退回一次性的随机 id
+ // storage 不可用时退回一次性的随机 id
   }
   const random = (globalThis.crypto && typeof crypto.randomUUID === 'function')
     ? crypto.randomUUID()
@@ -219,7 +219,7 @@ export class BridgeSocket {
         const saved = Number(stored && stored['bb.lastPort']);
         if (PORTS.includes(saved)) this.lastPort = saved;
       } catch {
-        // 读取失败按默认顺序
+ // 读取失败按默认顺序
       }
     }
     const order = this.lastPort ? [this.lastPort, ...PORTS.filter((port) => port !== this.lastPort)] : PORTS;
@@ -256,7 +256,7 @@ export class BridgeSocket {
         failures.push((endpoint.port ? 'port=' + endpoint.port : endpoint.url) + ': ' + ((error && error.message) || error));
       }
     }
-    // 一轮扫描只记一条摘要：daemon 未运行时扫 10 个端口会把控制台刷满。
+ // 一轮扫描只记一条摘要：daemon 未运行时扫 10 个端口会把控制台刷满。
     if (failures.length) {
       const first = failures[0];
       log('WS 连接失败（' + failures.length + ' 个端点）' + (failures.length > 1 ? '，首个 ' + first : '：' + first));
@@ -365,7 +365,7 @@ export class BridgeSocket {
         const challenge = this.authChallenge;
         const expected = String(message.serverProof || '');
         if (challenge && this.pairToken) {
-          // 双向证明：daemon 必须能用同一 token 对挑战签名，否则可能是冒充的本地服务。
+ // 双向证明：daemon 必须能用同一 token 对挑战签名，否则可能是冒充的本地服务。
           hmacHex(this.pairToken, 'bridgedeck-server-v1\n' + challenge).then((proof) => {
             if (!expected || proof !== expected) {
               this.lastError = 'daemon 身份校验失败（server-proof 不匹配）';
@@ -422,7 +422,7 @@ export class BridgeSocket {
     }
   }
 
-  /** hello-ack 通过校验后的收尾（双向证明通过才会走到这里）。 */
+ /** hello-ack 通过校验后的收尾（双向证明通过才会走到这里）。 */
   completeHello(message, finish) {
     this.helloDone = true;
     this.daemonVersion = message.daemonVersion || null;
@@ -435,13 +435,13 @@ export class BridgeSocket {
     chrome.storage.session.set({ 'bb.lastPort': this.port }).catch(() => {});
     this.setState(this.protocolSkew ? 'version_skew' : 'connected');
     this.localAuth = message.localAuth && typeof message.localAuth === 'object' ? message.localAuth : null;
-    // 配对激活后 daemon 会作废旧链接并换发独立设备 token：立即持久化，重连用新 token。
+ // 配对激活后 daemon 会作废旧链接并换发独立设备 token：立即持久化，重连用新 token。
     if (typeof message.deviceToken === 'string' && message.deviceToken && message.deviceToken !== this.pairToken) {
       this.pairToken = message.deviceToken;
       log('配对已激活：设备 token 已轮换');
       writeSettings({ daemonToken: message.deviceToken }).catch(() => {});
     }
-    // 分阶段激活：daemon 先给 pending + commitTxn，扩展用（新）设备 token 签名确认后才 active。
+ // 分阶段激活：daemon 先给 pending + commitTxn，扩展用（新）设备 token 签名确认后才 active。
     if (typeof message.commitTxn === 'string' && message.commitTxn) {
       const txn = message.commitTxn;
       hmacHex(this.pairToken, 'bridgedeck-commit-v1\n' + txn)

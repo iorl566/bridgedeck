@@ -1,41 +1,41 @@
 // src/lib/borrow.js —— 借用确认与交还的证据闭环（human gate / borrow journey）。
 //
 // 0.3.0 的借用流程是“一个 Promise”：
-//   tabs-borrow.js 生成 requestId → 注入模态/Toast → waitHumanDecision → borrowGate.resolve
-//   → controller 推到 borrowed → 写 controlledTabs。
+// tabs-borrow.js 生成 requestId → 注入模态/Toast → waitHumanDecision → borrowGate.resolve
+// → controller 推到 borrowed → 写 controlledTabs。
 // 确认之后发生的事只留下零散状态：controlledTabs 里一个 id、controller 的一个状态、
 // borrowGate 的一条记录。真实故障排查时无法回答这四个问题：
-//   1. 用户到底看没看到确认界面？（surface=modal/toast、什么时候渲染的）
-//   2. 用户是“允许/拒绝/超时”哪一种？决定前等了多久？
-//   3. 确认后 Agent 真的开始动作了吗？用了哪些 passthrough 租约？
-//   4. 交还（tab.return / 关闭）时，租约、浮层、controller 都干净了吗？
+// 1. 用户到底看没看到确认界面？（surface=modal/toast、什么时候渲染的）
+// 2. 用户是“允许/拒绝/超时”哪一种？决定前等了多久？
+// 3. 确认后 Agent 真的开始动作了吗？用了哪些 passthrough 租约？
+// 4. 交还（tab.return / 关闭）时，租约、浮层、controller 都干净了吗？
 //
 // 本模块把一次借用从请求到交还封成一条**带哈希链的证据链**：
 //
-//   begin ─▶ requested ─▶ presented ─▶ decided(allow/deny/timeout) ─▶ confirmed
-//        ─▶ active ─▶ returning ─▶ returned（sealed）
-//   任意点可 cancelled / expired；
-//   check.blocked（确认未完成时动作被拒）作为证据事件记录，不改变状态。
+// begin ─▶ requested ─▶ presented ─▶ decided(allow/deny/timeout) ─▶ confirmed
+// ─▶ active ─▶ returning ─▶ returned（sealed）
+// 任意点可 cancelled / expired；
+// check.blocked（确认未完成时动作被拒）作为证据事件记录，不改变状态。
 //
 // 事实来源全部是既有路径，本模块只做“记录 + 校验 + 对账”：
-//   borrowGate（borrow-confirm.js）        request/resolve/cancel/clear 的真实状态机
-//   controllerState（controller-state.js）  borrowed/handoff/human 的 controller 快照
-//   passthroughTokens（passthrough-token） 交还时租约是否已撤销（coop:<tab> grantee）
-//   cooperationCoordinator（cooperate.js） 租约栈/抑制/handback 的联调证据
-//   overlay-state.js                       交还时浮层是否已关闭
-//   toolbar.js                             用户看到的工具栏动作/焦点（交还时封存）
+// borrowGate（borrow-confirm.js） request/resolve/cancel/clear 的真实状态机
+// controllerState（controller-state.js） borrowed/handoff/human 的 controller 快照
+// passthroughTokens（passthrough-token） 交还时租约是否已撤销（coop:<tab> grantee）
+// cooperationCoordinator（cooperate.js） 租约栈/抑制/handback 的联调证据
+// overlay-state.js 交还时浮层是否已关闭
+// toolbar.js 用户看到的工具栏动作/焦点（交还时封存）
 //
 // 接线方式（不复制、不改默认行为）：
-//   borrow-confirm.js 在 request/resolve/cancel/clear/check 之后调用
-//   borrowJourneys.observeGateEvent(...)，本模块按事件推进自己的证据链。
-//   观察失败绝不影响借用流程：所有通知都由 borrow-confirm 侧 try/catch 包裹。
+// borrow-confirm.js 在 request/resolve/cancel/clear/check 之后调用
+// borrowJourneys.observeGateEvent(...)，本模块按事件推进自己的证据链。
+// 观察失败绝不影响借用流程：所有通知都由 borrow-confirm 侧 try/catch 包裹。
 //
 // 约定：
-//   - 纯内存 + 可注入时钟/依赖，不碰 DOM/chrome；
-//   - 哈希链用 FNV-1a（与 cooperate.js 的 evidenceDigest 同一实现），只做“事后防篡改
-//     校验”，不是密码学签名；
-//   - 交还必须没有活跃 passthrough 租约（E_LEASE_ACTIVE），避免带着解锁令牌交权；
-//   - 对账（reconcile）只报告异常，不修状态——修复仍由既有控制路径负责。
+// - 纯内存 + 可注入时钟/依赖，不碰 DOM/chrome；
+// - 哈希链用 FNV-1a（与 cooperate.js 的 evidenceDigest 同一实现），只做“事后防篡改
+//    校验”，不是密码学签名；
+// - 交还必须没有活跃 passthrough 租约（E_LEASE_ACTIVE），避免带着解锁令牌交权；
+// - 对账（reconcile）只报告异常，不修状态——修复仍由既有控制路径负责。
 
 import { passthroughTokens } from './passthrough-token.js';
 import { controllerState, transitionBumps } from './controller-state.js';
@@ -128,19 +128,19 @@ function emptyJourney(tabId, now) {
 /**
  * 创建借用旅程账本（证据闭环）。
  * @param {{
- *   now?: () => number,
- *   gate?: object,
- *   tokens?: object,
- *   controller?: object,
- *   coordinator?: object,
- *   overlays?: (tabId:number) => object,
- *   bumpRevisions?: (tabId:number, delta:object) => object,
- *   revisionRecord?: (tabId:number) => object,
- *   maxTabs?: number,
- *   historyLimit?: number,
- *   timeoutMs?: number,
- *   checkBlockedLimit?: number,
- *   autoSeal?: boolean,
+ * now?: () => number,
+ * gate?: object,
+ * tokens?: object,
+ * controller?: object,
+ * coordinator?: object,
+ * overlays?: (tabId:number) => object,
+ * bumpRevisions?: (tabId:number, delta:object) => object,
+ * revisionRecord?: (tabId:number) => object,
+ * maxTabs?: number,
+ * historyLimit?: number,
+ * timeoutMs?: number,
+ * checkBlockedLimit?: number,
+ * autoSeal?: boolean,
  * }} [options]
  */
 export function createBorrowJourneys(options = {}) {
@@ -195,7 +195,7 @@ export function createBorrowJourneys(options = {}) {
     return journey;
   }
 
-  /** 绑定真实借用闸门（borrow-confirm 创建单例后调用；只注入，不反向依赖）。 */
+ /** 绑定真实借用闸门（borrow-confirm 创建单例后调用；只注入，不反向依赖）。 */
   function bindGate(borrowGate) {
     gate = borrowGate && typeof borrowGate.request === 'function' ? borrowGate : null;
     return { ok: gate != null, gate: gate != null };
@@ -234,10 +234,10 @@ export function createBorrowJourneys(options = {}) {
     while (terminalOrder.length > DEFAULT_TERMINAL_KEEP) terminalOrder.shift();
   }
 
-  /**
-   * 内部状态迁移：命中迁移表才改状态；非法迁移返回结构化拒绝（含允许事件）。
-   * @returns {{ok:boolean, code?:string, state:string|null, from:string|null}}
-   */
+ /**
+ * 内部状态迁移：命中迁移表才改状态；非法迁移返回结构化拒绝（含允许事件）。
+ * @returns {{ok:boolean, code?:string, state:string|null, from:string|null}}
+ */
   function transition(journey, event, facts = {}) {
     const from = journey.state;
     const to = journeyTransitionFor(from, event);
@@ -286,7 +286,7 @@ export function createBorrowJourneys(options = {}) {
     return Object.keys(summary).length ? summary : null;
   }
 
-  /** 公开：开始一次借用旅程（可选真实调用闸门 request）。 */
+ /** 公开：开始一次借用旅程（可选真实调用闸门 request）。 */
   function begin(tabId, beginOptions = {}) {
     const id = normalizeTabId(tabId);
     if (id == null) {
@@ -324,8 +324,8 @@ export function createBorrowJourneys(options = {}) {
     if (!moved.ok) return moved;
     byRequest.set(requestId, journey);
     stats.begun += 1;
-    // 【M6 P0③】借用确认窗口映射（兼容目标 tab borrow --timeout / confirmation_timeout_ms）：
-    // 默认 60s、超时判定 deny（E_BORROW_TIMEOUT），--no-confirm 是废弃位由扩展决定是否确认。
+ // 【M6 P0③】借用确认窗口映射（兼容目标 tab borrow --timeout / confirmation_timeout_ms）：
+ // 默认 60s、超时判定 deny（E_BORROW_TIMEOUT），--no-confirm 是废弃位由扩展决定是否确认。
     const plan = confirmationPlan({ timeoutMs: journey.timeoutMs, requestedAt: journey.requestedAt, now: now() });
     const control = controlFactsFor(id, gateResult ? { status: gateResult.status, requestedAt: journey.requestedAt, timeoutMs: journey.timeoutMs } : { status: 'pending', requestedAt: journey.requestedAt, timeoutMs: journey.timeoutMs });
     return {
@@ -341,7 +341,7 @@ export function createBorrowJourneys(options = {}) {
     };
   }
 
-  /** 借用确认界面已渲染：记录 surface（modal/toast/notification）与渲染时间。 */
+ /** 借用确认界面已渲染：记录 surface（modal/toast/notification）与渲染时间。 */
   function presented(tabId, presentedOptions = {}) {
     const id = normalizeTabId(tabId);
     if (id == null) return fail(JOURNEY_ERRORS.BAD_ARG, 'presented 需要整数 tabId');
@@ -368,9 +368,9 @@ export function createBorrowJourneys(options = {}) {
     return JOURNEY_EVENTS.DECISION_DENY;
   }
 
-  /**
-   * 用户决定：allow/deny/timeout。默认只记录；useGate=true 时真实调用闸门 resolve。
-   */
+ /**
+ * 用户决定：allow/deny/timeout。默认只记录；useGate=true 时真实调用闸门 resolve。
+ */
   function decide(requestId, answer = {}, decideOptions = {}) {
     const id = typeof requestId === 'string' ? requestId : '';
     const journey = id ? byRequest.get(id) : null;
@@ -389,7 +389,7 @@ export function createBorrowJourneys(options = {}) {
     const decision = event === JOURNEY_EVENTS.DECISION_ALLOW ? 'allow' : event === JOURNEY_EVENTS.DECISION_TIMEOUT ? 'timeout' : 'deny';
     const moved = transition(journey, event, { decision, at: now() });
     if (!moved.ok) {
-      // 重复决定（闸门幂等）不应让调用方失败：已在 allowed 再 allow 视为 duplicate。
+ // 重复决定（闸门幂等）不应让调用方失败：已在 allowed 再 allow 视为 duplicate。
       if (journey.decision === decision) {
         return { ok: true, duplicate: true, tabId: journey.tabId, state: journey.state, decision, evidence: { tabId: journey.tabId, requestId: id, duplicate: true, decision } };
       }
@@ -399,7 +399,7 @@ export function createBorrowJourneys(options = {}) {
     journey.decisionSurface = journey.surface;
     stats.decisions += 1;
     if (decision === 'allow') {
-      // 闸门允许后 controller 已进入 borrowed：立刻记 confirmed（evidence 里带 controller 事实）。
+ // 闸门允许后 controller 已进入 borrowed：立刻记 confirmed（evidence 里带 controller 事实）。
       const confirmed = transition(journey, JOURNEY_EVENTS.CONFIRM, { decision, at: now() });
       if (confirmed.ok) stats.confirmed += 1;
     }
@@ -415,7 +415,7 @@ export function createBorrowJourneys(options = {}) {
     };
   }
 
-  /** 确认后 Agent 真正开始使用该标签页。 */
+ /** 确认后 Agent 真正开始使用该标签页。 */
   function activate(tabId, activateOptions = {}) {
     const id = normalizeTabId(tabId);
     if (id == null) return fail(JOURNEY_ERRORS.BAD_ARG, 'activate 需要整数 tabId');
@@ -431,7 +431,7 @@ export function createBorrowJourneys(options = {}) {
     };
   }
 
-  /** 当前 tab 的借用状态（闸门 + controller + 租约）只读汇总。 */
+ /** 当前 tab 的借用状态（闸门 + controller + 租约）只读汇总。 */
   function liveFacts(tabId) {
     const id = normalizeTabId(tabId);
     const snapshot = coordinator.snapshot(id);
@@ -446,12 +446,12 @@ export function createBorrowJourneys(options = {}) {
       suppression: snapshot ? snapshot.suppression : null,
       overlays: overlaysFor(id),
       revisions: recordFn(id) || null,
-      // 【M6 P0③】控制面语义：contextId/policy/owner/epoch + token↔context 映射（有控制面事实时才有值）。
+ // 【M6 P0③】控制面语义：contextId/policy/owner/epoch + token↔context 映射（有控制面事实时才有值）。
       control: snapshot && snapshot.control ? snapshot.control : controlFactsFor(id, gateStatus),
     };
   }
 
-  /** 控制面证据（条件）：借用路径统一从这里取，失败回退 null（旧证据结构不变）。 */
+ /** 控制面证据（条件）：借用路径统一从这里取，失败回退 null（旧证据结构不变）。 */
   function controlFactsFor(tabId, gateStatus) {
     try {
       const context = cooperateControlPlane.snapshot(tabId);
@@ -476,7 +476,7 @@ export function createBorrowJourneys(options = {}) {
     }
   }
 
-  /** 交还前检查：租约必须已清空（fail closed），否则返回 E_LEASE_ACTIVE。 */
+ /** 交还前检查：租约必须已清空（fail closed），否则返回 E_LEASE_ACTIVE。 */
   function returnPrecheck(tabId, precheckOptions = {}) {
     const facts = liveFacts(tabId);
     const activeLeases = Array.isArray(facts.leases) ? facts.leases.filter((lease) => lease && lease.released !== true) : [];
@@ -492,9 +492,9 @@ export function createBorrowJourneys(options = {}) {
     return { ok: true, facts, activeLeases };
   }
 
-  /**
-   * 开始交还：记录交还前事实（租约/浮层/controller/revision）。
-   */
+ /**
+ * 开始交还：记录交还前事实（租约/浮层/controller/revision）。
+ */
   function beginReturn(tabId, returnOptions = {}) {
     const id = normalizeTabId(tabId);
     if (id == null) return fail(JOURNEY_ERRORS.BAD_ARG, 'beginReturn 需要整数 tabId');
@@ -510,7 +510,7 @@ export function createBorrowJourneys(options = {}) {
     if (!moved.ok) return { ...moved, revisions: { before } };
     stats.returns += 1;
     const toolbarModel = safeToolbarModel(id, precheck.facts);
-    // 【M6 P0③】交还前控制面证据：交还意味着 owner 从 human/handoff 回到 agent（只读附加）。
+ // 【M6 P0③】交还前控制面证据：交还意味着 owner 从 human/handoff 回到 agent（只读附加）。
     const control = controlFactsFor(id, precheck.facts.gate);
     const evidence = {
       tabId: id,
@@ -560,10 +560,10 @@ export function createBorrowJourneys(options = {}) {
     }
   }
 
-  /**
-   * 完成交还：清租约 → controller 迁移 → 关闭浮层事实 → 封存证据链。
-   * 真实消费：passthroughTokens.clearGrantee / controller.transition / bumpRevisions。
-   */
+ /**
+ * 完成交还：清租约 → controller 迁移 → 关闭浮层事实 → 封存证据链。
+ * 真实消费：passthroughTokens.clearGrantee / controller.transition / bumpRevisions。
+ */
   function completeReturn(tabId, completeOptions = {}) {
     const id = normalizeTabId(tabId);
     if (id == null) return fail(JOURNEY_ERRORS.BAD_ARG, 'completeReturn 需要整数 tabId');
@@ -597,7 +597,7 @@ export function createBorrowJourneys(options = {}) {
       return { ...moved, revisions: { before, after } };
     }
     const toolbarModel = safeToolbarModel(id, liveFacts(id));
-    // 【M6 P0③】交还完成：owner 回到 agent，contextId/policy/epoch 随证据封存（无控制面事实时省略）。
+ // 【M6 P0③】交还完成：owner 回到 agent，contextId/policy/epoch 随证据封存（无控制面事实时省略）。
     const control = controlFactsFor(id, null);
     const summary = {
       tabId: id,
@@ -635,7 +635,7 @@ export function createBorrowJourneys(options = {}) {
     };
   }
 
-  /** 封存当前旅程：返回带哈希链的证据证书。 */
+ /** 封存当前旅程：返回带哈希链的证据证书。 */
   function sealJourney(journey) {
     const sealed = sealChain(journey.entries, {
       tabId: journey.tabId,
@@ -658,7 +658,7 @@ export function createBorrowJourneys(options = {}) {
     return { ok: true, tabId: id, state: journey.state, sealed: sealJourney(journey) };
   }
 
-  /** 校验某 tab 已封存的证据（无封存时现场重算并校验）。 */
+ /** 校验某 tab 已封存的证据（无封存时现场重算并校验）。 */
   function verify(tabIdOrSealed) {
     const sealed = tabIdOrSealed && typeof tabIdOrSealed === 'object' && Array.isArray(tabIdOrSealed.entries)
       ? tabIdOrSealed
@@ -673,7 +673,7 @@ export function createBorrowJourneys(options = {}) {
     return { ...result, tabId: sealed.extra ? sealed.extra.tabId : null, requestId: sealed.extra ? sealed.extra.requestId : null };
   }
 
-  /** 取消借用（用户关浮层/tab 关闭/流程异常）。 */
+ /** 取消借用（用户关浮层/tab 关闭/流程异常）。 */
   function cancel(tabId, reason = 'cancelled') {
     const id = normalizeTabId(tabId);
     if (id == null) return fail(JOURNEY_ERRORS.BAD_ARG, 'cancel 需要整数 tabId');
@@ -691,7 +691,7 @@ export function createBorrowJourneys(options = {}) {
     };
   }
 
-  /** 记录一次“借用确认未完成时动作被拒”的证据（不改状态）。 */
+ /** 记录一次“借用确认未完成时动作被拒”的证据（不改状态）。 */
   function noteBlockedCheck(tabId, check = {}) {
     const id = normalizeTabId(tabId);
     if (id == null) return fail(JOURNEY_ERRORS.BAD_ARG, 'noteBlockedCheck 需要整数 tabId');
@@ -716,10 +716,10 @@ export function createBorrowJourneys(options = {}) {
     };
   }
 
-  /**
-   * 过期扫描：requested/presented 超过 timeoutMs 还没决定 → 标 expired + 异常。
-   * @param {number} [at]
-   */
+ /**
+ * 过期扫描：requested/presented 超过 timeoutMs 还没决定 → 标 expired + 异常。
+ * @param {number} [at]
+ */
   function sweep(at) {
     const time = Number.isFinite(Number(at)) ? Number(at) : now();
     const expired = [];
@@ -736,10 +736,10 @@ export function createBorrowJourneys(options = {}) {
     return { ok: true, at: time, expired, count: expired.length };
   }
 
-  /**
-   * 对账：把旅程状态与真实世界（闸门/controller/租约/浮层）对齐，只报告不修。
-   * @param {number} tabId
-   */
+ /**
+ * 对账：把旅程状态与真实世界（闸门/controller/租约/浮层）对齐，只报告不修。
+ * @param {number} tabId
+ */
   function reconcile(tabId) {
     const id = normalizeTabId(tabId);
     if (id == null) return fail(JOURNEY_ERRORS.BAD_ARG, 'reconcile 需要整数 tabId');
@@ -760,7 +760,7 @@ export function createBorrowJourneys(options = {}) {
         push(JOURNEY_ANOMALIES.PENDING_EXPIRED, { requestId: gateStatus.requestId, pendingMs: gateStatus.pendingMs });
       }
     } else if (journeyState && ![JOURNEY_STATES.CLOSED, JOURNEY_STATES.RETURNED, JOURNEY_STATES.CANCELLED, JOURNEY_STATES.EXPIRED, JOURNEY_STATES.DENIED, JOURNEY_STATES.TIMEOUT].includes(journeyState)) {
-      // 只有“还在进行中”的旅程缺闸门记录才算异常；终态后闸门被 clear 是正常收尾。
+ // 只有“还在进行中”的旅程缺闸门记录才算异常；终态后闸门被 clear 是正常收尾。
       push(JOURNEY_ANOMALIES.GATE_MISSING, { gateStatus: null, journeyState });
     }
     if (journey) {
@@ -794,11 +794,11 @@ export function createBorrowJourneys(options = {}) {
     };
   }
 
-  /**
-   * 外部（borrow-confirm）通知入口：把既有借用路径的真实事件灌进证据链。
-   * 事件类型：request / presented / resolve / cancel / clear / check-blocked。
-   * 绝不抛异常、绝不影响调用方返回值（调用方包了 try/catch，这里再兜一层）。
-   */
+ /**
+ * 外部（borrow-confirm）通知入口：把既有借用路径的真实事件灌进证据链。
+ * 事件类型：request / presented / resolve / cancel / clear / check-blocked。
+ * 绝不抛异常、绝不影响调用方返回值（调用方包了 try/catch，这里再兜一层）。
+ */
   function observeGateEvent(event = {}) {
     try {
       const type = String(event.type || '');
@@ -809,7 +809,7 @@ export function createBorrowJourneys(options = {}) {
       }
       if (type === 'request') {
         const journey = journeyFor(tabId);
-        // 同 tab 的新请求：若旧旅程已终态，重置链重新开始。
+ // 同 tab 的新请求：若旧旅程已终态，重置链重新开始。
         if (journey.state && ![JOURNEY_STATES.CLOSED, JOURNEY_STATES.RETURNED, JOURNEY_STATES.CANCELLED, JOURNEY_STATES.EXPIRED, JOURNEY_STATES.DENIED, JOURNEY_STATES.TIMEOUT].includes(journey.state)) {
           stats.ignored += 1;
           return { ok: true, ignored: true, duplicate: true, state: journey.state, requestId: journey.requestId };
@@ -876,7 +876,7 @@ export function createBorrowJourneys(options = {}) {
           return { ok: false, ignored: true, reason: 'no-journey' };
         }
         if (journey.requestedAt > 0) {
-          // 借用流程的 finally 会 clear 闸门记录：不改变“是否 returned”的事实，只记证据。
+ // 借用流程的 finally 会 clear 闸门记录：不改变“是否 returned”的事实，只记证据。
           append(journey, 'gate.clear', { reason: clip(event.reason || 'clear', 120), at: num(event.at) || now(), state: journey.state });
           stats.clears += 1;
         }
@@ -893,7 +893,7 @@ export function createBorrowJourneys(options = {}) {
     }
   }
 
-  /** 只读：某 tab 的旅程快照（不含完整链，链用 evidence()）。 */
+ /** 只读：某 tab 的旅程快照（不含完整链，链用 evidence()）。 */
   function journey(tabId) {
     const id = normalizeTabId(tabId);
     const journeyValue = id == null ? null : journeys.get(id);
@@ -927,7 +927,7 @@ export function createBorrowJourneys(options = {}) {
     return journeyValue ? journey(journeyValue.tabId) : null;
   }
 
-  /** 完整证据链（未封存时现场封存一份返回，不写回状态）。 */
+ /** 完整证据链（未封存时现场封存一份返回，不写回状态）。 */
   function evidence(tabId) {
     const id = normalizeTabId(tabId);
     const journeyValue = id == null ? null : journeys.get(id);
@@ -962,7 +962,7 @@ export function createBorrowJourneys(options = {}) {
     };
   }
 
-  /** 借用确认被拦截时给 dispatch/控制面的证据（toolbar + journey，均精简）。 */
+ /** 借用确认被拦截时给 dispatch/控制面的证据（toolbar + journey，均精简）。 */
   function blockedEvidence(tabId, blocked = {}) {
     const id = normalizeTabId(tabId);
     if (id == null) return null;

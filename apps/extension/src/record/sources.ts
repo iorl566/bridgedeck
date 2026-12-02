@@ -1,18 +1,18 @@
 // src/record/sources.ts —— 录制事件来源归一化 + 归并 + Agent 动作过滤（纯函数）。
 //
 // 三个来源：
-//   1) 页面事件上报：内容脚本（src/record/capture.ts）把 click/input/select/hover/media/
-//      text/navigate/... 通过 `bb.record.event` 发回 background；sender 带 tab/frame/documentId；
-//   2) Agent 动作记录：runtime 动作层（click/fill/hover/...）可以在派发后直接调
-//      service.recordAgentAction 或由内容事件 + 可信输入时钟（TrustedInputClock）归因成 agent；
-//   3) 边界事件：tabs/windows 焦点变化由 background 钩子调 service.recordTabSwitch 注入
-//      tab-switch / window-switch（属于 branch 类步骤，不受 Agent 过滤影响）。
+// 1) 页面事件上报：内容脚本（src/record/capture.ts）把 click/input/select/hover/media/
+// text/navigate/... 通过 `bb.record.event` 发回 background；sender 带 tab/frame/documentId；
+// 2) Agent 动作记录：runtime 动作层（click/fill/hover/...）可以在派发后直接调
+// service.recordAgentAction 或由内容事件 + 可信输入时钟（TrustedInputClock）归因成 agent；
+// 3) 边界事件：tabs/windows 焦点变化由 background 钩子调 service.recordTabSwitch 注入
+// tab-switch / window-switch（属于 branch 类步骤，不受 Agent 过滤影响）。
 //
 // 过滤口径（与 0.3.0 JS 运行时 ops.js pushEvent 一致）：
-//   - 默认（includeAgent=false）**过滤掉 Agent 的交互动作**（click/hover/input/key/drag/...），
-//     但保留观察类事件（state/media/text）与边界事件；
-//   - record.start 带 includeAgent=true 时全量记录；
-//   - 过滤发生在 background（服务层），页面上报端不做最终裁决（避免页面侧伪造 actor）。
+// - 默认（includeAgent=false）**过滤掉 Agent 的交互动作**（click/hover/input/key/drag/...），
+//    但保留观察类事件（state/media/text）与边界事件；
+// - record.start 带 includeAgent=true 时全量记录；
+// - 过滤发生在 background（服务层），页面上报端不做最终裁决（避免页面侧伪造 actor）。
 
 import type { RecordEvent, RecordEventTarget, RecordBoundary } from './types.ts';
 import { buildRecordStep, type RecordStepContext } from './steps.ts';
@@ -35,15 +35,15 @@ export const AGENT_INPUT_WINDOW_MS = 10_000;
 
 export interface NormalizeContext {
   now?: number;
-  /** 会话单调序号（事件没带合法 seq 时使用）。 */
+ /** 会话单调序号（事件没带合法 seq 时使用）。 */
   nextSeq?: number;
-  /** sender 的 frameId / documentId（Chrome 内容脚本消息可信来源）。 */
+ /** sender 的 frameId / documentId（Chrome 内容脚本消息可信来源）。 */
   frameId?: number;
   documentId?: string | null;
   url?: string;
   tabId?: number | null;
   revision?: number | null;
-  /** 最近一次可信 Agent 输入的时间戳（0/缺省 = 没有）。 */
+ /** 最近一次可信 Agent 输入的时间戳（0/缺省 = 没有）。 */
   agentInputAt?: number;
 }
 
@@ -95,9 +95,9 @@ export function normalizeRecordEvent(raw: unknown, context: NormalizeContext = {
   const reportedActor = String(raw.actor ?? '').trim().toLowerCase();
   const agentInputAt = Number(context.agentInputAt ?? 0);
   const agentRecent = agentInputAt > 0 && now >= agentInputAt && now - agentInputAt <= AGENT_INPUT_WINDOW_MS;
-  // 归因以 background 的可信输入时钟为准（TrustedInputClock）：页面录制器分不清
-  // “Agent 用 CDP 派发的可信点击”和“真人点击”，页面自报的 actor 只作为兜底。
-  // 这与 0.3.0 JS 运行时内容脚本的 10s agent 输入窗口同口径。
+ // 归因以 background 的可信输入时钟为准（TrustedInputClock）：页面录制器分不清
+ // “Agent 用 CDP 派发的可信点击”和“真人点击”，页面自报的 actor 只作为兜底。
+ // 这与 0.3.0 JS 运行时内容脚本的 10s agent 输入窗口同口径。
   const actor = agentRecent
     ? 'agent'
     : (reportedActor === 'human' ? 'human' : (reportedActor || 'human'));
@@ -206,7 +206,7 @@ export type MergeOutcome = 'appended' | 'merged';
 
 /**
  * 把 text/media/state 这类“伴随事件”归并到最近一条主体事件上（不单独成步）：
- * - text  → 上一条非 state/text 事件的 textChanges（20d8 文本 diff）；
+ * - text → 上一条非 state/text 事件的 textChanges（20d8 文本 diff）；
  * - media → 上一条非 state/media 事件的 media（20d8 媒体进度）；
  * - state → 上一条同 frame 非 state 事件的 observation/refs/stateUrl；
  * - click 带 parentToken → 找到对应 hover 事件回填 parent（20d7 跨 frame popup 归属）。

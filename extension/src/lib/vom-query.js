@@ -2,10 +2,10 @@
 //
 // 关系图（lib/vom-relations.js）可能包含上千条边，Agent 真正需要的是“第 2 页、只看 labels、
 // 角色是 button、名字含 提交 的 10 条，以及一句摘要”。本模块提供稳定、可单测的查询契约：
-//   - 过滤：kind/type、source、confidence 区间、from/to、direction、self、crossFrame、role、name；
-//   - 分页：offset/limit（默认 25，最大 200），返回 page.nextOffset/hasMore；
-//   - 摘要：byType/bySource/byRole、置信度分桶、帧跨度、平均置信度。
-// 角色/名字优先从关系记录上的 fromRole/toRole/fromName/toName 解析；没有时用传入的节点池补。
+// - 过滤：kind/type、source、confidence 区间、from/to、direction、self、crossFrame、role、name；
+// - 分页：offset/limit（默认 25，最大 200），返回 page.nextOffset/hasMore；
+// - 摘要：byType/bySource/byRole、置信度分桶、帧跨度、平均置信度。
+//    角色/名字优先从关系记录上的 fromRole/toRole/fromName/toName 解析；没有时用传入的节点池补。
 
 export const VOM_QUERY_VERSION = 1;
 

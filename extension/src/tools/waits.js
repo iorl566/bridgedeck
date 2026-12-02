@@ -141,9 +141,9 @@ export async function waitForNavigationCmd(params = {}) {
     await sleep(50);
   }
   if (waitUntil === 'networkidle') await sleep(700);
-  // 宽限：页面刚 complete 时可能紧接着开始新的主导航（重定向/SPA 跳转），
-  // 只有在一段安静窗口内 URL 与状态都稳定，才算真正到达。60ms 覆盖常见重定向，
-  // 需要更保守时传 graceMs。
+ // 宽限：页面刚 complete 时可能紧接着开始新的主导航（重定向/SPA 跳转），
+ // 只有在一段安静窗口内 URL 与状态都稳定，才算真正到达。60ms 覆盖常见重定向，
+ // 需要更保守时传 graceMs。
   const graceMs = Math.max(0, Math.min(Number(params.graceMs) || 60, 2000));
   let stableSince = 0;
   let lastUrl = '';

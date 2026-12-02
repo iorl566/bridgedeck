@@ -7,11 +7,11 @@ const FRAME_DISCOVERY_TIMEOUT_MS = 1_000;
 const FRAME_DISCOVERY_QUIET_MS = 20;
 
 export class CdpFrameMethods {
-  /**
-   * Return the per-tab frame discovery cache, creating it on first use.
-   * @param {number} tabId
-   * @returns {FrameDiscoveryState}
-   */
+ /**
+ * Return the per-tab frame discovery cache, creating it on first use.
+ * @param {number} tabId
+ * @returns {FrameDiscoveryState}
+ */
   frameDiscoveryState(tabId) {
     let state = this.frameDiscovery.get(tabId);
     if (!state) {
@@ -20,13 +20,13 @@ export class CdpFrameMethods {
     }
     return state;
   }
-  /**
-   * Enable flattened target auto-attach for one target. The promise is shared
-   * per target key so concurrent discovery does not resend the command, and a
-   * failed attempt is forgotten so the next read retries.
-   * @param {CdpTarget} target
-   * @returns {Promise<void>}
-   */
+ /**
+ * Enable flattened target auto-attach for one target. The promise is shared
+ * per target key so concurrent discovery does not resend the command, and a
+ * failed attempt is forgotten so the next read retries.
+ * @param {CdpTarget} target
+ * @returns {Promise<void>}
+ */
   enableFrameDiscovery(target) {
     const state = this.frameDiscoveryState(target.tabId);
     const key = target.sessionId ?? 'root';
@@ -53,13 +53,13 @@ export class CdpFrameMethods {
     state.enabled.set(key, work);
     return work;
   }
-  /**
-   * Track root-document changes and flattened child sessions from CDP events.
-   * A detached child session also releases its read gate.
-   * @param {CdpDebuggee} source
-   * @param {string} method
-   * @param {object} params
-   */
+ /**
+ * Track root-document changes and flattened child sessions from CDP events.
+ * A detached child session also releases its read gate.
+ * @param {CdpDebuggee} source
+ * @param {string} method
+ * @param {object} params
+ */
   onFrameTargetEvent(source, method, params) {
     const tabId = source.tabId;
     if (typeof tabId !== 'number') return;
@@ -96,20 +96,20 @@ export class CdpFrameMethods {
     state.pending.add(task);
     void task.finally(() => { state.pending.delete(task); });
   }
-  /**
-   * Configure a freshly attached child session. A timed-out setup keeps both
-   * the session and its pending configuration instead of resending or losing it.
-   * @param {CdpTarget} target Child target with a session id.
-   * @returns {Promise<void>}
-   */
+ /**
+ * Configure a freshly attached child session. A timed-out setup keeps both
+ * the session and its pending configuration instead of resending or losing it.
+ * @param {CdpTarget} target Child target with a session id.
+ * @returns {Promise<void>}
+ */
   async initializeFrameTarget(target) {
     try {
       await this.enableFrameDiscovery(target);
     } catch (error) {
       if (error instanceof CdpReadTimeoutError) {
-        // The command is still in flight and the browser keeps the child
-        // session attached. Keep both the session and the pending
-        // configuration until it settles instead of resending or losing it.
+ // The command is still in flight and the browser keeps the child
+ // session attached. Keep both the session and the pending
+ // configuration until it settles instead of resending or losing it.
         console.debug('[bb cdp] child frame discovery timed out', { target });
         return;
       }
@@ -118,11 +118,11 @@ export class CdpFrameMethods {
       console.debug('[bb cdp] child frame target initialization failed', { target, err: error });
     }
   }
-  /**
-   * Retry setup for child sessions that are still attached without a finished
-   * auto-attach promise.
-   * @param {number} tabId
-   */
+ /**
+ * Retry setup for child sessions that are still attached without a finished
+ * auto-attach promise.
+ * @param {number} tabId
+ */
   retryChildFrameDiscovery(tabId) {
     const state = this.frameDiscovery.get(tabId);
     if (!state) return;
@@ -133,22 +133,22 @@ export class CdpFrameMethods {
       void task.finally(() => { state.pending.delete(task); });
     }
   }
-  /**
-   * Wait for child frame setup to quiesce, never past the discovery deadline.
-   * Attach events may follow their command reply, so a short quiet window is
-   * required before the tree is considered stable.
-   * @param {number} tabId
-   * @returns {Promise<void>}
-   */
+ /**
+ * Wait for child frame setup to quiesce, never past the discovery deadline.
+ * Attach events may follow their command reply, so a short quiet window is
+ * required before the tree is considered stable.
+ * @param {number} tabId
+ * @returns {Promise<void>}
+ */
   async drainFrameAttachTasks(tabId) {
     const deadline = Date.now() + FRAME_DISCOVERY_TIMEOUT_MS;
     while (Date.now() < deadline) {
       const state = this.frameDiscovery.get(tabId);
       const generation = state?.generation ?? 0;
       if (state?.pending.size && !(await settleBeforeDeadline([...state.pending], deadline))) break;
-      // Target auto-attach may enqueue the next attached event after its
-      // command promise settles. Wait for a short quiet window, then finish
-      // only if neither the state object nor its generation changed.
+ // Target auto-attach may enqueue the next attached event after its
+ // command promise settles. Wait for a short quiet window, then finish
+ // only if neither the state object nor its generation changed.
       const quietTime = Math.min(FRAME_DISCOVERY_QUIET_MS, deadline - Date.now());
       if (quietTime <= 0) break;
       await new Promise((resolve) => setTimeout(resolve, quietTime));
@@ -157,22 +157,22 @@ export class CdpFrameMethods {
     }
     console.debug('[bb cdp] frame discovery did not reach quiescence before timeout', { tabId });
   }
-  /**
-   * Drop everything frame discovery and read gating keep for a tab.
-   * @param {number} tabId
-   */
+ /**
+ * Drop everything frame discovery and read gating keep for a tab.
+ * @param {number} tabId
+ */
   clearFrameState(tabId) {
     this.frameDiscovery.delete(tabId);
     this.readGate.reset(tabId);
   }
-  /**
-   * Flatten the tab's frame topology, attaching child targets first. Subtrees
-   * whose renderer does not answer are reported as unavailable instead of
-   * guessed, and the whole read fails if the attachment changes underneath it.
-   * @param {number} tabId
-   * @param {AbortSignal} [signal]
-   * @returns {Promise<CdpFrameGraph>}
-   */
+ /**
+ * Flatten the tab's frame topology, attaching child targets first. Subtrees
+ * whose renderer does not answer are reported as unavailable instead of
+ * guessed, and the whole read fails if the attachment changes underneath it.
+ * @param {number} tabId
+ * @param {AbortSignal} [signal]
+ * @returns {Promise<CdpFrameGraph>}
+ */
   async getFrameGraph(tabId, signal) {
     signal?.throwIfAborted();
     await this.ensureAttached(tabId);

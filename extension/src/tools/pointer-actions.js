@@ -31,7 +31,7 @@ const rawHover = pageAction('hover');
 
 async function trustedOrFallback(kind, params, fallback) {
   const tabId = requireTabId(params);
-  // 复合 frame ref 的坐标是 frame-local；先投影到顶层，再派发 trusted 点击。
+ // 复合 frame ref 的坐标是 frame-local；先投影到顶层，再派发 trusted 点击。
   if (Number.isInteger(Number(params.frameId)) && Number(params.frameId) > 0) {
     if (kind === 'click' && params.frameUrl) {
       try {
@@ -48,7 +48,7 @@ async function trustedOrFallback(kind, params, fallback) {
           return { ok: true, trusted: true, via: projected.via || 'frame-projected', x: projected.x, y: projected.y, frameUrl: projected.frameUrl || params.frameUrl, ...(projectedMoves ? { pointer_moves: projectedMoves } : {}) };
         }
       } catch {
-        // 投影失败时回退 frame 内 page-lib 点击。
+ // 投影失败时回退 frame 内 page-lib 点击。
       }
     }
     return fallback(params);
@@ -85,7 +85,7 @@ async function trustedOrFallback(kind, params, fallback) {
     if (point && Number.isFinite(point.x) && Number.isFinite(point.y)) {
       const lease = acquireInputLease(tabId, 'trusted:' + kind);
       try {
-        // 原生输入事务：每个 CDP 指针事件带单调 timestamp；时钟回退时拒绝派发。
+ // 原生输入事务：每个 CDP 指针事件带单调 timestamp；时钟回退时拒绝派发。
         const endInput = beginInput(tabId, kind);
         try {
           try {
@@ -96,7 +96,7 @@ async function trustedOrFallback(kind, params, fallback) {
               const path = kind === 'click'
                 ? [[point.x - 36, point.y - 18], [point.x - 18, point.y - 6], [point.x, point.y]]
                 : [[point.x - 24, point.y - 10], [point.x, point.y]];
-              // 连续移动按距离合并：过密采样点不逐条派发，首末点与落点保持不变。
+ // 连续移动按距离合并：过密采样点不逐条派发，首末点与落点保持不变。
               const movePlan = coalescePointerMoves(path.map(([x, y]) => ({ x, y })), { minDistancePx: 1, maxEvents: 3 });
               for (const step of movePlan.events) {
                 const stamp = inputEventStamp(tabId, kind + '-move');
@@ -128,7 +128,7 @@ async function trustedOrFallback(kind, params, fallback) {
                       const releaseStamp = inputEventStamp(tabId, 'click-release');
                       await cdpSend(tabId, 'Input.dispatchMouseEvent', { type: 'mouseReleased', x: point.x, y: point.y, button: 'left', buttons: 0, clickCount: 1, timestamp: releaseStamp.timestamp }).catch(() => {});
                     } catch {
-                      // 时钟异常时放弃补发：宁可不发，也不发乱序事件。
+ // 时钟异常时放弃补发：宁可不发，也不发乱序事件。
                     }
                   }
                 }
@@ -139,10 +139,10 @@ async function trustedOrFallback(kind, params, fallback) {
               await release(tabId, 'input').catch(() => {});
             }
           } catch (error) {
-            // 已按下但释放失败：结果未知，禁止再回退成第二次点击；输入时钟异常同样不再派发。
+ // 已按下但释放失败：结果未知，禁止再回退成第二次点击；输入时钟异常同样不再派发。
             if (error && error.data && error.data.effect_state === 'unknown') throw error;
             if (error && error.data && error.data.cause === 'clock_regression') throw error;
-            // debugger 不可用：回退到页面内点击
+ // debugger 不可用：回退到页面内点击
           }
         } finally {
           endInput();
@@ -160,7 +160,7 @@ async function trustedDrag(params, fallback, tx) {
   await ensureInputFocus(tabId, params);
   let start;
   if (params.fromPoint && Number.isFinite(params.fromPoint.x) && Number.isFinite(params.fromPoint.y)) {
-    // 视觉坐标拖拽：起点已经由 resolveCapturePoint 换算好，不需要再查元素。
+ // 视觉坐标拖拽：起点已经由 resolveCapturePoint 换算好，不需要再查元素。
     start = { x: params.fromPoint.x, y: params.fromPoint.y };
   } else {
     const fromPoint = await execPage(tabId, 'point', params.from).catch(() => null);
@@ -177,7 +177,7 @@ async function trustedDrag(params, fallback, tx) {
     : { x: start.x + (Number(params.dx) || 0), y: start.y + (Number(params.dy) || 0) };
   const modifiers = Number(params.modifiers) || 0;
   if (params.html5 === true) {
-    // HTML5 原生拖拽：走 CDP Input.dispatchDragEvent，让页面收到 dragover/drop。
+ // HTML5 原生拖拽：走 CDP Input.dispatchDragEvent，让页面收到 dragover/drop。
     const lease = acquireInputLease(tabId, 'trusted:drag-html5', 30000);
     const endInput = beginInput(tabId, 'pointer');
     const dragData = {
@@ -211,7 +211,7 @@ async function trustedDrag(params, fallback, tx) {
       await cdpSend(tabId, 'Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => {});
       const startStamp = inputEventStamp(tabId, 'drag-move');
       await cdpSend(tabId, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x: start.x, y: start.y, button: 'none', buttons: 0, clickCount: 0, modifiers, timestamp: startStamp.timestamp });
-      // 拖拽路径按距离合并（保留首末点与落点），避免 60 步逐条往返。
+ // 拖拽路径按距离合并（保留首末点与落点），避免 60 步逐条往返。
       const dragPath = [];
       for (let i = 1; i <= steps; i += 1) {
         const t = i / steps;
@@ -252,7 +252,7 @@ async function trustedDrag(params, fallback, tx) {
             const releaseStamp = inputEventStamp(tabId, 'drag-release');
             await cdpSend(tabId, 'Input.dispatchMouseEvent', { type: 'mouseReleased', x: end.x, y: end.y, button: 'left', buttons: 0, clickCount: 1, modifiers, timestamp: releaseStamp.timestamp }).catch(() => {});
           } catch {
-            // 时钟异常时放弃补发。
+ // 时钟异常时放弃补发。
           }
         }
       }
@@ -276,8 +276,8 @@ async function guardRowAnchorForAction(params) {
 }
 
 export async function click(params = {}) {
-  // 复合 RefKey 命中 backendNodeId 时优先走 CDP 节点路由；页面内 @eN 只做回退。
-  // clickBackend 自带守卫与事务，避免同一次点击落两条 journal。
+ // 复合 RefKey 命中 backendNodeId 时优先走 CDP 节点路由；页面内 @eN 只做回退。
+ // clickBackend 自带守卫与事务，避免同一次点击落两条 journal。
   if (Number.isInteger(params.backendNodeId) && params.backendNodeId > 0) return clickBackend(params);
   const rowGuard = await guardRowAnchorForAction(params);
   const { tx, degraded, recovered } = await beginJournaledTransaction({ method: 'click', params, phase: 'pointer' });
@@ -297,7 +297,7 @@ export async function click(params = {}) {
       ...(rowGuard ? { row_guard: rowGuard } : {}),
     };
   } catch (error) {
-    // UNKNOWN 且清理失败（例如按下滑块后释放失败）：单独落一条 cleanup 证据。
+ // UNKNOWN 且清理失败（例如按下滑块后释放失败）：单独落一条 cleanup 证据。
     await tx.fail(error);
     if (error && error.data && error.data.effect_state === 'unknown' && error.data.cleanup_state === 'failed') {
       await tx.cleanupFailed({ release: 'failed', phase: tx.phase });
@@ -325,7 +325,7 @@ export async function clickBackend(params = {}) {
       ...(rowGuard ? { row_guard: rowGuard } : {}),
     };
   } catch (error) {
-    // UNKNOWN 且清理失败（例如按下滑块后释放失败）：单独落一条 cleanup 证据。
+ // UNKNOWN 且清理失败（例如按下滑块后释放失败）：单独落一条 cleanup 证据。
     await tx.fail(error);
     if (error && error.data && error.data.effect_state === 'unknown' && error.data.cleanup_state === 'failed') {
       await tx.cleanupFailed({ release: 'failed', phase: tx.phase });
@@ -416,7 +416,7 @@ async function clickBackendTrusted(params, tx) {
           const releaseStamp = inputEventStamp(tabId, 'click-backend-release');
           await cdpSend(tabId, 'Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: 1, timestamp: releaseStamp.timestamp }).catch(() => {});
         } catch {
-          // 时钟异常时放弃补发。
+ // 时钟异常时放弃补发。
         }
       }
     }
@@ -446,10 +446,10 @@ export async function drag(params = {}) {
     }
     const run = () => trustedDrag(effective, rawDrag, tx).catch((error) => {
       if (error && error.code === 'E_INPUT_BUSY') throw error;
-      // 已按下/时钟回退：结果不可信，不再派发任何回退事件（unknown 不得自动重放）。
+ // 已按下/时钟回退：结果不可信，不再派发任何回退事件（unknown 不得自动重放）。
       if (error && error.data && (error.data.effect_state === 'unknown' || error.data.cause === 'clock_regression')) throw error;
       if (tx && tx.effectState === 'unknown') throw error;
-      // 视觉坐标拖拽没有页面内等价物：起点是像素坐标，页面库拿不到元素。
+ // 视觉坐标拖拽没有页面内等价物：起点是像素坐标，页面库拿不到元素。
       if (effective.capture != null) throw error;
       return rawDrag(effective);
     });
@@ -457,7 +457,7 @@ export async function drag(params = {}) {
     await tx.commit({ details: { from: result && result.from ? result.from : null, to: result && result.to ? result.to : null } });
     return { ...result, ...tx.fields(), ...(degraded ? { journal_degraded: true } : {}), ...(recovered.length ? { journal_recovered: recovered } : {}) };
   } catch (error) {
-    // UNKNOWN 且清理失败（例如按下滑块后释放失败）：单独落一条 cleanup 证据。
+ // UNKNOWN 且清理失败（例如按下滑块后释放失败）：单独落一条 cleanup 证据。
     await tx.fail(error);
     if (error && error.data && error.data.effect_state === 'unknown' && error.data.cleanup_state === 'failed') {
       await tx.cleanupFailed({ release: 'failed', phase: tx.phase });
@@ -491,7 +491,7 @@ export async function hover(params = {}) {
       ...(rowGuard ? { row_guard: rowGuard } : {}),
     };
   } catch (error) {
-    // UNKNOWN 且清理失败（例如按下滑块后释放失败）：单独落一条 cleanup 证据。
+ // UNKNOWN 且清理失败（例如按下滑块后释放失败）：单独落一条 cleanup 证据。
     await tx.fail(error);
     if (error && error.data && error.data.effect_state === 'unknown' && error.data.cleanup_state === 'failed') {
       await tx.cleanupFailed({ release: 'failed', phase: tx.phase });

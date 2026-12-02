@@ -112,7 +112,7 @@ export async function verifyRecording(
     });
   }
 
-  // 容器/日记分析上限内读全量；超限时只读前缀并把结果标成 unknown 前缀（不伪造）。
+ // 容器/日记分析上限内读全量；超限时只读前缀并把结果标成 unknown 前缀（不伪造）。
   const analyzeBytes = blob.size <= maxBytes ? new Uint8Array(await blob.arrayBuffer()) : new Uint8Array(await blob.slice(0, maxBytes).arrayBuffer());
   const container = blob.size <= maxBytes
     ? analyzeContainer(analyzeBytes, record.mime)

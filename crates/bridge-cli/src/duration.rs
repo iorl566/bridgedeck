@@ -46,14 +46,14 @@ pub fn parse_duration_ms(text: &str, fallback: Option<u64>, flag: &str) -> Resul
             ))
         }
     };
-    // 小数只在毫秒级有意义：`1.5s` → 1500ms；用整数部分 + 小数部分拼装，避免浮点误差。
+ // 小数只在毫秒级有意义：`1.5s` → 1500ms；用整数部分 + 小数部分拼装，避免浮点误差。
     let (whole_text, fraction_text) = match number_text.split_once('.') {
         Some((whole, fraction)) => (whole, Some(fraction)),
         None => (number_text, None),
     };
     let whole: u64 = match whole_text.parse() {
         Ok(value) => value,
-        // 纯数字但超出 u64：是范围问题，不是格式问题（CLI 用不同错误码提示）。
+ // 纯数字但超出 u64：是范围问题，不是格式问题（CLI 用不同错误码提示）。
         Err(_) if !whole_text.is_empty() && whole_text.bytes().all(|byte| byte.is_ascii_digit()) => {
             return Err(range_error(flag, trimmed));
         }
@@ -64,7 +64,7 @@ pub fn parse_duration_ms(text: &str, fallback: Option<u64>, flag: &str) -> Resul
         if fraction.is_empty() || !fraction.bytes().all(|byte| byte.is_ascii_digit()) {
             return Err(type_error(flag, trimmed));
         }
-        // 小数位数按毫秒精度截断（最多 3 位参与计算）。
+ // 小数位数按毫秒精度截断（最多 3 位参与计算）。
         let digits: String = fraction.chars().take(3).collect();
         let value: u64 = digits.parse().map_err(|_| type_error(flag, trimmed))?;
         let scale = 10u64.pow(digits.len() as u32);

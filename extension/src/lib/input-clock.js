@@ -6,10 +6,10 @@
 // epoch + 单调序号；时间回退/事务乱序返回结构化错误，让调用方在派发前中止。
 //
 // 时钟余项的三种“结构化结果”（W2 动作事务补充）：
-//   1) 相等读数：observed === lastAt 不报回退，标 equal:true（CDP 允许重复 timestamp）；
-//   2) 休眠唤醒：单调源与墙钟同时采样，墙钟跳变远大于单调增量时标 woke:true 并留 wake 证据；
-//   3) 跨事务顺序：全局单调序号 globalSeq + 每事务 first/last 区间，可导出顺序报告，
-//      同一 tab 的并发/交错会被判 violation（不同 tab 并行是允许的）。
+// 1) 相等读数：observed === lastAt 不报回退，标 equal:true（CDP 允许重复 timestamp）；
+// 2) 休眠唤醒：单调源与墙钟同时采样，墙钟跳变远大于单调增量时标 woke:true 并留 wake 证据；
+// 3) 跨事务顺序：全局单调序号 globalSeq + 每事务 first/last 区间，可导出顺序报告，
+// 同一 tab 的并发/交错会被判 violation（不同 tab 并行是允许的）。
 const DEFAULT_EPOCH_MS = 0;
 const DEFAULT_WAKE_THRESHOLD_MS = 2000;
 const HISTORY_LIMIT = 32;
@@ -21,7 +21,7 @@ function defaultNow() {
       return globalThis.performance.now();
     }
   } catch {
-    // 忽略：回退到 Date.now
+ // 忽略：回退到 Date.now
   }
   return Date.now();
 }
@@ -43,10 +43,10 @@ function roundMs(value) {
 /**
  * 创建单调输入时钟。
  * @param {{ now?: () => number, wallNow?: () => number, epochMs?: number, toleranceMs?: number,
- *   wakeThresholdMs?: number, historyLimit?: number }} [options]
- *   now：单调毫秒源；wallNow：墙钟毫秒源（休眠检测用）；epochMs：单调源零点对应的墙钟毫秒
- *   （默认按 Date.now() - now() 推算）；toleranceMs：允许的微小回退（默认 0，任何回退都算异常）；
- *   wakeThresholdMs：墙钟相对单调源的跳变阈值，超过即记一次唤醒。
+ * wakeThresholdMs?: number, historyLimit?: number }} [options]
+ * now：单调毫秒源；wallNow：墙钟毫秒源（休眠检测用）；epochMs：单调源零点对应的墙钟毫秒
+ * （默认按 Date.now() - now() 推算）；toleranceMs：允许的微小回退（默认 0，任何回退都算异常）；
+ * wakeThresholdMs：墙钟相对单调源的跳变阈值，超过即记一次唤醒。
  */
 export function createInputClock(options = {}) {
   const source = typeof options.now === 'function' ? options.now : defaultNow;
@@ -90,7 +90,7 @@ export function createInputClock(options = {}) {
     }
   }
 
-  /** 开一个新输入事务，返回 epoch 句柄；epoch 全局单调递增。 */
+ /** 开一个新输入事务，返回 epoch 句柄；epoch 全局单调递增。 */
   function begin(tabId, kind) {
     epochCounter += 1;
     const id = Number(tabId);
@@ -111,10 +111,10 @@ export function createInputClock(options = {}) {
     return { ok: true, epoch: tx.epoch, tabId: tx.tabId, kind: tx.kind };
   }
 
-  /**
-   * 取下一个单调时间戳。时间回退返回 { ok:false, cause:'clock_regression', evidence }；
-   * 事务已结束/不存在返回 cause:'clock_stale'。成功时 timestamp 单位为秒（CDP 口径）。
-   */
+ /**
+ * 取下一个单调时间戳。时间回退返回 { ok:false, cause:'clock_regression', evidence }；
+ * 事务已结束/不存在返回 cause:'clock_stale'。成功时 timestamp 单位为秒（CDP 口径）。
+ */
   function tick(handle) {
     const tx = resolve(handle);
     const epoch = toEpoch(handle);
@@ -143,7 +143,7 @@ export function createInputClock(options = {}) {
         observedAt: null,
       });
     }
-    // 墙钟采样：只用于“休眠唤醒”诊断，绝不参与 timestamp 计算。
+ // 墙钟采样：只用于“休眠唤醒”诊断，绝不参与 timestamp 计算。
     const wallObserved = wallReading();
     const wallDeltaMs = lastWallAt !== null && wallObserved !== null ? roundMs(wallObserved - lastWallAt) : null;
     let at = observed;
@@ -163,7 +163,7 @@ export function createInputClock(options = {}) {
       at = lastAt;
       clamped = true;
     } else if (lastAt !== null && observed === lastAt) {
-      // 相等读数：不推进也不拒绝；CDP 允许相同 timestamp，但会记录证据供合并策略参考。
+ // 相等读数：不推进也不拒绝；CDP 允许相同 timestamp，但会记录证据供合并策略参考。
       equal = true;
       equalReadings += 1;
     }
@@ -228,7 +228,7 @@ export function createInputClock(options = {}) {
     };
   }
 
-  /** 结束事务；返回该事务的事件数与最后时间戳，供账本记录。 */
+ /** 结束事务；返回该事务的事件数与最后时间戳，供账本记录。 */
   function end(handle, reason) {
     const tx = resolve(handle);
     if (!tx) {
@@ -257,10 +257,10 @@ export function createInputClock(options = {}) {
     };
   }
 
-  /**
-   * 跨事务顺序报告：按全局序号列出事务区间，并检查同一 tab 的区间是否重叠/逆序。
-   * 不同 tab 并行交错是合法的（multi-tab 场景），只报同 tab 冲突。
-   */
+ /**
+ * 跨事务顺序报告：按全局序号列出事务区间，并检查同一 tab 的区间是否重叠/逆序。
+ * 不同 tab 并行交错是合法的（multi-tab 场景），只报同 tab 冲突。
+ */
   function transactionOrder(options = {}) {
     const includeActive = options.includeActive !== false;
     const active = includeActive ? [...transactions.values()].map(summarizeTransaction) : [];
@@ -306,7 +306,7 @@ export function createInputClock(options = {}) {
     };
   }
 
-  /** 清空所有事务与历史（测试/扩展重载用）；计数器一并归零。 */
+ /** 清空所有事务与历史（测试/扩展重载用）；计数器一并归零。 */
   function clear() {
     transactions.clear();
     history.length = 0;

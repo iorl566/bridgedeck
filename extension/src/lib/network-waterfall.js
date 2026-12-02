@@ -1,18 +1,18 @@
 // src/lib/network-waterfall.js —— 网络瀑布（扩展侧）：分项计时 / 跨 frame / 流式（chunked）。
 //
 // 输入是 src/network.js 采集的原始 entry（CDP Network 事件产物）：
-//   startedAt(epoch ms)、responseAt、finishedAt、durationMs、responseBytes、timing(CDP
-//   response.timing，秒，相对 requestTime)、chunks[]（Network.dataReceived）、frameId、
-//   finished、streaming、error……
+// startedAt(epoch ms)、responseAt、finishedAt、durationMs、responseBytes、timing(CDP
+// response.timing，秒，相对 requestTime)、chunks[]（Network.dataReceived）、frameId、
+// finished、streaming、error……
 //
 // 输出 rows 每行固定字段（旧消费点兼容）：
-//   id/method/url/status/type/startOffsetMs/durationMs/endOffsetMs/bytes/error
+// id/method/url/status/type/startOffsetMs/durationMs/endOffsetMs/bytes/error
 // 追加精度字段：
-//   queueingMs（socket/队列等待）、ttfbMs（请求到首字节）、contentDownloadMs（首字节到结束）、
-//   dnsMs/connectMs/sendMs/waitMs/receiveMs、frame {frameId,depth,path,url}、
-//   chunked/chunkCount/chunksBytes、finished/streaming/open、transferSize。
+// queueingMs（socket/队列等待）、ttfbMs（请求到首字节）、contentDownloadMs（首字节到结束）、
+// dnsMs/connectMs/sendMs/waitMs/receiveMs、frame {frameId,depth,path,url}、
+// chunked/chunkCount/chunksBytes、finished/streaming/open、transferSize。
 // 关键约束：没收到 loadingFinished 的请求（SSE/WS 升级/长轮询）不伪造成 done：
-//   finished=false、streaming=true、open=true，并且 duration 用"截至 now"的实时值。
+// finished=false、streaming=true、open=true，并且 duration 用"截至 now"的实时值。
 //
 // 消费点：extension/src/network.js networkWaterfall → RPC network.waterfall
 // （CLI `network waterfall` / MCP browser_network_waterfall）。
@@ -61,7 +61,7 @@ export function deriveCdpTimings(entry = {}, { now = Date.now() } = {}) {
     const sendStart = ms(timing.sendStart);
     const sendEnd = ms(timing.sendEnd);
     const headersEnd = ms(timing.receiveHeadersEnd);
-    // blocked/queueing = DNS 或连接开始前的等待；都不可用时退化为 0。
+ // blocked/queueing = DNS 或连接开始前的等待；都不可用时退化为 0。
     const blockedUntil = dnsStart >= 0 ? dnsStart : connectStart >= 0 ? connectStart : sendStart >= 0 ? sendStart : 0;
     queueingMs = round(positive(blockedUntil));
     if (dnsStart >= 0 && dnsEnd >= 0) dnsMs = round(Math.max(0, dnsEnd - dnsStart));

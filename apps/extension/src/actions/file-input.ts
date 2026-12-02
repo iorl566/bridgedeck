@@ -19,15 +19,15 @@ export interface FileInputRequest {
   tabId: number;
   selector?: string | null;
   ref?: string | null;
-  /** daemon staging 的本机绝对路径（最多 8 个，与 upload 上限一致）。 */
+ /** daemon staging 的本机绝对路径（最多 8 个，与 upload 上限一致）。 */
   paths?: readonly unknown[];
-  /** 仅用于文件名证据/回退建议（没有 paths 时不能直接写 input）。 */
+ /** 仅用于文件名证据/回退建议（没有 paths 时不能直接写 input）。 */
   files?: ReadonlyArray<{ name?: unknown; size?: unknown; base64?: unknown }> | null;
   mode?: string | null;
 }
 
 export interface FileInputServiceOptions {
-  /** CDP 窄通道；缺省（null）时 upload 明确 E_UNSUPPORTED_CAPABILITY。 */
+ /** CDP 窄通道；缺省（null）时 upload 明确 E_UNSUPPORTED_CAPABILITY。 */
   client?: CdpChannel | null;
   now?: () => number;
 }
@@ -74,7 +74,7 @@ function tagOfNode(node: CdpDomNode | null | undefined): string {
 
 function isFileInputNode(node: CdpDomNode | null | undefined): boolean {
   if (!node) return false;
-  // DOM.describeNode/getDocument 都会带 nodeType；个别精简通道缺省时按元素处理。
+ // DOM.describeNode/getDocument 都会带 nodeType；个别精简通道缺省时按元素处理。
   if (node.nodeType !== undefined && node.nodeType !== 1) return false;
   return tagOfNode(node) === 'input' && String(attributesOf(node).type ?? '').toLowerCase() === 'file';
 }
@@ -127,12 +127,12 @@ export class FileInputService {
     this.now = options.now ?? Date.now;
   }
 
-  /** 有 CDP 通道才可能写本机路径。 */
+ /** 有 CDP 通道才可能写本机路径。 */
   available(): boolean {
     return this.client !== null;
   }
 
-  /** 本次 upload 是否走 CDP（有本机路径 + 目标模式是 input）。 */
+ /** 本次 upload 是否走 CDP（有本机路径 + 目标模式是 input）。 */
   canHandle(request: FileInputRequest): boolean {
     if (!this.client) return false;
     if (!request || request.mode === 'drop') return false;
@@ -169,12 +169,12 @@ export class FileInputService {
     }
   }
 
-  /**
-   * 把本机路径写进 file input。
-   *
-   * 目标解析顺序：selector 精确匹配 → ref 的 id（调用方可给 selector 形式）→ 全文档第一个
-   * file input。找不到/不是 file input 时明确失败（不静默写错控件）。
-   */
+ /**
+ * 把本机路径写进 file input。
+ *
+ * 目标解析顺序：selector 精确匹配 → ref 的 id（调用方可给 selector 形式）→ 全文档第一个
+ * file input。找不到/不是 file input 时明确失败（不静默写错控件）。
+ */
   async upload(request: FileInputRequest): Promise<Record<string, unknown>> {
     const tabId = Number(request?.tabId);
     if (!Number.isInteger(tabId) || tabId <= 0) throw new RpcMethodError('E_BAD_ARG', 'upload 需要正整数 tabId', { tabId: request?.tabId ?? null });
@@ -214,7 +214,7 @@ export class FileInputService {
         });
       }
       await client.send(tabId, 'DOM.setFileInputFiles', { files: paths, backendNodeId: target.backendNodeId });
-      // 回读校验：页面实际拿到的文件名/大小必须与写入路径一致（不把“命令返回成功”当成功）。
+ // 回读校验：页面实际拿到的文件名/大小必须与写入路径一致（不把“命令返回成功”当成功）。
       const applied = await this.readFiles(client, tabId, target.backendNodeId);
       const expectedNames = paths.map(baseName);
       const names = applied.map((file) => file.name);
@@ -274,7 +274,7 @@ export class FileInputService {
           }
         }
       } catch {
-        // selector 找不到时退回第一个 file input（与 JS 参考的 hidden-input 兜底同口径）
+ // selector 找不到时退回第一个 file input（与 JS 参考的 hidden-input 兜底同口径）
       }
     }
     const document = await client.send<Record<string, unknown>>(tabId, 'DOM.getDocument', { depth: -1, pierce: true });

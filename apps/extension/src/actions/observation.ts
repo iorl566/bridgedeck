@@ -4,9 +4,9 @@
 // ref-details.js 的语义：
 // - identity = cdpSessionId|documentId|frameId|tag|id|role|name
 // - identityKey = 'i-' + hash(identity)
-// - stableRef  = 's-' + hash(identity + '#' + 同 identity 出现序号)
-// 这样同一个页面节点在多次 observe 之间、甚至跨 revision 都能被 stableRef 认出来；
-// 与 JS 的差别只是：本批拿不到 backendNodeId，签名由 identity 兜底（见 refs/signature.ts）。
+// - stableRef = 's-' + hash(identity + '#' + 同 identity 出现序号)
+//    这样同一个页面节点在多次 observe 之间、甚至跨 revision 都能被 stableRef 认出来；
+//    与 JS 的差别只是：本批拿不到 backendNodeId，签名由 identity 兜底（见 refs/signature.ts）。
 //
 // 同时把 observe 结果整理成 daemon 期望的形状（observation/refs/revision/refDetails/
 // observationId/url/title），供 CLI/MCP 直接消费。
@@ -30,13 +30,13 @@ export interface ObservationRefDetail {
   cdpSessionId: string | null;
   documentId: string;
   revision: number | null;
-  /** 命中测试结论（self/descendant/ancestor/blocked/pointer-events-none/offscreen/…；35b）。 */
+ /** 命中测试结论（self/descendant/ancestor/blocked/pointer-events-none/offscreen/…；35b）。 */
   hitTest?: string | null;
-  /** 被谁挡住（hitTest=blocked 时；{tag,role,id,name}）。 */
+ /** 被谁挡住（hitTest=blocked 时；{tag,role,id,name}）。 */
   occludedBy?: { tag?: string | null; role?: string | null; id?: string | null; name?: string | null } | null;
-  /** 是否与视口相交（35b）。 */
+ /** 是否与视口相交（35b）。 */
   inViewport?: boolean | null;
-  /** 计算样式的 pointer-events（35b）。 */
+ /** 计算样式的 pointer-events（35b）。 */
   pointerEvents?: string | null;
 }
 
@@ -78,8 +78,8 @@ export function buildObservationRefDetails(
     const id = typeof node.id === 'string' && node.id ? node.id : null;
     const role = typeof node.role === 'string' && node.role ? node.role : null;
     const name = typeof node.name === 'string' && node.name ? node.name.slice(0, 120) : null;
-    // 内容脚本如提供 CDP 会话标识（`<tabId>:<frameId>`）就透传；缺省保持 null（不伪造）。
-    // 35b 断言 refDetails.every(cdpSessionId.endsWith(':0'))，主文档 = frame 0。
+ // 内容脚本如提供 CDP 会话标识（`<tabId>:<frameId>`）就透传；缺省保持 null（不伪造）。
+ // 35b 断言 refDetails.every(cdpSessionId.endsWith(':0'))，主文档 = frame 0。
     const nodeCdpSessionId = typeof node.cdpSessionId === 'string' && node.cdpSessionId ? node.cdpSessionId : null;
     const effectiveCdpSessionId = nodeCdpSessionId ?? cdpSessionId;
     const identity = [effectiveCdpSessionId || '', documentId, frameId, tag, id || '', role || '', name || ''].join('|');

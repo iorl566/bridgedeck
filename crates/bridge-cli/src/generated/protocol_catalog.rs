@@ -20,9 +20,9 @@ pub const PROTOCOL_MINOR: u32 = 9;
 pub struct FeatureSpec {
     pub feature: &'static str,
     pub floor: &'static str,
-    /// 人类可读标签。
+ /// 人类可读标签。
     pub label: &'static str,
-    /// 触发方式：`param` / `method` / `method+param`。
+ /// 触发方式：`param` / `method` / `method+param`。
     pub kind: &'static str,
 }
 

@@ -1,16 +1,16 @@
 //! 会话生命周期状态机（8 状态），行为对齐 `lib/session-state.mjs`（只读参考）。
 //!
 //! ```text
-//!   idle → preparing → starting → ready ⇄ paused
-//!                          │           │
-//!                          └──────→ stopping → stopped
-//!                          └──────→ failed
+//! idle → preparing → starting → ready ⇄ paused
+//! │ │
+//! └──────→ stopping → stopped
+//! └──────→ failed
 //! ```
 //!
 //! 与 JS 侧一致的语义：
 //! - 每次迁移记录 `from/to/at/reason/forced` 证据；同状态重复迁移幂等（不写历史）；
 //! - 非法迁移抛 `E_SESSION_TRANSITION`，错误 data 带 `allowed`（当前状态允许的目标）与最近历史，
-//!   供 CLI/日志解释“为什么被拒绝”；
+//!    供 CLI/日志解释“为什么被拒绝”；
 //! - 未知目标标签抛 `E_SESSION_STATE`；`begin` 在 starting/ready 上抛 `E_SESSION_BUSY`；
 //! - `ready`/`preparing` 对外 phase 仍用 0.3.0 旧标签 `active`/`recovering`；
 //! - `finish` 是清理入口：即使迁移表不允许也会退休为 `stopped`，但留下 `forced` 违规证据。
@@ -37,7 +37,7 @@ pub enum SessionState {
 }
 
 impl SessionState {
-    /// 全部状态，声明顺序（与 JS `SESSION_STATES` 一致）。
+ /// 全部状态，声明顺序（与 JS `SESSION_STATES` 一致）。
     pub const ALL: [SessionState; 8] = [
         SessionState::Idle,
         SessionState::Preparing,
@@ -62,7 +62,7 @@ impl SessionState {
         }
     }
 
-    /// 0.3.0 旧 phase 标签：`ready` → `active`，`preparing` → `recovering`。
+ /// 0.3.0 旧 phase 标签：`ready` → `active`，`preparing` → `recovering`。
     pub fn phase_label(self) -> &'static str {
         match self {
             SessionState::Ready => "active",
@@ -71,7 +71,7 @@ impl SessionState {
         }
     }
 
-    /// 标签（含旧别名）→ 规范状态；未知返回 `None`。
+ /// 标签（含旧别名）→ 规范状态；未知返回 `None`。
     pub fn canonical(label: &str) -> Option<SessionState> {
         match label.trim() {
             "" => None,
@@ -81,7 +81,7 @@ impl SessionState {
         }
     }
 
-    /// 迁移表（唯一源；测试逐项对照 JS `SESSION_TRANSITIONS`）。
+ /// 迁移表（唯一源；测试逐项对照 JS `SESSION_TRANSITIONS`）。
     pub fn allowed_transitions(self) -> &'static [SessionState] {
         match self {
             SessionState::Idle => &[
@@ -113,7 +113,7 @@ impl SessionState {
         }
     }
 
-    /// 迁移是否合法；同状态迁移按幂等处理（与 JS `isLegalTransition` 一致）。
+ /// 迁移是否合法；同状态迁移按幂等处理（与 JS `isLegalTransition` 一致）。
     pub fn can_transition_to(self, target: SessionState) -> bool {
         self == target || self.allowed_transitions().contains(&target)
     }
@@ -266,7 +266,7 @@ impl SessionError {
         self.kind.code()
     }
 
-    /// 错误 data（对齐 JS `SessionTransitionError.data`）。
+ /// 错误 data（对齐 JS `SessionTransitionError.data`）。
     pub fn data_json(&self) -> Json {
         let to = match self.to {
             Some(to) => Json::string(to.as_str()),
@@ -283,7 +283,7 @@ impl SessionError {
         }
     }
 
-    /// 转成协议信封错误（`{code, message, data}`），供 CLI `--json` 与 RPC 响应复用。
+ /// 转成协议信封错误（`{code, message, data}`），供 CLI `--json` 与 RPC 响应复用。
     pub fn to_rpc_error(&self) -> RpcError {
         RpcError::new(self.code(), self.to_string()).with_data(self.data_json())
     }
@@ -383,7 +383,7 @@ pub struct SessionStateMachine {
 }
 
 impl SessionStateMachine {
-    /// 默认时钟 + 默认历史上限（50）/违规上限（100），与 JS 默认值一致。
+ /// 默认时钟 + 默认历史上限（50）/违规上限（100），与 JS 默认值一致。
     pub fn new(session_id: impl Into<String>) -> Self {
         Self::with_clock(session_id, system_now_ms)
     }
@@ -420,7 +420,7 @@ impl SessionStateMachine {
         self.state
     }
 
-    /// 0.3.0 兼容 phase 标签。
+ /// 0.3.0 兼容 phase 标签。
     pub fn phase(&self) -> &'static str {
         self.state.phase_label()
     }
@@ -467,7 +467,7 @@ impl SessionStateMachine {
         self.snapshot().to_json()
     }
 
-    /// 按标签迁移（接受旧别名 `active`/`recovering`）；未知标签 → `E_SESSION_STATE`。
+ /// 按标签迁移（接受旧别名 `active`/`recovering`）；未知标签 → `E_SESSION_STATE`。
     pub fn enter(&mut self, target_label: &str, reason: impl Into<String>) -> Result<SessionSnapshot, SessionError> {
         let reason = reason.into();
         let Some(target) = SessionState::canonical(target_label) else {
@@ -481,7 +481,7 @@ impl SessionStateMachine {
         self.enter_state(target, &reason, None)
     }
 
-    /// 严格迁移但允许带证据（`fail` 用）。
+ /// 严格迁移但允许带证据（`fail` 用）。
     pub fn transition_with_evidence(
         &mut self,
         target: SessionState,
@@ -495,7 +495,7 @@ impl SessionStateMachine {
     fn enter_state(&mut self, target: SessionState, reason: &str, evidence: Option<Json>) -> Result<SessionSnapshot, SessionError> {
         let from = self.state;
         if from == target {
-            // 幂等：刷新 since，不写历史（与 JS enter 同状态分支一致）。
+ // 幂等：刷新 since，不写历史（与 JS enter 同状态分支一致）。
             self.since_ms = (self.clock)();
             return Ok(self.snapshot());
         }
@@ -507,7 +507,7 @@ impl SessionStateMachine {
         Ok(self.push_transition(target, reason, evidence, false))
     }
 
-    /// 强制迁移：绕过迁移表、记录违规与 `forced` 证据（`finish` / 运维用）。
+ /// 强制迁移：绕过迁移表、记录违规与 `forced` 证据（`finish` / 运维用）。
     pub fn force_transition(&mut self, target: SessionState, reason: impl Into<String>) -> Result<SessionSnapshot, SessionError> {
         let reason = reason.into();
         let from = self.state;
@@ -563,13 +563,13 @@ impl SessionStateMachine {
         }
     }
 
-    // —— 0.3.0 兼容入口 ——
+ // —— 0.3.0 兼容入口 ——
 
     pub fn prepare(&mut self, reason: impl Into<String>) -> Result<SessionSnapshot, SessionError> {
         self.enter_state(SessionState::Preparing, &reason.into(), None)
     }
 
-    /// `begin`：starting/ready 上重复启动返回 `E_SESSION_BUSY`（与 JS begin 一致）。
+ /// `begin`：starting/ready 上重复启动返回 `E_SESSION_BUSY`（与 JS begin 一致）。
     pub fn begin(&mut self) -> Result<SessionSnapshot, SessionError> {
         if matches!(self.state, SessionState::Starting | SessionState::Ready) {
             let history = self.history.iter().rev().take(5).rev().cloned().collect();
@@ -586,7 +586,7 @@ impl SessionStateMachine {
         self.enter_state(SessionState::Paused, &reason.into(), None)
     }
 
-    /// 仅 paused → ready；其它状态返回 `Ok(false)`（与 JS resume 一致）。
+ /// 仅 paused → ready；其它状态返回 `Ok(false)`（与 JS resume 一致）。
     pub fn resume(&mut self, reason: impl Into<String>) -> Result<bool, SessionError> {
         if self.state != SessionState::Paused {
             return Ok(false);
@@ -595,7 +595,7 @@ impl SessionStateMachine {
         Ok(true)
     }
 
-    /// 已是 stopping 时返回 `Ok(false)`（幂等）；否则迁移并返回 `Ok(true)`。
+ /// 已是 stopping 时返回 `Ok(false)`（幂等）；否则迁移并返回 `Ok(true)`。
     pub fn request_stop(&mut self) -> Result<bool, SessionError> {
         if self.state == SessionState::Stopping {
             return Ok(false);
@@ -604,7 +604,7 @@ impl SessionStateMachine {
         Ok(true)
     }
 
-    /// 进入 failed 并保留错误证据（code/message），失败不是清理，不退休。
+ /// 进入 failed 并保留错误证据（code/message），失败不是清理，不退休。
     pub fn fail(&mut self, code: ErrorCode, message: impl Into<String>) -> Result<SessionSnapshot, SessionError> {
         let evidence = crate::json_obj! {
             "code" => Json::string(code.as_str()),
@@ -613,7 +613,7 @@ impl SessionStateMachine {
         self.enter_state(SessionState::Failed, "fail", Some(evidence))
     }
 
-    /// 清理入口：退休为 stopped；迁移表不允许时仍执行，但记 `forced` 证据。
+ /// 清理入口：退休为 stopped；迁移表不允许时仍执行，但记 `forced` 证据。
     pub fn finish(&mut self, reason: impl Into<String>) -> FinishOutcome {
         let reason = reason.into();
         let from = self.state;
@@ -645,7 +645,7 @@ mod tests {
     use std::sync::atomic::{AtomicU64, Ordering};
 
     fn clock_from(seed: u64) -> fn() -> u64 {
-        // 每个测试用自己的静态时钟，避免并行测试互相污染。
+ // 每个测试用自己的静态时钟，避免并行测试互相污染。
         match seed {
             0 => {
                 fn c() -> u64 {

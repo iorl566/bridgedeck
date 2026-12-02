@@ -4,11 +4,11 @@
 // 无 CDP；重放走 `network.replay` 的页面 MAIN world fetch）。页面只做渲染与事件，
 // 不在页面里重算业务结果。
 // 自测（E2E 用）：
-// - `?selftest=1`     ：真实采集一次，标题写 `<requests>:<console>`；
+// - `?selftest=1` ：真实采集一次，标题写 `<requests>:<console>`；
 // - `?selftest=rules` ：规则添加 → 列出 → 清空，标题写规则数；
-// - `?selftest=perf`  ：读性能指标，标题写指标键数；
+// - `?selftest=perf` ：读性能指标，标题写指标键数；
 // - `?selftest=replay`：debug.start 采集一次 → 从采集结果挑一条真实请求 →
-//                       `network.replay` 在主世界重放 → 标题写响应 status（200 才算 ok）。
+//    `network.replay` 在主世界重放 → 标题写响应 status（200 才算 ok）。
 
 import { el, reportSelftest, setupPage } from '../page.ts';
 import { describeFailure, requireUi, sendUi } from '../client.ts';
@@ -103,12 +103,12 @@ export function pickReplayTarget(entries: readonly DebugRequestEntry[]): { url: 
 
 export interface ReplaySelftestDeps {
   tabId: number;
-  /** bb.ui 调用（requireUi 语义：失败抛错）。 */
+ /** bb.ui 调用（requireUi 语义：失败抛错）。 */
   call<T extends object = Record<string, unknown>>(op: string, params?: Record<string, unknown>): Promise<T>;
-  /** 页面侧制造一次请求；不可用/失败返回 false，不阻塞自测。 */
+ /** 页面侧制造一次请求；不可用/失败返回 false，不阻塞自测。 */
   poke?: (tabId: number) => Promise<boolean>;
   sleep?: (ms: number) => Promise<void>;
-  /** 采集后等资源计时落条目的沉降时间（默认 1200ms）。 */
+ /** 采集后等资源计时落条目的沉降时间（默认 1200ms）。 */
   settleMs?: number;
 }
 
@@ -118,9 +118,9 @@ export interface ReplaySelftestOutcome {
   url: string;
   method: string;
   requestsSeen: number;
-  /** 是否真的调用了 `network.replay`（失败时也便于区分“没采集到”和“重放失败”）。 */
+ /** 是否真的调用了 `network.replay`（失败时也便于区分“没采集到”和“重放失败”）。 */
   replayed: boolean;
-  /** 写进 SELFTEST 标题的 detail（ok 时是 status 数字）。 */
+ /** 写进 SELFTEST 标题的 detail（ok 时是 status 数字）。 */
   detail: string;
   error?: string;
 }
@@ -156,7 +156,7 @@ export async function runReplaySelftest(deps: ReplaySelftestDeps): Promise<Repla
       try {
         await deps.poke(tabId);
       } catch {
-        // 制造请求失败不阻塞：可能页面本来就有周期性请求
+ // 制造请求失败不阻塞：可能页面本来就有周期性请求
       }
     }
     await sleep(deps.settleMs ?? 1200);
@@ -183,11 +183,11 @@ export async function runReplaySelftest(deps: ReplaySelftestDeps): Promise<Repla
     outcome.error = error instanceof Error ? error.message : String(error);
     if (!outcome.detail) outcome.detail = outcome.error;
   } finally {
-    // 自测结束收尾采集；stop 失败（已被别的步骤停止等）不影响结论。
+ // 自测结束收尾采集；stop 失败（已被别的步骤停止等）不影响结论。
     try {
       await deps.call('debug.stop', { tabId });
     } catch {
-      // 忽略
+ // 忽略
     }
   }
   return outcome;
@@ -214,19 +214,19 @@ async function main(): Promise<void> {
 
   const selectedTab = (): number => Number(select.value);
 
-  /** 最近一次渲染的请求条目（重放面板的“重放最近一条”用）。 */
+ /** 最近一次渲染的请求条目（重放面板的“重放最近一条”用）。 */
   let lastEntries: DebugRequestEntry[] = [];
 
-  /** 重放面板的可见结果（成功/失败都写在这里，不只写 status 栏）。 */
+ /** 重放面板的可见结果（成功/失败都写在这里，不只写 status 栏）。 */
   const renderReplay = (text: string, ok: boolean): void => {
     replayBox.textContent = '';
     replayBox.append(el('p', { className: ok ? 'status ok' : 'status bad', text }));
   };
 
-  /**
-   * 用 `network.replay` 在页面 MAIN world 重放一条**采集到的**请求。
-   * 页面侧不自己 fetch：判据（status/url/method）全部来自 background 的 network 服务。
-   */
+ /**
+ * 用 `network.replay` 在页面 MAIN world 重放一条**采集到的**请求。
+ * 页面侧不自己 fetch：判据（status/url/method）全部来自 background 的 network 服务。
+ */
   const replayEntry = async (entry: DebugRequestEntry): Promise<ReplayResult | null> => {
     const tabId = selectedTab();
     const url = typeof entry.url === 'string' ? entry.url : '';
@@ -274,7 +274,7 @@ async function main(): Promise<void> {
       const statusCode = entry.status == null ? '' : ' ' + String(entry.status);
       const duration = entry.durationMs == null ? '' : ' · ' + String(entry.durationMs) + 'ms';
       const line = el('li', { text: method + ' ' + url.slice(0, 120) + statusCode + duration });
-      // 逐条“重放”（与 0.3.0 debug.js 的请求行按钮同语义：只重放采集到的真实请求）。
+ // 逐条“重放”（与 0.3.0 debug.js 的请求行按钮同语义：只重放采集到的真实请求）。
       if (/^https?:/i.test(url)) {
         const replayButton = el('button', {
           attrs: { type: 'button', 'aria-label': '重放 ' + url.slice(0, 60) },
@@ -428,7 +428,7 @@ async function main(): Promise<void> {
     await Promise.all([loadRules(), loadPerformance()]);
   }
 
-  // -- 自测 ---------------------------------------------------------------
+ // -- 自测 ---------------------------------------------------------------
   if (selftest === 'rules') {
     try {
       await requireUi('debug.rule.add', { tabId: selectedTab(), rule: { urlPattern: '*/__selftest_rule__*', action: 'block' } });

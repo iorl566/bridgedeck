@@ -3,7 +3,7 @@
 // 与 background 的边界：
 // - 读：`settings.read`（返回完整 BridgeSettings，含人工开关真实值）；
 // - 写：`settings.write`（这是唯一允许写 HUMAN_ONLY_KEYS 的通道；daemon/CLI 的
-//   `settings.set` 仍然 E_FORBIDDEN —— 安全边界不变）；
+//    `settings.set` 仍然 E_FORBIDDEN —— 安全边界不变）；
 // - `?lang=ar|he|en|zh` 直接切换界面语言与方向（E2E 用 tab.title 断言）。
 
 import { resolveUiLanguage, el, setupPage, uiTitle, type UiLanguage } from '../page.ts';

@@ -131,6 +131,13 @@ test('click：命中被别人遮挡 → E_NOT_ACTIONABLE（force 才放行）', 
   assert.equal(dom.byId.get('submit-btn')?.clicked, 1);
 });
 
+test('click 支持 modifiers：鼠标事件带 ctrlKey 且不走 el.click()', async () => {
+  const { session } = makeSession();
+  const reply = await session.handle(request('click', { selector: '#submit-btn', modifiers: ['ctrl'] }));
+  assert.equal((reply as { ok: boolean }).ok, true, JSON.stringify(reply));
+  const result = (reply as { result: { modifiers?: string[] } }).result;
+  assert.deepEqual(result.modifiers, ['ctrl']);
+});
 test('click：selector 路径、文本路径、未知 ref 与已断开元素', async () => {
   const { session, dom } = makeSession();
   const bySelector = await session.handle(request('click', { selector: '#submit-btn' }));
@@ -224,7 +231,7 @@ test('fill：非输入元素/禁用/只读 → E_NOT_ACTIONABLE；缺 value → 
   assert.ok(kw);
   kw.disabled = true;
   const disabled = session.handle(request('fill', { ref: checkbox, value: 'x' }));
-  // checkbox 不是可填写元素，先命中 not-editable；再验 disabled 输入框。
+ // checkbox 不是可填写元素，先命中 not-editable；再验 disabled 输入框。
   assert.equal(disabled.ok, false);
   const disabledInput = session.handle(request('fill', { selector: '#kw', value: 'x' }));
   assert.equal(disabledInput.ok, false);

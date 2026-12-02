@@ -9,8 +9,8 @@
 //
 // 页面主世界的 eval 仍受**页面** CSP 限制（`unsafe-eval` 被禁的站点会失败）。这里选择
 // 如实失败并带上原因，而不是用 script 标签注入等方式绕过站点策略：
-//   - 执行失败 → E_EVAL_FAILED + data.reason（包含 CSP 提示）；
-//   - 返回值统一 JSON 安全化（DOM 节点退化成 {tag,id,text}，函数/循环深度截断）。
+// - 执行失败 → E_EVAL_FAILED + data.reason（包含 CSP 提示）；
+// - 返回值统一 JSON 安全化（DOM 节点退化成 {tag,id,text}，函数/循环深度截断）。
 //
 // 把 api 作为接口注入：单测可以断言“给的内容脚本注入参数是什么”，不需要真实浏览器。
 
@@ -36,7 +36,7 @@ export interface EvaluateOutcome {
   world: 'main';
   verified: false;
   at: number;
-  /** 页面主世界执行被站点 CSP 拒绝时的说明（其它错误在 message 里）。 */
+ /** 页面主世界执行被站点 CSP 拒绝时的说明（其它错误在 message 里）。 */
   note?: string;
 }
 
@@ -126,7 +126,7 @@ function errorMessageOf(error: unknown): string {
  * ```
  *
  * @throws RpcMethodError E_BAD_ARG（空表达式）/ E_EVAL_FAILED（页面执行失败）/
- *   E_EVAL_UNAVAILABLE（没有 scripting API）
+ * E_EVAL_UNAVAILABLE（没有 scripting API）
  */
 export async function evaluateInMainWorld(
   api: ScriptingApi | null | undefined,

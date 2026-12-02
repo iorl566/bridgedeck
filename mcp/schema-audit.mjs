@@ -8,22 +8,22 @@
 // 哪些入参是 bridge 本地参数、哪些协议参数刻意不暴露、哪些方法保留映射但没有分发。
 //
 // 审计维度（每个错误都有稳定 code，测试可直接断言）：
-//   1. 集合双向：工具 ↔ 契约 ↔ TOOL_METHODS；方法必须存在于 canonical 目录；
-//   2. schema 形状：closed object、required 必须是已声明属性；
-//   3. 入参 → 协议参数：逐属性反解 snake→camel，必须命中工具声明的某个方法的参数，
-//      否则必须在 local 里写明类别；类型/枚举/默认值/取值范围逐项比对；
-//   4. 必填：MCP required 必须被协议 schema 要求（或用 requiredAdds 写明理由），
-//      协议 required 必须由 MCP required 满足（否则调用方会漏传）；
-//   5. 双向覆盖：协议方法的每个参数要么被覆盖，要么在 unexposed 里给出理由；
-//   6. 动作分发：枚举 ↔ 分发表 ↔ methods 并集一致（含兼容性保留的 unrouted）；
-//   7. 运行时代码：run() 源码读取的 args.X 必须全部在 schema 里（抓死参数），
-//      源码里 rpc('<method>') 必须已登记（抓未登记调用）；
-//   8. 特性门：方法引用的 feature 必须在 FEATURE_FLOORS 里且能解析出 floor。
+// 1. 集合双向：工具 ↔ 契约 ↔ TOOL_METHODS；方法必须存在于 canonical 目录；
+// 2. schema 形状：closed object、required 必须是已声明属性；
+// 3. 入参 → 协议参数：逐属性反解 snake→camel，必须命中工具声明的某个方法的参数，
+//    否则必须在 local 里写明类别；类型/枚举/默认值/取值范围逐项比对；
+// 4. 必填：MCP required 必须被协议 schema 要求（或用 requiredAdds 写明理由），
+//    协议 required 必须由 MCP required 满足（否则调用方会漏传）；
+// 5. 双向覆盖：协议方法的每个参数要么被覆盖，要么在 unexposed 里给出理由；
+// 6. 动作分发：枚举 ↔ 分发表 ↔ methods 并集一致（含兼容性保留的 unrouted）；
+// 7. 运行时代码：run() 源码读取的 args.X 必须全部在 schema 里（抓死参数），
+//    源码里 rpc('<method>') 必须已登记（抓未登记调用）；
+// 8. 特性门：方法引用的 feature 必须在 FEATURE_FLOORS 里且能解析出 floor。
 //
 // 消费点：
-//   - mcp/server.mjs 模块加载时 assertToolContracts()：漂移则 server 直接启动失败；
-//   - tests/unit/mcp-schema-audit.test.mjs 对每个维度注入坏数据，确认能抓到；
-//   - tests/unit/mcp-tools.test.mjs 之外的 MCP 门禁可直接复用 auditToolContracts()。
+// - mcp/server.mjs 模块加载时 assertToolContracts()：漂移则 server 直接启动失败；
+// - tests/unit/mcp-schema-audit.test.mjs 对每个维度注入坏数据，确认能抓到；
+// - tests/unit/mcp-tools.test.mjs 之外的 MCP 门禁可直接复用 auditToolContracts()。
 
 import { METHOD_SCHEMAS } from '../lib/schemas.mjs';
 import { METHOD_EFFECT } from '../lib/protocol.mjs';
@@ -97,8 +97,8 @@ function protocolTypes(def) {
 function singleTypeCompatible(targetType, protocolType) {
   if (targetType === protocolType) return true;
   if (targetType === undefined) return false;
-  // integer 的取值集合是 number 的子集：MCP 收 integer 一定满足协议 number；
-  // 反过来 number → integer 会放过 1.5，必须显式声明 typeWiden。
+ // integer 的取值集合是 number 的子集：MCP 收 integer 一定满足协议 number；
+ // 反过来 number → integer 会放过 1.5，必须显式声明 typeWiden。
   if (protocolType === 'number' && targetType === 'integer') return true;
   if (protocolType === 'integer' && targetType === 'number') return false;
   return false;
@@ -125,9 +125,9 @@ function rangeProblem(target, def) {
 /**
  * 审计一个工具集合。
  * @param {{ tools: Array<{name:string, inputSchema:object, run:Function, methods?:string[]}>,
- *           toolMethods: Record<string,string[]>, contracts?: Record<string,object> }} input
+ * toolMethods: Record<string,string[]>, contracts?: Record<string,object> }} input
  * @returns {{ ok:boolean, errors:Array<{code:string,tool:string,message:string}>,
- *             stats:object, tools:Array<object>, methodParams:Record<string,string[]> }}
+ * stats:object, tools:Array<object>, methodParams:Record<string,string[]> }}
  */
 export function auditToolContracts({ tools, toolMethods, contracts = TOOL_CONTRACTS } = {}) {
   if (!Array.isArray(tools)) throw new Error('auditToolContracts 需要 tools 数组');
@@ -149,7 +149,7 @@ export function auditToolContracts({ tools, toolMethods, contracts = TOOL_CONTRA
     gatedMethods: 0,
   };
 
-  // 1) 集合双向：契约 ↔ 工具 ↔ 方法映射。
+ // 1) 集合双向：契约 ↔ 工具 ↔ 方法映射。
   for (const name of Object.keys(contracts)) {
     if (!toolNames.includes(name)) {
       pushError(errors, 'contract-orphan', name, '契约声明了不存在的工具');
@@ -212,7 +212,7 @@ export function auditToolContracts({ tools, toolMethods, contracts = TOOL_CONTRA
       }
     }
 
-    // 2) schema 形状。
+ // 2) schema 形状。
     const schema = tool.inputSchema;
     if (!schema || schema.type !== 'object' || schema.additionalProperties !== false || typeof schema.properties !== 'object' || schema.properties === null) {
       pushError(errors, 'schema-shape', name, 'inputSchema 必须是 additionalProperties=false 的 object');
@@ -224,7 +224,7 @@ export function auditToolContracts({ tools, toolMethods, contracts = TOOL_CONTRA
       if (!(arg in props)) pushError(errors, 'required-missing-prop', name, 'required 引用了未声明属性 ' + arg);
     }
 
-    // 3) 入参分类：envelope / local / mapped。
+ // 3) 入参分类：envelope / local / mapped。
     const local = contract.local || {};
     const mapped = {};
     for (const [arg, kind] of Object.entries(local)) {
@@ -250,7 +250,7 @@ export function auditToolContracts({ tools, toolMethods, contracts = TOOL_CONTRA
       row.mapped[arg] = protocolParam;
       stats.mappedArgs += 1;
 
-      // 4) 类型 / 枚举 / 默认值 / 范围：与每个拥有该参数的方法 schema 比对。
+ // 4) 类型 / 枚举 / 默认值 / 范围：与每个拥有该参数的方法 schema 比对。
       for (const method of owners) {
         const def = METHOD_SCHEMAS[method].properties[protocolParam];
         const target = props[arg];
@@ -279,7 +279,7 @@ export function auditToolContracts({ tools, toolMethods, contracts = TOOL_CONTRA
       }
     }
 
-    // 5) 必填双向。
+ // 5) 必填双向。
     const requiredAdds = contract.requiredAdds || {};
     for (const arg of required) {
       if (isEnvelopeArg(arg)) continue;
@@ -305,7 +305,7 @@ export function auditToolContracts({ tools, toolMethods, contracts = TOOL_CONTRA
       }
     }
 
-    // 6) 双向覆盖：协议参数要么被覆盖，要么在 unexposed 写明理由。
+ // 6) 双向覆盖：协议参数要么被覆盖，要么在 unexposed 写明理由。
     const unexposed = contract.unexposed || {};
     const covered = new Set([...Object.values(mapped), 'session']);
     for (const [method, declaration] of Object.entries(unexposed)) {
@@ -341,7 +341,7 @@ export function auditToolContracts({ tools, toolMethods, contracts = TOOL_CONTRA
       }
     }
 
-    // 7) 动作分发一致。
+ // 7) 动作分发一致。
     if (contract.actions) {
       const { arg, map } = contract.actions;
       if (!(arg in props)) pushError(errors, 'dispatch-arg', name, '动作分发参数 ' + arg + ' 不在 schema 里');
@@ -374,7 +374,7 @@ export function auditToolContracts({ tools, toolMethods, contracts = TOOL_CONTRA
       stats.dispatchedMethods += dispatched.size;
     }
 
-    // 8) 运行时代码：死参数与未登记 RPC。
+ // 8) 运行时代码：死参数与未登记 RPC。
     const runtimeOnly = contract.runtimeOnlyMethods || {};
     const runtimeMethods = collectRuntimeMethods(tool);
     const declaredMethods = new Set(methods);
@@ -391,7 +391,7 @@ export function auditToolContracts({ tools, toolMethods, contracts = TOOL_CONTRA
     }
   }
 
-  // 9) 双向：每个工具都必须在 TOOL_METHODS 里；契约里每个工具都必须真实存在（上面已查）。
+ // 9) 双向：每个工具都必须在 TOOL_METHODS 里；契约里每个工具都必须真实存在（上面已查）。
   for (const tool of tools) {
     if (!Object.hasOwn(toolMethods, tool.name)) pushError(errors, 'method-map', tool.name, 'TOOL_METHODS 缺少该工具');
   }

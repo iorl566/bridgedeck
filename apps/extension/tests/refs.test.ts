@@ -52,7 +52,7 @@ const SIGNATURE_CASES = [
 ];
 
 test('FNV-1a 签名哈希：与 JS 扩展同一算法（可比较、非安全哈希）', () => {
-  // 只断言性质：确定性、32 位无符号、base36、空串稳定。
+ // 只断言性质：确定性、32 位无符号、base36、空串稳定。
   assert.equal(signatureHash(''), signatureHash(''));
   assert.equal(signatureHash('abc'), signatureHash('abc'));
   assert.notEqual(signatureHash('abc'), signatureHash('abd'));
@@ -78,9 +78,9 @@ test('makeStabilitySignature：TS 无 CDP 时用 identity 区分同文档节点'
   const a = makeStabilitySignature({ documentId: 'doc-a', identity: 'button|#go|button|Go' });
   const b = makeStabilitySignature({ documentId: 'doc-a', identity: 'button|#stop|button|Stop' });
   assert.notEqual(a, b, '不同节点的签名不应相同');
-  // 同一节点多次观察签名稳定（不含 revision 时）。
+ // 同一节点多次观察签名稳定（不含 revision 时）。
   assert.equal(a, makeStabilitySignature({ documentId: 'doc-a', identity: 'button|#go|button|Go' }));
-  // identity 不影响带 backendNodeId 的 JS 兼容路径。
+ // identity 不影响带 backendNodeId 的 JS 兼容路径。
   assert.equal(
     makeStabilitySignature({ documentId: 'doc-a', backendNodeId: 5, identity: 'x' }),
     jsMakeStabilitySignature({ documentId: 'doc-a', backendNodeId: 5 }),
@@ -153,7 +153,7 @@ test('assessRefMatch：六项比较与 JS resolve 的六条提示逐字符一致
   assert.equal(backendMismatch.ok, false);
   if (!backendMismatch.ok) assert.equal(backendMismatch.reason, 'stale_backend');
 
-  // 相同期望值通过（不误杀）。
+ // 相同期望值通过（不误杀）。
   assert.deepEqual(
     assessRefMatch(ENTRY, { documentId: 'doc-a', generation: 2, signature: ENTRY.signature, revision: 4, frameId: 0, backendNodeId: 5 }),
     { ok: true },
@@ -234,7 +234,7 @@ test('RefRegistry：登记新文档推进 generation，旧引用判 stale_docume
   assert.equal(noted.generation, before + 1);
   assert.equal(refs.generationOf(7), before + 1);
 
-  // resolve 本身只比较“调用方给的期望”；注册表侧的文档失效靠 invalidateDocument/register。
+ // resolve 本身只比较“调用方给的期望”；注册表侧的文档失效靠 invalidateDocument/register。
   const stale = refs.resolve(7, '@e1', { documentId: 'doc-b' });
   assert.equal(stale.ok, false);
   if (!stale.ok) assert.equal(stale.reason, 'stale_document');
@@ -260,12 +260,12 @@ test('RefRegistry.registerObservation：整体重建 ref 表，旧 ref 立即失
   assert.equal(refs.getByStableRef(7, 's-def')?.ref, '@e2');
   assert.equal(refs.getByStableRef(7, 's-nope'), null);
 
-  // signature 查找：同文档同 identity 命中。
+ // signature 查找：同文档同 identity 命中。
   const signature = refs.get(7, '@e2')?.signature;
   assert.ok(signature);
   assert.equal(refs.getBySignature(7, signature)?.ref, '@e2');
 
-  // 没有 documentId 的观察不登记（也不清空旧表）。
+ // 没有 documentId 的观察不登记（也不清空旧表）。
   const skipped = refs.registerObservation(7, { refs: [{ ref: '@e9' }] });
   assert.equal(skipped.registered, 0);
   assert.equal(skipped.skipped, 1);
@@ -348,7 +348,7 @@ test('RefRegistry：tab 隔离，upgradeBackend 把签名切回 JS 兼容路径'
   assert.notEqual(entry.signature, beforeSignature);
   assert.equal(refs.upgradeBackend(1, '@e1', 0), null);
 
-  // 与 JS 注册表对同一操作序列的 key 结果一致。
+ // 与 JS 注册表对同一操作序列的 key 结果一致。
   const jsRefs = new JsRefRegistry();
   jsRefs.register(1, '@e1', { documentId: 'doc-a', revision: 1 });
   const jsKey = jsRefs.upgradeBackend(1, '@e1', 321);

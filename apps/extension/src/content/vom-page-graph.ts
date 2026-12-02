@@ -2,10 +2,10 @@
 //
 // 源语义（只读参考）：
 // - extension/injected/parts/31-graph-format.part 的 recordElementGraph：child 边、label /
-//   html-for 边、form 边、ARIA 关系边（controls/tab-controls/owns/labelledby/describedby/
-//   errormessage），以及 iframe 的 frameIndex/srcUrl 事实；
+//    html-for 边、form 边、ARIA 关系边（controls/tab-controls/owns/labelledby/describedby/
+//    errormessage），以及 iframe 的 frameIndex/srcUrl 事实；
 // - extension/injected/parts/26-action-graph.part / lib/ax-graph.js：AX 父子边（TS 没有 CDP AX
-//   树，这里用 DOM 祖先投影，并给没有观察节点的 AX 根补 `ax:<id>` 上下文节点）。
+//    树，这里用 DOM 祖先投影，并给没有观察节点的 AX 根补 `ax:<id>` 上下文节点）。
 //
 // 原始图（key/parentKey）交给 packages/vom 的 buildVomGraph 归一成公开图（单一实现）；
 // 本文件只负责把 DOM 事实抽成 raw graph，不做 affordance/关系判定。
@@ -36,11 +36,11 @@ export const VOM_PAGE_GRAPH_LIMITS: Readonly<{ nodes: number; edges: number }> =
 export interface VomPageGraphSource {
   url: string;
   collected: ReadonlyArray<{ el: ElementLike; order: number }>;
-  /** 元素 → rich 节点 id（rich.assignRichElementIds 的结果）。 */
+ /** 元素 → rich 节点 id（rich.assignRichElementIds 的结果）。 */
   elementById: ReadonlyMap<ElementLike, string>;
-  /** rich 节点 id → @eN ref（观察到的可动作节点才有）。 */
+ /** rich 节点 id → @eN ref（观察到的可动作节点才有）。 */
   refByNodeId: ReadonlyMap<string, string>;
-  /** 文档级 iframe 清单（frameIndex 语义：document.querySelectorAll('iframe') 的下标）。 */
+ /** 文档级 iframe 清单（frameIndex 语义：document.querySelectorAll('iframe') 的下标）。 */
   iframeElements?: ReadonlyArray<ElementLike> | null;
   limits?: { nodes?: number; edges?: number };
 }
@@ -87,8 +87,8 @@ function formOfElement(el: ElementLike): ElementLike | null {
  *
  * 只包含“能进入语义树”的元素（脚本/样式/元数据/纯排版标签被跳过）；祖先链通过 parentKey
  * 表达，labels/ARIA/form 关系按关系方向记录（与 JS recordElementGraph 同向）：
- *   label/html-for：标签 → 控件；labelledby/describedby/errormessage：目标 → 元素；
- *   controls/owns：元素 → 目标；form：表单 → 控件。
+ * label/html-for：标签 → 控件；labelledby/describedby/errormessage：目标 → 元素；
+ * controls/owns：元素 → 目标；form：表单 → 控件。
  */
 export function buildPageGraph(source: VomPageGraphSource): VomGraphRawFacts {
   const maxNodes = Math.min(Math.max(Number(source.limits?.nodes) || VOM_PAGE_GRAPH_LIMITS.nodes, 1), 5000);
@@ -160,7 +160,7 @@ export function buildPageGraph(source: VomPageGraphSource): VomGraphRawFacts {
     if (parent && includedElements.has(parent)) {
       add('child', source.elementById.get(parent) ?? null, item.id);
     }
-    // label / html-for：只对 labelable 控件记录（JS 的 el.labels 语义）。
+ // label / html-for：只对 labelable 控件记录（JS 的 el.labels 语义）。
     if (LABELABLE_TAGS.has(tagOf(el))) {
       const controlDomId = domIdOf(el);
       for (const label of source.collected) {
@@ -184,7 +184,7 @@ export function buildPageGraph(source: VomPageGraphSource): VomGraphRawFacts {
       const form = formOfElement(el);
       if (form && includedElements.has(form)) add('form', source.elementById.get(form) ?? null, item.id);
     }
-    // ARIA 关系（与 JS 关系方向一致）。
+ // ARIA 关系（与 JS 关系方向一致）。
     const role = roleOfElement(el);
     for (const targetId of splitIds(el.getAttribute('aria-controls'))) {
       const to = resolveDomId(targetId);

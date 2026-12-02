@@ -47,13 +47,13 @@ export function createPlanCommands(ctx) {
     return { selector, satisfied: false, error: body.error || null };
   }
 
-  /** 解析并校验 --steps/--steps-file；返回 { steps, raw }。 */
+ /** 解析并校验 --steps/--steps-file；返回 { steps, raw }。 */
   function readSteps(flags) {
     const raw = flags['steps-file'] !== undefined
       ? (() => {
         const file = path.resolve(process.cwd(), String(flags['steps-file']));
         try {
-          // Windows 记事本/PowerShell 写出 UTF-8 BOM 很常见，解析前先剥掉。
+ // Windows 记事本/PowerShell 写出 UTF-8 BOM 很常见，解析前先剥掉。
           return fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
         } catch (error) {
           throw new ContractError('E_ARG_TYPE', '读取 --steps-file 失败：' + error.message, {
@@ -174,7 +174,7 @@ export function createPlanCommands(ctx) {
   }
 
   function buildAction(flags, pos) {
-    // 兼容 --action/--method：方法名可来自 flag，位置参数作为 ref/selector（0 必选位置参数）。
+ // 兼容 --action/--method：方法名可来自 flag，位置参数作为 ref/selector（0 必选位置参数）。
     const flagMethod = flags.action !== undefined ? flags.action : flags.method;
     const method = flagMethod !== undefined ? String(flagMethod) : pos[1];
     if (!method) throw new ContractError('E_ARG_MISSING', 'step 需要 <method> 或 --action', { hint: '用法：bridge step <method> [参数] | bridge step --action <method> --params <json>', usage: 'bridge step <method> [参数]' });
@@ -358,7 +358,7 @@ export function createPlanCommands(ctx) {
   }
 
 
-  /** replay <trace.json>：把 record export 的 Trace v3 映射为 plan 步骤并执行（dry-run 只摘要）。 */
+ /** replay <trace.json>：把 record export 的 Trace v3 映射为 plan 步骤并执行（dry-run 只摘要）。 */
   async function cmdReplay(flags, pos, invocation) {
     const file = pos[1] !== undefined ? pos[1] : pos[0];
     if (!file) throw new argError('E_BAD_ARG', 'replay 需要 trace.json 路径（record export 产物）', {

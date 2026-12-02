@@ -99,7 +99,7 @@ test('计费账本：chars-per-4 与 cjk 口径不同；o200k 词表缺失时显
   assert.equal(o200k.tokenizer, 'cjk-heuristic-v2');
   assert.match(String(o200k.fallbackReason), /o200k/);
   assert.equal(o200k.totalTokens, cjk.totalTokens);
-  // 节点成本 = 8 固定开销 + name/role 文本成本（'xbutton' 6 字符 → 2 token）。
+ // 节点成本 = 8 固定开销 + name/role 文本成本（'xbutton' 6 字符 → 2 token）。
   assert.equal(estimateVomTokens({ name: 'x', role: 'button' }), 8 + 2);
 });
 
@@ -154,7 +154,7 @@ test('5b：observe --vom 返回 vomWeights 全字段（billing/budgetPlan/estima
   assert.equal(weights.profile, null);
   assert.equal(weights.excludeHidden, false);
   assert.deepEqual(weights.custom, []);
-  // 每个节点都有整数 vomScore；按钮仍带 ref（不因打分/预算丢字段）。
+ // 每个节点都有整数 vomScore；按钮仍带 ref（不因打分/预算丢字段）。
   for (const node of result.nodes as unknown as Array<Record<string, unknown>>) {
     assert.ok(Number.isInteger(node.vomScore), 'vomScore 必须是整数：' + JSON.stringify(node.vomScore));
   }

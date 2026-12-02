@@ -2,16 +2,16 @@
 //
 // 全部走 **可注入** 的 CanvasCodec 接口：
 // - 生产真实现用 OffscreenCanvas + createImageBitmap + FileReader（MV3 service worker 可用，
-//   与 JS 扩展的 fallback 路径同一套 API）；
+//    与 JS 扩展的 fallback 路径同一套 API）；
 // - 单测注入纯内存假实现，因此裁剪/拼接/差分的几何与预算逻辑可以在 Node 里精确断言，
-//   不需要真实浏览器。
+//    不需要真实浏览器。
 //
 // 刻意不引入图像库、不落盘：截图产物只以 dataUrl/base64 形式在内存中流转。
 
 export interface DecodedImage {
   width: number;
   height: number;
-  /** RGBA 字节（长度 = width*height*4）。 */
+ /** RGBA 字节（长度 = width*height*4）。 */
   data: Uint8ClampedArray;
 }
 
@@ -30,9 +30,9 @@ export interface EncodedImage {
 
 export interface StitchFrame {
   dataUrl: string;
-  /** 目标画布上贴图的 y（设备像素）。 */
+ /** 目标画布上贴图的 y（设备像素）。 */
   drawY: number;
-  /** 目标画布上贴图的 x（设备像素；横向分块截图用，缺省 0）。 */
+ /** 目标画布上贴图的 x（设备像素；横向分块截图用，缺省 0）。 */
   drawX?: number;
   width: number;
   height: number;
@@ -44,12 +44,12 @@ export interface StitchFrame {
  * 出现贯穿整页的重复横条。
  */
 export interface StitchBand {
-  /** 一张视口截图（顶带取顶部若干行、底带取底部若干行）。 */
+ /** 一张视口截图（顶带取顶部若干行、底带取底部若干行）。 */
   dataUrl: string;
   edge: 'top' | 'bottom';
-  /** 要贴的设备像素高度（会被源图高度裁剪）。 */
+ /** 要贴的设备像素高度（会被源图高度裁剪）。 */
   height: number;
-  /** 目标画布上的 y（设备像素）。 */
+ /** 目标画布上的 y（设备像素）。 */
   dstY: number;
 }
 
@@ -63,9 +63,9 @@ export interface AnnotateBox {
 
 export interface CanvasCodec {
   decode(dataUrl: string): Promise<DecodedImage>;
-  /** 裁剪；output 给定时重采样到目标尺寸（区域截图按 CSS px 输出）。 */
+ /** 裁剪；output 给定时重采样到目标尺寸（区域截图按 CSS px 输出）。 */
   crop(dataUrl: string, rect: CropRect, output?: { width: number; height: number }): Promise<EncodedImage>;
-  /** 拼接；`bands` 给定时在拼图之上重绘固定顶/底带（长截图的页眉/页脚）。 */
+ /** 拼接；`bands` 给定时在拼图之上重绘固定顶/底带（长截图的页眉/页脚）。 */
   stitch(frames: readonly StitchFrame[], width: number, height: number, bands?: readonly StitchBand[]): Promise<EncodedImage>;
   annotate(dataUrl: string, boxes: readonly AnnotateBox[]): Promise<EncodedImage>;
 }
@@ -231,7 +231,7 @@ export function createBrowserCanvasCodec(): CanvasCodec {
           close();
         }
       }
-      // 固定带最后画：它必须盖住拼接出来的重复横条。
+ // 固定带最后画：它必须盖住拼接出来的重复横条。
       for (const band of bands ?? []) {
         if (!band || !band.dataUrl) continue;
         const { bitmap, close } = await decodeBitmap(String(band.dataUrl));

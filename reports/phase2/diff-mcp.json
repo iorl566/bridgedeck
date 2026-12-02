@@ -1,0 +1,133 @@
+{
+  "schema": "bridge.diff-mcp/1",
+  "generatedAt": "2026-12-02T03:57:56.060Z",
+  "rustBinary": {
+    "path": "target\\release\\bb-mcp.exe",
+    "exists": true
+  },
+  "mock": {
+    "port": 57729,
+    "methodsSeen": [
+      "session.start",
+      "observe",
+      "dialog.status"
+    ]
+  },
+  "cases": [
+    {
+      "id": "initialize",
+      "diffs": [],
+      "verdict": "match",
+      "nodeError": null,
+      "rustError": null,
+      "capabilityDelta": {
+        "onlyNode": [
+          "browser-bridge/approval",
+          "browser-bridge/approval-audit",
+          "browser-bridge/cancellation",
+          "browser-bridge/completions",
+          "browser-bridge/list-pagination",
+          "browser-bridge/progress",
+          "browser-bridge/prompt-completion",
+          "browser-bridge/prompt-versions",
+          "browser-bridge/recovery-playbook",
+          "browser-bridge/resource-graph",
+          "browser-bridge/resource-index",
+          "browser-bridge/resource-subscriptions",
+          "browser-bridge/snapshots",
+          "browser-bridge/subscription-diff"
+        ],
+        "onlyRust": [],
+        "info": "Rust 只声明真正实现的能力；声明少是有意的诚实行为，不计入 diff。"
+      }
+    },
+    {
+      "id": "tools-list",
+      "diffs": [],
+      "verdict": "match",
+      "nodeError": null,
+      "rustError": null,
+      "nodeToolCount": 100,
+      "rustToolCount": 100,
+      "nodeNamesHash": "2f4c93e9",
+      "rustNamesHash": "2f4c93e9",
+      "schemaHashMatches": true
+    },
+    {
+      "id": "tools-call-unknown-tool",
+      "diffs": [],
+      "verdict": "match",
+      "nodeError": null,
+      "rustError": null
+    },
+    {
+      "id": "tools-call-validation",
+      "diffs": [],
+      "verdict": "match",
+      "nodeError": null,
+      "rustError": null
+    },
+    {
+      "id": "unknown-method",
+      "diffs": [],
+      "verdict": "match",
+      "nodeError": null,
+      "rustError": null
+    },
+    {
+      "id": "tools-call-ok",
+      "diffs": [],
+      "verdict": "match-with-allowlist",
+      "nodeError": null,
+      "rustError": null,
+      "allowedDiffs": [
+        {
+          "pointer": "/result/content/0/text",
+          "kind": "value",
+          "node": "\"{\\n  \\\"page\\\": {\\n    \\\"url\\\": \\\"https://example.test/\\\",\\n    \\\"title\\\": \\\"Mock Page\\\"\\n  },\\n  \\\"observation\\\": {\\n    \\\"text\\\": \\\"page text\\\",\\n    \\\"refs\\\": 3,\\n    \\\"truncate",
+          "rust": "\"{\\n  \\\"observation\\\": \\\"page text\\\",\\n  \\\"refs\\\": 3,\\n  \\\"service\\\": \\\"browser-bridge\\\",\\n  \\\"title\\\": \\\"Mock Page\\\",\\n  \\\"url\\\": \\\"https://example.test/\\\"\\n}\"",
+          "allowStatus": "pending",
+          "allowReason": "复合工具的**业务语义**差异，不是契约差异。browser_brief 在 Node 侧是自定义 run()：依次调 session.start + observe + dialog.status，再拼成 {page, observation:{text,refs,truncated,cursor}, dialog, next, hint}；Rust Phase 2 只做 method[0] 透传，返回 observe 的原始结果。tools/list 契约（名称/描述/inputSchema/annotations/_meta 审批分级）已 100% 一致。补齐需要逐工具实现 Node 的 run() 编排，属 Phase 2 tail。"
+        },
+        {
+          "pointer": "/result/_meta/browser-bridge/progress",
+          "kind": "missing-in-rust",
+          "node": "{\"enabled\":false,\"class\":\"observe\",\"emitted\":0,\"skipped\":0,\"finalPhase\":null,\"elapsedMs\":\"<elapsedMs>\",\"maxNotifications\":64,\"firstDelayMs\":400,\"intervalMs\":750}",
+          "allowStatus": "pending",
+          "allowReason": "进度通知（notifications/progress）未实现：Node 在 tools/call 结果里带 progress 元数据，Rust 无。属 Phase 2 tail（见 docs/PHASE2-REPORT.md 的未实现面）。"
+        },
+        {
+          "pointer": "/result/_meta/browser-bridge/snapshot",
+          "kind": "missing-in-rust",
+          "node": "{\"kind\":\"observation\",\"key\":\"latest\",\"uri\":\"bridge://observation/latest\"}",
+          "allowStatus": "pending",
+          "allowReason": "observation 快照与 bridge:// 资源未实现（resources/snapshots 能力 Rust 未声明），故无 snapshot 元数据。属 Phase 2 tail。"
+        },
+        {
+          "pointer": "/result/_meta/browser-bridge/resource-updates",
+          "kind": "missing-in-rust",
+          "node": "{\"count\":1,\"uris\":[\"bridge://observation/latest\"],\"action\":\"record\"}",
+          "allowStatus": "pending",
+          "allowReason": "资源订阅/更新通知未实现（Rust 未声明 resources 能力），故无 resource-updates 元数据。属 Phase 2 tail。"
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "total": 6,
+    "match": 5,
+    "matchWithAllowlist": 1,
+    "diff": 0,
+    "toolCounts": {
+      "node": 100,
+      "rust": 100
+    },
+    "verdict": "MATCH-WITH-ALLOWLIST"
+  },
+  "allowlist": {
+    "path": "tools\\migration\\diff-mcp-allowlist.json",
+    "entries": 4,
+    "error": null,
+    "stale": []
+  }
+}

@@ -1,26 +1,26 @@
 // src/lib/record-step-graph.js —— 录制 step 模型深化：分支 / 并发 / 取消 的图模型（纯函数）。
 //
 // record-steps.js 产出的是“线性的 step v2 列表”。真实流程里还有三件事录制器无法线性表达：
-//   1. 分支：同一个点击在不同条件下走向不同目标（URL 已跳转 / 选择器出现 / 文本变化）；
-//   2. 并发：多个独立动作可以同时跑（多 tab 并行、同一页多个独立控件），但回放必须
-//      在“汇合点”之前等齐，否则顺序不可复现；
-//   3. 取消：一段步骤有超时/人工中止/兼容目标失败时，后续步骤必须整体跳过（而不是继续点）。
+// 1. 分支：同一个点击在不同条件下走向不同目标（URL 已跳转 / 选择器出现 / 文本变化）；
+// 2. 并发：多个独立动作可以同时跑（多 tab 并行、同一页多个独立控件），但回放必须
+//    在“汇合点”之前等齐，否则顺序不可复现；
+// 3. 取消：一段步骤有超时/人工中止/兼容目标失败时，后续步骤必须整体跳过（而不是继续点）。
 //
 // 本模块把线性步骤升级成可校验的执行图：
-//   nodes      —— 规整后的图节点（只新增 parallel/cancel/branchOptions 字段，旧 step 形状照常）
-//   edges      —— linear / fork / join / branch 四类有向边（只连“真的会执行到”的下一步）
-//   branches   —— 分支点：条件谓词 + 目标 + fallthrough（没有命中就顺序执行）
-//   parallel   —— 并发区：fork/join 配对、按 arm 分组的成员、等待语义（all/any/race）
-//   cancels    —— 取消域：作用范围（from/to）、触发方式（abort/skip/continue）、超时
-//   schedule   —— 可执行批次（serial / branch / parallel），fork 与 join 之间是一个批次，
-//                 回放器照批次推进即可，不需要自己再猜并发边界
+// nodes —— 规整后的图节点（只新增 parallel/cancel/branchOptions 字段，旧 step 形状照常）
+// edges —— linear / fork / join / branch 四类有向边（只连“真的会执行到”的下一步）
+// branches —— 分支点：条件谓词 + 目标 + fallthrough（没有命中就顺序执行）
+// parallel —— 并发区：fork/join 配对、按 arm 分组的成员、等待语义（all/any/race）
+// cancels —— 取消域：作用范围（from/to）、触发方式（abort/skip/continue）、超时
+// schedule —— 可执行批次（serial / branch / parallel），fork 与 join 之间是一个批次，
+// 回放器照批次推进即可，不需要自己再猜并发边界
 //
 // 关键约定：
-//   - 只是“加字段”：完全没有 parallel/cancel/branchOptions 的线性步骤，图就是一条链，
-//     schedule 全是 serial 批次，与原回放顺序完全一致；
-//   - 图节点按“输入顺序 + index”确定性生成，digest 只依赖规整后的结构，便于回放前置做幂等；
-//   - 本模块不 import record-program.js / record-events.js（record-steps.js 是唯一叶子依赖），
-//     依赖方向 record-events → lib/record-exec-plan → lib/record-step-graph → record-steps，无环。
+// - 只是“加字段”：完全没有 parallel/cancel/branchOptions 的线性步骤，图就是一条链，
+//    schedule 全是 serial 批次，与原回放顺序完全一致；
+// - 图节点按“输入顺序 + index”确定性生成，digest 只依赖规整后的结构，便于回放前置做幂等；
+// - 本模块不 import record-program.js / record-events.js（record-steps.js 是唯一叶子依赖），
+//    依赖方向 record-events → lib/record-exec-plan → lib/record-step-graph → record-steps，无环。
 
 import { stableHash } from '../record-steps.js';
 
@@ -123,8 +123,8 @@ function targetText(target) {
 /**
  * 并发描述规整。旧 step 没有 parallel 字段 → null（默认完全串行，行为不变）。
  * 支持形状：
- *   { groupId | group: string, role?: 'fork'|'arm'|'join', arm?: number,
- *     waitFor?: 'all'|'any'|'race', label?: string, failFast?: boolean }
+ * { groupId | group: string, role?: 'fork'|'arm'|'join', arm?: number,
+ * waitFor?: 'all'|'any'|'race', label?: string, failFast?: boolean }
  * role 缺省：group 第一次出现视为 fork，显式 `join: true` 视为 join，其余视为 arm。
  * @param {object|null|undefined} parallel
  * @param {{index?:number, seenGroups?:Set<string>}} [context]
@@ -142,8 +142,8 @@ export function normalizeParallel(parallel, context = {}) {
   let role = PARALLEL_ROLE_LIST.includes(explicitRole) ? explicitRole : null;
   if (!role && input.join === true) role = PARALLEL_ROLES.JOIN;
   if (!role && input.fork === true) role = PARALLEL_ROLES.FORK;
-  // 没写角色时标成 auto：由 buildParallelRegions 按组内顺序推断（首=fork、尾=join），
-  // 这样单独写 groupId 的旧数据也能得到确定的并发区，而不是每步都被误判成 fork。
+ // 没写角色时标成 auto：由 buildParallelRegions 按组内顺序推断（首=fork、尾=join），
+ // 这样单独写 groupId 的旧数据也能得到确定的并发区，而不是每步都被误判成 fork。
   const roleExplicit = role != null;
   if (!role) role = 'auto';
   const waitForInput = String(input.waitFor || input.mode || '').toLowerCase();
@@ -162,7 +162,7 @@ export function normalizeParallel(parallel, context = {}) {
 /**
  * 取消域描述规整。旧 step 没有 cancel 字段 → null（默认没有取消域，行为不变）。
  * 支持形状：{ scope | id: string, onCancel?: 'abort'|'skip'|'continue', afterMs?: number,
- *            reason?: string, close?: boolean, token?: string }
+ * reason?: string, close?: boolean, token?: string }
  * @param {object|null|undefined} cancel
  * @param {{index?:number}} [context]
  * @returns {null|{scope:string, onCancel:string, afterMs:number, reason:string, close:boolean, token:string}}
@@ -354,7 +354,7 @@ function buildParallelRegions(nodes, limits, issues) {
   const regions = [];
   for (const group of groups.values()) {
     const members = group.members.sort((left, right) => left.index - right.index);
-    // 角色推断：显式 fork/join 优先；没写角色的成员里，组内第一个当 fork、最后一个当 join。
+ // 角色推断：显式 fork/join 优先；没写角色的成员里，组内第一个当 fork、最后一个当 join。
     const autoMembers = members.filter((node) => node.parallel.role === 'auto');
     const explicitForks = group.forks.slice();
     const explicitJoins = group.joins.slice();
@@ -403,7 +403,7 @@ function buildParallelRegions(nodes, limits, issues) {
         issues.push(problem(GRAPH_CODES.HUMAN_GATE_IN_PARALLEL, 'warning', '并发 arm 里包含 human-gate（会同时等人工）', { groupId: group.groupId, arm: arm.arm }));
       }
     }
-    // 并发区不能嵌套：任何 group 的 [fork, join] 区间不得与其他 group 交叉。
+ // 并发区不能嵌套：任何 group 的 [fork, join] 区间不得与其他 group 交叉。
     for (const other of regions) {
       if (group.groupId === other.groupId) continue;
       const overlaps = fork.index <= other.joinIndex && endIndex >= other.forkIndex;
@@ -459,7 +459,7 @@ function buildCancelScopes(nodes, limits, issues) {
   if (cancels.length > limits.maxCancelScopes) {
     issues.push(problem(GRAPH_CODES.CANCEL_SCOPE_UNKNOWN, 'error', '取消域数量超过上限', { scopes: cancels.length, max: limits.maxCancelScopes }));
   }
-  // 部分重叠（非包含）的取消域语义歧义：直接报错，回放器不必猜。
+ // 部分重叠（非包含）的取消域语义歧义：直接报错，回放器不必猜。
   for (let left = 0; left < cancels.length; left += 1) {
     for (let right = left + 1; right < cancels.length; right += 1) {
       const a = cancels[left];
@@ -515,7 +515,7 @@ function buildEdges(nodes, regions, branches, limits, issues) {
     }
     if (index + 1 < nodes.length) pushEdge(index, index + 1, 'linear');
   }
-  // 分支显式目标：额外分支边（条件边，回放器决定是否走）。
+ // 分支显式目标：额外分支边（条件边，回放器决定是否走）。
   for (const branch of branches) {
     for (const option of branch.options) {
       if (option.to == null) continue;

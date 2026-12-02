@@ -33,7 +33,7 @@ export async function analyzeRecording(blob, fragments, wantPackage = false) {
       }
     }
   } catch {
-    // worker 不可用（CSP/环境）时走主线程
+ // worker 不可用（CSP/环境）时走主线程
   }
   const journal = await fragmentJournalFromBlob(blob);
   const packaged = wantPackage ? completeFragmentPackage(blob, journal, fragments || []) : null;

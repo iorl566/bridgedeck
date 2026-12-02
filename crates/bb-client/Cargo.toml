@@ -1,0 +1,15 @@
+[package]
+name = "bb-client"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Client for the bridge daemon: discovery (daemon.json), HTTP/1.1 JSON-RPC, error mapping"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

@@ -12,11 +12,11 @@ import { finiteNumber } from './cdp-channel.ts';
 export interface TraceServiceOptions {
   client: CdpChannel;
   now?: () => number;
-  /** 默认 trace 分类。 */
+ /** 默认 trace 分类。 */
   defaultCategories?: string;
-  /** 停止时等待 tracingComplete 的上限（默认 10s）。 */
+ /** 停止时等待 tracingComplete 的上限（默认 10s）。 */
   stopTimeoutMs?: number;
-  /** 单次采集事件上限（默认 200000，防止 SW 内存被拖垮）。 */
+ /** 单次采集事件上限（默认 200000，防止 SW 内存被拖垮）。 */
   maxEvents?: number;
 }
 
@@ -82,7 +82,7 @@ export function summarizeTraceEvents(events: unknown[], options: { truncated?: b
       .sort((a, b) => b[1] - a[1])
       .slice(0, 20)
       .map(([name, value]) => ({ name, count: value })),
-    // 不同 clock domain 的事件可能混入超大 ts；超过 1h 视为不可信（与 JS 兼容目标同口径）。
+ // 不同 clock domain 的事件可能混入超大 ts；超过 1h 视为不可信（与 JS 兼容目标同口径）。
     spanMs: span !== null && span >= 0 && span < 3_600_000 ? span : null,
     truncated: options.truncated === true,
   };
@@ -123,7 +123,7 @@ export class TraceService {
     return [...this.states.keys()];
   }
 
-  /** trace.start：开始 tracing（同一 tab 重复 start 明确报错，与 JS 参考一致）。 */
+ /** trace.start：开始 tracing（同一 tab 重复 start 明确报错，与 JS 参考一致）。 */
   async start(tabId: number, options: { categories?: string } = {}): Promise<Record<string, unknown>> {
     this.assertUsable();
     const id = Number(tabId);
@@ -172,7 +172,7 @@ export class TraceService {
         try {
           off();
         } catch {
-          // 忽略
+ // 忽略
         }
       }
       this.client.release(id, 'trace');
@@ -182,7 +182,7 @@ export class TraceService {
     return { ok: true, tabId: id, categories, startedAt: state.startedAt, tracing: true, mode: 'cdp-tracing' };
   }
 
-  /** trace.stop：停止并返回 Trace JSON 字符串 + summary。 */
+ /** trace.stop：停止并返回 Trace JSON 字符串 + summary。 */
   async stop(tabId: number): Promise<Record<string, unknown>> {
     const id = Number(tabId);
     const state = this.states.get(id);
@@ -196,7 +196,7 @@ export class TraceService {
         try {
           off();
         } catch {
-          // 忽略
+ // 忽略
         }
       }
       state.offs = [];
@@ -216,7 +216,7 @@ export class TraceService {
     };
   }
 
-  /** trace.status。 */
+ /** trace.status。 */
   status(tabId: number): Record<string, unknown> {
     const id = Number(tabId);
     const state = this.states.get(id);
@@ -231,7 +231,7 @@ export class TraceService {
     };
   }
 
-  /** tab 关闭/会话回收：丢弃进行中的 tracing（不再回调 Tracing.end）。 */
+ /** tab 关闭/会话回收：丢弃进行中的 tracing（不再回调 Tracing.end）。 */
   async forgetTab(tabId: number): Promise<void> {
     const id = Number(tabId);
     const state = this.states.get(id);
@@ -241,7 +241,7 @@ export class TraceService {
       try {
         off();
       } catch {
-        // 忽略
+ // 忽略
       }
     }
     state.offs = [];
@@ -249,7 +249,7 @@ export class TraceService {
     this.client.release(id, 'trace');
   }
 
-  /** 释放全部资源。 */
+ /** 释放全部资源。 */
   async dispose(): Promise<void> {
     if (this.disposed) return;
     this.disposed = true;

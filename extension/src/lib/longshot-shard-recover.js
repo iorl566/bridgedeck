@@ -2,16 +2,16 @@
 //
 // 第十批-D 的 longshot-shard 只做“把 manifest.segments 分成 shard 视图”，longshot-recovery
 // 只回答“tile 列表能否拼回画布”。真崩溃现场更麻烦：
-//   * IndexedDB 里可能留下“写了一半”的分片（hash 不匹配、bytes 明显小于 manifest 记录）；
-//   * 分片序号可能重复（同一 index 新旧两版并存）、缺口在尾部/中间；
-//   * manifest 已封版但磁盘分片不齐（用户清过站点数据），或 manifest 未封版但分片已齐；
-//   * 恢复侧不知道该“用现有残片先拼一版”，还是“直接重启采集”。
+// * IndexedDB 里可能留下“写了一半”的分片（hash 不匹配、bytes 明显小于 manifest 记录）；
+// * 分片序号可能重复（同一 index 新旧两版并存）、缺口在尾部/中间；
+// * manifest 已封版但磁盘分片不齐（用户清过站点数据），或 manifest 未封版但分片已齐；
+// * 恢复侧不知道该“用现有残片先拼一版”，还是“直接重启采集”。
 //
 // 本模块把恢复流程拆成三步纯函数：
-//   scanShardIntegrity()  —— 逐片判定：ok / hash-mismatch / torn / duplicate / missing / extra / stale；
-//   salvageShardIndex()   —— 从残片里挑出“可继续用”的连续前缀与可用集合（不猜缺失内容）；
-//   planShardRecovery()   —— 汇总决策：complete / recover-partial / rebuild / restart + 重取清单；
-//   shardRecoveryWire()/describeShardRecovery() —— 协议字段与一行日志。
+// scanShardIntegrity() —— 逐片判定：ok / hash-mismatch / torn / duplicate / missing / extra / stale；
+// salvageShardIndex() —— 从残片里挑出“可继续用”的连续前缀与可用集合（不猜缺失内容）；
+// planShardRecovery() —— 汇总决策：complete / recover-partial / rebuild / restart + 重取清单；
+// shardRecoveryWire()/describeShardRecovery() —— 协议字段与一行日志。
 //
 // 约束：不读 IDB/chrome.*，只吃 manifest + tiles；hash 比较只做十六进制字符串规范化。
 
@@ -44,13 +44,13 @@ export const SHARD_SEVERITY = Object.freeze({
 });
 
 export const SHARD_DEFAULTS = Object.freeze({
-  // 分片字节小于 manifest 记录的 60% 视为“写了一半”（torn write）。
+ // 分片字节小于 manifest 记录的 60% 视为“写了一半”（torn write）。
   tornRatio: 0.6,
-  // hash 缺失时最多容忍多少片（0 表示缺 hash 的片不可用）。
+ // hash 缺失时最多容忍多少片（0 表示缺 hash 的片不可用）。
   maxHashless: 0,
-  // 分片新鲜期：与 longshot-manifest 的 TTL 同量级，超过则标 stale（仍可用于打捞）。
+ // 分片新鲜期：与 longshot-manifest 的 TTL 同量级，超过则标 stale（仍可用于打捞）。
   staleMs: 30 * 60 * 1000,
-  // 恢复时最多打捞多少片（防止超长残片列表撑爆响应）。
+ // 恢复时最多打捞多少片（防止超长残片列表撑爆响应）。
   maxSalvage: 4096,
 });
 
@@ -100,7 +100,7 @@ function tileIndexMap(tiles) {
     if (index < 0) continue;
     if (map.has(index)) {
       duplicates.set(index, (duplicates.get(index) || 0) + 1);
-      // 保留 at 更大的一版（新写入优先）。
+ // 保留 at 更大的一版（新写入优先）。
       const previous = map.get(index);
       if (Number(tile.at || 0) >= Number(previous.at || 0)) map.set(index, tile);
       continue;
@@ -140,7 +140,7 @@ export function scanShardIntegrity(manifest, tiles, options = {}) {
   const findings = [];
   const usable = [];
   const unusable = [];
-  // 期望总数只来自 manifest（total 或 segments 的最大 index），不能把磁盘上多出来的旧段算进去。
+ // 期望总数只来自 manifest（total 或 segments 的最大 index），不能把磁盘上多出来的旧段算进去。
   const expectedCount = Math.max(
     0,
     intOr(manifest && manifest.total, 0),
@@ -218,14 +218,14 @@ export function scanShardIntegrity(manifest, tiles, options = {}) {
         continue;
       }
     }
-    // 新鲜度：分片写入时间早于 30 分钟且 manifest 已更新过 → stale（可用但提示）。
+ // 新鲜度：分片写入时间早于 30 分钟且 manifest 已更新过 → stale（可用但提示）。
     const updatedAt = Number(manifest && (manifest.updatedAt ? Date.parse(manifest.updatedAt) : 0)) || 0;
     if (tileInfo.at > 0 && updatedAt > 0 && updatedAt - tileInfo.at > Math.max(1, Number(defaults.staleMs) || SHARD_DEFAULTS.staleMs)) {
       findings.push({ code: SHARD_CODES.STALE, severity: SHARD_SEVERITY[SHARD_CODES.STALE], index, detail: '分片比 manifest 旧，可能是上一轮采集的残留' });
     }
     usable.push(index);
   }
-  // 磁盘多出来的分片（manifest 没记）：不阻止恢复，但进 extra 证据。
+ // 磁盘多出来的分片（manifest 没记）：不阻止恢复，但进 extra 证据。
   for (const [index, tile] of scanned.map) {
     if (index < total) continue;
     const tileInfo = normalizeTile(tile);

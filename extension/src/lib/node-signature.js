@@ -66,7 +66,7 @@ export function diffNodeSignatures(before, after) {
       kinds.add(kind);
     }
   }
-  // 文本长度在同一哈希下有差异时也记录下来（帮助排查哈希碰撞）。
+ // 文本长度在同一哈希下有差异时也记录下来（帮助排查哈希碰撞）。
   if (before.textLength !== current.textLength && !kinds.has('text')) {
     addChange(changes, 'text', 'textLength', before.textLength, current.textLength);
     kinds.add('text');

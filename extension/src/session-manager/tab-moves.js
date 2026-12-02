@@ -6,7 +6,7 @@
  * @property {number} toWindowId Destination window.
  *
  * @typedef {ExpectedTabMove & { detached: boolean, resolve?: (expected: boolean) => void }} MoveOperation
- *   A move whose single detach/attach pair has not settled yet.
+ * A move whose single detach/attach pair has not settled yet.
  */
 
 /**
@@ -22,14 +22,14 @@ export class ExpectedTabMoves {
     this.detached = new Map();
   }
 
-  /**
-   * @template T
-   * @param {ExpectedTabMove} move Move being issued.
-   * @param {() => Promise<T>} action Browser move call.
-   * @returns {Promise<T>} Result of `action`.
-   */
+ /**
+ * @template T
+ * @param {ExpectedTabMove} move Move being issued.
+ * @param {() => Promise<T>} action Browser move call.
+ * @returns {Promise<T>} Result of `action`.
+ */
   async run(move, action) {
-    // Reordering in the same window does not generate detach/attach events.
+ // Reordering in the same window does not generate detach/attach events.
     if (move.fromWindowId === move.toWindowId) return action();
     const operation = { ...move, detached: false };
     const operations = this.operations.get(move.tabId) ?? new Set();
@@ -43,17 +43,17 @@ export class ExpectedTabMoves {
     }
   }
 
-  /**
-   * @param {number} tabId Detached tab.
-   * @param {number} oldWindowId Window the browser detached it from.
-   * @returns {boolean | Promise<boolean>} False when no move owns this detach; otherwise the match result.
-   */
+ /**
+ * @param {number} tabId Detached tab.
+ * @param {number} oldWindowId Window the browser detached it from.
+ * @returns {boolean | Promise<boolean>} False when no move owns this detach; otherwise the match result.
+ */
   onDetached(tabId, oldWindowId) {
     const candidates = [...(this.operations.get(tabId) ?? [])].filter((operation) => !operation.detached && operation.fromWindowId === oldWindowId);
-    // Concurrent moves with the same origin cannot be attributed safely.
+ // Concurrent moves with the same origin cannot be attributed safely.
     const operation = candidates.length === 1 ? candidates[0] : undefined;
     if (!operation) {
-      // An unrelated move makes any unused snapshot for this tab stale.
+ // An unrelated move makes any unused snapshot for this tab stale.
       for (const candidate of this.operations.get(tabId) ?? []) {
         if (!candidate.detached) this.finish(candidate, false);
       }
@@ -66,10 +66,10 @@ export class ExpectedTabMoves {
     return new Promise((resolve) => { operation.resolve = resolve; });
   }
 
-  /**
-   * @param {number} tabId Attached tab.
-   * @param {number} newWindowId Window the browser attached it to.
-   */
+ /**
+ * @param {number} tabId Attached tab.
+ * @param {number} newWindowId Window the browser attached it to.
+ */
   onAttached(tabId, newWindowId) {
     const queue = this.detached.get(tabId);
     if (!queue) return;
@@ -78,17 +78,17 @@ export class ExpectedTabMoves {
     if (operation) this.finish(operation, operation.toWindowId === newWindowId);
   }
 
-  /** @param {number} tabId Closed or forgotten tab. */
+ /** @param {number} tabId Closed or forgotten tab. */
   forget(tabId) {
     for (const operation of this.operations.get(tabId) ?? []) this.finish(operation, false);
     this.detached.delete(tabId);
   }
 
-  /** Forget every tracked move without waiting for its events.
-   *
-   * Used when listeners are disposed: pending waiters resolve as unexpected so
-   * teardown never hangs on an event that will no longer be delivered.
-   */
+ /** Forget every tracked move without waiting for its events.
+ *
+ * Used when listeners are disposed: pending waiters resolve as unexpected so
+ * teardown never hangs on an event that will no longer be delivered.
+ */
   clear() {
     for (const tabId of this.operations.keys()) this.forget(tabId);
     this.detached.clear();

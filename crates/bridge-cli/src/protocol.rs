@@ -55,7 +55,7 @@ fn compatibility_json() -> Json {
     for peer in COMPATIBILITY_PEERS {
         let negotiation = negotiate(Some(peer), PROTOCOL_CURRENT);
         let features = feature_availability(Some(peer));
-        // 被拒绝的对端（major≠1）连不上，feature 可用性没有意义：按 0 可用上报。
+ // 被拒绝的对端（major≠1）连不上，feature 可用性没有意义：按 0 可用上报。
         let (available, missing): (usize, Vec<&str>) = if negotiation.accepted {
             let available = features.iter().filter(|feature| feature.available).count();
             let missing = features.iter().filter(|feature| !feature.available).map(|feature| feature.feature).collect();
@@ -85,7 +85,7 @@ fn feature_rows_json() -> Json {
             .map(|spec| {
                 let mut availability = Vec::new();
                 for peer in COMPATIBILITY_PEERS {
-                    // 连接被拒绝的 major（2.0）不提供任何 feature：可用性按 false 上报。
+ // 连接被拒绝的 major（2.0）不提供任何 feature：可用性按 false 上报。
                     let accepted = negotiate(Some(peer), PROTOCOL_CURRENT).accepted;
                     let available = accepted
                         && feature_availability(Some(peer))
@@ -128,7 +128,7 @@ fn sample_hello_ack() -> crate::handshake::HelloAck {
     match handshake.handle_hello(&sample_hello().to_json(), &daemon) {
         crate::handshake::HelloOutcome::Ack(ack) => ack,
         crate::handshake::HelloOutcome::Rejected(_) => {
-            // 示例 hello 用当前协议，正常不会走到这里；保底仍返回形状完整的 ack。
+ // 示例 hello 用当前协议，正常不会走到这里；保底仍返回形状完整的 ack。
             let mut ack = crate::handshake::HelloAck::new(profile_id, PRODUCT_VERSION, PROTOCOL_CURRENT);
             ack.capabilities = DAEMON_CAPABILITIES.iter().map(|cap| cap.to_string()).collect();
             ack
@@ -170,7 +170,7 @@ pub fn summary_json() -> Json {
             Json::Array(DAEMON_CAPABILITIES.iter().map(|cap| Json::string(*cap)).collect()),
         ),
     ];
-    // 键顺序按插入（与 JSON.stringify 风格一致）；后面追加“当前版本特性可用数”。
+ // 键顺序按插入（与 JSON.stringify 风格一致）；后面追加“当前版本特性可用数”。
     let available = current_features.iter().filter(|feature| feature.available).count();
     entries.push((
         "featuresAvailable".to_string(),
@@ -223,7 +223,7 @@ pub fn handshake_json() -> Json {
             let negotiation = negotiate(Some(*peer), PROTOCOL_CURRENT);
             let mut value = negotiation.to_json();
             if let Json::Object(entries) = &mut value {
-                // 被拒绝的 major 不提供 feature：按 0 可用上报，避免“连不上但显示可用”。
+ // 被拒绝的 major 不提供 feature：按 0 可用上报，避免“连不上但显示可用”。
                 let available = if negotiation.accepted {
                     feature_availability(Some(*peer)).iter().filter(|feature| feature.available).count()
                 } else {
@@ -431,7 +431,7 @@ mod tests {
             ack.get("capabilities").and_then(Json::as_array).map(<[Json]>::len),
             Some(DAEMON_CAPABILITIES.len())
         );
-        // 示例 hello 必须真的能被服务端解码器接受（不是手写的假 JSON）。
+ // 示例 hello 必须真的能被服务端解码器接受（不是手写的假 JSON）。
         let decoded = Hello::from_json(client).expect("示例 hello 应可解码");
         assert_eq!(decoded.protocol_version(), Some(ProtocolVersion::V1_9));
     }

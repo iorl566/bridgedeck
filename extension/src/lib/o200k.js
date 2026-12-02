@@ -185,7 +185,7 @@ export async function loadO200k() {
       const bin = await fetch(binUrl);
       if (bin.ok) return setO200kBinary(new Uint8Array(await bin.arrayBuffer()));
     } catch {
-      // 回退到原始文本词表（开发/旧包兼容）
+ // 回退到原始文本词表（开发/旧包兼容）
     }
     const url = chrome.runtime.getURL('vendor/o200k/o200k_base.tiktoken');
     const response = await fetch(url);

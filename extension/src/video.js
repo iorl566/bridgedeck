@@ -79,7 +79,7 @@ async function persistRecordingState(machine) {
   try {
     await chrome.storage.local.set({ [STATE_KEY]: machine.snapshot() });
   } catch {
-    // 状态持久化失败不影响录制本身（证据只在重启后缺一段）
+ // 状态持久化失败不影响录制本身（证据只在重启后缺一段）
   }
 }
 
@@ -149,7 +149,7 @@ async function persistSessionFields(recordingId, session) {
   try {
     await chrome.storage.local.set({ [PERSIST_KEY_PREFIX + recordingId]: { state: session.state, segments: Array.isArray(session.segments) ? session.segments.length : 0, bytes: session.totalBytes, at: nowMs() } });
   } catch {
-    // storage 写失败只是少一条重启证据，不影响录制/落库
+ // storage 写失败只是少一条重启证据，不影响录制/落库
   }
   return fields;
 }
@@ -226,12 +226,12 @@ async function stopScreencast() {
   try {
     await cdpSend(tabId, 'Page.stopScreencast');
   } catch {
-    // 忽略
+ // 忽略
   }
   try {
     unsubscribe();
   } catch {
-    // 忽略
+ // 忽略
   }
   await release(tabId, 'record').catch(() => {});
 }
@@ -247,7 +247,7 @@ async function pruneExpired(ttlOverride) {
       const custom = Number(stored && stored['bb.video.ttlMs']);
       if (Number.isFinite(custom) && custom >= 0) ttl = custom;
     } catch {
-      // 用默认
+ // 用默认
     }
   }
   const records = await listRecords();
@@ -301,8 +301,8 @@ export async function startVideo(params = {}) {
   const budget = normalized.budget;
   const bitrate = bitrateOf(params.quality);
   if (active) {
-    // 并发预算：已有录制时拒绝启动，并给出结构化证据（不静默覆盖）。
-    // wire 层用已登记的 E_SESSION_BUSY，内部 budget 证据仍保留明细码。
+ // 并发预算：已有录制时拒绝启动，并给出结构化证据（不静默覆盖）。
+ // wire 层用已登记的 E_SESSION_BUSY，内部 budget 证据仍保留明细码。
     const evaluation = evaluateBudget({ activeCount: 2, maxDurationMs: budget.maxDurationMs }, budget);
     const plan = planBudgetDegradation({ activeCount: 2, elapsedMs: 0, totalBytes: 0, bitrate }, budget, { evaluation, now: nowMs() });
     const error = new Error('已有录制进行中（' + active.id + '）');
@@ -310,7 +310,7 @@ export async function startVideo(params = {}) {
     error.evidence = { ...evaluation.evidence, reason_code: evaluation.code, budget_plan: summarizeDegradation(plan) };
     throw error;
   }
-  // 上一段截帧录制可能没停干净，先收尾
+ // 上一段截帧录制可能没停干净，先收尾
   await stopScreencast().catch(() => {});
   const tabId = requireTabId(params);
   let tab = null;
@@ -388,12 +388,12 @@ export async function startVideo(params = {}) {
   try {
     await chrome.storage.local.set({ 'bb.video.active': { id: recordingId, tabId, startedAt: active.startedAt, url, title: active.title } });
   } catch {
-    // 状态记录失败不影响录制
+ // 状态记录失败不影响录制
   }
-  // 到时自动停止由 offscreen 文档负责（SW 可能被回收，定时器不可靠）
+ // 到时自动停止由 offscreen 文档负责（SW 可能被回收，定时器不可靠）
   log('视频录制开始 id=' + recordingId + ' tab=' + tabId + ' mime=' + active.mime + ' mode=' + active.mode);
   const startPlan = planBudgetDegradation({ activeCount: 1, elapsedMs: 0, totalBytes: 0, segmentBytes: 0, bitrate }, budget, { now: nowMs() });
-  // 第十批-D：开持久化会话（分片日记 + 帧校验 + 预算），只加结果字段，不影响录制本身。
+ // 第十批-D：开持久化会话（分片日记 + 帧校验 + 预算），只加结果字段，不影响录制本身。
   try {
     persistenceSession = createPersistenceSession({
       recordingId, now: nowMs(), mime: active.mime, mode: active.mode, budget,
@@ -405,7 +405,7 @@ export async function startVideo(params = {}) {
     log('录制持久化会话创建失败（不影响录制）：' + ((error && error.message) || error));
   }
   await injectVideoStatusChip(tabId, active.startedAt);
-  // 启动校验：后台/最小化标签页可能拿不到任何帧；确认产出后再返回，避免随后查不到录制。
+ // 启动校验：后台/最小化标签页可能拿不到任何帧；确认产出后再返回，避免随后查不到录制。
   if (active.mode === 'stream' && params.verifyStart !== false) {
     await verifyCaptureOrThrow(recordingId, readRecord, () => {
       active = null;
@@ -453,11 +453,11 @@ export async function stopVideo(recordingId, options = {}) {
     const sendStop = () => chrome.runtime.sendMessage({ target: 'offscreen', type: 'bb.rec.stop' })
       .catch((error) => resolve({ ok: false, error: String((error && error.message) || error) }));
     Promise.resolve().then(sendStop);
-    // 全量后段偶发 stop 消息丢失：8s 未完成则重发一次，不改变 30s 总超时。
+ // 全量后段偶发 stop 消息丢失：8s 未完成则重发一次，不改变 30s 总超时。
     stopRetry = setTimeout(() => { Promise.resolve().then(sendStop).catch(() => {}); }, 8000);
   }).finally(() => { clearTimeout(timer); if (stopRetry) clearTimeout(stopRetry); });
   if (done && done.timeout === true) {
-    // done 消息可能丢失/延迟，但 offscreen 已把记录落库：读回成功即视为停止完成。
+ // done 消息可能丢失/延迟，但 offscreen 已把记录落库：读回成功即视为停止完成。
     const savedAfterTimeout = await readRecord(id).catch(() => null);
     if (savedAfterTimeout && Number(savedAfterTimeout.bytes) > 0) {
       done = { ok: true, bytes: savedAfterTimeout.bytes, mime: savedAfterTimeout.mime, timeoutRecovered: true };
@@ -478,7 +478,7 @@ export async function stopVideo(recordingId, options = {}) {
     return { ok: false, error: done.error || '停止失败', ...stateFields(machine) };
   }
   const saved = await readRecord(id);
-  // 收尾：正常完整落库 → sealed；超时兜底/部分落库 → recovered（可播放但证据不完整）。
+ // 收尾：正常完整落库 → sealed；超时兜底/部分落库 → recovered（可播放但证据不完整）。
   const partial = Boolean(done && done.timeoutRecovered) || Boolean(saved && saved.completeness === 'partial');
   const sealed = transitionRecording(machine, partial ? 'recover' : 'seal', {
     reason: (saved && saved.stop_reason) || String(options.reason || 'user'),
@@ -499,13 +499,13 @@ export async function stopVideo(recordingId, options = {}) {
       bitrate: current.bitrate || 0,
     }, current.budget, { evaluation: budgetEvaluation, now: nowMs() })
     : null;
-  // 真的发生降级时把证据写回记录（只加 budget_degradation/budget_plan 字段，供 list/status 回读）。
+ // 真的发生降级时把证据写回记录（只加 budget_degradation/budget_plan 字段，供 list/status 回读）。
   const degradationFields = degradePlan ? degradationRecordFields(degradePlan) : {};
   if (saved && Object.keys(degradationFields).length) {
     await patchRecord(id, degradationFields).catch(() => null);
   }
-  // 第十批-D：把 offscreen 落库的 fragments 反建成分片日记 → 密封 → persist_*/journal_* 落盘。
-  // 崩溃前若只有 fragments 而没有日记，这条路径就是“原生持久化”的兜底；失败不影响 stop 结果。
+ // 第十批-D：把 offscreen 落库的 fragments 反建成分片日记 → 密封 → persist_*/journal_* 落盘。
+ // 崩溃前若只有 fragments 而没有日记，这条路径就是“原生持久化”的兜底；失败不影响 stop 结果。
   let persistenceSummary = null;
   try {
     if (saved && Array.isArray(saved.fragments) && saved.fragments.length) {
@@ -555,7 +555,7 @@ export async function verifyVideo(params = {}) {
   const id = String(params.recording || '');
   const record = await readRecord(id);
   if (!record) throw new Error('找不到录制：' + id);
-  // seal 深度校验：能读到 OPFS manifest 就做完整摘要重算 + 双侧对账，否则按记录侧一致性检查。
+ // seal 深度校验：能读到 OPFS manifest 就做完整摘要重算 + 双侧对账，否则按记录侧一致性检查。
   let seal = null;
   try {
     const manifest = await readSegmentManifest(id).catch(() => null);
@@ -565,7 +565,7 @@ export async function verifyVideo(params = {}) {
   }
   const sealCheck = summarizeSealCheck(seal);
   const fragments = Array.isArray(record.fragments) ? record.fragments : [];
-  // 第十批-D：持久化诊断（分片日记 + 帧校验 + 预算）——只加字段，不影响既有校验结论。
+ // 第十批-D：持久化诊断（分片日记 + 帧校验 + 预算）——只加字段，不影响既有校验结论。
   const persistenceReport = persistenceVerifyView({ ...record, recordingId: id }, { now: Date.now(), frames: params.frames !== false });
   if (!fragments.length) {
     return {
@@ -603,7 +603,7 @@ export async function verifyVideo(params = {}) {
     ...(sealCheck ? { seal_check: sealCheck } : {}),
     ...(seal && Array.isArray(seal.evidence) && seal.evidence.length ? { seal_evidence: seal.evidence.slice(-6) } : {}),
     ...journalFields(record),
-    // 第十批-D：持久化诊断（日记完整性/帧校验/预算），只加字段。
+ // 第十批-D：持久化诊断（日记完整性/帧校验/预算），只加字段。
     ...(persistenceReport ? { persistence: persistenceReport } : {}),
     ...(persistenceReport && persistenceReport.frames ? { frame_check: persistenceReport.frames } : {}),
   };
@@ -624,7 +624,7 @@ export async function fetchVideo(params = {}) {
     throw error;
   }
   let blob = record.faststart === true && record.faststart_blob ? record.faststart_blob : record.blob;
-  // 可 seek：把 worker 生成的 sidx 插到首个 moof 之前（只多几十字节，不重编码）。
+ // 可 seek：把 worker 生成的 sidx 插到首个 moof 之前（只多几十字节，不重编码）。
   if (record.faststart !== true && record.indexed === true && record.sidx_base64 && Number(record.sidx_insert_at) > 0) {
     try {
       const binary = atob(String(record.sidx_base64));
@@ -635,7 +635,7 @@ export async function fetchVideo(params = {}) {
         blob = new Blob([record.blob.slice(0, at), sidx, record.blob.slice(at)], { type: record.mime || 'video/mp4' });
       }
     } catch {
-      // 索引损坏时回退原始录制
+ // 索引损坏时回退原始录制
     }
   }
   const buffer = new Uint8Array(await blob.arrayBuffer());
@@ -644,7 +644,7 @@ export async function fetchVideo(params = {}) {
   for (let i = 0; i < buffer.length; i += chunk) {
     binary += String.fromCharCode.apply(null, buffer.subarray(i, i + chunk));
   }
-  // 保存前做一次 seal 校验（有 OPFS manifest 时重算摘要，否则记录侧一致性），失败不阻断保存。
+ // 保存前做一次 seal 校验（有 OPFS manifest 时重算摘要，否则记录侧一致性），失败不阻断保存。
   let sealCheck = null;
   try {
     const manifest = await readSegmentManifest(id).catch(() => null);
@@ -673,11 +673,11 @@ export async function fetchVideo(params = {}) {
  * 1) 先在 Service Worker 侧扫描 OPFS manifest + 分片（不依赖 offscreen），产出恢复计划/证据；
  * 2) 调用 offscreen 现役恢复链路重建可播放文件并落库；
  * 3) 对恢复出的记录做二次审计（逐片哈希/容器/帧级/可 seek），把 recording_state='recovered'
- *    与结构化证据回写记录并返回。
+ * 与结构化证据回写记录并返回。
  */
 export async function recoverVideo(params = {}) {
   const recordings = await scanEncodedRecordings().catch(() => []);
-  // 每条候选先算“重组策略”：可播放前缀/重取/拒绝/已封存跳过，供 offscreen 恢复与结果对账共用。
+ // 每条候选先算“重组策略”：可播放前缀/重取/拒绝/已封存跳过，供 offscreen 恢复与结果对账共用。
   const restorePlans = new Map();
   for (const item of recordings) {
     try {
@@ -689,7 +689,7 @@ export async function recoverVideo(params = {}) {
         salvageTruncated: params.salvageTruncated === true,
       }));
     } catch {
-      // 单条候选规划失败不影响其它候选
+ // 单条候选规划失败不影响其它候选
     }
   }
   const restoreSummary = { reassemble: 0, refetch: 0, sealed: 0, impossible: 0 };
@@ -762,8 +762,8 @@ export async function recoverVideo(params = {}) {
         ...(reconcile.deltaBytes ? { deltaBytes: reconcile.deltaBytes } : {}),
       };
     }
-    // 第十批-D：分片日记重放 + 帧校验 + 预算的证据闭环（只加字段）。
-    // 有 OPFS 分片条目时先并回日记（幂等），再规划恢复；没有日记就按 record 反建。
+ // 第十批-D：分片日记重放 + 帧校验 + 预算的证据闭环（只加字段）。
+ // 有 OPFS 分片条目时先并回日记（幂等），再规划恢复；没有日记就按 record 反建。
     try {
       const candidateRecord = await readRecord(recoveredId).catch(() => null);
       let session = persistenceFromRecord(candidateRecord || recordSummary, { now: nowMs() })
@@ -788,7 +788,7 @@ export async function recoverVideo(params = {}) {
         frames: params.frames !== false,
       });
       enriched.persistence = persisted.view;
-      // 把恢复结论（含日记/帧摘要）写回记录，供 list/status 回读 —— 只加 persist_* 字段。
+ // 把恢复结论（含日记/帧摘要）写回记录，供 list/status 回读 —— 只加 persist_* 字段。
       await patchRecord(recoveredId, persisted.recordPatch).catch(() => null);
     } catch (error) {
       enriched.persistence = { ok: false, state: 'unknown', error: String((error && error.message) || error) };
@@ -835,7 +835,7 @@ export async function listVideos() {
         ...(item.recording_state_evidence ? { recording_state_evidence: stateEvidenceOf(item) } : {}),
         ...(item.recovery ? { recovery: summarizeRecovery(item.recovery) } : {}),
         ...journalFields(item),
-        // 第十批-D：持久化会话摘要（只加字段；老记录没有 persist_* 时不出现在列表里）。
+ // 第十批-D：持久化会话摘要（只加字段；老记录没有 persist_* 时不出现在列表里）。
         ...(item.persist_state
           ? {
             persistence: {
@@ -913,7 +913,7 @@ export async function videoState() {
           recordingMachine = machine;
           await persistRecordingState(machine);
         }
-        // 状态回读对齐：offscreen 真实 MediaRecorder 处于 paused/recording 时同步状态机。
+ // 状态回读对齐：offscreen 真实 MediaRecorder 处于 paused/recording 时同步状态机。
         const liveState = String((live && live.state) || '');
         if (liveState === 'paused' && machine.state === 'recording') {
           transitionRecording(machine, 'pause', { source: 'offscreen-status' });
@@ -945,7 +945,7 @@ export async function videoState() {
       };
     }
   } catch {
-    // 忽略存储读取失败
+ // 忽略存储读取失败
   }
   return {
     ok: true,
@@ -977,7 +977,7 @@ export function handleRecDone(message) {
     if (machine && (machine.state === 'recording' || machine.state === 'paused')) {
       transitionRecording(machine, 'stop', { reason: 'offscreen-done' });
     }
-    // 没有等待者（例如 offscreen 到时自动停止）时在这里收敛到 sealed，避免状态卡在 finalizing。
+ // 没有等待者（例如 offscreen 到时自动停止）时在这里收敛到 sealed，避免状态卡在 finalizing。
     if (!waiter && machine && machine.state === 'finalizing') {
       transitionRecording(machine, 'seal', { reason: 'offscreen-done', bytes: message.bytes });
     }
@@ -1010,7 +1010,7 @@ export async function videoStatus(params = {}) {
       await persistRecordingState(machine);
     }
     active.machine = machine;
-    // 预算评估：时长到点 → stop（stop_reason='duration'）；接近上限 → 只报告策略，不擅自降级。
+ // 预算评估：时长到点 → stop（stop_reason='duration'）；接近上限 → 只报告策略，不擅自降级。
     budgetEvaluation = evaluateBudget({
       activeCount: 1,
       elapsedMs: machine.elapsedMs() || (Date.now() - active.startedAt),
@@ -1024,7 +1024,7 @@ export async function videoStatus(params = {}) {
         bitrate: active.bitrate || 0,
         maxDurationMs: active.deadline ? Math.max(1000, active.deadline - active.startedAt) : 0,
       }, active.budget, { evaluation: budgetEvaluation, now: nowMs() });
-      // 轮询路径累积降级历史（同动作+原因只留一条，最多 8 条）。
+ // 轮询路径累积降级历史（同动作+原因只留一条，最多 8 条）。
       const merged = mergeDegradationHistory(active.degradationHistory, degradePlan);
       active.degradationHistory = merged.history;
     }
@@ -1051,7 +1051,7 @@ export async function videoStatus(params = {}) {
       ...(degradePlan && degradePlan.action !== 'continue' ? { budget_degradation: summarizeDegradation(degradePlan) } : {}),
       ...(Array.isArray(active.degradationHistory) && active.degradationHistory.length ? { budget_history: active.degradationHistory.slice(-8) } : {}),
       recording_state_evidence: machine ? machine.snapshot().transitions.slice(-8) : [],
-      // 第十批-D：正在录制中的持久化会话摘要（日记条目/字节/预算闸门）。
+ // 第十批-D：正在录制中的持久化会话摘要（日记条目/字节/预算闸门）。
       ...(persistenceSession && active && persistenceSession.recordingId === active.id
         ? { persistence: persistenceBrief(persistenceSession) }
         : {}),
@@ -1087,7 +1087,7 @@ export async function videoStatus(params = {}) {
     ...(Number.isInteger(record.chunk_count) ? { chunk_count: record.chunk_count } : {}),
     ...(Array.isArray(record.fragments) ? { fragments: record.fragments } : {}),
     ...journalFields(record),
-    // 第十批-D：落盘持久化摘要（老记录没有 persist_* 时不出现）。
+ // 第十批-D：落盘持久化摘要（老记录没有 persist_* 时不出现）。
     ...(record.persist_state ? { persistence: persistSummaryOf(record) } : {}),
   };
 }

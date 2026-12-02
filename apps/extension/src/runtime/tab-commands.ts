@@ -62,7 +62,7 @@ export function createTabCommands(deps: TabCommandsDeps): RegisteredCommand[] {
     }
     if (action === 'resolve') {
       const tabId = await deps.aliases.resolve(params.alias);
-      // 校验 tab 还在（alias 可能残留旧 id）：不在时回 E_NO_TAB，而不是让后面动作莫名失败。
+ // 校验 tab 还在（alias 可能残留旧 id）：不在时回 E_NO_TAB，而不是让后面动作莫名失败。
       try {
         await api.tabs.get(tabId);
       } catch {
@@ -133,7 +133,7 @@ export function createTabCommands(deps: TabCommandsDeps): RegisteredCommand[] {
         const tab = await api.tabs.get(item.tabId);
         tabActive = tab.active === true;
       } catch {
-        // tab 已经关闭：直接从候选集移除
+ // tab 已经关闭：直接从候选集移除
         activity.drop(item.tabId);
         continue;
       }
@@ -159,7 +159,7 @@ export function createTabCommands(deps: TabCommandsDeps): RegisteredCommand[] {
           activity.drop(item.tabId);
           closed.push(item.tabId);
         } catch {
-          // tab 可能在清理期间被用户关掉
+ // tab 可能在清理期间被用户关掉
         }
       }
     }

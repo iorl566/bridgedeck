@@ -2,11 +2,11 @@
 //
 // 与 debug-page-replay.test.ts 的分工：那边测纯函数（可注入 sleep/RPC），这里把页面模块
 // 真的 boot 起来（假 DOM + 假 chrome.runtime），断言 E2E 轮询的那行标题：
-//   SELFTEST:ok:replay:<status>
+// SELFTEST:ok:replay:<status>
 //
 // 页面链路（与 background 的真实实现对齐）：
-//   tabs → debug.start → 制造一次请求 → debug.current 采集条目 →
-//   network.replay（页面 MAIN world fetch）→ debug.stop → 写 title。
+// tabs → debug.start → 制造一次请求 → debug.current 采集条目 →
+// network.replay（页面 MAIN world fetch）→ debug.stop → 写 title。
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -167,7 +167,7 @@ class FakeDocument {
   }
 
   addEventListener(): void {
-    // 页面引导的 DOMContentLoaded 监听：fake 环境里 readyState=complete，不会触发。
+ // 页面引导的 DOMContentLoaded 监听：fake 环境里 readyState=complete，不会触发。
   }
 
   getElementById(id: string): FakeElement | null {
@@ -262,7 +262,7 @@ test('33d：debug.html?selftest=replay 写出 SELFTEST:ok:replay:200 并真的�
   assert.equal(ops.includes('debug.current'), true, '必须读真实采集结果');
   assert.equal(ops.includes('network.replay'), true, '必须经 background 的 network.replay 重放');
   assert.equal(ops.includes('debug.stop'), true, '自测结束必须收尾采集');
-  // 重放参数来自真实采集条目（URL 一致），而不是页面自己编一个 URL。
+ // 重放参数来自真实采集条目（URL 一致），而不是页面自己编一个 URL。
   const replayCall = calls.find((call) => call.op === 'network.replay');
   const request = (replayCall?.params.request ?? {}) as Record<string, unknown>;
   assert.equal(request.url, PING_URL);

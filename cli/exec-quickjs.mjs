@@ -2,12 +2,12 @@
 //
 // 契约（与 vm 沙箱不同，必须写在这里避免踩坑）：
 // - QuickJS 侧 page/locator 是**同步** API：host 调用是 asyncified 的，会在 WASM 栈上
-//   挂起/恢复并同步返回结果，所以脚本里**不要写 await**（需要 await/Playwright 风格用默认 vm）。
+//    挂起/恢复并同步返回结果，所以脚本里**不要写 await**（需要 await/Playwright 风格用默认 vm）。
 // - host 回调内部可以 await 真正的异步 RPC；这是 asyncify 的标准用法。
 // - 之前“QuickJS locator 触发 WASM 断言”的根因是旧的“async 用户脚本 + 手写
-//   getPromiseState/executePendingJobs 轮询”驱动方式：该 vendored 0.32.0 asyncify 构建在
-//   多调用后推进 job 队列会触发 QuickJS refcount 断言。改为同步脚本 + 直接 dump
-//   evalCodeAsync 的结果后，25 次连续调用稳定通过。
+//    getPromiseState/executePendingJobs 轮询”驱动方式：该 vendored 0.32.0 asyncify 构建在
+//    多调用后推进 job 队列会触发 QuickJS refcount 断言。改为同步脚本 + 直接 dump
+//    evalCodeAsync 的结果后，25 次连续调用稳定通过。
 // - 失败以结构化对象跨边界（code/message/data），脚本可 catch 到 e.code。
 import { newQuickJSAsyncWASMModuleFromVariant } from '../vendor/quickjs/core/dist/index.mjs';
 import variant from '../vendor/quickjs/async/dist/index.mjs';
@@ -76,7 +76,7 @@ export function buildPrelude() {
 export async function runQuickJS({ code, page, timeoutMs = 30000 }) {
   if (typeof code !== 'string' || !code.trim()) throw new Error('exec 需要脚本内容');
   const source = String(code);
-  // QuickJS 沙箱是同步 API：async 函数会产生无法 await 的 Promise，提前给出明确错误。
+ // QuickJS 沙箱是同步 API：async 函数会产生无法 await 的 Promise，提前给出明确错误。
   if (/\basync\s+(function\b|\(|[A-Za-z_$][\w$]*\s*=>)/.test(source)) {
     throw quickJSError('QuickJS 沙箱使用同步 page API：脚本里不要写 await/async function（host 调用会阻塞返回）。去掉 await，或改用默认 vm 沙箱。', 'E_BAD_ARG');
   }
@@ -137,7 +137,7 @@ export async function runQuickJS({ code, page, timeoutMs = 30000 }) {
   if (setup.error) throw quickJSError('QuickJS 初始化失败：' + toJson(ctx.dump(setup.error)));
   setup.value.dispose();
 
-  // 同步 IIFE：用户 return 值 / 异常都收成结果对象，一次 eval 取回（不做 promise 轮询）。
+ // 同步 IIFE：用户 return 值 / 异常都收成结果对象，一次 eval 取回（不做 promise 轮询）。
   const program = [
     '(() => {',
     '  try {',
@@ -160,15 +160,15 @@ export async function runQuickJS({ code, page, timeoutMs = 30000 }) {
     const dumped = ctx.dump(evaluated.error);
     const message = dumped && dumped.message ? String(dumped.message) : toJson(dumped);
     if (/interrupted/i.test(message)) throw quickJSError('exec 超时（' + timeoutMs + 'ms）');
-    // QuickJS 是同步 API：脚本里写 await 会变成语法错误（“expecting ';'”），这里给出可操作的提示。
+ // QuickJS 是同步 API：脚本里写 await 会变成语法错误（“expecting ';'”），这里给出可操作的提示。
     if (/\bawait\s|\basync\s+function\b|\basync\s*\(/.test(source)) {
       throw quickJSError('QuickJS 沙箱使用同步 page API：脚本里不要写 await/async function（host 调用会阻塞返回）。去掉 await，或改用默认 vm 沙箱。', 'E_BAD_ARG');
     }
     throw quickJSError('QuickJS 执行失败：' + message);
   }
   const outcome = ctx.dump(evaluated.value);
-  // 保留 runtime/context 引用：避免 GC 在结果被使用前释放 wasm 侧对象（历史上会在退出期触发
-  // refcount 断言）。CLI 侧输出后 process.exit(0)；同进程复用（单测）已验证稳定。
+ // 保留 runtime/context 引用：避免 GC 在结果被使用前释放 wasm 侧对象（历史上会在退出期触发
+ // refcount 断言）。CLI 侧输出后 process.exit(0)；同进程复用（单测）已验证稳定。
   const keep = globalThis.__bbQuickJSKeepAlive || (globalThis.__bbQuickJSKeepAlive = []);
   keep.push({ mod, runtime, ctx });
   if (outcome && outcome.kind === 'error') {

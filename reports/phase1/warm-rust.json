@@ -1,0 +1,66 @@
+{
+  "schema": "bridge.warm-rust/1",
+  "generatedAt": "2026-12-01T09:49:56.069Z",
+  "rounds": 20,
+  "binaries": {
+    "cli": {
+      "path": "target\\release\\bb-cli.exe",
+      "exists": true,
+      "bytes": 599040
+    },
+    "daemon": {
+      "path": "target\\release\\bb-daemon.exe",
+      "exists": true,
+      "bytes": 696320
+    }
+  },
+  "isolation": {
+    "home": "仓库内 .tmp/warm-rust-*",
+    "port": "随机空闲端口"
+  },
+  "daemon": {
+    "pid": 53372,
+    "port": 55963,
+    "ready": true
+  },
+  "warmUp": {
+    "code": 0,
+    "wallMs": "35.984",
+    "stdoutBytes": 36559
+  },
+  "samples": [
+    16.891,
+    13.7,
+    13.704,
+    14.431,
+    12.523,
+    11.783,
+    15.449,
+    16.835,
+    15.091,
+    12.949,
+    10.719,
+    14.436,
+    14.557,
+    12.877,
+    14.855,
+    13.601,
+    13.384,
+    13.729,
+    13.48,
+    13.916
+  ],
+  "stats": {
+    "n": 20,
+    "p50": 13.704,
+    "p95": 16.835,
+    "min": 10.719,
+    "max": 16.891,
+    "mean": 13.946,
+    "failures": []
+  },
+  "cleanup": {
+    "daemonExited": true,
+    "homeRemoved": true
+  }
+}

@@ -14,8 +14,8 @@
 //!
 //! 环境不可用时的约定（任务要求"daemon 不可用则 skip 并如实说明"）：
 //! - 找不到 node 可执行文件、或 CLI/直连兜底都没能在限定时间内拉起 daemon → 打印
-//!   `SKIP daemon smoke：…`（含 CLI stdout/stderr 与 daemon 崩溃 stderr）并返回；测试记为
-//!   通过，但证据里会明确写 skip，不伪装成真实通过；
+//!    `SKIP daemon smoke：…`（含 CLI stdout/stderr 与 daemon 崩溃 stderr）并返回；测试记为
+//!    通过，但证据里会明确写 skip，不伪装成真实通过；
 //! - `BB_SMOKE_AUTOSTART=0` 可禁止自动拉起，只对已运行的 daemon 做冒烟。
 //!
 //! 另有一条**确定性**错误路径测试：`BB_HOME` 指向空临时目录时，`status --json` 必须退出 3
@@ -39,7 +39,7 @@ use bridge_cli::ws::WsClient;
 ///
 /// 为什么不用默认的 `%USERPROFILE%\.browser-bridge`：
 /// - 某些受限执行环境（本机 CI/沙箱）只允许进程写 workspace，写用户目录会 `EPERM`，
-///   Node daemon 的 `daemon.json` 原子写会失败、自动拉起随之失败；
+///    Node daemon 的 `daemon.json` 原子写会失败、自动拉起随之失败；
 /// - 用固定隔离目录还能让重复 `cargo test` 复用同一 daemon，不反复堆积进程；
 /// - 不触碰用户正在运行的真实 daemon（避免端口/token 竞争）。
 ///
@@ -57,7 +57,7 @@ fn smoke_home() -> &'static Path {
             .join("test-tmp")
             .join("bb-smoke-home");
         std::fs::create_dir_all(&path).expect("创建隔离 BB_HOME");
-        // 测试进程内设置：后续子进程（node CLI / bridge-rs）继承同一状态目录。
+ // 测试进程内设置：后续子进程（node CLI / bridge-rs）继承同一状态目录。
         std::env::set_var("BB_HOME", &path);
         path
     })
@@ -127,7 +127,7 @@ fn run_bridge(args: &[&str], home: Option<&Path>) -> Output {
     if let Some(home) = home {
         command.env("BB_HOME", home);
     } else if let Some(inherited) = std::env::var_os("BB_HOME") {
-        // 测试进程若有 BB_HOME，子进程必须用同一个状态目录，否则会找不到刚拉起的 daemon。
+ // 测试进程若有 BB_HOME，子进程必须用同一个状态目录，否则会找不到刚拉起的 daemon。
         command.env("BB_HOME", inherited);
     }
     command.output().expect("运行 bridge-rs 二进制")
@@ -147,7 +147,7 @@ fn ensure_daemon_via_node(node: &Path) -> Result<Output, String> {
         .arg("--json")
         .current_dir(&repo)
         .env_remove("BB_AUTO_START");
-    // 与 Rust 侧探测使用同一个状态目录：显式 false 的 BB_HOME 才移除，否则原样继承。
+ // 与 Rust 侧探测使用同一个状态目录：显式 false 的 BB_HOME 才移除，否则原样继承。
     match std::env::var_os("BB_HOME") {
         Some(home) => {
             command.env("BB_HOME", home);
@@ -203,7 +203,7 @@ fn ensure_real_daemon() -> Result<(bridge_cli::discovery::DaemonMetadata, bridge
         }
     };
 
-    // 首选任务要求的路径：node CLI（自带 ensureDaemon + 原子写 daemon.json）。
+ // 首选任务要求的路径：node CLI（自带 ensureDaemon + 原子写 daemon.json）。
     let cli_failure: String = match ensure_daemon_via_node(&node) {
         Ok(output) if output.status.success() => {
             if let Some(pair) = wait_for_probe(Duration::from_secs(15)) {
@@ -220,7 +220,7 @@ fn ensure_real_daemon() -> Result<(bridge_cli::discovery::DaemonMetadata, bridge
         Err(reason) => reason,
     };
 
-    // 兜底：直接前台拉起 daemon（与 CLI `spawnDaemon` 等价，但保留 stderr 便于诊断）。
+ // 兜底：直接前台拉起 daemon（与 CLI `spawnDaemon` 等价，但保留 stderr 便于诊断）。
     match start_daemon_direct(&node) {
         Ok(()) => match wait_for_probe(Duration::from_secs(20)) {
             Some(pair) => Ok((pair.0, pair.1, "node daemon/server.mjs（直连兜底）")),
@@ -278,11 +278,11 @@ fn start_daemon_direct(node: &Path) -> Result<(), String> {
         }
     }
     let mut child = command.spawn().map_err(|error| format!("spawn daemon 失败：{error}"))?;
-    // 给 daemon 最多 20s 写 daemon.json 并监听；期间轮询 /health。
+ // 给 daemon 最多 20s 写 daemon.json 并监听；期间轮询 /health。
     let deadline = Instant::now() + Duration::from_secs(20);
     while Instant::now() < deadline {
         if probe().is_ok() {
-            // 不等待/不 kill：daemon 常驻，与 Node CLI 自动拉起的行为一致。
+ // 不等待/不 kill：daemon 常驻，与 Node CLI 自动拉起的行为一致。
             std::mem::forget(child);
             return Ok(());
         }
@@ -320,7 +320,7 @@ fn stop_smoke_daemon(client: &DaemonClient, metadata: &bridge_cli::discovery::Da
         eprintln!("冒烟 daemon 由外部启动，保持运行（不停止）");
         return;
     }
-    // daemon.stop 可能在回包前断开连接：两种都接受。
+ // daemon.stop 可能在回包前断开连接：两种都接受。
     let _ = client.call("daemon.stop", Json::Object(Vec::new()), 3_000);
     let deadline = Instant::now() + Duration::from_secs(8);
     while Instant::now() < deadline {
@@ -344,7 +344,7 @@ fn stop_smoke_daemon(client: &DaemonClient, metadata: &bridge_cli::discovery::Da
 // 明确边界（不是真实浏览器）：
 // - daemon、HTTP `/rpc`、WS 传输、会话状态机、CLI 全部是真实链路；
 // - 只有"浏览器执行结果"（tabId/观察正文）来自桩，因此断言只验证协议/命令/生命周期，
-//   不宣称观察到了真实页面；报告里也标注"扩展桩"。
+//    不宣称观察到了真实页面；报告里也标注"扩展桩"。
 
 /// 扩展桩上伪造的 tabId（与真实浏览器 tab id 无冲突）。
 const STUB_TAB_ID: u64 = 4242;
@@ -353,9 +353,9 @@ const STUB_WINDOW_ID: u64 = 11;
 
 #[derive(Debug, Default)]
 struct StubSummary {
-    /// daemon 下发给桩的命令方法（按到达顺序）。
+ /// daemon 下发给桩的命令方法（按到达顺序）。
     commands: Vec<String>,
-    /// 桩线程观察到的传输错误（正常应为空）。
+ /// 桩线程观察到的传输错误（正常应为空）。
     errors: Vec<String>,
 }
 
@@ -366,7 +366,7 @@ struct ExtensionStub {
 }
 
 impl ExtensionStub {
-    /// 连接 daemon `/ws?role=extension`，完成 hello/hello-ack，然后在后台线程应答 cmd。
+ /// 连接 daemon `/ws?role=extension`，完成 hello/hello-ack，然后在后台线程应答 cmd。
     fn start(port: u16) -> Result<Self, String> {
         let mut ws = WsClient::connect(port, Duration::from_millis(800))
             .map_err(|error| format!("WS 连接失败 {}：{}", error.code.as_str(), error.message))?;
@@ -388,7 +388,7 @@ impl ExtensionStub {
         Ok(Self { stop, handle: Some(handle), instance_id })
     }
 
-    /// 停止桩线程并取回它观察到的命令序列（用于断言 daemon 真的下发了 cmd）。
+ /// 停止桩线程并取回它观察到的命令序列（用于断言 daemon 真的下发了 cmd）。
     fn finish(mut self) -> StubSummary {
         self.stop.store(true, Ordering::Relaxed);
         match self.handle.take() {
@@ -429,12 +429,12 @@ fn stub_loop(ws: &mut WsClient, stop: Arc<AtomicBool>) -> StubSummary {
                             break;
                         }
                     }
-                    // 事件/心跳/迟到回包：桩不需要处理。
+ // 事件/心跳/迟到回包：桩不需要处理。
                     "event" | "pong" | "res" => {}
                     other => summary.errors.push(format!("未预期的帧类型：{other}")),
                 }
             }
-            // 读超时用于轮询 stop 标记（WsClient 的读超时 = connect 时给的值）。
+ // 读超时用于轮询 stop 标记（WsClient 的读超时 = connect 时给的值）。
             Err(error) if error.code == ErrorCode::DaemonTimeout => continue,
             Err(error) if error.code == ErrorCode::Disconnected => break,
             Err(error) => {
@@ -488,7 +488,7 @@ fn stub_command_result(method: &str) -> Json {
             ),
             ("pipeline".to_string(), Json::string("page-lib")),
         ]),
-        // dialog.arm / control-hint / tab.close / window.close / debugger.detach / dialog.disarm…
+ // dialog.arm / control-hint / tab.close / window.close / debugger.detach / dialog.disarm…
         _ => Json::Object(Vec::new()),
     }
 }
@@ -550,20 +550,20 @@ fn smoke_real_daemon_end_to_end() {
     );
     let client = DaemonClient::new(metadata.clone());
 
-    // ---- 1) GET /health ----
+ // ---- 1) GET /health ----
     assert_eq!(health.service, SERVICE_NAME);
     assert_eq!(health.protocol, "1.9", "daemon 协议应为 1.9");
     assert_eq!(health.port, Some(metadata.port), "/health 上报端口应等于 daemon.json 端口");
     assert!(health.uptime_ms.unwrap_or(0) > 0, "uptimeMs 应有值");
 
-    // ---- 2) POST /rpc status ----
+ // ---- 2) POST /rpc status ----
     let result = client.status(5_000).expect("POST /rpc status 应成功");
     let snapshot = StatusSnapshot::from_result(&result).expect("status 结果应可归一");
     assert_eq!(snapshot.service, SERVICE_NAME);
     assert_eq!(snapshot.port, Some(metadata.port));
     assert_eq!(snapshot.protocol, "1.9");
     assert_eq!(snapshot.pid, health.pid, "status 与 health 的 pid 应一致");
-    // 浏览器/会话可以为 0，但字段必须是数组且已解析（形状校验）。
+ // 浏览器/会话可以为 0，但字段必须是数组且已解析（形状校验）。
     assert_eq!(snapshot.raw.get("browsers").and_then(Json::as_array).map(<[Json]>::len), Some(snapshot.browsers.len()));
     assert_eq!(snapshot.raw.get("sessions").and_then(Json::as_array).map(<[Json]>::len), Some(snapshot.sessions.len()));
     assert!(snapshot.compatibility.is_some(), "status 应带 compatibility 段");
@@ -575,7 +575,7 @@ fn smoke_real_daemon_end_to_end() {
         if snapshot.compatibility.is_some() { "present" } else { "absent" }
     );
 
-    // ---- 3) WebSocket 真实握手 + hello/hello-ack ----
+ // ---- 3) WebSocket 真实握手 + hello/hello-ack ----
     let mut ws = WsClient::connect(metadata.port, Duration::from_millis(5_000)).expect("WebSocket 升级应成功");
     assert_eq!(ws.handshake.status, 101);
     assert_eq!(ws.handshake.accept, ws.handshake.expected_accept, "Sec-WebSocket-Accept 必须校验通过");
@@ -598,7 +598,7 @@ fn smoke_real_daemon_end_to_end() {
     ws.close(1000, "bridge-rs daemon smoke").expect("发送 close");
     ws.shutdown();
 
-    // ---- 4) 真实二进制 status --json ----
+ // ---- 4) 真实二进制 status --json ----
     let output = run_bridge(&["status", "--json"], None);
     assert!(
         output.status.success(),
@@ -627,7 +627,7 @@ fn smoke_real_daemon_end_to_end() {
     assert!(status.get("sessions").and_then(|sessions| sessions.get("count")).and_then(Json::as_u64).is_some());
     eprintln!("binary status --json（节选）：{}", &stdout[..stdout.len().min(600)]);
 
-    // ---- 5) 真实二进制 health --json 与 ws-hello --json ----
+ // ---- 5) 真实二进制 health --json 与 ws-hello --json ----
     let health_output = run_bridge(&["health", "--json"], None);
     assert!(health_output.status.success(), "health --json 应 exit 0：{}", stderr_text(&health_output));
     let health_json = Json::parse(&stdout_text(&health_output)).expect("health --json 是合法 JSON");
@@ -649,7 +649,7 @@ fn smoke_real_daemon_end_to_end() {
     assert_eq!(instance.len(), 8, "instanceId 应为 8 位 hex：{instance}");
     eprintln!("binary health/ws-hello --json 冒烟通过（实例 {instance}）");
 
-    // ---- 6) 会话生命周期 + 只读 observe（真实 daemon + 协议级扩展桩）----
+ // ---- 6) 会话生命周期 + 只读 observe（真实 daemon + 协议级扩展桩）----
     let stub = match ExtensionStub::start(metadata.port) {
         Ok(stub) => stub,
         Err(reason) => {
@@ -665,7 +665,7 @@ fn smoke_real_daemon_end_to_end() {
     }
     eprintln!("协议级扩展桩已注册（instance={}，label=bridge-rs smoke stub，非真实浏览器）", stub.instance_id);
 
-    // 6a) 初始 list 必须为空（隔离 home 的 daemon）。
+ // 6a) 初始 list 必须为空（隔离 home 的 daemon）。
     let list = run_bridge_json(&["session", "list", "--json"], "session list（初始）");
     assert_eq!(list.get("ok").and_then(Json::as_bool), Some(true));
     assert_eq!(list.get("exitCode").and_then(Json::as_u64), Some(0));
@@ -675,7 +675,7 @@ fn smoke_real_daemon_end_to_end() {
         "隔离 home 的 daemon 初始不应有会话：{list:?}"
     );
 
-    // 6b) session start：daemon 真实创建会话（下发给桩 window.newAgent）。
+ // 6b) session start：daemon 真实创建会话（下发给桩 window.newAgent）。
     let start = run_bridge_json(&["session", "start", "--json"], "session start");
     eprintln!("[evidence] session start --json（exit 0）：{}", start.to_compact_string());
     let started = start.get("session").expect("session 段");
@@ -700,7 +700,7 @@ fn smoke_real_daemon_end_to_end() {
     assert_eq!(start.get("exitCode").and_then(Json::as_u64), Some(0));
     eprintln!("session start：sessionId={session_id} tab={STUB_TAB_ID} instance={}", stub.instance_id);
 
-    // 6c) list 必须包含刚创建的会话，且 phase/connected 是 daemon 的实时值。
+ // 6c) list 必须包含刚创建的会话，且 phase/connected 是 daemon 的实时值。
     let list = run_bridge_json(&["session", "list", "--json"], "session list（start 后）");
     eprintln!("[evidence] session list --json（exit 0）：{}", list.to_compact_string());
     assert_eq!(
@@ -717,7 +717,7 @@ fn smoke_real_daemon_end_to_end() {
     assert_eq!(items[0].get("tabId").and_then(Json::as_u64), Some(STUB_TAB_ID));
     assert_eq!(items[0].get("connected").and_then(Json::as_bool), Some(true));
 
-    // 6d) observe 只读：真实二进制 → daemon → 桩扩展 → 归一渲染。
+ // 6d) observe 只读：真实二进制 → daemon → 桩扩展 → 归一渲染。
     let observe = run_bridge_json(
         &["observe", "--session", &session_id, "--json", "--max-tokens", "2000"],
         "observe",
@@ -740,7 +740,7 @@ fn smoke_real_daemon_end_to_end() {
     assert!(stdout_text(&observe_text_output).contains("@e1 heading"));
     eprintln!("observe --json/文本：method=observe readOnly=true refs=2（结果来自协议桩）");
 
-    // 6e) session stop：daemon 真实删除会话（下发给桩 tab.close）。
+ // 6e) session stop：daemon 真实删除会话（下发给桩 tab.close）。
     let stop = run_bridge_json(&["session", "stop", &session_id, "--json"], "session stop");
     eprintln!("[evidence] session stop --json（exit 0）：{}", stop.to_compact_string());
     let stopped = stop.get("stopped").expect("stopped 段");
@@ -749,7 +749,7 @@ fn smoke_real_daemon_end_to_end() {
     assert_eq!(stopped.get("handedOff"), Some(&Json::Null));
     assert_eq!(stop.get("exitCode").and_then(Json::as_u64), Some(0));
 
-    // 6f) 停止后 list 必须为空。
+ // 6f) 停止后 list 必须为空。
     let list = run_bridge_json(&["session", "list", "--json"], "session list（stop 后）");
     assert_eq!(
         list.get("sessions").and_then(|sessions| sessions.get("count")).and_then(Json::as_u64),
@@ -757,7 +757,7 @@ fn smoke_real_daemon_end_to_end() {
         "stop 后不应再有会话：{list:?}"
     );
 
-    // 6g) 桩观察到的 daemon 命令序列：start→newAgent、observe→observe、stop→tab.close。
+ // 6g) 桩观察到的 daemon 命令序列：start→newAgent、observe→observe、stop→tab.close。
     let summary = stub.finish();
     eprintln!("扩展桩收到的 daemon 命令：{:?}", summary.commands);
     assert!(
@@ -777,17 +777,17 @@ fn smoke_real_daemon_end_to_end() {
     );
     assert!(summary.errors.is_empty(), "扩展桩不应有传输错误：{:?}", summary.errors);
 
-    // ---- 7) 清理：只停止本测试拥有/拉起的 daemon ----
+ // ---- 7) 清理：只停止本测试拥有/拉起的 daemon ----
     stop_smoke_daemon(&client, &metadata, via);
 }
 
 #[test]
 fn binary_status_unreachable_is_structured_exit_3() {
-    // 确定性错误路径：BB_HOME 指向空目录 → 没有 daemon.json → E_NO_DAEMON + exit 3。
+ // 确定性错误路径：BB_HOME 指向空目录 → 没有 daemon.json → E_NO_DAEMON + exit 3。
     let home = temp_home("no-daemon");
     let output = run_bridge(&["status", "--json"], Some(&home));
     assert_eq!(output.status.code(), Some(3), "不可达时必须 exit 3，stderr={}", stderr_text(&output));
-    // JSON 模式的错误体走 stdout（结构化，便于脚本消费），stderr 保持干净。
+ // JSON 模式的错误体走 stdout（结构化，便于脚本消费），stderr 保持干净。
     let text = stdout_text(&output);
     let json: Json = Json::parse(&text).unwrap_or_else(|error| panic!("错误输出应为 JSON：{error}\n{text}"));
     assert_eq!(json.get("ok").and_then(Json::as_bool), Some(false));
@@ -814,8 +814,8 @@ fn binary_status_text_mode_prints_actionable_error_to_stderr() {
 
 #[test]
 fn binary_session_and_observe_without_daemon_are_structured_exit_3() {
-    // 确定性错误路径：daemon 不可用时，会话/观察命令必须给出 E_NO_DAEMON + exit 3，
-    // 而不是 panic / 假成功（不依赖 daemon 是否在跑）。
+ // 确定性错误路径：daemon 不可用时，会话/观察命令必须给出 E_NO_DAEMON + exit 3，
+ // 而不是 panic / 假成功（不依赖 daemon 是否在跑）。
     let home = temp_home("no-daemon-session");
     for argv in [
         &["session", "list", "--json"][..],
@@ -840,7 +840,7 @@ fn binary_session_and_observe_without_daemon_are_structured_exit_3() {
             "{argv:?}"
         );
     }
-    // 文本模式的会话错误走 stderr。
+ // 文本模式的会话错误走 stderr。
     let output = run_bridge(&["session", "list"], Some(&home));
     assert_eq!(output.status.code(), Some(3));
     assert!(stdout_text(&output).is_empty());
@@ -850,9 +850,9 @@ fn binary_session_and_observe_without_daemon_are_structured_exit_3() {
 
 #[test]
 fn binary_tls_daemon_is_refused_with_actionable_replacements() {
-    // 确定性 TLS 策略：daemon.json tls:true → E_UNSUPPORTED_CAPABILITY + 可执行替代。
-    // 端口 1 上没有服务：如果守卫不在请求前生效，错误会是 E_NO_DAEMON，因此这条断言同时证明了
-    // "没有发起网络请求、没有假装支持 TLS"。
+ // 确定性 TLS 策略：daemon.json tls:true → E_UNSUPPORTED_CAPABILITY + 可执行替代。
+ // 端口 1 上没有服务：如果守卫不在请求前生效，错误会是 E_NO_DAEMON，因此这条断言同时证明了
+ // "没有发起网络请求、没有假装支持 TLS"。
     let home = temp_home("tls-refuse");
     std::fs::write(
         home.join("daemon.json"),
@@ -894,7 +894,7 @@ fn binary_tls_daemon_is_refused_with_actionable_replacements() {
         assert!(!stdout.contains("tls-token-should-never-leak"), "绝不能输出 token");
     }
 
-    // 文本模式：stderr 给出同一个错误码与替代提示。
+ // 文本模式：stderr 给出同一个错误码与替代提示。
     let output = run_bridge(&["session", "start"], Some(&home));
     assert_eq!(output.status.code(), Some(3));
     let stderr = stderr_text(&output);
@@ -906,7 +906,7 @@ fn binary_tls_daemon_is_refused_with_actionable_replacements() {
 
 #[test]
 fn binary_session_and_observe_usage_errors_exit_2() {
-    // 参数错误在触达 daemon 之前就结束（甚至不需要 daemon.json）。
+ // 参数错误在触达 daemon 之前就结束（甚至不需要 daemon.json）。
     let home = temp_home("usage-errors");
     let cases: [(&[&str], &str); 6] = [
         (&["session", "start", "--share"], "E_ARG_REQUIRES"),

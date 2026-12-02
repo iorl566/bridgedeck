@@ -49,7 +49,7 @@ export async function ensureHooks(tabId) {
     installed.set(id, Date.now());
     return true;
   } catch (error) {
-    // 受限页面（chrome://、错误页）注入失败：保持无钩子状态，调用方自行降级。
+ // 受限页面（chrome://、错误页）注入失败：保持无钩子状态，调用方自行降级。
     log('页面钩子注入失败 tab=' + id + '：' + ((error && error.message) || error));
     return false;
   }
@@ -80,14 +80,14 @@ function installInvalidation() {
       });
     }
   } catch {
-    // 测试环境没有 webNavigation
+ // 测试环境没有 webNavigation
   }
   try {
     if (chrome.tabs && chrome.tabs.onRemoved) {
       chrome.tabs.onRemoved.addListener((tabId) => forgetHooks(tabId));
     }
   } catch {
-    // 同上
+ // 同上
   }
 }
 

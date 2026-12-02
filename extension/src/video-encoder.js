@@ -12,7 +12,7 @@ export function pickVideoMime(supported, { preferred = '', candidates = VIDEO_MI
     try {
       if (supported(mime)) return mime;
     } catch {
-      // 继续尝试下一个
+ // 继续尝试下一个
     }
   }
   return '';

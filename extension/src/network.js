@@ -1,15 +1,15 @@
 // src/network.js —— 网络采集：debugger Network 域统一取元数据/正文。
 //
 // W3-A 深度：
-//   * 分项计时：response.timing（queueing/dns/connect/send/wait）+ dataReceived 分片，
-//     由 lib/network-waterfall.js 派生 queueing/TTFB/content-download；
-//   * 跨 frame 归属：Page.getFrameTree 打底 + Page.frameAttached/frameNavigated/frameDetached
-//     增量维护 frameId→{parentFrameId,depth,path,url}，请求带 frameId 归属；
-//   * 流式/chunked：dataReceived 记录分片并标 chunked/streaming；没有 loadingFinished 的请求
-//     finished=false，瀑布里不会伪造 done；
-//   * WebSocket 帧索引：lib/network-ws-index.js 按连接/方向/时间索引，payload 超限带截断标记，
-//     支持分页查询（networkWebSockets）；
-//   * 详情/HAR：networkDetail 输出 timings/chunks/frame/webSocket（HAR 导出保真字段来源）。
+// * 分项计时：response.timing（queueing/dns/connect/send/wait）+ dataReceived 分片，
+//    由 lib/network-waterfall.js 派生 queueing/TTFB/content-download；
+// * 跨 frame 归属：Page.getFrameTree 打底 + Page.frameAttached/frameNavigated/frameDetached
+//    增量维护 frameId→{parentFrameId,depth,path,url}，请求带 frameId 归属；
+// * 流式/chunked：dataReceived 记录分片并标 chunked/streaming；没有 loadingFinished 的请求
+//    finished=false，瀑布里不会伪造 done；
+// * WebSocket 帧索引：lib/network-ws-index.js 按连接/方向/时间索引，payload 超限带截断标记，
+//    支持分页查询（networkWebSockets）；
+// * 详情/HAR：networkDetail 输出 timings/chunks/frame/webSocket（HAR 导出保真字段来源）。
 import { bridgeError } from './errors.js';
 import { log } from './log.js';
 import { acquire, onEvent, release, send } from './debugger.js';
@@ -85,7 +85,7 @@ function upsertFrame(state, frame) {
     depth: 0,
     path: '',
   };
-  // 深度/路径依赖 parent，先写入再统一重算。
+ // 深度/路径依赖 parent，先写入再统一重算。
   state.frames.set(frameId, record);
   recomputeFramePaths(state);
 }
@@ -255,7 +255,7 @@ function installDebuggerNetwork(state) {
     }),
     onEvent(dbg, 'Network.webSocketCreated', (event) => {
       if (!event || !event.requestId) return;
-      // 索引里保留原始 URL 用于 requestId/URL+时间关联；对外输出时统一 redactUrl。
+ // 索引里保留原始 URL 用于 requestId/URL+时间关联；对外输出时统一 redactUrl。
       const socket = state.wsIndex.addSocket({
         requestId: event.requestId,
         url: event.url || '',
@@ -328,7 +328,7 @@ export async function networkStart(params = {}) {
   };
   state.dbg = await acquire(tabId, 'network');
   await send(tabId, 'Network.enable', { maxTotalBufferSize: 10 * 1024 * 1024, maxResourceBufferSize: 2 * 1024 * 1024 });
-  // Page 域用于 frame 归属（拿不到 frame 树时请求仍可采集，只是 frame 归属退化为 frameId）。
+ // Page 域用于 frame 归属（拿不到 frame 树时请求仍可采集，只是 frame 归属退化为 frameId）。
   await send(tabId, 'Page.enable').catch(() => {});
   try {
     const tree = await send(tabId, 'Page.getFrameTree');
@@ -366,7 +366,7 @@ export async function networkStop(params = {}) {
       try {
         unsubscribe();
       } catch {
-        // 忽略
+ // 忽略
       }
     }
     state.unsubs = [];
@@ -532,7 +532,7 @@ export async function networkDetail(params = {}) {
         result.requestBodyTruncated = clipped.truncated;
       }
     } catch {
-      // 没有请求体（GET 等）不报错
+ // 没有请求体（GET 等）不报错
     }
   }
   return result;
@@ -594,14 +594,14 @@ export async function forgetNetworkTab(tabId) {
     try {
       state.cleanup();
     } catch {
-      // 忽略
+ // 忽略
     }
   }
   for (const unsubscribe of state.unsubs || []) {
     try {
       unsubscribe();
     } catch {
-      // 忽略
+ // 忽略
     }
   }
   if (state.bodies) await release(tabId, 'network').catch(() => {});

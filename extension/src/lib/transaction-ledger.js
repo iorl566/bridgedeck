@@ -1,14 +1,14 @@
 // src/lib/transaction-ledger.js —— 动作事务状态机 + effect/cleanup 双轴账本。
 //
 // 两个层次：
-//   1) createEffectLedger / committedEffect：旧的轻量 effect 状态（pointer/file 动作返回值用），
-//      保持向后兼容，不改变既有字段；
-//   2) createActionTransaction：显式四态事务（begin → dispatched → committed/unknown，
-//      cleanup 独立一轴），并接入 action-journal 做**派发前预写**：
-//        - 派发前 begin 已 fsync/落盘；
-//        - 提交/未知/清理各自落一条终态记录；
-//        - UNKNOWN 之后 canReplay() 恒 false，必须显式 resolve 才能解除；
-//        - 每个动作把 txId/journalId 返回给调用方，可关联到账本记录。
+// 1) createEffectLedger / committedEffect：旧的轻量 effect 状态（pointer/file 动作返回值用），
+// 保持向后兼容，不改变既有字段；
+// 2) createActionTransaction：显式四态事务（begin → dispatched → committed/unknown，
+// cleanup 独立一轴），并接入 action-journal 做**派发前预写**：
+// - 派发前 begin 已 fsync/落盘；
+// - 提交/未知/清理各自落一条终态记录；
+// - UNKNOWN 之后 canReplay() 恒 false，必须显式 resolve 才能解除；
+// - 每个动作把 txId/journalId 返回给调用方，可关联到账本记录。
 //
 // 源码里的 phase 只有 pointer / file / key 三类：pointer（鼠标）、file（上传下载）、
 // key（键盘）。file 的派发点在 files.js / file-transfer.js（不在本任务写域），
@@ -67,7 +67,7 @@ export function classifyTransactionFailure(error) {
   if (NO_EFFECT_CODES.has(code)) return 'none';
   if (UNKNOWN_CODES.has(code)) return 'unknown';
   if (UNKNOWN_MESSAGE_HINT.test(String(error.message || ''))) return 'unknown';
-  // 没有派发证据的普通错误按“未生效”处理：把正常校验失败冻结成 UNKNOWN 会误伤整个标签页。
+ // 没有派发证据的普通错误按“未生效”处理：把正常校验失败冻结成 UNKNOWN 会误伤整个标签页。
   return 'none';
 }
 
@@ -123,10 +123,10 @@ function nextTransactionId() {
  * 创建动作事务。
  * @param {object} options
  * @param {'pointer'|'file'|'key'} [options.phase]
- * @param {object|null} [options.journal]  createActionJournal() 的实例；null 时仅内存态
- * @param {string} [options.method]        动作方法名（fill/click/download…）
+ * @param {object|null} [options.journal] createActionJournal() 的实例；null 时仅内存态
+ * @param {string} [options.method] 动作方法名（fill/click/download…）
  * @param {number|null} [options.tabId]
- * @param {object|null} [options.params]    原始参数（journal 只取键名与目标摘要）
+ * @param {object|null} [options.params] 原始参数（journal 只取键名与目标摘要）
  * @param {object|null} [options.rowAnchor] 行锚点事实（journal 落摘要）
  */
 export function createActionTransaction(options = {}) {
@@ -172,7 +172,7 @@ export function createActionTransaction(options = {}) {
     return null;
   }
 
-  /** 动作派发前的预写（WAL）：await 完成才允许派发。 */
+ /** 动作派发前的预写（WAL）：await 完成才允许派发。 */
   async function begin(extra = {}) {
     if (state !== 'idle') return { ok: false, code: 'E_BAD_ARG', message: '事务已 begin：' + state, transaction: stamp() };
     const startedAt = now();
@@ -199,10 +199,10 @@ export function createActionTransaction(options = {}) {
     return { ok: true, transaction: stamp(), journalId, journalLatencyMs };
   }
 
-  /** 标记“已开始向页面派发输入/请求”：之后失败一律按 UNKNOWN 处理。 */
+ /** 标记“已开始向页面派发输入/请求”：之后失败一律按 UNKNOWN 处理。 */
   function markDispatched(evidence = null) {
     if (state === 'idle') {
-      // 没走 begin 的调用点（旧路径）：仍然记录已派发，保证 unknown 语义正确。
+ // 没走 begin 的调用点（旧路径）：仍然记录已派发，保证 unknown 语义正确。
       state = 'begun';
       beganAt = beganAt || new Date(now()).toISOString();
     }
@@ -264,10 +264,10 @@ export function createActionTransaction(options = {}) {
     return { ok: true, transaction: stamp() };
   }
 
-  /**
-   * 显式 resolve：只允许把 UNKNOWN 改成 resolved（confirmed / not-applied）。
-   * UNKNOWN 永远不会自动变回 committed —— 这是“未知态不得自动重放”的落点。
-   */
+ /**
+ * 显式 resolve：只允许把 UNKNOWN 改成 resolved（confirmed / not-applied）。
+ * UNKNOWN 永远不会自动变回 committed —— 这是“未知态不得自动重放”的落点。
+ */
   async function resolve(resolution = {}) {
     if (state !== 'unknown') {
       return { ok: false, code: 'E_BAD_ARG', message: '只有 UNKNOWN 事务可以 resolve（当前 ' + state + '）', transaction: stamp() };
@@ -294,12 +294,12 @@ export function createActionTransaction(options = {}) {
     return { ok: true, outcome, transaction: stamp() };
   }
 
-  /** 失败收口：根据证据把事务标成 abort（未生效）或 UNKNOWN（结果未知）。 */
+ /** 失败收口：根据证据把事务标成 abort（未生效）或 UNKNOWN（结果未知）。 */
   async function fail(error, evidence = null) {
     lastError = error || null;
     const data = error && error.data && typeof error.data === 'object' ? error.data : null;
     let classification = classifyTransactionFailure(error);
-    // 已经派发过、错误本身又没有“未生效”证据时，必须按 UNKNOWN 收口（例如释放输入失败）。
+ // 已经派发过、错误本身又没有“未生效”证据时，必须按 UNKNOWN 收口（例如释放输入失败）。
     const explicitNone = Boolean(data && (data.effect_state === 'none' || data.dispatched === false))
       || Boolean(error && (error.dispatched === false || error.effect_state === 'none'));
     if (classification === 'none' && dispatched === true && !explicitNone) classification = 'unknown';
@@ -321,7 +321,7 @@ export function createActionTransaction(options = {}) {
     }
     await abort((error && error.code) || 'no-effect', evidence || null);
     if (error && typeof error === 'object' && !Array.isArray(error)) {
-      // 只补缺失字段，不覆盖动作层已经给出的精确 effect_state。
+ // 只补缺失字段，不覆盖动作层已经给出的精确 effect_state。
       error.data = {
         ...(data || {}),
         ...(data && data.effect_state ? {} : { effect_state: 'none' }),
@@ -335,12 +335,12 @@ export function createActionTransaction(options = {}) {
     return { ok: true, classification, transaction: stamp() };
   }
 
-  /**
-   * 允许“安全重试”的条件：
-   *   - begun 且未派发：还没碰页面；
-   *   - aborted：已有证据证明页面没被改（可换新事务重试）。
-   * UNKNOWN / committed / resolved 一律 false —— 未知态绝不自动重放。
-   */
+ /**
+ * 允许“安全重试”的条件：
+ * - begun 且未派发：还没碰页面；
+ * - aborted：已有证据证明页面没被改（可换新事务重试）。
+ * UNKNOWN / committed / resolved 一律 false —— 未知态绝不自动重放。
+ */
   function canReplay() {
     if (state === 'aborted') return true;
     return state === 'begun' && dispatched === false;
@@ -357,7 +357,7 @@ export function createActionTransaction(options = {}) {
     throw error;
   }
 
-  /** 结果字段：和 committedEffect 同形，额外带事务/账本 id 与是否可重放。 */
+ /** 结果字段：和 committedEffect 同形，额外带事务/账本 id 与是否可重放。 */
   function fields() {
     return {
       effectState,
@@ -369,7 +369,7 @@ export function createActionTransaction(options = {}) {
     };
   }
 
-  /** 完整快照（含账本关联与 resolve 结果），供日志/回执/测试断言。 */
+ /** 完整快照（含账本关联与 resolve 结果），供日志/回执/测试断言。 */
   function snapshot() {
     return {
       ...stamp(),

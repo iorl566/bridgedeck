@@ -2,13 +2,13 @@
 //
 // 从 cooperate.js 拆出的“叶子”部分：租约类别、抑制作用域映射、结构化错误码、
 // 参数规整、四项 revision 只读向量、证据摘要函数。拆出原因有两个：
-//   1. extension/src 有单文件 ≤1100 行的复杂度预算（architecture-guards.test.mjs），
-//      cooperate.js 的调度器与这些无状态工具混在一起会超预算；
-//   2. 这些函数没有闭包依赖（时钟/单例都由调用方传入），单独放便于复用与单测。
+// 1. extension/src 有单文件 ≤1100 行的复杂度预算（architecture-guards.test.mjs），
+//    cooperate.js 的调度器与这些无状态工具混在一起会超预算；
+// 2. 这些函数没有闭包依赖（时钟/单例都由调用方传入），单独放便于复用与单测。
 //
 // 约定：
-//   - 不 import 任何会碰 chrome/DOM 的模块，保持纯函数；
-//   - revisionVector 只读 control-generation（revision-chain 单源），不写计数。
+// - 不 import 任何会碰 chrome/DOM 的模块，保持纯函数；
+// - revisionVector 只读 control-generation（revision-chain 单源），不写计数。
 
 import { SUPPRESSION_KINDS } from './suppression-scope.js';
 import { controlGeneration, controlGenerationRecord } from '../control-generation.js';

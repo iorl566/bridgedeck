@@ -1,17 +1,17 @@
 // src/record/service.ts —— 操作录制服务层（record.start/stop/list/export/status）。
 //
 // 结构：
-//   - RecordService 只做编排：会话表（内存）+ 事件接入 + 持久化 + 导出；
-//   - 注入依赖（deps）负责真正碰 chrome.* 的部分（tabs.get / 注入页面录制器 / 浮层 /
-//     截图 / 最终观察），因此单测可以完全离线（fake chrome）驱动；
-//   - 事件来源见 sources.ts；step 模型见 steps.ts；Trace v3 见 trace.ts。
+// - RecordService 只做编排：会话表（内存）+ 事件接入 + 持久化 + 导出；
+// - 注入依赖（deps）负责真正碰 chrome.* 的部分（tabs.get / 注入页面录制器 / 浮层 /
+//    截图 / 最终观察），因此单测可以完全离线（fake chrome）驱动；
+// - 事件来源见 sources.ts；step 模型见 steps.ts；Trace v3 见 trace.ts。
 //
 // MV3 限制（风险已在报告里写明）：
-//   - service worker 会被回收：活跃会话只在内存，事件落库/导出依赖 store（session/local）；
-//   - 页面录制器在导航/新文档后需要 background 的 webNavigation.onCommitted 钩子重新注入
-//     （service.reattach）；
-//   - 跨窗口/标签页切换由 background 的 tabs.onActivated / windows.onFocusChanged 钩子注入
-//     （service.recordTabSwitch），页面录制器看不到“别的窗口”。
+// - service worker 会被回收：活跃会话只在内存，事件落库/导出依赖 store（session/local）；
+// - 页面录制器在导航/新文档后需要 background 的 webNavigation.onCommitted 钩子重新注入
+//    （service.reattach）；
+// - 跨窗口/标签页切换由 background 的 tabs.onActivated / windows.onFocusChanged 钩子注入
+//    （service.recordTabSwitch），页面录制器看不到“别的窗口”。
 
 import {
   RECORD_MAX_EVENTS,
@@ -63,9 +63,9 @@ export interface RecordOverlayPort {
 }
 
 export interface RecordCapturePort {
-  /** 返回成功注入的 frame 数（0 = 没有可用注入通道）。 */
+ /** 返回成功注入的 frame 数（0 = 没有可用注入通道）。 */
   start(tabId: number, options: { startedAt: number; includeAgent: boolean }): Promise<number>;
-  /** 返回收到 deactivate 的 frame 数（0 = 页面已关/不可达）。 */
+ /** 返回收到 deactivate 的 frame 数（0 = 页面已关/不可达）。 */
   stop(tabId: number): Promise<number>;
 }
 
@@ -82,13 +82,13 @@ export interface RecordServiceDeps {
   tabs?: { get(tabId: number): Promise<RecordTabInfo | null> } | null;
   overlay?: RecordOverlayPort | null;
   capture?: RecordCapturePort | null;
-  /** 最终观察（stop 时补一次页面状态；失败/页面已关允许返回 null）。 */
+ /** 最终观察（stop 时补一次页面状态；失败/页面已关允许返回 null）。 */
   observe?: (tabId: number) => Promise<RecordObservation | null> | null;
-  /** 导出时补拍一张页面截图（E2E 20d2 的 trace.screenshots）。 */
+ /** 导出时补拍一张页面截图（E2E 20d2 的 trace.screenshots）。 */
   captureScreenshot?: (tabId: number) => Promise<RecordScreenshot | null> | null;
-  /** 最近一次可信 Agent 输入时间戳（TrustedInputClock.peek(tabId).last.at）。 */
+ /** 最近一次可信 Agent 输入时间戳（TrustedInputClock.peek(tabId).last.at）。 */
   agentInputAt?: (tabId: number) => number;
-  /** 页面消息来自扩展上下文之外的兜底目标标签页（CLI 没显式给 tabId 时用）。 */
+ /** 页面消息来自扩展上下文之外的兜底目标标签页（CLI 没显式给 tabId 时用）。 */
   activeTab?: () => Promise<number | null>;
   log?: (message: string) => void;
 }
@@ -138,7 +138,7 @@ export interface RecordExportResult extends TraceSummary {
   id: string;
   tracePathHint: string | null;
   stateFiles: Array<{ id: string; body: string }>;
-  /** trace.json 内容（浏览器侧不写文件；CLI/下载器负责落盘）。 */
+ /** trace.json 内容（浏览器侧不写文件；CLI/下载器负责落盘）。 */
   traceJson: string;
   trace: TraceV3;
 }
@@ -211,8 +211,19 @@ function defaultId(): string {
  * const stopped = await service.stop({ tabId: 12 });
  * ```
  */
-export class RecordService {
-  private readonly deps: RecordServiceDeps;
+/** 录制路径的阶段看门狗：注入录制器/浮层在长会话下可能永远不 resolve，超时按"该能力不可用"降级。 */
+async function guardStage<T>(label: string, work: Promise<T>, ms = 8000): Promise<T> {
+  return Promise.race([
+    work,
+    new Promise<T>((_resolve, reject) => {
+      setTimeout(() => {
+        reject(new RecordServiceError('E_TIMEOUT', 'record 阶段超时：' + label, { stage: label, timeoutMs: ms }));
+      }, Math.max(1, ms));
+    }),
+  ]);
+}
+
+export class RecordService {  private readonly deps: RecordServiceDeps;
   private readonly store: RecordStore;
   private readonly now: () => number;
   private readonly newId: () => string;
@@ -227,7 +238,7 @@ export class RecordService {
     this.newId = deps.newId ?? defaultId;
   }
 
-  /** 当前活跃录制（record.status）。 */
+ /** 当前活跃录制（record.status）。 */
   status(): RecordStatusResult {
     return {
       ok: true,
@@ -244,17 +255,17 @@ export class RecordService {
     };
   }
 
-  /** 某 tab 的活跃会话（诊断/单测）。 */
+ /** 某 tab 的活跃会话（诊断/单测）。 */
   sessionOf(tabId: number): RecordSessionState | null {
     return this.sessions.get(Number(tabId)) ?? null;
   }
 
-  /** 已记录事件总数（诊断）。 */
+ /** 已记录事件总数（诊断）。 */
   recordedTotal(): number {
     return this.totalRecorded;
   }
 
-  /** 最近一次可信 Agent 输入时间（页面事件归因兜底）。 */
+ /** 最近一次可信 Agent 输入时间（页面事件归因兜底）。 */
   noteAgentInput(tabId: number): void {
     const id = Number(tabId);
     if (!Number.isInteger(id) || id <= 0) return;
@@ -273,7 +284,7 @@ export class RecordService {
     throw new RecordServiceError('E_NOT_FOUND', '标签页不存在或已关闭', { tabId });
   }
 
-  /** 开始录制（record.start）。受限页面/活跃重复录制都给出结构化错误。 */
+ /** 开始录制（record.start）。受限页面/活跃重复录制都给出结构化错误。 */
   async start(params: RecordStartParams = {}): Promise<RecordStartResult> {
     let tabId = toInteger(params.tabId);
     if (tabId === null && this.deps.activeTab) tabId = toInteger(await this.deps.activeTab());
@@ -315,13 +326,13 @@ export class RecordService {
     this.sessions.set(tabId, session);
     let captureFrames = 0;
     try {
-      captureFrames = await this.deps.capture?.start(tabId, { startedAt, includeAgent }) ?? 0;
+      captureFrames = await guardStage('capture-start', Promise.resolve(this.deps.capture?.start(tabId, { startedAt, includeAgent }))) ?? 0;
     } catch (error) {
       this.deps.log?.('录制器注入失败 tab=' + tabId + '：' + (error instanceof Error ? error.message : String(error)));
     }
     let overlay = false;
     try {
-      overlay = await this.deps.overlay?.show(tabId, startedAt) ?? false;
+      overlay = await guardStage('overlay-show', Promise.resolve(this.deps.overlay?.show(tabId, startedAt))) ?? false;
     } catch (error) {
       this.deps.log?.('录制浮层注入失败 tab=' + tabId + '：' + (error instanceof Error ? error.message : String(error)));
     }
@@ -329,10 +340,10 @@ export class RecordService {
     return { ok: true, tabId, startedAt, includeAgent, captureFrames, overlay };
   }
 
-  /**
-   * 停止录制（record.stop）：先停页面录制器（让队列 flush 落库），再补最终观察，
-   * 最后落库。即使页面已关闭也尽量把已捕获事件保存下来。
-   */
+ /**
+ * 停止录制（record.stop）：先停页面录制器（让队列 flush 落库），再补最终观察，
+ * 最后落库。即使页面已关闭也尽量把已捕获事件保存下来。
+ */
   async stop(params: { tabId?: unknown } = {}): Promise<RecordStopResult> {
     const tabId = toInteger(params.tabId);
     if (tabId === null) throw new RecordServiceError('E_BAD_ARG', 'record.stop 需要正整数 tabId');
@@ -341,7 +352,7 @@ export class RecordService {
       throw new RecordServiceError('E_NOT_FOUND', '该标签页没有进行中的录制', { tabId, active: [...this.sessions.keys()] });
     }
     try {
-      await this.deps.capture?.stop(tabId);
+      await guardStage('capture-stop', Promise.resolve(this.deps.capture?.stop(tabId)));
     } catch (error) {
       this.deps.log?.('停止录制器失败 tab=' + tabId + '：' + (error instanceof Error ? error.message : String(error)));
     }
@@ -400,7 +411,7 @@ export class RecordService {
     };
   }
 
-  /** 列出历史录制（默认带完整 events；includeEvents=false 只给摘要）。 */
+ /** 列出历史录制（默认带完整 events；includeEvents=false 只给摘要）。 */
   async list(params: { includeEvents?: unknown; limit?: unknown } = {}): Promise<RecordListResult> {
     const includeEvents = params.includeEvents !== false;
     const list = await this.store.load();
@@ -417,7 +428,7 @@ export class RecordService {
     };
   }
 
-  /** 导出 Trace v3（record.export）。可选补拍一张页面截图（E2E 20d2 的 screenshots[0]）。 */
+ /** 导出 Trace v3（record.export）。可选补拍一张页面截图（E2E 20d2 的 screenshots[0]）。 */
   async export(params: RecordExportParams = {}): Promise<RecordExportResult> {
     const list = await this.store.load();
     if (!list.length) throw new RecordServiceError('E_NOT_FOUND', '没有历史录制，无法导出');
@@ -434,7 +445,7 @@ export class RecordService {
           trace.screenshots = [makeTraceScreenshot(shot)];
         }
       } catch (error) {
-        // 截图是可选增强，失败不阻断 trace 导出
+ // 截图是可选增强，失败不阻断 trace 导出
         this.deps.log?.('导出截图失败：' + (error instanceof Error ? error.message : String(error)));
       }
     }
@@ -451,16 +462,16 @@ export class RecordService {
     };
   }
 
-  /** 删除一条历史录制。 */
+ /** 删除一条历史录制。 */
   async remove(id: string): Promise<{ ok: true; removed: number; backend: RecordStoreBackend }> {
     const removed = await this.store.remove(String(id ?? ''));
     return { ok: true, removed, backend: this.store.backendKind() };
   }
 
-  /**
-   * 页面事件接入（`bb.record.event` → background）。sender 必须来自内容脚本
-   * （tab.id 可信）；非法形状/非活跃 tab/Agent 过滤都返回 recorded=false 而不是抛错。
-   */
+ /**
+ * 页面事件接入（`bb.record.event` → background）。sender 必须来自内容脚本
+ * （tab.id 可信）；非法形状/非活跃 tab/Agent 过滤都返回 recorded=false 而不是抛错。
+ */
   pushEvent(raw: unknown, sender?: RecordEventSender | null): RecordPushResult {
     const tabId = Number(sender?.tab?.id);
     if (!Number.isInteger(tabId) || tabId <= 0) return { recorded: false, reason: 'no-tab' };
@@ -483,7 +494,7 @@ export class RecordService {
     }
     const outcome = mergeIntoPending(session.events, event);
     if (outcome === 'merged') {
-      // 伴随事件（text/media/state）不占用新序号：序号推进由主体动作负责。
+ // 伴随事件（text/media/state）不占用新序号：序号推进由主体动作负责。
       return { recorded: true, merged: true, seq: event.seq };
     }
     if (session.events.length >= RECORD_MAX_EVENTS) return { recorded: false, reason: 'full', seq: event.seq };
@@ -493,7 +504,7 @@ export class RecordService {
     return { recorded: true, merged: false, seq: event.seq };
   }
 
-  /** Agent 动作记录入口（runtime 动作层可选直接调用；等价于一条 actor=agent 的事件）。 */
+ /** Agent 动作记录入口（runtime 动作层可选直接调用；等价于一条 actor=agent 的事件）。 */
   recordAgentAction(tabId: number, kind: string, payload: Record<string, unknown> = {}): RecordPushResult {
     const id = Number(tabId);
     if (!Number.isInteger(id) || id <= 0) return { recorded: false, reason: 'no-tab' };
@@ -501,19 +512,19 @@ export class RecordService {
     return this.pushEvent(raw, { tab: { id }, frameId: Number.isInteger(payload.frameId) ? Number(payload.frameId) : 0 });
   }
 
-  /**
-   * 标签页/窗口切换 → 在当前录制里补 tab-switch / window-switch 边界步骤。
-   *
-   * background 在 tabs.onActivated / windows.onFocusChanged 时调用；返回注入的会话数。
-   *
-   * 三个边界口径（20d5）：
-   *   - **去重**：同一次切换会被两条钩子各调一次（激活 + 窗口聚焦），与最近一条切换步骤
-   *     相同（from/to tab+window 一致）就跳过，避免同一步骤录两遍；
-   *   - **往返两程**：切走记一条，切回录制 tab 也记一条（`from` 用最近一次切走的目标），
-   *     否则回放里只剩单程、看不到用户回来；
-   *   - **跨窗口判定**：用「切换前所在 window」比对目标的 windowId；会话 window 缺失时
-   *     先按 session.tab 回读一次，避免整条 window-switch 退化成 tab-switch。
-   */
+ /**
+ * 标签页/窗口切换 → 在当前录制里补 tab-switch / window-switch 边界步骤。
+ *
+ * background 在 tabs.onActivated / windows.onFocusChanged 时调用；返回注入的会话数。
+ *
+ * 三个边界口径（20d5）：
+ * - **去重**：同一次切换会被两条钩子各调一次（激活 + 窗口聚焦），与最近一条切换步骤
+ * 相同（from/to tab+window 一致）就跳过，避免同一步骤录两遍；
+ * - **往返两程**：切走记一条，切回录制 tab 也记一条（`from` 用最近一次切走的目标），
+ * 否则回放里只剩单程、看不到用户回来；
+ * - **跨窗口判定**：用「切换前所在 window」比对目标的 windowId；会话 window 缺失时
+ * 先按 session.tab 回读一次，避免整条 window-switch 退化成 tab-switch。
+ */
   async recordTabSwitch(tabId: number): Promise<number> {
     const targetId = toInteger(tabId);
     if (targetId === null || !this.sessions.size) return 0;
@@ -564,19 +575,19 @@ export class RecordService {
     return injected;
   }
 
-  /**
-   * 切换步骤的起点（from）。
-   * - 目标是别的 tab/window：起点就是会话自己的 tab/window（缺失时回读一次）；
-   * - 目标就是录制 tab（用户切回来）：起点用最近一次「切走」的目标；从没切走过则返回
-   *   null（普通的“激活录制 tab”不插步骤，避免开录就多一条噪声边界）。
-   */
+ /**
+ * 切换步骤的起点（from）。
+ * - 目标是别的 tab/window：起点就是会话自己的 tab/window（缺失时回读一次）；
+ * - 目标就是录制 tab（用户切回来）：起点用最近一次「切走」的目标；从没切走过则返回
+ * null（普通的“激活录制 tab”不插步骤，避免开录就多一条噪声边界）。
+ */
   private async switchOriginOf(session: RecordSessionState, targetId: number): Promise<{ tabId: number; windowId: number | null } | null> {
     if (!Number.isInteger(session.windowId)) {
       try {
         const self = await this.deps.tabs?.get(session.tabId) ?? null;
         if (self && Number.isInteger(self.windowId)) session.windowId = self.windowId;
       } catch {
-        // 回读失败按未知 window 处理：仍记步骤（退化成 tab-switch），只是不标跨窗口
+ // 回读失败按未知 window 处理：仍记步骤（退化成 tab-switch），只是不标跨窗口
       }
     }
     if (session.tabId !== targetId) return { tabId: session.tabId, windowId: session.windowId };
@@ -590,10 +601,10 @@ export class RecordService {
     };
   }
 
-  /**
-   * 导航/新文档后恢复页面录制器（background 的 webNavigation.onCommitted 钩子调用）。
-   * `overlay=true` 时同步重挂录制浮层（导航会把浮层一起销毁）。
-   */
+ /**
+ * 导航/新文档后恢复页面录制器（background 的 webNavigation.onCommitted 钩子调用）。
+ * `overlay=true` 时同步重挂录制浮层（导航会把浮层一起销毁）。
+ */
   async reattach(tabId: number, options: { overlay?: boolean } = {}): Promise<RecordReattachResult> {
     const id = toInteger(tabId);
     const session = id === null ? null : this.sessions.get(id);
@@ -616,18 +627,18 @@ export class RecordService {
     return { ok: captureFrames > 0, tabId: id, captureFrames, overlay };
   }
 
-  /** 浮层“结束”按钮 → 停录（bb.record.finish；tab 来自 sender）。 */
+ /** 浮层“结束”按钮 → 停录（bb.record.finish；tab 来自 sender）。 */
   async finishFromOverlay(tabId: number): Promise<RecordStopResult> {
     return this.stop({ tabId });
   }
 
-  /** 历史录制摘要列表（诊断；不读 storage 之外的数据）。 */
+ /** 历史录制摘要列表（诊断；不读 storage 之外的数据）。 */
   async summaries(): Promise<RecordingSummary[]> {
     const list = await this.store.load();
     return list.map((recording) => summarizeRecording(recording));
   }
 
-  /** 事件种类计数（诊断）。 */
+ /** 事件种类计数（诊断）。 */
   kindsOf(tabId: number): Record<string, number> {
     const session = this.sessions.get(Number(tabId));
     return session ? kindCounts(session.events) : {};

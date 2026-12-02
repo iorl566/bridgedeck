@@ -18,7 +18,7 @@ import type { RecordOverlayInstallResult } from '../record/types.ts';
 export interface RecordOverlayOptions {
   startedAt?: number;
   lang?: string;
-  /** 强制深/浅色（缺省跟随系统）。 */
+ /** 强制深/浅色（缺省跟随系统）。 */
   theme?: 'dark' | 'light';
 }
 
@@ -32,7 +32,7 @@ export function installRecordOverlay(
   theme?: 'dark' | 'light',
 ): RecordOverlayInstallResult {
   const ID = '__bb_record_host';
-  // 注意：executeScript({func}) 会丢掉模块作用域，注入函数内所有依赖必须本地定义。
+ // 注意：executeScript({func}) 会丢掉模块作用域，注入函数内所有依赖必须本地定义。
   const RTL_LANG = /^(ar|he|fa|ur|yi|dv|ps|sd|ug|ckb)\b/i;
   const doc = typeof document === 'undefined' ? null : document;
   if (!doc || !doc.documentElement) return { ok: false, reason: 'no-dom' };
@@ -45,7 +45,7 @@ export function installRecordOverlay(
 
   const old = doc.getElementById(ID);
   if (old) old.remove();
-  // 重复注入时上一份浮层的计时器必须清掉，否则常驻 interval 会泄漏（Node 单测会挂住）。
+ // 重复注入时上一份浮层的计时器必须清掉，否则常驻 interval 会泄漏（Node 单测会挂住）。
   const previousTimer = (globalThis as unknown as { __bbRecordOverlayTimer?: ReturnType<typeof setInterval> }).__bbRecordOverlayTimer;
   if (previousTimer) clearInterval(previousTimer);
   const host = doc.createElement('div');
@@ -136,7 +136,7 @@ export function installRecordOverlay(
         }
       }
     } catch {
-      // 后台不可达时浮层仍然要关闭
+ // 后台不可达时浮层仍然要关闭
     }
   };
   finish.addEventListener('click', finishRecording);

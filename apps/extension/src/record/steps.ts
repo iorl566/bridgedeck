@@ -1,11 +1,11 @@
 // src/record/steps.ts —— 录制 step 模型 v2 的规范化层（纯函数，无 chrome/node 依赖）。
 //
 // 输入是页面录制器/Agent 动作层产出的原始录制事件：
-//   click/input/select/file/hover/dragstart/drop/navigate/tab-switch/window-switch/
-//   state/media/text/wait。
+// click/input/select/file/hover/dragstart/drop/navigate/tab-switch/window-switch/
+// state/media/text/wait。
 // 输出是可回放、可审计的步骤：
-//   { model, ref, kind, type, method, params, target, idempotent, fallback, risk,
-//     expect?, humanGate?, branch?, waitBeforeMs?, repeat?, evidence }
+// { model, ref, kind, type, method, params, target, idempotent, fallback, risk,
+// expect?, humanGate?, branch?, waitBeforeMs?, repeat?, evidence }
 //
 // 关键点（与 0.3.0 JS 运行时 record-steps.js 同口径）：
 // - kind 最小集：action / observe / wait / branch / human-gate；

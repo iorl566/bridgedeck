@@ -2,22 +2,22 @@
 //
 // 现状：lib/longshot-segments.js 在设备像素上切段（splitSegmentHeights），分数 DPR 只做了
 // “段内坐标 / dpr 得 CSS”这一步换算。真实 Chromium 在 dpr=1.25/1.5 时有三个坑：
-//   1) `Emulation.setDeviceMetricsOverride` 的 clip 是 CSS 浮点坐标，CDP 内部再乘 dpr 取整，
-//      多次乘法 + 四舍五入会在段边界累积误差，长页面拼出来可能出现 1px 缝或 1px 重影；
-//   2) 设备像素高度 = ceil(cssHeight * dpr) 与“段设备高度之和”不一定相等，最后一段要么缺
-//      一行、要么超出画布；
-//   3) dpr 也可能在截图过程中被页面改掉（`window.devicePixelRatio` 在缩放/拖到另一个显示器
-//      后会变），跨段 DPR 不一致时同一张画布上的像素密度不均匀，接缝可见。
+// 1) `Emulation.setDeviceMetricsOverride` 的 clip 是 CSS 浮点坐标，CDP 内部再乘 dpr 取整，
+// 多次乘法 + 四舍五入会在段边界累积误差，长页面拼出来可能出现 1px 缝或 1px 重影；
+// 2) 设备像素高度 = ceil(cssHeight * dpr) 与“段设备高度之和”不一定相等，最后一段要么缺
+// 一行、要么超出画布；
+// 3) dpr 也可能在截图过程中被页面改掉（`window.devicePixelRatio` 在缩放/拖到另一个显示器
+// 后会变），跨段 DPR 不一致时同一张画布上的像素密度不均匀，接缝可见。
 //
 // 本模块把“CSS ↔ 设备像素”的量化收敛成可验证的纯函数：
-//   normalizeDprForPlan()  —— 量化到 Chromium 实际支持的 DPR 档位（1/1.25/1.5/1.75/2/2.5/2.625/3）；
-//   alignFloor/alignCeil/alignRound() —— 单项量化；
-//   planDeviceSegments()   —— 以“累计设备边界”推进的段规划，保证段与段首尾相接（无缝隙无重叠）；
-//   planFractionalCanvas() —— 分数 DPR 画布尺寸（向上取整、可用 area 上限裁剪）；
-//   compensateClip()       —— CDP clip 的 floor/ceil 补偿（返回 width/height/scale，可直接喂 clip）；
-//   dprErrorTable()        —— 每段边界的理想值 vs 实际值误差（测试与日志用）；
-//   detectDprDrift()       —— 跨帧 DPR 漂移检测；
-//   dprPlanWire()/describeDprPlan()/dprSignature()。
+// normalizeDprForPlan() —— 量化到 Chromium 实际支持的 DPR 档位（1/1.25/1.5/1.75/2/2.5/2.625/3）；
+// alignFloor/alignCeil/alignRound() —— 单项量化；
+// planDeviceSegments() —— 以“累计设备边界”推进的段规划，保证段与段首尾相接（无缝隙无重叠）；
+// planFractionalCanvas() —— 分数 DPR 画布尺寸（向上取整、可用 area 上限裁剪）；
+// compensateClip() —— CDP clip 的 floor/ceil 补偿（返回 width/height/scale，可直接喂 clip）；
+// dprErrorTable() —— 每段边界的理想值 vs 实际值误差（测试与日志用）；
+// detectDprDrift() —— 跨帧 DPR 漂移检测；
+// dprPlanWire()/describeDprPlan()/dprSignature()。
 //
 // 坐标约定：css* 是页面 CSS 像素（CDP clip 口径），device* 是位图/画布像素（drawImage 口径）。
 // planDeviceSegments() 的每个段都满足 deviceY[i] + deviceHeight[i] === deviceY[i+1]。
@@ -37,7 +37,7 @@ export const DPR_PROFILES = Object.freeze([
 ]);
 
 export const DPR_DEFAULTS = Object.freeze({
-  // 画布面积上限（Chromium OffscreenCanvas 在部分版本上 268M 像素会失败；取保守的 2^28/4）。
+ // 画布面积上限（Chromium OffscreenCanvas 在部分版本上 268M 像素会失败；取保守的 2^28/4）。
   maxCanvasPixels: 268435456,
   maxSegmentCssHeight: 40000,
   minSegmentCssHeight: 1,
@@ -117,8 +117,8 @@ export function alignRound(cssPx, dpr) {
  * 段与段之间都不会出现缝隙（累积误差被吸收进每段高度，而不是丢掉一行）。
  *
  * @returns {{
- *   ok: boolean, dpr: number, fractional: boolean, cssHeight: number, deviceHeight: number,
- *   segments: Array<object>, notes: string[], totalDeviceHeight: number,
+ * ok: boolean, dpr: number, fractional: boolean, cssHeight: number, deviceHeight: number,
+ * segments: Array<object>, notes: string[], totalDeviceHeight: number,
  * }}
  */
 export function planDeviceSegments(params = {}) {
@@ -138,7 +138,7 @@ export function planDeviceSegments(params = {}) {
     return { ok: false, dpr, fractional: isFractionalDpr(dpr), cssHeight: 0, deviceHeight: 0, segments: [], notes: ['页面高度缺失'], totalDeviceHeight: 0, deviceWidth, widthCss };
   }
   const effectiveCssHeight = cssHeight > 0 ? cssHeight : deviceHeight / dpr;
-  // 先算 CSS 段高（浮点），最后一段过短时从上一段匀过来（避免 1px 段）。
+ // 先算 CSS 段高（浮点），最后一段过短时从上一段匀过来（避免 1px 段）。
   const count = Math.max(1, Math.ceil(effectiveCssHeight / maxCss - 1e-9));
   const cssHeights = [];
   let remaining = effectiveCssHeight;
@@ -163,7 +163,7 @@ export function planDeviceSegments(params = {}) {
     const cssY = roundDpr(cssCursor);
     const cssEnd = roundDpr(Math.min(effectiveCssHeight, cssY + cssHeights[index]));
     const deviceY = deviceCursor;
-    // 段设备终点 = 累计 CSS 终点的取整；段设备高度由两次取整之差得出，误差不累积。
+ // 段设备终点 = 累计 CSS 终点的取整；段设备高度由两次取整之差得出，误差不累积。
     const deviceEnd = cssEnd >= effectiveCssHeight - 1e-9 ? targetDeviceHeight : Math.round(cssEnd * dpr);
     const deviceHeightOfSegment = Math.max(1, deviceEnd - deviceY);
     segments.push({
@@ -175,7 +175,7 @@ export function planDeviceSegments(params = {}) {
       deviceY,
       deviceHeight: deviceHeightOfSegment,
       deviceEnd: deviceY + deviceHeightOfSegment,
-      // CDP clip 用 CSS 小数坐标（不取整），让浏览器内部乘 dpr 时不丢精度。
+ // CDP clip 用 CSS 小数坐标（不取整），让浏览器内部乘 dpr 时不丢精度。
       clip: {
         x: 0,
         y: cssY,
@@ -189,7 +189,7 @@ export function planDeviceSegments(params = {}) {
     deviceCursor = deviceY + deviceHeightOfSegment;
     if (cssCursor >= effectiveCssHeight - 1e-9) break;
   }
-  // 收尾：设备像素总和必须等于目标高度；差 1 行时把差额补到最后一段（而不是留白/越界）。
+ // 收尾：设备像素总和必须等于目标高度；差 1 行时把差额补到最后一段（而不是留白/越界）。
   const totalDeviceHeight = segments.reduce((sum, segment) => sum + segment.deviceHeight, 0);
   const target = deviceHeight > 0 ? deviceHeight : Math.ceil(effectiveCssHeight * dpr - 1e-9);
   if (segments.length && totalDeviceHeight !== target) {
@@ -228,7 +228,7 @@ export function planFractionalCanvas(params = {}) {
   const pixels = width * height;
   let clamped = false;
   if (pixels > maxPixels) {
-    // 宽度是 CDP clip 的固有宽度（不能裁掉内容），所以按“上限像素 / 宽”裁高度。
+ // 宽度是 CDP clip 的固有宽度（不能裁掉内容），所以按“上限像素 / 宽”裁高度。
     height = Math.max(1, Math.floor(maxPixels / width));
     clamped = true;
   }
@@ -241,7 +241,7 @@ export function planFractionalCanvas(params = {}) {
     clamped,
     requestedPixels: pixels,
     maxPixels,
-    // 画布高度对应的 CSS 高度（反算，便于日志说明“截到哪一行”）。
+ // 画布高度对应的 CSS 高度（反算，便于日志说明“截到哪一行”）。
     cssHeightCovered: roundDpr(height / dpr),
   };
 }
@@ -258,7 +258,7 @@ export function compensateClip(rect, dpr, options = {}) {
   const rawWidth = Math.max(0, numOr(source.width != null ? source.width : source.cssWidth, 0));
   const rawHeight = Math.max(0, numOr(source.height != null ? source.height : source.cssHeight, 0));
   const mode = options.mode === 'round' ? 'round' : (options.mode === 'floor' ? 'floor' : 'ceil');
-  // 起点用 floor（不能多吃不属于本段的像素），尺寸用 ceil（不能漏半行）。
+ // 起点用 floor（不能多吃不属于本段的像素），尺寸用 ceil（不能漏半行）。
   const x = Math.floor(rawX * scale + 1e-9) / scale;
   const y = Math.floor(rawY * scale + 1e-9) / scale;
   const deviceX = Math.floor(rawX * scale + 1e-9);
@@ -280,7 +280,7 @@ export function compensateClip(rect, dpr, options = {}) {
     height: roundDpr(height),
     scale,
     device: { x: deviceX, y: deviceY, width: deviceWidth, height: deviceHeight },
-    // 尺寸被向上取整后，位图和 clip 的比例不再是整数比，需要 shrink 采样（canvas 自动处理）。
+ // 尺寸被向上取整后，位图和 clip 的比例不再是整数比，需要 shrink 采样（canvas 自动处理）。
     resampled: Math.abs(width * scale - deviceWidth) > 1e-9 || Math.abs(height * scale - deviceHeight) > 1e-9,
     fractionalDpr: isFractionalDpr(scale),
   };
@@ -327,7 +327,7 @@ export function detectDprDrift(samples, options = {}) {
       changes.push({ index, from: values[index - 1], to: values[index], delta: Math.round((values[index] - values[index - 1]) * 1000) / 1000 });
     }
   }
-  // 众数作为主导 DPR（多数帧一致时以多数为准，而不是最后一帧）。
+ // 众数作为主导 DPR（多数帧一致时以多数为准，而不是最后一帧）。
   const counts = new Map();
   for (const value of values) counts.set(value, (counts.get(value) || 0) + 1);
   let dominant = values[0];

@@ -2,18 +2,18 @@
 //
 // 为什么需要两份：
 // 1) 坐标 capture（`click --capture --image-x/--image-y` 用）：保存“这张图对应哪个 tab、
-//    截图时的 scroll、图像/CSS 缩放比”。按图坐标派发动作必须是**单次消费**——同一张图
-//    重复点击会在页面变化后打错位置，而且很难从结果里发现（与 JS 扩展语义一致）；
+// 截图时的 scroll、图像/CSS 缩放比”。按图坐标派发动作必须是**单次消费**——同一张图
+// 重复点击会在页面变化后打错位置，而且很难从结果里发现（与 JS 扩展语义一致）；
 // 2) 分块流（`screenshot --stream` 用）：大截图的 dataUrl 可能几 MB，单条 RPC 返回会撑爆
-//    消息缓冲。这里把 base64 存内存（TTL + 上限），只回 captureId，CLI 用 screenshot.read
-//    按 offset 分块取，最后 release。
+// 消息缓冲。这里把 base64 存内存（TTL + 上限），只回 captureId，CLI 用 screenshot.read
+// 按 offset 分块取，最后 release。
 //
 // 两者都不落盘、不跨进程，SW 被回收即失效（重新截图即可）。
 
 export interface CaptureRecord {
   id: string;
   tabId: number;
-  /** 图像像素 / CSS 像素（devicePixelRatio 或 clientWidth 换算）。 */
+ /** 图像像素 / CSS 像素（devicePixelRatio 或 clientWidth 换算）。 */
   scale: number;
   scrollX: number;
   scrollY: number;
@@ -41,7 +41,7 @@ function randomId(prefix: string, random: () => number): string {
       return prefix + cryptoBag.randomUUID().replace(/-/g, '').slice(0, 16);
     }
   } catch {
-    // 忽略
+ // 忽略
   }
   let suffix = '';
   for (let index = 0; index < 8; index += 1) {
@@ -91,13 +91,13 @@ export class CaptureStore {
     return entry;
   }
 
-  /** 只读查询（不消费）。 */
+ /** 只读查询（不消费）。 */
   get(id: unknown): CaptureRecord | null {
     this.sweep();
     return this.entries.get(String(id ?? '')) ?? null;
   }
 
-  /** 单次消费：取走并删除（同一张图只允许派发一次坐标动作）。 */
+ /** 单次消费：取走并删除（同一张图只允许派发一次坐标动作）。 */
   consume(id: unknown): CaptureRecord | null {
     const key = String(id ?? '');
     const record = this.get(key);

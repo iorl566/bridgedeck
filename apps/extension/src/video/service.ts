@@ -7,9 +7,9 @@
 //
 // 采集路径（离屏文档实现见 offscreen.ts）：
 // 1) 常态：chrome.tabCapture.getMediaStreamId → 离屏 getUserMedia → WebCodecs(mediabunny) 编码 MP4；
-//    编码器不可用时离屏回退 MediaRecorder(MP4/WebM) + 能重封装才声明 faststart；
+// 编码器不可用时离屏回退 MediaRecorder(MP4/WebM) + 能重封装才声明 faststart；
 // 2) --force-frames：chrome.debugger 的 Page.startScreencast 逐帧 → 离屏 canvas → 编码器；
-//    debugger 不可用/attach 失败则回退 1) 的 tabCapture 编码路径（仍然 finish_via='encoder'）。
+// debugger 不可用/attach 失败则回退 1) 的 tabCapture 编码路径（仍然 finish_via='encoder'）。
 //
 // 所有外部能力（tabs/离屏端口/store/存储探测/cdp/tabCapture）都注入，Node 单测用 fake。
 
@@ -61,7 +61,7 @@ export interface VideoServiceDeps {
   port: OffscreenPort;
   store: VideoStore;
   storage: VideoStorage;
-  /** 存储能力探测（默认 navigator.storage；单测注入固定值）。 */
+ /** 存储能力探测（默认 navigator.storage；单测注入固定值）。 */
   probeStorage?: (backend: StorageBackend) => Promise<StorageState>;
   tabCapture?: TabCaptureApi;
   cdp?: VideoCdp;
@@ -110,7 +110,7 @@ export class VideoService {
   private detachPort: (() => void) | null = null;
   private lastError: string | null = null;
   private screencast: ActiveRuntime['screencast'] = null;
-  /** duration 到期的 SW 侧兜底定时器（不依赖离屏定时器，headless 下也不会永久占位）。 */
+ /** duration 到期的 SW 侧兜底定时器（不依赖离屏定时器，headless 下也不会永久占位）。 */
   private deadlineTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(deps: VideoServiceDeps) {
@@ -127,14 +127,14 @@ export class VideoService {
   private newId(): string { return this.deps.newId ? this.deps.newId() : newRecordingId(); }
   private log(message: string): void { this.deps.log?.(message); }
 
-  /** 注册离屏 → SW 消息（bb.rec.done / bb.rec.error）。background 初始化时同步调用一次。 */
+ /** 注册离屏 → SW 消息（bb.rec.done / bb.rec.error）。background 初始化时同步调用一次。 */
   attach(): () => void {
     this.detachPort?.();
     this.detachPort = this.deps.port.onMessage((message) => { this.handleMessage(message); });
     return () => { this.detachPort?.(); this.detachPort = null; };
   }
 
-  /** 现有 listener 也可以直接转发消息；返回 true 表示已消费。 */
+ /** 现有 listener 也可以直接转发消息；返回 true 表示已消费。 */
   handleMessage(raw: unknown): boolean {
     const bag = raw && typeof raw === 'object' ? raw as Record<string, unknown> : null;
     if (!bag || bag.from !== 'offscreen') return false;
@@ -154,7 +154,7 @@ export class VideoService {
     try {
       record = await this.settleResult(payload);
     } catch (error) {
-      // 结果无法落库时也必须清掉活动态，否则后续 start 会被「已有录制进行中」永久挡住。
+ // 结果无法落库时也必须清掉活动态，否则后续 start 会被「已有录制进行中」永久挡住。
       this.lastError = messageOf(error);
       this.log('离屏结果落库失败，清理活动录制：' + this.lastError);
       await this.failActive('offscreen_result_invalid', this.lastError);
@@ -165,7 +165,7 @@ export class VideoService {
         if (this.active?.machine) this.active.machine.send('seal', { reason: record.stop_reason, bytes: record.bytes });
         await this.finishActive(record.id);
       } else {
-        // 结果属于更早的一条录制：只落库，不动当前活动录制；离屏文档留给当前录制使用。
+ // 结果属于更早的一条录制：只落库，不动当前活动录制；离屏文档留给当前录制使用。
         this.log('离屏结果属于旧录制 id=' + record.id + '，保留当前活动录制');
       }
       this.log('录制完成 id=' + record.id + ' bytes=' + record.bytes + ' mime=' + record.mime);
@@ -180,13 +180,13 @@ export class VideoService {
     await this.failActive('offscreen_error', message);
   }
 
-  // -------------------------------------------------------------------------
-  // start / stop
-  // -------------------------------------------------------------------------
+ // -------------------------------------------------------------------------
+ // start / stop
+ // -------------------------------------------------------------------------
 
   async start(params: VideoStartParams = {}): Promise<Record<string, unknown>> {
-    // 先处理可能残留的活动录制：活着的拒绝并发；已失去采集端/到时未收尾的清理后接管，
-    // 保证「失败/超时的旧录制」不会永久阻塞新的 start（E2E 20c2/20g/35 的僵尸问题）。
+ // 先处理可能残留的活动录制：活着的拒绝并发；已失去采集端/到时未收尾的清理后接管，
+ // 保证「失败/超时的旧录制」不会永久阻塞新的 start（E2E 20c2/20g/35 的僵尸问题）。
     const restoredActive = await this.restoreActive();
     if (restoredActive) {
       const liveness = await this.probeLiveness();
@@ -225,10 +225,10 @@ export class VideoService {
     let started: OffscreenStartReply | null = null;
     let mode = '';
 
-    /**
-     * 每次采集尝试：成功返回 reply+mode；抛错或离屏回 ok:false 都归一为错误证据，
-     * 并复位离屏（ABORT）+ 停掉 CDP 截帧，避免半启动状态挡住下一条路径。
-     */
+ /**
+ * 每次采集尝试：成功返回 reply+mode；抛错或离屏回 ok:false 都归一为错误证据，
+ * 并复位离屏（ABORT）+ 停掉 CDP 截帧，避免半启动状态挡住下一条路径。
+ */
     const attempt = async (
       label: string,
       run: () => Promise<OffscreenStartReply>,
@@ -255,7 +255,7 @@ export class VideoService {
       if (outcome) { started = outcome.reply; mode = outcome.mode; }
     }
     if (!started && cdp) {
-      // tabCapture 无手势拒绝 / 离屏编码不可用时的真实兜底：CDP 截帧 → 离屏编码器。
+ // tabCapture 无手势拒绝 / 离屏编码不可用时的真实兜底：CDP 截帧 → 离屏编码器。
       const outcome = await attempt('调试器截帧兜底', () => this.startFrames(recordingId, tab, tabId, durationMs, bitrate), 'debugger');
       if (outcome) { started = outcome.reply; mode = outcome.mode; }
     }
@@ -377,7 +377,7 @@ export class VideoService {
       await cdp.send(tabId, 'Page.stopScreencast', {}).catch(() => {});
       cdp.release?.(tabId, 'record');
       this.screencast = null;
-      // 离屏可能已经开了 canvas/编码器：显式撤销，避免残留录制。
+ // 离屏可能已经开了 canvas/编码器：显式撤销，避免残留录制。
       await this.deps.port.post({ type: OFFSCREEN_MESSAGES.ABORT }, { retries: 2, intervalMs: 50 }).catch(() => {});
       throw error;
     }
@@ -406,14 +406,14 @@ export class VideoService {
         try {
           record = await this.settleResult(reply.result);
         } catch (error) {
-          // 回包存在但不可用（缺字节/落库失败）：保留原因，继续用 LAST/store 兜底。
+ // 回包存在但不可用（缺字节/落库失败）：保留原因，继续用 LAST/store 兜底。
           this.lastError = messageOf(error);
           this.log('STOP 回包不可用：' + this.lastError);
         }
       } else if (reply && reply.ok === false && reply.error) {
         this.lastError = '离屏停止失败：' + reply.error;
       }
-      // STOP 回包丢失/被并发的离屏定时器抢走时，用 LAST + store 多探几次（不急着判超时）。
+ // STOP 回包丢失/被并发的离屏定时器抢走时，用 LAST + store 多探几次（不急着判超时）。
       for (let attempt = 0; attempt < 3 && !record; attempt += 1) {
         if (attempt > 0) await this.sleep(150);
         record = await this.settleFromLast();
@@ -430,8 +430,8 @@ export class VideoService {
         reason: record.stop_reason,
         bytes: record.bytes,
       });
-      // 只清理「本 recording」的活动态：若离屏 DONE 已经并发收尾（active=null）则不再重复关文档，
-      // 避免误关可能刚被新录制重新创建的离屏文档。
+ // 只清理「本 recording」的活动态：若离屏 DONE 已经并发收尾（active=null）则不再重复关文档，
+ // 避免误关可能刚被新录制重新创建的离屏文档。
       if (this.active?.id === current.id) await this.finishActive(current.id);
       return {
         ok: true,
@@ -453,7 +453,7 @@ export class VideoService {
         ...current.machine.toRecordFields(),
       };
     } catch (error) {
-      // 任何异常路径都要清掉活动态：否则下一条 start 永久被「已有录制进行中」挡住。
+ // 任何异常路径都要清掉活动态：否则下一条 start 永久被「已有录制进行中」挡住。
       if (this.active?.id === current.id) {
         await this.failActive('stop_failed', messageOf(error));
       }
@@ -461,7 +461,7 @@ export class VideoService {
     }
   }
 
-  /** 读离屏 last 结果并落库；解码/落库失败返回 null 并把原因记进 lastError（不抛给调用方）。 */
+ /** 读离屏 last 结果并落库；解码/落库失败返回 null 并把原因记进 lastError（不抛给调用方）。 */
   private async settleFromLast(): Promise<VideoRecord | null> {
     let last: { ok?: boolean; result?: unknown } | null = null;
     try {
@@ -483,9 +483,9 @@ export class VideoService {
     }
   }
 
-  // -------------------------------------------------------------------------
-  // status / list / prune / discard
-  // -------------------------------------------------------------------------
+ // -------------------------------------------------------------------------
+ // status / list / prune / discard
+ // -------------------------------------------------------------------------
 
   async status(params: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
     await this.pruneExpired().catch(() => 0);
@@ -493,7 +493,7 @@ export class VideoService {
     if (this.active) {
       const current = this.active;
       if (current.deadline > 0 && this.now() > current.deadline + 1500) {
-        // 到时未自动收尾：SW 主动 stop（stop 内部保证异常也清活动态）。
+ // 到时未自动收尾：SW 主动 stop（stop 内部保证异常也清活动态）。
         await this.stop({ recording: current.id, reason: 'duration' }).catch(() => {});
       } else {
         const live = await this.deps.port.post<{ active?: boolean; state?: string }>({ type: OFFSCREEN_MESSAGES.STATUS }, { retries: 1, intervalMs: 0 }).catch(() => null);
@@ -517,7 +517,7 @@ export class VideoService {
         const settled = await this.settleActive();
         if (settled) return { ok: true, active: false, state: 'ready', ...toPublicRecord(settled) };
         if (!this.active) {
-          // settleActive 已按失败清理（离屏结果缺失/中断）：继续走 store 取证，不抛 E_INTERNAL。
+ // settleActive 已按失败清理（离屏结果缺失/中断）：继续走 store 取证，不抛 E_INTERNAL。
         } else {
           return {
             ok: true,
@@ -544,10 +544,10 @@ export class VideoService {
     return { ok: true, active: false, state: 'ready', ...toPublicRecord(record) };
   }
 
-  /**
-   * video.list：只读 store 为主。活动录制只做「尽力收尾」——离屏缺失/结果缺失时
-   * 也不能让整个 list 报错（E2E 35r 在失败过的 store 状态下仍要能列出恢复记录）。
-   */
+ /**
+ * video.list：只读 store 为主。活动录制只做「尽力收尾」——离屏缺失/结果缺失时
+ * 也不能让整个 list 报错（E2E 35r 在失败过的 store 状态下仍要能列出恢复记录）。
+ */
   async list(): Promise<Record<string, unknown>> {
     await this.pruneExpired().catch(() => 0);
     await this.restoreActive().catch(() => null);
@@ -577,16 +577,16 @@ export class VideoService {
     await this.deps.store.deleteRecord(id);
     await this.deps.store.clearChunks(id).catch(() => {});
     if (wasActive) {
-      // 丢弃活动录制：先让离屏停止采集，再清活动态，避免离屏文档继续录。
+ // 丢弃活动录制：先让离屏停止采集，再清活动态，避免离屏文档继续录。
       await this.deps.port.post({ type: OFFSCREEN_MESSAGES.ABORT }, { retries: 1, intervalMs: 0 }).catch(() => {});
       await this.finishActive();
     }
     return { ok: true, recordingId: id, recording: id };
   }
 
-  // -------------------------------------------------------------------------
-  // fetch（save）/ verify / recover
-  // -------------------------------------------------------------------------
+ // -------------------------------------------------------------------------
+ // fetch（save）/ verify / recover
+ // -------------------------------------------------------------------------
 
   async fetch(params: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
     await this.pruneExpired();
@@ -622,7 +622,7 @@ export class VideoService {
     };
   }
 
-  /** video.save 别名：CLI 侧保存文件，扩展侧只负责取字节（语义与 fetch 完全一致）。 */
+ /** video.save 别名：CLI 侧保存文件，扩展侧只负责取字节（语义与 fetch 完全一致）。 */
   async save(params: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
     return this.fetch(params);
   }
@@ -654,10 +654,10 @@ export class VideoService {
     };
   }
 
-  /**
-   * video.recover：扫描分片库 → 按 index 拼回可播放文件 → 落库为 partial/recovered。
-   * 不依赖离屏文档（SW 内完成），保证 E2E 的 seed 分片在页面关闭后仍可恢复。
-   */
+ /**
+ * video.recover：扫描分片库 → 按 index 拼回可播放文件 → 落库为 partial/recovered。
+ * 不依赖离屏文档（SW 内完成），保证 E2E 的 seed 分片在页面关闭后仍可恢复。
+ */
   async recover(params: Record<string, unknown> = {}): Promise<Record<string, unknown>> {
     const chunks = await this.deps.store.listChunks();
     const groups = new Map<string, StoredChunk[]>();
@@ -762,9 +762,9 @@ export class VideoService {
     };
   }
 
-  // -------------------------------------------------------------------------
-  // 内部：结果落库 / 活动态恢复 / 清扫
-  // -------------------------------------------------------------------------
+ // -------------------------------------------------------------------------
+ // 内部：结果落库 / 活动态恢复 / 清扫
+ // -------------------------------------------------------------------------
 
   private async settleResult(raw: unknown): Promise<VideoRecord> {
     const bag = raw && typeof raw === 'object' ? raw as Partial<OffscreenRecordingResult> & Record<string, unknown> : null;
@@ -773,7 +773,7 @@ export class VideoService {
         shape: bag ? Object.keys(bag).slice(0, 24) : typeof raw,
       });
     }
-    // 字节经 messaging 只会是 JSON：优先 data_base64，同时兼容同上下文 Uint8Array/ArrayBuffer。
+ // 字节经 messaging 只会是 JSON：优先 data_base64，同时兼容同上下文 Uint8Array/ArrayBuffer。
     const decoded = decodeOffscreenResultBytes(raw);
     if (!decoded.bytes) {
       throw videoError(VIDEO_CODES.CAPTURE, '离屏结果缺少视频字节：' + String(decoded.reason ?? '未知原因'), {
@@ -793,7 +793,7 @@ export class VideoService {
       && fragments.every((item) => isSha256Hex(item.sha256) && Number(item.bytes) > 0)
       && fragmentSum === bytes;
     if (!fragmentsUsable) {
-      // 分片日记与整段字节对不上（缺 hash / 字节和不等）：退化成「整段一片」，保证 verify 可核对真实字节。
+ // 分片日记与整段字节对不上（缺 hash / 字节和不等）：退化成「整段一片」，保证 verify 可核对真实字节。
       fragments = [{ index: 0, at: this.now(), bytes, sha256: await sha256Hex(data) }];
     }
     const journal = bag.journal ?? null;
@@ -868,7 +868,7 @@ export class VideoService {
     }
     const liveness = await this.probeLiveness();
     if (liveness === 'dead') {
-      // 离屏文档已不在：给结果回传留一点时间，再多探一次（不急着丢数据）。
+ // 离屏文档已不在：给结果回传留一点时间，再多探一次（不急着丢数据）。
       await this.sleep(120);
       const retry = await this.settleFromLast();
       if (retry && retry.id === current.id) {
@@ -887,7 +887,7 @@ export class VideoService {
     return null;
   }
 
-  /** 活动录制是否已不可救（失去采集端/到时未收尾/超过最大时长）：允许新 start 接管。 */
+ /** 活动录制是否已不可救（失去采集端/到时未收尾/超过最大时长）：允许新 start 接管。 */
   private isStaleActive(current: ActiveRuntime, liveness: Liveness): boolean {
     const now = this.now();
     const age = now - current.startedAt;
@@ -896,7 +896,7 @@ export class VideoService {
     return age > this.maxDurationMs + RECORDER_AGE_GRACE_MS;
   }
 
-  /** 离屏文档是否真的还在录：live=在录；dead=离屏文档/录制端已不存在；unknown=拿不到明确回包。 */
+ /** 离屏文档是否真的还在录：live=在录；dead=离屏文档/录制端已不存在；unknown=拿不到明确回包。 */
   private async probeLiveness(): Promise<Liveness> {
     let reply: { active?: unknown } | null = null;
     try {
@@ -910,7 +910,7 @@ export class VideoService {
     return 'unknown';
   }
 
-  /** 清活动态（正常收尾）：停截帧、停到期定时器、删 chrome.storage 活动键、关闭离屏文档。 */
+ /** 清活动态（正常收尾）：停截帧、停到期定时器、删 chrome.storage 活动键、关闭离屏文档。 */
   private async finishActive(expectedId?: string): Promise<void> {
     if (expectedId && this.active && this.active.id !== expectedId) return;
     await this.stopScreencast();
@@ -930,13 +930,13 @@ export class VideoService {
     await this.stopScreencast();
     this.clearDeadlineTimer();
     await this.clearActiveStorage();
-    // 让离屏文档撤销残留的编码器/录制器，再关闭文档；失败一律忽略（清理不能反过来报错）。
+ // 让离屏文档撤销残留的编码器/录制器，再关闭文档；失败一律忽略（清理不能反过来报错）。
     await this.deps.port.post({ type: OFFSCREEN_MESSAGES.ABORT }, { retries: 1, intervalMs: 0 }).catch(() => {});
     await this.deps.port.close().catch(() => {});
     this.log('录制失败（' + reason + '）：' + message);
   }
 
-  /** duration 到期的 SW 侧兜底：离屏定时器被节流/丢消息时也能收尾，不让活动态永久占位。 */
+ /** duration 到期的 SW 侧兜底：离屏定时器被节流/丢消息时也能收尾，不让活动态永久占位。 */
   private armDeadline(): void {
     this.clearDeadlineTimer();
     const current = this.active;
@@ -947,7 +947,7 @@ export class VideoService {
       const active = this.active;
       if (!active || active.deadline <= 0) return;
       if (this.now() < active.deadline - 50) {
-        // 时钟未走到（单测假时钟/系统回拨）：重新排，不误停。
+ // 时钟未走到（单测假时钟/系统回拨）：重新排，不误停。
         this.armDeadline();
         return;
       }
@@ -1050,7 +1050,7 @@ export class VideoService {
     return this.active;
   }
 
-  /** 停止逐帧录制的 CDP 截帧（幂等；SW 重启后没有 screencast 时什么也不做）。 */
+ /** 停止逐帧录制的 CDP 截帧（幂等；SW 重启后没有 screencast 时什么也不做）。 */
   private async stopScreencast(): Promise<void> {
     const current = this.screencast;
     this.screencast = null;
@@ -1063,11 +1063,11 @@ export class VideoService {
     }
   }
 
-  // -------------------------------------------------------------------------
-  // 诊断
-  // -------------------------------------------------------------------------
+ // -------------------------------------------------------------------------
+ // 诊断
+ // -------------------------------------------------------------------------
 
-  /** 供 doctor/页面读取的服务自述（不含 blob）。 */
+ /** 供 doctor/页面读取的服务自述（不含 blob）。 */
   describe(): Record<string, unknown> {
     return {
       ok: true,
@@ -1082,13 +1082,13 @@ export class VideoService {
     };
   }
 
-  /** 当前状态机阶段（诊断/单测用）。 */
+ /** 当前状态机阶段（诊断/单测用）。 */
   phase(): RecordingPhase {
     if (!this.active) return 'idle';
     return this.active.machine.state;
   }
 
-  /** 让状态机显式接收一个事件（诊断/单测用；非法迁移原样返回证据）。 */
+ /** 让状态机显式接收一个事件（诊断/单测用；非法迁移原样返回证据）。 */
   transition(event: Parameters<VideoStateMachine['send']>[0], detail?: Parameters<VideoStateMachine['send']>[1]): StateMachineResult | null {
     if (!this.active) return null;
     return this.active.machine.send(event, detail);

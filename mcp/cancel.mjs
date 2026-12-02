@@ -2,16 +2,16 @@
 // daemon 侧 best-effort 取消。
 //
 // 背景与边界：
-//   - MCP 规范允许客户端对已发出的请求发 `notifications/cancelled`（params.requestId/reason）；
-//     server 应停止处理并 **不再回该请求的响应**。stdio 服务端没有真正的“中断正在执行的
-//     fetch”，所以这里做两件事：立刻停止等待工具 Promise（客户端不会再拿到迟到响应），
-//     并尽量把取消转发到 daemon。
-//   - daemon 已有 `inflight.list` / `command.cancel` 两个内部方法（按扩展命令 id 取消）。
-//     MCP 层无法预知工具内部产生了哪个命令 id，因此在取消时按工具映射的协议方法筛选
-//     最近的在途命令再取消；这是 best-effort：命令可能已完成、可能尚未登记、也可能
-//     工具根本不是扩展命令（本地 CLI/文件工具）。结果如实写入取消报告，不假装成功。
-//   - 工具 Promise 本身无法被中止（daemon/扩展协议没有跨层 abort），取消后它在后台自然结束，
-//     结果被丢弃；这一点在报告里明确写 "remote" 字段，避免把“停止等待”说成“任务已回滚”。
+// - MCP 规范允许客户端对已发出的请求发 `notifications/cancelled`（params.requestId/reason）；
+//    server 应停止处理并 **不再回该请求的响应**。stdio 服务端没有真正的“中断正在执行的
+//    fetch”，所以这里做两件事：立刻停止等待工具 Promise（客户端不会再拿到迟到响应），
+//    并尽量把取消转发到 daemon。
+// - daemon 已有 `inflight.list` / `command.cancel` 两个内部方法（按扩展命令 id 取消）。
+//    MCP 层无法预知工具内部产生了哪个命令 id，因此在取消时按工具映射的协议方法筛选
+//    最近的在途命令再取消；这是 best-effort：命令可能已完成、可能尚未登记、也可能
+//    工具根本不是扩展命令（本地 CLI/文件工具）。结果如实写入取消报告，不假装成功。
+// - 工具 Promise 本身无法被中止（daemon/扩展协议没有跨层 abort），取消后它在后台自然结束，
+//    结果被丢弃；这一点在报告里明确写 "remote" 字段，避免把“停止等待”说成“任务已回滚”。
 //
 // 调用点：mcp/server.mjs 的 tools/call（register/race/release）与 notifications/cancelled。
 
@@ -71,9 +71,9 @@ export function timeoutError(tool, timeoutMs) {
  * 在途工具调用登记表。
  *
  * 每个调用登记后：
- *   - raceToolCall() 挂上 onCancel；
- *   - notifications/cancelled → cancel(id) 立即触发 onCancel（停止等待），随后异步转发 daemon；
- *   - release(id) 在请求结束时清理（无论成功/失败/取消）。
+ * - raceToolCall() 挂上 onCancel；
+ * - notifications/cancelled → cancel(id) 立即触发 onCancel（停止等待），随后异步转发 daemon；
+ * - release(id) 在请求结束时清理（无论成功/失败/取消）。
  */
 export function createCallRegistry({
   rpc = null,
@@ -98,8 +98,8 @@ export function createCallRegistry({
       remoteReport: null,
       progress: meta.progress || null,
       onCancel: null,
-      // 取消处理完成（含最终 progress 通知）后 resolve；tools/call 的 finally 靠它避免
-      // 在通知发出前就 dispose 进度会话。
+ // 取消处理完成（含最终 progress 通知）后 resolve；tools/call 的 finally 靠它避免
+ // 在通知发出前就 dispose 进度会话。
       cancelSettled: null,
     };
     calls.set(id, call);
@@ -133,13 +133,13 @@ export function createCallRegistry({
     });
   }
 
-  /**
-   * 取消一个在途调用：
-   *   1. 找不到 → {found:false}（通知按规范忽略，不是错误）；
-   *   2. 幂等：重复取消不重复触发；
-   *   3. 立即触发本地 onCancel（停止等待），再 best-effort 转发 daemon。
-   * @returns {Promise<{found:boolean, id:any, reason:string, local:boolean, remote:object, alreadyCancelled?:boolean}>}
-   */
+ /**
+ * 取消一个在途调用：
+ * 1. 找不到 → {found:false}（通知按规范忽略，不是错误）；
+ * 2. 幂等：重复取消不重复触发；
+ * 3. 立即触发本地 onCancel（停止等待），再 best-effort 转发 daemon。
+ * @returns {Promise<{found:boolean, id:any, reason:string, local:boolean, remote:object, alreadyCancelled?:boolean}>}
+ */
   async function cancel(id, reason = '') {
     const call = calls.get(id);
     if (!call) {
@@ -174,8 +174,8 @@ export function createCallRegistry({
     }
     const remote = await cancelRemote(call);
     call.remoteReport = remote;
-    // 最终进度通知必须在 cancelSettled 之前发出：tools/call 的 cancelled 分支会等它，
-    // 保证客户端既收不到原请求响应，又能通过 progressToken 看到“已取消”。
+ // 最终进度通知必须在 cancelSettled 之前发出：tools/call 的 cancelled 分支会等它，
+ // 保证客户端既收不到原请求响应，又能通过 progressToken 看到“已取消”。
     if (call.progress && typeof call.progress.cancel === 'function') {
       let note = '';
       if (Array.isArray(remote.accepted) && remote.accepted.length) note = 'daemon 已取消 ' + remote.accepted.length + ' 个在途命令';
@@ -190,10 +190,10 @@ export function createCallRegistry({
     return { found: true, id, reason: call.reason, local, remote, progress: call.progress };
   }
 
-  /**
-   * 向 daemon 转发取消：inflight.list → 按方法筛选 → command.cancel 最近 N 个。
-   * 任何一步失败都写进报告，绝不抛出（取消是通知，不能反过来把 server 打挂）。
-   */
+ /**
+ * 向 daemon 转发取消：inflight.list → 按方法筛选 → command.cancel 最近 N 个。
+ * 任何一步失败都写进报告，绝不抛出（取消是通知，不能反过来把 server 打挂）。
+ */
   async function cancelRemote(call) {
     const report = {
       attempted: 0,
@@ -268,14 +268,14 @@ export function createCallRegistry({
 
 /**
  * 执行工具 Promise，并同时处理：
- *   - 调用级超时（E_TIMEOUT，文案与旧兜底一致）；
- *   - 客户端取消（E_CANCELLED，停止等待）；
- *   - 工具自身异常（原样透传）。
+ * - 调用级超时（E_TIMEOUT，文案与旧兜底一致）；
+ * - 客户端取消（E_CANCELLED，停止等待）；
+ * - 工具自身异常（原样透传）。
  * 早于超时/取消完成时，落选的 Promise 结果被丢弃（不产生未处理拒绝）。
  *
  * @param {Promise<any>} promise
  * @param {{ call?:object, timeoutMs:number, name:string,
- *           setTimeoutImpl?:Function, clearTimeoutImpl?:Function }} options
+ * setTimeoutImpl?:Function, clearTimeoutImpl?:Function }} options
  */
 export function raceToolCall(promise, {
   call = null,
@@ -297,7 +297,7 @@ export function raceToolCall(promise, {
     if (timer && typeof timer.unref === 'function') timer.unref();
     if (call) {
       call.onCancel = (error) => finish(reject, error);
-      // 注册竞态：如果登记后、挂 onCancel 前已被取消，补一次。
+ // 注册竞态：如果登记后、挂 onCancel 前已被取消，补一次。
       if (call.cancelled) finish(reject, cancelledError(call.tool || name, call.reason));
     }
     Promise.resolve(promise).then(

@@ -19,11 +19,11 @@ export const LONG_LIVED_DEBUGGER_FEATURES = new Set([
 
 /**
  * @param {{
- *   attached?: boolean,
- *   lastActivity?: number,
- *   now?: number,
- *   idleMs?: number,
- *   activeFeatures?: string[],
+ * attached?: boolean,
+ * lastActivity?: number,
+ * now?: number,
+ * idleMs?: number,
+ * activeFeatures?: string[],
  * }} state
  * @returns {boolean} true 表示可以安全 detach
  */

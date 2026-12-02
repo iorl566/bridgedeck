@@ -34,7 +34,7 @@ export function evalMainFunc(expression) {
     if (typeof expression !== 'string' || !expression.trim()) {
       return { ok: false, error: { code: 'E_BAD_ARG', message: 'expression 不能为空' } };
     }
-    // 间接 eval 在页面主世界作用域执行，可访问页面的全局变量
+ // 间接 eval 在页面主世界作用域执行，可访问页面的全局变量
     const value = (0, eval)(expression);
     if (value === undefined) {
       return { ok: true, value: null, note: '表达式结果为 undefined' };
@@ -73,7 +73,7 @@ export function consoleMainFunc(since, limit, maxTextChars) {
       return { ...item, text: item.text.slice(0, maxChars) + '…', truncated: true, textLength: item.text.length };
     });
     if (Number.isFinite(since) && since > 0) {
-      // since 约定：> 1e11 视为 epoch 毫秒；否则视为「跳过前 N 条」的下标
+ // since 约定：> 1e11 视为 epoch 毫秒；否则视为「跳过前 N 条」的下标
       list = since > 1e11 ? list.filter((item) => item.ts > since) : list.slice(Math.min(Math.floor(since), list.length));
     }
     const total = list.length;
@@ -99,7 +99,7 @@ function mapInjectionError(error, fallback) {
 }
 
 async function runInjection(tabId, world, func, args, frameId = 0) {
-  // Chrome 的 injection args 不接受顶层 undefined（会报 Value is unserializable），统一换成 null
+ // Chrome 的 injection args 不接受顶层 undefined（会报 Value is unserializable），统一换成 null
   const safeArgs = (args || []).map((value) => (value === undefined ? null : value));
   let injections;
   try {
@@ -233,8 +233,8 @@ export async function evalByCdp(tabId, expression) {
 
 /** 读取主世界 console 缓冲；钩子按需注入（默认不 patch 页面原生函数）。 */
 export async function readConsole(tabId, since, limit, maxTextChars) {
-  // 首次读取时才注入：注入后只能拿到注入之后的条目，页面加载早期的日志
-  // 由 debug 采集的 CDP 管线（Runtime.consoleAPICalled）覆盖。
+ // 首次读取时才注入：注入后只能拿到注入之后的条目，页面加载早期的日志
+ // 由 debug 采集的 CDP 管线（Runtime.consoleAPICalled）覆盖。
   const hooked = await ensureHooks(tabId);
   const raw = await runInjection(tabId, 'MAIN', consoleMainFunc, [since, limit, maxTextChars]);
   if (!raw || typeof raw !== 'object') throw bridgeError('E_INTERNAL', '读取 console 无返回');
@@ -271,7 +271,7 @@ export async function execPageAllFrames(tabId, name, args, options = {}) {
         files: ['injected/page-lib.js'],
       });
     } catch {
-      // 某些受限 frame 注入失败，忽略
+ // 某些受限 frame 注入失败，忽略
     }
     injections = await run();
   }

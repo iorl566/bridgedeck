@@ -2,37 +2,37 @@
 //
 // 现状：video-verify.js 校验的是“容器 + 分片 + 完整帧数量”（inspectContainer/verifyFragments），
 // 它回答“这条 mp4 能不能播”；但录制写入过程中的**帧序列事实**没有被校验：
-//   1) 时间戳倒退（编码器在硬切/重建时会出现）会让播放器 seek 错乱，但分片 hash 是好的；
-//   2) 帧间隔抖动（掉帧/卡顿）没有量化，无法区分“正常掉帧”和“录到一半丢帧”；
-//   3) 关键帧间隔（GOP）异常放大时 seek 变慢，但完整性校验是绿的；
-//   4) 恢复出来的记录没有“帧校验结论”证据字段，recover 只能报 completeness。
+// 1) 时间戳倒退（编码器在硬切/重建时会出现）会让播放器 seek 错乱，但分片 hash 是好的；
+// 2) 帧间隔抖动（掉帧/卡顿）没有量化，无法区分“正常掉帧”和“录到一半丢帧”；
+// 3) 关键帧间隔（GOP）异常放大时 seek 变慢，但完整性校验是绿的；
+// 4) 恢复出来的记录没有“帧校验结论”证据字段，recover 只能报 completeness。
 //
 // 本模块只看帧元数据（不解析 mp4 字节），把上述事实算清楚：
-//   normalizeFrame()      —— 帧元数据归一化（pts/dts/duration/keyframe/bytes/checksum）；
-//   validateFrameSequence() —— 单调性/重复/间隔/时长覆盖率（problems 带 code+index）；
-//   keyframeStats()       —— 关键帧数量与 GOP 长度分布（含最大 GOP 是“seek 慢”的证据）；
-//   estimateFps()         —— 由相邻帧间隔估 fps（中位数抗抖动，给出抖动比）；
-//   frameChecksumChain()  —— 每帧 checksum 的链式摘要（定位“第几个字节开始不一致”）；
-//   classifyFrameProblems()/planFrameRepair() —— 问题分类与修复阶梯（drop/trim/reencode/accept）；
-//   summarizeFrames()/describeFrames()/frameReport()。
+// normalizeFrame() —— 帧元数据归一化（pts/dts/duration/keyframe/bytes/checksum）；
+// validateFrameSequence() —— 单调性/重复/间隔/时长覆盖率（problems 带 code+index）；
+// keyframeStats() —— 关键帧数量与 GOP 长度分布（含最大 GOP 是“seek 慢”的证据）；
+// estimateFps() —— 由相邻帧间隔估 fps（中位数抗抖动，给出抖动比）；
+// frameChecksumChain() —— 每帧 checksum 的链式摘要（定位“第几个字节开始不一致”）；
+// classifyFrameProblems()/planFrameRepair() —— 问题分类与修复阶梯（drop/trim/reencode/accept）；
+// summarizeFrames()/describeFrames()/frameReport()。
 //
 // 帧元数据形状（offscreen/编码器回调给什么就用什么）：
-//   { index?, pts?/timestamp?, durationMs?, keyframe?/key?, bytes?/size?, checksum?/hash?, width?, height? }
+// { index?, pts?/timestamp?, durationMs?, keyframe?/key?, bytes?/size?, checksum?/hash?, width?, height? }
 
 export const FRAME_VERSION = 1;
 
 export const FRAME_DEFAULTS = Object.freeze({
-  // 相邻帧间隔超过该值视为“间隔异常”（60fps 下是 4 帧，30fps 下是 2 帧）。
+ // 相邻帧间隔超过该值视为“间隔异常”（60fps 下是 4 帧，30fps 下是 2 帧）。
   maxGapMs: 500,
-  // 时间戳允许的倒退容差（ms）：小于它算取整噪声。
+ // 时间戳允许的倒退容差（ms）：小于它算取整噪声。
   toleranceMs: 1,
-  // 单帧时长上限（ms）：超过视为时间戳坏值。
+ // 单帧时长上限（ms）：超过视为时间戳坏值。
   maxDurationMs: 5000,
-  // GOP 超过该值给出“seek 慢”证据（不影响完整性）。
+ // GOP 超过该值给出“seek 慢”证据（不影响完整性）。
   maxGopFrames: 300,
-  // 抖动比（相邻间隔标准差/中位数）超过该值标记抖动。
+ // 抖动比（相邻间隔标准差/中位数）超过该值标记抖动。
   maxJitterRatio: 0.5,
-  // 帧链最多校验多少帧（避免对 10 分钟录制做全量 O(n) 证据拼接；摘要仍覆盖全部）。
+ // 帧链最多校验多少帧（避免对 10 分钟录制做全量 O(n) 证据拼接；摘要仍覆盖全部）。
   maxChainFrames: 8192,
 });
 
@@ -101,10 +101,10 @@ export function normalizeFrame(frame, fallbackIndex = 0) {
 /**
  * 帧序列校验：单调/重复/间隔/时长/字节/维度和。
  * @returns {{
- *   ok: boolean, frames: number, problems: Array<object>, monotonic: boolean,
- *   durationMs: number, coveredMs: number, coverageRatio: number, gaps: number,
- *   duplicateTimestamps: number, regressions: number, firstAt: number, lastAt: number,
- *   digest: string,
+ * ok: boolean, frames: number, problems: Array<object>, monotonic: boolean,
+ * durationMs: number, coveredMs: number, coverageRatio: number, gaps: number,
+ * duplicateTimestamps: number, regressions: number, firstAt: number, lastAt: number,
+ * digest: string,
  * }}
  */
 export function validateFrameSequence(frames, options = {}) {
@@ -264,7 +264,7 @@ export function frameChecksumChain(frames, options = {}) {
     frames: list.length,
     checked,
     missing,
-    // 只验证前 maxChainFrames 帧时，digest 是“前缀链”，不能当作全量摘要。
+ // 只验证前 maxChainFrames 帧时，digest 是“前缀链”，不能当作全量摘要。
     partial: checked < list.length,
     chain,
   };
@@ -318,7 +318,7 @@ export function classifyFrameProblems(problems, options = {}) {
     fatalProblems: categories.fatal,
     repairableProblems: categories.repairable,
     acceptableProblems: categories.acceptable,
-    // 允许少量可接受问题（掉帧）但可修问题超过阈值时整体判“需要修复”。
+ // 允许少量可接受问题（掉帧）但可修问题超过阈值时整体判“需要修复”。
     needsRepair: categories.repairable.length > maxAcceptable,
     playable: categories.fatal.length === 0,
     codes: [...new Set(list.map((problem) => String(problem && problem.code || '')))],
@@ -340,10 +340,10 @@ export function planFrameRepair(frames, options = {}) {
     return { ok: false, action: 'abort', steps: [{ action: 'abort', reason: 'no-frames' }], dropIndexes: [], trimToMs: 0, notes: ['没有帧可修'], validation, classification };
   }
   if (!classification.playable) {
-    // 致命问题：时间戳倒退/维度不一致/resize。只给“截到崩溃点之前”的最小动作，不静默重排。
+ // 致命问题：时间戳倒退/维度不一致/resize。只给“截到崩溃点之前”的最小动作，不静默重排。
     const firstFatal = classification.fatalProblems[0];
     steps.push({ action: 'abort', reason: firstFatal.code, index: intOr(firstFatal.index, -1) });
-    // 同时给出“保留有效前缀”的备选（调用方可选择 partial 恢复）。
+ // 同时给出“保留有效前缀”的备选（调用方可选择 partial 恢复）。
     const fatalIndex = intOr(firstFatal.index, -1);
     if (fatalIndex > 0) {
       trimToMs = intOr(normalizeFrame(frames[fatalIndex - 1], fatalIndex - 1).tMs, 0);
@@ -398,7 +398,7 @@ export function frameReport(frames, options = {}) {
     chain,
     classification,
     repair,
-    // 可播放判定：无致命问题 + 有帧 + 至少一个关键帧（否则 seek 不可能）。
+ // 可播放判定：无致命问题 + 有帧 + 至少一个关键帧（否则 seek 不可能）。
     playable: validation.frames > 0 && classification.playable && !keyframes.noKeyframe,
     stuck: validation.frames > 0 && keyframes.noKeyframe,
   };

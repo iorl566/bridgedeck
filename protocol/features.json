@@ -1,0 +1,162 @@
+{
+  "count": 15,
+  "featureNames": [
+    "unverified",
+    "expect",
+    "read",
+    "observe-delta",
+    "plan",
+    "video",
+    "capture.stream",
+    "debug.journal",
+    "har",
+    "borrow_confirmation_timeout",
+    "interaction_policy",
+    "incognito_sessions",
+    "dialog_control",
+    "click_move_click",
+    "target_control"
+  ],
+  "features": [
+    {
+      "floor": "1.9",
+      "name": "unverified"
+    },
+    {
+      "floor": "1.9",
+      "name": "expect"
+    },
+    {
+      "floor": "1.9",
+      "name": "read"
+    },
+    {
+      "floor": "1.9",
+      "name": "observe-delta"
+    },
+    {
+      "floor": "1.9",
+      "name": "plan"
+    },
+    {
+      "floor": "1.9",
+      "name": "video"
+    },
+    {
+      "floor": "1.9",
+      "name": "capture.stream"
+    },
+    {
+      "floor": "1.9",
+      "name": "debug.journal"
+    },
+    {
+      "floor": "1.9",
+      "name": "har"
+    },
+    {
+      "floor": "1.9",
+      "name": "borrow_confirmation_timeout"
+    },
+    {
+      "floor": "1.9",
+      "name": "interaction_policy"
+    },
+    {
+      "floor": "1.9",
+      "name": "incognito_sessions"
+    },
+    {
+      "floor": "1.9",
+      "name": "dialog_control"
+    },
+    {
+      "floor": "1.9",
+      "name": "click_move_click"
+    },
+    {
+      "floor": "1.9",
+      "name": "target_control"
+    }
+  ],
+  "floors": {
+    "borrow_confirmation_timeout": "1.9",
+    "capture.stream": "1.9",
+    "click_move_click": "1.9",
+    "debug.journal": "1.9",
+    "dialog_control": "1.9",
+    "expect": "1.9",
+    "har": "1.9",
+    "incognito_sessions": "1.9",
+    "interaction_policy": "1.9",
+    "observe-delta": "1.9",
+    "plan": "1.9",
+    "read": "1.9",
+    "target_control": "1.9",
+    "unverified": "1.9",
+    "video": "1.9"
+  },
+  "methodFeature": {
+    "debug.delete": "debug.journal",
+    "debug.history": "debug.journal",
+    "debug.pin": "debug.journal",
+    "debug.pinned": "debug.journal",
+    "dialog.accept": "dialog_control",
+    "dialog.arm": "dialog_control",
+    "dialog.disarm": "dialog_control",
+    "dialog.dismiss": "dialog_control",
+    "dialog.handle": "dialog_control",
+    "dialog.list": "dialog_control",
+    "dialog.status": "dialog_control",
+    "longshot.recover": "capture.stream",
+    "network.replay": "har",
+    "operation.await": "dialog_control",
+    "operation.cancel": "dialog_control",
+    "plan": "plan",
+    "read": "read",
+    "request-help": "interaction_policy",
+    "screenshot.read": "capture.stream",
+    "screenshot.release": "capture.stream",
+    "video.discard": "video",
+    "video.fetch": "video",
+    "video.list": "video",
+    "video.prune": "video",
+    "video.recover": "video",
+    "video.start": "video",
+    "video.status": "video",
+    "video.stop": "video",
+    "video.verify": "video"
+  },
+  "methodFeatureFloor": {
+    "debug.delete": "1.9",
+    "debug.history": "1.9",
+    "debug.pin": "1.9",
+    "debug.pinned": "1.9",
+    "dialog.accept": "1.9",
+    "dialog.arm": "1.9",
+    "dialog.disarm": "1.9",
+    "dialog.dismiss": "1.9",
+    "dialog.handle": "1.9",
+    "dialog.list": "1.9",
+    "dialog.status": "1.9",
+    "longshot.recover": "1.9",
+    "network.replay": "1.9",
+    "operation.await": "1.9",
+    "operation.cancel": "1.9",
+    "plan": "1.9",
+    "read": "1.9",
+    "request-help": "1.9",
+    "screenshot.read": "1.9",
+    "screenshot.release": "1.9",
+    "video.discard": "1.9",
+    "video.fetch": "1.9",
+    "video.list": "1.9",
+    "video.prune": "1.9",
+    "video.recover": "1.9",
+    "video.start": "1.9",
+    "video.status": "1.9",
+    "video.stop": "1.9",
+    "video.verify": "1.9"
+  },
+  "schemaVersion": 1
+}

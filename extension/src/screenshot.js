@@ -120,7 +120,7 @@ export function resolveCapturePoint(captureId, tabId, imageX, imageY, options = 
   }
   const scale = capture.scale || 1;
   if (capture.candidateIndex != null && capture.region) {
-    // 视觉候选 capture：坐标相对区域图，归一化回页面坐标。
+ // 视觉候选 capture：坐标相对区域图，归一化回页面坐标。
     return {
       capture,
       scale,
@@ -248,7 +248,7 @@ async function captureVisible(windowId) {
   let lastError = null;
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
-      // 窗口最小化/被遮挡/桌面锁定时 captureVisibleTab 可能既不回包也不报错：加硬超时。
+ // 窗口最小化/被遮挡/桌面锁定时 captureVisibleTab 可能既不回包也不报错：加硬超时。
       return await withTimeout(
         chrome.tabs.captureVisibleTab(windowId, { format: 'png' }),
         10000,
@@ -266,7 +266,7 @@ async function captureVisible(windowId) {
       try {
         await withTimeout(chrome.windows.update(windowId, { state: 'normal' }), 3000, 'windows.update');
       } catch {
-        // 窗口可能已关闭，交给下面统一报错
+ // 窗口可能已关闭，交给下面统一报错
       }
       await sleep(700 + CAPTURE_INTERVAL_MS * attempt); // 也避免撞上 captureVisibleTab 的 2 次/秒配额
     }
@@ -340,7 +340,7 @@ async function captureFullPage(tab, options = {}) {
       frames.push({ bitmap, drawY });
       if (i + 1 >= positions.length && positions[i] + step >= metrics.scrollHeight) break;
     }
-    // final exposure：底部尚未被完整覆盖时，再滚到底拍一帧并贴底绘制。
+ // final exposure：底部尚未被完整覆盖时，再滚到底拍一帧并贴底绘制。
     const last = frames[frames.length - 1];
     const finalPlan = planFinalExposure({
       scrollHeight: metrics.scrollHeight,
@@ -364,7 +364,7 @@ async function captureFullPage(tab, options = {}) {
   }
   if (!viewport) return captureSingle(tab);
 
-  // 帧数被上限截断时按实际已捕获的高度出图，避免底部留白
+ // 帧数被上限截断时按实际已捕获的高度出图，避免底部留白
   const layout = layoutCanvas(frames.map((frame) => ({ drawY: frame.drawY, bitmapHeight: frame.bitmap.height })), {
     width: viewport.width,
     totalHeight,
@@ -468,8 +468,8 @@ async function captureRegion(tab, region, scale) {
 }
 
 /** 超长/超宽页面：单次 captureScreenshot 会超出纹理/内存上限，按 8000px 网格分块拍再拼。
- *  支持分数 DPR：tile 边界按设备像素推进，裁剪坐标用 CSS 像素（x/scale），
- *  绘制时按设备像素拉伸，避免 1px 接缝；同时重绘固定顶栏与固定页脚。 */
+ * 支持分数 DPR：tile 边界按设备像素推进，裁剪坐标用 CSS 像素（x/scale），
+ * 绘制时按设备像素拉伸，避免 1px 接缝；同时重绘固定顶栏与固定页脚。 */
 /** CDP 截图：不受窗口焦点影响，后台标签页也能拍；失败时由调用方回退。 */
 async function captureViaCdp(tab, params) {
   const tabId = tab.id;
@@ -478,7 +478,7 @@ async function captureViaCdp(tab, params) {
     let options = { format: 'png' };
     let visualRegion = null;
     if (params.visualIndex != null) {
-      // 视觉候选截图：只拍候选区域，自动放大到够看，并把坐标语义改成"区域相对"。
+ // 视觉候选截图：只拍候选区域，自动放大到够看，并把坐标语义改成"区域相对"。
       const scan = await execPage(tabId, 'visual-scan', {}).catch(() => null);
       const candidate = scan && Array.isArray(scan.candidates)
         ? scan.candidates.find((item) => item.index === Number(params.visualIndex))
@@ -530,8 +530,8 @@ async function captureViaCdp(tab, params) {
         clip: { x: 0, y: 0, width, height, scale: 1 },
       };
     } else if (params.ref || params.selector) {
-      // 元素截图：先把视口拍下来再按元素盒子裁剪。比 captureBeyondViewport + clip
-      // 更稳（后者在部分页面状态下会失败），也能覆盖后台标签页。
+ // 元素截图：先把视口拍下来再按元素盒子裁剪。比 captureBeyondViewport + clip
+ // 更稳（后者在部分页面状态下会失败），也能覆盖后台标签页。
       const rect = await execPage(tabId, 'element-rect', { ref: params.ref, selector: params.selector });
       if (!rect || rect.width <= 0 || rect.height <= 0) {
         throw bridgeError('E_NOT_FOUND', '元素没有可截图的区域（尺寸为 0 或不可见）');
@@ -594,7 +594,7 @@ async function captureViaCdp(tab, params) {
       });
     }
     if (visualRegion) {
-      // 候选截图：坐标语义是"区域相对"，由 resolveCapturePoint 归一化回页面坐标。
+ // 候选截图：坐标语义是"区域相对"，由 resolveCapturePoint 归一化回页面坐标。
       const captureId = uuid();
       rememberCapture({
         id: captureId,
@@ -643,8 +643,8 @@ async function captureViaCdp(tab, params) {
         }
         if (params.annotate === true) dataUrl = await annotateShot(dataUrl, visual.refs, scale);
         if (params.grid === true) dataUrl = await gridShot(dataUrl, scale, params.gridStep);
-        // 截图之后再量一次几何，变化了就不给可用的 capture。
-        // 否则"看图时页面已经滚了/改了"，坐标会打到错误位置而且很难发现。
+ // 截图之后再量一次几何，变化了就不给可用的 capture。
+ // 否则"看图时页面已经滚了/改了"，坐标会打到错误位置而且很难发现。
         const after = await execPage(tabId, 'visual-refs', {}).catch(() => null);
         const geometryStable = Boolean(after)
           && after.innerWidth === visual.innerWidth
@@ -722,7 +722,7 @@ async function takeScreenshotRaw(input = {}) {
   } catch {
     previousActiveId = null;
   }
-  // captureVisibleTab 回退需要目标窗口可见可读；只有显式 --focus 才置前，避免普通截图抢焦点。
+ // captureVisibleTab 回退需要目标窗口可见可读；只有显式 --focus 才置前，避免普通截图抢焦点。
   const focusWanted = focusRequested(params);
   let previousFocusedId = null;
   if (focusWanted) {
@@ -769,14 +769,14 @@ async function takeScreenshotRaw(input = {}) {
       try {
         await withTimeout(chrome.tabs.update(previousActiveId, { active: true }), 3000, 'tabs.update');
       } catch {
-        // 原 tab 可能已关闭，忽略
+ // 原 tab 可能已关闭，忽略
       }
     }
     if (focusedByUs && previousFocusedId != null) {
       try {
         await withTimeout(chrome.windows.update(previousFocusedId, { focused: true }), 3000, 'windows.update');
       } catch {
-        // 原窗口可能已关闭，忽略
+ // 原窗口可能已关闭，忽略
       }
     }
   }

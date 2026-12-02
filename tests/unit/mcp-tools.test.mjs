@@ -28,7 +28,7 @@ const LOCAL_ONLY = new Set([
 ]);
 
 test('MCP 工具数量、命名与协议方法映射', () => {
-  assert.equal(TOOLS.length, 95);
+  assert.equal(TOOLS.length, 100);
   assert.equal(new Set(TOOLS.map((tool) => tool.name)).size, TOOLS.length);
   const clickBackend = TOOLS.find((tool) => tool.name === 'browser_click_backend');
   assert.ok(clickBackend && clickBackend.methods.includes('click-backend'), 'browser_click_backend 未映射 click-backend');
@@ -132,7 +132,8 @@ function fakeCtx() {
 test('M6 直接入口：schema 必填项与协议 schema 同源', () => {
   const byName = new Map(TOOLS.map((tool) => [tool.name, tool]));
   assert.deepEqual(byName.get('browser_press').inputSchema.required, ['key']);
-  assert.deepEqual(byName.get('browser_select').inputSchema.required, ['value']);
+  // select 支持 value 或 values（BSK select.values），required 不再单列 value
+  assert.equal(byName.get('browser_select').inputSchema.required, undefined);
   const drag = byName.get('browser_drag');
   for (const prop of ['source', 'target', 'delta', 'mode', 'hold_ms', 'capture', 'image_x', 'steps', 'modifiers']) {
     assert.ok(drag.inputSchema.properties[prop], 'browser_drag 缺参数 ' + prop);

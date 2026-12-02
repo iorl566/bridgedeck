@@ -30,20 +30,20 @@ export { PORTS };
 test('parsePortsAsset：默认多端口文本与 E2E 改写后的单端口文本都能解析', () => {
   assert.equal(PORTS_ASSET_PATH, 'src/ws-client.js');
   assert.deepEqual(parsePortsAsset(DEFAULT_ASSET), [...DEFAULT_CANDIDATE_PORTS]);
-  // E2E 的改写结果形态（tools/e2e.mjs 只替换数组字面量）。
+ // E2E 的改写结果形态（tools/e2e.mjs 只替换数组字面量）。
   assert.deepEqual(parsePortsAsset('const PORTS = [53907];'), [53907]);
   assert.deepEqual(parsePortsAsset('  const PORTS=[61234, 61235];  '), [61234, 61235]);
 
-  // 非法/越界端口被过滤，重复去重。
+ // 非法/越界端口被过滤，重复去重。
   assert.deepEqual(parsePortsAsset('const PORTS = [0, -1, 65536, 70000, 52900, 52900];'), [52900]);
   assert.deepEqual(parsePortsAsset('const PORTS = [];'), []);
 
-  // 没有锚点行 → null（调用方回退默认表）。
+ // 没有锚点行 → null（调用方回退默认表）。
   assert.equal(parsePortsAsset('const OTHER = [1];'), null);
   assert.equal(parsePortsAsset(''), null);
   assert.equal(parsePortsAsset(null), null);
   assert.equal(parsePortsAsset(42), null);
-  // 只认整行形状：注释里的伪锚点不会被误读。
+ // 只认整行形状：注释里的伪锚点不会被误读。
   assert.equal(parsePortsAsset('// const PORTS = [1,2];'), null);
 });
 
@@ -67,7 +67,7 @@ test('explicitSettingsPort：只有用户真写过 daemonPort 才算显式（缺
   assert.equal(explicitSettingsPort({ daemonPort: 53001 }), 53001);
   assert.equal(explicitSettingsPort({ daemonPort: '53002' }), 53002);
 
-  // 回归：E2E 改写锚点为 53907 时，未配置过 daemonPort 的扩展必须先试 53907。
+ // 回归：E2E 改写锚点为 53907 时，未配置过 daemonPort 的扩展必须先试 53907。
   assert.deepEqual(
     resolvePortCandidates({ settingsPort: explicitSettingsPort({ borrowRequireConfirm: true }), assetPorts: parsePortsAsset('const PORTS = [53907];') }),
     [53907, 52900],
@@ -78,15 +78,15 @@ test('resolvePortCandidates：settings → lastPort → 锚点 → 默认，去�
     resolvePortCandidates({ settingsPort: 60001, lastPort: 60002, assetPorts: [53907, 52900] }),
     [60001, 60002, 53907, 52900],
   );
-  // 锚点优先级高于默认表；没有锚点时用默认表。
+ // 锚点优先级高于默认表；没有锚点时用默认表。
   assert.deepEqual(resolvePortCandidates({ assetPorts: [53907] }), [53907, 52900]);
   assert.deepEqual(resolvePortCandidates({}, ), [52900, ...DEFAULT_CANDIDATE_PORTS].filter((port, index, list) => list.indexOf(port) === index));
-  // 非法值被过滤；永远至少含默认端口。
+ // 非法值被过滤；永远至少含默认端口。
   assert.deepEqual(resolvePortCandidates({ settingsPort: 0, lastPort: -1, assetPorts: [] }), [...DEFAULT_CANDIDATE_PORTS]);
   assert.deepEqual(resolvePortCandidates({ assetPorts: null }), [...DEFAULT_CANDIDATE_PORTS]);
   assert.deepEqual(resolvePortCandidates({ defaults: [60010] }), [60010, 52900]);
 
-  // 与 JS 扩展的端口表一致（M-C 兼容基线）。
+ // 与 JS 扩展的端口表一致（M-C 兼容基线）。
   assert.deepEqual([...DEFAULT_CANDIDATE_PORTS], [52900, 52901, 52902, 52903, 52904, 52905, 52906, 52907, 52908, 52909]);
 });
 
@@ -158,7 +158,7 @@ class FakeSocket implements ConnectableSocket {
     return this.connected;
   }
 
-  /** 测试驱动：切换连接行为。 */
+ /** 测试驱动：切换连接行为。 */
   setBehavior(behavior: 'ok' | 'fail' | 'flaky'): void {
     this.options = { behavior };
   }
@@ -189,7 +189,7 @@ test('DaemonConnector：按候选顺序试端口，第一个成功即停，后�
   assert.deepEqual(connector.attempts().map((attempt) => [attempt.port, attempt.ok]), [[52900, true]]);
   assert.equal(connector.snapshot().connected, true);
 
-  // 已连接时 ensure 幂等：不再新建 socket。
+ // 已连接时 ensure 幂等：不再新建 socket。
   const again = await connector.ensure();
   assert.equal(again, socket);
   assert.equal(sockets.length, 1);
@@ -268,7 +268,7 @@ test('DaemonConnector：当前连接断开时优先尝试它自己的重连，�
   assert.equal(recovered, socket, '应优先恢复当前 socket');
   assert.equal(socket.connectCalls, 2);
 
-  // 当前 socket 恢复失败 → 放弃它，重新按候选探测（新 socket 接管）。
+ // 当前 socket 恢复失败 → 放弃它，重新按候选探测（新 socket 接管）。
   socket.connected = false;
   socket.setBehavior('fail');
   const next = await connector.ensure() as FakeSocket;

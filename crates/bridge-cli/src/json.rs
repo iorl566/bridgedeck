@@ -27,7 +27,7 @@ pub enum Json {
     Number(f64),
     String(String),
     Array(Vec<Json>),
-    /// 保留键顺序；重复键在解析时归一为“后者覆盖前者”。
+ /// 保留键顺序；重复键在解析时归一为“后者覆盖前者”。
     Object(Vec<(String, Json)>),
 }
 
@@ -56,7 +56,7 @@ impl Json {
         Json::Object(entries)
     }
 
-    /// 便捷入口：`Json::obj(vec![("k", Json::Null)])`。
+ /// 便捷入口：`Json::obj(vec![("k", Json::Null)])`。
     pub fn obj(entries: Vec<(&str, Json)>) -> Self {
         Json::Object(entries.into_iter().map(|(key, value)| (key.to_string(), value)).collect())
     }
@@ -68,7 +68,7 @@ impl Json {
         }
     }
 
-    /// 对象插入：已存在的键原位覆盖，否则追加到末尾；非对象返回 `false`。
+ /// 对象插入：已存在的键原位覆盖，否则追加到末尾；非对象返回 `false`。
     pub fn insert(&mut self, key: impl Into<String>, value: Json) -> bool {
         let key = key.into();
         match self {
@@ -105,7 +105,7 @@ impl Json {
         }
     }
 
-    /// 非负整数（协议里的 timeoutMs / tabId / 端口等）。
+ /// 非负整数（协议里的 timeoutMs / tabId / 端口等）。
     pub fn as_u64(&self) -> Option<u64> {
         match self {
             Json::Number(value) if value.is_finite() && *value >= 0.0 && value.fract() == 0.0 => {
@@ -137,7 +137,7 @@ impl Json {
         matches!(self, Json::Null)
     }
 
-    /// 解析 JSON 文本；失败带字节偏移（便于定位协议帧里的坏字段）。
+ /// 解析 JSON 文本；失败带字节偏移（便于定位协议帧里的坏字段）。
     pub fn parse(input: &str) -> Result<Json, JsonError> {
         let mut parser = Parser { bytes: input.as_bytes(), pos: 0 };
         parser.skip_whitespace();
@@ -149,14 +149,14 @@ impl Json {
         Ok(value)
     }
 
-    /// 紧凑序列化（与 JS `JSON.stringify` 同形：无空格、键顺序保留）。
+ /// 紧凑序列化（与 JS `JSON.stringify` 同形：无空格、键顺序保留）。
     pub fn to_compact_string(&self) -> String {
         let mut out = String::with_capacity(64);
         self.write_compact(&mut out);
         out
     }
 
-    /// 写入调用方提供的缓冲区（CLI 输出/测试复用）。
+ /// 写入调用方提供的缓冲区（CLI 输出/测试复用）。
     pub fn write_compact(&self, out: &mut String) {
         match self {
             Json::Null => out.push_str("null"),
@@ -235,15 +235,15 @@ macro_rules! json_arr {
 
 fn write_number(value: f64, out: &mut String) {
     if !value.is_finite() {
-        // 解析阶段已拒绝非有限值；这里兜底输出 null，绝不产出非法 JSON。
+ // 解析阶段已拒绝非有限值；这里兜底输出 null，绝不产出非法 JSON。
         out.push_str("null");
     } else if value == 0.0 {
-        // 覆盖 -0：JS JSON.stringify(-0) === "0"。
+ // 覆盖 -0：JS JSON.stringify(-0) === "0"。
         out.push('0');
     } else if value.fract() == 0.0 && value.abs() < 9_007_199_254_740_992.0 {
         out.push_str(&(value as i64).to_string());
     } else {
-        // Rust 的 f64 Display 是最短往返表示，语法上合法 JSON。
+ // Rust 的 f64 Display 是最短往返表示，语法上合法 JSON。
         out.push_str(&value.to_string());
     }
 }
@@ -378,7 +378,7 @@ impl<'a> Parser<'a> {
             self.pos += 1;
             self.skip_whitespace();
             let value = self.parse_value(depth + 1)?;
-            // 与 JSON.parse 一致：重复键后者覆盖前者，且保留首次出现的位置。
+ // 与 JSON.parse 一致：重复键后者覆盖前者，且保留首次出现的位置。
             if let Some(existing) = entries.iter_mut().find(|(name, _)| *name == key) {
                 existing.1 = value;
             } else {
@@ -399,7 +399,7 @@ impl<'a> Parser<'a> {
         }
     }
 
-    /// 调用方已消费开引号；返回字符串内容。
+ /// 调用方已消费开引号；返回字符串内容。
     fn parse_string_body(&mut self) -> Result<String, JsonError> {
         let mut out = String::new();
         let mut run_start = self.pos;
@@ -472,7 +472,7 @@ impl<'a> Parser<'a> {
         Ok(value)
     }
 
-    /// `\uXXXX`（含代理对）；返回可表示的 `char`。
+ /// `\uXXXX`（含代理对）；返回可表示的 `char`。
     fn parse_unicode_escape(&mut self) -> Result<char, JsonError> {
         let high = self.parse_hex4()?;
         if (0xD800..=0xDBFF).contains(&high) {

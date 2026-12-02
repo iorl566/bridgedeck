@@ -2,49 +2,49 @@
 //
 // M6 矩阵 P0-4（docs/兼容目标-DIFF-MATRIX.md:70 / :491）判 partial 的原因不是“两侧没有这些东西”，
 // 而是两侧的控制面仲裁语义不同：
-//   兼容目标：`context_id + control_policy(auto/strict/target)` 单控制面 —— sync 应答里
-//        `context_id/control_policy` 必须被显式回执（ack），policy 在会话内固定；
-//        我方：passthrough token + 租约 epoch + hold 状态，context_id 是每次 sync 的随机 uuid，
-//        没有“稳定标识 / 策略回执 / owner / 交接窗口 / borrow 确认超时”的可对账证据。
+// 兼容目标：`context_id + control_policy(auto/strict/target)` 单控制面 —— sync 应答里
+// `context_id/control_policy` 必须被显式回执（ack），policy 在会话内固定；
+// 我方：passthrough token + 租约 epoch + hold 状态，context_id 是每次 sync 的随机 uuid，
+// 没有“稳定标识 / 策略回执 / owner / 交接窗口 / borrow 确认超时”的可对账证据。
 //
 // 本模块做**加法对齐**（默认行为只加不改）：把 兼容目标 的控制面语义映射成纯函数 + 一个
 // 有界的内存登记簿，供既有 cooperate/borrow/borrow-confirm 路径在**证据字段**里消费。
 // 旧判定（allowed/code/state）仍由 control.js / human-gate / borrow-confirm 原样决定。
 //
 // 兼容目标 语义证据位置（逐条对照，供报告引用）：
-//   兼容目标
-//     :29 TARGET_CONTROL_PROTOCOL="1.8"；:36-43 ControlPolicy{auto,strict,target}；
-//     :45-71 ActionMetadata.context_id/observation_id（sync 返回、strict 单次消费）；
-//     :1 “A context is explicit caller evidence, never inferred by the daemon.”
-//   .../crates/参考 CLI/src/cli/cooperate.rs
-//     :52-54 --policy 仅 sync/enable；:86-92 --policy 只允许 sync/enable、缺省 auto；
-//     :114-116 target 显式请求；:180-201 verify_policy 回执规则（auto 接受 target|strict，
-//     target 只接受 target；reply 带 context_id 但未回执 → E_UNSUPPORTED_FEATURE）。
-//   .../crates/参考协议/src/compatibility.rs
-//     :139-145/:198-216 Feature::TargetControl 仅在 control_policy=target（daemon）/
-//     target|auto（extension）时要求 1.8 门；:96-104 BorrowConfirmationTimeout 由
-//     confirmation_timeout_ms 触发（1.2 门）。
-//   .../crates/参考 CLI/src/cli/tab.rs:114-126,217-235
-//     --timeout “Maximum time to wait for user confirmation (default 60s)”，
-//     IPC 超时 = confirmation_timeout_ms + CANCEL_CLEANUP_TIMEOUT。
-//   .../apps/extension/src/cooperation/controller.ts
-//     :795-830 policy 只允许 auto/strict/target、auto→(会话策略|target)、会话内固定、
-//     targetPolicy=policy==="target"；:1023-1029 应答带 context_id/control_policy；
-//     :1542-1555 context_id 必须属于本会话本 tab（否则 control_context_invalid）；
-//     :2120-2135 target 动作要求 context_id 匹配 + 未消费 observation；
-//     :1863/:1896 strict 观察/上下文在动作后被消费（单次）。
-//   `参考 CLI cooperate --help`（实测）：--context “Control context returned by cooperate
-//     sync. Required for shared-tab actions”；--policy [auto, strict, target]。
-//   `参考 CLI tab borrow --help`（实测）：--timeout 默认 60s；--no-confirm 已废弃
-//     “The extension decides whether confirmation is required”。
+// 兼容目标
+// :29 TARGET_CONTROL_PROTOCOL="1.8"；:36-43 ControlPolicy{auto,strict,target}；
+// :45-71 ActionMetadata.context_id/observation_id（sync 返回、strict 单次消费）；
+// :1 “A context is explicit caller evidence, never inferred by the daemon.”
+// .../crates/参考 CLI/src/cli/cooperate.rs
+// :52-54 --policy 仅 sync/enable；:86-92 --policy 只允许 sync/enable、缺省 auto；
+// :114-116 target 显式请求；:180-201 verify_policy 回执规则（auto 接受 target|strict，
+// target 只接受 target；reply 带 context_id 但未回执 → E_UNSUPPORTED_FEATURE）。
+// .../crates/参考协议/src/compatibility.rs
+// :139-145/:198-216 Feature::TargetControl 仅在 control_policy=target（daemon）/
+// target|auto（extension）时要求 1.8 门；:96-104 BorrowConfirmationTimeout 由
+// confirmation_timeout_ms 触发（1.2 门）。
+// .../crates/参考 CLI/src/cli/tab.rs:114-126,217-235
+// --timeout “Maximum time to wait for user confirmation (default 60s)”，
+// IPC 超时 = confirmation_timeout_ms + CANCEL_CLEANUP_TIMEOUT。
+// .../apps/extension/src/cooperation/controller.ts
+// :795-830 policy 只允许 auto/strict/target、auto→(会话策略|target)、会话内固定、
+// targetPolicy=policy==="target"；:1023-1029 应答带 context_id/control_policy；
+// :1542-1555 context_id 必须属于本会话本 tab（否则 control_context_invalid）；
+// :2120-2135 target 动作要求 context_id 匹配 + 未消费 observation；
+// :1863/:1896 strict 观察/上下文在动作后被消费（单次）。
+// `参考 CLI cooperate --help`（实测）：--context “Control context returned by cooperate
+// sync. Required for shared-tab actions”；--policy [auto, strict, target]。
+// `参考 CLI tab borrow --help`（实测）：--timeout 默认 60s；--no-confirm 已废弃
+// “The extension decides whether confirmation is required”。
 //
 // 约定：
-//   - 纯内存 + 可注入时钟/记录源，不碰 DOM/chrome，不 import cooperate.js/borrow.js（无环）；
-//   - contextId 是**确定性稳定标识**：同一 (tab,document,revision,controlRevision,authorityRevision)
-//     恒定不变；导航/文档代数/控制权变化才换代。与 兼容目标 target 策略“epoch 未变则复用
-//     previous context id”（controller.ts:1025-1028）对应；
-//   - 所有 token 一律打码；所有函数对非法输入返回 null/结构化失败，绝不抛异常；
-//   - 这里只产出“证据 + 建议判定”，不改变任何既有 allowed/code/state。
+// - 纯内存 + 可注入时钟/记录源，不碰 DOM/chrome，不 import cooperate.js/borrow.js（无环）；
+// - contextId 是**确定性稳定标识**：同一 (tab,document,revision,controlRevision,authorityRevision)
+//    恒定不变；导航/文档代数/控制权变化才换代。与 兼容目标 target 策略“epoch 未变则复用
+//    previous context id”（controller.ts:1025-1028）对应；
+// - 所有 token 一律打码；所有函数对非法输入返回 null/结构化失败，绝不抛异常；
+// - 这里只产出“证据 + 建议判定”，不改变任何既有 allowed/code/state。
 
 import { evidenceDigest, num, integer, clip, positive, normalizeCooperationTabId } from './input-lease-kinds.js';
 import { controlGenerationRecord } from '../control-generation.js';
@@ -217,8 +217,8 @@ export function supportsTargetControl(protocol) {
 
 /**
  * 兼容目标 CLI 的 --policy 约束（cooperate.rs:52-54,86-92）：
- *   - 只有 sync/enable 会携带 control_policy；缺省 auto；
- *   - status/wait 不允许 --policy。
+ * - 只有 sync/enable 会携带 control_policy；缺省 auto；
+ * - status/wait 不允许 --policy。
  */
 export function resolvePolicyRequest(action, requestedPolicy) {
   const normalizedAction = normalizeControlAction(action);
@@ -249,7 +249,7 @@ export function resolvePolicyRequest(action, requestedPolicy) {
 
 /**
  * 策略协商（controller.ts:795-830 / cli/cooperate.rs:91-92）：
- *   auto → 会话已有策略，否则 target；policy 在会话内固定；显式变化 → invalid_params。
+ * auto → 会话已有策略，否则 target；policy 在会话内固定；显式变化 → invalid_params。
  * 本地缺省（defaultPolicy）单独记录：兼容目标 controller 回落到 strict，BridgeDeck control.js
  * 本地缺省是 target（control.js:64），这个差异作为证据暴露而不是抹平。
  */
@@ -300,9 +300,9 @@ export function negotiateControlPolicy(input = {}) {
 
 /**
  * 兼容目标 verify_policy 的等价实现（cooperate.rs:180-201）：
- *   回执规则：auto 接受 target|strict；target 只接受 target；strict/缺省总是通过；
- *   reply 带 context_id 但未回执 → E_UNSUPPORTED_FEATURE（effect_state=none）；
- *   未 ready 的应答（没有 context_id）不携带授权，不拦。
+ * 回执规则：auto 接受 target|strict；target 只接受 target；strict/缺省总是通过；
+ * reply 带 context_id 但未回执 → E_UNSUPPORTED_FEATURE（effect_state=none）；
+ * 未 ready 的应答（没有 context_id）不携带授权，不拦。
  */
 export function acknowledgeControlPolicy(reply, requestedPolicy) {
   const source = isPlainObject(reply) ? reply : {};
@@ -355,8 +355,8 @@ export function policyOwner(policy) {
 // ---------------------------------------------------------------------------
 
 function stabilityKey(identity) {
-  // 只取“控制上下文是否仍然有效”有关的字段：同一文档同一 revision 且控制权未变化 →
-  // contextId 不变（对齐 兼容目标 controller.ts:1025-1028 的 target 策略复用规则）。
+ // 只取“控制上下文是否仍然有效”有关的字段：同一文档同一 revision 且控制权未变化 →
+ // contextId 不变（对齐 兼容目标 controller.ts:1025-1028 的 target 策略复用规则）。
   return {
     tabId: identity.tabId,
     documentId: identity.documentId,
@@ -411,8 +411,8 @@ export function contextIdFor(tabId, record, extra = {}) {
 
 /**
  * 两个上下文身份是否可复用同一个 contextId：
- *   - 兼容目标 target 策略在 epoch 未变时复用 previous context id；
- *   - strict 每次 sync 都是新观察基线（不复用语义，但仍给出确定性 id 便于对账）。
+ * - 兼容目标 target 策略在 epoch 未变时复用 previous context id；
+ * - strict 每次 sync 都是新观察基线（不复用语义，但仍给出确定性 id 便于对账）。
  */
 export function contextReusable(previousIdentity, nextIdentity, policy) {
   const normalized = normalizeControlPolicy(policy);
@@ -456,7 +456,7 @@ export function leaseEpochOf(record) {
 /**
  * 一条租约 ↔ 一个 context 的双向绑定证据（token 打码）。
  * @param {{tabId?:number, contextId?:string, token?:string, tokenMasked?:string,
- *          leaseId?:string, epoch?:number|object, policy?:string, at?:number}} input
+ * leaseId?:string, epoch?:number|object, policy?:string, at?:number}} input
  */
 export function leaseContextBinding(input = {}) {
   const source = isPlainObject(input) ? input : {};
@@ -514,8 +514,8 @@ export function indexLeaseContextMappings(bindings, limit = 32) {
  * 借用确认窗口：兼容目标 `--timeout`（tab.rs:233 默认 60_000）与 `confirmation_timeout_ms`
  * （compatibility.rs:96-104）的本地映射；`--no-confirm` 是废弃兼容位，确认与否由扩展决定。
  * @param {{timeoutMs?:number, timeout?:number, confirmationTimeoutMs?:number,
- *          confirmation_timeout_ms?:number, requestedAt?:number, now?:number,
- *          noConfirm?:boolean, confirmationRequired?:boolean}} [input]
+ * confirmation_timeout_ms?:number, requestedAt?:number, now?:number,
+ * noConfirm?:boolean, confirmationRequired?:boolean}} [input]
  */
 export function confirmationPlan(input = {}) {
   const source = isPlainObject(input) ? input : {};
@@ -578,7 +578,7 @@ export function confirmationPlan(input = {}) {
  * 交接窗口：controller/handoff 状态 + borrow 确认窗口 → 谁持有控制权、窗口何时关闭。
  * 兼容目标：handoff 期间动作被拒（handoff 不是 agent 态）；borrow 确认 pending = 等人工决定。
  * @param {{controller?:string, handoffState?:string, borrow?:object, policy?:string,
- *          contextId?:string, epoch?:number, now?:number, timeoutMs?:number}} [input]
+ * contextId?:string, epoch?:number, now?:number, timeoutMs?:number}} [input]
  */
 export function handoffWindow(input = {}) {
   const source = isPlainObject(input) ? input : {};
@@ -667,11 +667,11 @@ export function handoffWindow(input = {}) {
 /**
  * 控制面判定：给出 allow/ask/deny + owner，不改变任何既有动作闸门。
  * @param {{policy?:string, requestedPolicy?:string, sessionPolicy?:string, defaultPolicy?:string,
- *          acknowledged?:boolean, action?:string|'passive', passive?:boolean,
- *          contextId?:string, currentContextId?:string, contextConsumed?:boolean,
- *          observationConsumed?:boolean, observationRequired?:boolean,
- *          humanActive?:boolean, humanCooling?:boolean, borrow?:object, borrowGate?:object,
- *          at?:number, timeoutMs?:number}} input
+ * acknowledged?:boolean, action?:string|'passive', passive?:boolean,
+ * contextId?:string, currentContextId?:string, contextConsumed?:boolean,
+ * observationConsumed?:boolean, observationRequired?:boolean,
+ * humanActive?:boolean, humanCooling?:boolean, borrow?:object, borrowGate?:object,
+ * at?:number, timeoutMs?:number}} input
  */
 export function policyDecision(input = {}) {
   const source = isPlainObject(input) ? input : {};
@@ -760,10 +760,10 @@ export function policyDecision(input = {}) {
 /**
  * 条件证据块：只输出调用方真实提供的字段，空输入返回 null（默认输出与旧版逐字节一致）。
  * @param {{contextId?:string, policy?:string, epoch?:number|object, owner?:string, decision?:string,
- *          code?:string|null, reason?:string|null, deadlineAt?:number, timeoutMs?:number,
- *          retryAfterMs?:number|null, window?:object, negotiated?:boolean, source?:string,
- *          binding?:object, at?:number, currentContextId?:string, singleUse?:boolean,
- *          requiresContext?:boolean, observationRequired?:boolean}} input
+ * code?:string|null, reason?:string|null, deadlineAt?:number, timeoutMs?:number,
+ * retryAfterMs?:number|null, window?:object, negotiated?:boolean, source?:string,
+ * binding?:object, at?:number, currentContextId?:string, singleUse?:boolean,
+ * requiresContext?:boolean, observationRequired?:boolean}} input
  */
 export function controlEvidence(input = {}) {
   const source = isPlainObject(input) ? input : {};

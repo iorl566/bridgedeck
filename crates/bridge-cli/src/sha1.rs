@@ -13,7 +13,7 @@ pub struct Sha1 {
     state: [u32; 5],
     buffer: [u8; 64],
     buffered: usize,
-    /// 已处理的完整字节数（换算成 bit 时乘以 8，用 u64 避免 32 位溢出）。
+ /// 已处理的完整字节数（换算成 bit 时乘以 8，用 u64 避免 32 位溢出）。
     processed: u64,
 }
 
@@ -28,10 +28,10 @@ impl Sha1 {
         Self { state: INIT, buffer: [0u8; 64], buffered: 0, processed: 0 }
     }
 
-    /// 追加输入；任意分块顺序拼接后结果与一次性输入相同。
+ /// 追加输入；任意分块顺序拼接后结果与一次性输入相同。
     pub fn update(&mut self, bytes: &[u8]) {
         let mut rest = bytes;
-        // 先把已有缓冲补满一个块。
+ // 先把已有缓冲补满一个块。
         if self.buffered > 0 {
             let need = 64 - self.buffered;
             let take = need.min(rest.len());
@@ -45,7 +45,7 @@ impl Sha1 {
                 self.buffered = 0;
             }
         }
-        // 整块直通。
+ // 整块直通。
         while rest.len() >= 64 {
             let (block, tail) = rest.split_at(64);
             let mut chunk = [0u8; 64];
@@ -60,12 +60,12 @@ impl Sha1 {
         }
     }
 
-    /// 收尾（消费 self）：补 `0x80`、补零、写 64 位大端 bit 长度。
+ /// 收尾（消费 self）：补 `0x80`、补零、写 64 位大端 bit 长度。
     pub fn finish(mut self) -> [u8; 20] {
         let total_bytes = self.processed + self.buffered as u64;
         let bit_len = total_bytes.wrapping_mul(8);
 
-        // 填充：0x80 + 若干 0，直到块内剩余 8 字节放长度。
+ // 填充：0x80 + 若干 0，直到块内剩余 8 字节放长度。
         let mut tail = [0u8; 128];
         tail[0] = 0x80;
         let pad = if self.buffered < 56 { 56 - self.buffered - 1 } else { 120 - self.buffered - 1 };
@@ -80,7 +80,7 @@ impl Sha1 {
         out
     }
 
-    /// 压缩 512-bit 块。
+ /// 压缩 512-bit 块。
     fn compress(&mut self, block: &[u8; 64]) {
         let mut words = [0u32; 80];
         for (index, chunk) in block.chunks_exact(4).enumerate() {
@@ -175,7 +175,7 @@ mod tests {
             }
             assert_eq!(hasher.finish(), expected, "分块 {chunk}");
         }
-        // 空 update 不应改变状态。
+ // 空 update 不应改变状态。
         let mut hasher = Sha1::new();
         hasher.update(&[]);
         hasher.update(b"abc");

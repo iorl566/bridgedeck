@@ -1,0 +1,692 @@
+//! `session` 命令组：会话 / 标签页 / 窗口 / 浏览器 / 协作 / 配对。
+//!
+//! 对应 Node `cli/commands/session.mjs`、`tab.mjs`、`window.mjs`、`status.mjs`、
+//! `cooperate.mjs`、`agent.mjs`。方法名以 `protocol/methods.json` 为准（下划线命名，
+//! 例如 `session.run_log`、`session.control_mode`、`tab.cleanup`）。
+//!
+//! 参数校验与 Node 对齐到"错误码 + 文案"级别（见 `validate_*` 分支）：
+//! 缺子命令 → `E_BAD_SUBCOMMAND`；缺必填会话/参数 → `E_ARG_USAGE` 且文案一致。
+//!
+//! 未做（报告里标注）：`--dry-run` 计划输出、`open --observe` 的二次 observe、
+//! `agent brief` 的三步编排、`pair.redeem/revoke` 的本地文件交互。
+
+use serde_json::Value;
+
+use crate::args::{ArgError, Args};
+use crate::commands::common::Call;
+use crate::output;
+
+const SESSION_USAGE: &str = "bridge session 需要子命令：start|prepare|claim|cancel|request|stop|run-log|pause|resume|rebind|list|control|claim-control|release-control|handoff";
+const TAB_USAGE: &str =
+    "bridge tab 需要子命令：list|new|close|select|move|borrow|return|cleanup|alias|aliases|policy";
+
+pub fn dispatch(args: &Args) -> Option<Result<i32, ArgError>> {
+    Some(match args.command()? {
+        "session" => session(args),
+        "tab" => tab(args),
+        "window" => window(args),
+        "open" => open(args),
+        "close" => close(args),
+        "sync" => sync(args),
+        "browsers" => browsers(args),
+        "cancel" => cancel(args),
+        "pair" => pair(args),
+        "cooperate" => cooperate(args),
+        "agent" => agent(args),
+        _ => return None,
+    })
+}
+
+fn sub_of(args: &Args) -> Option<&str> {
+    args.command_args().first().map(String::as_str)
+}
+
+/// 会话 id：`--session` 优先，其次子命令后的第一个位置参数。
+fn session_arg(args: &Args, rest: &[String]) -> Option<String> {
+    args.flags
+        .text("session")
+        .map(str::to_string)
+        .or_else(|| rest.first().cloned())
+        .filter(|value| !value.trim().is_empty())
+}
+
+fn session(args: &Args) -> Result<i32, ArgError> {
+    let Some(sub) = sub_of(args) else {
+        return Err(ArgError::with_code("E_BAD_SUBCOMMAND", SESSION_USAGE));
+    };
+    let rest: &[String] = &args.command_args()[1..];
+    match sub {
+        "start" => {
+            let method = if args.flags.text("request-id").is_some() {
+                "session.start_tracked"
+            } else {
+                "session.start"
+            };
+            let call = Call::with_control(args, "session", method)?
+                .text_flag(args, "browser", "browser")
+                .text_flag(args, "request-id", "requestId")
+                .text_flag(args, "scope", "scope")
+                .text_flag(args, "agent-name", "agentName")
+                .text_flag(args, "project", "project")
+                .text_flag(args, "controller-color", "controllerColor")
+                .text_flag(args, "control", "control")
+                .text_flag(args, "allow-domains", "allowDomains")
+                .text_flag(args, "deny-domains", "denyDomains")
+                .text_flag(args, "min-interval", "minInterval")
+                .text_flag(args, "tab", "tab")
+                .bool_flag(args, "focus", "focus")
+                .bool_flag(args, "incognito", "incognito")
+                .bool_flag(args, "share", "share");
+            call.send_with(args, session_text)
+        }
+        "prepare" | "claim" | "cancel" | "request" => {
+            let method = match sub {
+                "prepare" => "session.request_prepare",
+                "claim" => "session.request_claim",
+                "cancel" => "session.request_cancel",
+                _ => "session.request_status",
+            };
+            let request_id = args.flags.text("request-id").ok_or_else(|| {
+                ArgError::new(format!("用法：bridge session {sub} --request-id <token>"))
+            })?;
+            Call::with_control(args, "session", method)?
+                .insert("requestId", Value::String(request_id.to_string()))
+                .bool_flag(args, "no-focus", "noFocus")
+                .bool_flag(args, "incognito", "incognito")
+                .text_flag(args, "browser", "browser")
+                .send_with(args, |body| body.to_string())
+        }
+        "stop" => {
+            if args.flags.enabled("all") {
+                return Call::with_control(args, "session", "session.stop_all")?
+                    .bool_flag(args, "keep", "keep")
+                    .send_with(args, |_| "ok".to_string());
+            }
+            Call::with_control(args, "session", "session.stop")?
+                .text_flag(args, "session", "session")
+                .send_with(args, |_| "ok".to_string())
+        }
+        "list" => Call::with_control(args, "session", "session.list")?.send_with(args, |body| {
+            let count = body
+                .get("result")
+                .and_then(|value| value.get("sessions"))
+                .and_then(Value::as_array)
+                .map(|items| items.len())
+                .unwrap_or(0);
+            format!("sessions: {count}")
+        }),
+        "run-log" => {
+            let session = session_arg(args, rest).ok_or_else(|| {
+                ArgError::new("用法：bridge session run-log <sessionId> [--limit N]")
+            })?;
+            Call::with_control(args, "session", "session.run_log")?
+                .insert("session", Value::String(session))
+                .int_flag(args, "limit", "limit")?
+                .send_with(args, |body| body.to_string())
+        }
+        "pause" | "resume" => {
+            let session = session_arg(args, rest)
+                .ok_or_else(|| ArgError::new("缺少会话 id（--session 或位置参数）"))?;
+            Call::with_control(args, "session", "session.pause")?
+                .insert("session", Value::String(session))
+                .insert("paused", Value::Bool(sub == "pause"))
+                .send_with(args, |_| {
+                    format!("session 已{}", if sub == "pause" { "暂停" } else { "恢复" })
+                })
+        }
+        "rebind" => Call::with_control(args, "session", "session.rebind")?
+            .text_flag(args, "session", "session")
+            .send_with(args, |body| body.to_string()),
+        "control" => {
+            let mode = args
+                .flags
+                .text("mode")
+                .or_else(|| rest.first().map(String::as_str))
+                .ok_or_else(|| ArgError::new("session control 需要 --mode <exclusive|open>"))?;
+            Call::with_control(args, "session", "session.control_mode")?
+                .insert("mode", Value::String(mode.to_string()))
+                .send_with(args, |body| body.to_string())
+        }
+        "claim-control" => {
+            let session = session_arg(args, rest).ok_or_else(|| {
+                ArgError::new(
+                    "用法：bridge session claim-control <sessionId> [--lease 60s] [--expect-epoch N]",
+                )
+            })?;
+            Call::with_control(args, "session", "session.claim_control")?
+                .insert("session", Value::String(session))
+                .text_flag(args, "control-policy", "controlPolicy")
+                .text_flag(args, "lease", "lease")
+                .int_flag(args, "expect-epoch", "expectEpoch")?
+                .send_with(args, |body| body.to_string())
+        }
+        "release-control" => {
+            let session = session_arg(args, rest).ok_or_else(|| {
+                ArgError::new("用法：bridge session release-control <sessionId> [--expect-epoch N]")
+            })?;
+            Call::with_control(args, "session", "session.release_control")?
+                .insert("session", Value::String(session))
+                .int_flag(args, "expect-epoch", "expectEpoch")?
+                .send_with(args, |body| body.to_string())
+        }
+        "handoff" => Call::with_control(args, "session", "session.handoff")?
+            .text_flag(args, "session", "session")
+            .text_flag(args, "to", "to")
+            .send_with(args, |body| body.to_string()),
+        other => Err(ArgError::with_code(
+            "E_BAD_SUBCOMMAND",
+            format!("bridge session 没有子命令 \"{other}\""),
+        )),
+    }
+}
+
+fn session_text(body: &Value) -> String {
+    body.get("result")
+        .and_then(|result| result.get("sessionId").or_else(|| result.get("session")))
+        .and_then(Value::as_str)
+        .map(|id| format!("session {id} 已创建"))
+        .unwrap_or_else(|| "ok".to_string())
+}
+
+fn tab(args: &Args) -> Result<i32, ArgError> {
+    let Some(sub) = sub_of(args) else {
+        return Err(ArgError::with_code("E_BAD_SUBCOMMAND", TAB_USAGE));
+    };
+    // 与 Node 一致：没有显式会话时，若 daemon 里也没有会话 → E_NO_SESSION；
+    // 有唯一会话则交给 daemon 默认解析（Node tab list 同样依赖这条默认）。
+    let has_session = args
+        .flags
+        .text("session")
+        .or_else(|| args.flags.text("session-id"))
+        .is_some();
+    if !has_session {
+        let message = "没有匹配的会话；先 bridge session start（或 bridge open <url>）";
+        match crate::rpc::call("session.list", &serde_json::json!({}), args.timeout_ms()?) {
+            Ok(body) => {
+                let count = body
+                    .pointer("/result/sessions")
+                    .and_then(Value::as_array)
+                    .map(|items| items.len())
+                    .unwrap_or(0);
+                if count == 0 {
+                    if args.json {
+                        output::emit_daemon_failure(
+                            "tab",
+                            &serde_json::json!({"ok": false, "error": {"code": "E_NO_SESSION", "message": message}}),
+                        );
+                    } else {
+                        eprintln!("错误 E_NO_SESSION: {message}");
+                    }
+                    return Ok(1);
+                }
+            }
+            Err(error) => {
+                if args.json {
+                    output::emit_client_failure("tab", &error);
+                } else {
+                    eprintln!("错误 E_DAEMON: {error}");
+                }
+                return Ok(1);
+            }
+        }
+    }
+    let method: &'static str = match sub {
+        "list" => "tab.list",
+        "new" => "tab.new",
+        "close" => "tab.close",
+        "select" => "tab.select",
+        "move" => "tab.move",
+        "borrow" => "tab.borrow",
+        "return" => "tab.return",
+        "cleanup" => "tab.cleanup",
+        "alias" | "aliases" => "tab.alias",
+        "policy" => "tab.policy",
+        other => {
+            return Err(ArgError::with_code(
+                "E_BAD_SUBCOMMAND",
+                format!("bridge tab 没有子命令 \"{other}\""),
+            ))
+        }
+    };
+    let mut call = Call::with_control(args, "tab", method)?
+        .text_flag(args, "tab", "tab")
+        .text_flag(args, "name", "name")
+        .text_flag(args, "alias", "alias")
+        .text_flag(args, "to-window", "toWindow")
+        .int_flag(args, "index", "index")?
+        .int_flag(args, "window-id", "windowId")?
+        .bool_flag(args, "focus", "focus")
+        .bool_flag(args, "share", "share");
+    if let Some(tab) = args.command_args().get(1) {
+        call = call.insert("tab", Value::String(tab.clone()));
+    }
+    call.send_with(args, |body| body.to_string())
+}
+
+fn window(args: &Args) -> Result<i32, ArgError> {
+    let Some(sub) = sub_of(args) else {
+        return Err(ArgError::new(
+            "用法：bridge window list|focus <windowId>|ensure|resize --width <n> --height <n>",
+        ));
+    };
+    let method: &'static str = match sub {
+        "list" => "window.list",
+        "focus" => "window.focus",
+        "resize" => "window.resize",
+        "open" | "new" => "window.newAgent",
+        _ => "window.ensureAgent",
+    };
+    let mut call = Call::with_control(args, "window", method)?
+        .int_flag(args, "width", "width")?
+        .int_flag(args, "height", "height")?
+        .int_flag(args, "window-id", "windowId")?
+        .bool_flag(args, "focus", "focus");
+    if let Some(id) = args.command_args().get(1) {
+        match id.parse::<i64>() {
+            Ok(number) => call = call.insert("windowId", Value::from(number)),
+            Err(_) => call = call.insert("windowId", Value::String(id.clone())),
+        }
+    }
+    call.send_with(args, |body| body.to_string())
+}
+
+fn open(args: &Args) -> Result<i32, ArgError> {
+    // 对齐 Node `bridge open` 别名：session.start → navigate → observe（可选 URL）。
+    let timeout = args.timeout_ms()?;
+    let mut start = serde_json::Map::new();
+    if args.flags.enabled("focus") {
+        start.insert("focus".to_string(), Value::Bool(true));
+    }
+    if args.flags.enabled("incognito") {
+        start.insert("incognito".to_string(), Value::Bool(true));
+    }
+    for (flag, key) in [("browser", "browser"), ("scope", "scope")] {
+        if let Some(value) = args.flags.text(flag) {
+            start.insert(key.to_string(), Value::String(value.to_string()));
+        }
+    }
+    for (flag, key) in [("width", "width"), ("height", "height")] {
+        if let Some(value) = args.flags.text(flag) {
+            let parsed = value
+                .trim()
+                .parse::<i64>()
+                .map_err(|_| ArgError::new(format!("--{flag} 需要整数，收到 \"{value}\"")))?;
+            start.insert(key.to_string(), Value::from(parsed));
+        }
+    }
+    let started = match crate::rpc::call("session.start", &Value::Object(start), timeout) {
+        Ok(body) => body,
+        Err(error) => {
+            if args.json {
+                output::emit_client_failure("open", &error);
+            } else {
+                eprintln!("错误 E_DAEMON: {error}");
+            }
+            return Ok(1);
+        }
+    };
+    if started.get("ok").and_then(Value::as_bool) != Some(true) {
+        if args.json {
+            output::emit_daemon_failure("open", &started);
+        } else {
+            output::print_daemon_failure(&started);
+        }
+        return Ok(1);
+    }
+    let session_id = started
+        .pointer("/result/sessionId")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_string();
+    let mut url_text = String::new();
+    let mut title = Value::Null;
+    let mut observation = Value::Null;
+    if let Some(url) = args.command_args().first() {
+        url_text = url.clone();
+        let mut nav = serde_json::Map::new();
+        nav.insert("session".to_string(), Value::String(session_id.clone()));
+        nav.insert("url".to_string(), Value::String(url.clone()));
+        let navigated = match crate::rpc::call("navigate", &Value::Object(nav), timeout.max(60_000))
+        {
+            Ok(body) => body,
+            Err(error) => {
+                if args.json {
+                    output::emit_client_failure("open", &error);
+                } else {
+                    eprintln!("错误 E_DAEMON: {error}");
+                }
+                return Ok(1);
+            }
+        };
+        if navigated.get("ok").and_then(Value::as_bool) != Some(true) {
+            if args.json {
+                output::emit_daemon_failure("open", &navigated);
+            } else {
+                output::print_daemon_failure(&navigated);
+            }
+            return Ok(1);
+        }
+        title = navigated
+            .pointer("/result/title")
+            .cloned()
+            .unwrap_or(Value::Null);
+        let mut obs = serde_json::Map::new();
+        obs.insert("session".to_string(), Value::String(session_id.clone()));
+        if let Some(max_tokens) = args.flags.text("max-tokens") {
+            if let Ok(parsed) = max_tokens.trim().parse::<i64>() {
+                obs.insert("maxTokens".to_string(), Value::from(parsed));
+            }
+        }
+        match crate::rpc::call("observe", &Value::Object(obs), timeout.max(30_000)) {
+            Ok(body) if body.get("ok").and_then(Value::as_bool) == Some(true) => {
+                observation = body.get("result").cloned().unwrap_or(Value::Null);
+            }
+            Ok(body) => {
+                if args.json {
+                    output::emit_daemon_failure("open", &body);
+                } else {
+                    output::print_daemon_failure(&body);
+                }
+                return Ok(1);
+            }
+            Err(error) => {
+                if args.json {
+                    output::emit_client_failure("open", &error);
+                } else {
+                    eprintln!("错误 E_DAEMON: {error}");
+                }
+                return Ok(1);
+            }
+        }
+    }
+    let body = serde_json::json!({
+        "ok": true,
+        "result": {
+            "sessionId": session_id,
+            "url": if url_text.is_empty() { Value::Null } else { Value::String(url_text.clone()) },
+            "title": title,
+            "observation": observation,
+        }
+    });
+    if args.json {
+        output::emit_page_success("open", &body);
+    } else if !args.quiet {
+        if url_text.is_empty() {
+            println!("已打开会话 {session_id}");
+        } else {
+            println!("已打开会话 {session_id}：{url_text}");
+        }
+    }
+    Ok(0)
+}
+
+fn close(args: &Args) -> Result<i32, ArgError> {
+    // 对齐 Node/close：无参时收尾唯一活动会话；0 个会话 no-op；多会话明确报错。
+    let explicit = args
+        .command_args()
+        .first()
+        .map(String::as_str)
+        .or_else(|| args.flags.text("session"));
+    if let Some(session) = explicit {
+        return Call::with_control(args, "close", "session.stop")?
+            .insert("session", Value::String(session.to_string()))
+            .send_with(args, |_| "ok".to_string());
+    }
+    if args.flags.enabled("all") {
+        return Call::with_control(args, "close", "session.stop_all")?
+            .send_with(args, |_| "ok".to_string());
+    }
+    if args.flags.text("session-scope").is_some() {
+        return Call::with_control(args, "close", "session.stop")?
+            .send_with(args, |_| "ok".to_string());
+    }
+    let timeout = args.timeout_ms()?;
+    let listed = match crate::rpc::call("session.list", &serde_json::json!({}), timeout) {
+        Ok(body) => body,
+        Err(error) => {
+            if args.json {
+                output::emit_client_failure("close", &error);
+            } else {
+                eprintln!("错误 E_DAEMON: {error}");
+            }
+            return Ok(1);
+        }
+    };
+    if listed.get("ok").and_then(Value::as_bool) != Some(true) {
+        if args.json {
+            output::emit_daemon_failure("close", &listed);
+        } else {
+            output::print_daemon_failure(&listed);
+        }
+        return Ok(1);
+    }
+    let sessions = listed
+        .pointer("/result/sessions")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    if sessions.is_empty() {
+        if args.json {
+            output::emit_page_success(
+                "close",
+                &serde_json::json!({"ok": true, "result": {"ok": true, "stopped": 0, "sessions": 0}}),
+            );
+        } else if !args.quiet {
+            println!("没有活动会话");
+        }
+        return Ok(0);
+    }
+    if sessions.len() == 1 {
+        let session = sessions[0]
+            .get("sessionId")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_string();
+        return Call::with_control(args, "close", "session.stop")?
+            .insert("session", Value::String(session))
+            .send_with(args, |_| "ok".to_string());
+    }
+    let body = serde_json::json!({
+        "ok": false,
+        "error": {
+            "code": "E_ARG_MISSING",
+            "message": format!("有 {} 个活动会话；用 bridge close <sessionId> 或 --all 收尾", sessions.len()),
+            "hint": "先 bridge session list 选择会话，或 --all 全部收尾。",
+        }
+    });
+    if args.json {
+        output::emit_daemon_failure("close", &body);
+    } else {
+        output::print_daemon_failure(&body);
+    }
+    Ok(1)
+}
+
+fn sync(args: &Args) -> Result<i32, ArgError> {
+    Call::with_control(args, "sync", "cooperate.sync")?
+        .bool_flag(args, "no-focus", "noFocus")
+        .send_with(args, |body| body.to_string())
+}
+
+fn browsers(args: &Args) -> Result<i32, ArgError> {
+    Call::with_control(args, "browsers", "browsers")?.send_with(args, |body| {
+        let count = body
+            .get("result")
+            .and_then(|value| value.get("browsers"))
+            .and_then(Value::as_array)
+            .map(|items| items.len())
+            .unwrap_or(0);
+        format!("browsers: {count}")
+    })
+}
+
+fn cancel(args: &Args) -> Result<i32, ArgError> {
+    let command_id = args
+        .flags
+        .text("command-id")
+        .or_else(|| args.command_args().first().map(String::as_str))
+        .ok_or_else(|| ArgError::new("缺少参数 <commandId>"))?;
+    Call::with_control(args, "cancel", "command.cancel")?
+        .insert("commandId", Value::String(command_id.to_string()))
+        .send_with(args, |_| "ok".to_string())
+}
+
+fn pair(args: &Args) -> Result<i32, ArgError> {
+    let sub = sub_of(args).unwrap_or("list");
+    let method: &'static str = match sub {
+        "create" => "pair.create",
+        "redeem" => "pair.redeem",
+        "revoke" => "pair.revoke",
+        "renew" => "pair.renew",
+        _ => "pair.list",
+    };
+    Call::with_control(args, "pair", method)?
+        .text_flag(args, "code", "code")
+        .text_flag(args, "label", "label")
+        .text_flag(args, "ttl", "ttl")
+        .send_with(args, |body| body.to_string())
+}
+
+fn cooperate(args: &Args) -> Result<i32, ArgError> {
+    if sub_of(args).is_none() {
+        return Err(ArgError::new(
+            "用法：bridge cooperate sync [--policy auto|strict] [--probe-hover] | cooperate wait",
+        ));
+    }
+    let sub = sub_of(args).unwrap_or("sync");
+    // `cooperate/settle.rs`：只对**只读 sync** 的瞬时拒绝做退避重试。
+    if matches!(sub, "sync") {
+        return cooperate_sync_with_settle(args);
+    }
+    let method: &'static str = match sub {
+        "hold" => "cooperate.hold",
+        "handback" => "cooperate.handback",
+        "wait" => "cooperate.wait",
+        "await" => "operation.await",
+        "cancel" => "operation.cancel",
+        _ => "cooperate.sync",
+    };
+    let mut call = Call::with_control(args, "cooperate", method)?
+        .text_flag(args, "session", "session")
+        .text_flag(args, "reason", "reason")
+        .int_flag(args, "max-tokens", "maxTokens")?
+        .int_flag(args, "timeout-ms", "timeoutMs")?
+        .bool_flag(args, "auto", "auto");
+    if let Some(id) = args.command_args().get(1) {
+        call = call.insert("operationId", Value::String(id.clone()));
+    }
+    call.send_with(args, |body| body.to_string())
+}
+
+/// `cooperate sync` 的 settle 重试：只有"上一次操作未 settle / 只读同步被拒"才重试。
+fn cooperate_sync_with_settle(args: &Args) -> Result<i32, ArgError> {
+    const PAUSES_MS: [u64; 4] = [0, 500, 1_500, 3_000];
+    let mut params = serde_json::Map::new();
+    crate::commands::common::push_control(args, &mut params);
+    if let Some(policy) = args.flags.text("policy") {
+        params.insert("policy".to_string(), Value::String(policy.to_string()));
+    }
+    if args.flags.enabled("probe-hover") {
+        params.insert("probeHover".to_string(), Value::Bool(true));
+    }
+    if let Some(text) = args.flags.text("match-text") {
+        params.insert("matchText".to_string(), Value::String(text.to_string()));
+    }
+    if let Some(raw) = args.flags.text("context-lines") {
+        if let Ok(lines) = raw.trim().parse::<i64>() {
+            params.insert("contextLines".to_string(), Value::from(lines));
+        }
+    }
+    let timeout_ms = args.timeout_ms()?;
+    let mut last_body: Option<Value> = None;
+    for (attempt, pause) in PAUSES_MS.iter().enumerate() {
+        if *pause > 0 {
+            std::thread::sleep(std::time::Duration::from_millis(*pause));
+        }
+        match crate::rpc::call("cooperate.sync", &Value::Object(params.clone()), timeout_ms) {
+            Ok(body) => {
+                if body.get("ok").and_then(Value::as_bool) == Some(true)
+                    || !transient_sync_error(&body)
+                {
+                    return render_cooperate_sync(args, &body);
+                }
+                let _ = attempt;
+                last_body = Some(body);
+            }
+            Err(error) => {
+                if args.json {
+                    output::emit_client_failure("cooperate", &error);
+                } else {
+                    eprintln!("错误 E_DAEMON: {error}");
+                }
+                return Ok(1);
+            }
+        }
+    }
+    render_cooperate_sync(
+        args,
+        &last_body.unwrap_or_else(|| serde_json::json!({"ok": false})),
+    )
+}
+
+fn render_cooperate_sync(args: &Args, body: &Value) -> Result<i32, ArgError> {
+    if body.get("ok").and_then(Value::as_bool) == Some(true) {
+        if args.json {
+            output::emit_page_success("cooperate", body);
+        } else if !args.quiet {
+            let result = body.get("result").cloned().unwrap_or(Value::Null);
+            if let Some(text) = result.pointer("/observation/text").and_then(Value::as_str) {
+                println!("{text}");
+            } else {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&result).unwrap_or_default()
+                );
+            }
+        }
+        return Ok(0);
+    }
+    if args.json {
+        output::emit_daemon_failure("cooperate", body);
+    } else {
+        output::print_daemon_failure(body);
+    }
+    Ok(1)
+}
+
+/// 与 settle 对齐的可重试错误：只读同步被"上一次操作未 settle"或"文档变化"拒绝。
+fn transient_sync_error(body: &Value) -> bool {
+    let error = body.get("error");
+    let reason = error
+        .and_then(|value| value.get("data"))
+        .and_then(|value| value.get("reason"))
+        .and_then(Value::as_str)
+        .unwrap_or("");
+    let message = error
+        .and_then(|value| value.get("message"))
+        .and_then(Value::as_str)
+        .unwrap_or("");
+    matches!(
+        reason,
+        "cooperation_sync_required" | "operation_settling" | "document_changed"
+    ) || message.contains("Previous operation is still settling")
+        || message.contains("Document changed during observation")
+}
+
+fn agent(args: &Args) -> Result<i32, ArgError> {
+    let sub = sub_of(args).unwrap_or("brief");
+    if sub != "brief" {
+        return Err(ArgError::with_code(
+            "E_BAD_SUBCOMMAND",
+            format!("bridge agent 没有子命令 \"{sub}\""),
+        ));
+    }
+    if args.flags.text("session").is_none() {
+        return Err(ArgError::new("agent brief 需要 --session <id>"));
+    }
+    // Node: agent brief = observe + dialog.status 的编排；这里先做 observe（编排属后续切片）
+    Call::with_control(args, "agent", "observe")?.send_with(args, |body| body.to_string())
+}
+
+#[cfg(test)]
+mod tests;

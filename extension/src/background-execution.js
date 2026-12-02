@@ -9,10 +9,10 @@ import { focusRequested } from './lib/focus-policy.js';
 
 export async function withForegroundTab(tabId, fn, options = {}) {
   const id = Number(tabId);
-  // 默认：不碰任何窗口/标签页激活状态，直接执行。
+ // 默认：不碰任何窗口/标签页激活状态，直接执行。
   if (!focusRequested(options) && options.foreground !== true) return fn();
   if (!Number.isInteger(id) || !chrome.tabs || typeof chrome.tabs.update !== 'function') return fn();
-  // 会话 CDP 已启用焦点仿真：后台直接派发，零窗口 API 调用。
+ // 会话 CDP 已启用焦点仿真：后台直接派发，零窗口 API 调用。
   if (isTabArmed(id)) return fn();
   let previous = null;
   try {
@@ -20,7 +20,7 @@ export async function withForegroundTab(tabId, fn, options = {}) {
     previous = active && active[0] && Number.isInteger(active[0].id) ? active[0].id : null;
     if (previous !== id) await chrome.tabs.update(id, { active: true });
   } catch {
-    // 标签页可能已关闭；继续执行，让动作自己报错
+ // 标签页可能已关闭；继续执行，让动作自己报错
   }
   try {
     return await fn();
@@ -32,7 +32,7 @@ export async function withForegroundTab(tabId, fn, options = {}) {
           await chrome.tabs.update(previous, { active: true });
         }
       } catch {
-        // 用户已切换/关闭标签页，不强行恢复
+ // 用户已切换/关闭标签页，不强行恢复
       }
     }
   }

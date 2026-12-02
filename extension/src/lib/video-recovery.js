@@ -2,10 +2,10 @@
 //
 // 崩溃后现役恢复链路（offscreen-recovery）负责把分片/编码块拼回一个 Blob 并落库；
 // 本模块在 Service Worker 侧补两层“可证明性”：
-//   1) scanRecoveryCandidates：不依赖 offscreen，先扫描 OPFS manifest + 分片，
-//      用 manifest seal/连续性给出结构化恢复计划（可播放前缀/缺失/截断/校验和不匹配）；
-//   2) auditRecoveredRecording：对已落库的 recovered 记录再做逐片哈希 + 容器 + 帧级 + 可 seek 审计，
-//      产出 problem/evidence，供 video.recover 返回与记录持久化（recording_state='recovered'）。
+// 1) scanRecoveryCandidates：不依赖 offscreen，先扫描 OPFS manifest + 分片，
+// 用 manifest seal/连续性给出结构化恢复计划（可播放前缀/缺失/截断/校验和不匹配）；
+// 2) auditRecoveredRecording：对已落库的 recovered 记录再做逐片哈希 + 容器 + 帧级 + 可 seek 审计，
+// 产出 problem/evidence，供 video.recover 返回与记录持久化（recording_state='recovered'）。
 import { planSegmentRecovery, summarizeManifest } from './video-manifest.js';
 import { verifyRecording } from './video-verify.js';
 import { RECOVERY_CODES } from './video-codes.js';
@@ -166,8 +166,8 @@ export async function auditRecoveredRecording(record, options = {}) {
     evidence.push(problem(RECOVERY_CODES.MANIFEST_MISSING, 'warning', '恢复记录没有 manifest 证据（走的是 IDB/分片兜底路径）'));
   }
   const problems = dedupe(evidence);
-  // 致命项：分片哈希/容器/空记录/审计异常，或 manifest 计划本身不可恢复。
-  // 截断/缺片只要还能重建可播放前缀，就按 recovered/partial 落库并保留警告证据。
+ // 致命项：分片哈希/容器/空记录/审计异常，或 manifest 计划本身不可恢复。
+ // 截断/缺片只要还能重建可播放前缀，就按 recovered/partial 落库并保留警告证据。
   const fatal = problems.filter((item) => item.severity === 'error' && (
     item.scope === 'fragments'
     || item.code === RECOVERY_CODES.EMPTY_RECORDING

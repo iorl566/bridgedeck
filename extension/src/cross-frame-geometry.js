@@ -57,14 +57,14 @@ async function ownerRect(tabId, frameId) {
           const origin = String(style.transformOrigin || '').split(' ').map((part) => Number.parseFloat(part));
           originX = Number.isFinite(origin[0]) ? origin[0] : 0;
           originY = Number.isFinite(origin[1]) ? origin[1] : 0;
-          // transform 不参与布局：临时清掉自身 transform，取回未变换的边框盒位置。
+ // transform 不参与布局：临时清掉自身 transform，取回未变换的边框盒位置。
           const previous = el.style.transform;
           el.style.transform = 'none';
           base = el.getBoundingClientRect();
           el.style.transform = previous;
         } catch { matrix = null; }
       }
-      // 祖先 perspective：3D 旋转会产生 z，浏览器在祖先处做透视除法。
+ // 祖先 perspective：3D 旋转会产生 z，浏览器在祖先处做透视除法。
       let perspective = 0;
       let hostRect = null;
       let perspectiveX = 0;
@@ -119,7 +119,7 @@ export async function projectCrossFramePoint(tabId, { url, x, y }) {
     let currentX = px;
     let currentY = py;
     const owners = [];
-    // path[0] 是目标 frame；它的 owner 在 path[1] 文档里，依次向外。
+ // path[0] 是目标 frame；它的 owner 在 path[1] 文档里，依次向外。
     for (let index = 0; index < path.length - 1; index += 1) {
       const child = path[index];
       const owner = await ownerRect(tabId, child.id);

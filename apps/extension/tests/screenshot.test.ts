@@ -224,7 +224,7 @@ test('screenshot：整页截图按 innerHeight 分帧并恢复滚动位置', asy
   assert.equal(result.truncated, false);
   const scrolls = harness.content.ops.filter((op) => op === 'scroll').length;
   assert.equal(scrolls >= 3, true);
-  // 最后一帧之后恢复到原始滚动位置
+ // 最后一帧之后恢复到原始滚动位置
   assert.equal(harness.content.scrollY, 40);
 });
 
@@ -279,8 +279,8 @@ test('screenshot：视觉/网格参数明确 E_NOT_IMPLEMENTED；分块/分段�
       '应拒绝 ' + JSON.stringify(params),
     );
   }
-  // 第四批：--tile-size / --segmented / --stale-attempts 已迁移（captureVisibleTab 分块拼接），
-  // 这些参数不再整体拒绝，而是进入整页分块路径。
+ // 第四批：--tile-size / --segmented / --stale-attempts 已迁移（captureVisibleTab 分块拼接），
+ // 这些参数不再整体拒绝，而是进入整页分块路径。
   const tiledHarness = createService(
     { frames: Array.from({ length: 6 }, () => ({ width: 1000, height: 500 })) },
     { innerWidth: 1000, innerHeight: 500, scrollHeight: 2600, scrollWidth: 1000 },

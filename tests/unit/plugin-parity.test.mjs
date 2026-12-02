@@ -74,6 +74,11 @@ const MCP_TO_PLUGIN = {
   browser_rule_list: ['browser_rule_list', 'browser_debug'],
   browser_rule_set: { exempt: '插件未包 rule_set 聚合动作（debug 覆盖 enable/disable/remove）' },
   browser_screenshot: ['browser_screenshot'],
+  browser_snapshot: { exempt: '插件工具面未包快照（MCP/CLI 能力）' },
+  browser_wait_for_navigation: { exempt: '插件未包等待导航（MCP/CLI 能力）' },
+  browser_screenshot_read: { exempt: '插件未包流式截图分块读取（MCP/CLI 能力）' },
+  browser_screenshot_release: { exempt: '插件未包流式截图释放（MCP/CLI 能力）' },
+  browser_record_await: { exempt: '插件录制工具只覆盖 start/stop/list，未包 await' },
   browser_session_start: ['browser_session_start'],
   browser_session_stop: ['browser_session_stop'],
   browser_settings: ['browser_settings'],
@@ -154,11 +159,11 @@ const METHOD_EXEMPTIONS = [
   },
   {
     reason: '等待/就绪原语：扩展与 CLI 内部使用，工具面用 observe/plan 组合',
-    methods: ['wait-ms', 'wait-for-navigation', 'actionable'],
+    methods: ['wait-ms', 'actionable'],
   },
   {
     reason: '观察实现细节（快照/阴影/按点点击）：扩展内部实现，工具面用 observe/act 抽象',
-    methods: ['observe-frames', 'snapshot', 'shadow.click', 'shadow.read', 'click-point'],
+    methods: ['observe-frames', 'shadow.click', 'shadow.read'],
   },
   {
     reason: 'extract 细分游标：CLI extract 内部步骤，工具面用 extract 聚合（MCP 同名工具已覆盖主路径）',
@@ -166,7 +171,7 @@ const METHOD_EXEMPTIONS = [
   },
   {
     reason: '截图高级协议：流式读/释放与手动长截图内部方法，工具面只暴露 screenshot/longshot',
-    methods: ['screenshot.read', 'screenshot.release', 'screenshot.manual.start', 'screenshot.manual.frame', 'screenshot.manual.save'],
+    methods: ['screenshot.manual.start', 'screenshot.manual.frame', 'screenshot.manual.save'],
   },
   {
     reason: '调试持久化/规则导入导出：CLI 调试面能力，MCP 对应工具的方法映射为空数组',
@@ -175,7 +180,6 @@ const METHOD_EXEMPTIONS = [
       'debug.pin', 'debug.pinned', 'debug.rule_export', 'debug.rule_import',
     ],
   },
-  { reason: '录制状态查询：CLI record 内部使用，MCP/插件无独立工具', methods: ['record.status'] },
   { reason: '协作 hold：扩展/CLI 控制面方法，MCP 只暴露 cooperate.sync', methods: ['cooperate.hold'] },
   { reason: '视频内部管理：校验/丢弃由 CLI video 流程使用，工具面只覆盖 start/stop/save/list/recover', methods: ['video.discard', 'video.verify'] },
   { reason: 'trace.status：MCP 只暴露 trace start/stop，status 未做独立工具', methods: ['trace.status'] },
@@ -196,14 +200,14 @@ function mcpExemptions() {
 }
 
 test('三方清单规模（真实来源）：MCP 67 工具 / 插件 37 工具 / canonical 165 方法', () => {
-  assert.equal(MCP_NAMES.length, 95, 'MCP 工具数变化：' + MCP_NAMES.length);
+  assert.equal(MCP_NAMES.length, 100, 'MCP 工具数变化：' + MCP_NAMES.length);
   assert.equal(PLUGIN_NAMES.length, 37, '插件工具数变化：' + PLUGIN_NAMES.length);
   assert.equal(CANONICAL_METHODS.length, 165, 'canonical 方法数变化：' + CANONICAL_METHODS.length);
 });
 
 test('MCP 工具 ↔ 协议方法映射完整', () => {
   assert.deepEqual(Object.keys(MCP_TOOL_METHODS).sort(), MCP_NAMES, 'MCP 工具有缺映射/多余映射');
-  assert.equal(MCP_METHODS.size, 88, 'MCP 引用的唯一方法数变化：' + MCP_METHODS.size);
+  assert.equal(MCP_METHODS.size, 94, 'MCP 引用的唯一方法数变化：' + MCP_METHODS.size);
 });
 
 test('插件工具 ↔ 协议方法映射完整，且映射随 spec 暴露', () => {
@@ -229,7 +233,7 @@ test('MCP→插件覆盖：每个 MCP 工具都映射到插件工具或显式豁
       assert.ok(target.exempt.length >= 8, name + ' 的豁免理由过短');
     }
   }
-  assert.equal(mcpExemptions().length, 35, 'MCP 侧豁免数变化：' + mcpExemptions().length);
+  assert.equal(mcpExemptions().length, 40, 'MCP 侧豁免数变化：' + mcpExemptions().length);
 });
 
 test('插件→MCP 反向覆盖：插件独有工具都有显式理由', () => {

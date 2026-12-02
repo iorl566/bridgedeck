@@ -3,9 +3,9 @@
 // 与 JS 扩展（extension/src/files.js）的差别只在于**输入通道**：
 // - download 完全一致：chrome.downloads 观测 onCreated → search 直到 complete；不接 debugger；
 // - upload 不用 CDP DOM.setFileInputFiles：daemon 的 upload 路由已经把文件字节以内联 base64
-//   （≤8MB）送到扩展，这里分块转给内容脚本，用 DataTransfer 构造 File 写入 input.files 或
-//   drop 事件。9MB 以上只有 transfer staging 路径的文件没有内联字节 —— 明确 E_NOT_IMPLEMENTED，
-//   不伪造“已上传”。
+//    （≤8MB）送到扩展，这里分块转给内容脚本，用 DataTransfer 构造 File 写入 input.files 或
+//    drop 事件。9MB 以上只有 transfer staging 路径的文件没有内联字节 —— 明确 E_NOT_IMPLEMENTED，
+//    不伪造“已上传”。
 //
 // download 的 `filename` 是浏览器保存路径，daemon 的 transfer.stageDownload 会把它导入 staging，
 // CLI 再复制到 --out；这里不碰本机文件系统。
@@ -33,10 +33,33 @@ export interface DownloadItemLike {
   tabId?: number;
 }
 
+/** 校验 browser_relative_dir：只允许相对目录（拒绝绝对路径与 ..）。 */
+export function normalizeRelativeDir(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim().replace(/\\/g, '/').replace(/^\/+/, '').replace(/\/+$/, '');
+  if (!trimmed) return null;
+  const parts = trimmed.split('/').filter(Boolean);
+  if (parts.some((part) => part === '..' || part === '.')) return null;
+  return parts.join('/');
+}
+
+/** 从 URL 取文件名（用于 browserRelativeDir 拼 filename；取不到就用 download）。 */
+export function fileNameOf(url: string): string {
+  try {
+    const parsed = new URL(url);
+    const base = parsed.pathname.split('/').filter(Boolean).pop();
+    return base && base.includes('.') ? decodeURIComponent(base) : 'download';
+  } catch {
+    return 'download';
+  }
+}
+
 export interface DownloadsApi {
   search(query: { id?: number; limit?: number }): Promise<DownloadItemLike[]>;
-  /** 直接发起下载（可达 anchor href；不需要用户手势，也不打开保存对话框）。 */
+ /** 直接发起下载（可达 anchor href；不需要用户手势，也不打开保存对话框）。 */
   download?(options: { url: string; filename?: string; saveAs?: boolean }): Promise<number>;
+ /** 取消下载。 */
+  cancel?(id: number): Promise<void>;
   onCreated: {
     addListener(listener: (item: DownloadItemLike) => void): void;
     removeListener(listener: (item: DownloadItemLike) => void): void;
@@ -139,12 +162,12 @@ export class UploadService {
     return isRecord(reply.result) ? reply.result : {};
   }
 
-  /**
-   * upload 命令入口。
-   *
-   * 入参（daemon 注入）：{ tabId, ref|selector|text|stableRef, files: [{name,mime,base64?,transferId?}],
-   * paths?, mode?: 'drop' }。
-   */
+ /**
+ * upload 命令入口。
+ *
+ * 入参（daemon 注入）：{ tabId, ref|selector|text|stableRef, files: [{name,mime,base64?,transferId?}],
+ * paths?, mode?: 'drop' }。
+ */
   async upload(rawParams: unknown): Promise<Record<string, unknown>> {
     const params = isRecord(rawParams) ? rawParams : {};
     const tabId = positiveInt(params.tabId);
@@ -174,7 +197,7 @@ export class UploadService {
         transferId: typeof file.transferId === 'string' ? file.transferId : null,
       });
     }
-    // 没有内联字节的文件：有 CDP 兜底（DOM.setFileInputFiles）时走本机路径直写，否则如实拒绝。
+ // 没有内联字节的文件：有 CDP 兜底（DOM.setFileInputFiles）时走本机路径直写，否则如实拒绝。
     const missing = prepared.filter((file) => !file.base64);
     if (missing.length) {
       if (this.files) {
@@ -208,7 +231,7 @@ export class UploadService {
     for (let index = 0; index < prepared.length; index += 1) {
       const file = prepared[index];
       if (!file || !file.base64) continue;
-      // base64 分块必须按 4 字符对齐（否则 atob 会丢掉尾部 padding，字节数变少）。
+ // base64 分块必须按 4 字符对齐（否则 atob 会丢掉尾部 padding，字节数变少）。
       const chunkChars = Math.floor(CHUNK_BYTES / 3) * 4;
       let offset = 0;
       while (offset < file.base64.length) {
@@ -288,15 +311,15 @@ export class DownloadService {
     }
   }
 
-  /**
-   * download 命令入口：点击/导航触发下载，等 chrome.downloads 观测到 complete。
-   *
-   * 目标解析策略（从“证据最强”到“最兼容”）：
-   * 1) 目标是 <a href>：用 chrome.downloads.download(url) 直接发起（浏览器原生下载管线，
-   *    不依赖合成 click 的用户手势，也不会弹保存对话框）——`via='downloads-api'`；
-   * 2) 其它目标（按钮/JS 触发）：合成 click 后等 onCreated ——`via='content-script-click+downloads'`；
-   * 3) --url：直接 downloads.download(url)。
-   */
+ /**
+ * download 命令入口：点击/导航触发下载，等 chrome.downloads 观测到 complete。
+ *
+ * 目标解析策略（从“证据最强”到“最兼容”）：
+ * 1) 目标是 <a href>：用 chrome.downloads.download(url) 直接发起（浏览器原生下载管线，
+ * 不依赖合成 click 的用户手势，也不会弹保存对话框）——`via='downloads-api'`；
+ * 2) 其它目标（按钮/JS 触发）：合成 click 后等 onCreated ——`via='content-script-click+downloads'`；
+ * 3) --url：直接 downloads.download(url)。
+ */
   async download(rawParams: unknown): Promise<Record<string, unknown>> {
     const params = isRecord(rawParams) ? rawParams : {};
     const tabId = positiveInt(params.tabId);
@@ -310,19 +333,25 @@ export class DownloadService {
       ? Math.min(Math.max(Math.round(timeoutMsRaw), 1000), 120_000)
       : DOWNLOAD_DEFAULT_TIMEOUT_MS;
     const downloads = this.requireDownloads();
+ // download.browser_relative_dir / max_byte_size：
+ // - browserRelativeDir 走 chrome.downloads filename（含相对目录 + URL 文件名）
+ // - maxByteSize 在轮询里盯 bytesReceived，超限就 cancel 并明确报错（不静默截断）
+    const relativeDir = normalizeRelativeDir(params.browserRelativeDir);
+    const maxByteSizeRaw = Number(params.maxByteSize);
+    const maxByteSize = Number.isFinite(maxByteSizeRaw) && maxByteSizeRaw > 0 ? Math.floor(maxByteSizeRaw) : 0;
     let directId: number | null = null;
     let via = '';
     if (url) {
       if (typeof downloads.download !== 'function') {
         throw new RpcMethodError('E_NOT_IMPLEMENTED', '当前运行时 chrome.downloads 没有 download()，无法按 url 下载');
       }
-      directId = await downloads.download({ url });
+      directId = await downloads.download({ url, ...(relativeDir ? { filename: relativeDir + '/' + fileNameOf(url) } : {}) });
       via = 'downloads-api-url';
     } else {
       const linkHref = await this.linkHref(tabId, params);
       if (linkHref && typeof downloads.download === 'function') {
         try {
-          directId = await downloads.download({ url: linkHref });
+          directId = await downloads.download({ url: linkHref, ...(relativeDir ? { filename: relativeDir + '/' + fileNameOf(linkHref) } : {}) });
           via = 'downloads-api';
         } catch (error) {
           directId = null;
@@ -363,6 +392,24 @@ export class DownloadService {
         }
         const item = items && items[0];
         if (!item) continue;
+ // max_byte_size：超限立即取消并报错，不等到 complete
+        const received = Number((item as { bytesReceived?: number }).bytesReceived);
+        if (maxByteSize > 0 && Number.isFinite(received) && received > maxByteSize) {
+          if (typeof downloads.cancel === 'function') {
+            try {
+              await downloads.cancel(item.id);
+            } catch {
+ // 取消失败也要如实报超限
+            }
+          }
+          throw new RpcMethodError('E_TOO_LARGE', '下载超过 max_byte_size 上限：' + received + ' > ' + maxByteSize, {
+            downloadId: item.id,
+            bytesReceived: received,
+            maxByteSize,
+            effect_state: 'unknown',
+            dispatched: true,
+          });
+        }
         if (item.state === 'complete') {
           const bytes = Number(item.fileSize) > 0 ? Number(item.fileSize) : (Number(item.totalBytes) || 0);
           return {
@@ -379,6 +426,9 @@ export class DownloadService {
             via,
             trusted: false,
             synthetic: true,
+            ...(relativeDir ? { browserRelativeDir: relativeDir, requestedFilename: relativeDir } : {}),
+            ...(maxByteSize > 0 ? { maxByteSize } : {}),
+            ...(relativeDir && via !== 'downloads-api' && via !== 'downloads-api-url' ? { ignoredParams: ['browserRelativeDir'] } : {}),
             note: via === 'downloads-api'
               ? 'chrome.downloads.download 直接发起（浏览器原生下载管线；无 chrome.debugger）'
               : 'chrome.downloads 观测下载完成；文件路径由浏览器决定，daemon 会导入 transfer staging',
@@ -401,12 +451,12 @@ export class DownloadService {
       try {
         downloads.onCreated.removeListener(onCreated);
       } catch {
-        // 监听器可能已被移除
+ // 监听器可能已被移除
       }
     }
   }
 
-  /** 解析目标元素的绝对 href（仅 <a>；其它目标返回 null）。 */
+ /** 解析目标元素的绝对 href（仅 <a>；其它目标返回 null）。 */
   private async linkHref(tabId: number, params: Record<string, unknown>): Promise<string | null> {
     const target: Record<string, unknown> = {};
     for (const key of ['ref', 'selector', 'text', 'stableRef']) {

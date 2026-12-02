@@ -53,6 +53,48 @@ test('network：start 记录时间线基线并声明不使用 debugger', async (
   assert.equal(harness.service.activeCaptures().length, 1);
 });
 
+
+test('network：bodies=true 接 debug 桥 → list/detail 用 CDP 条目并按 maxTextChars 裁剪', async () => {
+  const harness = createHarness();
+  const calls: string[] = [];
+  const bridge = {
+    async start(params: Record<string, unknown>) { calls.push('start:' + String(params.bodies)); return { ok: true }; },
+    async stop() { calls.push('stop'); return { ok: true }; },
+    async requests() {
+      calls.push('requests');
+      return {
+        ok: true,
+        entries: [
+          { id: 11, url: 'https://example.test/api/big', method: 'GET', status: 200, responseBody: 'x'.repeat(5000) },
+        ],
+      };
+    },
+    async request() {
+      calls.push('request');
+      return { ok: true, id: 11, responseBody: 'y'.repeat(3000), requestBody: 'z'.repeat(100) };
+    },
+  };
+  harness.service.attachDebug(bridge);
+  const started = await harness.service.start({ tabId: 7, bodies: true });
+  assert.equal(started.bodies, true);
+  assert.equal(started.mode, 'cdp-network');
+  assert.deepEqual(calls.slice(0, 1), ['start:true']);
+
+  const listed = await harness.service.list({ tabId: 7, maxTextChars: 64 });
+  assert.equal(listed.mode, 'cdp-network');
+  assert.equal(listed.bodies, true);
+  const listedEntry = (listed.entries as Array<Record<string, unknown>>)[0] ?? {};
+  assert.equal(String(listedEntry.responseBody).length <= 65, true, '正文应被裁剪到 maxTextChars');
+  assert.equal(listedEntry.textTruncated, true);
+
+  const detail = await harness.service.detail({ tabId: 7, id: 11, maxTextChars: 32 });
+  assert.equal(detail.mode, 'cdp-network');
+  assert.equal(String(detail.responseBody).length <= 33, true);
+  assert.equal(String(detail.requestBody).length <= 33, true);
+
+  await harness.service.stop({ tabId: 7 });
+  assert.equal(calls.includes('stop'), true);
+});
 test('network：list 过滤 since / urlContains / status / type / limit', async () => {
   const entries = [
     entry({ id: 1, url: 'https://example.test/api/ping', startedAt: 1000, status: 200 }),

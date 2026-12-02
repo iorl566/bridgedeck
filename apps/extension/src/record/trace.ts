@@ -1,18 +1,18 @@
 // src/record/trace.ts —— 录制 → Trace v3 导出结构（纯函数，无 chrome/node 依赖）。
 //
 // 与 lib/trace-v3.mjs（CLI/MCP 共用的导出器）保持同一对外形状：
-//   version=3、started_at/recorded_at、entry.start_url、recorder{cli,vom}、
-//   states[]（before/after 页面状态）、steps[]（op/state/result.state + 目标描述）、
-//   causalChains[]（没有显式因果时给 inferred 的线性链，不把推断伪装成事实）。
+// version=3、started_at/recorded_at、entry.start_url、recorder{cli,vom}、
+// states[]（before/after 页面状态）、steps[]（op/state/result.state + 目标描述）、
+// causalChains[]（没有显式因果时给 inferred 的线性链，不把推断伪装成事实）。
 //
 // 与 CLI 的分工：CLI 负责把 trace.json/states/*.txt 落盘（Node 才能写文件），
 // 本模块只产出可 JSON 序列化的对象；`stateFiles()` 给出 states 文件投影，
 // 页面/服务层需要“导出计划”时也能直接复用。
 //
 // 截图引用有两种粒度：
-//   - trace.steps[].screenshot（录制期间每步缩略图，dataUrl）；
-//   - trace.screenshots[]（导出时补拍的一张页面图，见 service.export）。
-// E2E 20d2 断言 trace.screenshots.length === 1 且为 data:image/。
+// - trace.steps[].screenshot（录制期间每步缩略图，dataUrl）；
+// - trace.screenshots[]（导出时补拍的一张页面图，见 service.export）。
+//    E2E 20d2 断言 trace.screenshots.length === 1 且为 data:image/。
 
 import {
   TRACE_VERSION,
@@ -228,7 +228,7 @@ export function buildTraceV3(recording: Recording, options: { cli?: string } = {
       step.commit = event.commit === 'enter' ? 'enter' : 'blur';
       step.redacted = event.sensitive === true;
     }
-    // 显式因果：录制方可以给事件带 causedBy（seq 列表/单值），映射成 step id。
+ // 显式因果：录制方可以给事件带 causedBy（seq 列表/单值），映射成 step id。
     const explicit = event.causedBy ?? event.cause ?? event.causedBySeq;
     if (explicit !== undefined && explicit !== null) {
       const list = Array.isArray(explicit) ? explicit : [explicit];

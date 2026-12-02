@@ -69,7 +69,7 @@ export function takeTokenChunk(text, offset, maxTokens) {
     const cost = estimateTokens(value.slice(end, lineEnd));
     if (used + cost > budget && end > start) break;
     if (used + cost > budget && end === start) {
-      // 单行超预算时至少返回整行，避免把一行切成不可读碎片
+ // 单行超预算时至少返回整行，避免把一行切成不可读碎片
       end = lineEnd;
       lines += 1;
       break;

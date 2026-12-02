@@ -3,18 +3,18 @@
 // 第一轮 replay-diff 提供纯比较原语（expect 校验 / 文本差异 / 数字容差 / 快照差异），
 // 但它不关心“真实 network.replay 返回什么”。本模块把两侧接起来：
 //
-//   1) 观测归一：network.replay 的真实结果（{status,statusText,headers,body,durationMs,url}）
-//      或既有错误 → 有界、脱敏、可指纹的 observation；
-//   2) expect 判定：把网络期待（status/bodyJson/bodyIncludes/headers/bodyBytes/latency/
-//      redirected/finalUrl…）收敛到第一轮 validateStepOutcome / checkExpect，再补网络专属项；
-//   3) 确定性 diff：同一请求两次真实回放的观测差异（状态/正文/JSON/headers），
-//      固定排除易变 header 与显式 volatile JSON 路径，耗时永不参与判定；
-//   4) 消费入口：consumeReplayObservation(plan, {result,error}) → 可挂到 RPC 输出的字段。
+// 1) 观测归一：network.replay 的真实结果（{status,statusText,headers,body,durationMs,url}）
+// 或既有错误 → 有界、脱敏、可指纹的 observation；
+// 2) expect 判定：把网络期待（status/bodyJson/bodyIncludes/headers/bodyBytes/latency/
+// redirected/finalUrl…）收敛到第一轮 validateStepOutcome / checkExpect，再补网络专属项；
+// 3) 确定性 diff：同一请求两次真实回放的观测差异（状态/正文/JSON/headers），
+// 固定排除易变 header 与显式 volatile JSON 路径，耗时永不参与判定；
+// 4) 消费入口：consumeReplayObservation(plan, {result,error}) → 可挂到 RPC 输出的字段。
 //
 // 不变量：
-//   - 纯函数：同输入同输出；不读时钟（耗时只作为观测值，不进语义指纹）；
-//   - 有界：正文/JSON/header/差异全部有上限，避免把 200KB 正文塞进 RPC；
-//   - 只加字段：不改既有命令结果；失败判定用显式差异码，未知 expect 键标 unsupported。
+// - 纯函数：同输入同输出；不读时钟（耗时只作为观测值，不进语义指纹）；
+// - 有界：正文/JSON/header/差异全部有上限，避免把 200KB 正文塞进 RPC；
+// - 只加字段：不改既有命令结果；失败判定用显式差异码，未知 expect 键标 unsupported。
 //
 // 运行时消费者：extension/src/replay.js（replayNetworkCommand / replayDebugCommand 的
 // replay.observation 与 replay.outcome 字段；replayObservationCommand）。
@@ -180,7 +180,7 @@ export function normalizeHeaderFacts(headers) {
   const volatile = [];
   const dropped = [];
   let count = 0;
-  // 原始键名 → 小写名，按小写名稳定排序（同小写名只取第一处，确定性）。
+ // 原始键名 → 小写名，按小写名稳定排序（同小写名只取第一处，确定性）。
   const pairs = Object.keys(source)
     .map((rawName) => ({ rawName, name: String(rawName).trim().toLowerCase(), value: source[rawName] }))
     .filter((pair) => pair.name)
@@ -505,7 +505,7 @@ export function jsonSubsetDiff(expected, actual, options = {}) {
       compared += 1;
       if (typeof left === 'number') {
         const comparison = compareNumber(left, right, tolerance);
-        // 容差内的数值差异视为一致（不作为差异项返回）。
+ // 容差内的数值差异视为一致（不作为差异项返回）。
         if (!comparison.equal) differences.push({ path, kind: 'value', severity: 'fail', expected: left, actual: right });
         return;
       }
@@ -587,7 +587,7 @@ function statusClassOfExpected(expected) {
  * @param {object} plan buildReplayPlan / planNetworkReplay 结果（可为 null）
  * @param {object|string} observationInput 归一化观测（或原始 network.replay 结果）
  * @param {{expect?:object, tolerance?:object|string, volatileJsonPaths?:string[],
- *          ignoreHeaders?:string[], requireAllItems?:boolean}} [options]
+ * ignoreHeaders?:string[], requireAllItems?:boolean}} [options]
  */
 export function evaluateReplayObservation(plan, observationInput, options = {}) {
   const observation = isObject(observationInput) && observationInput.version === REPLAY_OBSERVATION_VERSION
@@ -632,19 +632,19 @@ export function evaluateReplayObservation(plan, observationInput, options = {}) 
   }
 
   const facts = observationFacts(observation);
-  // 标准 expect：走第一轮 validateStepOutcome（消费既有 diff 判决链路）。
+ // 标准 expect：走第一轮 validateStepOutcome（消费既有 diff 判决链路）。
   const standardVerdict = validateStepOutcome({ expect: expectation.standard, kind: 'network' }, facts, { tolerance });
   checks.push(...standardVerdict.checks);
   differences.push(...standardVerdict.differences);
   unsupported.push(...standardVerdict.unsupported);
 
   const network = expectation.network;
-  // 1) 状态族（2xx/3xx…，与具体状态码分开表达）
+ // 1) 状态族（2xx/3xx…，与具体状态码分开表达）
   if (network.statusClass !== undefined) {
     const result = statusMatches(statusClassOfExpected(network.statusClass), observation.status);
     pushCheck(checks, 'statusClass', result.ok, OBSERVATION_CODES.STATUS_CLASS_MISMATCH, network.statusClass, observation.status, { note: result.reason });
   }
-  // 2) 正文包含 / 正文精确
+ // 2) 正文包含 / 正文精确
   if (network.bodyIncludes !== undefined) {
     const wanted = Array.isArray(network.bodyIncludes) ? network.bodyIncludes : [network.bodyIncludes];
     const haystack = normalizeComparableText(observation.body, tolerance);
@@ -657,7 +657,7 @@ export function evaluateReplayObservation(plan, observationInput, options = {}) 
     const comparison = compareText(network.bodyText, observation.body, tolerance);
     pushCheck(checks, 'bodyText', comparison.equal, OBSERVATION_CODES.BODY_INCLUDES_MISMATCH, comparison.expected, comparison.actual, comparison.tolerated ? { severity: 'warning', note: 'fuzzy' } : {});
   }
-  // 3) JSON 子集
+ // 3) JSON 子集
   if (network.bodyJson !== undefined) {
     if (!observation.jsonParsed) {
       differences.push({ path: 'bodyJson', kind: 'missing', severity: 'fail', expected: 'json', actual: observation.bodyKind, code: OBSERVATION_CODES.BODY_JSON_MISMATCH });
@@ -677,7 +677,7 @@ export function evaluateReplayObservation(plan, observationInput, options = {}) 
       }
     }
   }
-  // 4) 响应头（易变头标 warning，不假装验证过）
+ // 4) 响应头（易变头标 warning，不假装验证过）
   if (network.headers !== undefined) {
     const wanted = isObject(network.headers) ? network.headers : {};
     const ignore = new Set((options.ignoreHeaders || []).map((name) => String(name).toLowerCase()));
@@ -707,12 +707,12 @@ export function evaluateReplayObservation(plan, observationInput, options = {}) 
       pushCheck(checks, 'headers:' + name, actual !== undefined && String(actual) === String(spec), OBSERVATION_CODES.HEADER_MISMATCH, shortText(spec, 120), actual === undefined ? null : shortText(actual, 120));
     }
   }
-  // 5) content-type
+ // 5) content-type
   if (network.contentType !== undefined) {
     const actualType = String(observation.contentType || '');
     pushCheck(checks, 'contentType', actualType.toLowerCase().includes(String(network.contentType).toLowerCase()), OBSERVATION_CODES.HEADER_MISMATCH, network.contentType, shortText(actualType, 120));
   }
-  // 6) 正文大小
+ // 6) 正文大小
   if (network.bodyBytes !== undefined) {
     const spec = network.bodyBytes;
     if (isObject(spec)) {
@@ -732,7 +732,7 @@ export function evaluateReplayObservation(plan, observationInput, options = {}) 
       pushCheck(checks, 'bodyBytes', Number(network.bodyBytes) === observation.bodyBytes, OBSERVATION_CODES.BODY_BYTES_MISMATCH, network.bodyBytes, observation.bodyBytes);
     }
   }
-  // 7) 耗时（只在有真实 durationMs 时判定；测不到记 warning）
+ // 7) 耗时（只在有真实 durationMs 时判定；测不到记 warning）
   if (network.maxLatencyMs !== undefined || network.minLatencyMs !== undefined) {
     if (observation.durationMs === null) {
       pushCheck(checks, 'latency', false, OBSERVATION_CODES.LATENCY_UNMEASURED, network.maxLatencyMs, null, { severity: 'warning', note: 'no-duration-observed' });
@@ -745,7 +745,7 @@ export function evaluateReplayObservation(plan, observationInput, options = {}) 
       }
     }
   }
-  // 8) 重定向与最终 URL
+ // 8) 重定向与最终 URL
   if (network.redirected !== undefined) {
     pushCheck(checks, 'redirected', observation.redirected === Boolean(network.redirected), OBSERVATION_CODES.REDIRECT_MISMATCH, Boolean(network.redirected), observation.redirected);
   }
@@ -757,7 +757,7 @@ export function evaluateReplayObservation(plan, observationInput, options = {}) 
     pushCheck(checks, 'finalUrlIncludes', result.ok, OBSERVATION_CODES.REDIRECT_MISMATCH, network.finalUrlIncludes, shortText(observation.finalUrlKey, 120));
   }
 
-  // 失败的 check 全部落成差异项（带路径与码），便于解释层/报告直接消费。
+ // 失败的 check 全部落成差异项（带路径与码），便于解释层/报告直接消费。
   for (const check of checks) {
     if (check.severity !== 'fail') continue;
     if (differences.length >= OBSERVATION_LIMITS.maxDifferences) break;
@@ -837,7 +837,7 @@ function stableHeaders(observation, ignoreHeaders) {
  * @param {object} leftInput 第一次观测/结果
  * @param {object} rightInput 第二次观测/结果
  * @param {{tolerance?:object|string, ignoreHeaders?:string[], volatileJsonPaths?:string[],
- *          ignoreQuery?:boolean, request?:object}} [options]
+ * ignoreQuery?:boolean, request?:object}} [options]
  */
 export function diffReplayObservations(leftInput, rightInput, options = {}) {
   const context = { request: options.request };

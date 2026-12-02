@@ -85,7 +85,7 @@ function attachExecutionEvidenceToError(error, evidence) {
       writable: true,
     });
   } catch {
-    // 冻结/宿主异常：保留主错误优先。
+ // 冻结/宿主异常：保留主错误优先。
   }
   return error;
 }
@@ -114,7 +114,7 @@ function observeNetworkReplay(params, options, plan, result) {
  * 默认执行器是既有 networkReplay；单测/调用方可注入 options.execute。
  * @param {object} params 既有 network.replay 入参
  * @param {{execute?:Function, current?:object, frames?:Array<object>, salt?:string,
- *          expect?:object, tolerance?:object|string}} [options]
+ * expect?:object, tolerance?:object|string}} [options]
  * @returns {Promise<object>} 不抛异常：两次失败都收敛成可解释字段
  */
 export async function replayNetworkCommandTwice(params, options = {}) {
@@ -215,7 +215,7 @@ export async function replayNetworkCommandTwice(params, options = {}) {
  * 边界还原命令（navigate / frame-switch / tab-switch / resume）：
  * 用真实 documentId/URL 轨迹判定 + 可证明执行 + 阻断证据。
  * @param {{plan?:object, boundaryPlan?:object, steps?:Array<object>, trace?:Array<object>,
- *          current?:object, frames?:Array<object>, mode?:string, providers?:object}} input
+ * current?:object, frames?:Array<object>, mode?:string, providers?:object}} input
  * @param {object} [options]
  * @returns {Promise<object>}
  */
@@ -275,7 +275,7 @@ function summarizeResume(resume) {
 /**
  * 观测 diff 命令：把真实 replay 结果（可含第二次重放）判成 expect 判决 + 确定性 diff。
  * @param {{plan?:object, params?:object, result?:unknown, error?:unknown,
- *          secondResult?:unknown, secondError?:unknown, expect?:object}} input
+ * secondResult?:unknown, secondError?:unknown, expect?:object}} input
  * @param {object} [options]
  */
 export function replayObservationCommand(input = {}, options = {}) {

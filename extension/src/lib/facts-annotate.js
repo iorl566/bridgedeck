@@ -21,7 +21,7 @@ export function annotateHiddenRefs(text, refs) {
   return text.split('\n').map((line) => {
     if (!line || line.includes('[dom-hidden]')) return line;
     for (const ref of wanted) {
-      // @e1 不能命中 @e12
+ // @e1 不能命中 @e12
       const pattern = new RegExp('(^|[^@A-Za-z0-9])' + ref.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![0-9A-Za-z])');
       if (pattern.test(line)) return line + ' [dom-hidden]';
     }

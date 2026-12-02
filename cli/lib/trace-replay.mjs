@@ -5,7 +5,7 @@
 // - 输出：{ steps: [{ method, params }], skipped: [{reason, index, kind}] }；
 // - 规则：只回放 action/observe/wait；human-gate/branch 等交互步骤跳过并给出原因；
 // - target.ref 在 params 缺 ref/selector 时回填（record step 的 ref 可能是过期 @eN，回放前需人工确认，
-//   dry-run 会提示）。
+//    dry-run 会提示）。
 export function normalizeTraceSteps(input) {
   const source = Array.isArray(input) ? input : (input && Array.isArray(input.steps) ? input.steps : null);
   if (!source) {

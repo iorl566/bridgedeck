@@ -38,7 +38,7 @@ async function tabBorrowInnerUnlocked(params, stage) {
   const tab = await getTab(tabId);
   stage.value = 'settings';
   const settings = await readSettings();
-  // 安全策略：借用前确认只听浏览器里保存的设置；命令行/助手传入的 borrowConfirm 不能降级。
+ // 安全策略：借用前确认只听浏览器里保存的设置；命令行/助手传入的 borrowConfirm 不能降级。
   const confirm = settings.borrowConfirm !== false;
   const controlled = await readControlledTabs();
   if (!controlled.includes(tabId)) {
@@ -59,8 +59,8 @@ async function tabBorrowInnerUnlocked(params, stage) {
         surface: null,
         surfaceTabId: null,
       };
-      // 确认闸门：从这里到用户点「允许」之前，任何打到该 tab 的动作都会被 dispatch 拒绝
-      //（E_BORROW_CONFLICT + requestId/等待时长证据），不会在“未确认”状态下动用户页面。
+ // 确认闸门：从这里到用户点「允许」之前，任何打到该 tab 的动作都会被 dispatch 拒绝
+ //（E_BORROW_CONFLICT + requestId/等待时长证据），不会在“未确认”状态下动用户页面。
       const gate = borrowGate.request(tabId, {
         requestId,
         timeoutMs: BORROW_TIMEOUT_MS,
@@ -85,15 +85,15 @@ async function tabBorrowInnerUnlocked(params, stage) {
           try {
             await injectBorrowToast(req, Number(activeTab.id));
           } catch {
-            // 活动标签不可注入（chrome:// 等）时退回目标标签模态，不能没有可见确认。
+ // 活动标签不可注入（chrome:// 等）时退回目标标签模态，不能没有可见确认。
             try { await withTimeout(chrome.tabs.update(tabId, { active: true }), 3000, 'tabs.update'); } catch { /* 忽略 */ }
             await injectBorrowModal(req, { focus: true });
           }
         } else {
           await injectBorrowModal(req, { focus: true });
         }
-        // Toast 已经显示在当前标签页右下角；再发系统通知会在同一位置盖住它
-        // （本机 Edge 实测）。只有模态确认才额外发系统通知，保证两处不互相遮挡。
+ // Toast 已经显示在当前标签页右下角；再发系统通知会在同一位置盖住它
+ // （本机 Edge 实测）。只有模态确认才额外发系统通知，保证两处不互相遮挡。
         if (req.surface === 'modal') {
           try {
             await notifyActionRequest('borrow', { requestId, tabId, title: tab.title || '', lang: req.lang });
@@ -101,7 +101,7 @@ async function tabBorrowInnerUnlocked(params, stage) {
         }
         const answer = await pending;
         clearActionNotification('borrow', requestId);
-        // 结算闸门：allow 才把 controller 推到 borrowed 并放行动作；deny/timeout 保持终态证据。
+ // 结算闸门：allow 才把 controller 推到 borrowed 并放行动作；deny/timeout 保持终态证据。
         const decided = borrowGate.resolve(requestId, answer);
         if (!decided.allowed) {
           const timedOut = decided.status === 'timeout';
@@ -113,7 +113,7 @@ async function tabBorrowInnerUnlocked(params, stage) {
         }
       } finally {
         clearActionNotification('borrow', requestId);
-        // 异常/中断路径不能留下 pending 闸门（否则该 tab 的动作会被永久拒绝）。
+ // 异常/中断路径不能留下 pending 闸门（否则该 tab 的动作会被永久拒绝）。
         const status = borrowGate.status(tabId);
         if (status && status.status === 'pending') {
           borrowGate.cancel(tabId, 'borrow-aborted');
@@ -124,16 +124,16 @@ async function tabBorrowInnerUnlocked(params, stage) {
     }
     stage.value = 'takeover';
     controlled.push(tabId);
-    // 浮层只是提示，不能阻塞借用本身；脚本注入异常/挂起时按无浮层继续。
+ // 浮层只是提示，不能阻塞借用本身；脚本注入异常/挂起时按无浮层继续。
     await withTimeout(showTakeover(tabId, { name: settings.instanceLabel || 'BridgeDeck', subtitle: 'Agent 已接管该标签页；你随时可以收回控制。' }), 5000, 'borrow takeover').catch((error) => log('借用浮层注入失败：' + ((error && error.message) || error)));
     await writeControlledTabs(controlled);
-    // 确认已通过时 controller 已经是 borrowed（borrowGate.resolve 推的）；确认被设置关闭、
-    // 或目标页是扩展页时没有确认请求，这里用 adopt 记录“借用以隐式确认完成”的事实。
+ // 确认已通过时 controller 已经是 borrowed（borrowGate.resolve 推的）；确认被设置关闭、
+ // 或目标页是扩展页时没有确认请求，这里用 adopt 记录“借用以隐式确认完成”的事实。
     if (controllerState.get(tabId) !== 'borrowed') {
       controllerState.adopt(tabId, 'borrowed', { event: 'borrow.implicit', source: 'tab.borrow' });
     }
   } else if (controllerState.get(tabId) == null) {
-    // service worker 重启后 controller 状态丢了：已受控 tab 按 borrowed 恢复。
+ // service worker 重启后 controller 状态丢了：已受控 tab 按 borrowed 恢复。
     controllerState.adopt(tabId, 'borrowed', { event: 'borrow.restore', source: 'tab.borrow' });
   }
   stage.value = 'done';
@@ -166,7 +166,7 @@ export async function tabReturn(params = {}) {
   const next = controlled.filter((id) => id !== tabId);
   await writeControlledTabs(next);
   await hideTakeover(tabId);
-  // 归还：清借用确认记录 + controller 从 borrowed 回到 idle（迁移表里唯一允许的出口）。
+ // 归还：清借用确认记录 + controller 从 borrowed 回到 idle（迁移表里唯一允许的出口）。
   borrowGate.clear(tabId);
   const moved = controllerState.transition(tabId, 'borrow.return', { source: 'tab.return' });
   if (!moved || !moved.ok) controllerState.adopt(tabId, 'idle', { event: 'borrow.return', source: 'tab.return' });

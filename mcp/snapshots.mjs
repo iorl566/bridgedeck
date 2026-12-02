@@ -1,21 +1,21 @@
 // mcp/snapshots.mjs —— MCP resources 观察/证据/时间线快照的磁盘持久化。
 //
 // 为什么需要它：
-//   1. resources 里的 observation/evidence/journal 原本只在进程内存里，MCP server 是被客户端
-//      按需拉起的短命进程；客户端重连一次，之前的快照就全部丢失，只能重新跑巡检工具。
-//   2. 快照是“大块文本”的主要来源，必须有磁盘上限和过期清理，否则长期运行的桌面端会把
-//      ~/.browser-bridge 撑爆。
+// 1. resources 里的 observation/evidence/journal 原本只在进程内存里，MCP server 是被客户端
+//    按需拉起的短命进程；客户端重连一次，之前的快照就全部丢失，只能重新跑巡检工具。
+// 2. 快照是“大块文本”的主要来源，必须有磁盘上限和过期清理，否则长期运行的桌面端会把
+//    ~/.browser-bridge 撑爆。
 //
 // 设计约束：
-//   1. 目录固定为 `BB_HOME/mcp-snapshots`（可用 BB_MCP_SNAPSHOT_DIR 覆盖，主要用于测试）；
-//   2. 原子写：同目录临时文件 → fsync → rename；任何时刻磁盘上要么是旧完整文件，要么是新
-//      完整文件，进程被杀不会留下半截 JSON 被误读；
-//   3. 每个快照文件带 version/label/savedAt/limits 头，损坏文件不阻塞启动（读不到就当空）；
-//   4. 过期清理：条目超过 TTL 在写入/加载时丢弃；目录扫描会删除过期空文件与遗留临时文件；
-//   5. 大小上限：单条目超过 maxEntryBytes 时只保留可读预览（标记 persistedTruncated），
-//      整文件超过 maxTotalBytes 时按 LRU 顺序淘汰最旧条目；
-//   6. 不做跨进程锁：MCP server 通常单实例；多实例共享同一 HOME 时按“最后写入者胜”处理，
-//      rename 保证不会读到撕裂文件。
+// 1. 目录固定为 `BB_HOME/mcp-snapshots`（可用 BB_MCP_SNAPSHOT_DIR 覆盖，主要用于测试）；
+// 2. 原子写：同目录临时文件 → fsync → rename；任何时刻磁盘上要么是旧完整文件，要么是新
+//    完整文件，进程被杀不会留下半截 JSON 被误读；
+// 3. 每个快照文件带 version/label/savedAt/limits 头，损坏文件不阻塞启动（读不到就当空）；
+// 4. 过期清理：条目超过 TTL 在写入/加载时丢弃；目录扫描会删除过期空文件与遗留临时文件；
+// 5. 大小上限：单条目超过 maxEntryBytes 时只保留可读预览（标记 persistedTruncated），
+//    整文件超过 maxTotalBytes 时按 LRU 顺序淘汰最旧条目；
+// 6. 不做跨进程锁：MCP server 通常单实例；多实例共享同一 HOME 时按“最后写入者胜”处理，
+//    rename 保证不会读到撕裂文件。
 //
 // 调用点：mcp/resources.mjs 的 SnapshotStore.record/hydrate 与 createResourceRegistry 启动恢复。
 
@@ -44,10 +44,10 @@ export const SNAPSHOT_LIMITS = Object.freeze({
  * 它们共享同一个 BB_HOME。原子写（tmp+rename）保证“不会读到撕裂文件”，但两个进程
  * “各自读旧文件 → 各自写新文件”会丢更新（后写者覆盖先写者）。这里对同一个 label 的
  * 落盘加一把同目录 `.lock` 文件锁：
- *   - 用 O_EXCL（wx）创建，抢不到就按 retryMs 重试；
- *   - 锁文件 mtime 超过 staleMs 视为进程崩溃遗留，允许接管（staleTaken）；
- *   - 重试用尽仍抢不到时不阻塞写入（退回原子写、last-writer-wins），只在 stats 记
- *     lockFallbacks：证明“并发时降级而不是失败”，避免把只读工具拖死。
+ * - 用 O_EXCL（wx）创建，抢不到就按 retryMs 重试；
+ * - 锁文件 mtime 超过 staleMs 视为进程崩溃遗留，允许接管（staleTaken）；
+ * - 重试用尽仍抢不到时不阻塞写入（退回原子写、last-writer-wins），只在 stats 记
+ * lockFallbacks：证明“并发时降级而不是失败”，避免把只读工具拖死。
  */
 export const SNAPSHOT_LOCK_LIMITS = Object.freeze({
   enabled: true,
@@ -156,11 +156,11 @@ export function sleepSync(ms) {
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, waitMs);
     return;
   } catch {
-    // SharedArrayBuffer/Atomics 不可用（极少见）时忙等，仍然是确定性的有限等待。
+ // SharedArrayBuffer/Atomics 不可用（极少见）时忙等，仍然是确定性的有限等待。
   }
   const deadline = Date.now() + waitMs;
   while (Date.now() < deadline) {
-    // 忙等兜底
+ // 忙等兜底
   }
 }
 
@@ -172,7 +172,7 @@ function lockFileName(file) {
  * 抢一个同目录 `.lock` 文件锁（O_EXCL 创建；抢不到按 retryMs 重试，可接管过期锁）。
  *
  * @returns {{ ok:boolean, lockFile:string, attempts:number, staleTaken:number, waitedMs:number,
- *             timedOut:boolean, error:Error|null }}
+ * timedOut:boolean, error:Error|null }}
  */
 export function acquireFileLock(file, {
   fsImpl = fs,
@@ -193,7 +193,7 @@ export function acquireFileLock(file, {
   while (attempts < maxAttempts) {
     attempts += 1;
     try {
-      // wx = O_CREAT|O_EXCL|O_WRONLY：原子抢锁，两个进程只有一个能成功。
+ // wx = O_CREAT|O_EXCL|O_WRONLY：原子抢锁，两个进程只有一个能成功。
       const fd = fsImpl.openSync(lockFile, 'wx', 0o600);
       try {
         fsImpl.writeFileSync(fd, JSON.stringify({ pid: process.pid, at: new Date(now()).toISOString(), file: target }), 'utf8');
@@ -204,10 +204,10 @@ export function acquireFileLock(file, {
     } catch (error) {
       lastError = error;
       if (!error || error.code !== 'EEXIST') {
-        // 权限/磁盘错误：不重试，交给调用方降级（原子写仍然安全）。
+ // 权限/磁盘错误：不重试，交给调用方降级（原子写仍然安全）。
         return { ok: false, lockFile, attempts, staleTaken, waitedMs: Math.max(0, now() - startedAt), timedOut: false, error };
       }
-      // 抢不到：判断锁是否过期（进程被杀 → 锁文件留了下来）。
+ // 抢不到：判断锁是否过期（进程被杀 → 锁文件留了下来）。
       let stale = false;
       try {
         const stat = fsImpl.statSync(lockFile);
@@ -219,7 +219,7 @@ export function acquireFileLock(file, {
         try {
           fsImpl.unlinkSync(lockFile);
           staleTaken += 1;
-          // 接管后立即重试（不占等待预算里的 sleep）。
+ // 接管后立即重试（不占等待预算里的 sleep）。
           attempts -= 1;
           if (attempts < 0) attempts = 0;
           continue;
@@ -269,7 +269,7 @@ function clipUtf8(text, maxBytes) {
   const value = String(text);
   const buffer = Buffer.from(value, 'utf8');
   if (buffer.length <= maxBytes) return value;
-  // 从 UTF-8 字节边界回退，避免把多字节字符切成替换字符。
+ // 从 UTF-8 字节边界回退，避免把多字节字符切成替换字符。
   let end = maxBytes;
   while (end > 0 && (buffer[end] & 0xc0) === 0x80) end -= 1;
   return buffer.subarray(0, end).toString('utf8');
@@ -307,7 +307,7 @@ export function atomicWriteFileSync(file, text, { fsImpl = fs, lock = true, lock
       try {
         fsImpl.fsyncSync(fd);
       } catch {
-        // 某些文件系统/沙箱不支持 fsync；写入本身已经成功，不为此失败。
+ // 某些文件系统/沙箱不支持 fsync；写入本身已经成功，不为此失败。
       }
       fsImpl.closeSync(fd);
       fd = null;
@@ -327,9 +327,9 @@ export function atomicWriteFileSync(file, text, { fsImpl = fs, lock = true, lock
 
 /**
  * 把内存快照条目裁剪成可落盘条目：
- *   - 过期条目丢弃；
- *   - 单条 payload 超过 maxEntryBytes 时写成 { persistedTruncated, originalBytes, preview }；
- *   - 保留 label/meta/at，重启后仍能判断来源与时间。
+ * - 过期条目丢弃；
+ * - 单条 payload 超过 maxEntryBytes 时写成 { persistedTruncated, originalBytes, preview }；
+ * - 保留 label/meta/at，重启后仍能判断来源与时间。
  * @returns {{ entries:Array, droppedExpired:number, truncatedEntries:number }}
  */
 export function buildSnapshotEntries(entries, { limits = SNAPSHOT_LIMITS, now = Date.now() } = {}) {
@@ -446,7 +446,7 @@ export class SnapshotPersistence {
     this.now = typeof now === 'function' ? now : () => Date.now();
     this.fs = fsImpl;
     this.enabled = !snapshotsDisabled(env);
-    // 写锁参数可由 limits.lock 注入（单测精确控制重试），否则读环境变量。
+ // 写锁参数可由 limits.lock 注入（单测精确控制重试），否则读环境变量。
     this.lock = Object.freeze({
       ...resolveSnapshotLock(env),
       ...(limits && limits.lock && typeof limits.lock === 'object' ? limits.lock : {}),
@@ -483,7 +483,7 @@ export class SnapshotPersistence {
     return path.join(this.dir, snapshotFileName(label));
   }
 
-  /** 损坏文件迁移到 `<file>.<timestamp>.corrupt`，保留现场供排查；返回新路径或 null。 */
+ /** 损坏文件迁移到 `<file>.<timestamp>.corrupt`，保留现场供排查；返回新路径或 null。 */
   quarantine(file) {
     const target = file + '.' + this.now() + '.corrupt';
     try {
@@ -496,11 +496,11 @@ export class SnapshotPersistence {
     }
   }
 
-  /**
-   * 读一个 label 的快照文件；不存在/损坏都返回可判断的结构，不抛异常。
-   * 损坏时若开启 quarantineCorrupt（BB_MCP_SNAPSHOT_QUARANTINE=on）先把文件改名留证，
-   * 之后的新写入会重新生成合法文件（自愈）；默认只报告不移动，交给 sweep 按 TTL 清理。
-   */
+ /**
+ * 读一个 label 的快照文件；不存在/损坏都返回可判断的结构，不抛异常。
+ * 损坏时若开启 quarantineCorrupt（BB_MCP_SNAPSHOT_QUARANTINE=on）先把文件改名留证，
+ * 之后的新写入会重新生成合法文件（自愈）；默认只报告不移动，交给 sweep 按 TTL 清理。
+ */
   load(label) {
     const file = this.filePath(label);
     if (!this.enabled) return { ok: false, disabled: true, file, entries: [] };
@@ -533,10 +533,10 @@ export class SnapshotPersistence {
     return { ...decoded, file };
   }
 
-  /**
-   * 原子写一个 label 的全部快照条目；总大小超限时按最旧优先淘汰。
-   * @returns {{ skipped?:boolean, file?:string, bytes?:number, entries?:number, droppedExpired?:number, droppedForSize?:number, truncatedEntries?:number, error?:string }}
-   */
+ /**
+ * 原子写一个 label 的全部快照条目；总大小超限时按最旧优先淘汰。
+ * @returns {{ skipped?:boolean, file?:string, bytes?:number, entries?:number, droppedExpired?:number, droppedForSize?:number, truncatedEntries?:number, error?:string }}
+ */
   save(label, entries) {
     if (!this.enabled) return { skipped: true, disabled: true };
     const now = this.now();
@@ -598,7 +598,7 @@ export class SnapshotPersistence {
     }
   }
 
-  /** 把一次写锁结果计入 counters（降级/接管/等待都要能解释）。 */
+ /** 把一次写锁结果计入 counters（降级/接管/等待都要能解释）。 */
   recordLockReport(report) {
     if (!report || report.skipped) return;
     if (report.acquired) {
@@ -611,12 +611,12 @@ export class SnapshotPersistence {
     }
   }
 
-  /**
-   * 目录清理：删除遗留临时文件、过期锁文件、损坏文件、条目已全部过期的文件，并把部分过期的
-   * 文件重写为只剩未过期条目。只处理本目录下的 `*.json` / `*.tmp` / `*.lock`，不递归。
-   * @returns {{ scanned:number, removedTmp:number, removedLocks:number, removedFiles:number,
-   *             rewrittenFiles:number, prunedEntries:number }}
-   */
+ /**
+ * 目录清理：删除遗留临时文件、过期锁文件、损坏文件、条目已全部过期的文件，并把部分过期的
+ * 文件重写为只剩未过期条目。只处理本目录下的 `*.json` / `*.tmp` / `*.lock`，不递归。
+ * @returns {{ scanned:number, removedTmp:number, removedLocks:number, removedFiles:number,
+ * rewrittenFiles:number, prunedEntries:number }}
+ */
   sweep() {
     const report = { scanned: 0, removedTmp: 0, removedLocks: 0, removedFiles: 0, rewrittenFiles: 0, prunedEntries: 0 };
     if (!this.enabled) return report;
@@ -631,7 +631,7 @@ export class SnapshotPersistence {
     for (const name of names) {
       const file = path.join(this.dir, name);
       if (name.endsWith('.lock')) {
-        // 过期锁（持有进程被杀）会阻塞后续写锁，按 staleMs 清理；新鲜锁可能是别的进程正在写，保留。
+ // 过期锁（持有进程被杀）会阻塞后续写锁，按 staleMs 清理；新鲜锁可能是别的进程正在写，保留。
         report.scanned += 1;
         try {
           const stat = this.fs.statSync(file);
@@ -643,7 +643,7 @@ export class SnapshotPersistence {
         continue;
       }
       if (name.endsWith('.corrupt')) {
-        // 隔离出来的损坏文件同样按 TTL 清理（保留窗口内供人工排查）。
+ // 隔离出来的损坏文件同样按 TTL 清理（保留窗口内供人工排查）。
         report.scanned += 1;
         try {
           const stat = this.fs.statSync(file);
@@ -675,7 +675,7 @@ export class SnapshotPersistence {
       }
       const decoded = decodeSnapshotDocument(text, { limits: this.limits, now: this.now() });
       if (!decoded.ok) {
-        // 损坏文件：先保留一段时间供人工排查，超过 TTL 再删。
+ // 损坏文件：先保留一段时间供人工排查，超过 TTL 再删。
         let old = false;
         try {
           const stat = this.fs.statSync(file);
@@ -696,7 +696,7 @@ export class SnapshotPersistence {
           } catch { /* 忽略 */ }
           continue;
         }
-        // 把 label 从文件名还原（避免信任文件内 label 造成路径问题）。
+ // 把 label 从文件名还原（避免信任文件内 label 造成路径问题）。
         const label = name.slice(0, -'.json'.length);
         const text2 = encodeSnapshotDocument({
           label,
@@ -723,14 +723,14 @@ export class SnapshotPersistence {
     return report;
   }
 
-  /** 按 cleanupIntervalMs 节流地清理；返回 null 表示本次跳过。 */
+ /** 按 cleanupIntervalMs 节流地清理；返回 null 表示本次跳过。 */
   maybeSweep() {
     if (!this.enabled) return null;
     if (this.now() - this.lastSweepAt < this.limits.cleanupIntervalMs) return null;
     return this.sweep();
   }
 
-  /** 统计（只读快照；每次计算目录体积，目录很小）。 */
+ /** 统计（只读快照；每次计算目录体积，目录很小）。 */
   stats() {
     let files = 0;
     let bytes = 0;

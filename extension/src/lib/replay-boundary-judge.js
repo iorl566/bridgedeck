@@ -61,9 +61,9 @@ function epochBoundaryOf(epoch) {
 
 /**
  * 用真实身份轨迹判定每个 epoch 的可还原性：
- *   matched      = 轨迹里出现过录制身份 → 可证明同一窗口；
- *   needs-action = 轨迹里没出现，但录制里有 URL/帧/tab → 可执行还原（执行后再证明）；
- *   blocked      = 连“该去哪”都没有 → 拒绝猜测（带阻断证据）。
+ * matched = 轨迹里出现过录制身份 → 可证明同一窗口；
+ * needs-action = 轨迹里没出现，但录制里有 URL/帧/tab → 可执行还原（执行后再证明）；
+ * blocked = 连“该去哪”都没有 → 拒绝猜测（带阻断证据）。
  *
  * @param {object} boundaryPlanInput plan / boundaries / {steps}
  * @param {Array<object>|object} traceInput 真实身份轨迹
@@ -143,8 +143,8 @@ export function evaluateBoundaryExecution(boundaryPlanInput, traceInput, options
         observedFrames,
       },
     };
-    // 计划显式 abort（第一轮已判定不可还原）：即使轨迹里“碰巧”有同文档同帧，
-    // 也不能当作已还原——录制要求进入的窗口本身无法证明。
+ // 计划显式 abort（第一轮已判定不可还原）：即使轨迹里“碰巧”有同文档同帧，
+ // 也不能当作已还原——录制要求进入的窗口本身无法证明。
     if (actionPlan && actionPlan.action === 'abort') {
       const reason = String((actionPlan && actionPlan.reason) || target.reason || '');
       const mapped = reason === 'frame-missing'
@@ -172,7 +172,7 @@ export function evaluateBoundaryExecution(boundaryPlanInput, traceInput, options
       continue;
     }
     const match = matchTraceIdentity(trace, expected, { mode, requireUrl: options.requireUrl === true });
-    // 调用方显式给了当前身份（真实采样）时，也构成“同一窗口”的证据。
+ // 调用方显式给了当前身份（真实采样）时，也构成“同一窗口”的证据。
     const currentMatch = !match.found && current ? compareBoundary(expected, current, { mode }) : null;
     const matchedByCurrent = Boolean(currentMatch && currentMatch.ok);
     const found = match.found || matchedByCurrent;
@@ -207,7 +207,7 @@ export function evaluateBoundaryExecution(boundaryPlanInput, traceInput, options
       if (row.status === 'blocked') blockers.push(...row.blockers);
       continue;
     }
-    // 轨迹里没有录制身份：按“该去哪”的可证明性决定可以执行还是必须阻断。
+ // 轨迹里没有录制身份：按“该去哪”的可证明性决定可以执行还是必须阻断。
     if (target.action === 'frame-switch') {
       const frame = frames.length ? findFrame(frames, target.frameId) : null;
       if (frames.length && !frame) {
@@ -265,7 +265,7 @@ export function evaluateBoundaryExecution(boundaryPlanInput, traceInput, options
         needsAction += 1;
       }
     } else {
-      // continue / check-document / re-resolve：没有匹配轨迹就没有可证明的当前身份。
+ // continue / check-document / re-resolve：没有匹配轨迹就没有可证明的当前身份。
       row.status = 'blocked';
       row.code = BOUNDARY_EXEC_CODES.CURRENT_UNKNOWN;
       row.blockers.push({

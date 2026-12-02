@@ -212,13 +212,13 @@ for (const tool of TOOLS) {
   const methods = TOOL_METHODS[tool.name];
   if (!Array.isArray(methods)) throw new Error('MCP 工具缺少协议方法映射：' + tool.name);
   tool.methods = methods;
-  // 工具级协议要求由方法目录派生：调用方/文档不用再猜某个工具需要哪个 floor。
+ // 工具级协议要求由方法目录派生：调用方/文档不用再猜某个工具需要哪个 floor。
   const gates = [...new Set(methods.map((method) => METHOD_FEATURE[method]).filter(Boolean))].sort();
   tool.featureGates = gates;
   const floors = [...new Set(methods.map((method) => floorOf(method)).filter(Boolean))].sort();
   tool.minProtocol = floors.length ? floors[floors.length - 1] : null;
-  // 分级视图需要的单一来源：每个工具挂上自己的策略对象（只读、不新增手工表），
-  // 审批分级/超时/annotations 全部从它派生（见 mcp/approval-grades.mjs）。
+ // 分级视图需要的单一来源：每个工具挂上自己的策略对象（只读、不新增手工表），
+ // 审批分级/超时/annotations 全部从它派生（见 mcp/approval-grades.mjs）。
   tool.policy = policyFor(tool.name, tool);
 }
 
@@ -320,7 +320,7 @@ function knownSessionIds() {
         ids.add(key);
       }
     } catch {
-      // 单个 store 读取失败不影响其它 store
+ // 单个 store 读取失败不影响其它 store
     }
   }
   return [...ids].sort();
@@ -344,8 +344,8 @@ function fail(id, code, message) { send(errorResponse(id, code, message)); }
 /**
  * 工具成功后回填只读 resources（观察快照 / 调试证据 / 调试 journal），不改变工具返回值。
  * 返回 { snapshot, updates } 或 null：
- *   - snapshot：被回填的 resource 描述（kind/key/uri），不认识的工具为 null；
- *   - updates：本次写入产生的快照更新事件（已同步推送给订阅者），供 tools/call 的 _meta 留证。
+ * - snapshot：被回填的 resource 描述（kind/key/uri），不认识的工具为 null；
+ * - updates：本次写入产生的快照更新事件（已同步推送给订阅者），供 tools/call 的 _meta 留证。
  * 只为一轮调用收集事件：addUpdateSink 在 finally 里注销，避免跨调用串线。
  */
 export function recordResources(tool, args, result) {
@@ -356,7 +356,7 @@ export function recordResources(tool, args, result) {
     const snapshot = RESOURCES.recordToolResult(tool && tool.name, args || {}, result);
     return { snapshot, updates };
   } catch {
-    // resources 缓存失败不影响工具结果本身
+ // resources 缓存失败不影响工具结果本身
     return null;
   } finally {
     if (removeSink) removeSink();
@@ -380,8 +380,8 @@ async function handle(request) {
   const { id, method, params } = request;
   if (method === 'initialize') {
     const progressStats = progressSnapshot(TOOLS, process.env, policyOfTool);
-    // 协议版本协商：客户端请求的版本在支持表里就原样回，否则回默认版本并标记 fallback，
-    // 绝不假装支持未知版本（见 mcp/wire.mjs）。
+ // 协议版本协商：客户端请求的版本在支持表里就原样回，否则回默认版本并标记 fallback，
+ // 绝不假装支持未知版本（见 mcp/wire.mjs）。
     const negotiated = negotiateProtocolVersion(params && params.protocolVersion);
     const approvalGrades = approvalSnapshot(TOOLS, { policyOf: policyOfTool });
     const completionStats = completionSnapshot({
@@ -401,16 +401,16 @@ async function handle(request) {
         },
         prompts: {
           listChanged: false,
-          // 第十一批-C：prompt 版本化（semver + 结构指纹）。prompts/get 可带 version，
-          // 不支持/不是当前的版本会显式标 fallback（见 mcp/prompt-versions.mjs）。
+ // 第十一批-C：prompt 版本化（semver + 结构指纹）。prompts/get 可带 version，
+ // 不支持/不是当前的版本会显式标 fallback（见 mcp/prompt-versions.mjs）。
           versioned: true,
           versionParam: 'version',
         },
-        // MCP 标准 completion 能力（2025 版起可选）：客户端可对 prompt 参数与资源模板变量
-        // 发 completion/complete 请求候选值（见 mcp/completion.mjs）。
+ // MCP 标准 completion 能力（2025 版起可选）：客户端可对 prompt 参数与资源模板变量
+ // 发 completion/complete 请求候选值（见 mcp/completion.mjs）。
         completions: {},
-        // 扩展能力（协议允许的 experimental 面）：客户端可据此决定是否携带 progressToken、
-        // 是否发 notifications/cancelled、是否订阅资源变更，以及 resources 快照能否跨进程恢复。
+ // 扩展能力（协议允许的 experimental 面）：客户端可据此决定是否携带 progressToken、
+ // 是否发 notifications/cancelled、是否订阅资源变更，以及 resources 快照能否跨进程恢复。
         experimental: {
           'browser-bridge/wire': wireSnapshot({ negotiated }),
           'browser-bridge/progress': {
@@ -437,8 +437,8 @@ async function handle(request) {
             maxEntryBytes: RESOURCES.persistence ? RESOURCES.persistence.limits.maxEntryBytes : null,
             freshness: freshnessSnapshot(),
           },
-          // 订阅推送是标准 resources 能力的扩展说明：客户端据此知道“通知里会带什么、上限多少、
-          // 断开会不会自动清理”，不必猜服务端行为。
+ // 订阅推送是标准 resources 能力的扩展说明：客户端据此知道“通知里会带什么、上限多少、
+ // 断开会不会自动清理”，不必猜服务端行为。
           'browser-bridge/resource-subscriptions': {
             supported: Boolean(SUBSCRIPTIONS.limits.enabled),
             notification: RESOURCE_UPDATED_NOTIFICATION,
@@ -449,14 +449,14 @@ async function handle(request) {
             listChanged: false,
             methods: ['resources/subscribe', 'resources/unsubscribe'],
           },
-          // 第十批-B：列表分页 / 资源索引 / 审批分级 / 错误恢复映射 / 补全的机器可读声明。
+ // 第十批-B：列表分页 / 资源索引 / 审批分级 / 错误恢复映射 / 补全的机器可读声明。
           'browser-bridge/list-pagination': cursorSnapshot(),
           'browser-bridge/resource-index': resourceIndexSnapshot({ templates: RESOURCES.templates().length }),
           'browser-bridge/approval': approvalGrades,
           'browser-bridge/error-map': errorMapSnapshot(),
           'browser-bridge/completions': completionStats,
-          // 第十一批-C：关系图谱 / 订阅差量 / prompt 版本 / 审批硬审计 / 恢复剧本。
-          // 每个快照都只描述结构（不包含用户数据），客户端可据此决定缓存与恢复策略。
+ // 第十一批-C：关系图谱 / 订阅差量 / prompt 版本 / 审批硬审计 / 恢复剧本。
+ // 每个快照都只描述结构（不包含用户数据），客户端可据此决定缓存与恢复策略。
           'browser-bridge/resource-graph': resourceGraphSnapshot({ templates: RESOURCES.templates() }),
           'browser-bridge/subscription-diff': subscriptionDiffSnapshot(),
           'browser-bridge/prompt-versions': promptVersionsSnapshot(),
@@ -481,7 +481,7 @@ async function handle(request) {
         const policy = policyFor(tool.name, tool);
         const progress = resolveProgressPolicy(tool.name, policy);
         const grade = approvalGradeFor(policy);
-        // 第十一批-C：风险评分 + 升级策略（客户端可据此决定“确认 / 人工复核 / 直接放行”）。
+ // 第十一批-C：风险评分 + 升级策略（客户端可据此决定“确认 / 人工复核 / 直接放行”）。
         const risk = approvalRisk(policy, grade);
         const escalation = escalationRuleFor(policy, grade);
         return {
@@ -499,11 +499,11 @@ async function handle(request) {
               openWorld: policy.openWorld,
               featureGates: [...(tool.featureGates || [])],
               minProtocol: tool.minProtocol,
-              // 第十批-B：审批分级（none / confirm / mandatory），客户端可据此决定是否弹窗。
+ // 第十批-B：审批分级（none / confirm / mandatory），客户端可据此决定是否弹窗。
               approvalGrade: grade.grade,
               approvalBypassable: grade.bypassable,
               approvalAction: grade.action,
-              // 第十一批-C：风险分/等级与升级策略（见 mcp/approval-audit.mjs）。
+ // 第十一批-C：风险分/等级与升级策略（见 mcp/approval-audit.mjs）。
               approvalRiskScore: risk ? risk.score : null,
               approvalRiskBand: risk ? risk.band : null,
               approvalEscalation: escalation.escalate,
@@ -533,7 +533,7 @@ async function handle(request) {
           maxNotifications: progressStats.maxNotifications,
         },
         'browser-bridge/approval': approvalSnapshot(TOOLS, { policyOf: policyOfTool }),
-        // 第十一批-C：审批硬审计摘要（风险分布 + 升级策略分布 + 账本链状态/回执格式）。
+ // 第十一批-C：审批硬审计摘要（风险分布 + 升级策略分布 + 账本链状态/回执格式）。
         'browser-bridge/approval-audit': (() => {
           const audit = approvalAuditSnapshot(TOOLS, { ledger: APPROVAL_LEDGER });
           return {
@@ -548,7 +548,7 @@ async function handle(request) {
     });
     return;
   }
-  // MCP completion/complete：prompt 参数 / 资源模板变量补全（纯查表，不执行工具、不访问 daemon）。
+ // MCP completion/complete：prompt 参数 / 资源模板变量补全（纯查表，不执行工具、不访问 daemon）。
   if (method === 'completion/complete') {
     try {
       ok(id, complete(params, {
@@ -559,7 +559,7 @@ async function handle(request) {
       }));
     } catch (error) {
       if (error instanceof CompletionError) {
-        // 与 prompts/get 的错误口径一致：参数类错误统一 -32602（未知 prompt/模板也按参数错误处理）。
+ // 与 prompts/get 的错误口径一致：参数类错误统一 -32602（未知 prompt/模板也按参数错误处理）。
         fail(id, JSONRPC_ERRORS.INVALID_PARAMS, error.code + ': ' + error.message);
       } else {
         fail(id, JSONRPC_ERRORS.INTERNAL_ERROR, String((error && error.message) || error));
@@ -567,14 +567,14 @@ async function handle(request) {
     }
     return;
   }
-  // MCP 取消通知：没有 id、不产生响应；对未知/已完成请求按规范静默忽略。
-  // 找到在途调用时：立即停止等待（不再回原请求的响应），并 best-effort 转发 daemon 取消；
-  // 最终进度通知（若客户端带了 progressToken）由 CALLS.cancel 在关闭会话前发出。
+ // MCP 取消通知：没有 id、不产生响应；对未知/已完成请求按规范静默忽略。
+ // 找到在途调用时：立即停止等待（不再回原请求的响应），并 best-effort 转发 daemon 取消；
+ // 最终进度通知（若客户端带了 progressToken）由 CALLS.cancel 在关闭会话前发出。
   if (method === 'notifications/cancelled') {
     try {
       await CALLS.cancel(params && params.requestId, params && params.reason);
     } catch (error) {
-      // 取消是通知，不能反过来让 server 崩；写 stderr 便于诊断（stdout 只放 JSON-RPC）。
+ // 取消是通知，不能反过来让 server 崩；写 stderr 便于诊断（stdout 只放 JSON-RPC）。
       process.stderr.write('cancel notification 处理失败：' + String((error && error.message) || error) + '\n');
     }
     return;
@@ -589,11 +589,11 @@ async function handle(request) {
     const policy = policyFor(tool.name, tool);
     const args = (params && params.arguments) || {};
 
-    // 1) 入参运行时校验：与 inputSchema 同源，错误码 E_ARG_*。
+ // 1) 入参运行时校验：与 inputSchema 同源，错误码 E_ARG_*。
     const validation = validateToolArgs(tool.inputSchema, args);
     if (!validation.ok) {
       const text = validation.errors.map((error) => error.code + ' ' + (error.path || '<arguments>') + ': ' + error.message).join('\n');
-      // errorCode 让客户端不必从文本里正则抓码（additive：旧客户端忽略即可）。
+ // errorCode 让客户端不必从文本里正则抓码（additive：旧客户端忽略即可）。
       const firstCode = (validation.errors[0] && validation.errors[0].code) || 'E_ARG_UNEXPECTED';
       ok(id, {
         content: [{ type: 'text', text }],
@@ -602,15 +602,15 @@ async function handle(request) {
           'browser-bridge/tier': policy.tier,
           'browser-bridge/validation': validation.errors,
           'browser-bridge/errorCode': firstCode,
-          // 第十一批-C：参数类错误也带多步恢复剧本（先修参数再重试，不是盲目重放）。
+ // 第十一批-C：参数类错误也带多步恢复剧本（先修参数再重试，不是盲目重放）。
           'browser-bridge/recovery': planRecovery({ code: firstCode, tool: tool.name }),
         },
       });
       return;
     }
 
-    // 2) 审批闸门 + 审批硬审计：decideApproval 内部直接复用 tool-policy.approvalGate
-    //    （拦截文本/结构与历史逐字节一致），并把“需要审批”的决策写进哈希链账本。
+ // 2) 审批闸门 + 审批硬审计：decideApproval 内部直接复用 tool-policy.approvalGate
+ // （拦截文本/结构与历史逐字节一致），并把“需要审批”的决策写进哈希链账本。
     const approvalDecision = decideApproval({
       name: tool.name,
       params,
@@ -629,7 +629,7 @@ async function handle(request) {
       });
       return;
     }
-    // 通过审批的回执/决策只加在“需要审批”的调用上（read/mutate 不产生噪声字段）。
+ // 通过审批的回执/决策只加在“需要审批”的调用上（read/mutate 不产生噪声字段）。
     const approvalMeta = approvalDecision.record.decision === 'not-required'
       ? {}
       : {
@@ -637,7 +637,7 @@ async function handle(request) {
         ...(approvalDecision.receipt ? { 'browser-bridge/approval-receipt': approvalDecision.receipt } : {}),
       };
 
-    // 3) 执行：分档超时 + 客户端取消 + 分档进度心跳。
+ // 3) 执行：分档超时 + 客户端取消 + 分档进度心跳。
     const startedAt = Date.now();
     const progress = createProgressSession({
       tool: tool.name,
@@ -658,8 +658,8 @@ async function handle(request) {
         name: tool.name,
       });
       progress.finish();
-      // 回填快照会同步产生 resources/updated 通知；这里同时把“哪写 URI 被推送”写进 _meta，
-      // 让客户端/自测能在工具响应里核对订阅链路（订阅与实际推送是同一事件源）。
+ // 回填快照会同步产生 resources/updated 通知；这里同时把“哪写 URI 被推送”写进 _meta，
+ // 让客户端/自测能在工具响应里核对订阅链路（订阅与实际推送是同一事件源）。
       const recorded = recordResources(tool, args, result);
       const snapshot = recorded ? recorded.snapshot : null;
       const updates = recorded && Array.isArray(recorded.updates) ? recorded.updates : [];
@@ -679,8 +679,8 @@ async function handle(request) {
           : {}),
       }));
     } catch (error) {
-      // MCP 规范：已被取消的请求不再回响应（客户端已放弃等待）。取消的最终进度通知由
-      // CALLS.cancel 负责；这里先等它发完，避免 finally 提前 dispose 掉进度会话。
+ // MCP 规范：已被取消的请求不再回响应（客户端已放弃等待）。取消的最终进度通知由
+ // CALLS.cancel 负责；这里先等它发完，避免 finally 提前 dispose 掉进度会话。
       if (call.cancelled) {
         if (call.cancelSettled) {
           try { await call.cancelSettled; } catch { /* 取消报告失败不影响抑制响应 */ }
@@ -689,15 +689,15 @@ async function handle(request) {
         return;
       }
       progress.fail(error);
-      // 错误恢复映射：文本保持历史格式（`code: message` + 下一步提示），另在 _meta
-      // 里给结构化分类/重试建议（见 mcp/error-map.mjs），旧客户端忽略 _meta 不受影响。
+ // 错误恢复映射：文本保持历史格式（`code: message` + 下一步提示），另在 _meta
+ // 里给结构化分类/重试建议（见 mcp/error-map.mjs），旧客户端忽略 _meta 不受影响。
       const envelope = errorEnvelope(error, {
         tool: tool.name,
         tier: policy.tier,
         elapsedMs: Date.now() - startedAt,
       });
-      // 第十一批-C：多步恢复剧本（code → 步骤序列 + 退避 + 是否需要人工），
-      // 与 error-map 的单步重试建议互补；只建议，server 不自动重放工具。
+ // 第十一批-C：多步恢复剧本（code → 步骤序列 + 退避 + 是否需要人工），
+ // 与 error-map 的单步重试建议互补；只建议，server 不自动重放工具。
       const recovery = planRecovery({ code: envelope.code, tool: tool.name });
       ok(id, {
         content: [{ type: 'text', text: envelope.text }],
@@ -721,14 +721,14 @@ async function handle(request) {
   if (method === 'resources/list') {
     const resourceStats = RESOURCES.stats();
     const now = Date.now();
-    // 行集合可能随快照增长：支持 query/kind/mimeType 过滤 + limit/cursor 分页；
-    // 默认（无参数）保持历史输出（全量、原顺序），只新增 _meta 字段。
+ // 行集合可能随快照增长：支持 query/kind/mimeType 过滤 + limit/cursor 分页；
+ // 默认（无参数）保持历史输出（全量、原顺序），只新增 _meta 字段。
     let resourceRows;
     let listed;
     let graphReport;
     try {
-      // 一次取行集合，同时喂给：过滤/排序/分页（queryResources）、关系图（buildGraphWithDiff）。
-      // 图差量基线是“上一次 resources/list”，因此 graphDiff 表示自上次 list 以来的变化。
+ // 一次取行集合，同时喂给：过滤/排序/分页（queryResources）、关系图（buildGraphWithDiff）。
+ // 图差量基线是“上一次 resources/list”，因此 graphDiff 表示自上次 list 以来的变化。
       resourceRows = RESOURCES.list();
       graphReport = buildGraphWithDiff(LAST_RESOURCE_GRAPH, resourceRows, { templates: RESOURCES.templates() });
       LAST_RESOURCE_GRAPH = graphReport.graph;
@@ -749,7 +749,7 @@ async function handle(request) {
       }
       return;
     }
-    // 订阅覆盖/健康/差量：把“资源有哪些”与“客户端订阅了哪些”对账给客户端看。
+ // 订阅覆盖/健康/差量：把“资源有哪些”与“客户端订阅了哪些”对账给客户端看。
     const subscriptionEntries = SUBSCRIPTIONS.list();
     const subscriptionStats = SUBSCRIPTIONS.stats();
     ok(id, {
@@ -774,16 +774,16 @@ async function handle(request) {
             maxEntryBytes: resourceStats.persistence.limits ? resourceStats.persistence.limits.maxEntryBytes : null,
             lastSave: resourceStats.persistence.lastSave,
           },
-          // 行级分页（与上面字符级分页参数不同：这里是“多少行一页”）。
+ // 行级分页（与上面字符级分页参数不同：这里是“多少行一页”）。
           listPagination: listed.paged,
-          // 索引分布：total/byKind/byMime/dynamic/static/unknown/duplicates。
+ // 索引分布：total/byKind/byMime/dynamic/static/unknown/duplicates。
           index: listed.summary,
-          // 快照新鲜度汇总：fresh/recent/stale/expired 各多少条、哪些需要复核。
+ // 快照新鲜度汇总：fresh/recent/stale/expired 各多少条、哪些需要复核。
           freshness: resourceFreshnessReport({ now }),
-          // 第十一批-C：关系图摘要（节点/边/会话/连通分量/指纹）与自上次 list 的图差量。
+ // 第十一批-C：关系图摘要（节点/边/会话/连通分量/指纹）与自上次 list 的图差量。
           graph: graphReport.summary,
           graphDiff: graphReport.diff,
-          // 订阅覆盖（动态资源覆盖了哪些、哪些悬空、建议订阅什么）+ 健康（长期无通知）。
+ // 订阅覆盖（动态资源覆盖了哪些、哪些悬空、建议订阅什么）+ 健康（长期无通知）。
           subscriptionCoverage: coverageReport(subscriptionEntries, resourceRows, {
             graph: graphReport.graph,
             limits: subscriptionStats.limits,
@@ -799,7 +799,7 @@ async function handle(request) {
     return;
   }
   if (method === 'resources/templates/list') {
-    // 模板数量小，但保持与 resources/list 一致的游标语义（客户端可统一处理）。
+ // 模板数量小，但保持与 resources/list 一致的游标语义（客户端可统一处理）。
     let listed;
     try {
       listed = paginateList(RESOURCES.templates(), {
@@ -831,12 +831,12 @@ async function handle(request) {
     });
     return;
   }
-  // capabilities.resources.subscribe=true：订阅集合只记录 URI（有界、URI 级精确匹配），
-  // 快照更新时由 RESOURCES 的更新 sink → SUBSCRIPTIONS.notifyUpdated 推送
-  // notifications/resources/updated。URI 形状与资源目录在这里先校验：
-  //   - 非法形状/分页查询参数错误 → -32602；
-  //   - 未知资源（bridge://nope）→ -32002；
-  //   - 分页查询串被归一掉：订阅永远针对 baseUri，重新 read 时客户端自己决定 limit/cursor。
+ // capabilities.resources.subscribe=true：订阅集合只记录 URI（有界、URI 级精确匹配），
+ // 快照更新时由 RESOURCES 的更新 sink → SUBSCRIPTIONS.notifyUpdated 推送
+ // notifications/resources/updated。URI 形状与资源目录在这里先校验：
+ // - 非法形状/分页查询参数错误 → -32602；
+ // - 未知资源（bridge://nope）→ -32002；
+ // - 分页查询串被归一掉：订阅永远针对 baseUri，重新 read 时客户端自己决定 limit/cursor。
   if (method === 'resources/subscribe' || method === 'resources/unsubscribe') {
     const uri = params && params.uri;
     if (typeof uri !== 'string' || !uri.trim()) {
@@ -855,8 +855,8 @@ async function handle(request) {
       const report = method === 'resources/subscribe'
         ? SUBSCRIPTIONS.subscribe(baseUri)
         : SUBSCRIPTIONS.unsubscribe(baseUri);
-      // 第十一批-C：订阅差量（相对上一次 subscribe/unsubscribe 回执）+ 健康 + 图谱邻居。
-      // 邻居只告诉客户端“同会话兄弟 / latest 别名 / 技能父文档”，客户端自行决定是否一并订阅。
+ // 第十一批-C：订阅差量（相对上一次 subscribe/unsubscribe 回执）+ 健康 + 图谱邻居。
+ // 邻居只告诉客户端“同会话兄弟 / latest 别名 / 技能父文档”，客户端自行决定是否一并订阅。
       const currentSubscriptions = SUBSCRIPTIONS.list();
       const subscriptionDiff = diffSubscriptions(LAST_SUBSCRIPTIONS, currentSubscriptions);
       LAST_SUBSCRIPTIONS = currentSubscriptions;
@@ -872,7 +872,7 @@ async function handle(request) {
       const related = method === 'resources/subscribe' && graphForRelated
         ? relatedUris(graphForRelated, baseUri, { depth: 1 }).slice(0, 8).map((item) => item.uri)
         : [];
-      // MCP 规范：成功结果为空对象；扩展信息放 _meta（客户端忽略也不影响语义）。
+ // MCP 规范：成功结果为空对象；扩展信息放 _meta（客户端忽略也不影响语义）。
       ok(id, {
         _meta: {
           'browser-bridge/subscription': {
@@ -900,8 +900,8 @@ async function handle(request) {
     const uri = params && params.uri;
     try {
       const read = RESOURCES.read(uri);
-      // 新鲜度分级（additive）：在既有 stale/ageMs 之上给 state/action/hint，
-      // 客户端可据此决定“直接用 / 先复核 / 重新采集”（见 mcp/resource-freshness.mjs）。
+ // 新鲜度分级（additive）：在既有 stale/ageMs 之上给 state/action/hint，
+ // 客户端可据此决定“直接用 / 先复核 / 重新采集”（见 mcp/resource-freshness.mjs）。
       try {
         const meta = read && read._meta && read._meta['browser-bridge/resource'];
         if (meta) {
@@ -911,7 +911,7 @@ async function handle(request) {
           meta.freshnessHint = classification.hint;
         }
       } catch {
-        // 新鲜度派生失败不影响读取结果本身
+ // 新鲜度派生失败不影响读取结果本身
       }
       ok(id, read);
     } catch (error) {
@@ -924,8 +924,8 @@ async function handle(request) {
     return;
   }
   if (method === 'prompts/list') {
-    // 第十一批-C：每条 prompt 声明附版本元数据（version/fingerprint/stability/fallback 语义），
-    // 客户端可缓存并在 prompts/get 时用版本协商确认“拿到的是不是同一份模板”。
+ // 第十一批-C：每条 prompt 声明附版本元数据（version/fingerprint/stability/fallback 语义），
+ // 客户端可缓存并在 prompts/get 时用版本协商确认“拿到的是不是同一份模板”。
     const prompts = listPrompts().map((prompt) => ({
       ...prompt,
       _meta: {
@@ -963,7 +963,7 @@ async function handle(request) {
             cursorParam: 'cursor',
             limitParam: 'limit',
           },
-          // 版本能力声明（含每个 prompt 的当前版本与指纹）。
+ // 版本能力声明（含每个 prompt 的当前版本与指纹）。
           versioning: promptVersionsSnapshot(),
           completion: promptCompletionSnapshot(),
         },
@@ -975,8 +975,8 @@ async function handle(request) {
     const name = params && params.name;
     try {
       const rendered = getPrompt(name, params && params.arguments);
-      // 第十一批-C：版本协商。version 是 additive 扩展参数（params.version 或 _meta.version）；
-      // 不传/不匹配时按当前版本渲染，并在 _meta 显式标 fallback + reason（不伪造旧渲染）。
+ // 第十一批-C：版本协商。version 是 additive 扩展参数（params.version 或 _meta.version）；
+ // 不传/不匹配时按当前版本渲染，并在 _meta 显式标 fallback + reason（不伪造旧渲染）。
       const requested = params && (params.version != null
         ? params.version
         : (params._meta && typeof params._meta === 'object' ? params._meta.version : null));
@@ -1003,7 +1003,7 @@ async function handle(request) {
     return;
   }
   if (method === 'shutdown' || method === 'exit') {
-    // 断开语义：订阅集合随之清空，不把订阅带进下一次 stdio 会话（也不 pretending 已推送）。
+ // 断开语义：订阅集合随之清空，不把订阅带进下一次 stdio 会话（也不 pretending 已推送）。
     SUBSCRIPTIONS.clear(method);
     LAST_SUBSCRIPTIONS = [];
     ok(id, {});
@@ -1018,11 +1018,11 @@ if (IS_MAIN) {
   const rl = readline.createInterface({ input: process.stdin });
   rl.on('line', (line) => {
     if (!line.trim()) return;
-    // 信封层：一行 → 请求/通知/响应/非法（见 mcp/wire.mjs）。
-    //   - 非法/解析错误 → 回 -32602/-32700 错误帧（带能回填的 id）；
-    //   - 响应 → 本 server 不发请求，按噪声忽略；
-    //   - 通知 → 只有 notifications/cancelled 有语义，其余静默忽略（绝不回帧）；
-    //   - 批量数组 → 解码层已按 -32600 拒绝（BridgeDeck 不声明 batch 能力）。
+ // 信封层：一行 → 请求/通知/响应/非法（见 mcp/wire.mjs）。
+ // - 非法/解析错误 → 回 -32602/-32700 错误帧（带能回填的 id）；
+ // - 响应 → 本 server 不发请求，按噪声忽略；
+ // - 通知 → 只有 notifications/cancelled 有语义，其余静默忽略（绝不回帧）；
+ // - 批量数组 → 解码层已按 -32600 拒绝（BridgeDeck 不声明 batch 能力）。
     const decoded = decodeWireLine(line);
     if (!decoded.ok) {
       const error = decoded.error;
@@ -1040,7 +1040,7 @@ if (IS_MAIN) {
     handle(request).catch((error) => fail(request.id, JSONRPC_ERRORS.INTERNAL_ERROR, String((error && error.message) || error)));
   });
   rl.on('close', () => {
-    // 客户端断开：先清订阅（有界集合不跨会话），再停会话退出。
+ // 客户端断开：先清订阅（有界集合不跨会话），再停会话退出。
     const cleared = SUBSCRIPTIONS.clear('client-disconnect');
     if (cleared.cleared > 0) {
       process.stderr.write('resources 订阅已在断开时清理：' + cleared.cleared + ' 条\n');

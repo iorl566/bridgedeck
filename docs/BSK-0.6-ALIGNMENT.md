@@ -25,7 +25,10 @@
 
 ### 协议 2.0
 - BSK 0.6 把 `PROTOCOL_VERSION/MIN_COMPATIBLE` 提到 2.0，并重写 validators/typed EventFrame。
-- BridgeDeck 当前 wire version 为 1.9，0.3.4 扩展已大规模部署；直接 bump 会拒绝现有扩展连接，属于破坏性变更。
+- BridgeDeck 当前 wire version 为 **2.0**（`PROTOCOL_CURRENT` = `MIN_COMPATIBLE_PROTOCOL` = `"2.0"`，`PROTOCOL_BASELINE` = `"1.9"`）。
+  > ⚠️ **Phase 0 实测更正（2026-12-01）**：本行原文写"当前 wire version 为 1.9"，与代码不符。1.9 只是兼容基线，
+  > 不是当前 wire version。据此推出的"本窗口不 bump"结论**已作废**——bump 早已发生。兼容矩阵需按 2.0 重算
+  > （Phase 1 任务）。以 `protocol/manifest.json` 的 `protocolCurrent`/`minCompatible` 为准。
 - 0.6 的**行为**（open wait-until、idle、MCP 工具面等）已在 1.9 上实现；协议版本号本身不改变能力。
 - 决策：在下一个大版本（0.4.x）统一升级扩展+daemon+CLI，并提供兼容窗口；本窗口不 bump。
 

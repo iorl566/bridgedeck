@@ -1,0 +1,263 @@
+{
+  "schema": "bridge.diff-mock/1",
+  "generatedAt": "2026-12-02T03:57:42.384Z",
+  "mode": "mock-daemon",
+  "rustCli": {
+    "path": "target\\release\\bb-cli.exe",
+    "exists": true
+  },
+  "mock": {
+    "port": 59296,
+    "canned": [
+      "read",
+      "click",
+      "status"
+    ],
+    "note": "mock 用固定载荷，两个 CLI 面对同一份数据",
+    "requestLog": [
+      {
+        "method": "read",
+        "paramKeys": [
+          "sessionScope"
+        ]
+      },
+      {
+        "method": "read",
+        "paramKeys": [
+          "sessionScope"
+        ]
+      },
+      {
+        "method": "read",
+        "paramKeys": [
+          "sessionScope"
+        ]
+      },
+      {
+        "method": "read",
+        "paramKeys": [
+          "sessionScope"
+        ]
+      },
+      {
+        "method": "read",
+        "paramKeys": [
+          "sessionScope",
+          "ref"
+        ]
+      },
+      {
+        "method": "read",
+        "paramKeys": [
+          "ref",
+          "sessionScope"
+        ]
+      },
+      {
+        "method": "read",
+        "paramKeys": [
+          "sessionScope",
+          "ref"
+        ]
+      },
+      {
+        "method": "read",
+        "paramKeys": [
+          "ref",
+          "sessionScope"
+        ]
+      },
+      {
+        "method": "click",
+        "paramKeys": [
+          "ref",
+          "sessionScope",
+          "trusted"
+        ]
+      },
+      {
+        "method": "click",
+        "paramKeys": [
+          "ref",
+          "sessionScope",
+          "trusted"
+        ]
+      },
+      {
+        "method": "click",
+        "paramKeys": [
+          "ref",
+          "sessionScope",
+          "trusted"
+        ]
+      },
+      {
+        "method": "click",
+        "paramKeys": [
+          "ref",
+          "sessionScope",
+          "trusted"
+        ]
+      },
+      {
+        "method": "status",
+        "paramKeys": []
+      },
+      {
+        "method": "status",
+        "paramKeys": []
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "read-json",
+      "args": [
+        "read",
+        "--json"
+      ],
+      "comparator": "json",
+      "node": {
+        "exitCode": 0,
+        "stdout": "{\"ok\":true,\"result\":{\"fields\":[{\"ref\":\"@e1\",\"tag\":\"input\",\"type\":\"text\",\"name\":\"user\",\"value\":\"alice\"},{\"ref\":\"@e2\",\"tag\":\"input\",\"type\":\"password\",\"name\":\"pwd\",\"value\":\"hunter2-should-be-masked\"},{\"ref\":\"@e3\",\"tag\":\"input\",\"type\":\"text\",\"name\":\"a-very-long-field-name-exceeding-twenty-chars\",\"value\":\"x\"},{\"ref\":\"@e4\",\"tag\":\"select\",\"type\":\"select-one\",\"name\":\"city\",\"value\":\"\",\"selectedOptions\":[{\"label\":\"上海\",\"value\":\"sh\"},{\"label\":\"北京\",\"value\":\"bj\"}]},{\"ref\":\"@e5\",\"tag\":\"input\",\"type\":\"checkbox\",\"name\":\"agree\",\"value\":\"on\",\"checked\":true,\"disabled\":true,\"required\":true},{\"ref\":\"@e6\",\"tag\":\"input\",\"type\":\"file\",\"name\":\"upload\",\"value\":\"\",\"files\":[\"a.pdf\",\"b.png\"]}]},\"schema\":\"bb.cli/1\",\"command\":\"read\"}\n",
+        "stderrBytes": 0
+      },
+      "rust": {
+        "exitCode": 0,
+        "stdout": "{\"ok\":true,\"result\":{\"fields\":[{\"name\":\"user\",\"ref\":\"@e1\",\"tag\":\"input\",\"type\":\"text\",\"value\":\"alice\"},{\"name\":\"pwd\",\"ref\":\"@e2\",\"tag\":\"input\",\"type\":\"password\",\"value\":\"hunter2-should-be-masked\"},{\"name\":\"a-very-long-field-name-exceeding-twenty-chars\",\"ref\":\"@e3\",\"tag\":\"input\",\"type\":\"text\",\"value\":\"x\"},{\"name\":\"city\",\"ref\":\"@e4\",\"selectedOptions\":[{\"label\":\"上海\",\"value\":\"sh\"},{\"label\":\"北京\",\"value\":\"bj\"}],\"tag\":\"select\",\"type\":\"select-one\",\"value\":\"\"},{\"checked\":true,\"disabled\":true,\"name\":\"agree\",\"ref\":\"@e5\",\"required\":true,\"tag\":\"input\",\"type\":\"checkbox\",\"value\":\"on\"},{\"files\":[\"a.pdf\",\"b.png\"],\"name\":\"upload\",\"ref\":\"@e6\",\"tag\":\"input\",\"type\":\"file\",\"value\":\"\"}]},\"schema\":\"bb.cli/1\",\"command\":\"read\"}\n",
+        "stderrBytes": 0
+      },
+      "diffs": [],
+      "verdict": "match"
+    },
+    {
+      "id": "read-text",
+      "args": [
+        "read"
+      ],
+      "comparator": "text",
+      "node": {
+        "exitCode": 0,
+        "stdout": "ref  tag     type        name                  value          flags\n---  ------  ----------  --------------------  -------------  -------------------------\n@e1  input   text        user                  alice\n@e2  input   password    pwd                   ********\n@e3  input   text        a-very-long-field-n…  x\n@e4  select  select-one  city                  上海 | 北京\n@e5  input   checkbox    agree                 on             disabled,required,checked\n@e6  input   file        upload                a.pdf | b.png\n",
+        "stderrBytes": 0
+      },
+      "rust": {
+        "exitCode": 0,
+        "stdout": "ref  tag     type        name                  value          flags\n---  ------  ----------  --------------------  -------------  -------------------------\n@e1  input   text        user                  alice\n@e2  input   password    pwd                   ********\n@e3  input   text        a-very-long-field-n…  x\n@e4  select  select-one  city                  上海 | 北京\n@e5  input   checkbox    agree                 on             disabled,required,checked\n@e6  input   file        upload                a.pdf | b.png\n",
+        "stderrBytes": 0
+      },
+      "diffs": [],
+      "verdict": "match"
+    },
+    {
+      "id": "read-target-json",
+      "args": [
+        "read",
+        "@e1",
+        "--json"
+      ],
+      "comparator": "json",
+      "node": {
+        "exitCode": 0,
+        "stdout": "{\"ok\":true,\"result\":{\"fields\":[{\"ref\":\"@e1\",\"tag\":\"input\",\"type\":\"text\",\"name\":\"user\",\"value\":\"alice\"},{\"ref\":\"@e2\",\"tag\":\"input\",\"type\":\"password\",\"name\":\"pwd\",\"value\":\"hunter2-should-be-masked\"},{\"ref\":\"@e3\",\"tag\":\"input\",\"type\":\"text\",\"name\":\"a-very-long-field-name-exceeding-twenty-chars\",\"value\":\"x\"},{\"ref\":\"@e4\",\"tag\":\"select\",\"type\":\"select-one\",\"name\":\"city\",\"value\":\"\",\"selectedOptions\":[{\"label\":\"上海\",\"value\":\"sh\"},{\"label\":\"北京\",\"value\":\"bj\"}]},{\"ref\":\"@e5\",\"tag\":\"input\",\"type\":\"checkbox\",\"name\":\"agree\",\"value\":\"on\",\"checked\":true,\"disabled\":true,\"required\":true},{\"ref\":\"@e6\",\"tag\":\"input\",\"type\":\"file\",\"name\":\"upload\",\"value\":\"\",\"files\":[\"a.pdf\",\"b.png\"]}]},\"schema\":\"bb.cli/1\",\"command\":\"read\"}\n",
+        "stderrBytes": 0
+      },
+      "rust": {
+        "exitCode": 0,
+        "stdout": "{\"ok\":true,\"result\":{\"fields\":[{\"name\":\"user\",\"ref\":\"@e1\",\"tag\":\"input\",\"type\":\"text\",\"value\":\"alice\"},{\"name\":\"pwd\",\"ref\":\"@e2\",\"tag\":\"input\",\"type\":\"password\",\"value\":\"hunter2-should-be-masked\"},{\"name\":\"a-very-long-field-name-exceeding-twenty-chars\",\"ref\":\"@e3\",\"tag\":\"input\",\"type\":\"text\",\"value\":\"x\"},{\"name\":\"city\",\"ref\":\"@e4\",\"selectedOptions\":[{\"label\":\"上海\",\"value\":\"sh\"},{\"label\":\"北京\",\"value\":\"bj\"}],\"tag\":\"select\",\"type\":\"select-one\",\"value\":\"\"},{\"checked\":true,\"disabled\":true,\"name\":\"agree\",\"ref\":\"@e5\",\"required\":true,\"tag\":\"input\",\"type\":\"checkbox\",\"value\":\"on\"},{\"files\":[\"a.pdf\",\"b.png\"],\"name\":\"upload\",\"ref\":\"@e6\",\"tag\":\"input\",\"type\":\"file\",\"value\":\"\"}]},\"schema\":\"bb.cli/1\",\"command\":\"read\"}\n",
+        "stderrBytes": 0
+      },
+      "diffs": [],
+      "verdict": "match"
+    },
+    {
+      "id": "read-error-json",
+      "args": [
+        "read",
+        "--ref",
+        "@missing",
+        "--json"
+      ],
+      "comparator": "json",
+      "node": {
+        "exitCode": 1,
+        "stdout": "{\"ok\":false,\"error\":{\"code\":\"E_NO_SESSION\",\"message\":\"没有活动会话（mock）\",\"hint\":\"先运行 bridge session start\",\"retry\":\"after-action\"},\"schema\":\"bb.cli/1\",\"command\":\"read\"}\n",
+        "stderrBytes": 0
+      },
+      "rust": {
+        "exitCode": 1,
+        "stdout": "{\"ok\":false,\"error\":{\"code\":\"E_NO_SESSION\",\"message\":\"没有活动会话（mock）\",\"hint\":\"先运行 bridge session start\",\"retry\":\"after-action\"},\"schema\":\"bb.cli/1\",\"command\":\"read\"}\n",
+        "stderrBytes": 0
+      },
+      "diffs": [],
+      "verdict": "match"
+    },
+    {
+      "id": "click-json",
+      "args": [
+        "click",
+        "@e1",
+        "--json"
+      ],
+      "comparator": "json",
+      "node": {
+        "exitCode": 0,
+        "stdout": "{\"ok\":true,\"result\":{\"ref\":\"@e1\",\"tag\":\"button\"},\"schema\":\"bb.cli/1\",\"command\":\"click\"}\n",
+        "stderrBytes": 0
+      },
+      "rust": {
+        "exitCode": 0,
+        "stdout": "{\"ok\":true,\"result\":{\"ref\":\"@e1\",\"tag\":\"button\"},\"schema\":\"bb.cli/1\",\"command\":\"click\"}\n",
+        "stderrBytes": 0
+      },
+      "diffs": [],
+      "verdict": "match"
+    },
+    {
+      "id": "click-text",
+      "args": [
+        "click",
+        "@e1"
+      ],
+      "comparator": "text",
+      "node": {
+        "exitCode": 0,
+        "stdout": "ok\n",
+        "stderrBytes": 0
+      },
+      "rust": {
+        "exitCode": 0,
+        "stdout": "ok\n",
+        "stderrBytes": 0
+      },
+      "diffs": [],
+      "verdict": "match"
+    },
+    {
+      "id": "status-json",
+      "args": [
+        "status",
+        "--json"
+      ],
+      "comparator": "json",
+      "node": {
+        "exitCode": 0,
+        "stdout": "{\"ok\":true,\"result\":{\"service\":\"browser-bridge\",\"version\":\"0.4.5\",\"protocol\":\"2.0\",\"pid\":4242,\"port\":1,\"uptimeMs\":0,\"browsers\":[],\"sessions\":[],\"inflight\":[]}}\n",
+        "stderrBytes": 0
+      },
+      "rust": {
+        "exitCode": 0,
+        "stdout": "{\"ok\":true,\"result\":{\"browsers\":[],\"inflight\":[],\"pid\":4242,\"port\":1,\"protocol\":\"2.0\",\"service\":\"browser-bridge\",\"sessions\":[],\"uptimeMs\":0,\"version\":\"0.4.5\"}}\n",
+        "stderrBytes": 0
+      },
+      "diffs": [],
+      "verdict": "match"
+    }
+  ],
+  "summary": {
+    "total": 7,
+    "match": 7,
+    "diff": 0,
+    "verdict": "MATCH"
+  }
+}

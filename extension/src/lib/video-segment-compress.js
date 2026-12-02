@@ -5,11 +5,11 @@
 // 且恢复侧只能看到 segments 计数，不知道“哪些段值得保留/去重/重编”。
 //
 // 本模块把分片级存储策略收敛成纯函数：
-//   estimateSegmentBytes()     —— 按时长 × 码率 + 容器开销估段体积；
-//   planSegmentCompression()   —— 段预算：超单段上限的段进 reencode 候选，重复 hash 去重；
-//   compressJournalEntries()   —— 分片日记瘦身（只保留恢复必需字段，去掉 frames 明细）；
-//   mergeVideoEvidence()       —— 把“帧时间轴对账 + 转码预算 + 封装预算 + 存储配额”合成一份证据；
-//   segmentCompressionWire()/describeSegmentCompression() —— 协议字段与一行日志。
+// estimateSegmentBytes() —— 按时长 × 码率 + 容器开销估段体积；
+// planSegmentCompression() —— 段预算：超单段上限的段进 reencode 候选，重复 hash 去重；
+// compressJournalEntries() —— 分片日记瘦身（只保留恢复必需字段，去掉 frames 明细）；
+// mergeVideoEvidence() —— 把“帧时间轴对账 + 转码预算 + 封装预算 + 存储配额”合成一份证据；
+// segmentCompressionWire()/describeSegmentCompression() —— 协议字段与一行日志。
 //
 // 约束：纯计算，不触发 blob 读写；真实执行由 video.js / offscreen 侧按 plan 进行。
 
@@ -29,19 +29,19 @@ export const SEGMENT_CODES = Object.freeze({
 });
 
 export const SEGMENT_DEFAULTS = Object.freeze({
-  // 单段体积上限：与 video-budget.maxSegmentBytes 默认一致（64MB）。
+ // 单段体积上限：与 video-budget.maxSegmentBytes 默认一致（64MB）。
   maxSegmentBytes: 64 * 1024 * 1024,
-  // 目标段体积：8MB（便于崩溃恢复与配额淘汰）。
+ // 目标段体积：8MB（便于崩溃恢复与配额淘汰）。
   targetSegmentBytes: 8 * 1024 * 1024,
-  // 容器开销系数（分片头 + 索引）。
+ // 容器开销系数（分片头 + 索引）。
   containerOverhead: 1.02,
-  // 日记里每条分片的固定开销估算（JSON 字段 + 标点）。
+ // 日记里每条分片的固定开销估算（JSON 字段 + 标点）。
   journalEntryBytes: 220,
-  // 日记瘦身后每片保留的键。
+ // 日记瘦身后每片保留的键。
   journalKeepKeys: Object.freeze(['index', 'bytes', 'hash', 'tMs', 'durationMs', 'keyframe']),
-  // 去重时忽略的帧明细字段。
+ // 去重时忽略的帧明细字段。
   journalDropKeys: Object.freeze(['frames', 'frameReport', 'debug', 'raw']),
-  // 单次规划最多写多少条的段预算上限。
+ // 单次规划最多写多少条的段预算上限。
   maxSegments: 4096,
 });
 
@@ -131,8 +131,8 @@ export function dedupeSegments(segments) {
  * 段预算规划：去重 → 超单段上限的段进 reencode 候选 → 配额决策（与 capture-storage-budget 联动）。
  *
  * @param {{
- *   segments?: object[], usedBytes?: number, quotaBytes?: number, kind?: string,
- *   maxSegmentBytes?: number, targetSegmentBytes?: number, now?: number,
+ * segments?: object[], usedBytes?: number, quotaBytes?: number, kind?: string,
+ * maxSegmentBytes?: number, targetSegmentBytes?: number, now?: number,
  * }} [options]
  */
 export function planSegmentCompression(options = {}) {
@@ -242,7 +242,7 @@ export function compressJournalEntries(entries, options = {}) {
     for (const key of keepKeys) {
       if (entry[key] !== undefined) compact[key] = entry[key];
     }
-    // 帧明细（frames）不保留，但把帧数与可播结论留成计数，避免丢信息。
+ // 帧明细（frames）不保留，但把帧数与可播结论留成计数，避免丢信息。
     const frames = Array.isArray(entry.frames) ? entry.frames : [];
     if (frames.length) {
       compact.frames = frames.length;

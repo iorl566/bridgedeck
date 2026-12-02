@@ -3,11 +3,11 @@
 // src/audit.js 的持久层（chrome.storage.local 的 bb.audit.events）保持原样：
 // 这里只做**纯函数**加工，保证默认输出（entries/total）不变，同时让 `bb.audit.list`
 // 这条路径（bridge.js → ui/audit.js）能按需拿到：
-//   - normalizeAuditEntry：命令条目补齐 seq/证据字段，缺什么标什么（ok/durationMs 没记就是没有）；
-//   - buildAuditSnapshot / diffAuditSnapshots：跨命令、跨会话的快照与差异（新增/消失/变更）；
-//   - buildAuditTimeline：审计命令 + debug journal 事件（同一个 chrome.storage 会话日志）
-//     合成一条时间线，并显式标注间隔；
-//   - correlateAuditWithJournal：按 tab/session + 时间窗做关联，输出 links 与未关联数。
+// - normalizeAuditEntry：命令条目补齐 seq/证据字段，缺什么标什么（ok/durationMs 没记就是没有）；
+// - buildAuditSnapshot / diffAuditSnapshots：跨命令、跨会话的快照与差异（新增/消失/变更）；
+// - buildAuditTimeline：审计命令 + debug journal 事件（同一个 chrome.storage 会话日志）
+//    合成一条时间线，并显式标注间隔；
+// - correlateAuditWithJournal：按 tab/session + 时间窗做关联，输出 links 与未关联数。
 //
 // 纯函数：不读 chrome.storage、不读 DOM；journal 事件由调用方传入。
 

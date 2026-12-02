@@ -3,8 +3,8 @@
 // 为什么单独一层而不是继续堆进 dom.ts：
 // - dom.ts 是 M-C 第二批的“四个核心动作 + 三个薄动作”，已经有稳定单测；
 // - 第三批的面是**只读事实**（metrics/element-state/visual-refs/network-entries）、
-//   通用薄动作（scroll/hover/focus/press/wheel/blur/drag/click-point）与提取
-//   （extract/discover），它们共享“目标解析 + 几何 + 可见性”的底座，但产物形状不同；
+//    通用薄动作（scroll/hover/focus/press/wheel/blur/drag/click-point）与提取
+//    （extract/discover），它们共享“目标解析 + 几何 + 可见性”的底座，但产物形状不同；
 // - 全部函数保持**纯逻辑 + 注入 DomEnvironment**，可以在 Node 里用 fake DOM 单测。
 //
 // 硬约束沿用第二批：不使用 chrome.debugger；输入是合成事件，证据里 trusted:false、
@@ -246,10 +246,10 @@ export function visualRefsOf(
 // ---------------------------------------------------------------------------
 
 export interface ScrollOptions {
-  /** 给 y 时滚到绝对位置（CSS px）；给 x 同理。 */
+ /** 给 y 时滚到绝对位置（CSS px）；给 x 同理。 */
   x?: number | null;
   y?: number | null;
-  /** element 模式：滚到目标元素（scrollIntoView）；缺省时按 x/y 滚窗口。 */
+ /** element 模式：滚到目标元素（scrollIntoView）；缺省时按 x/y 滚窗口。 */
   resolved?: ResolvedTarget | null;
 }
 
@@ -279,7 +279,7 @@ export function scrollPage(env: DomEnvironment, options: ScrollOptions = {}): Co
     try {
       el.scrollIntoView?.({ block: 'center', inline: 'center' });
     } catch {
-      // scrollIntoView 不可用（fake DOM）时退化为什么都不做
+ // scrollIntoView 不可用（fake DOM）时退化为什么都不做
     }
     const rect = rectOf(el);
     const pageY = scrollYOf(env) + rect.top;
@@ -294,7 +294,7 @@ export function scrollPage(env: DomEnvironment, options: ScrollOptions = {}): Co
   try {
     if (typeof env.window.scrollTo === 'function') env.window.scrollTo(clampedX, clampedY);
     else {
-      // fake DOM：直接写 scroll 值
+ // fake DOM：直接写 scroll 值
       const writable = env.window as { scrollX?: number; scrollY?: number };
       writable.scrollX = clampedX;
       writable.scrollY = clampedY;
@@ -365,17 +365,29 @@ function mouseInit(point: { x: number; y: number } | null, extra: DispatchInit =
 }
 
 /** hover：把鼠标移入目标（mouseover/mouseenter/mousemove）。 */
-export function hoverElement(env: DomEnvironment, resolved: ResolvedTarget): ContentThinActionResult {
+export function hoverElement(
+  env: DomEnvironment,
+  resolved: ResolvedTarget,
+  options: { modifiers?: readonly string[] } = {},
+): ContentThinActionResult {
   const el = resolved.element;
   const point = centerOfTarget(env, el);
   try {
     el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   } catch {
-    // 忽略
+ // 忽略
   }
-  fire(env, el, 'mouseover', mouseInit(point));
-  fire(env, el, 'mouseenter', mouseInit(point, { bubbles: false }));
-  fire(env, el, 'mousemove', mouseInit(point));
+ // hover.modifiers：修饰键写进鼠标事件 init（页面能读到 ctrlKey/...）
+  const modifiers = (options.modifiers ?? []).map((item) => String(item).toLowerCase());
+  const modifierInit = {
+    ...(modifiers.includes('ctrl') || modifiers.includes('control') ? { ctrlKey: true } : {}),
+    ...(modifiers.includes('alt') || modifiers.includes('option') ? { altKey: true } : {}),
+    ...(modifiers.includes('shift') ? { shiftKey: true } : {}),
+    ...(modifiers.includes('meta') || modifiers.includes('cmd') || modifiers.includes('win') ? { metaKey: true } : {}),
+  };
+  fire(env, el, 'mouseover', mouseInit(point, modifierInit));
+  fire(env, el, 'mouseenter', mouseInit(point, { bubbles: false, ...modifierInit }));
+  fire(env, el, 'mousemove', mouseInit(point, modifierInit));
   return {
     ok: true,
     via: 'content-script',
@@ -388,6 +400,7 @@ export function hoverElement(env: DomEnvironment, resolved: ResolvedTarget): Con
     y: point ? point.y : null,
     targetTag: tagOf(el).toLowerCase(),
     generated: 3,
+    ...(modifiers.length ? { modifiers } : {}),
   };
 }
 
@@ -455,12 +468,27 @@ export function blurElement(env: DomEnvironment, resolved: ResolvedTarget | null
 }
 
 /** press：向目标（缺省 activeElement/body）派发 keydown/keypress/keyup。 */
-export function pressKey(env: DomEnvironment, resolved: ResolvedTarget | null, key: string): ContentThinActionResult {
+export function pressKey(
+  env: DomEnvironment,
+  resolved: ResolvedTarget | null,
+  key: string,
+  options: { modifiers?: readonly string[] } = {},
+): ContentThinActionResult {
   const name = String(key ?? '').trim();
   if (!name) throw new PageError('E_BAD_ARG', 'press 需要非空 key');
   const el = resolved?.element ?? env.document.activeElement ?? env.document.body ?? env.document.documentElement ?? null;
   if (!el) throw new PageError('E_NOT_FOUND', '页面没有可接收按键的元素');
-  const init = { key: name, code: name, bubbles: true };
+ // 修饰键：内容脚本只能通过事件 init 表达（页面会看到 ctrlKey/altKey/... 为 true）
+  const modifiers = (options.modifiers ?? []).map((item) => String(item).toLowerCase());
+  const init = {
+    key: name,
+    code: name,
+    bubbles: true,
+    ctrlKey: modifiers.includes('ctrl') || modifiers.includes('control'),
+    altKey: modifiers.includes('alt') || modifiers.includes('option'),
+    shiftKey: modifiers.includes('shift'),
+    metaKey: modifiers.includes('meta') || modifiers.includes('cmd') || modifiers.includes('win'),
+  };
   let generated = 0;
   if (fire(env, el, 'keydown', init)) generated += 1;
   if (fire(env, el, 'keypress', init)) generated += 1;
@@ -476,6 +504,8 @@ export function pressKey(env: DomEnvironment, resolved: ResolvedTarget | null, k
     x: null,
     y: null,
     key: name,
+    modifiers,
+    holdApplied: false,
     generated,
     targetTag: tagOf(el).toLowerCase(),
   };
@@ -488,7 +518,7 @@ export function wheelScroll(env: DomEnvironment, resolved: ResolvedTarget | null
   const dx = Number.isFinite(deltaX) ? Math.round(deltaX) : 0;
   const dy = Number.isFinite(deltaY) ? Math.round(deltaY) : 0;
   fire(env, el, 'wheel', { deltaX: dx, deltaY: dy, deltaMode: 0 });
-  // 元素自身可滚动时优先滚它，否则滚窗口（与浏览器默认行为一致的最小实现）。
+ // 元素自身可滚动时优先滚它，否则滚窗口（与浏览器默认行为一致的最小实现）。
   let scrolled = 0;
   try {
     const scrollable = Number(el.scrollHeight) > Number(env.window.innerHeight) && Number(el.scrollHeight) > 0
@@ -513,7 +543,7 @@ export function wheelScroll(env: DomEnvironment, resolved: ResolvedTarget | null
         writable.scrollY = nextY;
       }
     } catch {
-      // 忽略滚动失败（事件仍然派发过）
+ // 忽略滚动失败（事件仍然派发过）
     }
   }
   const viewport = viewportOf(env);
@@ -543,9 +573,9 @@ export interface DragOptions {
   holdMs?: number;
   durationMs?: number;
   steps?: number;
-  /** 落点目标（--to）：pointerup/mouseup 派发到该元素（页面 drop 处理器挂在落点容器上）。 */
+ /** 落点目标（--to）：pointerup/mouseup 派发到该元素（页面 drop 处理器挂在落点容器上）。 */
   toSelector?: string | null;
-  /** 修饰键（--modifiers ctrl+shift）：随事件 init 传给页面处理器。 */
+ /** 修饰键（--modifiers ctrl+shift）：随事件 init 传给页面处理器。 */
   modifiers?: string[];
 }
 
@@ -555,7 +585,7 @@ export function dragElement(env: DomEnvironment, resolved: ResolvedTarget, optio
   try {
     el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   } catch {
-    // 忽略
+ // 忽略
   }
   const from = centerOfTarget(env, el);
   if (!from) throw new PageError('E_NOT_ACTIONABLE', '拖拽目标尺寸为 0', { reason: 'zero-size' });
@@ -570,8 +600,8 @@ export function dragElement(env: DomEnvironment, resolved: ResolvedTarget, optio
     metaKey: modifiers.includes('meta') || modifiers.includes('cmd'),
   };
   const to = { x: from.x + dx, y: from.y + dy };
-  // 落点元素：优先 --to 选择器（页面 drop 处理器通常挂在落点容器上），
-  // 否则用命中测试结果，最后退回起点元素（--dx/--dy 位移拖拽语义）。
+ // 落点元素：优先 --to 选择器（页面 drop 处理器通常挂在落点容器上），
+ // 否则用命中测试结果，最后退回起点元素（--dx/--dy 位移拖拽语义）。
   const dropTarget: ElementLike = (() => {
     const selector = typeof options.toSelector === 'string' && options.toSelector.trim() ? options.toSelector.trim() : '';
     if (selector) {
@@ -579,7 +609,7 @@ export function dragElement(env: DomEnvironment, resolved: ResolvedTarget, optio
         const found = env.document.querySelector?.(selector) ?? null;
         if (found) return found;
       } catch {
-        // 选择器非法时退回命中测试
+ // 选择器非法时退回命中测试
       }
     }
     try {
@@ -595,7 +625,7 @@ export function dragElement(env: DomEnvironment, resolved: ResolvedTarget, optio
     fire(env, el, 'mousemove', mouseInit(point, { buttons: 1 }));
     fire(env, el, 'pointermove', mouseInit(point, { buttons: 1, pointerType: 'mouse' }));
   }
-  // 落点事件：dropzone 的 pointerup/drop 处理器要能收到（source 上的 pointerup 不会冒泡到兄弟节点）。
+ // 落点事件：dropzone 的 pointerup/drop 处理器要能收到（source 上的 pointerup 不会冒泡到兄弟节点）。
   fire(env, dropTarget, 'pointerover', mouseInit(to, { buttons: 0, pointerType: 'mouse' }));
   fire(env, dropTarget, 'pointerup', mouseInit(to, { button: 0, pointerType: 'mouse', ...modifierInit }));
   fire(env, dropTarget, 'mouseup', mouseInit(to, { button: 0, ...modifierInit }));
@@ -761,7 +791,7 @@ function expandHeaderLabels(headerRows: readonly ElementLike[]): string[] {
     if (!row) continue;
     let cursor = 0;
     for (const cell of cellsOf(row)) {
-      // 找当前行第一个空位（rowspan 占位可能让 cursor 需要右移）。
+ // 找当前行第一个空位（rowspan 占位可能让 cursor 需要右移）。
       while (grid[rowIndex]?.[cursor] !== undefined) cursor += 1;
       const label = readCellText(cell);
       const rowspan = spanOf(cell, 'rowspan');
@@ -827,7 +857,7 @@ function readTableShape(table: ElementLike): { headerCount: number; rows: Elemen
     const columns = expandHeaderLabels(headerRows);
     return { headerCount: headerRows.length, rows: dataRows, columns };
   }
-  // ARIA grid 的 columnheader 可能不在 tr 里：直接用它们的文本作为列名。
+ // ARIA grid 的 columnheader 可能不在 tr 里：直接用它们的文本作为列名。
   const looseHeaders = queryAll(table, '[role="columnheader"]');
   if (looseHeaders.length) {
     return {
@@ -836,7 +866,7 @@ function readTableShape(table: ElementLike): { headerCount: number; rows: Elemen
       columns: looseHeaders.slice(0, 64).map((header) => readCellText(header)),
     };
   }
-  // 没有表头：用列号
+ // 没有表头：用列号
   const first = dataRows[0] ?? rows[0];
   const count = first ? cellsOf(first).length : 1;
   const columns: string[] = [];
@@ -1106,7 +1136,7 @@ export function extractPage(env: DomEnvironment, refsByHandle: Map<string, Eleme
     };
   }
 
-  // table / auto：按 target → ref/selector → 最大表格/列表 的顺序解析
+ // table / auto：按 target → ref/selector → 最大表格/列表 的顺序解析
   let element: ElementLike | null = null;
   let label = '';
   let kind: 'table' | 'list' = 'table';
@@ -1120,7 +1150,7 @@ export function extractPage(env: DomEnvironment, refsByHandle: Map<string, Eleme
     element = resolveTarget(doc, refsByHandle, { ref: params.ref ?? null, selector: params.selector ?? null }).element;
     label = String(params.selector ?? params.ref ?? '');
   } else {
-    // auto：优先行数最多的 table，其次最长的列表
+ // auto：优先行数最多的 table，其次最长的列表
     const all = queryAll(root, '*');
     let best: ElementLike | null = null;
     let bestScore = 0;

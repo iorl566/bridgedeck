@@ -1,0 +1,60 @@
+{
+  "schema": "bridge.concurrency/1",
+  "concurrency": 32,
+  "rounds": 3,
+  "note": "CLI 并发（进程启动 + IPC + 渲染）；BSK 已关浏览器等待；两侧各自守护 daemon",
+  "rust": {
+    "label": "bb-cli (Rust)",
+    "rounds": [
+      {
+        "wallMs": 158.5,
+        "failures": 0,
+        "p50": 91.07,
+        "p95": 151.08
+      },
+      {
+        "wallMs": 155.8,
+        "failures": 0,
+        "p50": 91.83,
+        "p95": 147.34
+      },
+      {
+        "wallMs": 150.4,
+        "failures": 0,
+        "p50": 84.47,
+        "p95": 143.85
+      }
+    ],
+    "medianWallMs": 155.8,
+    "medianP50Ms": 91.07,
+    "failures": 0
+  },
+  "bsk": {
+    "label": "bsk 0.6.0",
+    "rounds": [
+      {
+        "wallMs": 162.5,
+        "failures": 0,
+        "p50": 88.65,
+        "p95": 148.51
+      },
+      {
+        "wallMs": 160.1,
+        "failures": 0,
+        "p50": 84.51,
+        "p95": 146.48
+      },
+      {
+        "wallMs": 163.9,
+        "failures": 0,
+        "p50": 90.1,
+        "p95": 151.54
+      }
+    ],
+    "medianWallMs": 162.5,
+    "medianP50Ms": 88.65,
+    "failures": 0
+  },
+  "wallRatio": 0.959,
+  "p50Ratio": 1.027
+}

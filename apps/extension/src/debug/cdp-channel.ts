@@ -2,7 +2,7 @@
 //
 // 为什么需要它：`src/cdp/**` 是通道单源（attach 去重/超时/子 session/teardown），
 // 但 debug/Fetch/trace/pdf/emulate/shadow 这些业务域只需要其中 4 个能力：
-//   acquire/release（feature 租约）、send（命令）、onEvent（事件）、sendToSession。
+// acquire/release（feature 租约）、send（命令）、onEvent（事件）、sendToSession。
 // 这里用结构化子集描述它，任何满足形状的对象都能注入（单测用假通道，运行时用
 // `new CdpClient()`）——业务模块不 import chrome.debugger，也不重复造 attach。
 

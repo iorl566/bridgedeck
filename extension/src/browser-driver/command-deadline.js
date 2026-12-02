@@ -51,14 +51,14 @@ export class CdpReadTimeoutError extends Error {
     this.phase = phase;
   }
 
-  /**
-   * Build the error used when a read must not be queued behind a pending one.
-   *
-   * @param {string} method Browser protocol method name.
-   * @param {number | undefined} tabId Tab the read belongs to.
-   * @param {string} [sessionId] Session of the read that is still pending.
-   * @returns {CdpReadTimeoutError} Error with `phase` set to `blocked`.
-   */
+ /**
+ * Build the error used when a read must not be queued behind a pending one.
+ *
+ * @param {string} method Browser protocol method name.
+ * @param {number | undefined} tabId Tab the read belongs to.
+ * @param {string} [sessionId] Session of the read that is still pending.
+ * @returns {CdpReadTimeoutError} Error with `phase` set to `blocked`.
+ */
   static stillPending(method, tabId, sessionId) {
     const error = new CdpReadTimeoutError(method, tabId, 0, sessionId, 'blocked');
     error.message = `Browser read ${method} refused: an earlier read on tab ${tabId} is still pending in Chrome. ${RECOVERY}`;
@@ -69,7 +69,7 @@ export class CdpReadTimeoutError extends Error {
 /**
  * @param {unknown} error Value thrown by a read.
  * @returns {{ data?: { reason: string, phase?: string, method?: string, process?: string } }}
- *   Error details for a read timeout, or an empty object for any other error.
+ * Error details for a read timeout, or an empty object for any other error.
  */
 export function readTimeoutDetails(error) {
   return error instanceof Error && error.name === 'CdpReadTimeoutError'
@@ -107,23 +107,23 @@ export function readTimeoutDetails(error) {
  * * Disposal clears every tab.
  */
 export class CdpReadGate {
-  /** Create an empty gate; tabs are added lazily by `run`. */
+ /** Create an empty gate; tabs are added lazily by `run`. */
   constructor() { this.tabs = new Map(); }
 
-  /**
-   * Run one read under the gate and an optional deadline.
-   *
-   * Refuses guarded methods when an earlier read on the tab is still pending,
-   * clears the block once the original command settles, and rejects with the
-   * abort reason without cancelling the native command.
-   *
-   * @param {import('./chromium-cdp.js').CdpTarget} target Target the read uses.
-   * @param {string} method Browser protocol method name.
-   * @param {() => Promise<any>} run Starts the native command.
-   * @param {number} [timeoutMs] Deadline in milliseconds.
-   * @param {AbortSignal} [signal] Cancels the caller's wait, not the command.
-   * @returns {Promise<any>} Command result, or a timeout/abort rejection.
-   */
+ /**
+ * Run one read under the gate and an optional deadline.
+ *
+ * Refuses guarded methods when an earlier read on the tab is still pending,
+ * clears the block once the original command settles, and rejects with the
+ * abort reason without cancelling the native command.
+ *
+ * @param {import('./chromium-cdp.js').CdpTarget} target Target the read uses.
+ * @param {string} method Browser protocol method name.
+ * @param {() => Promise<any>} run Starts the native command.
+ * @param {number} [timeoutMs] Deadline in milliseconds.
+ * @param {AbortSignal} [signal] Cancels the caller's wait, not the command.
+ * @returns {Promise<any>} Command result, or a timeout/abort rejection.
+ */
   run(target, method, run, timeoutMs, signal) {
     signal?.throwIfAborted();
     let sessions = this.tabs.get(target.tabId);
@@ -151,23 +151,23 @@ export class CdpReadGate {
     return waitForAbort(work, signal, () => blockUntilSettled(CdpReadTimeoutError.stillPending(method, target.tabId, target.sessionId)));
   }
 
-  /**
-   * @param {number} tabId Tab whose gate is released.
-   * @param {string} [sessionId] Session to release; omit to release the tab.
-   * @returns {void}
-   */
-  /**
-   * Clear the block for one session once its native command settled.
-   *
-   * @param {number} tabId
-   * @param {string} [sessionId] Root session when omitted.
-   */
+ /**
+ * @param {number} tabId Tab whose gate is released.
+ * @param {string} [sessionId] Session to release; omit to release the tab.
+ * @returns {void}
+ */
+ /**
+ * Clear the block for one session once its native command settled.
+ *
+ * @param {number} tabId
+ * @param {string} [sessionId] Root session when omitted.
+ */
   reset(tabId, sessionId) {
     if (sessionId) this.tabs.get(tabId)?.delete(sessionId);
     else this.tabs.delete(tabId);
   }
-  /** @returns {void} Removes every recorded gate. */
-  /** Drop every tab/session block on driver disposal. */
+ /** @returns {void} Removes every recorded gate. */
+ /** Drop every tab/session block on driver disposal. */
   clear() { this.tabs.clear(); }
 }
 
@@ -202,7 +202,7 @@ async function waitForAbort(work, signal, onAbort) {
  * @param {() => Promise<any>} run Starts the native command.
  * @param {number} [timeoutMs] Deadline in milliseconds.
  * @param {{ timedOut: (error: CdpReadTimeoutError) => void, settled: () => void }} [lifecycle]
- *   Gate callbacks for a deadline and for the command settling.
+ * Gate callbacks for a deadline and for the command settling.
  * @returns {Promise<any>} Command result, or a timeout rejection.
  */
 export async function runCdpCommand(target, method, run, timeoutMs = method === 'Accessibility.disable'

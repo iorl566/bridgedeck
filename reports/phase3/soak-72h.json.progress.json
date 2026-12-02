@@ -1,0 +1,252 @@
+{
+  "schema": "bridge.daemon-soak.progress/1",
+  "outPath": "reports\\phase3\\soak-72h.json",
+  "startedAt": "2026-12-01T12:55:14.222Z",
+  "updatedAt": "2026-12-01T13:05:29.683Z",
+  "finished": false,
+  "plan": {
+    "seconds": 259200,
+    "maxRps": 200,
+    "sampleEverySec": 600
+  },
+  "elapsedSec": 602,
+  "remainingSec": 258598,
+  "requests": 120000,
+  "failures": 92290,
+  "perSecond": 199.3,
+  "samples": [
+    {
+      "at": 0,
+      "handles": 78,
+      "threads": 4,
+      "wsMiB": 6.61
+    },
+    {
+      "at": 100,
+      "handles": 78,
+      "threads": 4,
+      "wsMiB": 6.65
+    },
+    {
+      "at": 200,
+      "handles": 78,
+      "threads": 4,
+      "wsMiB": 6.65
+    },
+    {
+      "at": 300,
+      "handles": 78,
+      "threads": 4,
+      "wsMiB": 6.65
+    },
+    {
+      "at": 400,
+      "handles": 78,
+      "threads": 4,
+      "wsMiB": 6.65
+    },
+    {
+      "at": 500,
+      "handles": 78,
+      "threads": 4,
+      "wsMiB": 6.65
+    },
+    {
+      "at": 600,
+      "handles": 78,
+      "threads": 4,
+      "wsMiB": 6.65
+    },
+    {
+      "at": 700,
+      "handles": 78,
+      "threads": 4,
+      "wsMiB": 6.65
+    },
+    {
+      "at": 800,
+      "handles": 78,
+      "threads": 4,
+      "wsMiB": 6.65
+    },
+    {
+      "at": 900,
+      "handles": 78,
+      "threads": 4,
+      "wsMiB": 6.65
+    },
+    {
+      "at": 1000,
+      "handles": 78,
+      "threads": 4,
+      "wsMiB": 6.76
+    },
+    {
+      "at": 1100,
+      "handles": 78,
+      "threads": 4,
+      "wsMiB": 6.65
+    },
+    {
+      "at": 1200,
+      "handles": 78,
+      "threads": 4,
+      "wsMiB": 6.76
+    },
+    {
+      "at": 1300,
+      "handles": 78,
+      "threads": 4,
+      "wsMiB": 6.65
+    },
+    {
+      "at": 1400,
+      "handles": 78,
+      "threads": 4,
+      "wsMiB": 6.76
+    },
+    {
+      "at": 1500,
+      "handles": 78,
+      "threads": 4,
+      "wsMiB": 6.76
+    },
+    {
+      "at": 1600,
+      "handles": 78,
+      "threads": 4,
+      "wsMiB": 6.76
+    },
+    {
+      "at": 1700,
+      "handles": 78,
+      "threads": 4,
+      "wsMiB": 6.65
+    },
+    {
+      "at": 1800,
+      "handles": 78,
+      "threads": 4,
+      "wsMiB": 6.76
+    },
+    {
+      "at": 1900,
+      "handles": 78,
+      "threads": 4,
+      "wsMiB": 6.76
+    },
+    {
+      "at": 2000,
+      "handles": 78,
+      "threads": 4,
+      "wsMiB": 6.76
+    },
+    {
+      "at": "soak+600s",
+      "requests": 120000,
+      "failures": 92290
+    }
+  ],
+  "failureSamples": [
+    {
+      "atSec": 139,
+      "method": "status",
+      "status": 0
+    },
+    {
+      "atSec": 139,
+      "method": "status",
+      "status": 0
+    },
+    {
+      "atSec": 139,
+      "method": "status",
+      "status": 0
+    },
+    {
+      "atSec": 139,
+      "method": "no.such.method",
+      "status": 0
+    },
+    {
+      "atSec": 139,
+      "method": "status",
+      "status": 0
+    },
+    {
+      "atSec": 139,
+      "method": "status",
+      "status": 0
+    },
+    {
+      "atSec": 139,
+      "method": "status",
+      "status": 0
+    },
+    {
+      "atSec": 139,
+      "method": "status",
+      "status": 0
+    },
+    {
+      "atSec": 139,
+      "method": "status",
+      "status": 0
+    },
+    {
+      "atSec": 139,
+      "method": "status",
+      "status": 0
+    },
+    {
+      "atSec": 139,
+      "method": "no.such.method",
+      "status": 0
+    },
+    {
+      "atSec": 139,
+      "method": "status",
+      "status": 0
+    },
+    {
+      "atSec": 139,
+      "method": "status",
+      "status": 0
+    },
+    {
+      "atSec": 139,
+      "method": "status",
+      "status": 0
+    },
+    {
+      "atSec": 139,
+      "method": "status",
+      "status": 0
+    },
+    {
+      "atSec": 139,
+      "method": "status",
+      "status": 0
+    },
+    {
+      "atSec": 139,
+      "method": "status",
+      "status": 0
+    },
+    {
+      "atSec": 139,
+      "method": "no.such.method",
+      "status": 0
+    },
+    {
+      "atSec": 139,
+      "method": "status",
+      "status": 0
+    },
+    {
+      "atSec": 139,
+      "method": "status",
+      "status": 0
+    }
+  ]
+}

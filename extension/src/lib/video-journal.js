@@ -4,19 +4,19 @@
 // mp4-fragments 的 in-stream 分片日记（FRAGMENT_JOURNAL_CODES）。这两者都是“整条记录写成功
 // 才有意义”，SW 被回收/浏览器崩溃时缺的是“**录到第几片、每片多少字节、hash 是多少**”的
 // 增量事实——于是：
-//   1) recoverVideo 只能看到“记录里有没有 blob”，判断不出“拍到一半还是写完了”；
-//   2) 中途写坏的片没有链式摘要，无法定位是哪一片坏掉（只能整条判死）；
-//   3) 恢复出来的记录缺“当时预算/降级到哪一档/帧校验结论”，evidence 不闭环。
+// 1) recoverVideo 只能看到“记录里有没有 blob”，判断不出“拍到一半还是写完了”；
+// 2) 中途写坏的片没有链式摘要，无法定位是哪一片坏掉（只能整条判死）；
+// 3) 恢复出来的记录缺“当时预算/降级到哪一档/帧校验结论”，evidence 不闭环。
 //
 // 本模块定义“录制持久化日记”的数据模型与纯函数（落盘由 video.js 负责，写 chrome.storage 与
 // record 字段，不新增 object store）：
-//   createJournal()/appendEntry()  —— 建日记、追加分片条目（幂等：同 sequence 重复写只记 duplicate）；
-//   sealJournal()                  —— 密封：条目连续、字节齐、链摘要一致才允许 sealed；
-//   validateJournal()              —— 结构/顺序/缺口/链摘要自检；
-//   replayJournal()                —— 重放：结合盘上可用分片算出 resume/rebuild/restart/sealed；
-//   resumeJournal()                —— 幂等吸收恢复出来的条目；
-//   journalChainDigest()           —— 链式摘要（每片 digest = hash(prevDigest + 条目规范串)）；
-//   journalRecordFields()/summarizeJournal()/describeJournal()/journalFromRecord()。
+// createJournal()/appendEntry() —— 建日记、追加分片条目（幂等：同 sequence 重复写只记 duplicate）；
+// sealJournal() —— 密封：条目连续、字节齐、链摘要一致才允许 sealed；
+// validateJournal() —— 结构/顺序/缺口/链摘要自检；
+// replayJournal() —— 重放：结合盘上可用分片算出 resume/rebuild/restart/sealed；
+// resumeJournal() —— 幂等吸收恢复出来的条目；
+// journalChainDigest() —— 链式摘要（每片 digest = hash(prevDigest + 条目规范串)）；
+// journalRecordFields()/summarizeJournal()/describeJournal()/journalFromRecord()。
 //
 // 说明：链摘要用 FNV-1a + djb2 双 32 位（与 longshot-manifest/hashLongshotBytes 同一实现思路），
 // 只用于“片是否被改写/错位”的完整性判断，不是密码学签名；真正的内容校验仍走 video-verify 的
@@ -29,15 +29,15 @@ export const JOURNAL_STATES = Object.freeze(['open', 'sealing', 'sealed', 'recov
 export const JOURNAL_ACTIONS = Object.freeze(['continue', 'resume', 'rebuild', 'restart', 'sealed', 'skip']);
 
 export const JOURNAL_DEFAULTS = Object.freeze({
-  // 一条录制的分片条目上限（10 分钟 @ 2s 一片 = 300 片，4096 足够且能挡住坏数据）。
+ // 一条录制的分片条目上限（10 分钟 @ 2s 一片 = 300 片，4096 足够且能挡住坏数据）。
   maxEntries: 4096,
-  // 日记覆盖的字节上限（与 video.js 的 MAX_BYTES 对齐：256MB）。
+ // 日记覆盖的字节上限（与 video.js 的 MAX_BYTES 对齐：256MB）。
   maxBytes: 256 * 1024 * 1024,
-  // 允许的序号缺口（0 = 必须连续；恢复出来的日记可以带缺口语义，但必须显式记录）。
+ // 允许的序号缺口（0 = 必须连续；恢复出来的日记可以带缺口语义，但必须显式记录）。
   maxGapTolerance: 0,
-  // 密封宽限：封版时间早于最后一条条目时间时判失败（时钟乱序证据）。
+ // 密封宽限：封版时间早于最后一条条目时间时判失败（时钟乱序证据）。
   sealGraceMs: 5000,
-  // 日记 TTL：超过一天未密封的日记只用于恢复证据，不再续写。
+ // 日记 TTL：超过一天未密封的日记只用于恢复证据，不再续写。
   maxAgeMs: 24 * 60 * 60 * 1000,
 });
 
@@ -206,9 +206,9 @@ export function appendEntry(journal, entry, options = {}) {
     return { journal, entry: null, duplicate: false, accepted: false, code: JOURNAL_CODES.ENTRY_AFTER_SEAL };
   }
   const normalized = normalizeJournalEntry(entry, journal.nextSequence != null ? journal.nextSequence : entries.length);
-  // 条目时间取“追加时刻”，而不是 normalize 的默认 now：密封时要用它判时钟乱序。
+ // 条目时间取“追加时刻”，而不是 normalize 的默认 now：密封时要用它判时钟乱序。
   normalized.at = isoAt(now, now);
-  // 幂等键有两个：sequence（重发的同一条）与 index（同一分片重复落库）。
+ // 幂等键有两个：sequence（重发的同一条）与 index（同一分片重复落库）。
   const existingBySequence = entries.find((item) => intOr(item.sequence, -1) === normalized.sequence);
   if (existingBySequence) {
     return { journal, entry: existingBySequence, duplicate: true, accepted: false, code: JOURNAL_CODES.ENTRY_DUPLICATE };
@@ -380,12 +380,12 @@ export function validateJournal(journal, options = {}) {
 /**
  * 重放/恢复决策：日记 + 盘上可用分片 → 该继续、续写、重建、重来还是已封版。
  * @param {{
- *   journal: object|null, available?: Array<string|number|object>, now?: number,
- *   maxAgeMs?: number, manifest?: object|null,
+ * journal: object|null, available?: Array<string|number|object>, now?: number,
+ * maxAgeMs?: number, manifest?: object|null,
  * }} params
  * @returns {{
- *   ok: boolean, action: string, state: string, sealed: boolean, missing: number[], orphan: number[],
- *   recovered: Array<number>, entries: number, bytes: number, reasons: string[], ageMs: number,
+ * ok: boolean, action: string, state: string, sealed: boolean, missing: number[], orphan: number[],
+ * recovered: Array<number>, entries: number, bytes: number, reasons: string[], ageMs: number,
  * }}
  */
 export function replayJournal(params = {}) {
@@ -479,7 +479,7 @@ export function replayJournal(params = {}) {
   }
   if (missing.length) {
     reasons.push('日记记录 ' + expected + ' 片，盘上缺 ' + missing.length + ' 片：可恢复前缀/洞');
-    // 第一片就缺 → 容器没有 init segment，只能重来。
+ // 第一片就缺 → 容器没有 init segment，只能重来。
     if (missing.includes(0)) {
       reasons.push('首片缺失（没有 init 分片），无法重建容器');
       return { ok: false, action: 'restart', state: 'broken', sealed: false, missing, orphan, recovered, entries: expected, bytes: intOr(journal.totalBytes, 0), reasons, ageMs };

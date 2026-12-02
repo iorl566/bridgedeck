@@ -2,11 +2,11 @@
 //
 // 层种类（后 → 前）：base → fixed-sticky → floating → blocking → top-layer。
 // 输出 { index, kind, zIndex, blocking, rect?, level?, role?, name?, coverage?, topLayer? }：
-//   - index：绘制顺序（0 = 文档基底，越大越靠前）；
-//   - zIndex：computed z-index，未知为 null（不是 0）；
-//   - blocking：是否阻挡指针（dialog/modal/遮罩），例如 popover 的 top-layer 不算阻挡；
-//   - rect：DIP 矩形（无几何事实时为 null）。
-// 输入兼容阻塞层既有输出（computeBlockingLayers），也接受页面侧 layerStackFacts 或原始事实对象。
+// - index：绘制顺序（0 = 文档基底，越大越靠前）；
+// - zIndex：computed z-index，未知为 null（不是 0）；
+// - blocking：是否阻挡指针（dialog/modal/遮罩），例如 popover 的 top-layer 不算阻挡；
+// - rect：DIP 矩形（无几何事实时为 null）。
+//    输入兼容阻塞层既有输出（computeBlockingLayers），也接受页面侧 layerStackFacts 或原始事实对象。
 
 export const VOM_LAYERS_VERSION = 1;
 

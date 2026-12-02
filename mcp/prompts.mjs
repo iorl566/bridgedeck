@@ -4,13 +4,13 @@
 // 资源 URI、分页语义与恢复策略编码进去，减少每个客户端自己重复写系统提示。
 //
 // 约定：
-//   - prompts/list 只返回声明（不含渲染结果）；tags/resources 放在 _meta 下，保持
-//     MCP prompt 声明字段最小集；
-//   - prompts/get 校验必填/未知/枚举参数，渲染出 MCP 规范的 messages；
-//   - 模板里显式提到 tier：read 工具可直接调，destructive 工具需要 _meta 审批；
-//   - 模板里显式提到 resources（bridge://skill/SKILL.md、bridge://observation/latest、
-//     bridge://debug/journal/latest），让客户端知道“大文本按需读 + ?limit=&cursor= 分页”；
-//   - 纯函数、无 IO，可离线渲染（测试不需要 daemon/浏览器）。
+// - prompts/list 只返回声明（不含渲染结果）；tags/resources 放在 _meta 下，保持
+//    MCP prompt 声明字段最小集；
+// - prompts/get 校验必填/未知/枚举参数，渲染出 MCP 规范的 messages；
+// - 模板里显式提到 tier：read 工具可直接调，destructive 工具需要 _meta 审批；
+// - 模板里显式提到 resources（bridge://skill/SKILL.md、bridge://observation/latest、
+//    bridge://debug/journal/latest），让客户端知道“大文本按需读 + ?limit=&cursor= 分页”；
+// - 纯函数、无 IO，可离线渲染（测试不需要 daemon/浏览器）。
 
 export const PROMPT_ERRORS = Object.freeze({
   NOT_FOUND: 'E_NOT_FOUND',
@@ -410,7 +410,7 @@ export function getPrompt(name, args) {
     _meta: {
       'browser-bridge/prompt': {
         ...promptMeta(prompt),
-        // 渲染时实际生效的参数（客户端可回显/审计）
+ // 渲染时实际生效的参数（客户端可回显/审计）
         arguments: prompt.arguments.map((argument) => ({ name: argument.name, value: values[argument.name] || '' })),
       },
     },
@@ -473,7 +473,7 @@ export function auditPrompts() {
     } catch (error) {
       errors.push({ code: 'prompt-render', prompt: prompt.name, message: String((error && error.message) || error) });
     }
-    // 非法参数必须被拒绝：缺必填 / 未声明 / 枚举越界。
+ // 非法参数必须被拒绝：缺必填 / 未声明 / 枚举越界。
     if (prompt.arguments.some((argument) => argument.required)) {
       const missing = validatePromptArguments(prompt.name, {});
       if (missing.ok || missing.errors[0].code !== PROMPT_ERRORS.MISSING_ARG) {

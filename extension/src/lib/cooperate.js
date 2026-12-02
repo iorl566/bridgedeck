@@ -1,45 +1,45 @@
 // src/lib/cooperate.js —— 协作 passthrough 租约的引用计数调度器（人机互斥 + handback + revision 全链路）。
 //
 // 0.3.0 的 passthrough 是一条“单槽”链路：
-//   cooperation.beginCooperationPassthrough() 签发一次性 token → 内容脚本解锁；
-//   dispatch.js 在 tabId → lease 的 Map 里记一份（dispatch.js:483），动作结束消费掉。
+// cooperation.beginCooperationPassthrough() 签发一次性 token → 内容脚本解锁；
+// dispatch.js 在 tabId → lease 的 Map 里记一份（dispatch.js:483），动作结束消费掉。
 // 这条链路在并行/嵌套场景下有四个缺口：
-//   1. 同一 tab 的嵌套动作会覆盖单槽（后一次 begin 覆盖前一次 lease，前一次永不消费）；
-//   2. 引用计数只在 capture-suppression 里做，passthrough 本身没有“还差几层”的概念；
-//   3. 人工活动与 Agent 租约没有互斥判定：人刚停手 100ms，下一个动作就抢走焦点；
-//   4. handback（人工把控制交回 Agent）没有状态机，也没有“交还时租约必须已清空”的
-//      前置条件，异常路径可以带着租约进入 Agent 控制态。
+// 1. 同一 tab 的嵌套动作会覆盖单槽（后一次 begin 覆盖前一次 lease，前一次永不消费）；
+// 2. 引用计数只在 capture-suppression 里做，passthrough 本身没有“还差几层”的概念；
+// 3. 人工活动与 Agent 租约没有互斥判定：人刚停手 100ms，下一个动作就抢走焦点；
+// 4. handback（人工把控制交回 Agent）没有状态机，也没有“交还时租约必须已清空”的
+//    前置条件，异常路径可以带着租约进入 Agent 控制态。
 //
 // 本模块把上面四件事收敛成一份可证据化的调度：
 //
-//   acquire(tabId, {kind, method, ttlMs, expectation}) → 租约句柄
-//     - 每个 tab 维护租约栈（深度上限，默认 8），嵌套 acquire 记 depth+1；
-//     - 每次 acquire 都 mint 一个独立 passthrough token（passsthrough-token.js），
-//       因此任何一层崩溃都不会让其它层的 token 悬空；
-//     - kind 映射到 capture-suppression 抑制作用域（原生输入/截图/录制），
-//       acquire 即 begin、release 即 end —— 引用计数由 capture-suppression 保证；
-//   release(handle) → 释放并给出 token/抑制/revision 三段证据（重复 release 幂等）
-//   releaseAll(tabId) → tab 关闭/出错时倒序清空（fail closed：先撤 token 再记证据）
+// acquire(tabId, {kind, method, ttlMs, expectation}) → 租约句柄
+// - 每个 tab 维护租约栈（深度上限，默认 8），嵌套 acquire 记 depth+1；
+// - 每次 acquire 都 mint 一个独立 passthrough token（passsthrough-token.js），
+//    因此任何一层崩溃都不会让其它层的 token 悬空；
+// - kind 映射到 capture-suppression 抑制作用域（原生输入/截图/录制），
+//    acquire 即 begin、release 即 end —— 引用计数由 capture-suppression 保证；
+//    release(handle) → 释放并给出 token/抑制/revision 三段证据（重复 release 幂等）
+//    releaseAll(tabId) → tab 关闭/出错时倒序清空（fail closed：先撤 token 再记证据）
 //
-//   mayAct(tabId, {method, borrowGate}) → 动作前的互斥判定
-//     controller 状态机（held/handoff）> 借用确认 pending > 人机冲突 > 人工冷却；
-//     判定只报告不处决（真正拦截仍在 dispatch/control），但证据能被 CLI 复现。
+// mayAct(tabId, {method, borrowGate}) → 动作前的互斥判定
+// controller 状态机（held/handoff）> 借用确认 pending > 人机冲突 > 人工冷却；
+// 判定只报告不处决（真正拦截仍在 dispatch/control），但证据能被 CLI 复现。
 //
-//   beginHandback / completeHandback / abortHandback → handback 状态机
-//     状态：idle → human-active → handback-pending → handback-done → agent-active
-//     前置：开始交还必须没有活跃租约（否则 E_LEASE_ACTIVE，绝不带着解锁令牌交权）；
-//     结算：驱动 controller-state 的 human.return / handoff.settle.agent / agent.claim，
-//     并把四项 revision（control/authority/revision/frameEpoch）在交还前后的向量
-//     与 stale 方向一起封存成可校验证据。
+// beginHandback / completeHandback / abortHandback → handback 状态机
+// 状态：idle → human-active → handback-pending → handback-done → agent-active
+// 前置：开始交还必须没有活跃租约（否则 E_LEASE_ACTIVE，绝不带着解锁令牌交权）；
+// 结算：驱动 controller-state 的 human.return / handoff.settle.agent / agent.claim，
+// 并把四项 revision（control/authority/revision/frameEpoch）在交还前后的向量
+// 与 stale 方向一起封存成可校验证据。
 //
-//   alignRevision(tabId, remote) / revisionTrace(tabId) → revision 全链路
-//     直接复用 control-generation.js 的 align/bump/record（revision-chain 单源），
-//     不在此模块里重新实现计数合并；stale 方向只由 compareRevisionVectors 判定。
+// alignRevision(tabId, remote) / revisionTrace(tabId) → revision 全链路
+// 直接复用 control-generation.js 的 align/bump/record（revision-chain 单源），
+// 不在此模块里重新实现计数合并；stale 方向只由 compareRevisionVectors 判定。
 //
 // 约定：
-//   - 纯内存 + 可注入时钟/依赖，不碰 DOM/chrome 直接 API；
-//   - 结构化返回，绝不抛异常（除 withLease 透传回调自身的异常）；
-//   - 所有证据里 token 一律打码，避免租约凭据进日志/诊断。
+// - 纯内存 + 可注入时钟/依赖，不碰 DOM/chrome 直接 API；
+// - 结构化返回，绝不抛异常（除 withLease 透传回调自身的异常）；
+// - 所有证据里 token 一律打码，避免租约凭据进日志/诊断。
 
 import { passthroughTokens } from './passthrough-token.js';
 import { suppressionScope, SUPPRESSION_KINDS, SUPPRESSION_OUTCOMES } from './suppression-scope.js';
@@ -83,20 +83,20 @@ let leaseSequence = 0;
 /**
  * 创建协作租约调度器。
  * @param {{
- *   now?: () => number,
- *   tokens?: object,
- *   suppression?: object,
- *   capture?: object,
- *   controller?: object,
- *   human?: object,
- *   maxDepth?: number,
- *   maxTabs?: number,
- *   ttlMs?: number,
- *   historyLimit?: number,
- *   granteeFor?: (tabId:number) => string,
- *   bumpRevisions?: (tabId:number, delta:object) => object,
- *   revisionRecord?: (tabId:number) => object,
- *   alignRevisions?: (tabId:number, remote:object) => object,
+ * now?: () => number,
+ * tokens?: object,
+ * suppression?: object,
+ * capture?: object,
+ * controller?: object,
+ * human?: object,
+ * maxDepth?: number,
+ * maxTabs?: number,
+ * ttlMs?: number,
+ * historyLimit?: number,
+ * granteeFor?: (tabId:number) => string,
+ * bumpRevisions?: (tabId:number, delta:object) => object,
+ * revisionRecord?: (tabId:number) => object,
+ * alignRevisions?: (tabId:number, remote:object) => object,
  * }} [options]
  */
 export function createCooperationCoordinator(options = {}) {
@@ -147,10 +147,10 @@ export function createCooperationCoordinator(options = {}) {
     return tab;
   }
 
-  /**
-   * 内部 revision 向量：默认与 revisionVector 相同，但尊重注入的 recordFn。
-   * （测试/复用场景下把四项计数换成内存单源时，租约与 handback 证据必须读同一份。）
-   */
+ /**
+ * 内部 revision 向量：默认与 revisionVector 相同，但尊重注入的 recordFn。
+ * （测试/复用场景下把四项计数换成内存单源时，租约与 handback 证据必须读同一份。）
+ */
   function localVector(tabId) {
     const record = recordFn(tabId) || {};
     return {
@@ -175,7 +175,7 @@ export function createCooperationCoordinator(options = {}) {
     return [...tab.leases.values()].filter((lease) => lease.released !== true).map(summarizeLease);
   }
 
-  /** 最近一次人工活动的富证据（human-state 模块 + human-gate 判定合并）。 */
+ /** 最近一次人工活动的富证据（human-state 模块 + human-gate 判定合并）。 */
   function humanEvidence(tabId) {
     const rich = getHumanState(tabId) || null;
     const gate = human.state(tabId);
@@ -193,7 +193,7 @@ export function createCooperationCoordinator(options = {}) {
     };
   }
 
-  /** 人工互斥判定：最近人工活动在窗口内、且本次租约要求互斥时拒绝。 */
+ /** 人工互斥判定：最近人工活动在窗口内、且本次租约要求互斥时拒绝。 */
   function humanBlocked(tabId, options) {
     const evidenceHuman = humanEvidence(tabId);
     if (options.force) return { blocked: false, human: evidenceHuman };
@@ -209,11 +209,11 @@ export function createCooperationCoordinator(options = {}) {
     return { blocked: false, human: evidenceHuman };
   }
 
-  /**
-   * 取得一次 passthrough 租约（栈式引用计数）。
-   * @param {number} tabId
-   * @param {object} acquireOptions {kind, method, owner, expectation, ttlMs, suppress, respectHuman, force}
-   */
+ /**
+ * 取得一次 passthrough 租约（栈式引用计数）。
+ * @param {number} tabId
+ * @param {object} acquireOptions {kind, method, owner, expectation, ttlMs, suppress, respectHuman, force}
+ */
   function acquire(tabId, acquireOptions = {}) {
     const id = normalizeCooperationTabId(tabId);
     if (id == null) {
@@ -240,7 +240,7 @@ export function createCooperationCoordinator(options = {}) {
         evidence: { tabId: id, depth: tab.depth, maxDepth, reason: 'depth-limit' },
       });
     }
-    // 人机互斥：人工刚动过（或仍在冷却窗）时，原子输入/截图类租约默认不签发。
+ // 人机互斥：人工刚动过（或仍在冷却窗）时，原子输入/截图类租约默认不签发。
     if (opts.respectHuman) {
       const blocked = humanBlocked(id, opts);
       if (blocked.blocked) {
@@ -345,7 +345,7 @@ export function createCooperationCoordinator(options = {}) {
     };
   }
 
-  /** 从各种引用（句柄对象/leaseId 字符串/token 字符串）定位租约。 */
+ /** 从各种引用（句柄对象/leaseId 字符串/token 字符串）定位租约。 */
   function locate(ref, explicitTabId) {
     const tabId = normalizeCooperationTabId(explicitTabId != null ? explicitTabId : (ref && typeof ref === 'object' ? ref.tabId : null));
     const candidates = tabId != null ? [tabs.get(tabId)] : [...tabs.values()];
@@ -362,7 +362,7 @@ export function createCooperationCoordinator(options = {}) {
     return null;
   }
 
-  /** 抑制/捕获的只读证据：引用计数当前值和持有者。 */
+ /** 抑制/捕获的只读证据：引用计数当前值和持有者。 */
   function suppressionEvidence(tabId) {
     const scopeSnapshot = suppression.snapshot(tabId);
     const captureSnapshot = capture.snapshot(tabId);
@@ -376,11 +376,11 @@ export function createCooperationCoordinator(options = {}) {
     };
   }
 
-  /**
-   * 释放一次租约（幂等）：先 end 抑制、再消费 token、最后记 revision 证据。
-   * @param {object|string} ref 句柄/leaseId/token
-   * @param {{outcome?: string, tabId?: number}} [releaseOptions]
-   */
+ /**
+ * 释放一次租约（幂等）：先 end 抑制、再消费 token、最后记 revision 证据。
+ * @param {object|string} ref 句柄/leaseId/token
+ * @param {{outcome?: string, tabId?: number}} [releaseOptions]
+ */
   function release(ref, releaseOptions = {}) {
     const located = locate(ref, releaseOptions.tabId);
     const outcome = clip(releaseOptions.outcome || SUPPRESSION_OUTCOMES.OK, 24);
@@ -468,7 +468,7 @@ export function createCooperationCoordinator(options = {}) {
     };
   }
 
-  /** 倒序释放某 tab 全部租约（tab 关闭/异常收尾）；返回逐条证据。 */
+ /** 倒序释放某 tab 全部租约（tab 关闭/异常收尾）；返回逐条证据。 */
   function releaseAll(tabId, releaseOptions = {}) {
     const id = normalizeCooperationTabId(tabId);
     if (id == null) return fail(LEASE_ERROR.BAD_ARG, 'releaseAll 需要整数 tabId', { tabId: null });
@@ -498,14 +498,14 @@ export function createCooperationCoordinator(options = {}) {
     return { ok: true, tabId: id, released, remaining: tab.depth, results, evidence };
   }
 
-  /** 包住一次动作：acquire → fn → finally release；异常时把租约证据塞进 error.data。 */
+ /** 包住一次动作：acquire → fn → finally release；异常时把租约证据塞进 error.data。 */
   async function withLease(tabId, acquireOptions, fn) {
     const callback = typeof acquireOptions === 'function' ? acquireOptions : fn;
     const optionsObject = typeof acquireOptions === 'function' ? {} : (acquireOptions || {});
     if (typeof callback !== 'function') throw new TypeError('cooperate.withLease 需要函数');
     const lease = acquire(tabId, optionsObject);
     if (!lease.ok) {
-      // 互斥拒绝时默认 fail closed：不执行动作，直接把结构化失败交给调用方。
+ // 互斥拒绝时默认 fail closed：不执行动作，直接把结构化失败交给调用方。
       if (optionsObject.failOpen !== true) return lease;
       return callback();
     }
@@ -525,7 +525,7 @@ export function createCooperationCoordinator(options = {}) {
     }
   }
 
-  /** 登记一条人工活动：更新 human-gate；有活跃租约时记冲突（可选立即释放）。 */
+ /** 登记一条人工活动：更新 human-gate；有活跃租约时记冲突（可选立即释放）。 */
   function noteHuman(tabId, facts = {}) {
     const id = normalizeCooperationTabId(tabId);
     if (id == null) {
@@ -567,7 +567,7 @@ export function createCooperationCoordinator(options = {}) {
     };
   }
 
-  /** 登记内容脚本归因计数（humanAttributed/agentAttributed）。 */
+ /** 登记内容脚本归因计数（humanAttributed/agentAttributed）。 */
   function noteAttributed(tabId, facts = {}) {
     const id = normalizeCooperationTabId(tabId);
     if (id == null) return fail(LEASE_ERROR.BAD_ARG, 'noteAttributed 需要整数 tabId');
@@ -584,7 +584,7 @@ export function createCooperationCoordinator(options = {}) {
     };
   }
 
-  /** 登记一次 Agent 动作：controller 动作计数 + 打开/关闭 self-input 窗口。 */
+ /** 登记一次 Agent 动作：controller 动作计数 + 打开/关闭 self-input 窗口。 */
   function noteAgentAction(tabId, method) {
     const id = normalizeCooperationTabId(tabId);
     if (id == null) return fail(LEASE_ERROR.BAD_ARG, 'noteAgentAction 需要整数 tabId');
@@ -606,7 +606,7 @@ export function createCooperationCoordinator(options = {}) {
     };
   }
 
-  /** 结束一次 Agent 动作：关闭 self-input 窗口，避免把之后的人工事件误判成 Agent 自产。 */
+ /** 结束一次 Agent 动作：关闭 self-input 窗口，避免把之后的人工事件误判成 Agent 自产。 */
   function endAgentAction(tabId, outcome = 'ok') {
     const id = normalizeCooperationTabId(tabId);
     if (id == null) return fail(LEASE_ERROR.BAD_ARG, 'endAgentAction 需要整数 tabId');
@@ -614,11 +614,11 @@ export function createCooperationCoordinator(options = {}) {
     return { ok: true, tabId: id, outcome: clip(outcome, 24), at: now() };
   }
 
-  /**
-   * 动作前互斥判定（只报告）：controller 状态机、借用确认 pending、人机冲突、人工冷却。
-   * @param {number} tabId
-   * @param {{method?:string, borrowGate?:object, allowCooling?:boolean, requireLease?:boolean, leases?:Array}} [mayActOptions]
-   */
+ /**
+ * 动作前互斥判定（只报告）：controller 状态机、借用确认 pending、人机冲突、人工冷却。
+ * @param {number} tabId
+ * @param {{method?:string, borrowGate?:object, allowCooling?:boolean, requireLease?:boolean, leases?:Array}} [mayActOptions]
+ */
   function mayAct(tabId, mayActOptions = {}) {
     const id = normalizeCooperationTabId(tabId);
     const method = clip(mayActOptions.method || '', 64);
@@ -658,7 +658,7 @@ export function createCooperationCoordinator(options = {}) {
     return { allowed: decided.allowed === true, code: decided.code || null, state: decided.state, evidence };
   }
 
-  /** 读取某 tab 的 handback 状态（只读）。 */
+ /** 读取某 tab 的 handback 状态（只读）。 */
   function handoffState(tabId) {
     const id = normalizeCooperationTabId(tabId);
     const tab = id == null ? null : tabs.get(id);
@@ -679,7 +679,7 @@ export function createCooperationCoordinator(options = {}) {
     };
   }
 
-  /** 内部 handback 迁移：命中迁移表才改状态，拒绝时给 allowed 列表证据。 */
+ /** 内部 handback 迁移：命中迁移表才改状态，拒绝时给 allowed 列表证据。 */
   function transitionHandoff(tab, event, facts = {}) {
     const rule = handoffRuleFor(tab.handoff.state, event);
     const at = now();
@@ -698,7 +698,7 @@ export function createCooperationCoordinator(options = {}) {
       pushBounded(tab.handoff.history, { kind: 'reject', event, at, from: tab.handoff.state }, historyLimit);
       return rejection;
     }
-    // reset 之外的同态迁移是幂等的（多个调用点声明同一事实时不重复计数）。
+ // reset 之外的同态迁移是幂等的（多个调用点声明同一事实时不重复计数）。
     const duplicate = rule.to === tab.handoff.state && tab.handoff.event === event;
     if (!duplicate) {
       pushBounded(tab.handoff.history, { kind: 'transition', event, at, from: tab.handoff.state, to: rule.to, facts: clip(facts.reason || '', 80) }, historyLimit);
@@ -726,7 +726,7 @@ export function createCooperationCoordinator(options = {}) {
     };
   }
 
-  /** 人工接管：把 handback 状态推到 human-active，并驱动 controller 的 human.take。 */
+ /** 人工接管：把 handback 状态推到 human-active，并驱动 controller 的 human.take。 */
   function noteHumanTakeover(tabId, facts = {}) {
     const id = normalizeCooperationTabId(tabId);
     if (id == null) return fail(LEASE_ERROR.BAD_ARG, 'noteHumanTakeover 需要整数 tabId');
@@ -735,15 +735,15 @@ export function createCooperationCoordinator(options = {}) {
     const controllerAttempts = [];
     let controllerMoved = null;
     if (moved.ok) {
-      // 人工接管本身也是一次人工活动：登记进 human-gate，后续 acquire/mayAct 才会互斥。
+ // 人工接管本身也是一次人工活动：登记进 human-gate，后续 acquire/mayAct 才会互斥。
       human.noteHuman(id, {
         at: num(facts.humanAt) || now(),
         kind: 'takeover',
         frameId: facts.frameId,
         source: 'explicit',
       });
-      // 人工接管：优先 human.take；controller 还在 idle（无会话）时先 agent.claim 再 human.take，
-      // 保证 controller 状态机与 handback 状态机方向一致（都指向 human）。
+ // 人工接管：优先 human.take；controller 还在 idle（无会话）时先 agent.claim 再 human.take，
+ // 保证 controller 状态机与 handback 状态机方向一致（都指向 human）。
       controllerMoved = controller.transition(id, 'human.take', {
         source: clip(facts.source || 'cooperate.handoff', 80),
         humanAt: num(facts.humanAt) || now(),
@@ -776,10 +776,10 @@ export function createCooperationCoordinator(options = {}) {
     };
   }
 
-  /**
-   * 开始 handback：人工把控制权交回 Agent 的“请求”阶段。
-   * 前置：没有活跃 passthrough 租约（否则 E_LEASE_ACTIVE）——绝不能带着令牌交权。
-   */
+ /**
+ * 开始 handback：人工把控制权交回 Agent 的“请求”阶段。
+ * 前置：没有活跃 passthrough 租约（否则 E_LEASE_ACTIVE）——绝不能带着令牌交权。
+ */
   function beginHandback(tabId, beginOptions = {}) {
     const id = normalizeCooperationTabId(tabId);
     if (id == null) {
@@ -810,8 +810,8 @@ export function createCooperationCoordinator(options = {}) {
       moved = transitionHandoff(tab, HANDOFF_EVENTS.HANDOFF_REQUEST, beginOptions);
       if (!moved.ok) return { ...moved, tabId: id, revisions: { before, after: localVector(id) } };
     } else {
-      // force：状态机不允许从当前态直接请求交还时，显式进入 handback-pending（只推进
-      // controlRevision），并在 history 里记 force 证据，绝不静默“成功但状态没变”。
+ // force：状态机不允许从当前态直接请求交还时，显式进入 handback-pending（只推进
+ // controlRevision），并在 history 里记 force 证据，绝不静默“成功但状态没变”。
       const at = now();
       pushBounded(tab.handoff.history, { kind: 'force', event: HANDOFF_EVENTS.HANDOFF_FORCE, at, from: tab.handoff.state, to: HANDOFF_STATES.PENDING }, historyLimit);
       tab.handoff.state = HANDOFF_STATES.PENDING;
@@ -855,10 +855,10 @@ export function createCooperationCoordinator(options = {}) {
     };
   }
 
-  /**
-   * 结算 handback：驱动 controller 回到 agent 态，并把 revision 前后向量 + stale 方向
-   * 一起封成可校验证据。
-   */
+ /**
+ * 结算 handback：驱动 controller 回到 agent 态，并把 revision 前后向量 + stale 方向
+ * 一起封成可校验证据。
+ */
   function completeHandback(tabId, completeOptions = {}) {
     const id = normalizeCooperationTabId(tabId);
     if (id == null) return fail(LEASE_ERROR.BAD_ARG, 'completeHandback 需要整数 tabId');
@@ -873,8 +873,8 @@ export function createCooperationCoordinator(options = {}) {
     const before = rememberRevision(tab, 'handback-before');
     const move = transitionHandoff(tab, HANDOFF_EVENTS.HANDOFF_COMPLETE, completeOptions);
     if (!move.ok && completeOptions.force !== true) return { ...move, tabId: id, revisions: { before, after: localVector(id) } };
-    // 驱动 controller：human.return（human→agent）/ handoff.settle.agent（handoff→agent）/
-    // agent.claim（idle|agent→agent）按优先级依次尝试，只接受第一条合法迁移。
+ // 驱动 controller：human.return（human→agent）/ handoff.settle.agent（handoff→agent）/
+ // agent.claim（idle|agent→agent）按优先级依次尝试，只接受第一条合法迁移。
     const attempts = [];
     let accepted = null;
     for (const event of ['human.return', 'handoff.settle.agent', 'agent.claim']) {
@@ -928,7 +928,7 @@ export function createCooperationCoordinator(options = {}) {
     };
   }
 
-  /** 中止 handback：回到 human-active（人工还在操作），并把原因写进证据。 */
+ /** 中止 handback：回到 human-active（人工还在操作），并把原因写进证据。 */
   function abortHandback(tabId, abortOptions = {}) {
     const id = normalizeCooperationTabId(tabId);
     if (id == null) return fail(LEASE_ERROR.BAD_ARG, 'abortHandback 需要整数 tabId');
@@ -950,7 +950,7 @@ export function createCooperationCoordinator(options = {}) {
 
   function moveCount(moved) { return moved && moved.ok && moved.duplicate !== true ? 1 : 0; }
 
-  /** 交还证据自校验：重算 digest，确认链没有被事后改动。 */
+ /** 交还证据自校验：重算 digest，确认链没有被事后改动。 */
   function verifyHandback(sealed) {
     if (!sealed || !Array.isArray(sealed.entries)) {
       return { ok: false, code: 'HANDOFF_EVIDENCE_MISMATCH', error: '证据缺失或结构不对' };
@@ -965,7 +965,7 @@ export function createCooperationCoordinator(options = {}) {
     };
   }
 
-  /** revision 全链路：当前向量 + 最近变化历史 + 最近一次对外对齐的 stale 方向。 */
+ /** revision 全链路：当前向量 + 最近变化历史 + 最近一次对外对齐的 stale 方向。 */
   function revisionTrace(tabId) {
     const id = normalizeCooperationTabId(tabId);
     if (id == null) return fail(LEASE_ERROR.BAD_ARG, 'revisionTrace 需要整数 tabId');
@@ -981,10 +981,10 @@ export function createCooperationCoordinator(options = {}) {
     };
   }
 
-  /**
-   * 把内容脚本/会话给出的 revision 向量与本地对齐（复用 control-generation 的
-   * align 语义：每字段取 max，绝不倒退），返回 stale 方向证据。
-   */
+ /**
+ * 把内容脚本/会话给出的 revision 向量与本地对齐（复用 control-generation 的
+ * align 语义：每字段取 max，绝不倒退），返回 stale 方向证据。
+ */
   function alignRevision(tabId, remote = {}) {
     const id = normalizeCooperationTabId(tabId);
     if (id == null) return fail(LEASE_ERROR.BAD_ARG, 'alignRevision 需要整数 tabId');
@@ -1007,7 +1007,7 @@ export function createCooperationCoordinator(options = {}) {
     };
   }
 
-  /** 只读快照：租约栈 + 抑制 + handback + 人机 + revision + 浮层。 */
+ /** 只读快照：租约栈 + 抑制 + handback + 人机 + revision + 浮层。 */
   function snapshot(tabId) {
     const id = normalizeCooperationTabId(tabId);
     const tab = id == null ? null : tabs.get(id);
@@ -1033,12 +1033,12 @@ export function createCooperationCoordinator(options = {}) {
     };
   }
 
-  /** 一行摘要。 */
+ /** 一行摘要。 */
   function summary(tabId) {
     return describeCooperationState(snapshot(tabId));
   }
 
-  /** tab 关闭/会话结束：清空租约（fail closed）、人机状态与 revision 历史。 */
+ /** tab 关闭/会话结束：清空租约（fail closed）、人机状态与 revision 历史。 */
   function forget(tabId) {
     const id = normalizeCooperationTabId(tabId);
     if (id == null) return { ok: false, code: LEASE_ERROR.BAD_ARG };

@@ -3,9 +3,9 @@
 // 目标：把“执行期间右上/左下角的小状态条”收敛为一个组件，复用 record-overlay 的视觉语言
 // （药丸、红/蓝状态点、计时、可选结束按钮），支持 update/remove。
 // 与 record-overlay 的差异：record-overlay 只服务“操作录制”；这里覆盖：
-//   kind=recording 录制用户操作（红点+计时）
-//   kind=capture   整页/长截图进行中（蓝色脉冲+进度文案）
-//   kind=video     视频录制中（红点+计时）
+// kind=recording 录制用户操作（红点+计时）
+// kind=capture 整页/长截图进行中（蓝色脉冲+进度文案）
+// kind=video 视频录制中（红点+计时）
 //
 // 约束：注入函数必须自包含（会被 chrome.scripting.executeScript 序列化），不能引用模块作用域变量；
 // 主题仍由 OVERLAY_THEME 的 token 作为参数传入。

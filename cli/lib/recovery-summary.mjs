@@ -1,24 +1,24 @@
 // cli/lib/recovery-summary.mjs —— 崩溃恢复结果的 CLI 摘要（视频录制 / 长截图）。
 //
 // 扩展侧已经把恢复过程算成了结构化证据：
-//   - 视频：`video.recover` 返回 `recording_state` / `recovery`（审计摘要）/
-//     `recovery_scan`（OPFS 分片扫描摘要）/ `segment_manifest`；
-//   - 长截图：`longshot.recover` 返回 `recovered` / `sealed` / `manifest` /
-//     `recovery`（present/missing/duplicates/invalid/checked/hashVerified/refetch）。
+// - 视频：`video.recover` 返回 `recording_state` / `recovery`（审计摘要）/
+//    `recovery_scan`（OPFS 分片扫描摘要）/ `segment_manifest`；
+// - 长截图：`longshot.recover` 返回 `recovered` / `sealed` / `manifest` /
+//    `recovery`（present/missing/duplicates/invalid/checked/hashVerified/refetch）。
 //
 // 但「可恢复」「部分恢复」「校验不通过」这些**结论**需要 CLI 侧统一分类，否则文本只有
 // 一行“已恢复”、JSON 里全是调用方要自己拼的原始字段。本模块是纯函数：
-//   classify*     → { code, label, severity }（稳定词表，文本/JSON/测试共用）
-//   warnings      → 人不该忽略的事实（丢片/截断/hash 未校验/重复片…）
-//   nextSteps     → 可直接复制执行的命令
-//   summarize*    → 紧凑、稳定的 JSON 摘要
-//   format*Lines  → 人类可读的多行摘要
+// classify* → { code, label, severity }（稳定词表，文本/JSON/测试共用）
+// warnings → 人不该忽略的事实（丢片/截断/hash 未校验/重复片…）
+// nextSteps → 可直接复制执行的命令
+// summarize* → 紧凑、稳定的 JSON 摘要
+// format*Lines → 人类可读的多行摘要
 //
 // 稳定词表（severity）：
-//   ok       全部成功，无需动作
-//   notice   成功但有不影响使用的事实（例如已 sealed、旧版结果无 recovery 明细）
-//   warn     可用但降级（部分分片/校验未通过/需要补片）
-//   error    不可用（没有产物 / 审计失败 / 输入不是恢复结果）
+// ok 全部成功，无需动作
+// notice 成功但有不影响使用的事实（例如已 sealed、旧版结果无 recovery 明细）
+// warn 可用但降级（部分分片/校验未通过/需要补片）
+// error 不可用（没有产物 / 审计失败 / 输入不是恢复结果）
 
 import { formatBytes } from './format.mjs';
 
@@ -168,11 +168,11 @@ export function classifyVideoRecovery(result = {}) {
   const rawCompleteness = source.completeness == null ? null : String(source.completeness);
   const auditCompleteness = audit && audit.completeness ? audit.completeness : null;
   const completeness = auditCompleteness || rawCompleteness;
-  // 记录级完整度与审计完整度任一说 partial/failed 都算降级（两个来源都要尊重）。
+ // 记录级完整度与审计完整度任一说 partial/failed 都算降级（两个来源都要尊重）。
   const degraded = [rawCompleteness, auditCompleteness].some((value) => value === 'partial' || value === 'failed');
   const state = String(source.recording_state || (audit && audit.state) || '');
 
-  // 扫描结论优先：确实没有候选时，不要制造“恢复成功”的假象。
+ // 扫描结论优先：确实没有候选时，不要制造“恢复成功”的假象。
   if (scan && scan.candidates === 0) {
     return {
       code: VIDEO_CLASSES.NOTHING_TO_RECOVER,
@@ -253,7 +253,7 @@ export function videoRecoveryWarnings(result = {}, classification = null) {
   if (evidence.some((item) => item && (item.ok === false || item.error))) {
     warnings.push('状态机证据里有失败记录（--json 见 recording_state_evidence）');
   }
-  // 只有在“确实有产物/候选”时才提示缺审计摘要，避免无可恢复场景误报。
+ // 只有在“确实有产物/候选”时才提示缺审计摘要，避免无可恢复场景误报。
   const hasProduct = Boolean(audit) || Boolean(videoRecordingId(source)) || (scan && scan.candidates > 0);
   if (!audit && hasProduct) warnings.push('没有 recovery 审计摘要：无法确认分片完整性');
   return [...new Set(warnings)];
@@ -388,7 +388,7 @@ export function classifyLongshotRecovery(result = {}) {
     };
   }
   if (!recovery) {
-    // 旧版结果（0.3.0 形状）：只有 complete/gaps，没有分片校验。
+ // 旧版结果（0.3.0 形状）：只有 complete/gaps，没有分片校验。
     if (gaps.length) {
       return {
         code: LONG_CLASSES.GAPS,

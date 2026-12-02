@@ -3,26 +3,26 @@
 // borrow.js 已经有一条“借用旅程哈希链”（human-borrow-ledger.js 的 chainEntry/sealChain），
 // 回答“用户允许/拒绝、什么时候交还”。真实排障还要回答“同一次借用在其它子系统里留下的
 // 事实是否自洽”：
-//   - controller 是不是也认为进入了 borrowed？
-//   - 交还后 passthrough 租约栈是不是空的？
-//   - human-gate 的证据链里，这次借用前后的“人工信号”对得上吗？
-//   - 闸门（borrow-confirm）的 pending/confirmed 与旅程决策是否一致？
+// - controller 是不是也认为进入了 borrowed？
+// - 交还后 passthrough 租约栈是不是空的？
+// - human-gate 的证据链里，这次借用前后的“人工信号”对得上吗？
+// - 闸门（borrow-confirm）的 pending/confirmed 与旅程决策是否一致？
 //
 // 本模块不复制这些链，只做“相关 + 校验 + 对账”：
-//   buildBorrowEvidence({journey, gate, controller, leases, human, revision})
-//     → 证据证书：sources（每个来源的归一化摘要 + digest）、timeline（按时间合并的事件）、
-//       anomalies（语义冲突，只报告不修）、correlationKey（跨链相关键）。
-//   verifyBorrowEvidence(cert)      重算各来源/certificate digest，发现事后改动；
-//   borrowEvidenceDiff(left,right)  两份证书的逐来源差异（导出/重放前后对账）；
-//   chainBorrowEvidence(prev,cert)  证书链（prevDigest+digest），同 tab 多次借用可按序校验；
-//   verifyBorrowEvidenceChain(entries) 逐节重算；
-//   summarizeBorrowEvidence / describeBorrowEvidence / formatBorrowEvidence 紧凑与文本输出；
-//   borrowEvidenceLinks(...)        给 borrow-confirm.snapshot 的轻量接线函数（只加字段）。
+// buildBorrowEvidence({journey, gate, controller, leases, human, revision})
+// → 证据证书：sources（每个来源的归一化摘要 + digest）、timeline（按时间合并的事件）、
+// anomalies（语义冲突，只报告不修）、correlationKey（跨链相关键）。
+// verifyBorrowEvidence(cert) 重算各来源/certificate digest，发现事后改动；
+// borrowEvidenceDiff(left,right) 两份证书的逐来源差异（导出/重放前后对账）；
+// chainBorrowEvidence(prev,cert) 证书链（prevDigest+digest），同 tab 多次借用可按序校验；
+// verifyBorrowEvidenceChain(entries) 逐节重算；
+// summarizeBorrowEvidence / describeBorrowEvidence / formatBorrowEvidence 紧凑与文本输出；
+// borrowEvidenceLinks(...) 给 borrow-confirm.snapshot 的轻量接线函数（只加字段）。
 //
 // 接入点（file:line）：
-//   human-borrow-ledger.js sealChain 现在附带 sourceDigest/kinds/sources（第二轮字段），
-//   borrow.js 的 evidence()/journey() 原样带出；borrow-confirm.js snapshot() 额外挂
-//   evidenceLinks（本模块的轻量相关摘要），不改变 status/check 的既有判定。
+// human-borrow-ledger.js sealChain 现在附带 sourceDigest/kinds/sources（第二轮字段），
+// borrow.js 的 evidence()/journey() 原样带出；borrow-confirm.js snapshot() 额外挂
+// evidenceLinks（本模块的轻量相关摘要），不改变 status/check 的既有判定。
 //
 // 依赖方向：本模块 → human-borrow-ledger / cooperate-evidence / human-gate-chain，
 // 三者都只依赖 input-lease-kinds，因此不会与 borrow.js 形成环（borrow.js 不 import 本模块）。
@@ -292,7 +292,7 @@ function detectAnomalies(journey, gate, controller, leasesEvidence, humanEvidenc
 /**
  * 构建借用证据证书：多来源摘要 + 合并时间线 + 语义冲突 + correlationKey。
  * @param {{tabId?:number, journey?:object, gate?:object, controller?:object|string,
- *          leases?:Array, human?:object, revision?:object, at?:number}} input
+ * leases?:Array, human?:object, revision?:object, at?:number}} input
  */
 export function buildBorrowEvidence(input = {}) {
   const source = isPlainObject(input) ? input : {};
@@ -314,8 +314,8 @@ export function buildBorrowEvidence(input = {}) {
     controller: source.controller,
   });
   const anomalies = detectAnomalies(journey, gate, controller, leases, human);
-  // 【M6 P0③】控制面来源（context_id/control_policy/epoch）：只在调用方提供时附加，
-  // 不进入 sources（保持既有 6 来源契约与 digest 稳定）。
+ // 【M6 P0③】控制面来源（context_id/control_policy/epoch）：只在调用方提供时附加，
+ // 不进入 sources（保持既有 6 来源契约与 digest 稳定）。
   const control = controlEvidence(source.control);
   const sources = {
     journey: journey.digest,
@@ -325,8 +325,8 @@ export function buildBorrowEvidence(input = {}) {
     human: human.digest,
     revision: revision.digest,
   };
-  // 相关键只由“同一次借用”的稳定事实构成（tab + requestId + decision）；
-  // 不能用旅程 state/sourceDigest 等随生命周期变化的字段，否则交还前后对不上账。
+ // 相关键只由“同一次借用”的稳定事实构成（tab + requestId + decision）；
+ // 不能用旅程 state/sourceDigest 等随生命周期变化的字段，否则交还前后对不上账。
   const correlationKey = 'bk-' + evidenceDigest({
     tabId: tabIdValue,
     requestId: journey.requestId || gate.requestId || '',

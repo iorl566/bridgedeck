@@ -139,6 +139,20 @@ test('extended：press 缺 key 报 E_BAD_ARG，有 key 派发', async () => {
   assert.equal(requests[0]?.params.key, 'Enter');
 });
 
+test('extended：snapshot 透传 maxTokens/maxDepth', async () => {
+  const { registry, requests } = createHarness({
+    handlers: {
+      observe: () => ({ ok: true, url: 'https://example.test/', title: 'T', observation: 'obs', refs: 0, revision: 1, documentId: 'doc-1', nodes: [] }),
+    },
+  });
+  await registry.dispatch('snapshot', { tabId: 7, maxTokens: 1200, maxDepth: 3 });
+  assert.equal(requests[0]?.op, 'observe');
+  assert.equal(requests[0]?.params.force, true);
+  assert.equal(requests[0]?.params.maxChars, 4800);
+  assert.equal(requests[0]?.params.maxNodes, 600);
+  assert.equal(requests[0]?.params.maxDepth, 3);
+});
+
 test('extended：wheel 校验 delta 类型', async () => {
   const { registry } = createHarness();
   await assert.rejects(() => registry.dispatch('wheel', { tabId: 7, deltaY: 'abc' }), (error: unknown) => (error as { code?: string }).code === 'E_BAD_ARG');

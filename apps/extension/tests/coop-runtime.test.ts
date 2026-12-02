@@ -51,6 +51,7 @@ interface Harness {
 
 function createHarness(options: {
   withExtended?: boolean;
+  extended?: Record<string, unknown>;
   withInject?: boolean;
   pollIntervalMs?: number;
   onSleep?: (count: number, page: Harness['page']) => void;
@@ -104,7 +105,7 @@ function createHarness(options: {
     inject: options.withInject === false ? null : inject,
     dispatchExtended: options.withExtended === false
       ? null
-      : async () => ({
+      : async () => (options.extended ?? {
         ok: true,
         context_id: 'ctx_1',
         observation_id: 'obs_1',
@@ -184,7 +185,7 @@ test('coop runtime wait：检测到人工操作 → ready=false + mode=human，�
   assert.equal(human.active, true);
   assert.equal(human.kind, 'click');
 
-  // 静默窗口过去：人工停手 → ready=true（不等 timeout）。
+ // 静默窗口过去：人工停手 → ready=true（不等 timeout）。
   harness.advance(2_000);
   const idle = await runtime.wait({ tabId: 7, timeoutMs: 500 });
   assert.equal(idle.ready, true, '人工停手后应恢复 ready');
@@ -236,7 +237,7 @@ test('coop runtime handback：人工交回后立刻 ready（清静默边界，�
   assert.equal(human.active, false);
   assert.equal(Number(human.lastHumanAt) > 0, true, '历史人工证据仍保留（不是伪造没发生）');
 
-  // 交回后的新人工输入应重新触发判定（边界不是永久屏蔽）。
+ // 交回后的新人工输入应重新触发判定（边界不是永久屏蔽）。
   harness.advance(100);
   noteHuman(runtime, 7, harness.clock(), 'pointerdown', 2);
   const busyAgain = await runtime.wait({ tabId: 7, timeoutMs: 0 });
@@ -300,6 +301,26 @@ test('coop runtime wait：页面未装 human-watch 时补装并如实标注能�
 // cooperate sync：人工编辑对账
 // ---------------------------------------------------------------------------
 
+test('coop runtime sync：maxTokens 近似预算裁剪大文本并标注 budget', async () => {
+  const longObservation = 'x'.repeat(4000);
+  const harness = createHarness({
+    extended: {
+      ok: true,
+      observation: longObservation,
+      nodeScope: { count: 3, signatures: { a: 'aaaa', b: 'bbbb', c: 'cccc' } },
+      control: { mode: 'agent' },
+    },
+  });
+  const result = await harness.runtime.sync({ tabId: 7, maxTokens: 50 });
+  const budget = result.budget as Record<string, unknown> | undefined;
+  assert.equal(budget?.truncated, true);
+  assert.equal(budget?.approx, true);
+  assert.equal(String(result.observation).length < longObservation.length, true, '大文本应被裁剪');
+ // 不超预算的调用原样返回（不添加 budget）
+  const small = await harness.runtime.sync({ tabId: 7 });
+  assert.equal(small.budget, undefined);
+});
+
 test('coop runtime sync：复用扩展动作面并补 reconciliation.humanEdits', async () => {
   const harness = createHarness();
   const { runtime } = harness;
@@ -339,6 +360,33 @@ test('coop runtime sync：没有扩展动作面时仍返回最小结构与对账
 // request-help：浮层 / 完成 / 自动交还
 // ---------------------------------------------------------------------------
 
+test('coop request-help：targets/criteria 透传浮层', async () => {
+  let harnessRef: Harness | null = null;
+  const harness = createHarness({
+    onSleep: (count, page) => {
+      if (count === 1) {
+        page.decision = { requestId: page.requestId, action: 'done', note: '', at: 0, attached: false };
+      }
+    },
+  });
+  harnessRef = harness;
+  const result = await harness.runtime.requestHelp({
+    tabId: 7,
+    reason: '请处理验证码',
+    title: '需要人工确认',
+    targets: ['#captcha', 'button.submit'],
+    criteria: [{ kind: 'selector_exists', selector: '#captcha-solved' }],
+    timeoutMs: 30_000,
+  });
+  assert.ok(harnessRef);
+  assert.equal(result.action, 'done');
+  const overlay = harness.page.overlayOptions as Record<string, unknown> | null;
+  assert.ok(overlay, '应注入浮层');
+  assert.deepEqual(overlay?.targets, ['#captcha', 'button.submit']);
+  assert.deepEqual(overlay?.criteria, ['页面出现元素：#captcha-solved']);
+  assert.equal(overlay?.title, '需要人工确认');
+});
+
 test('coop request-help：allowHelp=false 保持既有拒绝语义（不注入浮层）', async () => {
   const harness = createHarness();
   harness.setSettings({ allowHelp: false });
@@ -353,7 +401,7 @@ test('coop request-help：浮层出现 → 用户点“完成并交还” → do
   let harnessRef: Harness | null = null;
   const harness = createHarness({
     onSleep: (count, page) => {
-      // 模拟用户在浮动卡片上点“完成并交还控制权”：页面侧状态 = done。
+ // 模拟用户在浮动卡片上点“完成并交还控制权”：页面侧状态 = done。
       if (count === 1) {
         page.decision = { requestId: page.requestId, action: 'done', note: '', at: 0, attached: false };
       }
@@ -434,7 +482,7 @@ test('coop request-help：超时 → action=timeout，浮层仍被清理', async
   assert.equal(result.action, 'timeout');
   assert.equal(result.note, '');
   assert.equal(harness.page.hideCount, 1);
-  // 超时下限 5s（与 0.3.0 JS 一致），不应按 1ms 立刻超时。
+ // 超时下限 5s（与 0.3.0 JS 一致），不应按 1ms 立刻超时。
   assert.equal(result.timeoutMs, 5_000);
 });
 
@@ -465,7 +513,7 @@ test('coop runtime：runtime 消息路由（activity / blur / help.resolved / �
   assert.equal(runtime.handleRuntimeMessage({ type: 'bb.unknown' }, 7), false);
   assert.equal(runtime.handleRuntimeMessage({ type: 'bb.human.activity' }, 0), false, '没有合法 tab 时不记活动');
 
-  // blur 的 quiet 保护：刚有输入时不立即清；确实静默后才清。
+ // blur 的 quiet 保护：刚有输入时不立即清；确实静默后才清。
   const fresh = createHarness();
   noteHuman(fresh.runtime, 9, fresh.clock());
   fresh.runtime.handleRuntimeMessage({ type: 'bb.human.blur', at: fresh.clock() }, 9);
@@ -505,7 +553,7 @@ test('coop HumanWatchStore：静默窗口/交回/对账口径', () => {
   assert.equal(reconciliation.lastHumanAt, 1_000);
   assert.equal(store.reconcile(1).humanEdits, 0);
 
-  // handback：交回前的输入不再算“正在操作”；交回后的新输入重新计数。
+ // handback：交回前的输入不再算“正在操作”；交回后的新输入重新计数。
   clock = 5_000;
   store.note(1, { at: clock });
   assert.equal(store.isActive(1), true);
@@ -516,7 +564,7 @@ test('coop HumanWatchStore：静默窗口/交回/对账口径', () => {
   store.note(1, { at: clock });
   assert.equal(store.isActive(1), true);
 
-  // 早于 clearedAt 的迟到事件被忽略（消息可能晚到）。
+ // 早于 clearedAt 的迟到事件被忽略（消息可能晚到）。
   clock = 5_002;
   store.note(1, { at: 4_999 });
   assert.equal(store.snapshot(1).received, 3);

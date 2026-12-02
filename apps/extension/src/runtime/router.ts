@@ -3,9 +3,9 @@
 // PROTOCOL.md §3.3 的三条硬要求在这里落地：
 // 1) 未知 method 必须回 E_UNKNOWN_METHOD（不能挂到 daemon 超时）；
 // 2) 同一 tab 的命令串行（`Map<tabId, Promise>` 链）—— 只读/等待类命令显式豁免，
-//    否则 observe 会排在自家动作后面自锁；与 JS 扩展 dispatch.js 的 UNSERIALIZED_METHODS 同义；
+// 否则 observe 会排在自家动作后面自锁；与 JS 扩展 dispatch.js 的 UNSERIALIZED_METHODS 同义；
 // 3) 必须在 daemon 的 timeoutMs 内回包；这里加一个本地超时把“处理器卡死”变成结构化
-//    E_TIMEOUT，而不是等 daemon 丢弃迟到回包。
+// E_TIMEOUT，而不是等 daemon 丢弃迟到回包。
 //
 // Router 不直接碰 WebSocket：`handle(frame)` 返回结构化结果，background 用
 // socket.sendCommandResult/sendCommandError 回包；单测可以完全离线驱动。
@@ -17,7 +17,7 @@ import { rpcErrorPayloadOf } from '../rpc/registry.ts';
 export interface CommandContext {
   method: string;
   params: Record<string, unknown>;
-  /** daemon 给的回包预算（含 grace）；用作本地硬上限。 */
+ /** daemon 给的回包预算（含 grace）；用作本地硬上限。 */
   timeoutMs: number;
   requestId: string;
   now: number;
@@ -26,9 +26,9 @@ export interface CommandContext {
 export type CommandHandler = (context: CommandContext) => unknown | Promise<unknown>;
 
 export interface CommandRegistrationOptions {
-  /** 显式指定是否按 tabId 串行；缺省按 tabId 是否存在决定。 */
+ /** 显式指定是否按 tabId 串行；缺省按 tabId 是否存在决定。 */
   serialized?: boolean;
-  /** 本地超时覆盖（缺省用 frame.timeoutMs）。 */
+ /** 本地超时覆盖（缺省用 frame.timeoutMs）。 */
   timeoutMs?: number;
   description?: string;
 }
@@ -60,7 +60,7 @@ export interface DaemonCommandResponder {
 
 export interface CommandRouterOptions {
   now?: () => number;
-  /** 缺省本地超时（daemon 帧没带 timeoutMs 时使用）。 */
+ /** 缺省本地超时（daemon 帧没带 timeoutMs 时使用）。 */
   defaultTimeoutMs?: number;
 }
 
@@ -79,8 +79,8 @@ const DEFAULT_UNSERIALIZED: ReadonlySet<string> = new Set([
   'settings.get',
   'diagnostics.ui',
   'control-hint',
-  // 取消类必须绕过同 tab 串行队：否则 operation.cancel 会排在它要取消的等待命令之后，
-  // 表现成“取消永远找不到进行中的 operation”（真实 E2E 20t 踩到）。
+ // 取消类必须绕过同 tab 串行队：否则 operation.cancel 会排在它要取消的等待命令之后，
+ // 表现成“取消永远找不到进行中的 operation”（真实 E2E 20t 踩到）。
   'cancel',
   'operation.cancel',
   'cooperate.wait',
@@ -151,7 +151,7 @@ export class CommandRouter {
     return [...this.commands.keys()];
   }
 
-  /** 处理一帧 cmd；永不抛异常（所有失败都转成结构化结果）。 */
+ /** 处理一帧 cmd；永不抛异常（所有失败都转成结构化结果）。 */
   async handle(frame: DaemonCommandFrame): Promise<CommandOutcome> {
     const method = typeof frame?.method === 'string' ? frame.method : '';
     const params = isRecord(frame?.params) ? frame.params : {};
@@ -169,7 +169,7 @@ export class CommandRouter {
     const tabId = Number(params.tabId);
     const run = (): Promise<CommandOutcome> => this.runHandler(command, context);
 
-    // 同一 tab 的命令串行（PROTOCOL §3.3）；读类命令豁免，避免自锁。
+ // 同一 tab 的命令串行（PROTOCOL §3.3）；读类命令豁免，避免自锁。
     if (command.serialized && Number.isInteger(tabId) && tabId > 0) {
       const previous = this.tabChains.get(tabId) ?? Promise.resolve();
       const current = previous.catch(() => undefined).then(run, run);
@@ -183,7 +183,7 @@ export class CommandRouter {
     return run();
   }
 
-  /** 处理一帧并通过 responder 回包；返回是否成功发送（连接可能已断）。 */
+ /** 处理一帧并通过 responder 回包；返回是否成功发送（连接可能已断）。 */
   async respond(frame: DaemonCommandFrame, responder: DaemonCommandResponder): Promise<boolean> {
     const outcome = await this.handle(frame);
     try {
@@ -194,7 +194,7 @@ export class CommandRouter {
     }
   }
 
-  /** 当前排队的 tab 数（诊断用）。 */
+ /** 当前排队的 tab 数（诊断用）。 */
   queuedTabs(): number {
     return this.tabChains.size;
   }

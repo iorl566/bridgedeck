@@ -11,15 +11,15 @@ import type { CdpTargetSession } from './types.ts';
 import type { CdpClient } from './client.ts';
 
 export interface CdpFrameNode {
-  /** CDP frame id（字符串）。 */
+ /** CDP frame id（字符串）。 */
   frameId: string;
   parentFrameId: string | null;
   url: string;
-  /** CDP 的 securityOrigin（部分版本提供；'' = 缺省）。 */
+ /** CDP 的 securityOrigin（部分版本提供；'' = 缺省）。 */
   securityOrigin: string;
-  /** 该帧文档所在的 session：'' = root target；其它 = OOPIF 子 target。 */
+ /** 该帧文档所在的 session：'' = root target；其它 = OOPIF 子 target。 */
   sessionId: string;
-  /** 是否跨进程（OOPIF / 独立 target）。 */
+ /** 是否跨进程（OOPIF / 独立 target）。 */
   crossProcess: boolean;
 }
 
@@ -29,7 +29,7 @@ export interface CdpFrameGraph {
   frames: CdpFrameNode[];
   byId: Map<string, CdpFrameNode>;
   sessions: CdpTargetSession[];
-  /** 是否已打开 Target.setAutoAttach（false 时 OOPIF 可能缺失）。 */
+ /** 是否已打开 Target.setAutoAttach（false 时 OOPIF 可能缺失）。 */
   autoAttached: boolean;
 }
 
@@ -37,9 +37,9 @@ export interface ReadFrameGraphOptions {
   timeoutMs?: number;
   settleMs?: number;
   sessionWaitMs?: number;
-  /** 是否打开 autoAttach 收集 OOPIF（默认 true）。 */
+ /** 是否打开 autoAttach 收集 OOPIF（默认 true）。 */
   autoAttach?: boolean;
-  /** 时钟注入（缓存/at 字段；默认 Date.now）。 */
+ /** 时钟注入（缓存/at 字段；默认 Date.now）。 */
   now?: () => number;
 }
 
@@ -88,8 +88,8 @@ export function buildFrameGraph(
 ): CdpFrameGraph {
   const frames: CdpFrameNode[] = [];
   for (const source of sources) walkTree(source.tree, source.sessionId, null, frames);
-  // 合并：后读到的树覆盖同名 frame（root 先读、子 session 后读；JS frame-cdp.js 同口径）。
-  // 嵌套 OOPIF 因此由它自己的 session 归属（后附加的 session 树后处理）。
+ // 合并：后读到的树覆盖同名 frame（root 先读、子 session 后读；JS frame-cdp.js 同口径）。
+ // 嵌套 OOPIF 因此由它自己的 session 归属（后附加的 session 树后处理）。
   const byId = new Map<string, CdpFrameNode>();
   for (const frame of frames) byId.set(frame.frameId, frame);
   return { tabId, at, frames: [...byId.values()], byId, sessions, autoAttached };
@@ -127,7 +127,7 @@ export async function readFrameGraph(
       );
       if (reply && typeof reply === 'object') sources.push({ sessionId: session.sessionId, tree: reply.frameTree });
     } catch {
-      // 子 target 可能在采集期间关闭：跳过，root 树里它仍是一个叶子。
+ // 子 target 可能在采集期间关闭：跳过，root 树里它仍是一个叶子。
     }
   }
   return buildFrameGraph(id, now(), sources, sessions, autoAttach);

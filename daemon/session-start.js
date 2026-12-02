@@ -93,7 +93,16 @@ async function startSession(params, timeoutMs) {  const traceStart = Date.now();
       title = info && typeof info.title === 'string' ? info.title : '';
     } else {
       instance = pickInstance(params.browser);
-      const result = await sendCommand(instance, 'window.newAgent', { focus: params.focus === true, noFocus: params.noFocus === true, incognito: params.incognito === true }, timeoutMs);
+      const width = Number(params.width);
+      const height = Number(params.height);
+      const result = await sendCommand(instance, 'window.newAgent', {
+        focus: params.focus === true,
+        noFocus: params.noFocus === true,
+        incognito: params.incognito === true,
+        // BSK session_start.width/height：窗口尺寸（不合法就不传，保持浏览器默认）
+        ...(Number.isFinite(width) && width > 0 ? { width: Math.floor(width) } : {}),
+        ...(Number.isFinite(height) && height > 0 ? { height: Math.floor(height) } : {}),
+      }, timeoutMs);
       traceStep('window.newAgent');
       tabId = result && typeof result.tabId === 'number' ? result.tabId : null;
       if (tabId === null) throw new BridgeError('E_INTERNAL', 'window.ensureAgent 未返回 tabId');

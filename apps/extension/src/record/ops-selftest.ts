@@ -1,8 +1,8 @@
 // src/record/ops-selftest.ts —— ops 页自测（`?selftest=1`）的纯逻辑（可单测）。
 //
 // 目的：让 ops 页的 E2E 自测走**真实链路**：
-//   选择目标标签页 → record.start → 在目标页面真实点一下（页面录制器采到事件）
-//   → record.stop（落库）→ record.list（读持久化）→ 标题写 `<recordings>:<events>`。
+// 选择目标标签页 → record.start → 在目标页面真实点一下（页面录制器采到事件）
+// → record.stop（落库）→ record.list（读持久化）→ 标题写 `<recordings>:<events>`。
 //
 // 页面里不做任何计数伪造：这里的数字全部来自 record.list 的持久化结果；
 // chrome.* 由页面以 deps 注入，单测用 fake 驱动同一份逻辑。
@@ -21,12 +21,12 @@ export interface OpsSelftestRecording {
 }
 
 export interface OpsSelftestDeps {
-  /** 目标标签页列表（页面侧来自 bb.ui 的 tabs；扩展页已被排除）。 */
+ /** 目标标签页列表（页面侧来自 bb.ui 的 tabs；扩展页已被排除）。 */
   tabs(): Promise<OpsSelftestTab[]>;
   start(params: Record<string, unknown>): Promise<{ tabId?: number; startedAt?: number }>;
   stop(params: Record<string, unknown>): Promise<{ recording?: { id?: string; events?: unknown } }>;
   list(params?: Record<string, unknown>): Promise<{ recordings?: OpsSelftestRecording[] }>;
-  /** 在目标页面真实触发一次点击（chrome.scripting.executeScript；失败返回 false）。 */
+ /** 在目标页面真实触发一次点击（chrome.scripting.executeScript；失败返回 false）。 */
   clickPage?(tabId: number): Promise<boolean>;
   sleep(ms: number): Promise<void>;
 }
@@ -66,8 +66,8 @@ export async function runOpsSelftest(deps: OpsSelftestDeps): Promise<OpsSelftest
   const started = await deps.start({ tabId, includeAgent: true, screenshots: false });
   const activeTab = Number.isInteger(Number(started.tabId)) ? Number(started.tabId) : tabId;
   if (deps.clickPage) {
-    // 两次点击：第一次触发真实页面动作；若页面没有 #submit-btn，录制器仍会记录一次
-    // body 点击（页面侧注入函数自带兜底）。失败不抛错 —— 由事件计数如实反映。
+ // 两次点击：第一次触发真实页面动作；若页面没有 #submit-btn，录制器仍会记录一次
+ // body 点击（页面侧注入函数自带兜底）。失败不抛错 —— 由事件计数如实反映。
     await deps.clickPage(activeTab).catch(() => false);
     await deps.sleep(350);
     await deps.clickPage(activeTab).catch(() => false);

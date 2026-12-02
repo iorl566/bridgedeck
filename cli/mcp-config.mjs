@@ -36,7 +36,7 @@ export function stripJsonc(text) {
     out += ch;
     i += 1;
   }
-  // 去尾逗号（字符串感知）
+ // 去尾逗号（字符串感知）
   let clean = '';
   inString = false;
   quote = '';

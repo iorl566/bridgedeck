@@ -7,7 +7,7 @@
 // - attach 走 `CdpChannel.acquire`，仿真期间持有 'emulate' 租约，避免空闲软分离；
 // - 首次仿真前记录真实视口（Runtime.evaluate window.innerWidth/innerHeight/devicePixelRatio）；
 // - reset 依次 clearDeviceMetricsOverride / 零尺寸覆盖 / 清时区定位 UA，再实测 innerWidth；
-//   Edge 偶发「clear 成功但渲染进程仍卡在仿真尺寸」，此时用记录的原始视口再覆盖一次。
+//    Edge 偶发「clear 成功但渲染进程仍卡在仿真尺寸」，此时用记录的原始视口再覆盖一次。
 
 import type { CdpChannel } from './cdp-channel.ts';
 import { finiteNumber } from './cdp-channel.ts';
@@ -76,7 +76,7 @@ export class EmulateService {
     return tabId;
   }
 
-  /** 读页面实测视口（失败返回 null，不抛错）。 */
+ /** 读页面实测视口（失败返回 null，不抛错）。 */
   async metrics(tabId: number): Promise<ViewportSnapshot | null> {
     try {
       const evaluated = await this.client.send<Record<string, unknown>>(tabId, 'Runtime.evaluate', {
@@ -98,7 +98,7 @@ export class EmulateService {
     }
   }
 
-  /** emulate：应用仿真参数（reset=true 等价于 21 的 `--reset`）。 */
+ /** emulate：应用仿真参数（reset=true 等价于 21 的 `--reset`）。 */
   async emulate(rawParams: unknown): Promise<Record<string, unknown>> {
     const params = asRecord(rawParams);
     const tabId = this.requireTabId(params);
@@ -133,7 +133,7 @@ export class EmulateService {
         }
         const scale = Number(viewport['deviceScaleFactor']);
         const deviceScaleFactor = Number.isFinite(scale) && scale > 0 ? scale : 1;
-        // Emulation 只能给 deviceScaleFactor，页面 devicePixelRatio 会跟着变（截图 DPR 依赖它）。
+ // Emulation 只能给 deviceScaleFactor，页面 devicePixelRatio 会跟着变（截图 DPR 依赖它）。
         await this.client.send(tabId, 'Emulation.setDeviceMetricsOverride', {
           width,
           height,
@@ -204,16 +204,16 @@ export class EmulateService {
     };
   }
 
-  /**
-   * reset：清掉设备指标/地理/时区/语言/UA，并实测恢复后的视口三要素。
-   *
-   * 与旧实现的差别（task-12 回归修复）：
-   * - 不再在正常路径发 `setDeviceMetricsOverride({width:0,height:0,...})`：CDP 约定 0 表示取消覆盖，
-   *   但部分 Edge 版本会把它当成一次新的（0 尺寸）覆盖，留下窗口视口 4px 级偏差；
-   *   只在 clear 后实测仍卡在旧视口时，才用「快照真实视口」覆盖一次兜底（方向相反：恢复而不是清零）。
-   * - 恢复判定同时比较 innerWidth/innerHeight/dpr（旧实现只看 width，dpr/height 残留不会被发现）。
-   * - 返回 before/after 实测三要素 + restored 布尔，供 E2E/诊断核对（不谎报）。
-   */
+ /**
+ * reset：清掉设备指标/地理/时区/语言/UA，并实测恢复后的视口三要素。
+ *
+ * 与旧实现的差别（task-12 回归修复）：
+ * - 不再在正常路径发 `setDeviceMetricsOverride({width:0,height:0,...})`：CDP 约定 0 表示取消覆盖，
+ * 但部分 Edge 版本会把它当成一次新的（0 尺寸）覆盖，留下窗口视口 4px 级偏差；
+ * 只在 clear 后实测仍卡在旧视口时，才用「快照真实视口」覆盖一次兜底（方向相反：恢复而不是清零）。
+ * - 恢复判定同时比较 innerWidth/innerHeight/dpr（旧实现只看 width，dpr/height 残留不会被发现）。
+ * - 返回 before/after 实测三要素 + restored 布尔，供 E2E/诊断核对（不谎报）。
+ */
   async reset(tabId: number): Promise<Record<string, unknown>> {
     await this.client.acquire(tabId, 'emulate');
     const errors: string[] = [];
@@ -221,7 +221,7 @@ export class EmulateService {
     try {
       const before = await this.metrics(tabId);
       const snapshot = this.snapshots.get(tabId) ?? before;
-      // DPR 是覆盖的主要标记；窗口 chrome/合成器重排可能让真实视口出现几像素漂移，不作为残留判据。
+ // DPR 是覆盖的主要标记；窗口 chrome/合成器重排可能让真实视口出现几像素漂移，不作为残留判据。
       const VIEWPORT_DRIFT_TOLERANCE_PX = 8;
       const driftOf = (probe: ViewportSnapshot | null): { width: number; height: number } | null => {
         if (!probe || !snapshot) return null;
@@ -241,7 +241,7 @@ export class EmulateService {
       let after: ViewportSnapshot | null = null;
       let cleared = false;
       for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
-        // 只清覆盖，不追加零尺寸覆盖（见方法注释）。
+ // 只清覆盖，不追加零尺寸覆盖（见方法注释）。
         await this.trySend(tabId, 'Emulation.clearDeviceMetricsOverride', {}, errors);
         await this.trySend(tabId, 'Emulation.clearGeolocationOverride', {}, errors);
         await this.trySend(tabId, 'Network.setUserAgentOverride', { userAgent: '' }, errors);
@@ -250,12 +250,12 @@ export class EmulateService {
         await this.trySend(tabId, 'Emulation.setLocaleOverride', { locale: '' }, errors);
         await this.sleep(120);
         after = await this.metrics(tabId);
-        // 判定「覆盖已消失」：恢复到快照附近，或至少视口/DPR 与本轮 reset 前不同。
+ // 判定「覆盖已消失」：恢复到快照附近，或至少视口/DPR 与本轮 reset 前不同。
         cleared = restoredTarget(after)
           || (after !== null && before !== null && (after.innerWidth !== before.innerWidth || Math.abs(after.dpr - before.dpr) > 0.01));
         if (cleared) break;
       }
-      // 兜底：clear 成功但渲染进程仍卡在仿真尺寸 → 用仿真前的真实视口覆盖一次（恢复语义）。
+ // 兜底：clear 成功但渲染进程仍卡在仿真尺寸 → 用仿真前的真实视口覆盖一次（恢复语义）。
       if (!cleared && snapshot && before && after && after.innerWidth === before.innerWidth) {
         await this.trySend(tabId, 'Emulation.setDeviceMetricsOverride', {
           width: snapshot.innerWidth,
@@ -289,7 +289,7 @@ export class EmulateService {
     }
   }
 
-  /** tab 关闭/会话回收：丢弃快照并尽力撤销覆盖。 */
+ /** tab 关闭/会话回收：丢弃快照并尽力撤销覆盖。 */
   async forgetTab(tabId: number): Promise<void> {
     const id = Number(tabId);
     this.snapshots.delete(id);

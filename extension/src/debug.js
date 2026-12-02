@@ -1,11 +1,11 @@
 // src/debug.js —— 网站调试：请求 / 控制台 / 页面上下文 + 历史回看
 //
 // W2-C 深度：除了「采一次、存一条」，还维护三层可恢复证据：
-//   1. journal 持久化（debug-events.js → lib/debug-journal-persist.js）：
-//      单调 seq、环形缓冲、session/时间索引，service worker 重启后 hydrate 恢复；
-//   2. coverage/gaps（lib/debug-coverage.js）：明确报告缺哪些请求/帧/阶段、原因分类；
-//   3. 关联与导出（lib/debug-correlation.js + lib/debug-export.js）：
-//      requestId ↔ trace 事件 ↔ 截图时间线，查询分页，导出 JSON 带 schema 版本与 checksum。
+// 1. journal 持久化（debug-events.js → lib/debug-journal-persist.js）：
+//    单调 seq、环形缓冲、session/时间索引，service worker 重启后 hydrate 恢复；
+// 2. coverage/gaps（lib/debug-coverage.js）：明确报告缺哪些请求/帧/阶段、原因分类；
+// 3. 关联与导出（lib/debug-correlation.js + lib/debug-export.js）：
+//    requestId ↔ trace 事件 ↔ 截图时间线，查询分页，导出 JSON 带 schema 版本与 checksum。
 import { consoleEntries } from './actions.js';
 import { execPage } from './inject.js';
 import { networkDetail, networkList, networkStart, networkStop, networkWebSockets } from './network.js';
@@ -97,7 +97,7 @@ async function collectScreenshots() {
       });
     }
   } catch {
-    // session storage 不可用时忽略
+ // session storage 不可用时忽略
   }
   try {
     const stored = await chrome.storage.local.get('bb.capture.manifests');
@@ -115,7 +115,7 @@ async function collectScreenshots() {
       });
     }
   } catch {
-    // local storage 不可用时忽略
+ // local storage 不可用时忽略
   }
   return screenshots.sort((left, right) => left.at - right.at);
 }
@@ -154,11 +154,11 @@ export async function debugStart(params = {}) {
   } catch {
     throw new Error('标签页不存在或已关闭');
   }
-  // service worker 重启后先恢复持久化 journal，保证 seq 继续单调递增而不是从 1 重来。
+ // service worker 重启后先恢复持久化 journal，保证 seq 继续单调递增而不是从 1 重来。
   await hydrateDebugEvents(tabId).catch(() => {});
   await networkStart({ tabId, bodies: params.bodies === true });
-  // 调试采集是显式"我在观察这个页面"的模式：此时才安装主世界钩子
-  // （console 缓冲 + 请求命令归因），平时浏览不留痕。
+ // 调试采集是显式"我在观察这个页面"的模式：此时才安装主世界钩子
+ // （console 缓冲 + 请求命令归因），平时浏览不留痕。
   await ensureHooks(tabId).catch(() => {});
   const startedAt = Date.now();
   activeSessions.set(tabId, {
@@ -457,13 +457,13 @@ export async function debugStop(params = {}) {
   };
   const stored = await chrome.storage.local.get(HISTORY_KEY);
   const list = Array.isArray(stored && stored[HISTORY_KEY]) ? stored[HISTORY_KEY] : [];
-  // 历史记录是持久化面：统一走 redactForPersistence，console/URL/错误文本里的
-  // cookie/token/password 不会以明文写进 chrome.storage.local。
+ // 历史记录是持久化面：统一走 redactForPersistence，console/URL/错误文本里的
+ // cookie/token/password 不会以明文写进 chrome.storage.local。
   const safeRecord = redactForPersistence(record);
   try {
     await chrome.storage.local.set({ [HISTORY_KEY]: [safeRecord, ...list].slice(0, MAX_HISTORY) });
   } catch (error) {
-    // 配额不足时降级：只保留最近 10 条 + 本条精简版，保证 stop 本身不失败。
+ // 配额不足时降级：只保留最近 10 条 + 本条精简版，保证 stop 本身不失败。
     log('调试历史写入失败，降级保存：' + ((error && error.message) || error));
     const slim = {
       ...safeRecord,
@@ -516,9 +516,9 @@ export async function debugHistory() {
 
 /**
  * 单条历史详情：
- *   - 默认返回完整 record + 重新生成的 journal 导出 envelope（含 schema 版本 + checksum）；
- *   - `params.query` 提供 url/method/status/时间窗过滤与分页，返回 { total, items, hasMore }；
- *   - `params.verify !== false` 时对 envelope 重算 checksum 自校验。
+ * - 默认返回完整 record + 重新生成的 journal 导出 envelope（含 schema 版本 + checksum）；
+ * - `params.query` 提供 url/method/status/时间窗过滤与分页，返回 { total, items, hasMore }；
+ * - `params.verify !== false` 时对 envelope 重算 checksum 自校验。
  */
 export async function debugHistoryDetail(params = {}) {
   const stored = await chrome.storage.local.get(HISTORY_KEY);
@@ -585,7 +585,7 @@ export async function debugRequest(params = {}) {
   const id = Number(params.id);
   if (!Number.isFinite(id)) throw new Error('需要请求 id');
   const result = await networkDetail({ tabId, id });
-  // 关联详情：同一 requestId 的 trace 事件 / 截图时间线 / journal 动作。
+ // 关联详情：同一 requestId 的 trace 事件 / 截图时间线 / journal 动作。
   let related = null;
   try {
     const list = networkList({ tabId, limit: MAX_ITEMS });

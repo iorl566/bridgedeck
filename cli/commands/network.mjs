@@ -19,7 +19,7 @@ export function createNetworkCommand({
   ArgError,
 }) {
   return async function cmdNetwork(flags, pos) {
-    // 不带子命令时默认读取当前缓冲（兼容外部脚本习惯）。
+ // 不带子命令时默认读取当前缓冲（兼容外部脚本习惯）。
     const sub = pos[1] || 'list';
     if (sub === 'start') {
       const body = await callRpc('network.start', withControl(flags, { bodies: flags.bodies === true }), timeoutOf(flags));
@@ -47,7 +47,7 @@ export function createNetworkCommand({
       if (!body.ok) return outputFailure(body);
       const entries = (body.result && body.result.entries) || [];
       if (!entries.length) {
-        // 没在采集：回退到页面 Resource Timing（URL/类型/耗时；无 headers/正文），对应“随时读最近请求”。
+ // 没在采集：回退到页面 Resource Timing（URL/类型/耗时；无 headers/正文），对应“随时读最近请求”。
         try {
           const expression = "JSON.stringify(performance.getEntriesByType('resource').slice(-200).map((e)=>({url:e.name,type:e.initiatorType||'',durationMs:Math.round(e.duration||0),transferSize:e.transferSize||0})))";
           const passive = await callRpc('evaluate', withControl(flags, { expression }), timeoutOf(flags));

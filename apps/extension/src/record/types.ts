@@ -1,11 +1,11 @@
 // src/record/types.ts —— 操作录制（record.*）的数据模型（纯类型 + 常量，无运行时依赖）。
 //
 // 分层关系：
-//   sources.ts  页面事件 / Agent 动作 → RecordEvent（含 actor/过滤/边界）
-//   steps.ts    RecordEvent → RecordStep（action/observe/wait/branch/human-gate）
-//   store.ts    Recording（内存 + chrome.storage.session/local）
-//   trace.ts    Recording → Trace v3（states/steps/截图引用）
-//   service.ts  record.start/stop/list/export 编排 + 会话内活跃表
+// sources.ts 页面事件 / Agent 动作 → RecordEvent（含 actor/过滤/边界）
+// steps.ts RecordEvent → RecordStep（action/observe/wait/branch/human-gate）
+// store.ts Recording（内存 + chrome.storage.session/local）
+// trace.ts Recording → Trace v3（states/steps/截图引用）
+// service.ts record.start/stop/list/export 编排 + 会话内活跃表
 //
 // 设计取向：所有模型都是可 JSON 序列化的普通对象（导出 trace.json、跨 MV3 进程
 // 持久化、页面上报消息都走结构化克隆），不引入 Date/Map 等无法直传的实例。
@@ -84,9 +84,9 @@ export interface RecordStep {
   expect?: Record<string, unknown>;
   humanGate?: RecordStepHumanGate;
   branch?: RecordStepBranch;
-  /** 与上一条事件的时间间隔（>1.2s 才写；只作为证据，不自动插等待步骤）。 */
+ /** 与上一条事件的时间间隔（>1.2s 才写；只作为证据，不自动插等待步骤）。 */
   waitBeforeMs?: number;
-  /** 连续同签名动作的重复计数（只给 loop 建议，不猜测意图）。 */
+ /** 连续同签名动作的重复计数（只给 loop 建议，不猜测意图）。 */
   repeat?: number;
 }
 
@@ -127,11 +127,11 @@ export interface RecordEvent {
   token?: string;
   source?: string;
   files?: string[];
-  /** kind=text 时的文本变化列表（归并到上一条动作）。 */
+ /** kind=text 时的文本变化列表（归并到上一条动作）。 */
   changes?: Array<Record<string, unknown>>;
-  /** 归并后的文本变化（trace/观测用）。 */
+ /** 归并后的文本变化（trace/观测用）。 */
   textChanges?: Array<Record<string, unknown>>;
-  /** 归并后的媒体进度（trace/观测用）。 */
+ /** 归并后的媒体进度（trace/观测用）。 */
   media?: Array<Record<string, unknown>>;
   observation?: string;
   refs?: number;

@@ -11,8 +11,8 @@ export function manualOverlayFunc(initialFrames, lang, theme, texts) {
   const host = document.createElement('div');
   host.id = ID;
   host.setAttribute('dir', /^(ar|he|fa|ur|yi|dv|ps|sd|ug|ckb)\b/i.test(String(lang || '')) || document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr');
-  // 手动长截图是“采集工具面板”：用非模态 dialog 语义（页面仍可滚动），
-  // 焦点陷阱不适用于工具面板，但 Esc 必须等价于取消。
+ // 手动长截图是“采集工具面板”：用非模态 dialog 语义（页面仍可滚动），
+ // 焦点陷阱不适用于工具面板，但 Esc 必须等价于取消。
   host.setAttribute('role', 'dialog');
   host.setAttribute('aria-label', T.label);
   host.setAttribute('aria-keyshortcuts', 'Escape');
@@ -44,7 +44,7 @@ export function manualOverlayFunc(initialFrames, lang, theme, texts) {
   const count = shadow.querySelector('.count');
   const srHint = shadow.querySelector('[data-a11y-hint]');
   const srLive = shadow.querySelector('[data-a11y-live]');
-  // Esc / 取消按钮的提示用语言包里已有的动作名组合，12 语言都不需要新增翻译。
+ // Esc / 取消按钮的提示用语言包里已有的动作名组合，12 语言都不需要新增翻译。
   if (srHint) srHint.textContent = 'Esc · ' + T.cancel;
   const announce = (text) => { if (srLive && text) srLive.textContent = text; };
   const restoreFocus = () => {
@@ -77,7 +77,7 @@ export function manualOverlayFunc(initialFrames, lang, theme, texts) {
     await send('bb.manual.cancel');
     close();
   });
-  // Esc 取消（焦点在工具面板内时生效）。
+ // Esc 取消（焦点在工具面板内时生效）。
   shadow.querySelector('.pill').addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
     event.preventDefault();

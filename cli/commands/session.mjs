@@ -23,12 +23,12 @@ export function createSessionCommand({
     timeoutOf,
     flags: null,
     isJson,
-    // dry-run 的 JSON 走与普通成功回包同一个出口（统一 --json 契约）。
+ // dry-run 的 JSON 走与普通成功回包同一个出口（统一 --json 契约）。
     emitJson: (body) => outputJsonBody(body),
     print,
   };
 
-  /** 统一出口：dry-run 或执行第一步 RPC。 */
+ /** 统一出口：dry-run 或执行第一步 RPC。 */
   async function runPlan(plan, flags) {
     io.flags = flags;
     if (isDryRun(flags)) return outputDryRun(plan, io);
@@ -59,7 +59,7 @@ export function createSessionCommand({
     }
     if (flags.control !== undefined) params.controlMode = String(flags.control);
     if (flags.minimized === true) params.minimized = true;
-    // 可恢复启动：调用方生成 <expiry>:<id> 作为 requestId；同 token 重试返回既有会话。
+ // 可恢复启动：调用方生成 <expiry>:<id> 作为 requestId；同 token 重试返回既有会话。
     const requestId = flags['request-id'] !== undefined ? String(flags['request-id']) : null;
     if (requestId) params.requestId = requestId;
     const method = requestId ? 'session.start_tracked' : 'session.start';
@@ -219,7 +219,7 @@ export function createSessionCommand({
     if (!sessionId) throw new ArgError('用法：bridge session control <sessionId> [--mode open|exclusive]');
     if (flags.mode !== undefined) {
       const mode = String(flags.mode);
-      // 防御性校验：bridge 入口已校验，但命令模块也可能被单测/其它调用方直接使用。
+ // 防御性校验：bridge 入口已校验，但命令模块也可能被单测/其它调用方直接使用。
       if (!['open', 'exclusive'].includes(mode)) {
         throw new ContractError('E_ARG_ENUM', '--mode 只支持 open|exclusive，收到 "' + mode + '"', {
           hint: '改成 open 或 exclusive。',

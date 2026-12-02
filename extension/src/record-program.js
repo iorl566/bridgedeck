@@ -2,22 +2,22 @@
 //
 // record-steps.js 负责“单条事件 → step v2”的规范化；本模块负责“一批 step → 可回放程序”：
 //
-//   1) 合法性校验（validateRecordStep / validateRecordProgram）
-//      - action 必须有 method；branch 必须有边界与目标；human-gate 必须可执行（reason/valueKind）；
-//      - loop（由连续同签名步骤推断，录制侧不猜 if/while 意图）不能超长、不能包住“带重试的副作用”；
-//      - 非幂等动作不允许 fallback=retry；retry 必须带 retries；
-//      - 文档切换必须有 branch 步骤标记（否则回放会跨文档瞎点）；
-//      - seq 回退、ref 重复、未知 kind、程序过大都会给出结构化问题（error/warning 分级）。
+// 1) 合法性校验（validateRecordStep / validateRecordProgram）
+// - action 必须有 method；branch 必须有边界与目标；human-gate 必须可执行（reason/valueKind）；
+// - loop（由连续同签名步骤推断，录制侧不猜 if/while 意图）不能超长、不能包住“带重试的副作用”；
+// - 非幂等动作不允许 fallback=retry；retry 必须带 retries；
+// - 文档切换必须有 branch 步骤标记（否则回放会跨文档瞎点）；
+// - seq 回退、ref 重复、未知 kind、程序过大都会给出结构化问题（error/warning 分级）。
 //
-//   2) 程序指纹 + diff/归并（programFingerprint / programDiff / mergeTextDiff / mergeRecordPrograms）
-//      - 指纹用于“同一段操作再次录制/再次回放”的幂等判定；
-//      - diff 用 LCS 对齐步骤签名，输出 added/removed/modified 与 hunks；
-//      - mergeTextDiff 是行级三方归并（录制 base、两个来源各一份观察文本），冲突显式列出；
-//      - mergeRecordPrograms 按 ref 对齐多源程序，合并字段并记录冲突。
+// 2) 程序指纹 + diff/归并（programFingerprint / programDiff / mergeTextDiff / mergeRecordPrograms）
+// - 指纹用于“同一段操作再次录制/再次回放”的幂等判定；
+// - diff 用 LCS 对齐步骤签名，输出 added/removed/modified 与 hunks；
+// - mergeTextDiff 是行级三方归并（录制 base、两个来源各一份观察文本），冲突显式列出；
+// - mergeRecordPrograms 按 ref 对齐多源程序，合并字段并记录冲突。
 //
-//   3) 回放预检（preflightReplay）
-//      - 回放前把“不能自动执行”的因素一次性列清楚：非幂等副作用、需要人工补值的 human-gate、
-//        loop 次数、分支边界、重试预算、校验 error、指纹是否已回放过（幂等 token）。
+// 3) 回放预检（preflightReplay）
+// - 回放前把“不能自动执行”的因素一次性列清楚：非幂等副作用、需要人工补值的 human-gate、
+//    loop 次数、分支边界、重试预算、校验 error、指纹是否已回放过（幂等 token）。
 //
 // 运行时消费点：src/record-events.js 的 handleRecordEvent 每条事件都会调用
 // validateRecordStep；遇到分支边界/每 40 步时调用 buildRecordProgram 把紧凑程序摘要挂到事件上
@@ -312,7 +312,7 @@ function validateNodes(nodes, options = {}) {
     const node = nodes[index];
     const stepCheck = validateRecordStep(nodeToStep({ ...node, index }), { previous, options });
     for (const item of stepCheck.issues) {
-      // 单步问题里 seq 回退/ref 重复由程序级统一计数，避免重复。
+ // 单步问题里 seq 回退/ref 重复由程序级统一计数，避免重复。
       if (item.code === PROGRAM_CODES.SEQ_REGRESSION || item.code === PROGRAM_CODES.STEP_REF_DUPLICATE) continue;
       issues.push({ ...item, index, scope: item.scope || 'step' });
     }
@@ -565,7 +565,7 @@ function lcsPairs(left, right, maxCells = PROGRAM_LIMITS.maxDiffCells) {
   const m = right.length;
   if (n === 0 || m === 0) return [];
   if (n * m > maxCells) {
-    // 退化为公共前缀 + 公共后缀（避免大文本 O(n*m) 爆内存）
+ // 退化为公共前缀 + 公共后缀（避免大文本 O(n*m) 爆内存）
     const pairs = [];
     let prefix = 0;
     while (prefix < n && prefix < m && left[prefix] === right[prefix]) {
@@ -677,7 +677,7 @@ export function mergeTextDiff(base, left, right, options = {}) {
       rightIndex += 1;
       continue;
     }
-    // 找下一处“base 两侧都对齐”的位置，作为本次变更区的右边界。
+ // 找下一处“base 两侧都对齐”的位置，作为本次变更区的右边界。
     let sync = baseIndex + 1;
     while (sync <= baseLines.length) {
       const leftSync = leftMap.has(sync) ? leftMap.get(sync) : undefined;
@@ -752,7 +752,7 @@ export function mergeTextDiff(base, left, right, options = {}) {
 /**
  * 两个录制程序的步骤级 diff。
  * @returns {{ok:boolean, equal:boolean, ops:Array, hunks:Array, stats:object,
- *   fingerprints:{left:string,right:string}}}
+ * fingerprints:{left:string,right:string}}}
  */
 export function programDiff(leftInput, rightInput, options = {}) {
   const left = normalizeProgramSteps(leftInput);
@@ -779,7 +779,7 @@ export function programDiff(leftInput, rightInput, options = {}) {
       ri = rIndex + 1;
     }
   }
-  // 同 ref 的删+增紧邻出现时，归并为 modified（同一目标的参数/值变化）。
+ // 同 ref 的删+增紧邻出现时，归并为 modified（同一目标的参数/值变化）。
   for (let index = 0; index < ops.length - 1; index += 1) {
     const current = ops[index];
     const next = ops[index + 1];
@@ -881,7 +881,7 @@ export function mergeRecordPrograms(inputs, options = {}) {
       if (!sameShape) {
         conflicts.push({ code: PROGRAM_CODES.MERGE_CONFLICT, ref: node.ref || key, source, field: 'signature', kept: existing.signature, incoming: node.signature });
       } else {
-        // 同一目标的参数/值差异不算冲突：缺的值补上，已有值优先。
+ // 同一目标的参数/值差异不算冲突：缺的值补上，已有值优先。
         const params = { ...(existing.params || {}) };
         let filledValue = false;
         for (const [field, value] of Object.entries(node.params || {})) {
@@ -901,7 +901,7 @@ export function mergeRecordPrograms(inputs, options = {}) {
     }
   }
   const steps = order.map((key) => nodeToStep(merged.get(key)));
-  // 已合并节点上的 sources 需要带回（nodeToStep 不带），在此补一行。
+ // 已合并节点上的 sources 需要带回（nodeToStep 不带），在此补一行。
   const program = buildRecordProgram(steps, options);
   for (let index = 0; index < program.nodes.length; index += 1) {
     const key = order[index];
@@ -932,8 +932,8 @@ export function mergeRecordPrograms(inputs, options = {}) {
  * 回放/导出前的预检：把“不能自动跑”的因素一次性列清楚，并给出幂等 token。
  * @param {Array|object} stepsOrProgram
  * @param {{knownTokens?:string[], token?:string, salt?:string, allowNonIdempotent?:boolean,
- *          prefer?:'left'|'right', maxLoopIterations?:number, maxReplayRetries?:number,
- *          requireHumanValues?:boolean}} options
+ * prefer?:'left'|'right', maxLoopIterations?:number, maxReplayRetries?:number,
+ * requireHumanValues?:boolean}} options
  */
 export function preflightReplay(stepsOrProgram, options = {}) {
   const program = isPlainObject(stepsOrProgram) && Array.isArray(stepsOrProgram.nodes)

@@ -24,7 +24,7 @@ export const RECORD_PASSWORD_ATTRIBUTE = 'data-bb-record-password';
  * the whole string. Matching is case-insensitive, `cc-*` card tokens are treated
  * as sensitive, and a missing value is not sensitive.
  *
- * @param {string | null | undefined} value  Raw `autocomplete` attribute value.
+ * @param {string | null | undefined} value Raw `autocomplete` attribute value.
  * @returns {boolean} True when any token identifies a secret field.
  */
 export function sensitiveAutocomplete(value) {

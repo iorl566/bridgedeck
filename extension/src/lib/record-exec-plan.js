@@ -2,24 +2,24 @@
 //
 // record-program.js 已经能做“线性程序”的校验、指纹、diff 与回放预检（preflightReplay）。
 // 本轮补的是“执行器”：在真的回放之前，先在内存里把程序跑一遍，回答四个问题：
-//   1. 这条路径能不能走完？（分支选项有没有目标、并发区有没有汇合点、取消域有没有歧义）
-//   2. 会在哪一步停下来等人工？（human-gate 缺值、人工策略=block 时）
-//   3. 预算够不够？（步数 / 模拟耗时 / 重试次数 / human-gate 个数 / 并发宽度）
-//   4. 中途被取消会留下什么证据？（取消域 abort/skip/continue 的差异、剩余步骤、轨迹摘要）
+// 1. 这条路径能不能走完？（分支选项有没有目标、并发区有没有汇合点、取消域有没有歧义）
+// 2. 会在哪一步停下来等人工？（human-gate 缺值、人工策略=block 时）
+// 3. 预算够不够？（步数 / 模拟耗时 / 重试次数 / human-gate 个数 / 并发宽度）
+// 4. 中途被取消会留下什么证据？（取消域 abort/skip/continue 的差异、剩余步骤、轨迹摘要）
 //
 // 三个入口：
-//   plan(program)              只读规划：批次（serial/branch/parallel）+ 回放计划，不执行
-//   dryRun(program, options)   内存执行：按批次推进、写轨迹、统计预算、支持取消/人工/失败注入
-//   preflight(program, options) 回放前置：复用 record-program.preflightReplay（线性语义不变），
-//                               再叠加图形校验/并发/取消/执行器侧阻断，返回 executable 判定
+// plan(program) 只读规划：批次（serial/branch/parallel）+ 回放计划，不执行
+// dryRun(program, options) 内存执行：按批次推进、写轨迹、统计预算、支持取消/人工/失败注入
+// preflight(program, options) 回放前置：复用 record-program.preflightReplay（线性语义不变），
+// 再叠加图形校验/并发/取消/执行器侧阻断，返回 executable 判定
 //
 // 关键约定：
-//   - 默认行为不变：没有 parallel/cancel/branchOptions 的线性程序，批次全是 serial，
-//     dryRun 的推进顺序 == 原回放顺序；
-//   - 执行器是纯内存、可注入时钟/ID；不碰 chrome/DOM，不真的执行动作（dry-run 永远是模拟）；
-//   - 结构化返回，不抛异常（取消/失败都变成 status + blockers + 轨迹）；
-//   - 每次 dry-run 产出可复算 digest 与可封存轨迹（lib/record-exec-trace.js 的哈希链），
-//     供 record-events.js 挂到录制事件、或落诊断/导出做对账。
+// - 默认行为不变：没有 parallel/cancel/branchOptions 的线性程序，批次全是 serial，
+//    dryRun 的推进顺序 == 原回放顺序；
+// - 执行器是纯内存、可注入时钟/ID；不碰 chrome/DOM，不真的执行动作（dry-run 永远是模拟）；
+// - 结构化返回，不抛异常（取消/失败都变成 status + blockers + 轨迹）；
+// - 每次 dry-run 产出可复算 digest 与可封存轨迹（lib/record-exec-trace.js 的哈希链），
+//    供 record-events.js 挂到录制事件、或落诊断/导出做对账。
 //
 // 接入点（file:line）：record-events.js 的程序摘要采样（record-events.js:204-212）在生成
 // recordProgram 后调用 summarizeExecReport(dryRunProgram(...))，只新增 event.recordExec 字段。
@@ -169,7 +169,7 @@ function normalizeRunOptions(options = {}) {
     runTag: clip(source.tag || '', 64),
     shouldCancel: typeof source.shouldCancel === 'function' ? source.shouldCancel : null,
     program: isPlainObject(source.program) ? source.program : null,
-    // 预算覆盖（只影响 dry-run 的模拟上限，不改变 program 本身）。
+ // 预算覆盖（只影响 dry-run 的模拟上限，不改变 program 本身）。
     maxSteps: nonNegative(source.maxSteps),
     maxDurationMs: nonNegative(source.maxDurationMs),
     maxRetries: nonNegative(source.maxRetries),
@@ -246,7 +246,7 @@ function failAtHit(run, node) {
 /** 单步模拟结果：确定状态/尝试次数/是否触发重试/是否等人工。 */
 function simulateStep(run, node) {
   const result = { status: TRACE_STATUSES.OK, attempts: 1, retried: false, human: false, note: '', code: null };
-  // 1) human-gate：没有值就按策略阻断（dry-run 绝不替人编造输入）。
+ // 1) human-gate：没有值就按策略阻断（dry-run 绝不替人编造输入）。
   if (node.humanGate) {
     const key = node.ref || String(node.index);
     const provided = run.options.humanValues[key] !== undefined
@@ -267,11 +267,11 @@ function simulateStep(run, node) {
       result.note = 'human-gate 已提供值';
     }
   }
-  // 2) 非幂等副作用：默认允许 dry-run（只是模拟），但 replay 前置会单独阻断。
+ // 2) 非幂等副作用：默认允许 dry-run（只是模拟），但 replay 前置会单独阻断。
   if (!node.idempotent && run.options.allowNonIdempotent !== true) {
     run.warnings.push({ code: EXEC_CODES.EXEC_SIDE_EFFECT, severity: 'warning', index: node.index, ref: node.ref, message: '非幂等副作用步骤（dry-run 只模拟）' });
   }
-  // 3) 失败注入 + fallback 重试模拟。
+ // 3) 失败注入 + fallback 重试模拟。
   if (failAtHit(run, node)) {
     const fallback = isPlainObject(node.fallback) ? node.fallback : {};
     const retries = integer(fallback.retries, 0);
@@ -318,7 +318,7 @@ function cancelDecision(run, scope, elapsedInScope, node) {
         return { trigger: 'callback', mode: isPlainObject(asked) && CANCEL_MODES[String(asked.mode || '').toUpperCase()] ? asked.mode : (scope ? scope.mode : CANCEL_MODES.ABORT), scope: scope ? scope.scope : 'run', reason: isPlainObject(asked) && asked.reason ? clip(asked.reason, 120) : 'shouldCancel' };
       }
     } catch {
-      // 取消回调异常不能打断 dry-run：按“不取消”处理。
+ // 取消回调异常不能打断 dry-run：按“不取消”处理。
     }
   }
   if (scope && scope.afterMs > 0 && elapsedInScope > scope.afterMs) {
@@ -351,7 +351,7 @@ function createRun(executor, options, graph, program) {
     cancels: [],
     skipped: [],
     checkpoint: null,
-    // 取消状态：executor.cancel() 或取消域命中都写这里，后续步骤统一消费。
+ // 取消状态：executor.cancel() 或取消域命中都写这里，后续步骤统一消费。
     cancel: { active: false, scope: null, mode: null, reason: null, at: 0 },
     scopeStartedAt: new Map(),
   };
@@ -478,8 +478,8 @@ function executeSerialNode(run, node, phaseInput, parallelGroup) {
   const elapsedInScope = scope ? run.simulatedAt - (run.scopeStartedAt.get(scope.scope) || run.startedAt) : 0;
   const cancelled = cancelDecision(run, scope, elapsedInScope, node);
   if (cancelled) {
-    // 外部/回调取消代表“整个 run 停”，计时型取消只作用于当前取消域：
-    // 否则 timeout 触发的 skip 会污染后续域外步骤（把正常步骤误判成 abort）。
+ // 外部/回调取消代表“整个 run 停”，计时型取消只作用于当前取消域：
+ // 否则 timeout 触发的 skip 会污染后续域外步骤（把正常步骤误判成 abort）。
     if (cancelled.trigger !== 'timeout') {
       run.cancel.active = true;
       run.cancel.scope = cancelled.scope;
@@ -504,7 +504,7 @@ function executeSerialNode(run, node, phaseInput, parallelGroup) {
   run.simulatedAt += node.waitBeforeMs || 0;
   const simulated = simulateStep(run, node);
   run.budgets.steps += 1;
-  // 重试次数由 simulateStep 统一记账（避免同一批重试被累计两次）。
+ // 重试次数由 simulateStep 统一记账（避免同一批重试被累计两次）。
   if (simulated.attempts > 1) run.budgets.retries = Math.max(run.budgets.retries, simulated.attempts - 1);
   if (simulated.human) run.budgets.humanGates += 1;
   if (run.budgets.steps > run.limits.maxSteps) {
@@ -541,8 +541,8 @@ function executeSerialNode(run, node, phaseInput, parallelGroup) {
 }
 
 function executeBranchBatch(run, batch) {
-  // 录制参数里的 url 只是“录制时看到的地址”；dry-run 给出的事实（facts）优先，
-  // 否则“无命中 → fallthrough”的分支永远会命中录制时的 url。
+ // 录制参数里的 url 只是“录制时看到的地址”；dry-run 给出的事实（facts）优先，
+ // 否则“无命中 → fallthrough”的分支永远会命中录制时的 url。
   const recorded = run.graph.nodes[batch.index] && isPlainObject(run.graph.nodes[batch.index].params)
     ? run.graph.nodes[batch.index].params
     : {};
@@ -563,8 +563,8 @@ function executeBranchBatch(run, batch) {
     reason: decided.reason,
   });
   if (decided.to != null && decided.to > batch.index) {
-    // dry-run 不在批次流里跳跃（跳转会跳过 shouldCancel/预算检查），只记录目标；
-    // 回放器按 branches 里的 to 自行跳转，这里保证“目标存在”已在校验阶段证明。
+ // dry-run 不在批次流里跳跃（跳转会跳过 shouldCancel/预算检查），只记录目标；
+ // 回放器按 branches 里的 to 自行跳转，这里保证“目标存在”已在校验阶段证明。
     addWarning(run, EXEC_CODES.EXEC_BRANCH_UNRESOLVED, '分支目标跳过中间步骤（回放按目标执行）', { index: batch.index, to: decided.to });
   }
   return 'continue';
@@ -675,11 +675,11 @@ export function createRecordExecutor(options = {}) {
     return report;
   }
 
-  /**
-   * 内存执行一次 program（不真的做动作）。
-   * @param {Array|object} stepsOrProgram step 数组 / program / {steps} / {nodes}
-   * @param {object} [runOptions]
-   */
+ /**
+ * 内存执行一次 program（不真的做动作）。
+ * @param {Array|object} stepsOrProgram step 数组 / program / {steps} / {nodes}
+ * @param {object} [runOptions]
+ */
   function dryRun(stepsOrProgram, runOptions = {}) {
     const runOptionsNormalized = normalizeRunOptions(runOptions);
     const graph = buildStepGraph(
@@ -725,7 +725,7 @@ export function createRecordExecutor(options = {}) {
       if (outcome === 'abort') break;
     }
     if (outcome === 'abort' && run.cancel.active) {
-      // 被取消时把剩余步骤记成 skipped（证据里能回答“取消后还有多少没跑”）。
+ // 被取消时把剩余步骤记成 skipped（证据里能回答“取消后还有多少没跑”）。
       for (let index = run.checkpoint ? run.checkpoint.batchIndex : 0; index < batches.length; index += 1) {
         const batch = batches[index];
         if (batch.kind === BATCH_KINDS.SERIAL) run.skipped.push({ index: batch.node.index, ref: batch.node.ref, reason: 'after-cancel' });
@@ -743,9 +743,9 @@ export function createRecordExecutor(options = {}) {
     return finish(run, status, program);
   }
 
-  /**
-   * 只读规划：不执行、不写轨迹，返回批次/分支/并发/取消/回放计划。
-   */
+ /**
+ * 只读规划：不执行、不写轨迹，返回批次/分支/并发/取消/回放计划。
+ */
   function plan(stepsOrProgram, planOptions = {}) {
     const graph = buildStepGraph(
       isPlainObject(stepsOrProgram) && Array.isArray(stepsOrProgram.nodes) ? stepsOrProgram.nodes : stepsOrProgram,
@@ -780,10 +780,10 @@ export function createRecordExecutor(options = {}) {
     };
   }
 
-  /**
-   * 回放前置（v2）：复用线性 preflightReplay（原字段/判定不变），叠加图形/并发/取消/执行器阻断。
-   * @returns {object} base preflight 字段 + preflight v2 字段
-   */
+ /**
+ * 回放前置（v2）：复用线性 preflightReplay（原字段/判定不变），叠加图形/并发/取消/执行器阻断。
+ * @returns {object} base preflight 字段 + preflight v2 字段
+ */
   function preflight(stepsOrProgram, preflightOptions = {}) {
     const base = preflightReplay(stepsOrProgram, preflightOptions);
     const steps = isPlainObject(stepsOrProgram) && Array.isArray(stepsOrProgram.nodes) ? stepsOrProgram.nodes : stepsOrProgram;
@@ -840,7 +840,7 @@ export function createRecordExecutor(options = {}) {
     };
   }
 
-  /** 从 checkpoint 继续 dry-run（同一 program；人工值/取消状态需重新传入）。 */
+ /** 从 checkpoint 继续 dry-run（同一 program；人工值/取消状态需重新传入）。 */
   function resume(report, stepsOrProgram, runOptions = {}) {
     if (!report || !report.checkpoint) {
       stats.badArgs += 1;
@@ -855,7 +855,7 @@ export function createRecordExecutor(options = {}) {
     });
   }
 
-  /** 校验执行报告 digest（事后发现报告/轨迹被改动）。 */
+ /** 校验执行报告 digest（事后发现报告/轨迹被改动）。 */
   function verify(report) {
     if (!report || typeof report !== 'object') return { ok: false, code: EXEC_CODES.EXEC_BAD_ARG, error: '报告缺失' };
     const expected = reportDigest(report);
@@ -870,7 +870,7 @@ export function createRecordExecutor(options = {}) {
     };
   }
 
-  /** 取消当前/最近一次运行（外部中止；dry-run 会在下一个批次消费）。 */
+ /** 取消当前/最近一次运行（外部中止；dry-run 会在下一个批次消费）。 */
   function cancel(reason = 'cancelled') {
     const runId = order.length ? order[order.length - 1] : null;
     const run = runId ? runs.get(runId) : null;
@@ -882,7 +882,7 @@ export function createRecordExecutor(options = {}) {
     return { ok: true, runId: run.runId, reason: run.cancel.reason, at: run.cancel.at };
   }
 
-  /** 两次 dry-run 轨迹 diff（同一 program 的确定性检查）。 */
+ /** 两次 dry-run 轨迹 diff（同一 program 的确定性检查）。 */
   function diffReports(left, right) {
     const leftTrace = left && left.traceSealed ? left.traceSealed : null;
     const rightTrace = right && right.traceSealed ? right.traceSealed : null;

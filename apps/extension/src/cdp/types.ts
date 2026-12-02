@@ -58,18 +58,18 @@ export type CdpErrorCode =
 export interface CdpTargetSession {
   sessionId: string;
   targetId: string;
-  /** 'iframe'（本通道只自动附加 iframe/OOPIF）。 */
+ /** 'iframe'（本通道只自动附加 iframe/OOPIF）。 */
   type: string;
   url: string;
-  /** 父 session：根 target 的子 session 为 null；嵌套 OOPIF 指向父 session。 */
+ /** 父 session：根 target 的子 session 为 null；嵌套 OOPIF 指向父 session。 */
   parentSessionId: string | null;
   attachedAt: number;
 }
 
 export interface CdpSendOptions {
-  /** 单条命令超时（默认 5000ms；0 表示不额外加超时）。 */
+ /** 单条命令超时（默认 5000ms；0 表示不额外加超时）。 */
   timeoutMs?: number;
-  /** 子 session（flatten）；省略即 root target。 */
+ /** 子 session（flatten）；省略即 root target。 */
   sessionId?: string;
 }
 
@@ -78,14 +78,14 @@ export interface CdpAttachOptions {
 }
 
 export interface CdpAutoAttachOptions {
-  /** 根 setAutoAttach 命令超时。 */
+ /** 根 setAutoAttach 命令超时。 */
   timeoutMs?: number;
 }
 
 export interface CdpWaitSessionsOptions {
-  /** 连续多少个 settle 窗口没有新 session 视为稳定（默认 250ms）。 */
+ /** 连续多少个 settle 窗口没有新 session 视为稳定（默认 250ms）。 */
   settleMs?: number;
-  /** 整体等待上限（默认 3000ms）。 */
+ /** 整体等待上限（默认 3000ms）。 */
   timeoutMs?: number;
 }
 

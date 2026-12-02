@@ -1,0 +1,973 @@
+{
+  "count": 100,
+  "mappedMethodCount": 94,
+  "methodToTools": {
+    "audit.list": [
+      "browser_audit"
+    ],
+    "blur": [
+      "browser_blur"
+    ],
+    "browsers": [
+      "browser_session_browsers"
+    ],
+    "click": [
+      "browser_click"
+    ],
+    "click-backend": [
+      "browser_click_backend"
+    ],
+    "click-point": [
+      "browser_click"
+    ],
+    "console": [
+      "browser_console"
+    ],
+    "cooperate.sync": [
+      "browser_cooperate_sync"
+    ],
+    "debug.rule_add": [
+      "browser_rule_add",
+      "browser_rule_set"
+    ],
+    "debug.rule_clear": [
+      "browser_rule_clear"
+    ],
+    "debug.rule_disable": [
+      "browser_rule_set"
+    ],
+    "debug.rule_enable": [
+      "browser_rule_set"
+    ],
+    "debug.rule_list": [
+      "browser_rule_list"
+    ],
+    "debug.rule_remove": [
+      "browser_rule_set"
+    ],
+    "debug.start": [
+      "browser_debug_start"
+    ],
+    "debug.stop": [
+      "browser_debug_stop"
+    ],
+    "dialog.accept": [
+      "browser_dialog"
+    ],
+    "dialog.arm": [
+      "browser_dialog"
+    ],
+    "dialog.dismiss": [
+      "browser_dialog"
+    ],
+    "dialog.handle": [
+      "browser_dialog"
+    ],
+    "dialog.list": [
+      "browser_dialog"
+    ],
+    "dialog.status": [
+      "browser_brief",
+      "browser_dialog"
+    ],
+    "download": [
+      "browser_download"
+    ],
+    "drag": [
+      "browser_drag"
+    ],
+    "emulate": [
+      "browser_assist_emulate"
+    ],
+    "evaluate": [
+      "browser_evaluate"
+    ],
+    "extract": [
+      "browser_extract"
+    ],
+    "fill": [
+      "browser_fill"
+    ],
+    "focus": [
+      "browser_focus"
+    ],
+    "get-html": [
+      "browser_inspect_html"
+    ],
+    "hover": [
+      "browser_hover"
+    ],
+    "longshot.recover": [
+      "browser_longshot_recover"
+    ],
+    "navigate": [
+      "browser_navigate"
+    ],
+    "navigate-back": [
+      "browser_back"
+    ],
+    "navigate-forward": [
+      "browser_forward"
+    ],
+    "network.list": [
+      "browser_network_list"
+    ],
+    "network.replay": [
+      "browser_network_replay_har"
+    ],
+    "network.waterfall": [
+      "browser_network_waterfall"
+    ],
+    "observe": [
+      "browser_brief",
+      "browser_observe"
+    ],
+    "operation.await": [
+      "browser_assist_operation_await"
+    ],
+    "operation.cancel": [
+      "browser_assist_operation_cancel"
+    ],
+    "pair.create": [
+      "browser_pair"
+    ],
+    "pair.list": [
+      "browser_pair"
+    ],
+    "pair.redeem": [
+      "browser_pair"
+    ],
+    "pair.revoke": [
+      "browser_pair"
+    ],
+    "pdf": [
+      "browser_pdf"
+    ],
+    "plan": [
+      "browser_plan"
+    ],
+    "press": [
+      "browser_press"
+    ],
+    "read": [
+      "browser_read"
+    ],
+    "record.list": [
+      "browser_record_list"
+    ],
+    "record.start": [
+      "browser_record_start"
+    ],
+    "record.status": [
+      "browser_record_await"
+    ],
+    "record.stop": [
+      "browser_record_stop"
+    ],
+    "refs.negotiate": [
+      "browser_refs_negotiate"
+    ],
+    "reload": [
+      "browser_reload"
+    ],
+    "request-help": [
+      "browser_assist_request_help"
+    ],
+    "screenshot": [
+      "browser_screenshot"
+    ],
+    "screenshot.read": [
+      "browser_screenshot_read"
+    ],
+    "screenshot.release": [
+      "browser_screenshot_release"
+    ],
+    "scroll-to": [
+      "browser_scroll_to"
+    ],
+    "select": [
+      "browser_select"
+    ],
+    "session.list": [
+      "browser_session_list"
+    ],
+    "session.request_cancel": [
+      "browser_session_request_cancel"
+    ],
+    "session.request_claim": [
+      "browser_session_request_claim"
+    ],
+    "session.request_prepare": [
+      "browser_session_request_prepare"
+    ],
+    "session.request_status": [
+      "browser_session_request_status"
+    ],
+    "session.start": [
+      "browser_session_start"
+    ],
+    "session.stop": [
+      "browser_session_stop"
+    ],
+    "session.stop_all": [
+      "browser_session_stop"
+    ],
+    "settings.get": [
+      "browser_settings"
+    ],
+    "settings.set": [
+      "browser_settings"
+    ],
+    "snapshot": [
+      "browser_snapshot"
+    ],
+    "status": [
+      "browser_status"
+    ],
+    "tab.borrow": [
+      "browser_tab_borrow"
+    ],
+    "tab.close": [
+      "browser_tab_close"
+    ],
+    "tab.list": [
+      "browser_tabs"
+    ],
+    "tab.move": [
+      "browser_tab_move"
+    ],
+    "tab.new": [
+      "browser_tab_new"
+    ],
+    "tab.return": [
+      "browser_tab_return"
+    ],
+    "tab.select": [
+      "browser_tab_select"
+    ],
+    "trace.start": [
+      "browser_trace_start"
+    ],
+    "trace.stop": [
+      "browser_trace_stop"
+    ],
+    "upload": [
+      "browser_upload"
+    ],
+    "video.list": [
+      "browser_video_list"
+    ],
+    "video.start": [
+      "browser_video_start"
+    ],
+    "video.status": [
+      "browser_video_status"
+    ],
+    "video.stop": [
+      "browser_video_stop"
+    ],
+    "wait-for-element": [
+      "browser_wait_for"
+    ],
+    "wait-for-navigation": [
+      "browser_wait_for_navigation"
+    ],
+    "wheel": [
+      "browser_wheel"
+    ],
+    "window.ensureAgent": [
+      "browser_window"
+    ],
+    "window.focus": [
+      "browser_window"
+    ],
+    "window.list": [
+      "browser_window"
+    ],
+    "window.resize": [
+      "browser_window"
+    ]
+  },
+  "methodsNotInCatalog": [],
+  "schemaVersion": 1,
+  "toolNames": [
+    "browser_assist_emulate",
+    "browser_assist_operation_await",
+    "browser_assist_operation_cancel",
+    "browser_assist_request_help",
+    "browser_audit",
+    "browser_back",
+    "browser_blur",
+    "browser_brief",
+    "browser_click",
+    "browser_click_backend",
+    "browser_console",
+    "browser_cooperate_sync",
+    "browser_debug_analyze",
+    "browser_debug_archive",
+    "browser_debug_archives",
+    "browser_debug_evidence",
+    "browser_debug_har",
+    "browser_debug_har_import",
+    "browser_debug_journal",
+    "browser_debug_query",
+    "browser_debug_start",
+    "browser_debug_stop",
+    "browser_dialog",
+    "browser_download",
+    "browser_drag",
+    "browser_evaluate",
+    "browser_extract",
+    "browser_fill",
+    "browser_focus",
+    "browser_forward",
+    "browser_hover",
+    "browser_inspect_html",
+    "browser_install_skill",
+    "browser_ledger",
+    "browser_longshot_recover",
+    "browser_navigate",
+    "browser_network_list",
+    "browser_network_replay_har",
+    "browser_network_waterfall",
+    "browser_observe",
+    "browser_pair",
+    "browser_pdf",
+    "browser_plan",
+    "browser_press",
+    "browser_read",
+    "browser_recipe",
+    "browser_record_await",
+    "browser_record_list",
+    "browser_record_start",
+    "browser_record_stop",
+    "browser_refs_negotiate",
+    "browser_reload",
+    "browser_rule_add",
+    "browser_rule_clear",
+    "browser_rule_list",
+    "browser_rule_set",
+    "browser_screenshot",
+    "browser_screenshot_read",
+    "browser_screenshot_release",
+    "browser_scroll_to",
+    "browser_select",
+    "browser_session_browsers",
+    "browser_session_list",
+    "browser_session_request_cancel",
+    "browser_session_request_claim",
+    "browser_session_request_prepare",
+    "browser_session_request_status",
+    "browser_session_start",
+    "browser_session_stop",
+    "browser_settings",
+    "browser_snapshot",
+    "browser_status",
+    "browser_tab_borrow",
+    "browser_tab_close",
+    "browser_tab_move",
+    "browser_tab_new",
+    "browser_tab_return",
+    "browser_tab_select",
+    "browser_tabs",
+    "browser_trace_start",
+    "browser_trace_stop",
+    "browser_trace_summary",
+    "browser_update",
+    "browser_update_state",
+    "browser_upload",
+    "browser_video_info",
+    "browser_video_list",
+    "browser_video_merge",
+    "browser_video_recover",
+    "browser_video_split",
+    "browser_video_start",
+    "browser_video_status",
+    "browser_video_stop",
+    "browser_video_trim",
+    "browser_view",
+    "browser_wait_for",
+    "browser_wait_for_navigation",
+    "browser_wait_ms",
+    "browser_wheel",
+    "browser_window"
+  ],
+  "tools": [
+    {
+      "methods": [
+        "emulate"
+      ],
+      "name": "browser_assist_emulate"
+    },
+    {
+      "methods": [
+        "operation.await"
+      ],
+      "name": "browser_assist_operation_await"
+    },
+    {
+      "methods": [
+        "operation.cancel"
+      ],
+      "name": "browser_assist_operation_cancel"
+    },
+    {
+      "methods": [
+        "request-help"
+      ],
+      "name": "browser_assist_request_help"
+    },
+    {
+      "methods": [
+        "audit.list"
+      ],
+      "name": "browser_audit"
+    },
+    {
+      "methods": [
+        "navigate-back"
+      ],
+      "name": "browser_back"
+    },
+    {
+      "methods": [
+        "blur"
+      ],
+      "name": "browser_blur"
+    },
+    {
+      "methods": [
+        "observe",
+        "dialog.status"
+      ],
+      "name": "browser_brief"
+    },
+    {
+      "methods": [
+        "click",
+        "click-point"
+      ],
+      "name": "browser_click"
+    },
+    {
+      "methods": [
+        "click-backend"
+      ],
+      "name": "browser_click_backend"
+    },
+    {
+      "methods": [
+        "console"
+      ],
+      "name": "browser_console"
+    },
+    {
+      "methods": [
+        "cooperate.sync"
+      ],
+      "name": "browser_cooperate_sync"
+    },
+    {
+      "methods": [],
+      "name": "browser_debug_analyze"
+    },
+    {
+      "methods": [],
+      "name": "browser_debug_archive"
+    },
+    {
+      "methods": [],
+      "name": "browser_debug_archives"
+    },
+    {
+      "methods": [],
+      "name": "browser_debug_evidence"
+    },
+    {
+      "methods": [],
+      "name": "browser_debug_har"
+    },
+    {
+      "methods": [],
+      "name": "browser_debug_har_import"
+    },
+    {
+      "methods": [],
+      "name": "browser_debug_journal"
+    },
+    {
+      "methods": [],
+      "name": "browser_debug_query"
+    },
+    {
+      "methods": [
+        "debug.start"
+      ],
+      "name": "browser_debug_start"
+    },
+    {
+      "methods": [
+        "debug.stop"
+      ],
+      "name": "browser_debug_stop"
+    },
+    {
+      "methods": [
+        "dialog.arm",
+        "dialog.status",
+        "dialog.accept",
+        "dialog.dismiss",
+        "dialog.list",
+        "dialog.handle"
+      ],
+      "name": "browser_dialog"
+    },
+    {
+      "methods": [
+        "download"
+      ],
+      "name": "browser_download"
+    },
+    {
+      "methods": [
+        "drag"
+      ],
+      "name": "browser_drag"
+    },
+    {
+      "methods": [
+        "evaluate"
+      ],
+      "name": "browser_evaluate"
+    },
+    {
+      "methods": [
+        "extract"
+      ],
+      "name": "browser_extract"
+    },
+    {
+      "methods": [
+        "fill"
+      ],
+      "name": "browser_fill"
+    },
+    {
+      "methods": [
+        "focus"
+      ],
+      "name": "browser_focus"
+    },
+    {
+      "methods": [
+        "navigate-forward"
+      ],
+      "name": "browser_forward"
+    },
+    {
+      "methods": [
+        "hover"
+      ],
+      "name": "browser_hover"
+    },
+    {
+      "methods": [
+        "get-html"
+      ],
+      "name": "browser_inspect_html"
+    },
+    {
+      "methods": [],
+      "name": "browser_install_skill"
+    },
+    {
+      "methods": [],
+      "name": "browser_ledger"
+    },
+    {
+      "methods": [
+        "longshot.recover"
+      ],
+      "name": "browser_longshot_recover"
+    },
+    {
+      "methods": [
+        "navigate"
+      ],
+      "name": "browser_navigate"
+    },
+    {
+      "methods": [
+        "network.list"
+      ],
+      "name": "browser_network_list"
+    },
+    {
+      "methods": [
+        "network.replay"
+      ],
+      "name": "browser_network_replay_har"
+    },
+    {
+      "methods": [
+        "network.waterfall"
+      ],
+      "name": "browser_network_waterfall"
+    },
+    {
+      "methods": [
+        "observe"
+      ],
+      "name": "browser_observe"
+    },
+    {
+      "methods": [
+        "pair.list",
+        "pair.create",
+        "pair.redeem",
+        "pair.revoke"
+      ],
+      "name": "browser_pair"
+    },
+    {
+      "methods": [
+        "pdf"
+      ],
+      "name": "browser_pdf"
+    },
+    {
+      "methods": [
+        "plan"
+      ],
+      "name": "browser_plan"
+    },
+    {
+      "methods": [
+        "press"
+      ],
+      "name": "browser_press"
+    },
+    {
+      "methods": [
+        "read"
+      ],
+      "name": "browser_read"
+    },
+    {
+      "methods": [],
+      "name": "browser_recipe"
+    },
+    {
+      "methods": [
+        "record.status"
+      ],
+      "name": "browser_record_await"
+    },
+    {
+      "methods": [
+        "record.list"
+      ],
+      "name": "browser_record_list"
+    },
+    {
+      "methods": [
+        "record.start"
+      ],
+      "name": "browser_record_start"
+    },
+    {
+      "methods": [
+        "record.stop"
+      ],
+      "name": "browser_record_stop"
+    },
+    {
+      "methods": [
+        "refs.negotiate"
+      ],
+      "name": "browser_refs_negotiate"
+    },
+    {
+      "methods": [
+        "reload"
+      ],
+      "name": "browser_reload"
+    },
+    {
+      "methods": [
+        "debug.rule_add"
+      ],
+      "name": "browser_rule_add"
+    },
+    {
+      "methods": [
+        "debug.rule_clear"
+      ],
+      "name": "browser_rule_clear"
+    },
+    {
+      "methods": [
+        "debug.rule_list"
+      ],
+      "name": "browser_rule_list"
+    },
+    {
+      "methods": [
+        "debug.rule_add",
+        "debug.rule_enable",
+        "debug.rule_disable",
+        "debug.rule_remove"
+      ],
+      "name": "browser_rule_set"
+    },
+    {
+      "methods": [
+        "screenshot"
+      ],
+      "name": "browser_screenshot"
+    },
+    {
+      "methods": [
+        "screenshot.read"
+      ],
+      "name": "browser_screenshot_read"
+    },
+    {
+      "methods": [
+        "screenshot.release"
+      ],
+      "name": "browser_screenshot_release"
+    },
+    {
+      "methods": [
+        "scroll-to"
+      ],
+      "name": "browser_scroll_to"
+    },
+    {
+      "methods": [
+        "select"
+      ],
+      "name": "browser_select"
+    },
+    {
+      "methods": [
+        "browsers"
+      ],
+      "name": "browser_session_browsers"
+    },
+    {
+      "methods": [
+        "session.list"
+      ],
+      "name": "browser_session_list"
+    },
+    {
+      "methods": [
+        "session.request_cancel"
+      ],
+      "name": "browser_session_request_cancel"
+    },
+    {
+      "methods": [
+        "session.request_claim"
+      ],
+      "name": "browser_session_request_claim"
+    },
+    {
+      "methods": [
+        "session.request_prepare"
+      ],
+      "name": "browser_session_request_prepare"
+    },
+    {
+      "methods": [
+        "session.request_status"
+      ],
+      "name": "browser_session_request_status"
+    },
+    {
+      "methods": [
+        "session.start"
+      ],
+      "name": "browser_session_start"
+    },
+    {
+      "methods": [
+        "session.stop",
+        "session.stop_all"
+      ],
+      "name": "browser_session_stop"
+    },
+    {
+      "methods": [
+        "settings.get",
+        "settings.set"
+      ],
+      "name": "browser_settings"
+    },
+    {
+      "methods": [
+        "snapshot"
+      ],
+      "name": "browser_snapshot"
+    },
+    {
+      "methods": [
+        "status"
+      ],
+      "name": "browser_status"
+    },
+    {
+      "methods": [
+        "tab.borrow"
+      ],
+      "name": "browser_tab_borrow"
+    },
+    {
+      "methods": [
+        "tab.close"
+      ],
+      "name": "browser_tab_close"
+    },
+    {
+      "methods": [
+        "tab.move"
+      ],
+      "name": "browser_tab_move"
+    },
+    {
+      "methods": [
+        "tab.new"
+      ],
+      "name": "browser_tab_new"
+    },
+    {
+      "methods": [
+        "tab.return"
+      ],
+      "name": "browser_tab_return"
+    },
+    {
+      "methods": [
+        "tab.select"
+      ],
+      "name": "browser_tab_select"
+    },
+    {
+      "methods": [
+        "tab.list"
+      ],
+      "name": "browser_tabs"
+    },
+    {
+      "methods": [
+        "trace.start"
+      ],
+      "name": "browser_trace_start"
+    },
+    {
+      "methods": [
+        "trace.stop"
+      ],
+      "name": "browser_trace_stop"
+    },
+    {
+      "methods": [],
+      "name": "browser_trace_summary"
+    },
+    {
+      "methods": [],
+      "name": "browser_update"
+    },
+    {
+      "methods": [],
+      "name": "browser_update_state"
+    },
+    {
+      "methods": [
+        "upload"
+      ],
+      "name": "browser_upload"
+    },
+    {
+      "methods": [],
+      "name": "browser_video_info"
+    },
+    {
+      "methods": [
+        "video.list"
+      ],
+      "name": "browser_video_list"
+    },
+    {
+      "methods": [],
+      "name": "browser_video_merge"
+    },
+    {
+      "methods": [],
+      "name": "browser_video_recover"
+    },
+    {
+      "methods": [],
+      "name": "browser_video_split"
+    },
+    {
+      "methods": [
+        "video.start"
+      ],
+      "name": "browser_video_start"
+    },
+    {
+      "methods": [
+        "video.status"
+      ],
+      "name": "browser_video_status"
+    },
+    {
+      "methods": [
+        "video.stop"
+      ],
+      "name": "browser_video_stop"
+    },
+    {
+      "methods": [],
+      "name": "browser_video_trim"
+    },
+    {
+      "methods": [],
+      "name": "browser_view"
+    },
+    {
+      "methods": [
+        "wait-for-element"
+      ],
+      "name": "browser_wait_for"
+    },
+    {
+      "methods": [
+        "wait-for-navigation"
+      ],
+      "name": "browser_wait_for_navigation"
+    },
+    {
+      "methods": [],
+      "name": "browser_wait_ms"
+    },
+    {
+      "methods": [
+        "wheel"
+      ],
+      "name": "browser_wheel"
+    },
+    {
+      "methods": [
+        "window.list",
+        "window.focus",
+        "window.ensureAgent",
+        "window.resize"
+      ],
+      "name": "browser_window"
+    }
+  ]
+}

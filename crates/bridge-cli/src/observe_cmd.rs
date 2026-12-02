@@ -72,7 +72,7 @@ pub struct ObserveOptions {
 }
 
 impl ObserveOptions {
-    /// 参数校验（`E_ARG_*`，CLI 以退出码 2 呈现）。
+ /// 参数校验（`E_ARG_*`，CLI 以退出码 2 呈现）。
     pub fn validate(&self) -> Result<(), CliError> {
         for (flag, value, max) in [
             ("--max-tokens", self.max_tokens, MAX_TOKENS),
@@ -124,13 +124,13 @@ impl ObserveOptions {
             }
         }
         if self.delta && self.baseline.is_none() {
-            // Node CLI 允许 `--delta` 单独使用（对比上一版缓存）；daemon 也接受 delta=true。
+ // Node CLI 允许 `--delta` 单独使用（对比上一版缓存）；daemon 也接受 delta=true。
             return Ok(());
         }
         Ok(())
     }
 
-    /// 发送给 daemon 的 `params`（键顺序稳定；只包含显式给出的参数）。
+ /// 发送给 daemon 的 `params`（键顺序稳定；只包含显式给出的参数）。
     pub fn to_params(&self) -> Json {
         let mut entries: Vec<(String, Json)> = Vec::new();
         if let Some(session) = &self.session {
@@ -304,7 +304,7 @@ pub fn execute(options: &ObserveOptions) -> CommandOutput {
 
 /// 跑 `observe`（已构造上下文；测试可直接调用）。
 pub fn run_observe(options: &ObserveOptions, context: &DaemonContext) -> CommandOutput {
-    // 运行时只读门禁：目录若把 observe 标成写方法，这里直接拒绝，不发请求。
+ // 运行时只读门禁：目录若把 observe 标成写方法，这里直接拒绝，不发请求。
     if let Err(error) = assert_read_only(METHOD_OBSERVE) {
         return context.failure(&error, options.json);
     }
@@ -494,7 +494,7 @@ mod tests {
         assert!(raw.contains(r#""maxTokens":4000"#), "{raw}");
         assert!(raw.contains(r#""vomTree":true"#), "{raw}");
         assert!(raw.contains(r#""ax":true"#), "{raw}");
-        // 只读命令不能出现写方法：请求体里 method 只能是 observe。
+ // 只读命令不能出现写方法：请求体里 method 只能是 observe。
         for forbidden in ["\"method\":\"click\"", "\"method\":\"navigate\"", "\"method\":\"fill\"", "\"method\":\"session.start\""] {
             assert!(!raw.contains(forbidden), "请求出现写入口 {forbidden}：{raw}");
         }
@@ -597,7 +597,7 @@ mod tests {
                 .code,
             ErrorCode::ArgRange
         );
-        // 合法边界值。
+ // 合法边界值。
         assert!(ObserveOptions {
             max_tokens: Some(MAX_TOKENS),
             max_depth: Some(MAX_DEPTH),
@@ -643,7 +643,7 @@ mod tests {
 
     #[test]
     fn text_mode_is_plain_observation_for_agents() {
-        // 文本模式第一行是 url/标题，正文原样保留（Agent 直接读 observation）。
+ // 文本模式第一行是 url/标题，正文原样保留（Agent 直接读 observation）。
         let observation = Observation {
             url: "https://a.test/".to_string(),
             title: "T".to_string(),

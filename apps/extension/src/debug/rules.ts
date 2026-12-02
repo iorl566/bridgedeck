@@ -3,7 +3,7 @@
 // 能力边界（M-C 第六批 wave 2 更新）：
 // - `block`/`abort` 优先用 chrome.declarativeNetRequest 的 session rules 生效（E2E 20o 已验证）；
 // - `fulfill`/`modify` 通过注入的 `FetchController`（CDP Fetch 域）真正拦截：fulfill 伪造响应，
-//   modify 改写 URL/方法/头/正文；没有 Fetch 通道时如实登记 `applied:false`，不假装拦截成功；
+//    modify 改写 URL/方法/头/正文；没有 Fetch 通道时如实登记 `applied:false`，不假装拦截成功；
 // - 规则列表/导出/导入/启用/停用/删除都是真实状态迁移；任何规则变更都同步 Fetch 域的启停；
 // - 规则是扩展级（跨 tab）登记，Fetch 按 tab 启用：RPC 调用会带 tabId，`add(rule, tabId)` 负责同步。
 
@@ -34,7 +34,7 @@ export interface RuleRecord {
 
 export interface RuleServiceOptions {
   rules?: DnrRuleApi | null;
-  /** CDP Fetch 通道（fulfill/modify 的真正拦截面）；缺省时只登记。 */
+ /** CDP Fetch 通道（fulfill/modify 的真正拦截面）；缺省时只登记。 */
   fetch?: FetchController | null;
   now?: () => number;
 }
@@ -75,7 +75,7 @@ export class RuleService {
     this.now = options.now ?? Date.now;
   }
 
-  /** 晚绑定 Fetch 通道（集成时先建 RuleService，再建 FetchController 并挂上）。 */
+ /** 晚绑定 Fetch 通道（集成时先建 RuleService，再建 FetchController 并挂上）。 */
   attachFetch(fetch: FetchController | null): void {
     this.fetchValue = fetch;
     this.refreshApplied();
@@ -126,7 +126,7 @@ export class RuleService {
     return [...this.records.values()].sort((a, b) => a.id - b.id);
   }
 
-  /** Fetch 域消费的规则快照（只含 enabled 的 fulfill/modify/block/abort）。 */
+ /** Fetch 域消费的规则快照（只含 enabled 的 fulfill/modify/block/abort）。 */
   rulesForFetch(): FetchRuleSpec[] {
     return this.recordsArray()
       .filter((record) => record.enabled)
@@ -143,18 +143,18 @@ export class RuleService {
       }));
   }
 
-  /** 命中计数回写（FetchController.onHit）。 */
+ /** 命中计数回写（FetchController.onHit）。 */
   recordHit(ruleId: number | string): void {
     const record = this.records.get(Number(ruleId));
     if (record) record.hits += 1;
   }
 
-  /** 是否需要 Fetch 介入（fulfill/modify）。 */
+ /** 是否需要 Fetch 介入（fulfill/modify）。 */
   private needsFetch(): boolean {
     return this.recordsArray().some((record) => record.enabled && (record.action === 'fulfill' || record.action === 'modify'));
   }
 
-  /** 同步 Fetch 域的启停（按 tab）。没有 tabId 时返回 false（无法挂通道）。 */
+ /** 同步 Fetch 域的启停（按 tab）。没有 tabId 时返回 false（无法挂通道）。 */
   private async syncFetch(tabId: unknown): Promise<boolean> {
     if (!this.fetch) return false;
     const id = positiveIntOrNull(tabId);
@@ -167,7 +167,7 @@ export class RuleService {
     }
   }
 
-  /** 规则状态迁移后刷新 applied 说明（block 看 DNR 下发；fulfill/modify 由 syncFetch 结果决定 applied）。 */
+ /** 规则状态迁移后刷新 applied 说明（block 看 DNR 下发；fulfill/modify 由 syncFetch 结果决定 applied）。 */
   private refreshApplied(): void {
     for (const record of this.records.values()) {
       if (record.action === 'block' || record.action === 'abort') {
@@ -186,7 +186,7 @@ export class RuleService {
   async list(): Promise<Record<string, unknown>> {
     this.refreshApplied();
     const local = this.recordsArray().map((record) => this.publicRecord(record));
-    // DNR session rules 里可能有外部写入的规则：一并列出（只读投影，不静默丢）。
+ // DNR session rules 里可能有外部写入的规则：一并列出（只读投影，不静默丢）。
     let external: Array<Record<string, unknown>> = [];
     if (this.rules && typeof this.rules.getSessionRules === 'function') {
       const known = new Set(this.recordsArray().map((record) => record.dnrRuleId));
@@ -318,13 +318,13 @@ export class RuleService {
     }
     const cleared = this.records.size;
     this.records.clear();
-    // 清空后 Fetch 必须立刻关闭：否则页面请求会一直等 continue。
+ // 清空后 Fetch 必须立刻关闭：否则页面请求会一直等 continue。
     if (this.fetch) {
       const id = positiveIntOrNull(rawTabId);
       if (id !== null) {
         await this.fetch.disable(id).catch(() => false);
       } else {
-        // 没有 tabId（旧调用方）：把所有启用中的 tab 一并关掉，避免残留拦截。
+ // 没有 tabId（旧调用方）：把所有启用中的 tab 一并关掉，避免残留拦截。
         await Promise.all(this.fetch.enabledTabs().map((tabId) => this.fetch?.disable(tabId).catch(() => false)));
       }
     }
@@ -377,7 +377,7 @@ export class RuleService {
     };
   }
 
-  /** 诊断：Fetch requestPaused 派发统计（20w `debug.fetch_probe`）。 */
+ /** 诊断：Fetch requestPaused 派发统计（20w `debug.fetch_probe`）。 */
   async probe(rawParams: unknown): Promise<Record<string, unknown>> {
     const params = isRecord(rawParams) ? rawParams : {};
     const tabId = positiveIntOrNull(params['tabId']);
@@ -391,7 +391,7 @@ export class RuleService {
     return this.fetch.probe(tabId, { ms: Number(params['ms']) || 1500 });
   }
 
-  /** tab 关闭/会话回收。 */
+ /** tab 关闭/会话回收。 */
   async forgetTab(rawTabId: unknown): Promise<void> {
     const tabId = positiveIntOrNull(rawTabId);
     if (tabId !== null && this.fetch) await this.fetch.forgetTab(tabId).catch(() => undefined);

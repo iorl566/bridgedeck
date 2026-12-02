@@ -6,7 +6,7 @@
 // 设计边界：
 // - 通道复用 `src/cdp/**`（注入 `CdpChannel`；acquire 完成 attach，不重复造）；
 // - 本模块只做匹配与派发，不持有规则列表：规则来源由 `resolveRules` 回调提供
-//   （RuleService 提供），命中计数通过 `onHit` 回写，避免两份规则状态；
+//    （RuleService 提供），命中计数通过 `onHit` 回写，避免两份规则状态；
 // - 出错一律「继续请求」兜底：拦截失败不能让页面卡死；
 // - `probe()` 是 20w 的诊断面：只统计 requestPaused 是否派发及 URL，然后继续请求。
 
@@ -24,9 +24,9 @@ export interface FetchRuleSpec {
   status?: number;
   headers?: Record<string, unknown> | null;
   body?: string | null;
-  /** modify：改写后的 URL（http/https）。 */
+ /** modify：改写后的 URL（http/https）。 */
   url?: string | null;
-  /** modify：改写后的方法。 */
+ /** modify：改写后的方法。 */
   method?: string | null;
   priority?: number;
 }
@@ -38,16 +38,16 @@ export interface FetchRuleMatch {
 
 export interface FetchControllerOptions {
   client: CdpChannel;
-  /** 当前规则快照（RuleService 注入；返回空数组即无规则）。 */
+ /** 当前规则快照（RuleService 注入；返回空数组即无规则）。 */
   resolveRules?: (tabId: number) => FetchRuleSpec[];
-  /** 命中回写（hits/诊断）。 */
+ /** 命中回写（hits/诊断）。 */
   onHit?: (tabId: number, ruleId: number | string) => void;
-  /** 命中或改写失败时的诊断回调。 */
+ /** 命中或改写失败时的诊断回调。 */
   onError?: (tabId: number, error: string) => void;
   now?: () => number;
-  /** 请求 URL 诊断缓存上限（probe 用）。 */
+ /** 请求 URL 诊断缓存上限（probe 用）。 */
   maxUrls?: number;
-  /** 事件/命令的超时（默认沿用 CdpClient 默认值）。 */
+ /** 事件/命令的超时（默认沿用 CdpClient 默认值）。 */
   timeoutMs?: number;
 }
 
@@ -98,7 +98,7 @@ export function actionNeedsFetch(action: unknown): boolean {
  *
  * ```ts
  * const fetch = new FetchController({ client, resolveRules: () => ruleService.rulesForFetch() });
- * await fetch.sync(tabId);           // 有 fulfill/modify 规则 → enable；没有 → disable
+ * await fetch.sync(tabId); // 有 fulfill/modify 规则 → enable；没有 → disable
  * const probe = await fetch.probe(tabId, { ms: 1500 });
  * await fetch.dispose();
  * ```
@@ -142,7 +142,7 @@ export class FetchController {
     return [...this.states.keys()];
   }
 
-  /** 命中的规则（enabled、URL 匹配、priority 高者优先；同优先级取先登记的）。 */
+ /** 命中的规则（enabled、URL 匹配、priority 高者优先；同优先级取先登记的）。 */
   match(tabId: number, url: string): FetchRuleMatch | null {
     const rules = this.resolveRules(Number(tabId));
     let best: FetchRuleMatch | null = null;
@@ -169,13 +169,13 @@ export class FetchController {
     return matcher;
   }
 
-  /** 是否需要为当前规则启用 Fetch（只针对 fulfill/modify）。 */
+ /** 是否需要为当前规则启用 Fetch（只针对 fulfill/modify）。 */
   needsFetch(tabId: number): boolean {
     const rules = this.resolveRules(Number(tabId));
     return rules.some((rule) => rule.enabled !== false && actionNeedsFetch(rule.action));
   }
 
-  /** 按当前规则同步：需要 → enable；不再需要 → disable。返回是否处于启用态。 */
+ /** 按当前规则同步：需要 → enable；不再需要 → disable。返回是否处于启用态。 */
   async sync(tabId: number, options: { feature?: string } = {}): Promise<boolean> {
     const id = Number(tabId);
     if (!this.needsFetch(id)) {
@@ -186,7 +186,7 @@ export class FetchController {
     return true;
   }
 
-  /** 启用 Fetch（幂等）。事件监听与命令一次完成。 */
+ /** 启用 Fetch（幂等）。事件监听与命令一次完成。 */
   async enable(tabId: number, options: { feature?: string } = {}): Promise<void> {
     this.assertUsable();
     const id = Number(tabId);
@@ -222,7 +222,7 @@ export class FetchController {
       try {
         off?.();
       } catch {
-        // 忽略退订失败
+ // 忽略退订失败
       }
       this.client.release(id, feature);
       throw error;
@@ -231,7 +231,7 @@ export class FetchController {
     this.states.set(id, state);
   }
 
-  /** 关闭 Fetch（幂等；保留统计到 statsOf 便于诊断）。 */
+ /** 关闭 Fetch（幂等；保留统计到 statsOf 便于诊断）。 */
   async disable(tabId: number): Promise<boolean> {
     const id = Number(tabId);
     const state = this.states.get(id);
@@ -241,7 +241,7 @@ export class FetchController {
     try {
       state.offEvent?.();
     } catch {
-      // 忽略
+ // 忽略
     }
     state.offEvent = null;
     await this.client.send(id, 'Fetch.disable', {}, this.sendOptions()).catch(() => undefined);
@@ -249,13 +249,13 @@ export class FetchController {
     return true;
   }
 
-  /** tab 关闭/会话回收：尽力关闭，不抛错。 */
+ /** tab 关闭/会话回收：尽力关闭，不抛错。 */
   async forgetTab(tabId: number): Promise<void> {
     await this.disable(tabId).catch(() => false);
     this.states.delete(Number(tabId));
   }
 
-  /** 释放所有 tab（teardown）。 */
+ /** 释放所有 tab（teardown）。 */
   async dispose(): Promise<void> {
     if (this.disposed) return;
     this.disposed = true;
@@ -263,7 +263,7 @@ export class FetchController {
     this.states.clear();
   }
 
-  /** 统计快照（diagnostics / debug.coverage 用）。 */
+ /** 统计快照（diagnostics / debug.coverage 用）。 */
   statsOf(tabId: number): FetchTabStats {
     const state = this.states.get(Number(tabId));
     if (state) return { ...state.stats, urls: [...state.stats.urls] };
@@ -282,10 +282,10 @@ export class FetchController {
     };
   }
 
-  /**
-   * 诊断：窗口期内 Fetch.requestPaused 派发次数与 URL（20w）。
-   * 若 Fetch 已由规则启用，直接读现有统计增量；否则临时启用并自行继续请求。
-   */
+ /**
+ * 诊断：窗口期内 Fetch.requestPaused 派发次数与 URL（20w）。
+ * 若 Fetch 已由规则启用，直接读现有统计增量；否则临时启用并自行继续请求。
+ */
   async probe(tabId: number, options: { ms?: number } = {}): Promise<Record<string, unknown>> {
     this.assertUsable();
     const id = Number(tabId);
@@ -332,7 +332,7 @@ export class FetchController {
       try {
         offEvent?.();
       } catch {
-        // 忽略
+ // 忽略
       }
       await this.client.send(id, 'Fetch.disable', {}, this.sendOptions()).catch(() => undefined);
       this.client.release(id, 'fetch-probe');
@@ -340,7 +340,7 @@ export class FetchController {
     return { ok: enableError === null, paused, urls, windowMs, reused: false, error: enableError };
   }
 
-  // ------------------------------------------------------------------ 内部
+ // ------------------------------------------------------------------ 内部
 
   private async handlePaused(tabId: number, params: Record<string, unknown>): Promise<void> {
     const state = this.states.get(tabId);
@@ -367,7 +367,7 @@ export class FetchController {
     try {
       this.onHit?.(tabId, match.rule.id);
     } catch {
-      // 计数回调异常不影响拦截
+ // 计数回调异常不影响拦截
     }
     const action = String(match.rule.action);
     try {
@@ -384,12 +384,12 @@ export class FetchController {
         return;
       }
       if (action === 'block' || action === 'abort') {
-        // 与 DNR block 的页面可观测结果一致：请求失败（fetch reject → 页面 error 分支）。
+ // 与 DNR block 的页面可观测结果一致：请求失败（fetch reject → 页面 error 分支）。
         await this.client.send(tabId, 'Fetch.failRequest', { requestId, errorReason: 'Aborted' }, this.sendOptions());
         state.stats.blocked += 1;
         return;
       }
-      // modify：改写 URL/方法/头/正文，然后放行到真实网络。
+ // modify：改写 URL/方法/头/正文，然后放行到真实网络。
       const overrides: Record<string, unknown> = { requestId };
       const targetUrl = typeof match.rule.url === 'string' ? match.rule.url : '';
       if (targetUrl) overrides['url'] = targetUrl;
@@ -402,7 +402,7 @@ export class FetchController {
       state.stats.modified += 1;
     } catch (error) {
       this.recordError(tabId, error);
-      // 兜底：任何拦截失败都不能让请求一直挂着。
+ // 兜底：任何拦截失败都不能让请求一直挂着。
       await this.continueRequest(tabId, requestId);
     }
   }
@@ -427,7 +427,7 @@ export class FetchController {
     try {
       this.onError?.(tabId, message);
     } catch {
-      // 诊断回调异常不影响主流程
+ // 诊断回调异常不影响主流程
     }
   }
 

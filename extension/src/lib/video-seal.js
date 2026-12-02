@@ -6,21 +6,21 @@
 //
 // 本模块补的是“封存之后还能不能证明它没被动过”，全部是纯逻辑 + 可注入摘要：
 //
-//   1) 信封结构：seal.version / algorithm / digest 格式 / invariants 快照是否齐全；
-//   2) 规范摘要重算：用 sealDigestInput(manifest) 重算 SHA-256，与 seal.digest 逐字节比较
-//      —— 不一致即 TAMPERED（分片描述/codec/mime/mode 任意一项被改动都会变）；
-//   3) 分片链摘要：v2 信封额外记录 segmentChainDigestInput 的摘要（只覆盖 index/bytes/checksum，
-//      不含时间戳），因此录制记录里的 fragments 也能独立重算，用于“记录侧 ↔ manifest 侧”对账；
-//   4) 不变量对账：seal.invariants / seal.segments / seal.segmentsBytes 与当前 manifest 统计逐项比较；
-//   5) durability 自洽：seal 声称 verified 但分片缺校验和 → DURABILITY_INCONSISTENT（error）；
-//   6) 时间：sealedAt 来自未来（超过时钟容差）或超过 maxAgeMs → 结构化 warning/stale。
+// 1) 信封结构：seal.version / algorithm / digest 格式 / invariants 快照是否齐全；
+// 2) 规范摘要重算：用 sealDigestInput(manifest) 重算 SHA-256，与 seal.digest 逐字节比较
+// —— 不一致即 TAMPERED（分片描述/codec/mime/mode 任意一项被改动都会变）；
+// 3) 分片链摘要：v2 信封额外记录 segmentChainDigestInput 的摘要（只覆盖 index/bytes/checksum，
+// 不含时间戳），因此录制记录里的 fragments 也能独立重算，用于“记录侧 ↔ manifest 侧”对账；
+// 4) 不变量对账：seal.invariants / seal.segments / seal.segmentsBytes 与当前 manifest 统计逐项比较；
+// 5) durability 自洽：seal 声称 verified 但分片缺校验和 → DURABILITY_INCONSISTENT（error）；
+// 6) 时间：sealedAt 来自未来（超过时钟容差）或超过 maxAgeMs → 结构化 warning/stale。
 //
 // 运行时消费点：
-//   - video.verify（video.js verifyVideo）：完整校验（若能在 SW 侧读到 OPFS manifest）；
-//   - video.fetch / 保存（video.js fetchVideo）：保存前把 seal 校验结果作为附加证据返回；
-//   - video.list（video.js listVideos）：逐条做零成本的记录侧一致性检查（不重算摘要）；
-//   - video.status（video.js videoStatus）：最近一条录制同样带记录侧检查。
-// 所有消费都只新增字段，不改变既有字段与既有 ok 语义。
+// - video.verify（video.js verifyVideo）：完整校验（若能在 SW 侧读到 OPFS manifest）；
+// - video.fetch / 保存（video.js fetchVideo）：保存前把 seal 校验结果作为附加证据返回；
+// - video.list（video.js listVideos）：逐条做零成本的记录侧一致性检查（不重算摘要）；
+// - video.status（video.js videoStatus）：最近一条录制同样带记录侧检查。
+//    所有消费都只新增字段，不改变既有字段与既有 ok 语义。
 
 import {
   VIDEO_SEAL_ENVELOPE_VERSION,
@@ -76,8 +76,8 @@ async function defaultDigest(text) {
 /**
  * 归一化 seal 信封。不认识/缺失的字段落到安全值，结构问题以 problem 形式返回（不抛异常）。
  * @returns {{present:boolean, version:number, algorithm:string, digest:string, at:number,
- *   segments:number, segmentsBytes:number, codec:string, durability:string, warnings:number,
- *   segmentsDigest:string, invariants:object|null, problems:Array, raw:object|null}}
+ * segments:number, segmentsBytes:number, codec:string, durability:string, warnings:number,
+ * segmentsDigest:string, invariants:object|null, problems:Array, raw:object|null}}
  */
 export function normalizeSealEnvelope(seal) {
   const problems = [];
@@ -204,11 +204,11 @@ function invariantProblems(expected, actual) {
 /**
  * 完整校验一份 manifest 的 seal 状态。
  * 约定：`ok` 只表示“没有 error 级问题”，不等于“已封存”；`status` 才是封存状态：
- *   missing / unsealed / sealed / tampered / stale / unsupported。
+ * missing / unsealed / sealed / tampered / stale / unsupported。
  *
  * @param {object} manifest 完整 v2 manifest（含 segments）
  * @param {{digest?:Function|false, now?:number, maxAgeMs?:number, requireDigest?:boolean,
- *          allowLegacy?:boolean, clockSkewMs?:number}} options
+ * allowLegacy?:boolean, clockSkewMs?:number}} options
  */
 export async function verifySeal(manifest, options = {}) {
   const now = finiteNonNegative(options.now) || Date.now();
@@ -240,7 +240,7 @@ export async function verifySeal(manifest, options = {}) {
   };
 
   if (!sealedFlag) {
-    // 未封存：不是错误，但把导致 seal 失败的连续性错误带上，供上层决定是否重 seal。
+ // 未封存：不是错误，但把导致 seal 失败的连续性错误带上，供上层决定是否重 seal。
     for (const item of validation.problems) {
       if (item.severity === 'error') problems.push({ ...item, scope: 'manifest', phase: 'unsealed' });
     }
@@ -251,7 +251,7 @@ export async function verifySeal(manifest, options = {}) {
     problems.push(problem(SEAL_CHECK_CODES.ENVELOPE_MISSING, 'error', 'manifest 标记已封存但缺少 seal 信封（证据链断裂）', {}));
   }
 
-  // 1) 分片描述与统计自洽。
+ // 1) 分片描述与统计自洽。
   for (const item of validation.problems) {
     problems.push({ ...item, scope: 'manifest', phase: 'sealed' });
   }
@@ -274,7 +274,7 @@ export async function verifySeal(manifest, options = {}) {
     for (const item of invariantProblems(normalized.invariants, currentInvariants)) problems.push(item);
   }
 
-  // 2) durability 自洽：声称 verified 就必须每个分片都有合法校验和。
+ // 2) durability 自洽：声称 verified 就必须每个分片都有合法校验和。
   const missingChecksums = validation.segments.filter((segment) => !segment.checksum).length;
   checks.durability.consistent = normalized.durability === 'verified' ? missingChecksums === 0 : true;
   if (normalized.durability === 'verified' && missingChecksums > 0) {
@@ -284,7 +284,7 @@ export async function verifySeal(manifest, options = {}) {
     problems.push(problem(SEAL_CHECK_CODES.DURABILITY_INCONSISTENT, 'warning', 'seal 的 durability 取值未知', { durability: normalized.durability }));
   }
 
-  // 3) 时间：来自未来 / 过期。
+ // 3) 时间：来自未来 / 过期。
   const skew = finiteNonNegative(options.clockSkewMs) || SEAL_CLOCK_SKEW_MS;
   if (normalized.at > now + skew) {
     checks.timing.fromFuture = true;
@@ -296,7 +296,7 @@ export async function verifySeal(manifest, options = {}) {
     problems.push(problem(SEAL_CHECK_CODES.STALE, 'warning', 'seal 超过保留时限（仅提示，过期清理由 video.prune 负责）', { sealedAt: normalized.at, ageMs: checks.timing.ageMs, maxAgeMs }));
   }
 
-  // 4) 摘要重算：只有真的算出来才能证明“未篡改”。
+ // 4) 摘要重算：只有真的算出来才能证明“未篡改”。
   const digestEnabled = options.digest !== false;
   if (digestEnabled && normalized.digest) {
     const digests = await computeSealDigests(manifest, options);
@@ -327,7 +327,7 @@ export async function verifySeal(manifest, options = {}) {
     checks.digest.skipped = true;
   }
 
-  // 5) 结论：tampered 优先，其次 unsupported / stale / sealed。
+ // 5) 结论：tampered 优先，其次 unsupported / stale / sealed。
   const status = decideSealStatus(problems, checks);
   return finishSealResult({ ok: problems.every((item) => item.severity !== 'error'), status, sealed: sealedFlag, problems, checks, manifest }, options);
 }
@@ -465,7 +465,7 @@ export function inspectRecordSeal(record, options = {}) {
     }
   }
   if (chain.ok && !normalized.segmentsDigest && normalized.digest) {
-    // 旧信封没有链摘要：只记录“可重算但没有可比对的期望值”，不算问题。
+ // 旧信封没有链摘要：只记录“可重算但没有可比对的期望值”，不算问题。
     checks.segments.chain.skipped = true;
   }
   const skew = finiteNonNegative(options.clockSkewMs) || SEAL_CLOCK_SKEW_MS;
@@ -491,8 +491,8 @@ export function inspectRecordSeal(record, options = {}) {
 
 /**
  * 记录 + （可选）OPFS manifest 双侧校验：
- *   - 有 manifest：完整 verifySeal + reconcileSeal 记录侧摘要；
- *   - 无 manifest：记录侧一致性 + 用 fragments 重算分片链摘要（若 seal 带 segmentsDigest 则逐字节比较）。
+ * - 有 manifest：完整 verifySeal + reconcileSeal 记录侧摘要；
+ * - 无 manifest：记录侧一致性 + 用 fragments 重算分片链摘要（若 seal 带 segmentsDigest 则逐字节比较）。
  */
 export async function verifyRecordSeal(record, options = {}) {
   const base = inspectRecordSeal(record, options);
@@ -507,7 +507,7 @@ export async function verifyRecordSeal(record, options = {}) {
       reconcile = reconcileSeal(record && record.seal, manifest.seal);
       for (const item of reconcile.problems) problems.push(item);
     } else {
-      // 记录侧本身没有 seal（例如纯 IDB 落库路径）：manifest 侧封存只作为附加证据，不做对账。
+ // 记录侧本身没有 seal（例如纯 IDB 落库路径）：manifest 侧封存只作为附加证据，不做对账。
       reconcile = { ok: true, same: false, skipped: true, differences: [], problems: [] };
     }
   } else if (base.sealed && Array.isArray(record && record.fragments) && record.fragments.length && options.digest !== false) {
@@ -568,7 +568,7 @@ export function reconcileSeal(recordSeal, manifestSeal) {
       ['durability', left.durability, right.durability],
     ];
     for (const [field, want, got] of fields) {
-      // 记录侧这些字段可能缺省为 0/''（旧记录），缺省不算冲突。
+ // 记录侧这些字段可能缺省为 0/''（旧记录），缺省不算冲突。
       if (want === got) continue;
       if ((field === 'segments' || field === 'segmentsBytes') && (!want || !got)) continue;
       if (field !== 'digest' && (!want || !got)) continue;

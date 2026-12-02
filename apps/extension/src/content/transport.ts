@@ -3,9 +3,9 @@
 // 只做三件事：
 // 1) 把内容脚本回包规范化成 ContentReply（畸形回包 → E_BAD_RESPONSE）；
 // 2) 传输失败分类：目标 tab 没有内容脚本/已关闭 → E_NO_CONTENT（可注入重试/提示
-//    “页面未注入扩展脚本”），其它异常 → E_CONTENT_ERROR，两者都带 retryable 语义；
+// “页面未注入扩展脚本”），其它异常 → E_CONTENT_ERROR，两者都带 retryable 语义；
 // 3) 超时/取消与调用方 signal 分开映射（E_TIMEOUT / E_CANCELLED），不让
-//    “接收方不存在” 被浏览器错误文案糊住。
+// “接收方不存在” 被浏览器错误文案糊住。
 //
 // 注入 api 而不是直接用 browser：单测可以用假 API 精确构造错误分支；
 // 生产入口把 WXT 的 browser.tabs 传进来。
@@ -21,7 +21,7 @@ export interface ContentTabsApi {
 
 export interface ContentTransportOptions {
   timeoutMs?: number;
-  /** 测试注入：setTimeout/clearTimeout。 */
+ /** 测试注入：setTimeout/clearTimeout。 */
   setTimeout?: (handler: () => void, ms: number) => unknown;
   clearTimeout?: (handle: unknown) => void;
 }
@@ -82,16 +82,16 @@ export class ContentScriptTransport {
     let settled = false;
     let timer: unknown = null;
     let onAbort: (() => void) | null = null;
-    // 目标帧：缺省 0（主文档）；跨 frame 观察/动作显式指定 frameId，并在 params 里带上
-    // targetFrameId，内容脚本侧据此确认“这条消息确实是发给本帧的”。
+ // 目标帧：缺省 0（主文档）；跨 frame 观察/动作显式指定 frameId，并在 params 里带上
+ // targetFrameId，内容脚本侧据此确认“这条消息确实是发给本帧的”。
     const frameId = Number.isInteger(options.frameId) ? Number(options.frameId) : MAIN_FRAME_ID;
     const message: ContentRequest = frameId === MAIN_FRAME_ID && request.params?.targetFrameId === undefined
       ? request
       : { ...request, params: { ...request.params, targetFrameId: frameId } };
     const send = (async (): Promise<ContentReply> => {
       try {
-        // 显式 frameId：不指定时 Chrome 会把消息发给**所有帧**，页面里的 iframe
-        // 会先回包（实测 E2E 14/23 系列因此把 iframe 当成当前页面）。
+ // 显式 frameId：不指定时 Chrome 会把消息发给**所有帧**，页面里的 iframe
+ // 会先回包（实测 E2E 14/23 系列因此把 iframe 当成当前页面）。
         const raw = await this.api.tabs.sendMessage(tabId, message, { frameId });
         return normalizeContentReply(raw);
       } catch (error) {

@@ -1,0 +1,72 @@
+# BridgeDeck Rust workspace（Phase 0 骨架）
+#
+# 依据：docs/RUST-MIGRATION-PHASE0-PLAN.md §3/WP0.3、docs/RUST-MIGRATION-PLAN.md §3。
+# 本文件由 cli-agent 独占写入（所有权矩阵）。
+#
+# 约束（红线）：
+# - 只包含 crates/bb-* 这 11 个 Phase 0 新增 crate；
+#   会话内核（session/lease/queue/ledger）以 bb-daemon 为唯一真理源，不再保留独立内核 crate；
+# - crates/bridge-cli 显式 exclude：保持独立、只读，Phase 1 再决定处置（避免并入 workspace
+#   与其自带 Cargo.lock/target 冲突，见 Phase0 计划 R9）；
+# - workspace.dependencies 只声明 serde / serde_json / thiserror 三个 Phase 0 最小依赖；
+#   骨架 crate 暂不引用（避免 Phase 0 触发网络拉取与链接风险），留给 Phase 1+。
+[workspace]
+resolver = "2"
+members = [
+  "crates/bb-schema",
+  "crates/bb-client",
+  "crates/bb-ipc",
+  "crates/bb-browser",
+  "crates/bb-transfer",
+  "crates/bb-audit",
+  "crates/bb-security",
+  "crates/bb-update",
+  "crates/bb-cli",
+  "crates/bb-mcp",
+  "crates/bb-daemon",
+  "crates/bb-remote",
+  "crates/bb",
+]
+# exclude：bridge-cli 保持独立只读；ref/、.ref/ 是本地参考快照（已 gitignore，不属交付物），
+# 不并入 workspace，避免以后在这些参考目录里跑 cargo 时被根 workspace 误判。
+exclude = ["crates/bridge-cli", "ref", ".ref"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+# 迁移期不发布 crate（npm 包发布路径不变，仍由 package.json/tools/package-portable.mjs 决定）。
+publish = false
+
+[workspace.dependencies]
+# Phase 0 最小依赖清单：只允许这三项。
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+# P1 TLS 远程接入：rustls + ring（进程内证书，无系统证书库依赖）
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+# daemon 单实例锁（对齐 BSK daemon/lockfile.rs）：跨平台文件锁
+fs2 = "0.4"
+# 发布清单 ed25519 验签（P6 收尾）：ring 只链进 bb-remote 助手，不影响 bb-cli 启动
+ring = "0.17"
+
+# 说明：骨架 crate 尚未引用上面三项（Phase 1 才落地业务逻辑），cargo 会提示
+# `cargo::unused_workspace_dependencies`。这里是"提前声明、Phase 1 使用"，属预期，
+# 因此显式允许该 manifest lint；这不是放宽 fmt/clippy/test 门禁（G0-3/G0-4 仍按原样执行）。
+[workspace.lints.cargo]
+unused_workspace_dependencies = "allow"
+
+# 产品注释只描述功能；允许不同 Markdown 缩进习惯，避免格式 lint 干扰注释内容。
+[workspace.lints.clippy]
+doc_lazy_continuation = "allow"
+doc_overindented_list_items = "allow"
+
+# 发布档（Phase 1 起用于测启动/包体）：体积优先 + LTO + strip。
+# 目标见 docs/RUST-MIGRATION-PLAN.md §2：core 压缩后 ≤20MB、冷启动 ≤ BSK 的 50%。
+# 说明：Phase 0 未设本段；Phase 1 第一个切片（--version 快路径）需要真实 release 产物才能测启动下限。
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

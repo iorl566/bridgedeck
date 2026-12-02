@@ -1,0 +1,91 @@
+{
+  "artifacts": [
+    {
+      "bytes": 11599,
+      "path": "protocol/errors.json",
+      "sha256": "bbec4fb5354d9ae44ff840e83313183e2bd04ec61a9d528c8564664bd83d77e3"
+    },
+    {
+      "bytes": 3596,
+      "path": "protocol/features.json",
+      "sha256": "60224838300fa9cfabcb5277b1cdbf10763a2687ea7b94774bfd66be9dcb9c69"
+    },
+    {
+      "bytes": 88286,
+      "path": "protocol/methods.json",
+      "sha256": "e4feb7f8db488787c365457cc2823d37dc2e824a3946ad498772e18af3b9ddb3"
+    },
+    {
+      "bytes": 17678,
+      "path": "protocol/tools.json",
+      "sha256": "28aae85403ef50a99c90d546f7d4001ad070e0d3a1343d6e5fc4dad4b4decbd6"
+    }
+  ],
+  "counts": {
+    "aliases": 27,
+    "errorCodes": 161,
+    "features": 15,
+    "methods": 165,
+    "tools": 100
+  },
+  "documentedDrift": [
+    {
+      "claim": "172 方法（原文：“冻结 protocol/ schema 与 172 方法/95 工具映射”）",
+      "doc": "docs/RUST-MIGRATION-PLAN.md",
+      "id": "drift-01-method-count-172",
+      "locator": "L103, L277",
+      "measured": "methods=165（METHOD_COUNT=165，METHOD_NAMES=165，CATALOG_BY_METHOD=165）",
+      "remediation": "契约以 lib/method-catalog.mjs 实测 165 为唯一口径；172 疑为含 alias/legacy 的旧口径，不得用于冻结。docs/RUST-MIGRATION-PLAN.md 由 lead 修订，WP0.2 对该文档只读。",
+      "verdict": "documented-stale"
+    },
+    {
+      "claim": "“BridgeDeck 当前 wire version 为 1.9”（并据此认为直接 bump 到 2.0 是破坏性变更）",
+      "doc": "docs/BSK-0.6-ALIGNMENT.md",
+      "id": "drift-02-wire-version-1.9",
+      "locator": "L28",
+      "measured": "PROTOCOL_CURRENT=2.0，MIN_COMPATIBLE_PROTOCOL=2.0，PROTOCOL_BASELINE=1.9",
+      "remediation": "兼容矩阵按 2.0 重算；1.9 只是兼容基线（PROTOCOL_BASELINE），不是当前 wire version。BSK-0.6-ALIGNMENT §协议 2.0 的“未 bump”结论作废，文档由 lead 修订。",
+      "verdict": "documented-stale"
+    },
+    {
+      "claim": "158 码 + 48 条恢复建议",
+      "doc": "crates/bridge-cli/README.md",
+      "id": "drift-03-error-codes-158",
+      "locator": "L14, L77, L106, L107",
+      "measured": "ERROR_CODE_LIST=161，ERROR_CODE_ALIASES=27，ERROR_RECOVERY=51",
+      "remediation": "crates/bridge-cli/src/generated/error_codes.rs 为旧快照，需按本契约重新生成；README 应改为 161 码 + 27 alias + 51 条恢复建议。该 crate 在 Phase 0 只读，本 WP 只登记漂移、不修改。",
+      "verdict": "documented-stale"
+    },
+    {
+      "claim": "9 feature floor（原文：“9 floors”“9 个 feature floor”）",
+      "doc": "crates/bridge-cli/README.md",
+      "id": "drift-04-feature-floors-9",
+      "locator": "L78, L106, L108",
+      "measured": "FEATURE_NAMES=15，FEATURE_FLOORS=15，METHOD_FEATURE_FLOOR=29",
+      "remediation": "feature floor 以 FEATURE_NAMES/FEATURE_FLOORS 实测 15 为准（其中 6 个为 0.5.0 兼容对齐门）；README 的 9 floors 需更新。",
+      "verdict": "documented-stale"
+    }
+  ],
+  "generatedAt": "2026-12-02T03:33:59.723Z",
+  "generator": "tools/protocol-freeze.mjs",
+  "minCompatible": "2.0",
+  "protocolCurrent": "2.0",
+  "schemaVersion": 1,
+  "sources": [
+    {
+      "bytes": 17905,
+      "path": "lib/error-codes.mjs",
+      "sha256": "7a2bb460651b59466511d80e59a0cc632dbb8e87108700b69dbba75b4a44ae8b"
+    },
+    {
+      "bytes": 104743,
+      "path": "lib/method-catalog.mjs",
+      "sha256": "65c203fccd24ba3e56ae6b5f93d4611e071129b3a8a3f7a9fd596df06e36fdbf"
+    },
+    {
+      "bytes": 4626,
+      "path": "mcp/tool-methods.mjs",
+      "sha256": "f83d9366416225042be71132f1743501768558d6377fd68351d8b573788da5d6"
+    }
+  ]
+}

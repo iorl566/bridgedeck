@@ -2,19 +2,19 @@
 //
 // 目标（第十批-B ①：工具 annotations 与 approval 分级）：现有 mcp/tool-policy.mjs 只给
 // 一个布尔 `approvalRequired`。真实使用里三档语义不同，客户端/人工审核需要区分：
-//   - none      ：read/mutate 工具，不需要确认（observe/click/goto ...）；
-//   - confirm   ：destructive 工具，默认要求确认；BB_MCP_APPROVAL=off 时可在本地自动化里关闭
-//                 （evaluate/settings/pair/session_stop/tab_close/recipe）；
-//   - mandatory ：无论环境如何都必须确认（browser_update：会替换本地程序文件）。
+// - none ：read/mutate 工具，不需要确认（observe/click/goto ...）；
+// - confirm ：destructive 工具，默认要求确认；BB_MCP_APPROVAL=off 时可在本地自动化里关闭
+//    （evaluate/settings/pair/session_stop/tab_close/recipe）；
+// - mandatory ：无论环境如何都必须确认（browser_update：会替换本地程序文件）。
 //
 // 分级是“从 policy 派生的只读视图”，不新增第二份工具表：
-//   grade = mandatory 当 policy.approvalAlways；confirm 当 policy.approvalRequired；否则 none。
+// grade = mandatory 当 policy.approvalAlways；confirm 当 policy.approvalRequired；否则 none。
 //
 // 同时提供启动期硬审计（与 assertToolPolicies 同风格）：
-//   - destructive 工具必须落在 confirm/mandatory 且带 approvalReason；
-//   - 非 destructive 工具不得要求审批（近似防御：避免误把 read 工具锁死）；
-//   - mandatory 集合必须与 tool-policy 的 APPROVAL_ALWAYS 完全一致（防两处漂移）；
-//   - 每个 grade 都能映射到一句可读理由（人工审核可解释）。
+// - destructive 工具必须落在 confirm/mandatory 且带 approvalReason；
+// - 非 destructive 工具不得要求审批（近似防御：避免误把 read 工具锁死）；
+// - mandatory 集合必须与 tool-policy 的 APPROVAL_ALWAYS 完全一致（防两处漂移）；
+// - 每个 grade 都能映射到一句可读理由（人工审核可解释）。
 //
 // 调用点：mcp/server.mjs 启动期 assertApprovalGrades(TOOLS)、tools/list 的
 // _meta['browser-bridge/policy'].approvalGrade 与 _meta['browser-bridge/approval']、
@@ -59,8 +59,8 @@ export const APPROVAL_GRADE_ACTIONS = Object.freeze({
  * 单工具审批分级。
  * @param {object|null} policy policyFor() 的返回值
  * @returns null | { grade:string, required:boolean, bypassable:boolean, mandatory:boolean,
- *                   metaKey:string, confirmValue:string, retry:string, action:string,
- *                   label:string, reason:(string|null), tier:string, tool:string }
+ * metaKey:string, confirmValue:string, retry:string, action:string,
+ * label:string, reason:(string|null), tier:string, tool:string }
  */
 export function approvalGradeFor(policy) {
   if (!policy || typeof policy !== 'object') return null;
@@ -114,7 +114,7 @@ export function approvalGradeTable(tools, { policyOf } = {}) {
 /**
  * 审批分档统计（tools/list _meta 与 initialize experimental 用）。
  * @returns {{ total:number, byGrade:object, approvals:Array<string>, mandatory:Array<string>,
- *             bypassable:Array<string>, confirmable:number, env:object }}
+ * bypassable:Array<string>, confirmable:number, env:object }}
  */
 export function gradeSnapshot(tools, { env = process.env, policyOf } = {}) {
   const rows = approvalGradeTable(tools, { policyOf });

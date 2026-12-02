@@ -3,28 +3,28 @@
 // lib/record-exec-plan.js 的 dry-run 已经给出“计划会发生什么”，record-program.preflightReplay
 // 给出“能不能开始”。真实回放还需要三件事，本模块补齐：
 //
-//   1) 回放会话（beginReplay / ack / checkpoint / restoreSession / resumeReplay）：
-//      - 把 plan/preflight 的结果变成游标可推进的会话；每个批次一次 ack，游标只前进不后退；
-//      - 幂等 token 继承 preflightReplay 的 token，knownTokens 命中时直接拒绝重复回放；
-//      - checkpoint 只保存游标 + 已 ack 的计数 + 轨迹 digest（可 JSON 化、可跨进程恢复），
-//        恢复时用 digest 校验 checkpoint 没被改过；
-//      - cancelReplay 在会话内标记取消（scope 内 abort/skip/continue 语义与执行器一致），
-//        剩余批次记成 skipped 并封进证据。
+// 1) 回放会话（beginReplay / ack / checkpoint / restoreSession / resumeReplay）：
+// - 把 plan/preflight 的结果变成游标可推进的会话；每个批次一次 ack，游标只前进不后退；
+// - 幂等 token 继承 preflightReplay 的 token，knownTokens 命中时直接拒绝重复回放；
+// - checkpoint 只保存游标 + 已 ack 的计数 + 轨迹 digest（可 JSON 化、可跨进程恢复），
+//    恢复时用 digest 校验 checkpoint 没被改过；
+// - cancelReplay 在会话内标记取消（scope 内 abort/skip/continue 语义与执行器一致），
+//    剩余批次记成 skipped 并封进证据。
 //
-//   2) 实跑对账（finishReplay / reconcileReplay）：
-//      - 逐批次比较“计划状态 vs 实跑 ack 状态”；drift（多跑/少跑/状态不同/重试次数不同）
-//        单独列出，不把“回放完成”误报成“与计划一致”；
-//      - 计划里没有出现的 ack（index 越界/重复）算 protocol drift；
-//      - 输出 ok/status/evidence，供 CLI/诊断/录制导出使用。
+// 2) 实跑对账（finishReplay / reconcileReplay）：
+// - 逐批次比较“计划状态 vs 实跑 ack 状态”；drift（多跑/少跑/状态不同/重试次数不同）
+//    单独列出，不把“回放完成”误报成“与计划一致”；
+// - 计划里没有出现的 ack（index 越界/重复）算 protocol drift；
+// - 输出 ok/status/evidence，供 CLI/诊断/录制导出使用。
 //
-//   3) 证据（replayEvidence / verifyReplayEvidence）：
-//      - 会话结束后封存为哈希链证书（与 record-exec-trace 的轨迹 digest 关联），
-//        事后能回答“这次回放是不是按那份计划跑的、有没有被取消、对不上几处”。
+// 3) 证据（replayEvidence / verifyReplayEvidence）：
+// - 会话结束后封存为哈希链证书（与 record-exec-trace 的轨迹 digest 关联），
+//    事后能回答“这次回放是不是按那份计划跑的、有没有被取消、对不上几处”。
 //
 // 约定：
-//   - 纯内存 + 可注入时钟，不碰 chrome/DOM，不真的执行动作（ack 由调用方在真正执行后上报）；
-//   - 结构化返回、不抛异常；幂等 token 是“防止同一程序重复回放”的软保护，不是安全凭据；
-//   - 不 import 本模块反向依赖：record-exec-plan / record-program 都不 import 它（无环）。
+// - 纯内存 + 可注入时钟，不碰 chrome/DOM，不真的执行动作（ack 由调用方在真正执行后上报）；
+// - 结构化返回、不抛异常；幂等 token 是“防止同一程序重复回放”的软保护，不是安全凭据；
+// - 不 import 本模块反向依赖：record-exec-plan / record-program 都不 import 它（无环）。
 
 import { preflightReplay, programFingerprint } from '../record-program.js';
 import { stableHash } from '../record-steps.js';
@@ -192,7 +192,7 @@ function nowOf(options) {
  * 创建回放会话：先做回放前置（preflight v2 语义中的线性部分），再生成可 ack 的批次计划。
  * @param {Array|object} stepsOrProgram
  * @param {{knownTokens?:string[], allowDuplicate?:boolean, tag?:string, now?:()=>number,
- *          allowNonIdempotent?:boolean, requireHumanValues?:boolean, graph?:object}} [options]
+ * allowNonIdempotent?:boolean, requireHumanValues?:boolean, graph?:object}} [options]
  */
 export function beginReplay(stepsOrProgram, options = {}) {
   const source = isPlainObject(options) ? options : {};
@@ -248,7 +248,7 @@ export function beginReplay(stepsOrProgram, options = {}) {
  * 上报一个批次的真实执行结果（真正执行后由调用方 ack）。
  * @param {object} session
  * @param {{seq?:number, index?:number, status?:string, attempts?:number, durationMs?:number,
- *          note?:string, at?:number}} ack
+ * note?:string, at?:number}} ack
  */
 export function ackBatch(session, ack = {}) {
   if (!session || !Array.isArray(session.acks)) {
@@ -666,7 +666,7 @@ export function createReplaySessions(options = {}) {
     return session ? summarizeReplaySession(session) : null;
   }
 
-  /** 只读：按 sessionId 取原始会话（恢复/对账测试与诊断用）。 */
+ /** 只读：按 sessionId 取原始会话（恢复/对账测试与诊断用）。 */
   function get(sessionId) {
     return sessions.get(String(sessionId)) || null;
   }

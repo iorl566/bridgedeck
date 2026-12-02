@@ -24,7 +24,7 @@ async function injectFile(tabId, file, allFrames) {
     set.add(file);
     return true;
   } catch {
-    // 受限页/已关闭 tab：交由后续动作报错，不在这里放大。
+ // 受限页/已关闭 tab：交由后续动作报错，不在这里放大。
     return false;
   }
 }

@@ -1,10 +1,10 @@
 // extension/src/lib/mp4-integrity.js —— MP4/fMP4 完帧与可 seek 深度校验。
 //
 // 与 mp4-boxes.js（容器概览）、mp4-fragments.js（分片日记）互补，本模块产出“帧级证据”：
-//   - 缺帧：trun 采样本数为 0 / tfdt 起点比上一分片终点晚出一个以上帧时长；
-//   - 时间戳回退：下一分片 tfdt baseTime < 上一分片 baseTime；
-//   - 字节不连续：分片 moof+mdat 区间重叠（error）或中间空洞（warning，已知顶层 box 不算）；
-//   - sidx/faststart 缺失：classifySeekReadiness 分类“是否可 seek、缺哪个索引”。
+// - 缺帧：trun 采样本数为 0 / tfdt 起点比上一分片终点晚出一个以上帧时长；
+// - 时间戳回退：下一分片 tfdt baseTime < 上一分片 baseTime；
+// - 字节不连续：分片 moof+mdat 区间重叠（error）或中间空洞（warning，已知顶层 box 不算）；
+// - sidx/faststart 缺失：classifySeekReadiness 分类“是否可 seek、缺哪个索引”。
 //
 // video.js 的 video.verify 会用 record.blob 走一遍；video-recovery 在恢复审计里复用同一报告。
 import { analyzeMp4 } from './mp4-boxes.js';
@@ -219,7 +219,7 @@ export function analyzeMp4Integrity(input, options = {}) {
     if (!(stats.samples > 0) && fragments.length > 0) {
       problems.push(problem(MP4_INTEGRITY_CODES.NO_VIDEO_SAMPLES, 'error', '所有分片都没有视频样本'));
     }
-    // 显式期望帧数（调用方可传入录制期间累计的帧数/样本数），用于“缺帧”定量证据。
+ // 显式期望帧数（调用方可传入录制期间累计的帧数/样本数），用于“缺帧”定量证据。
     const expectedFrames = Number(options.expectedFrames);
     if (Number.isFinite(expectedFrames) && expectedFrames > stats.samples) {
       problems.push(problem(MP4_INTEGRITY_CODES.MISSING_FRAMES, options.strictFrames === true ? 'error' : 'warning', '实际样本数少于期望帧数', {
@@ -228,7 +228,7 @@ export function analyzeMp4Integrity(input, options = {}) {
         missing: Math.round(expectedFrames - stats.samples),
       }));
     }
-    // sidx 结构校验（存在时）：只读 bytes 内的 sidx。
+ // sidx 结构校验（存在时）：只读 bytes 内的 sidx。
     if (container.hasSidx && init && init.hasSidx) {
       const sidxReport = validateSegmentIndex(bytes);
       if (!sidxReport.ok) {

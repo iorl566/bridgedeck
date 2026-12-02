@@ -9,321 +9,321 @@
 /// 协议错误码枚举；声明顺序与 `ERROR_CODES` 一致（CLI/daemon 共用字符串码）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum ErrorCode {
-    /// `E_BAD_ARG`
+ /// `E_BAD_ARG`
     BadArg,
-    /// `E_NOT_FOUND`
+ /// `E_NOT_FOUND`
     NotFound,
-    /// `E_NOT_ACTIONABLE`
+ /// `E_NOT_ACTIONABLE`
     NotActionable,
-    /// `E_STALE_REF`
+ /// `E_STALE_REF`
     StaleRef,
-    /// `E_OPTION_NOT_FOUND`
+ /// `E_OPTION_NOT_FOUND`
     OptionNotFound,
-    /// `E_OPTION_AMBIGUOUS`
+ /// `E_OPTION_AMBIGUOUS`
     OptionAmbiguous,
-    /// `E_UNKNOWN_METHOD`
+ /// `E_UNKNOWN_METHOD`
     UnknownMethod,
-    /// `E_NO_SESSION`
+ /// `E_NO_SESSION`
     NoSession,
-    /// `E_SESSION_BUSY`
+ /// `E_SESSION_BUSY`
     SessionBusy,
-    /// `E_SESSION_PAUSED`
+ /// `E_SESSION_PAUSED`
     SessionPaused,
-    /// `E_SESSION_STOPPED`
+ /// `E_SESSION_STOPPED`
     SessionStopped,
-    /// `E_QUEUE_FULL`
+ /// `E_QUEUE_FULL`
     QueueFull,
-    /// `E_RATE_LIMITED`
+ /// `E_RATE_LIMITED`
     RateLimited,
-    /// `E_CANCELLED`
+ /// `E_CANCELLED`
     Cancelled,
-    /// `E_REQUEST_CANCELLED`
+ /// `E_REQUEST_CANCELLED`
     RequestCancelled,
-    /// `E_INPUT_BUSY`
+ /// `E_INPUT_BUSY`
     InputBusy,
-    /// `E_NO_TAB`
+ /// `E_NO_TAB`
     NoTab,
-    /// `E_NO_BROWSER`
+ /// `E_NO_BROWSER`
     NoBrowser,
-    /// `E_BROWSER_AMBIGUOUS`
+ /// `E_BROWSER_AMBIGUOUS`
     BrowserAmbiguous,
-    /// `E_START_PENDING`
+ /// `E_START_PENDING`
     StartPending,
-    /// `E_START_NOT_READY`
+ /// `E_START_NOT_READY`
     StartNotReady,
-    /// `E_OBSERVATION_STALE`
+ /// `E_OBSERVATION_STALE`
     ObservationStale,
-    /// `E_CURSOR_STALE`
+ /// `E_CURSOR_STALE`
     CursorStale,
-    /// `E_CONTEXT_REQUIRED`
+ /// `E_CONTEXT_REQUIRED`
     ContextRequired,
-    /// `E_CONTEXT_STALE`
+ /// `E_CONTEXT_STALE`
     ContextStale,
-    /// `E_COOPERATION_STALE`
+ /// `E_COOPERATION_STALE`
     CooperationStale,
-    /// `E_DEPENDS_FAILED`
+ /// `E_DEPENDS_FAILED`
     DependsFailed,
-    /// `E_EXPECT_FAILED`
+ /// `E_EXPECT_FAILED`
     ExpectFailed,
-    /// `E_OBSERVATION_CHANGED`
+ /// `E_OBSERVATION_CHANGED`
     ObservationChanged,
-    /// `E_TARGET_DETACHED`
+ /// `E_TARGET_DETACHED`
     TargetDetached,
-    /// `E_TOKEN_BAD_ARG`
+ /// `E_TOKEN_BAD_ARG`
     TokenBadArg,
-    /// `E_TOKEN_UNKNOWN`
+ /// `E_TOKEN_UNKNOWN`
     TokenUnknown,
-    /// `E_TOKEN_EXPIRED`
+ /// `E_TOKEN_EXPIRED`
     TokenExpired,
-    /// `E_TOKEN_USED`
+ /// `E_TOKEN_USED`
     TokenUsed,
-    /// `E_TOKEN_GRANTEE`
+ /// `E_TOKEN_GRANTEE`
     TokenGrantee,
-    /// `E_TOKEN_CAPACITY`
+ /// `E_TOKEN_CAPACITY`
     TokenCapacity,
-    /// `E_CAPTURE_BAD_TAB`
+ /// `E_CAPTURE_BAD_TAB`
     CaptureBadTab,
-    /// `E_CAPTURE_LIMIT`
+ /// `E_CAPTURE_LIMIT`
     CaptureLimit,
-    /// `E_SESSION_STATE`
+ /// `E_SESSION_STATE`
     SessionState,
-    /// `E_SESSION_TRANSITION`
+ /// `E_SESSION_TRANSITION`
     SessionTransition,
-    /// `E_LEDGER_IO`
+ /// `E_LEDGER_IO`
     LedgerIo,
-    /// `E_LEDGER_WAL_IO`
+ /// `E_LEDGER_WAL_IO`
     LedgerWalIo,
-    /// `E_LEDGER_FSYNC`
+ /// `E_LEDGER_FSYNC`
     LedgerFsync,
-    /// `E_LEDGER_RECOVER`
+ /// `E_LEDGER_RECOVER`
     LedgerRecover,
-    /// `E_LEDGER_CONFLICT`
+ /// `E_LEDGER_CONFLICT`
     LedgerConflict,
-    /// `E_LEDGER_RESOLVE_REQUIRED`
+ /// `E_LEDGER_RESOLVE_REQUIRED`
     LedgerResolveRequired,
-    /// `E_TAB_LEASE_HELD`
+ /// `E_TAB_LEASE_HELD`
     TabLeaseHeld,
-    /// `E_TAB_LEASE_NOT_HELD`
+ /// `E_TAB_LEASE_NOT_HELD`
     TabLeaseNotHeld,
-    /// `E_SNAPSHOT_DISABLED`
+ /// `E_SNAPSHOT_DISABLED`
     SnapshotDisabled,
-    /// `E_SNAPSHOT_WRITE`
+ /// `E_SNAPSHOT_WRITE`
     SnapshotWrite,
-    /// `E_SNAPSHOT_CORRUPT`
+ /// `E_SNAPSHOT_CORRUPT`
     SnapshotCorrupt,
-    /// `E_UNSUPPORTED`
+ /// `E_UNSUPPORTED`
     Unsupported,
-    /// `E_ARG_MISSING`
+ /// `E_ARG_MISSING`
     ArgMissing,
-    /// `E_ARG_TYPE`
+ /// `E_ARG_TYPE`
     ArgType,
-    /// `E_ARG_ENUM`
+ /// `E_ARG_ENUM`
     ArgEnum,
-    /// `E_ARG_CONFLICT`
+ /// `E_ARG_CONFLICT`
     ArgConflict,
-    /// `E_ARG_REQUIRES`
+ /// `E_ARG_REQUIRES`
     ArgRequires,
-    /// `E_ARG_RANGE`
+ /// `E_ARG_RANGE`
     ArgRange,
-    /// `E_ARG_UNEXPECTED`
+ /// `E_ARG_UNEXPECTED`
     ArgUnexpected,
-    /// `E_ARG_USAGE`
+ /// `E_ARG_USAGE`
     ArgUsage,
-    /// `E_UNKNOWN_FLAG`
+ /// `E_UNKNOWN_FLAG`
     UnknownFlag,
-    /// `E_BAD_SUBCOMMAND`
+ /// `E_BAD_SUBCOMMAND`
     BadSubcommand,
-    /// `E_HUMAN_GATE`
+ /// `E_HUMAN_GATE`
     HumanGate,
-    /// `E_EVAL_CORPUS`
+ /// `E_EVAL_CORPUS`
     EvalCorpus,
-    /// `E_EVAL_RUNNER`
+ /// `E_EVAL_RUNNER`
     EvalRunner,
-    /// `E_EVAL_DOM`
+ /// `E_EVAL_DOM`
     EvalDom,
-    /// `E_EVAL_DOM_ARGS`
+ /// `E_EVAL_DOM_ARGS`
     EvalDomArgs,
-    /// `E_EVAL_DOM_BAD_FACTS`
+ /// `E_EVAL_DOM_BAD_FACTS`
     EvalDomBadFacts,
-    /// `E_EVAL_DOM_BAD_JSON`
+ /// `E_EVAL_DOM_BAD_JSON`
     EvalDomBadJson,
-    /// `E_EVAL_DOM_FIXTURE`
+ /// `E_EVAL_DOM_FIXTURE`
     EvalDomFixture,
-    /// `E_EVAL_DOM_NO_BROWSER`
+ /// `E_EVAL_DOM_NO_BROWSER`
     EvalDomNoBrowser,
-    /// `E_EVAL_DOM_NO_FACTS`
+ /// `E_EVAL_DOM_NO_FACTS`
     EvalDomNoFacts,
-    /// `E_EVAL_DOM_NO_MARKER`
+ /// `E_EVAL_DOM_NO_MARKER`
     EvalDomNoMarker,
-    /// `E_EVAL_DOM_SPAWN`
+ /// `E_EVAL_DOM_SPAWN`
     EvalDomSpawn,
-    /// `E_OCCLUDED`
+ /// `E_OCCLUDED`
     Occluded,
-    /// `E_OBSCURED`
+ /// `E_OBSCURED`
     Obscured,
-    /// `E_TARGET_MISMATCH`
+ /// `E_TARGET_MISMATCH`
     TargetMismatch,
-    /// `E_CAPTURE_STALE`
+ /// `E_CAPTURE_STALE`
     CaptureStale,
-    /// `E_BAD_MODE`
+ /// `E_BAD_MODE`
     BadMode,
-    /// `E_DIALOG_PENDING`
+ /// `E_DIALOG_PENDING`
     DialogPending,
-    /// `E_EXISTS`
+ /// `E_EXISTS`
     Exists,
-    /// `E_CACHE_EMPTY`
+ /// `E_CACHE_EMPTY`
     CacheEmpty,
-    /// `E_TOO_LARGE`
+ /// `E_TOO_LARGE`
     TooLarge,
-    /// `E_RESULT_TOO_LARGE`
+ /// `E_RESULT_TOO_LARGE`
     ResultTooLarge,
-    /// `E_JS_ERROR`
+ /// `E_JS_ERROR`
     JsError,
-    /// `E_NAV_FAIL`
+ /// `E_NAV_FAIL`
     NavFail,
-    /// `E_TIMEOUT`
+ /// `E_TIMEOUT`
     Timeout,
-    /// `E_DEBUGGER_BUSY`
+ /// `E_DEBUGGER_BUSY`
     DebuggerBusy,
-    /// `E_UNSUPPORTED_CAPABILITY`
+ /// `E_UNSUPPORTED_CAPABILITY`
     UnsupportedCapability,
-    /// `E_UNSUPPORTED_REMOTE`
+ /// `E_UNSUPPORTED_REMOTE`
     UnsupportedRemote,
-    /// `E_PROTOCOL_UNSUPPORTED`
+ /// `E_PROTOCOL_UNSUPPORTED`
     ProtocolUnsupported,
-    /// `E_AUTH`
+ /// `E_AUTH`
     Auth,
-    /// `E_AUTH_BUSY`
+ /// `E_AUTH_BUSY`
     AuthBusy,
-    /// `E_AUTH_CHALLENGE`
+ /// `E_AUTH_CHALLENGE`
     AuthChallenge,
-    /// `E_AUTH_EXPIRED`
+ /// `E_AUTH_EXPIRED`
     AuthExpired,
-    /// `E_AUTH_FAILED`
+ /// `E_AUTH_FAILED`
     AuthFailed,
-    /// `E_AUTH_PROOF`
+ /// `E_AUTH_PROOF`
     AuthProof,
-    /// `E_AUTH_STATE`
+ /// `E_AUTH_STATE`
     AuthState,
-    /// `E_PAIR_INVALID`
+ /// `E_PAIR_INVALID`
     PairInvalid,
-    /// `E_PAIR_REQUIRED`
+ /// `E_PAIR_REQUIRED`
     PairRequired,
-    /// `E_PAIR_REJECTED`
+ /// `E_PAIR_REJECTED`
     PairRejected,
-    /// `E_PAUSED_MANUAL`
+ /// `E_PAUSED_MANUAL`
     PausedManual,
-    /// `E_LEDGER_PENDING`
+ /// `E_LEDGER_PENDING`
     LedgerPending,
-    /// `E_DAEMON`
+ /// `E_DAEMON`
     Daemon,
-    /// `E_NO_DAEMON`
+ /// `E_NO_DAEMON`
     NoDaemon,
-    /// `E_DAEMON_TIMEOUT`
+ /// `E_DAEMON_TIMEOUT`
     DaemonTimeout,
-    /// `E_DISCONNECTED`
+ /// `E_DISCONNECTED`
     Disconnected,
-    /// `E_EXTENSION_GONE`
+ /// `E_EXTENSION_GONE`
     ExtensionGone,
-    /// `E_LISTEN`
+ /// `E_LISTEN`
     Listen,
-    /// `E_SPAWN`
+ /// `E_SPAWN`
     Spawn,
-    /// `E_ENV`
+ /// `E_ENV`
     Env,
-    /// `E_CONFIG_INVALID`
+ /// `E_CONFIG_INVALID`
     ConfigInvalid,
-    /// `E_BAD_JSON`
+ /// `E_BAD_JSON`
     BadJson,
-    /// `E_BAD_REQUEST`
+ /// `E_BAD_REQUEST`
     BadRequest,
-    /// `E_INVALID_PARAMS`
+ /// `E_INVALID_PARAMS`
     InvalidParams,
-    /// `E_DIRECT_RPC_DISABLED`
+ /// `E_DIRECT_RPC_DISABLED`
     DirectRpcDisabled,
-    /// `E_RPC`
+ /// `E_RPC`
     Rpc,
-    /// `E_OUTPUT`
+ /// `E_OUTPUT`
     Output,
-    /// `E_TARGET_NOT_FILLABLE`
+ /// `E_TARGET_NOT_FILLABLE`
     TargetNotFillable,
-    /// `E_NOT_SELECT`
+ /// `E_NOT_SELECT`
     NotSelect,
-    /// `E_BROWSER`
+ /// `E_BROWSER`
     Browser,
-    /// `E_SCREENSHOT`
+ /// `E_SCREENSHOT`
     Screenshot,
-    /// `E_PREVIEW_META`
+ /// `E_PREVIEW_META`
     PreviewMeta,
-    /// `E_CLICK`
+ /// `E_CLICK`
     Click,
-    /// `E_KEY`
+ /// `E_KEY`
     Key,
-    /// `E_FOCUS`
+ /// `E_FOCUS`
     Focus,
-    /// `E_PAGE_ERROR`
+ /// `E_PAGE_ERROR`
     PageError,
-    /// `E_OBSERVE_FAILED`
+ /// `E_OBSERVE_FAILED`
     ObserveFailed,
-    /// `E_FOLLOW_FAILED`
+ /// `E_FOLLOW_FAILED`
     FollowFailed,
-    /// `E_RELEASE_INVALID`
+ /// `E_RELEASE_INVALID`
     ReleaseInvalid,
-    /// `E_UPDATE`
+ /// `E_UPDATE`
     Update,
-    /// `E_MCP_CONFLICT`
+ /// `E_MCP_CONFLICT`
     McpConflict,
-    /// `E_APP_SSO_FAILED`
+ /// `E_APP_SSO_FAILED`
     AppSsoFailed,
-    /// `E_TRANSFER_NOT_FOUND`
+ /// `E_TRANSFER_NOT_FOUND`
     TransferNotFound,
-    /// `E_TRANSFER_STATE`
+ /// `E_TRANSFER_STATE`
     TransferState,
-    /// `E_BORROW_DENIED`
+ /// `E_BORROW_DENIED`
     BorrowDenied,
-    /// `E_BORROW_CONFLICT`
+ /// `E_BORROW_CONFLICT`
     BorrowConflict,
-    /// `E_BORROW_TIMEOUT`
+ /// `E_BORROW_TIMEOUT`
     BorrowTimeout,
-    /// `E_HELP_DISABLED`
+ /// `E_HELP_DISABLED`
     HelpDisabled,
-    /// `E_CONTROL_NOT_HELD`
+ /// `E_CONTROL_NOT_HELD`
     ControlNotHeld,
-    /// `E_CONTROL_BUSY`
+ /// `E_CONTROL_BUSY`
     ControlBusy,
-    /// `E_CONTROL_STALE`
+ /// `E_CONTROL_STALE`
     ControlStale,
-    /// `E_NO_DOWNLOAD`
+ /// `E_NO_DOWNLOAD`
     NoDownload,
-    /// `E_DOWNLOAD_FAILED`
+ /// `E_DOWNLOAD_FAILED`
     DownloadFailed,
-    /// `E_NO_FILE_CHOOSER`
+ /// `E_NO_FILE_CHOOSER`
     NoFileChooser,
-    /// `E_TRANSFER_OFFSET`
+ /// `E_TRANSFER_OFFSET`
     TransferOffset,
-    /// `E_TRANSFER_LIMIT`
+ /// `E_TRANSFER_LIMIT`
     TransferLimit,
-    /// `E_TRANSFER_INCOMPLETE`
+ /// `E_TRANSFER_INCOMPLETE`
     TransferIncomplete,
-    /// `E_INCOGNITO_UNAVAILABLE`
+ /// `E_INCOGNITO_UNAVAILABLE`
     IncognitoUnavailable,
-    /// `E_RECIPE_NOT_APPROVED`
+ /// `E_RECIPE_NOT_APPROVED`
     RecipeNotApproved,
-    /// `E_RECIPE_CHANGED`
+ /// `E_RECIPE_CHANGED`
     RecipeChanged,
-    /// `E_RECIPE_EXPIRED`
+ /// `E_RECIPE_EXPIRED`
     RecipeExpired,
-    /// `E_RECIPE_DRAFT_EMPTY`
+ /// `E_RECIPE_DRAFT_EMPTY`
     RecipeDraftEmpty,
-    /// `E_RECIPE_LOCKED`
+ /// `E_RECIPE_LOCKED`
     RecipeLocked,
-    /// `E_FORBIDDEN`
+ /// `E_FORBIDDEN`
     Forbidden,
-    /// `E_READ_ONLY`
+ /// `E_READ_ONLY`
     ReadOnly,
-    /// `E_EXEC_FAILED`
+ /// `E_EXEC_FAILED`
     ExecFailed,
-    /// `E_INTERNAL`
+ /// `E_INTERNAL`
     Internal,
 }
 
@@ -335,14 +335,14 @@ pub const ERROR_RECOVERY_COUNT: usize = 48;
 /// 恢复建议（对应 JS `ERROR_RECOVERY[code]`）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ErrorRecovery {
-    /// `no` / `transient` / `after-action`。
+ /// `no` / `transient` / `after-action`。
     pub retry: &'static str,
-    /// 人类可读恢复提示（中文，与 CLI/插件共用）。
+ /// 人类可读恢复提示（中文，与 CLI/插件共用）。
     pub hint: &'static str,
 }
 
 impl ErrorCode {
-    /// 全部错误码（158 个），声明顺序。
+ /// 全部错误码（158 个），声明顺序。
     pub const ALL: [ErrorCode; 158] = [
         ErrorCode::BadArg,
         ErrorCode::NotFound,
@@ -504,7 +504,7 @@ impl ErrorCode {
         ErrorCode::Internal,
     ];
 
-    /// 规范字符串码（如 `E_BAD_ARG`）。
+ /// 规范字符串码（如 `E_BAD_ARG`）。
     pub fn as_str(self) -> &'static str {
         match self {
             ErrorCode::BadArg => "E_BAD_ARG",
@@ -668,7 +668,7 @@ impl ErrorCode {
         }
     }
 
-    /// 一句话含义（与 `lib/error-codes.mjs` 的注释同源）。
+ /// 一句话含义（与 `lib/error-codes.mjs` 的注释同源）。
     pub fn description(self) -> &'static str {
         match self {
             ErrorCode::BadArg => "参数缺失/冲突（如 ref 与 selector 同时给）",
@@ -832,7 +832,7 @@ impl ErrorCode {
         }
     }
 
-    /// 恢复建议；未登记返回 `None`（调用方按“不可自动重试”处理）。
+ /// 恢复建议；未登记返回 `None`（调用方按“不可自动重试”处理）。
     pub fn recovery(self) -> Option<ErrorRecovery> {
         match self {
             ErrorCode::BadArg => Some(ErrorRecovery { retry: "no", hint: "检查参数组合" }),
@@ -887,7 +887,7 @@ impl ErrorCode {
         }
     }
 
-    /// 字符串码 → 枚举；未知码返回 `None`（`normalize` 落到 `E_INTERNAL`）。
+ /// 字符串码 → 枚举；未知码返回 `None`（`normalize` 落到 `E_INTERNAL`）。
     pub fn from_code(code: &str) -> Option<ErrorCode> {
         match code {
             "E_BAD_ARG" => Some(ErrorCode::BadArg),

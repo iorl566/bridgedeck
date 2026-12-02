@@ -37,7 +37,7 @@ export interface OffscreenPort {
 interface PortOptions {
   runtime: RuntimeApiLike;
   offscreen: OffscreenApiLike;
-  /** 离屏文档 URL（默认 runtime.getURL('offscreen.html')）。 */
+ /** 离屏文档 URL（默认 runtime.getURL('offscreen.html')）。 */
   url?: string;
   sleep?: (ms: number) => Promise<void>;
   log?: (message: string) => void;
@@ -100,7 +100,7 @@ export function createOffscreenPort(options: PortOptions): OffscreenPort {
       available = true;
     } catch (error) {
       const message = String((error as { message?: string } | null)?.message ?? error);
-      // 已存在文档（并发 ensure / 浏览器不实现 hasDocument）时视为成功。
+ // 已存在文档（并发 ensure / 浏览器不实现 hasDocument）时视为成功。
       if (!/single offscreen|already|仅能|已有/i.test(message)) {
         available = false;
         throw error;
@@ -115,7 +115,7 @@ export function createOffscreenPort(options: PortOptions): OffscreenPort {
       if (ensuring) return ensuring;
       ensuring = (async () => {
         if (!(await hasDocument())) await createDocument();
-        // 文档脚本加载完成前 sendMessage 会失败：用 ping 握手（最多约 3s）。
+ // 文档脚本加载完成前 sendMessage 会失败：用 ping 握手（最多约 3s）。
         const pong = await post({ type: OFFSCREEN_MESSAGES.PING }, { retries: 20, intervalMs: 150 });
         if (!pong) throw new Error('离屏文档未就绪（offscreen.html 未加载或脚本报错）');
       })().finally(() => { ensuring = null; });
@@ -127,7 +127,7 @@ export function createOffscreenPort(options: PortOptions): OffscreenPort {
       try {
         if (await hasDocument()) await options.offscreen.closeDocument();
       } catch {
-        // 已经关闭/没有文档：忽略
+ // 已经关闭/没有文档：忽略
       }
     },
     post,
@@ -181,14 +181,14 @@ export function createStorageAdapter(area: StorageAreaLike): VideoStorage {
       try {
         await area.set({ [key]: value });
       } catch {
-        // 活动态持久化失败不阻断录制（SW 重启后证据会缺一段）
+ // 活动态持久化失败不阻断录制（SW 重启后证据会缺一段）
       }
     },
     async remove(key) {
       try {
         await area.remove(key);
       } catch {
-        // 同上
+ // 同上
       }
     },
   };
@@ -216,7 +216,7 @@ export async function probeBrowserStorage(backend: StorageBackend, scope?: Navig
       if (estimate && Number.isFinite(Number(estimate.usage))) state.usage = Number(estimate.usage);
     }
   } catch {
-    // 估计值拿不到就留 null（不伪造容量）
+ // 估计值拿不到就留 null（不伪造容量）
   }
   return state;
 }

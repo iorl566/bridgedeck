@@ -3,7 +3,7 @@
 // 为什么要单独一层：`--observation`、`--node-scope`、`--context`、`--expect`、`--depends-on`
 // 在 JS 扩展里属于“动作派发前的闸门”。TS 运行时没有 CDP，但**页面事实足够**：
 // - observation 收据：observe/cooperate.sync 时记录 documentId + revision + 页面指纹 +
-//   ref→节点签名；动作时用内容脚本的 page-state 复核；同一 tab 产生新观察后旧收据作废；
+//    ref→节点签名；动作时用内容脚本的 page-state 复核；同一 tab 产生新观察后旧收据作废；
 // - node-scope：只校验目标节点自身（detached / text+value 变化），页面其它变化放行；
 // - context：cooperate.sync 换发、单次使用（strict）、导航后文档变化即失效；
 // - expect/depends-on：内容脚本 check-facts 做字段校验，不派发动作。
@@ -100,7 +100,7 @@ export class ReceiptStore {
     return this.policy.get(Number(tabId)) ?? 'auto';
   }
 
-  /** 记录一次观察；同 tab 的更早收据标记为非当前（旧 observation 立即失效）。 */
+ /** 记录一次观察；同 tab 的更早收据标记为非当前（旧 observation 立即失效）。 */
   addObservation(tabId: number, input: ObservationRecordInput): ObservationReceipt {
     const list = this.observations.get(Number(tabId)) ?? [];
     for (const item of list) item.current = false;
@@ -127,7 +127,7 @@ export class ReceiptStore {
     return { receipt: found, superseded: Boolean(found) && found?.current !== true, known: list.some((item) => item.observationId === observationId) };
   }
 
-  /** 记录协作 context；新一次 sync 会让旧 context 失效。 */
+ /** 记录协作 context；新一次 sync 会让旧 context 失效。 */
   addContext(tabId: number, input: Omit<ContextReceipt, 'used' | 'current' | 'createdAt' | 'tabId'> & { policy?: 'auto' | 'strict' | 'target' }): ContextReceipt {
     const list = this.contexts.get(Number(tabId)) ?? [];
     for (const item of list) item.current = false;

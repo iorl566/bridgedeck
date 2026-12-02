@@ -3,12 +3,12 @@
 //
 // 边界（与 JS 扩展 extension/src/debug.js 的差别）：
 // - 没有 CDP Network/Console 域：请求快照来自 PerformanceResourceTiming（NetworkService 的
-//   只读面），console 来自页面主世界的 console 钩子（chrome.scripting MAIN）；
+//    只读面），console 来自页面主世界的 console 钩子（chrome.scripting MAIN）；
 // - 没有请求/响应头与正文（bodies 请求会明确标注 unavailable:'no-debugger'）；
 // - rules 是**只读列表**：DNR 规则的读取来自 chrome.declarativeNetRequest.getSessionRules /
-//   getDynamicRules；fulfill/modify 需要 Fetch 域（CDP），本批不迁移；
+//    getDynamicRules；fulfill/modify 需要 Fetch 域（CDP），本批不迁移；
 // - 操作时间线（operations）由 daemon 记录；这里维护一份扩展侧的“命令窗口”用于把资源计时
-//   条目归因到 commandId（时间窗近似，字段注明 commandIdSource:'time-window'）。
+//    条目归因到 commandId（时间窗近似，字段注明 commandIdSource:'time-window'）。
 
 import { RpcMethodError } from '../rpc/registry.ts';
 import type { ContentReply, ContentRequest } from '../content/protocol.ts';
@@ -16,6 +16,30 @@ import type { NetworkService } from '../network/service.ts';
 import type { ScriptingApi } from '../scripting/evaluate.ts';
 import type { CdpChannel } from './cdp-channel.ts';
 import { DebugCdpRecorder } from './recorder.ts';
+
+/**
+ * 本地看门狗：`work` 在 `ms` 内没完成就拒绝为 E_TIMEOUT。
+ *
+ * 用于 debug.start 这类会挂 debugger 的长任务：daemon 的预算到点会把它记成 unknown，
+ * 同 tab 后续变更动作会被 ledger 挡住；提前用结构化失败回包能把状态收敛成 failed。
+ */
+function withDeadline<T>(work: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new RpcMethodError('E_TIMEOUT', label + ' 未在 ' + String(ms) + 'ms 内完成（TS 扩展本地看门狗）', { timeoutMs: ms }));
+    }, Math.max(1, ms));
+    work.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
 
 export interface DebugContentTransport {
   request(
@@ -36,9 +60,9 @@ export interface DebugServiceOptions {
   scripting?: ScriptingApi | null;
   rules?: DnrRulesApi | null;
   timeline?: OperationTimeline | null;
-  /** CDP 通道（M-C 第六批 wave 2）：注入后 debug 域优先走 Network/Runtime/Page 真实面。 */
+ /** CDP 通道（M-C 第六批 wave 2）：注入后 debug 域优先走 Network/Runtime/Page 真实面。 */
   cdp?: { client: CdpChannel } | null;
-  /** 资源条目 → commandId 的时间窗归因（CDP 没有 x-bridge-command 头时的近似）。 */
+ /** 资源条目 → commandId 的时间窗归因（CDP 没有 x-bridge-command 头时的近似）。 */
   commandResolver?: ((startedAt: number) => string | null) | null;
   now?: () => number;
   setTimer?: (handler: () => void, ms: number) => unknown;
@@ -60,7 +84,7 @@ export interface DebugSession {
   bodies: boolean;
   requests: number;
   console: number;
-  /** 采集模式：cdp-network（真实 Network/Runtime/Page）或 page-hooks+resource-timing（降级）。 */
+ /** 采集模式：cdp-network（真实 Network/Runtime/Page）或 page-hooks+resource-timing（降级）。 */
   mode?: string;
 }
 
@@ -79,7 +103,7 @@ export class OperationTimeline {
     while (this.windows.length > this.limit) this.windows.shift();
   }
 
-  /** 资源开始时间落在哪条命令窗口里（取最近的窗口；没有则 null）。 */
+ /** 资源开始时间落在哪条命令窗口里（取最近的窗口；没有则 null）。 */
   commandFor(startedAt: number): string | null {
     let best: { id: string; distance: number } | null = null;
     for (const window of this.windows) {
@@ -127,14 +151,14 @@ function mainWorldInstallConsoleHooks(): { ok: boolean; installed: boolean } {
         buffer.entries.push({ id: buffer.seq, level, text, at: Date.now() });
         if (buffer.entries.length > 500) buffer.entries.shift();
       } catch {
-        // 记录失败不影响页面自身的 console 输出
+ // 记录失败不影响页面自身的 console 输出
       }
       if (typeof original === 'function') original.apply(console, args);
     };
     try {
       (console as unknown as Record<string, unknown>)[level] = wrapped;
     } catch {
-      // 少数站点冻结 console：保留原样
+ // 少数站点冻结 console：保留原样
     }
   }
   win.__bbConsoleHooksInstalled = true;
@@ -194,9 +218,9 @@ export class DebugService {
   private readonly cdpClient: CdpChannel | null;
   private readonly commandResolver: ((startedAt: number) => string | null) | null;
   private cdpRecorder: DebugCdpRecorder | null = null;
-  /** 最近一次 CDP 采集启动失败的原因（debug.start 回包里如实带出）。 */
+ /** 最近一次 CDP 采集启动失败的原因（debug.start 回包里如实带出）。 */
   private cdpFallbackReason: string | null = null;
-  /** 最近一次已停止的采集（只读面在 stop 之后仍可读最近快照；active 明确为 false）。 */
+ /** 最近一次已停止的采集（只读面在 stop 之后仍可读最近快照；active 明确为 false）。 */
   private lastStopped: DebugSession | null = null;
 
   constructor(options: DebugServiceOptions) {
@@ -214,7 +238,7 @@ export class DebugService {
     this.commandResolver = options.commandResolver ?? null;
   }
 
-  /** 惰性创建 CDP 采集器（没有注入通道时返回 null，走降级路径）。 */
+ /** 惰性创建 CDP 采集器（没有注入通道时返回 null，走降级路径）。 */
   private recorder(): DebugCdpRecorder | null {
     if (!this.cdpClient) return null;
     if (!this.cdpRecorder) {
@@ -231,10 +255,10 @@ export class DebugService {
     return Boolean(this.active && this.active.mode === 'cdp-network');
   }
 
-  /**
-   * 解析「要读哪个 tab 的调试只读面」：
-   * 优先 active 会话，其次显式 tabId，最后最近一次已停止的采集（用于 stop 之后的只读查询）。
-   */
+ /**
+ * 解析「要读哪个 tab 的调试只读面」：
+ * 优先 active 会话，其次显式 tabId，最后最近一次已停止的采集（用于 stop 之后的只读查询）。
+ */
   private resolveDebugTabId(params: Record<string, unknown>): number | null {
     const explicit = Number(params.tabId);
     if (Number.isInteger(explicit) && explicit > 0) return explicit;
@@ -243,12 +267,12 @@ export class DebugService {
     return null;
   }
 
-  /** 该 tab 是否有「最近一次已停止」的采集快照可读。 */
+ /** 该 tab 是否有「最近一次已停止」的采集快照可读。 */
   private stoppedSessionOf(tabId: number): DebugSession | null {
     return this.lastStopped && this.lastStopped.tabId === Number(tabId) ? this.lastStopped : null;
   }
 
-  /** 记录停止的会话：保留最后快照引用，供 stop 后的只读面（CLI 20b3 场景）读取。 */
+ /** 记录停止的会话：保留最后快照引用，供 stop 后的只读面（CLI 20b3 场景）读取。 */
   private rememberStopped(session: DebugSession): void {
     session.stoppedAt = session.stoppedAt ?? this.now();
     this.lastStopped = session;
@@ -283,8 +307,15 @@ export class DebugService {
     return tabId;
   }
 
-  /** debug.start：开始采集。优先 CDP Network/Runtime/Page；不可用时降级到页面钩子 + 资源计时。 */
+ /** debug.start：开始采集。优先 CDP Network/Runtime/Page；不可用时降级到页面钩子 + 资源计时。 */
   async start(rawParams: unknown): Promise<Record<string, unknown>> {
+    // daemon 给的命令预算（默认 30s）到点会把它记为 unknown 并挡住同 tab 后续变更动作。
+    // 这里再套一层更短的本地看门狗：卡住时先回结构化 E_TIMEOUT，让 daemon 拿到明确失败
+    // （failed 而不是 unknown），避免一次挂起把整条测试链串成 ledger pending。
+    return withDeadline(this.startInternal(rawParams), 8000, 'debug.start');
+  }
+
+  private async startInternal(rawParams: unknown): Promise<Record<string, unknown>> {
     const params = (rawParams && typeof rawParams === 'object' ? rawParams : {}) as Record<string, unknown>;
     const tabId = this.requireTabId(params);
     if (this.active) {
@@ -299,7 +330,7 @@ export class DebugService {
     }
     const name = typeof params.name === 'string' && params.name ? params.name : '';
     const bodies = params.bodies === true;
-    // 新一轮采集开始即取代旧快照：stop 后的只读面只应读“最近一次”采集。
+ // 新一轮采集开始即取代旧快照：stop 后的只读面只应读“最近一次”采集。
     this.lastStopped = null;
     const recorder = this.recorder();
     if (recorder) {
@@ -318,11 +349,11 @@ export class DebugService {
           mode: 'cdp-network',
         };
         this.consoleCursor = 0;
-        // CDP 采集之外的只读面也保持基线：network.* / debug.operations 仍按资源计时工作。
+ // CDP 采集之外的只读面也保持基线：network.* / debug.operations 仍按资源计时工作。
         try {
-          await this.network?.start({ tabId, bodies });
+          await withDeadline(Promise.resolve(this.network?.start({ tabId, bodies })), 2000, 'debug.network-start');
         } catch {
-          // 网络只读面失败不阻塞 CDP 采集
+ // 网络只读面失败不阻塞 CDP 采集
         }
         this.active = session;
         return {
@@ -340,7 +371,7 @@ export class DebugService {
           limitations: [...CDP_DEBUG_LIMITATIONS],
         };
       } catch (error) {
-        // 降级：没有 debugger 权限/DevTools 争用/被策略禁止 → 保持第四批只读面，并如实记录原因。
+ // 降级：没有 debugger 权限/DevTools 争用/被策略禁止 → 保持第四批只读面，并如实记录原因。
         this.cdpFallbackReason = error instanceof Error ? error.message : String(error);
       }
     }
@@ -360,7 +391,7 @@ export class DebugService {
     try {
       hook = await this.runMainWorld<{ ok: boolean; installed: boolean }>(tabId, mainWorldInstallConsoleHooks);
     } catch (error) {
-      // 页面注入失败不阻塞采集（网络时间线仍可用），但要给出结构化证据。
+ // 页面注入失败不阻塞采集（网络时间线仍可用），但要给出结构化证据。
       hook = { ok: false, installed: false };
       void error;
     }
@@ -368,7 +399,7 @@ export class DebugService {
     try {
       await this.network?.start({ tabId, bodies: session.bodies });
     } catch {
-      // 网络只读面失败不阻塞 console 采集
+ // 网络只读面失败不阻塞 console 采集
     }
     this.active = session;
     return {
@@ -427,12 +458,12 @@ export class DebugService {
     }
   }
 
-  /** debug.current：当前采集快照（requests/console/context/websockets/journal）。 */
+ /** debug.current：当前采集快照（requests/console/context/websockets/journal）。 */
   async current(rawParams: unknown): Promise<Record<string, unknown>> {
     const params = (rawParams && typeof rawParams === 'object' ? rawParams : {}) as Record<string, unknown>;
     const session = this.active;
     if (!session) {
-      // stop 之后的只读查询：返回「最近一次已停止采集」的快照（active:false，不谎报在采集中）。
+ // stop 之后的只读查询：返回「最近一次已停止采集」的快照（active:false，不谎报在采集中）。
       const tabId = this.resolveDebugTabId(params);
       const stopped = tabId === null ? null : this.stoppedSessionOf(tabId);
       if (tabId !== null && stopped) return this.stoppedSnapshot(stopped, tabId);
@@ -489,7 +520,7 @@ export class DebugService {
     };
   }
 
-  /** 已停止采集的快照（只读；不存在则空集合，不抛 E_NOT_ACTIVE）。 */
+ /** 已停止采集的快照（只读；不存在则空集合，不抛 E_NOT_ACTIVE）。 */
   private stoppedSnapshot(session: DebugSession, tabId: number): Record<string, unknown> {
     const recorder = this.recorder();
     const hasCdpSnapshot = Boolean(recorder && recorder.hasSnapshot(tabId));
@@ -533,7 +564,7 @@ export class DebugService {
     }
   }
 
-  /** debug.stop：结束采集并落历史。CDP 会话走真实 Network/Runtime 统计（保留最后快照可查）。 */
+ /** debug.stop：结束采集并落历史。CDP 会话走真实 Network/Runtime 统计（保留最后快照可查）。 */
   async stop(rawParams: unknown): Promise<Record<string, unknown>> {
     const params = (rawParams && typeof rawParams === 'object' ? rawParams : {}) as Record<string, unknown>;
     const session = this.active;
@@ -541,7 +572,7 @@ export class DebugService {
     const tabId = Number(params.tabId) > 0 ? Number(params.tabId) : session.tabId;
     if (this.isCdpSession()) {
       const recorder = this.recorder();
-      // 先取快照再 stop：stop 会移除 live 状态（请求/console 表随之清空）。
+ // 先取快照再 stop：stop 会移除 live 状态（请求/console 表随之清空）。
       const requests = recorder ? recorder.requests(tabId) : [];
       const consoleEntries = recorder ? recorder.console(tabId) : [];
       const stopped = recorder ? await recorder.stop(tabId).catch(() => null) : null;
@@ -556,7 +587,7 @@ export class DebugService {
       try {
         await this.network?.stop({ tabId });
       } catch {
-        // 忽略停止失败：采集状态已清空
+ // 忽略停止失败：采集状态已清空
       }
       return {
         ok: true,
@@ -588,7 +619,7 @@ export class DebugService {
     try {
       await this.network?.stop({ tabId });
     } catch {
-      // 忽略停止失败：采集状态已清空
+ // 忽略停止失败：采集状态已清空
     }
     return {
       ok: true,
@@ -605,7 +636,7 @@ export class DebugService {
     };
   }
 
-  /** debug.history：最近的采集记录。 */
+ /** debug.history：最近的采集记录。 */
   historyList(): Record<string, unknown> {
     return {
       ok: true,
@@ -620,7 +651,7 @@ export class DebugService {
     };
   }
 
-  /** debug.capabilities：本运行时真正可用的动作/部件（CDP 通道可用时不谎报缺口）。 */
+ /** debug.capabilities：本运行时真正可用的动作/部件（CDP 通道可用时不谎报缺口）。 */
   capabilities(): Record<string, unknown> {
     const cdp = Boolean(this.cdpClient);
     return {
@@ -640,7 +671,7 @@ export class DebugService {
     };
   }
 
-  /** debug.pin / unpin：钉住一条 id（只影响展示/覆盖统计）。 */
+ /** debug.pin / unpin：钉住一条 id（只影响展示/覆盖统计）。 */
   pin(rawParams: unknown): Record<string, unknown> {
     const params = (rawParams && typeof rawParams === 'object' ? rawParams : {}) as Record<string, unknown>;
     const id = String(params.id ?? '');
@@ -654,7 +685,7 @@ export class DebugService {
     return { ok: true, pinned: [...this.pinned] };
   }
 
-  /** console：按游标分页读取页面 console（limit/cursor）。 */
+ /** console：按游标分页读取页面 console（limit/cursor）。 */
   async console(rawParams: unknown): Promise<Record<string, unknown>> {
     const params = (rawParams && typeof rawParams === 'object' ? rawParams : {}) as Record<string, unknown>;
     const session = this.active;
@@ -663,13 +694,13 @@ export class DebugService {
       throw new RpcMethodError('E_BAD_ARG', 'console 需要正整数 tabId（或先 debug start）', { tabId: params.tabId ?? null });
     }
     const limit = Math.max(1, Math.min(200, Number(params.limit) > 0 ? Math.floor(Number(params.limit)) : 100));
-    // CLI `console --cursor N` 实际发送 params.since=N（page.mjs），两种字段都接受。
+ // CLI `console --cursor N` 实际发送 params.since=N（page.mjs），两种字段都接受。
     const cursorRaw = params.cursor !== undefined ? params.cursor : params.since;
     const cursor = Number(cursorRaw);
     const since = Number.isInteger(cursor) && cursor >= 0 ? cursor : 0;
     const recorder = this.recorder();
     const stopped = !session ? this.stoppedSessionOf(tabId) : null;
-    // CDP 会话或「最近一次已停止的 CDP 采集」都能读 console（stop 后不抛 E_NOT_ACTIVE）。
+ // CDP 会话或「最近一次已停止的 CDP 采集」都能读 console（stop 后不抛 E_NOT_ACTIVE）。
     if (recorder && (this.isCdpSession() || (stopped && stopped.mode === 'cdp-network'))) {
       const all = recorder.console(tabId);
       const filtered = all.filter((entry) => entry.id > since);
@@ -713,7 +744,7 @@ export class DebugService {
     };
   }
 
-  /** debug.requests：当前采集里的请求列表（可被 CLI 过滤；stop 后读最近快照）。 */
+ /** debug.requests：当前采集里的请求列表（可被 CLI 过滤；stop 后读最近快照）。 */
   async requests(rawParams: unknown): Promise<Record<string, unknown>> {
     const params = (rawParams && typeof rawParams === 'object' ? rawParams : {}) as Record<string, unknown>;
     const session = this.active;
@@ -744,7 +775,7 @@ export class DebugService {
     };
   }
 
-  /** debug.request：单条请求详情（CDP 会话或最近快照下含头/正文/计时）。 */
+ /** debug.request：单条请求详情（CDP 会话或最近快照下含头/正文/计时）。 */
   async request(rawParams: unknown): Promise<Record<string, unknown>> {
     const params = (rawParams && typeof rawParams === 'object' ? rawParams : {}) as Record<string, unknown>;
     const id = Number(params.id);
@@ -763,7 +794,7 @@ export class DebugService {
         if (code === 'E_NOT_FOUND') {
           throw new RpcMethodError('E_NOT_FOUND', '请求不存在：' + String(id), { id });
         }
-        // 其它失败（例如 tab 已关）：降级到旧路径，保持行为可预期。
+ // 其它失败（例如 tab 已关）：降级到旧路径，保持行为可预期。
       }
     }
     const requests = session ? await this.snapshotRequests(tabId) : [];
@@ -784,7 +815,7 @@ export class DebugService {
     };
   }
 
-  /** debug.performance：页面性能指标。CDP 会话（或注入通道）下用 Runtime/PerformanceObserver 实测。 */
+ /** debug.performance：页面性能指标。CDP 会话（或注入通道）下用 Runtime/PerformanceObserver 实测。 */
   async performance(rawParams: unknown): Promise<Record<string, unknown>> {
     const params = (rawParams && typeof rawParams === 'object' ? rawParams : {}) as Record<string, unknown>;
     const tabId = Number(params.tabId);
@@ -792,7 +823,7 @@ export class DebugService {
     const recorder = this.recorder();
     if (recorder) {
       const measured = await recorder.performance(tabId).catch(() => null);
-      // 只有真正测到页面指标才走 CDP 结果；attach/evaluate 失败时继续走资源计时降级面。
+ // 只有真正测到页面指标才走 CDP 结果；attach/evaluate 失败时继续走资源计时降级面。
       if (measured && measured['ok'] === true && measured['degraded'] === undefined) {
         return { ...measured, limitations: [...CDP_DEBUG_LIMITATIONS] };
       }
@@ -834,7 +865,7 @@ export class DebugService {
     };
   }
 
-  /** debug.rules：只读规则列表（DNR session + dynamic）。 */
+ /** debug.rules：只读规则列表（DNR session + dynamic）。 */
   async rulesList(): Promise<Record<string, unknown>> {
     if (!this.rules) {
       return {
@@ -873,7 +904,7 @@ export class DebugService {
     };
   }
 
-  /** debug.coverage：覆盖统计与明确缺口（CDP 会话下缺口按真实能力收敛）。 */
+ /** debug.coverage：覆盖统计与明确缺口（CDP 会话下缺口按真实能力收敛）。 */
   async coverage(rawParams: unknown): Promise<Record<string, unknown>> {
     const params = (rawParams && typeof rawParams === 'object' ? rawParams : {}) as Record<string, unknown>;
     const session = this.active;

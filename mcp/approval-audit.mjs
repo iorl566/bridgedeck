@@ -1,30 +1,30 @@
 // mcp/approval-audit.mjs —— 审批分级决策 + 哈希链硬审计（approval receipt ledger）。
 //
 // 目标（第十一批-C ③：approval 分级与硬审计深化）：
-//   mcp/approval-grades.mjs 只回答“这个工具是什么等级”；真实审计还缺三件事：
-//     1. 决策记录：某次 tools/call 到底是被策略放行（not-required）、人工确认放行（approved）、
-//        环境关闭审批而放行（bypassed），还是被拦下（denied）——要可追溯、不可事后篡改；
-//     2. 回执：确认放行的调用应带一张“审批回执”（receipt），客户端/日志可对账；
-//     3. 风险评分与升级矩阵：不是所有 destructive 的风险相同（是否 openWorld / 幂等 / 恒审批），
-//        高风险工具应升级为“人工复核 + 必须说明理由”，而不是和普通确认混在一起。
-//   本模块用「sha256 哈希链」实现 append-only 审批账本：每条记录带 prevHash/hash，
-//   任何中间记录被改动都会让链校验失败（verifyApprovalChain）。账本有界（默认 256 条，
-//   超出丢弃最旧并保留 anchorHash），因此长跑进程也不会无限增长。
+// mcp/approval-grades.mjs 只回答“这个工具是什么等级”；真实审计还缺三件事：
+// 1. 决策记录：某次 tools/call 到底是被策略放行（not-required）、人工确认放行（approved）、
+//    环境关闭审批而放行（bypassed），还是被拦下（denied）——要可追溯、不可事后篡改；
+// 2. 回执：确认放行的调用应带一张“审批回执”（receipt），客户端/日志可对账；
+// 3. 风险评分与升级矩阵：不是所有 destructive 的风险相同（是否 openWorld / 幂等 / 恒审批），
+//    高风险工具应升级为“人工复核 + 必须说明理由”，而不是和普通确认混在一起。
+//    本模块用「sha256 哈希链」实现 append-only 审批账本：每条记录带 prevHash/hash，
+//    任何中间记录被改动都会让链校验失败（verifyApprovalChain）。账本有界（默认 256 条，
+//    超出丢弃最旧并保留 anchorHash），因此长跑进程也不会无限增长。
 //
 // 设计约束：
-//   1. 行为零漂移：决策内部直接调用 mcp/tool-policy.mjs 的 approvalGate()，不复制拦截逻辑，
-//      因此“denied 时的错误文本/结构”与历史逐字节一致；
-//   2. 不落盘：账本只在内存（服务端进程生命周期内），避免把审批记录写到用户磁盘；
-//   3. 不泄露参数：只记录 params 的 sha256 摘要（前 32 hex），绝不记录表达式/凭据原文；
-//   4. 链可校验：verifyApprovalChain 是纯函数，测试可以喂入被篡改的条目；
-//   5. 开关：BB_MCP_APPROVAL_AUDIT=off 时停止记账（强制审批仍然生效），用于极限本地自动化。
+// 1. 行为零漂移：决策内部直接调用 mcp/tool-policy.mjs 的 approvalGate()，不复制拦截逻辑，
+//    因此“denied 时的错误文本/结构”与历史逐字节一致；
+// 2. 不落盘：账本只在内存（服务端进程生命周期内），避免把审批记录写到用户磁盘；
+// 3. 不泄露参数：只记录 params 的 sha256 摘要（前 32 hex），绝不记录表达式/凭据原文；
+// 4. 链可校验：verifyApprovalChain 是纯函数，测试可以喂入被篡改的条目；
+// 5. 开关：BB_MCP_APPROVAL_AUDIT=off 时停止记账（强制审批仍然生效），用于极限本地自动化。
 //
 // 调用点（真实消费）：
-//   - mcp/server.mjs：tools/call 每个调用前 decideApproval()（拒绝时回 gate + 审计记录，
-//     放行时回执进成功/失败结果 _meta['browser-bridge/approval-receipt']）；
-//     tools/list 每个工具的 _meta['browser-bridge/policy'].riskBand/escalation；
-//     initialize experimental['browser-bridge/approval-audit']；启动期 assertApprovalAudit()；
-//   - 单测 tests/unit/mcp-approval-audit.test.mjs。
+// - mcp/server.mjs：tools/call 每个调用前 decideApproval()（拒绝时回 gate + 审计记录，
+//    放行时回执进成功/失败结果 _meta['browser-bridge/approval-receipt']）；
+//    tools/list 每个工具的 _meta['browser-bridge/policy'].riskBand/escalation；
+//    initialize experimental['browser-bridge/approval-audit']；启动期 assertApprovalAudit()；
+// - 单测 tests/unit/mcp-approval-audit.test.mjs。
 
 import { createHash, randomUUID } from 'node:crypto';
 import {
@@ -82,7 +82,7 @@ export const APPROVAL_AUDIT_LIMITS = Object.freeze({
   maxEntries: 256,
   maxParamsDigestLength: 32,
   maxReasonLength: 200,
-  /** 内存中最多保留的“最近决策”条数（与 maxEntries 一致，单独暴露便于文档）。 */
+ /** 内存中最多保留的“最近决策”条数（与 maxEntries 一致，单独暴露便于文档）。 */
   retention: 256,
 });
 
@@ -118,7 +118,7 @@ export function riskBandOf(score) {
  * @param {object|null} policy policyFor() 的返回值
  * @param {object|null} [grade] approvalGradeFor() 的返回值（不传则内部派生）
  * @returns null | { tool:string, tier:string, score:number, band:string,
- *                   factors:ReadonlyArray<{code:string,weight:number,reason:string}> }
+ * factors:ReadonlyArray<{code:string,weight:number,reason:string}> }
  */
 export function approvalRisk(policy, grade = null) {
   if (!policy || typeof policy !== 'object') return null;
@@ -238,7 +238,7 @@ export function hashApprovalEntry(entry, prevHash) {
  * @param {ReadonlyArray<object>} entries
  * @param {{anchorHash?:string, allowGaps?:boolean}} [options]
  * @returns {{ ok:boolean, length:number, headHash:string|null,
- *             errors:ReadonlyArray<{index:number,code:string,message:string}> }}
+ * errors:ReadonlyArray<{index:number,code:string,message:string}> }}
  */
 export function verifyApprovalChain(entries, { anchorHash = 'genesis', allowGaps = false } = {}) {
   const list = Array.isArray(entries) ? entries : [];
@@ -289,7 +289,7 @@ export function createApprovalLedger({ limit = APPROVAL_AUDIT_LIMITS.maxEntries,
   const clock = typeof now === 'function' ? now : () => Date.now();
   const nonceOf = typeof nonce === 'function' ? nonce : () => randomUUID();
   const enabled = !auditDisabled(env);
-  /** @type {Array<object>} */
+ /** @type {Array<object>} */
   let entries = [];
   let seq = 0;
   let anchorHash = 'genesis';
@@ -311,7 +311,7 @@ export function createApprovalLedger({ limit = APPROVAL_AUDIT_LIMITS.maxEntries,
       paramsDigest: digest == null ? null : String(digest),
       nonce: String(nonceOf()),
     });
-    // 先按“当前 head”算 hash；prevHash 用 anchorHash 与末条 hash。
+ // 先按“当前 head”算 hash；prevHash 用 anchorHash 与末条 hash。
     const previous = entries.length ? entries[entries.length - 1].hash : anchorHash;
     const hash = hashApprovalEntry(entryBase, previous);
     const entry = Object.freeze({ ...entryBase, prevHash: previous, hash });
@@ -416,8 +416,8 @@ export function decideApproval({ name, params = {}, policy = null, env = process
   const grade = approvalGradeFor(resolvedPolicy);
   const risk = approvalRisk(resolvedPolicy, grade);
   const escalation = escalationRuleFor(resolvedPolicy, grade);
-  // 把已解析的 policy 传给 approvalGate：拦截文本/结构与 tool-policy 单一来源一致，
-  // 同时允许调用方只给 policy（审计/测试）而不必构造完整 tool。
+ // 把已解析的 policy 传给 approvalGate：拦截文本/结构与 tool-policy 单一来源一致，
+ // 同时允许调用方只给 policy（审计/测试）而不必构造完整 tool。
   const gate = approvalGate(name, params, { tool, env, policy: resolvedPolicy });
   const confirmed = resolvedPolicy.approvalRequired && gate == null && (
     Boolean(params && params._meta && (params._meta[APPROVAL_META_KEY] === APPROVAL_CONFIRMED || params._meta[APPROVAL_META_KEY] === true))
@@ -442,7 +442,7 @@ export function decideApproval({ name, params = {}, policy = null, env = process
     decision = APPROVAL_DECISIONS.BYPASSED;
     reasonCode = APPROVAL_REASON_CODES.BYPASSED;
   }
-  // 只有“需要审批”的决策进账本（read/mutate 不计噪声）；被拦下的也要记。
+ // 只有“需要审批”的决策进账本（read/mutate 不计噪声）；被拦下的也要记。
   let entry = null;
   let receipt = null;
   if (resolvedPolicy.approvalRequired && ledger && typeof ledger.append === 'function') {
@@ -532,7 +532,7 @@ export function auditApprovalAudit(tools) {
       if (escalation.escalate !== APPROVAL_ESCALATIONS.MANDATORY) push('approval-audit-always', name, 'APPROVAL_ALWAYS 工具必须是 mandatory 升级');
     }
   }
-  // 决策逻辑自检：read 工具永远 allowed/not-required；mandatory 未确认永远 denied。
+ // 决策逻辑自检：read 工具永远 allowed/not-required；mandatory 未确认永远 denied。
   const readTool = list.find((tool) => tool && tool.policy && tool.policy.tier === 'read');
   if (readTool) {
     const decision = decideApproval({ name: readTool.name, params: {}, policy: readTool.policy, env: { BB_MCP_APPROVAL: 'strict' } });
@@ -551,7 +551,7 @@ export function auditApprovalAudit(tools) {
       push('approval-audit-mandatory-approve', alwaysTool.name, 'mandatory 工具确认后没有给出 mandatory-approved：' + JSON.stringify(approved.decision));
     }
   }
-  // 账本链自检：3 条记录 + 篡改检测。
+ // 账本链自检：3 条记录 + 篡改检测。
   const ledger = createApprovalLedger({ limit: 16, env: {}, now: () => 1_700_000_000_000, nonce: (() => { let index = 0; return () => 'n-' + (index += 1); })() });
   for (let index = 0; index < 3; index += 1) ledger.append({ tool: 'unit-tool-' + index, grade: 'confirm', decision: APPROVAL_DECISIONS.APPROVED, reasonCode: APPROVAL_REASON_CODES.CONFIRMED, tier: 'destructive', riskBand: 'high' });
   const chain = ledger.verify();

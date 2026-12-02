@@ -3,14 +3,14 @@
 //!
 //! 设计取舍（都是刻意的，不引入第三方 crate）：
 //! - **一次连接一次请求**：请求固定带 `connection: close`，响应读完后关闭 socket。
-//!   daemon 的 `sendJson` 用 `content-length` + `res.end()`，因此无需 keep-alive 池化；
-//!   M-D 阶段先要正确性，连接复用留给后续里程碑（避免半开连接/幂等语义复杂度）。
+//!    daemon 的 `sendJson` 用 `content-length` + `res.end()`，因此无需 keep-alive 池化；
+//!    M-D 阶段先要正确性，连接复用留给后续里程碑（避免半开连接/幂等语义复杂度）。
 //! - **chunked 明确拒绝**：`Transfer-Encoding: chunked` 会返回 `E_UNSUPPORTED_CAPABILITY` 并
-//!   说明原因（本客户端未实现分块重组），绝不把分块流当正文解析、产出"看起来成功"的坏数据。
+//!    说明原因（本客户端未实现分块重组），绝不把分块流当正文解析、产出"看起来成功"的坏数据。
 //! - **超时分层**：连接超时 `connect_timeout`、读写超时 `io_timeout`；两者都映射到
-//!   `E_DAEMON_TIMEOUT`（连接被拒/主机不可达映射 `E_NO_DAEMON`）。
+//!    `E_DAEMON_TIMEOUT`（连接被拒/主机不可达映射 `E_NO_DAEMON`）。
 //! - **状态码映射**：daemon 业务失败仍是 200（`{ok:false,error}`），只有鉴权 401、未知方法 404
-//!   等走 HTTP 状态码；映射表见 [`status_to_error_code`]，与 `daemon/rpc.js` + `http-handler.js` 对齐。
+//!    等走 HTTP 状态码；映射表见 [`status_to_error_code`]，与 `daemon/rpc.js` + `http-handler.js` 对齐。
 
 use std::io::{ErrorKind, Read, Write};
 use std::net::{SocketAddr, TcpStream};
@@ -64,7 +64,7 @@ impl HttpRequest {
         Self::new(Method::Get, host, path)
     }
 
-    /// JSON POST：自动补 `content-type` / `content-length` / `accept`。
+ /// JSON POST：自动补 `content-type` / `content-length` / `accept`。
     pub fn post_json(host: impl Into<String>, path: impl Into<String>, body: impl Into<Vec<u8>>) -> Self {
         let mut request = Self::new(Method::Post, host, path);
         request.body = body.into();
@@ -73,7 +73,7 @@ impl HttpRequest {
         request
     }
 
-    /// 追加/覆盖同名请求头（名字大小写不敏感，保留调用方给的大小写）。
+ /// 追加/覆盖同名请求头（名字大小写不敏感，保留调用方给的大小写）。
     pub fn header(mut self, name: impl Into<String>, value: impl Into<String>) -> Self {
         self.set_header(name, value);
         self
@@ -93,7 +93,7 @@ impl HttpRequest {
         self.headers.iter().find(|(key, _)| key.eq_ignore_ascii_case(name)).map(|(_, value)| value.as_str())
     }
 
-    /// 序列化成线格式（含必要的基础头：`host`、`connection: close`、`content-length`）。
+ /// 序列化成线格式（含必要的基础头：`host`、`connection: close`、`content-length`）。
     pub fn encode(&self) -> Vec<u8> {
         let mut head = String::with_capacity(256);
         head.push_str(self.method.as_str());
@@ -104,7 +104,7 @@ impl HttpRequest {
         head.push_str(&self.host);
         head.push_str("\r\n");
         for (name, value) in &self.headers {
-            // 头注入防护：名字/值里出现 CR/LF 一律视为调用方 bug，跳过而绝不写入。
+ // 头注入防护：名字/值里出现 CR/LF 一律视为调用方 bug，跳过而绝不写入。
             if name.contains('\r') || name.contains('\n') || value.contains('\r') || value.contains('\n') {
                 continue;
             }
@@ -134,7 +134,7 @@ pub struct HttpHead {
     pub status: u16,
     pub reason: String,
     pub headers: Vec<(String, String)>,
-    /// 整个头块（含结尾空行）的字节数。
+ /// 整个头块（含结尾空行）的字节数。
     pub head_len: usize,
 }
 
@@ -186,7 +186,7 @@ impl HttpResponse {
         self.head.is_success()
     }
 
-    /// 正文按 UTF-8 解码；失败给 `E_RPC`（响应不是我们期望的 JSON 文本）。
+ /// 正文按 UTF-8 解码；失败给 `E_RPC`（响应不是我们期望的 JSON 文本）。
     pub fn body_text(&self) -> Result<&str, RpcError> {
         std::str::from_utf8(&self.body).map_err(|error| {
             RpcError::new(ErrorCode::Rpc, format!("HTTP 响应正文不是合法 UTF-8：{error}"))
@@ -194,7 +194,7 @@ impl HttpResponse {
         })
     }
 
-    /// 解析正文 JSON；空正文视为 `null`。
+ /// 解析正文 JSON；空正文视为 `null`。
     pub fn json(&self) -> Result<Json, RpcError> {
         let text = self.body_text()?;
         if text.trim().is_empty() {
@@ -356,7 +356,7 @@ impl HttpClient {
         Self { connect_timeout, io_timeout, max_body: MAX_BODY_BYTES }
     }
 
-    /// 用同一个超时值构造（CLI `--timeout` 的常见用法）。
+ /// 用同一个超时值构造（CLI `--timeout` 的常见用法）。
     pub fn with_timeout(timeout: Duration) -> Self {
         Self::new(timeout.min(Duration::from_millis(DEFAULT_CONNECT_TIMEOUT_MS)), timeout)
     }
@@ -366,13 +366,13 @@ impl HttpClient {
         self
     }
 
-    /// 向 `127.0.0.1:port` 发一个请求。
+ /// 向 `127.0.0.1:port` 发一个请求。
     pub fn execute_port(&self, port: u16, request: &HttpRequest) -> Result<HttpResponse, RpcError> {
         let addr = SocketAddr::from(([127, 0, 0, 1], port));
         self.execute(addr, request)
     }
 
-    /// 向指定地址发一个请求（一次连接一次请求）。
+ /// 向指定地址发一个请求（一次连接一次请求）。
     pub fn execute(&self, addr: SocketAddr, request: &HttpRequest) -> Result<HttpResponse, RpcError> {
         let mut stream = TcpStream::connect_timeout(&addr, self.connect_timeout)
             .map_err(|error| connect_error(&addr, &error))?;
@@ -386,7 +386,7 @@ impl HttpClient {
         stream.write_all(&payload).map_err(|error| io_error(&addr, "写请求失败", &error))?;
         stream.flush().map_err(|error| io_error(&addr, "刷新请求失败", &error))?;
         let response = read_response(&mut stream, &addr, self.max_body)?;
-        // 主动关闭写方向；`connection: close` 下服务端会随之关闭。
+ // 主动关闭写方向；`connection: close` 下服务端会随之关闭。
         let _ = stream.shutdown(std::net::Shutdown::Both);
         Ok(response)
     }
@@ -443,7 +443,7 @@ fn read_body(
     buffer: &mut Vec<u8>,
     max_body: usize,
 ) -> Result<Vec<u8>, RpcError> {
-    // 分块传输：不实现，明确拒绝（不是静默截断）。
+ // 分块传输：不实现，明确拒绝（不是静默截断）。
     if head.is_chunked() {
         return Err(RpcError::new(
             ErrorCode::UnsupportedCapability,
@@ -457,7 +457,7 @@ fn read_body(
         }));
     }
 
-    // 已随头块一起读到的正文前缀。
+ // 已随头块一起读到的正文前缀。
     let mut body: Vec<u8> = buffer[head.head_len..].to_vec();
     buffer.clear();
 
@@ -478,7 +478,7 @@ fn read_body(
         return Ok(body);
     }
 
-    // 无 content-length：只有明确会关连接（`connection: close`）才读到 EOF。
+ // 无 content-length：只有明确会关连接（`connection: close`）才读到 EOF。
     if head.wants_close() {
         let mut chunk = [0u8; 4096];
         loop {
@@ -550,7 +550,7 @@ mod tests {
     use std::net::TcpListener;
     use std::thread;
 
-    /// 起一个只服务一次的假 HTTP 服务端：返回端口 + 线程句柄（捕获到的原始请求字节）。
+ /// 起一个只服务一次的假 HTTP 服务端：返回端口 + 线程句柄（捕获到的原始请求字节）。
     fn serve_once(response: Vec<u8>) -> (u16, thread::JoinHandle<Vec<u8>>) {
         let listener = TcpListener::bind("127.0.0.1:0").expect("绑定回环端口");
         let port = listener.local_addr().expect("地址").port();
@@ -559,7 +559,7 @@ mod tests {
             socket.set_read_timeout(Some(Duration::from_secs(2))).expect("读超时");
             let mut raw = Vec::new();
             let mut chunk = [0u8; 1024];
-            // 读到请求头结束 + 声明正文（本测试请求都很小）。
+ // 读到请求头结束 + 声明正文（本测试请求都很小）。
             loop {
                 let count = socket.read(&mut chunk).unwrap_or(0);
                 if count == 0 {
@@ -670,10 +670,10 @@ mod tests {
             let error = parse_head(raw).expect_err("必须拒绝");
             assert!(!error.message.is_empty());
         }
-        // 缺状态码。
+ // 缺状态码。
         assert!(parse_status_line("HTTP/1.1").is_err());
         assert_eq!(parse_status_line("HTTP/1.1 404 Not Found").expect("合法"), (404, "Not Found".to_string()));
-        // chunked 识别。
+ // chunked 识别。
         let head = parse_head(b"HTTP/1.1 200 OK\r\ntransfer-encoding: gzip, chunked\r\n\r\n").expect("头");
         assert!(head.is_chunked());
     }
@@ -778,7 +778,7 @@ mod tests {
 
     #[test]
     fn read_timeout_maps_to_daemon_timeout() {
-        // 接受连接但永不回包：读超时必须生效。
+ // 接受连接但永不回包：读超时必须生效。
         let listener = TcpListener::bind("127.0.0.1:0").expect("绑定");
         let port = listener.local_addr().expect("地址").port();
         let handle = thread::spawn(move || {
@@ -796,8 +796,8 @@ mod tests {
 
     #[test]
     fn closed_loopback_port_is_structured_daemon_error() {
-        // 先占一个端口再释放，确保没有服务监听。Windows 对关闭端口可能回 RST（ConnectionRefused）
-        // 也可能直接超时（WSAETIMEDOUT），两者都必须是"daemon 不可达"类结构化错误 + 退出码路径。
+ // 先占一个端口再释放，确保没有服务监听。Windows 对关闭端口可能回 RST（ConnectionRefused）
+ // 也可能直接超时（WSAETIMEDOUT），两者都必须是"daemon 不可达"类结构化错误 + 退出码路径。
         let listener = TcpListener::bind("127.0.0.1:0").expect("绑定");
         let port = listener.local_addr().expect("地址").port();
         drop(listener);

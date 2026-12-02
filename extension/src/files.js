@@ -73,8 +73,8 @@ export async function download(params = {}) {
   if (hasTarget && hasUrl) throw bridgeError('E_BAD_ARG', 'download 的 ref/selector 与 url 只能给一个');
 
   const timeoutMs = boundedTimeout(params.timeoutMs);
-  // 先记录已有下载，避免把"之前就在的下载"误当成这次的结果；
-  // 有些浏览器把 initiator tab 记成 -1，因此 tabId 只作优先，不作为硬条件。
+ // 先记录已有下载，避免把"之前就在的下载"误当成这次的结果；
+ // 有些浏览器把 initiator tab 记成 -1，因此 tabId 只作优先，不作为硬条件。
   let baseline = new Set();
   try {
     const existing = await chrome.downloads.search({ limit: 50 });
@@ -92,8 +92,8 @@ export async function download(params = {}) {
   chrome.downloads.onCreated.addListener(onCreated);
   try {
     if (hasTarget) {
-      // 下载必须由"可信"用户手势触发，否则 Chrome 会静默拦截自动下载。
-      // 优先用 CDP Input 在该元素上真实点一下，失败再退回脚本 click。
+ // 下载必须由"可信"用户手势触发，否则 Chrome 会静默拦截自动下载。
+ // 优先用 CDP Input 在该元素上真实点一下，失败再退回脚本 click。
       let clickedViaCdp = false;
       try {
         await acquire(tabId, 'download');
@@ -117,7 +117,7 @@ export async function download(params = {}) {
         await release(tabId, 'download').catch(() => {});
       }
       if (!clickedViaCdp) {
-        // 下载目标可能是隐藏链接触发器：内部兜底不做 actionability 等待，保持原语义。
+ // 下载目标可能是隐藏链接触发器：内部兜底不做 actionability 等待，保持原语义。
         await execPage(tabId, 'click', { ref: params.ref, selector: params.selector, waitTimeoutMs: 0 });
       }
     } else {

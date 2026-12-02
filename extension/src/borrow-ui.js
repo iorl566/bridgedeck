@@ -17,7 +17,7 @@ export async function clearBorrowToast(tabId, requestId) {
       args: [requestId],
     });
   } catch {
-    // 标签页可能已关闭。
+ // 标签页可能已关闭。
   }
 }
 

@@ -4,7 +4,7 @@
 //! - 升级路径 `/ws`，`Sec-WebSocket-Version: 13`；Accept = base64(SHA-1(key + GUID))；
 //! - 服务端发往客户端的帧**不加掩码**；客户端发往服务端的帧**必须加掩码**（本实现强制加）；
 //! - 文本帧承载 JSON；心跳是文本帧 `{"type":"ping"}` 与 `{"type":"pong"}`（daemon 在
-//!   `heartbeatTick` 里发 `{type:'ping'}`），WS 控制帧 ping/pong 也被支持；
+//!    `heartbeatTick` 里发 `{type:'ping'}`），WS 控制帧 ping/pong 也被支持；
 //! - 握手超时 5s（daemon `HANDSHAKE_TIMEOUT_MS`），帧大小上限 16 MiB（`lib/transport-frame.mjs`）。
 //!
 //! 为什么不用现成库：本 crate 硬约束 std-only（不新增依赖），所以握手/掩码/分片/关闭帧都在这里
@@ -122,7 +122,7 @@ impl WsFrame {
         Self::new(OpCode::Pong, payload)
     }
 
-    /// 关闭帧：2 字节大端状态码 + UTF-8 原因（总长 ≤125）。
+ /// 关闭帧：2 字节大端状态码 + UTF-8 原因（总长 ≤125）。
     pub fn close(code: Option<u16>, reason: &str) -> Self {
         Self::new(OpCode::Close, close_payload(code, reason))
     }
@@ -131,7 +131,7 @@ impl WsFrame {
         self.opcode.is_control()
     }
 
-    /// 编码成线格式；`mask` 为 `Some` 时按 RFC 6455 加掩码（客户端 → 服务端必须加）。
+ /// 编码成线格式；`mask` 为 `Some` 时按 RFC 6455 加掩码（客户端 → 服务端必须加）。
     pub fn encode(&self, mask: Option<[u8; 4]>) -> Vec<u8> {
         encode_frame(self.fin, self.opcode, &self.payload, mask)
     }
@@ -262,7 +262,7 @@ pub fn decode_frame(buffer: &[u8]) -> Result<Option<DecodedFrame>, RpcError> {
     let mut payload = buffer[offset..offset + payload_len].to_vec();
     if let Some(key) = mask_key {
         for (index, byte) in payload.iter_mut().enumerate() {
-            *byte ^= key[index & 3];
+ *byte ^= key[index & 3];
         }
     }
     Ok(Some(DecodedFrame {
@@ -326,7 +326,7 @@ pub fn random_bytes(count: usize) -> Vec<u8> {
         ^ COUNTER.fetch_add(0x9E37_79B9_7F4A_7C15, Ordering::Relaxed);
     let mut out = Vec::with_capacity(count);
     while out.len() < count {
-        // xorshift64*
+ // xorshift64*
         state ^= state >> 12;
         state ^= state << 25;
         state ^= state >> 27;
@@ -372,7 +372,7 @@ pub struct WsClient {
 }
 
 impl WsClient {
-    /// 连接 `127.0.0.1:port` 的 daemon WebSocket（带 `role=extension`，见 [`WS_EXTENSION_PATH`]）。
+ /// 连接 `127.0.0.1:port` 的 daemon WebSocket（带 `role=extension`，见 [`WS_EXTENSION_PATH`]）。
     pub fn connect(port: u16, timeout: Duration) -> Result<Self, RpcError> {
         Self::connect_path(port, WS_EXTENSION_PATH, timeout)
     }
@@ -383,7 +383,7 @@ impl WsClient {
         Self::connect_addr(addr, &host, path, timeout)
     }
 
-    /// 连接指定地址并完成握手（`host` 用于 Host 头）。
+ /// 连接指定地址并完成握手（`host` 用于 Host 头）。
     pub fn connect_addr(addr: SocketAddr, host: &str, path: &str, timeout: Duration) -> Result<Self, RpcError> {
         let mut stream = TcpStream::connect_timeout(&addr, timeout.min(Duration::from_millis(http::DEFAULT_CONNECT_TIMEOUT_MS)))
             .map_err(|error| http::connect_error(&addr, &error))?;
@@ -457,7 +457,7 @@ impl WsClient {
         self.closed
     }
 
-    /// 发送一帧（客户端帧强制加随机掩码）。
+ /// 发送一帧（客户端帧强制加随机掩码）。
     pub fn send_frame(&mut self, frame: &WsFrame) -> Result<(), RpcError> {
         if self.closed {
             return Err(self.closed_error("发送前连接已关闭"));
@@ -487,7 +487,7 @@ impl WsClient {
         self.send_frame(&WsFrame::pong(payload))
     }
 
-    /// 发送关闭帧（不等待对端回包；对端会回 close 并关闭 socket）。
+ /// 发送关闭帧（不等待对端回包；对端会回 close 并关闭 socket）。
     pub fn close(&mut self, code: u16, reason: &str) -> Result<(), RpcError> {
         if self.closed {
             return Ok(());
@@ -506,7 +506,7 @@ impl WsClient {
         RpcError::new(ErrorCode::Disconnected, format!("{context}（daemon {}）", self.peer))
     }
 
-    /// 读一帧（数据不足时自动继续读；EOF → `E_DISCONNECTED`）。
+ /// 读一帧（数据不足时自动继续读；EOF → `E_DISCONNECTED`）。
     pub fn read_frame(&mut self) -> Result<WsFrame, RpcError> {
         loop {
             if let Some(decoded) = decode_frame(&self.buffer)? {
@@ -536,9 +536,9 @@ impl WsClient {
         }
     }
 
-    /// 读一条完整消息：自动回 pong、处理关闭帧、聚合分片。
-    ///
-    /// 返回 `(opcode, payload)`，opcode 为 Text 或 Binary。
+ /// 读一条完整消息：自动回 pong、处理关闭帧、聚合分片。
+ ///
+ /// 返回 `(opcode, payload)`，opcode 为 Text 或 Binary。
     pub fn read_message(&mut self) -> Result<(OpCode, Vec<u8>), RpcError> {
         let mut fragments: Vec<u8> = Vec::new();
         let mut message_opcode: Option<OpCode> = None;
@@ -546,14 +546,14 @@ impl WsClient {
             let frame = self.read_frame()?;
             match frame.opcode {
                 OpCode::Ping => {
-                    // 控制帧可以插在分片中间；回 pong 后继续。
+ // 控制帧可以插在分片中间；回 pong 后继续。
                     self.send_frame(&WsFrame::pong(frame.payload))?;
                     continue;
                 }
                 OpCode::Pong => continue,
                 OpCode::Close => {
                     let (code, reason) = parse_close_payload(&frame.payload);
-                    // 回应 close（RFC 6455 §5.5.1），失败也无所谓：对端可能已断开。
+ // 回应 close（RFC 6455 §5.5.1），失败也无所谓：对端可能已断开。
                     let _ = self.send_frame(&WsFrame::close(code, ""));
                     self.closed = true;
                     return Err(RpcError::new(
@@ -598,7 +598,7 @@ impl WsClient {
         }
     }
 
-    /// 读一条文本消息（二进制帧视为协议错误）。
+ /// 读一条文本消息（二进制帧视为协议错误）。
     pub fn read_text(&mut self) -> Result<String, RpcError> {
         let (opcode, payload) = self.read_message()?;
         if opcode != OpCode::Text {
@@ -611,16 +611,16 @@ impl WsClient {
             .map_err(|error| RpcError::new(ErrorCode::Rpc, format!("WS 文本帧不是合法 UTF-8：{error}")))
     }
 
-    /// 读一条文本消息并解析 JSON。
+ /// 读一条文本消息并解析 JSON。
     pub fn read_json(&mut self) -> Result<Json, RpcError> {
         let text = self.read_text()?;
         Json::parse(&text).map_err(|error| RpcError::new(ErrorCode::BadJson, format!("WS 帧 JSON 非法：{error}")))
     }
 
-    /// 发送 hello 并等待 hello-ack。
-    ///
-    /// 跳过心跳/事件帧；`hello-error` 转成带单源代码的 `RpcError`；
-    /// 收到其它类型帧按协议错误处理（握手阶段 daemon 只说这三种）。
+ /// 发送 hello 并等待 hello-ack。
+ ///
+ /// 跳过心跳/事件帧；`hello-error` 转成带单源代码的 `RpcError`；
+ /// 收到其它类型帧按协议错误处理（握手阶段 daemon 只说这三种）。
     pub fn hello_exchange(&mut self, hello: &Hello) -> Result<HelloAck, RpcError> {
         self.send_json(&hello.to_json())?;
         loop {
@@ -667,7 +667,7 @@ mod tests {
         Json::parse(text).expect("合法 JSON")
     }
 
-    /// 假 WS 服务端：完成握手后把 socket 交给 `handler`。
+ /// 假 WS 服务端：完成握手后把 socket 交给 `handler`。
     fn fake_server<F>(handler: F) -> (u16, thread::JoinHandle<()>)
     where
         F: FnOnce(&mut TcpStream) + Send + 'static,
@@ -693,7 +693,7 @@ mod tests {
             let key = request
                 .lines()
                 .find_map(|line| {
-                    // 注意：只对头名做大小写比较，值必须保留原样（base64 大小写敏感）。
+ // 注意：只对头名做大小写比较，值必须保留原样（base64 大小写敏感）。
                     let (name, value) = line.split_once(':')?;
                     if name.trim().eq_ignore_ascii_case("sec-websocket-key") {
                         Some(value.trim().to_string())
@@ -708,7 +708,7 @@ mod tests {
             );
             socket.write_all(response.as_bytes()).expect("写握手响应");
             socket.flush().expect("flush");
-            // 本夹具假定 hello 不会与握手响应同包到达（客户端 connect 返回后才发 hello）。
+ // 本夹具假定 hello 不会与握手响应同包到达（客户端 connect 返回后才发 hello）。
             handler(&mut socket);
         });
         (port, handle)
@@ -735,7 +735,7 @@ mod tests {
     #[test]
     fn accept_matches_rfc6455_vector() {
         assert_eq!(compute_accept("dGhlIHNhbXBsZSBub25jZQ=="), "s3pPLMBiTxaQ9kYGzzhZRbK+xOo=");
-        // 大小写/内容敏感：不同 key 产生不同 accept。
+ // 大小写/内容敏感：不同 key 产生不同 accept。
         assert_ne!(compute_accept("abc"), compute_accept("abd"));
     }
 
@@ -763,9 +763,9 @@ mod tests {
         assert!(text.contains("Sec-WebSocket-Key: abc\r\n"));
         assert!(text.contains("Sec-WebSocket-Version: 13\r\n"));
         assert!(text.ends_with("\r\n\r\n"));
-        // 不发送 content-length（升级请求没有正文）。
+ // 不发送 content-length（升级请求没有正文）。
         assert!(!text.to_ascii_lowercase().contains("content-length"));
-        // daemon 只接受 role=extension（其它 role 会被 close 1008 拒绝）。
+ // daemon 只接受 role=extension（其它 role 会被 close 1008 拒绝）。
         assert_eq!(WS_EXTENSION_PATH, "/ws?role=extension");
         assert_eq!(WS_PATH, "/ws");
     }
@@ -786,7 +786,7 @@ mod tests {
         assert_eq!(bytes[0], 0x81);
         assert_eq!(bytes[1], 0x85, "mask 位 + len 5");
         assert_eq!(&bytes[2..6], &[0x37, 0xfa, 0x21, 0x3d]);
-        // RFC 6455 §5.7 示例掩码后的 "Hello"。
+ // RFC 6455 §5.7 示例掩码后的 "Hello"。
         assert_eq!(&bytes[6..], &[0x7f, 0x9f, 0x4d, 0x51, 0x58]);
         assert_eq!(decode_frame(&bytes).expect("解出").expect("完整").frame, frame);
     }
@@ -815,7 +815,7 @@ mod tests {
         }
         let decoded = decode_frame(&bytes).expect("完整").expect("有帧");
         assert_eq!(decoded.consumed, bytes.len());
-        // 尾部多余字节不消耗。
+ // 尾部多余字节不消耗。
         let mut extended = bytes.clone();
         extended.extend_from_slice(b"tail");
         assert_eq!(decode_frame(&extended).expect("解出").expect("帧").consumed, bytes.len());
@@ -823,17 +823,17 @@ mod tests {
 
     #[test]
     fn decode_rejects_protocol_violations() {
-        // RSV1 置位（未协商扩展）。
+ // RSV1 置位（未协商扩展）。
         let error = decode_frame(&[0xc1, 0x00]).expect_err("RSV 必须拒绝");
         assert_eq!(error.code, ErrorCode::Rpc);
         assert!(error.message.contains("RSV"), "{}", error.message);
-        // 未知操作码。
+ // 未知操作码。
         let error = decode_frame(&[0x83, 0x00]).expect_err("未知 opcode");
         assert!(error.message.contains("操作码"), "{}", error.message);
-        // 控制帧分片。
+ // 控制帧分片。
         let error = decode_frame(&[0x09, 0x00]).expect_err("控制帧不能分片");
         assert!(error.message.contains("分片"), "{}", error.message);
-        // 控制帧超长。
+ // 控制帧超长。
         let oversized_ping = WsFrame::ping(vec![0u8; 126]).encode(None);
         let error = decode_frame(&oversized_ping).expect_err("控制帧超长");
         assert!(error.message.contains("125"), "{}", error.message);
@@ -874,7 +874,7 @@ mod tests {
 
     #[test]
     fn handshake_rejects_non_101_and_bad_accept() {
-        // 404 拒绝。
+ // 404 拒绝。
         let listener = TcpListener::bind("127.0.0.1:0").expect("绑定");
         let port = listener.local_addr().expect("地址").port();
         let handle = thread::spawn(move || {
@@ -889,7 +889,7 @@ mod tests {
         assert!(error.message.contains("404"), "{}", error.message);
         handle.join().expect("线程");
 
-        // Accept 不匹配：必须当协议错误，不能放行。
+ // Accept 不匹配：必须当协议错误，不能放行。
         let listener = TcpListener::bind("127.0.0.1:0").expect("绑定");
         let port = listener.local_addr().expect("地址").port();
         let handle = thread::spawn(move || {
@@ -911,9 +911,9 @@ mod tests {
     fn read_message_reassembles_fragments_and_answers_ping() {
         let (port, handle) = fake_server(|socket| {
             let mut buffer = Vec::new();
-            // 客户端在握手后会发 hello（本测试用任意文本代替），先读掉。
+ // 客户端在握手后会发 hello（本测试用任意文本代替），先读掉。
             let _hello = read_client_frame(socket, &mut buffer);
-            // 先 ping，再发两段分片文本 "hel" + "lo, world"。
+ // 先 ping，再发两段分片文本 "hel" + "lo, world"。
             send_server_frame(socket, &WsFrame::ping(b"beat".to_vec()));
             send_server_frame(socket, &WsFrame { fin: false, opcode: OpCode::Text, payload: b"hel".to_vec() });
             send_server_frame(socket, &WsFrame {
@@ -921,7 +921,7 @@ mod tests {
                 opcode: OpCode::Continuation,
                 payload: b"lo, world".to_vec(),
             });
-            // 客户端收到 ping 后要回 pong（载荷原样）。
+ // 客户端收到 ping 后要回 pong（载荷原样）。
             let pong = read_client_frame(socket, &mut buffer);
             assert_eq!(pong.opcode, OpCode::Pong);
             assert_eq!(pong.payload, b"beat".to_vec());
@@ -959,7 +959,7 @@ mod tests {
             let mut buffer = Vec::new();
             let hello = read_client_frame(socket, &mut buffer);
             assert!(hello.payload.len() > 2, "hello 帧必须带载荷");
-            // 客户端帧必须带掩码：解码后 payload 应是合法 JSON 且 type=hello。
+ // 客户端帧必须带掩码：解码后 payload 应是合法 JSON 且 type=hello。
             let text = hello.as_text().expect("UTF-8");
             let value = Json::parse(text).expect("JSON");
             assert_eq!(value.get("type").and_then(Json::as_str), Some("hello"));
@@ -1011,7 +1011,7 @@ mod tests {
                 socket,
                 &WsFrame::text(r#"{"type":"hello-ack","instanceId":"deadbeef","daemonVersion":"0.3.0","protocol":"1.9"}"#),
             );
-            // hello 阶段的 pong 必须回给服务端。
+ // hello 阶段的 pong 必须回给服务端。
             let reply = read_client_frame(socket, &mut buffer);
             assert_eq!(reply.as_text().expect("UTF-8"), "{\"type\":\"pong\"}");
         });
@@ -1029,7 +1029,7 @@ mod tests {
         assert!(client.is_closed());
         let error = client.send_text("{}").expect_err("已关闭");
         assert_eq!(error.code, ErrorCode::Disconnected);
-        // 重复 close 幂等。
+ // 重复 close 幂等。
         assert!(client.close(1000, "bye").is_ok());
         handle.join().expect("线程");
     }
@@ -1073,7 +1073,7 @@ mod tests {
         assert_eq!(OpCode::from_u8(0xb), None);
         assert!(OpCode::Close.is_control() && OpCode::Ping.is_control() && OpCode::Pong.is_control());
         assert!(!OpCode::Text.is_control());
-        // 帧类型名与 wire 层解码衔接。
+ // 帧类型名与 wire 层解码衔接。
         let hello_ack = obj(r#"{"type":"hello-ack","instanceId":"a1b2c3d4"}"#);
         assert!(matches!(WsMessage::decode(&hello_ack), Ok(WsMessage::HelloAck(_))));
     }

@@ -1,0 +1,35 @@
+# cargo 配置
+#
+# 约束：
+# - 不设置 [build].target：保持 host 不变（本机 x86_64-pc-windows-gnu）；
+# - 不设置任何需要联网或改变解析语义的源替换（保留默认 crates.io）；
+# - 不设置 global linker：只对 windows-gnu target 生效的链接策略写在这里（见下）。
+
+[net]
+# crates.io 首次 fetch 较慢，网络抖动时多试几次（Phase 0 计划 R8）
+retry = 3
+
+[build]
+# 增量编译只影响本地 target/ 缓存，不改变产物语义
+incremental = true
+
+# ---------------------------------------------------------------------------
+# Windows GNU 链接策略：用工具链自带 rust-lld + self-contained 运行时
+#
+# 为什么不是默认的 mingw gcc 包装器（x86_64-w64-mingw32-gcc）：
+#   1) 仓库路径含非 ASCII（D:\浏览器桥）时，self-contained 路径解析失败，
+#      clean 构建链接报 `ld: cannot open output file ...` / `Non-UTF-8 output`；
+#   2) 引入 proc-macro 依赖（serde derive / thiserror）后，链接 proc-macro DLL
+#      还会找不到 dllcrt2.o / -lkernel32（Phase 1 实测）。
+# rust-lld + `link-self-contained=yes` 两者都能过，且产物不变（同一 target/）。
+#
+# 前置条件：rust-lld 必须在 PATH 上。它位于
+#   <toolchain>/lib/rustlib/x86_64-pc-windows-gnu/bin/
+# 本地由 ci/rust/local-gate.ps1 自动加入 PATH；CI 用 MSVC host，不经过本段。
+[target.x86_64-pc-windows-gnu]
+linker = "rust-lld"
+# `--no-insert-timestamp`：让 PE 头的 TimeDateStamp 固定为 0。
+# 没有它时，两次构建只有这 1~4 字节不同（2026-12-01 实测：530944 字节里差 1 字节，
+# 位置正是 PE 时间戳），导致"同源码不同二进制"，破坏可复现构建。
+# 加它之后两次构建逐字节相同（见 tools/migration/reproducible-build.mjs）。
+rustflags = ["-C", "link-self-contained=yes", "-C", "link-arg=--no-insert-timestamp"]

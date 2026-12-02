@@ -3,14 +3,14 @@
 // 0.3.0 的 capture 抑制只在 overlay-suppress 内部用：截图/原生输入真正开始前才会
 // acquire，而且“没有浮层”时直接跳过（连引用都不拿）。中心枢纽 dispatch.js/ops.js
 // 从来没有把一次截图/原生输入整体包起来，于是：
-//   - 截图过程中浮层才被打开（例如借用确认弹出来）不会被抑制，会被截进图里；
-//   - 动作抛错/卡死时没有任何地方能证明抑制被释放，只能靠引用计数兜底；
-//   - 诊断里看不到“当前是谁在抑制、抑制了多久、为什么释放”。
+// - 截图过程中浮层才被打开（例如借用确认弹出来）不会被抑制，会被截进图里；
+// - 动作抛错/卡死时没有任何地方能证明抑制被释放，只能靠引用计数兜底；
+// - 诊断里看不到“当前是谁在抑制、抑制了多久、为什么释放”。
 //
 // 本模块给 dispatch/ops 一个可证据化的作用域：
-//   begin(tabId, {kind, method})   取一次引用并登记作用域（含“最长持有”看门狗）
-//   end(tabId, {scopeId, outcome}) 释放并记录结局（ok/error/timeout/expired）
-//   run(tabId, options, fn)        begin → fn → finally end；抛错时把证据塞进 error.data
+// begin(tabId, {kind, method}) 取一次引用并登记作用域（含“最长持有”看门狗）
+// end(tabId, {scopeId, outcome}) 释放并记录结局（ok/error/timeout/expired）
+// run(tabId, options, fn) begin → fn → finally end；抛错时把证据塞进 error.data
 // 看门狗：超过 maxHoldMs 自动释放并标记 expired（失败/卡死路径也不会永久抑制）。
 
 import { captureSuppression } from './capture-suppression.js';
@@ -39,7 +39,7 @@ function num(value) {
 }
 
 function normalizeTabId(tabId) {
-  // null/''/非数字都不是合法 tabId（Number(null)===0 会把“没传”误判成 tab 0）。
+ // null/''/非数字都不是合法 tabId（Number(null)===0 会把“没传”误判成 tab 0）。
   if (tabId == null || tabId === '') return null;
   const id = Number(tabId);
   return Number.isInteger(id) ? id : null;
@@ -48,7 +48,7 @@ function normalizeTabId(tabId) {
 /**
  * 创建一个抑制作用域管理器。
  * @param {{suppression?: object, now?: () => number, maxHoldMs?: number, historyLimit?: number,
- *          timers?: {setTimeout: Function, clearTimeout: Function}}} [options]
+ * timers?: {setTimeout: Function, clearTimeout: Function}}} [options]
  */
 export function createSuppressionScope(options = {}) {
   const suppression = options.suppression && typeof options.suppression.acquire === 'function'
@@ -96,10 +96,10 @@ export function createSuppressionScope(options = {}) {
     };
   }
 
-  /**
-   * 取一次抑制引用。若引用上限已满（E_CAPTURE_LIMIT）或 tabId 非法，返回 skipped
-   * 作用域——调用方继续动作，但证据里明确写了“没有抑制”，不能假装成功。
-   */
+ /**
+ * 取一次抑制引用。若引用上限已满（E_CAPTURE_LIMIT）或 tabId 非法，返回 skipped
+ * 作用域——调用方继续动作，但证据里明确写了“没有抑制”，不能假装成功。
+ */
   function begin(tabId, beginOptions = {}) {
     const id = normalizeTabId(tabId);
     const kind = String(beginOptions.kind || SUPPRESSION_KINDS.CAPTURE).slice(0, 32);
@@ -140,7 +140,7 @@ export function createSuppressionScope(options = {}) {
     scopeMap(id).set(scopeId, scope);
     stats.begun += 1;
     stats.peakCount = Math.max(stats.peakCount, lease.count);
-    // 看门狗：动作卡死时也要释放，否则该 tab 的浮层会被永久隐藏。
+ // 看门狗：动作卡死时也要释放，否则该 tab 的浮层会被永久隐藏。
     scope.timer = timerApi.setTimeout(() => {
       if (scope.released) return;
       scope.expired = true;
@@ -168,7 +168,7 @@ export function createSuppressionScope(options = {}) {
     };
   }
 
-  /** 释放一次引用；重复 end 幂等（alreadyReleased=true），绝不抛异常。 */
+ /** 释放一次引用；重复 end 幂等（alreadyReleased=true），绝不抛异常。 */
   function end(tabId, endOptions = {}) {
     const id = normalizeTabId(tabId);
     if (id == null) {
@@ -180,7 +180,7 @@ export function createSuppressionScope(options = {}) {
       ? (map ? map.get(requested) : null)
       : (map ? map.values().next().value : null);
     if (!scope) {
-      // 看门狗已经释放过：按 expiry 结局返回，不当成失败。
+ // 看门狗已经释放过：按 expiry 结局返回，不当成失败。
       return { ok: true, released: false, alreadyReleased: true, tabId: id, outcome: SUPPRESSION_OUTCOMES.EXPIRED, evidence: { tabId: id, scopeId: requested, alreadyReleased: true } };
     }
     const outcome = String(endOptions.outcome || SUPPRESSION_OUTCOMES.OK);
@@ -207,10 +207,10 @@ export function createSuppressionScope(options = {}) {
     return { ok: true, released: true, tabId: id, scopeId: scope.scopeId, outcome, evidence };
   }
 
-  /**
-   * 包住一次真正的截图/原生输入：begin → fn → finally end。
-   * fn 抛错时把抑制证据塞进 error.data.suppression（不吞原始错误）。
-   */
+ /**
+ * 包住一次真正的截图/原生输入：begin → fn → finally end。
+ * fn 抛错时把抑制证据塞进 error.data.suppression（不吞原始错误）。
+ */
   async function run(tabId, runOptions, fn) {
     const callback = typeof runOptions === 'function' ? runOptions : fn;
     const optionsObject = typeof runOptions === 'function' ? {} : (runOptions || {});
@@ -233,7 +233,7 @@ export function createSuppressionScope(options = {}) {
     }
   }
 
-  /** 当前活着的抑制作用域（供 toolbar/诊断展示“谁在抑制、多久了”）。 */
+ /** 当前活着的抑制作用域（供 toolbar/诊断展示“谁在抑制、多久了”）。 */
   function list(tabId) {
     const id = normalizeTabId(tabId);
     if (id == null) {
@@ -268,7 +268,7 @@ export function createSuppressionScope(options = {}) {
     return history.filter((entry) => entry.tabId === id).slice(-8);
   }
 
-  /** 测试/诊断可调：看门狗最长持有时间（只影响之后 begin 的作用域）。 */
+ /** 测试/诊断可调：看门狗最长持有时间（只影响之后 begin 的作用域）。 */
   function setMaxHoldMs(value) {
     const next = Number(value);
     if (!Number.isFinite(next) || next <= 0) return maxHoldMs;

@@ -25,7 +25,7 @@ export function createRecordCommand({
   return async function cmdRecord(flags, pos) {
     const sub = pos[1];
     const session = withControl(flags, {});
-    // --dry-run：export 只打印“读录制 + 写 trace.json/states”的路径，不落盘。
+ // --dry-run：export 只打印“读录制 + 写 trace.json/states”的路径，不落盘。
     if (isDryRun(flags)) {
       return preflight('record', sub, { flags, pos, session }, dryRunIo({ isJson, emitJson, print }));
     }
@@ -33,7 +33,7 @@ export function createRecordCommand({
 
     const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-    /** 把一条录制写成 Trace v3 目录（trace.json + states/*.txt）；export 与 --blocking 共用。 */
+ /** 把一条录制写成 Trace v3 目录（trace.json + states/*.txt）；export 与 --blocking 共用。 */
     async function writeTraceExport(recording, outDir, flags, session) {
       fs.mkdirSync(path.join(outDir, 'states'), { recursive: true });
       const trace = buildTraceV3(recording);
@@ -53,7 +53,7 @@ export function createRecordCommand({
             screenshots = 1;
           }
         } catch {
-          // 截图是可选增强，失败不阻断 trace 导出
+ // 截图是可选增强，失败不阻断 trace 导出
         }
       }
       if (recording.redactValues === true) {

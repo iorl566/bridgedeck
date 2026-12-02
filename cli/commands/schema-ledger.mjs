@@ -5,6 +5,9 @@ import { buildPlan, callStep, dryRunNotes, isDryRun, outputDryRun, rpcStep } fro
 
 const OPEN_WAIT_POLL_MS = 200;
 const OPEN_WAIT_DEFAULT_TIMEOUT_MS = 5000;
+// open 的 load 等待上限：慢页面（第三方广告/字体）可能几十秒不触发 load；
+// 到点后继续用 observe 返回可读内容，而不是把 open 判失败。
+const OPEN_LOAD_WAIT_MS = 12000;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export function createSchemaLedgerCommands(ctx) {
@@ -47,8 +50,8 @@ export function createSchemaLedgerCommands(ctx) {
     const sub = pos[1] || 'status';
     if (sub === 'status') {
       const limit = flags.limit !== undefined ? Number(flags.limit) : 20;
-      // 走 兼容目标 对齐的通用入口 ledger.request { action:'status' }；载荷里保留既有字段
-      // （pending/recent/wal/durability），所以人类输出与 0.3.0 逐字一致。
+ // 走 兼容目标 对齐的通用入口 ledger.request { action:'status' }；载荷里保留既有字段
+ // （pending/recent/wal/durability），所以人类输出与 0.3.0 逐字一致。
       const params = { action: 'status', limit: Number.isFinite(limit) ? limit : 20 };
       if (flags.session !== undefined) params.session_id = String(flags.session);
       if (flags['tab-id'] !== undefined) params.tab_id = Number(flags['tab-id']);
@@ -86,7 +89,7 @@ export function createSchemaLedgerCommands(ctx) {
     throw new ArgError('用法：bridge ledger status | bridge ledger resolve <id> [--outcome abandoned|done]');
   }
 
-  /** open 的 plan：session.start →（可选）navigate →（可选）observe。 */
+ /** open 的 plan：session.start →（可选）navigate →（可选）observe。 */
   function buildOpenPlan(flags, pos) {
     const url = pos.slice(1).find((value) => /^https?:\/\//i.test(value)) || '';
     const startParams = { focus: flags.focus === true };
@@ -102,7 +105,7 @@ export function createSchemaLedgerCommands(ctx) {
       if (!isControllerInfo(controller)) throw new ArgError('--agent-name/--project/--controller-color 不合法');
       startParams.controller = controller;
     }
-    // dry-run 不知道新会话 id：用它作为占位符，并在 notes 里说明真实执行时自动填入。
+ // dry-run 不知道新会话 id：用它作为占位符，并在 notes 里说明真实执行时自动填入。
     const sessionPlaceholder = '<sessionId>';
     const steps = [rpcStep('session.start', startParams, {
       description: '新建 Agent 会话',
@@ -128,7 +131,7 @@ export function createSchemaLedgerCommands(ctx) {
     }
     const notes = dryRunNotes(flags);
     if (url) notes.push('后两步的 session 用 <sessionId> 占位：真实执行时用 session.start 返回的 id 自动填入。');
-    // 兼容目标 open --wait-for / --wait-not：对渲染后的 VOM 文本做有界轮询（默认 5000ms）。
+ // 兼容目标 open --wait-for / --wait-not：对渲染后的 VOM 文本做有界轮询（默认 5000ms）。
     if (flags['wait-for'] !== undefined || flags['wait-not'] !== undefined) {
       const timeoutMs = flags['timeout-ms'] !== undefined
         ? intFlag(flags, 'timeout-ms', { min: 1 })
@@ -148,13 +151,53 @@ export function createSchemaLedgerCommands(ctx) {
     });
   }
 
+ /**
+ * bridge close [sessionId]：零仪式收尾。
+ *
+ * - 显式 sessionId / --session / --session-scope：按指定会话收尾；
+ * - --all：收尾全部；
+ * - 无参数：唯一活动会话直接收尾；没有会话则 no-op；多会话明确报错（提示 <sessionId> 或 --all）。
+ */
+  async function cmdCloseAlias(flags, pos) {
+    const stop = async (method, params) => {
+      const body = await callRpc(method, params, timeoutOf(flags));
+      if (!body.ok) return outputFailure(body);
+      if (isJson()) return outputJsonBody(body);
+      print('已收尾' + (params.session ? '会话 ' + params.session : params.all ? '全部会话' : ''));
+      return 0;
+    };
+    const explicit = pos.slice(1).find((value) => !String(value).startsWith('-'));
+    if (explicit) return stop('session.stop', { session: explicit });
+    if (flags.all === true) return stop('session.stop_all', { all: true });
+    if (flags.session !== undefined) return stop('session.stop', { session: String(flags.session) });
+    if (flags['session-scope'] !== undefined) return stop('session.stop', { sessionScope: String(flags['session-scope']) });
+    const listed = await callRpc('session.list', {}, timeoutOf(flags));
+    if (!listed.ok) return outputFailure(listed);
+    const sessions = (listed.result && listed.result.sessions) || [];
+    if (sessions.length === 0) {
+      if (isJson()) emitJson({ ok: true, result: { ok: true, stopped: 0, sessions: 0 } });
+      else print('没有活动会话');
+      return 0;
+    }
+    if (sessions.length === 1) return stop('session.stop', { session: sessions[0].sessionId });
+    const body = {
+      ok: false,
+      error: {
+        code: 'E_ARG_MISSING',
+        message: '有 ' + sessions.length + ' 个活动会话；用 bridge close <sessionId> 或 --all 收尾',
+        hint: '先 bridge session list 选择会话，或 --all 全部收尾。',
+      },
+    };
+    return outputFailure(body);
+  }
+
   async function cmdOpenAlias(flags, pos, invocation) {
     io.flags = flags;
     const planned = buildOpenPlan(flags, pos);
     if (isDryRun(flags)) return outputDryRun(planned, io);
     const url = planned.steps.length > 1 ? planned.steps[1].params.url : '';
     if (url && flags['reuse-window'] === true && flags.incognito !== true) {
-      // 复用已有 Agent Window：让 session.start 在同一窗口里新开标签页（默认也会复用窗口，这里显式保证不抢占已有 tab）。
+ // 复用已有 Agent Window：让 session.start 在同一窗口里新开标签页（默认也会复用窗口，这里显式保证不抢占已有 tab）。
       planned.steps[0].params.newTab = true;
     }
     const started = await callStep(planned.steps[0], io);
@@ -163,11 +206,13 @@ export function createSchemaLedgerCommands(ctx) {
     let title = '';
     let observation = null;
     let wait = null;
+    let loadTimedOut = false;
     if (url) {
       const waitUntil = flags['wait-until'] === undefined ? 'load' : String(flags['wait-until']);
       const navParams = { session: sessionId, url };
       if (waitUntil === 'commit') navParams.timeoutMs = 800;
       else if (waitUntil === 'domcontentloaded') navParams.timeoutMs = 2000;
+      else navParams.timeoutMs = OPEN_LOAD_WAIT_MS;
       const navStep = rpcStep('navigate', navParams, {
         description: '导航到 ' + url,
         target: { kind: 'tab', url },
@@ -175,7 +220,15 @@ export function createSchemaLedgerCommands(ctx) {
         minTimeoutMs: 60000,
       });
       const nav = await callStep(navStep, io);
-      if (!nav.ok) return outputFailure(nav);
+      if (!nav.ok) {
+        const code = nav.error && nav.error.code;
+        if (waitUntil === 'load' && code === 'E_TIMEOUT') {
+ // load 超时：页面已提交但仍有资源未完成，继续 observe 取可读内容。
+          loadTimedOut = true;
+        } else {
+          return outputFailure(nav);
+        }
+      }
       const navReceipt = (nav.result && nav.result.receipt) || {};
       if (waitUntil === 'domcontentloaded' && navReceipt.effectState !== 'committed') {
         const waitStep = rpcStep('wait-for-navigation', { session: sessionId, waitUntil: 'domcontentloaded', timeoutMs: 5000 }, {
@@ -192,7 +245,7 @@ export function createSchemaLedgerCommands(ctx) {
       if (Number.isInteger(maxTokens) && maxTokens > 0) observeParams.maxTokens = maxTokens;
       const wantsWait = flags['wait-for'] !== undefined || flags['wait-not'] !== undefined;
       if (wantsWait) {
-        // 兼容目标 open --wait-for/--wait-not：对渲染后的 VOM 文本做有界轮询（真实 observe）。
+ // 兼容目标 open --wait-for/--wait-not：对渲染后的 VOM 文本做有界轮询（真实 observe）。
         const waitFor = flags['wait-for'] !== undefined ? String(flags['wait-for']) : null;
         const waitNot = flags['wait-not'] !== undefined ? String(flags['wait-not']) : null;
         const timeoutMs = flags['timeout-ms'] !== undefined
@@ -247,6 +300,7 @@ export function createSchemaLedgerCommands(ctx) {
     }
     if (isJson()) {
       const result = { sessionId, url: url || null, title: title || null, observation };
+      if (loadTimedOut) result.navWait = { waitUntil: 'load', timedOut: true, budgetMs: OPEN_LOAD_WAIT_MS };
       if (wait) result.wait = wait;
       emitJson({ ok: true, result });
       return 0;
@@ -264,5 +318,5 @@ export function createSchemaLedgerCommands(ctx) {
     return 0;
   }
 
-  return { cmdSchema, cmdLedger, cmdOpenAlias };
+  return { cmdSchema, cmdLedger, cmdOpenAlias, cmdCloseAlias };
 }

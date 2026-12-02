@@ -29,7 +29,7 @@ export async function closedShadowEntries(tabId, limit = 50) {
       const value = info && info.result && info.result.value;
       if (value && value.visible && value.text) entries.push({ ...value, backendNodeId: node.backendNodeId });
     } catch {
-      // 忽略单个节点
+ // 忽略单个节点
     } finally {
       if (objectId) cdpSend(tabId, 'Runtime.releaseObject', { objectId }).catch(() => {});
     }

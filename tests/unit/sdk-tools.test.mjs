@@ -1,4 +1,4 @@
-// tests/unit/sdk-tools.test.mjs —— Node SDK 对 92 个 MCP 工具的语义覆盖测试。
+// tests/unit/sdk-tools.test.mjs —— Node SDK 对 100 个 MCP 工具的语义覆盖测试。
 //
 // 覆盖：工具目录（分档/分页/入参）、运行时参数校验、ctx 接线（session/rpc/超时）、
 // 审批闸门、callToolDetailed、Page.callTool 自动补 session、运行时关闭。
@@ -45,11 +45,11 @@ function defaultHandler(method, params) {
   return { ok: true, method, params };
 }
 
-test('SDK 工具目录覆盖 92 个 MCP 工具且与 MCP 注册一致', () => {
-  assert.equal(TOOL_NAMES.length, 95);
+test('SDK 工具目录覆盖 100 个 MCP 工具且与 MCP 注册一致', () => {
+  assert.equal(TOOL_NAMES.length, 100);
   assert.deepEqual(TOOL_NAMES, TOOLS.map((tool) => tool.name));
   const specs = listToolSpecs();
-  assert.equal(specs.length, 95);
+  assert.equal(specs.length, 100);
   for (const spec of specs) {
     assert.deepEqual(spec.methods, TOOL_METHODS[spec.name], spec.name);
     assert.ok(['read', 'mutate', 'destructive'].includes(spec.tier), spec.name);
@@ -62,8 +62,8 @@ test('SDK 工具目录覆盖 92 个 MCP 工具且与 MCP 注册一致', () => {
     assert.ok(spec.properties && typeof spec.properties === 'object');
   }
   const summary = toolTierSummary();
-  assert.equal(summary.total, 95);
-  assert.equal(summary.byTier.read + summary.byTier.mutate + summary.byTier.destructive, 95);
+  assert.equal(summary.total, 100);
+  assert.equal(summary.byTier.read + summary.byTier.mutate + summary.byTier.destructive, 100);
   assert.ok(summary.approvals.includes('browser_evaluate'));
   assert.ok(summary.paginated.includes('browser_observe'));
 });

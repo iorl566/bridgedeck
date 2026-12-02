@@ -13,6 +13,9 @@ export async function downloadCommand(ctx, flags, pos) {
   else if (flags.url !== undefined) params.url = String(flags.url);
   else throw new ArgError('download 需要 <ref|selector> 或 --url <url>');
   if (flags.timeout !== undefined) params.timeoutMs = Number(flags.timeout);
+ // download.browser_relative_dir / max_byte_size（MCP 工具也走这两个 flag）
+  if (flags['relative-dir'] !== undefined) params.browserRelativeDir = String(flags['relative-dir']);
+  if (flags['max-bytes'] !== undefined) params.maxByteSize = Number(flags['max-bytes']);
   const rpcTimeout = Math.max(timeoutOf(flags), (Number(params.timeoutMs) || 0) + 3000);
   if (flags.out !== undefined) assertUsableOut(flags.out);
   const body = await callRpc('download', params, rpcTimeout);
@@ -69,8 +72,8 @@ export async function uploadCommand(ctx, flags, pos) {
   const target = resolveTarget(flags, pos, 1, { required: true });
   const list = Array.isArray(flags.file) ? flags.file : (flags.file ? [flags.file] : []);
   if (!list.length) throw new ArgError('upload 需要至少一个 --file <path>');
-  // 大文件走 daemon staging（transfer.*），避免把整文件塞进一次 JSON RPC；
-  // 小文件保持内联 base64，保留隐藏 input 兜底能力。
+ // 大文件走 daemon staging（transfer.*），避免把整文件塞进一次 JSON RPC；
+ // 小文件保持内联 base64，保留隐藏 input 兜底能力。
   const STAGE_THRESHOLD = 4 * 1024 * 1024;
   let total = 0;
   const files = [];
@@ -89,8 +92,8 @@ export async function uploadCommand(ctx, flags, pos) {
     if (buffer.length > STAGE_THRESHOLD) {
       const transferId = await stageUploadBuffer(flags, buffer, name);
       const staged = { name, mime, transferId };
-      // 8MB 以内保留内联副本，兼容直接给 input[type=file] 赋值/隐藏 input 兜底；
-      // 更大的文件只走路径，避免单次 RPC 过大。
+ // 8MB 以内保留内联副本，兼容直接给 input[type=file] 赋值/隐藏 input 兜底；
+ // 更大的文件只走路径，避免单次 RPC 过大。
       if (buffer.length <= 8 * 1024 * 1024) staged.base64 = buffer.toString('base64');
       files.push(staged);
       paths.push(null);

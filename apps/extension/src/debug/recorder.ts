@@ -3,28 +3,45 @@
 // 解决什么：第四批的 DebugService 只能用 PerformanceResourceTiming + 页面 console 钩子，
 // 拿不到 HTTP 方法/头/正文、WebSocket 帧、真实 console 栈与 trace 级别的性能指标。
 // 本模块用 CDP（复用 `CdpChannel`：attach/超时/重挂/子 session 都在 src/cdp/**）补齐：
-//   Network.requestWillBeSent / responseReceived / dataReceived / loadingFinished / loadingFailed
-//   Network.webSocketCreated / FrameSent / FrameReceived / Closed / FrameError
-//   Runtime.consoleAPICalled / exceptionThrown
-//   Page.frameNavigated / Page.getFrameTree（页面上下文）
-//   Network.getResponseBody / getRequestPostData（bodies）
-//   Runtime.evaluate + PerformanceObserver(buffered)（perf 指标：TTFB/load/paints/LCP/CLS/长任务）
+// Network.requestWillBeSent / responseReceived / dataReceived / loadingFinished / loadingFailed
+// Network.webSocketCreated / FrameSent / FrameReceived / Closed / FrameError
+// Runtime.consoleAPICalled / exceptionThrown
+// Page.frameNavigated / Page.getFrameTree（页面上下文）
+// Network.getResponseBody / getRequestPostData（bodies）
+// Runtime.evaluate + PerformanceObserver(buffered)（perf 指标：TTFB/load/paints/LCP/CLS/长任务）
 //
 // 与「MAIN-world 钩子近似」的关系：bodies/头/WebSocket 是双源里 CDP 独有的部分；
 // 页面 console 钩子仍是降级路径（没有 debugger 权限时），两条路径不混用（session.mode 标注）。
 
 import type { CdpChannel } from './cdp-channel.ts';
 import { base64DecodeUtf8, finiteNumber } from './cdp-channel.ts';
+import { RpcMethodError } from '../rpc/registry.ts';
+
+/**
+ * debug.start 内部阶段看门狗：CDP 的某些 enable/attach 在扩展侧可能永远不 resolve，
+ * 没有这一层会一直挂到 daemon 预算，进而被 ledger 记成 unknown。这里每阶段 1.5s 兜底，
+ * 超时就把阶段名带进 E_TIMEOUT，既能让上层快速降级，也方便定位是哪一步卡住。
+ */
+function stageGuard<T>(stage: string, work: Promise<T>, ms = 1500): Promise<T> {
+  return Promise.race([
+    work,
+    new Promise<T>((_resolve, reject) => {
+      setTimeout(() => {
+        reject(new RpcMethodError('E_TIMEOUT', 'debug.start 阶段超时：' + stage, { stage, timeoutMs: ms }));
+      }, Math.max(1, ms));
+    }),
+  ]);
+}
 
 export interface DebugCdpRecorderOptions {
   client: CdpChannel;
   now?: () => number;
-  /** 资源条目 → commandId 的时间窗归因（没有 x-bridge-command 头时的近似）。 */
+ /** 资源条目 → commandId 的时间窗归因（没有 x-bridge-command 头时的近似）。 */
   commandResolver?: ((startedAt: number) => string | null) | null;
   maxEntries?: number;
   maxConsole?: number;
   maxWsFrames?: number;
-  /** 单条命令超时（默认沿用 CdpClient）。 */
+ /** 单条命令超时（默认沿用 CdpClient）。 */
   timeoutMs?: number;
 }
 
@@ -266,7 +283,7 @@ export class DebugCdpRecorder {
     return [...this.states.keys()];
   }
 
-  /** 该 tab 的 journal 快照（含已停止会话的最后一份，直到下一次 start/cleanup）。 */
+ /** 该 tab 的 journal 快照（含已停止会话的最后一份，直到下一次 start/cleanup）。 */
   journal(tabId: number): DebugCdpJournalEvent[] {
     return [...(this.journals.get(Number(tabId)) ?? [])];
   }
@@ -281,10 +298,10 @@ export class DebugCdpRecorder {
     if (list.length > 1_000) list.splice(0, list.length - 1_000);
   }
 
-  /**
-   * 开始采集：acquire feature → 事件监听 → 域 enable（Network/Page/Runtime/Performance）。
-   * 失败时回滚监听与 feature 租约（不留下半开的采集）。
-   */
+ /**
+ * 开始采集：acquire feature → 事件监听 → 域 enable（Network/Page/Runtime/Performance）。
+ * 失败时回滚监听与 feature 租约（不留下半开的采集）。
+ */
   async start(tabId: number, options: { bodies?: boolean; name?: string } = {}): Promise<Record<string, unknown>> {
     this.assertUsable();
     const id = Number(tabId);
@@ -310,23 +327,23 @@ export class DebugCdpRecorder {
       consoleSeq: 0,
       socketSeq: 0,
     };
-    await this.client.acquire(id, 'debug');
+    await stageGuard('attach', this.client.acquire(id, 'debug'));
     try {
       this.installListeners(state);
-      await this.client.send(id, 'Network.enable', {
+      await stageGuard('network-enable', this.client.send(id, 'Network.enable', {
         maxTotalBufferSize: 10 * 1024 * 1024,
         maxResourceBufferSize: 2 * 1024 * 1024,
-      }, this.sendOptions());
-      await this.client.send(id, 'Page.enable', {}, this.sendOptions()).catch(() => undefined);
-      await this.client.send(id, 'Runtime.enable', {}, this.sendOptions()).catch(() => undefined);
-      await this.client.send(id, 'Performance.enable', {}, this.sendOptions()).catch(() => undefined);
-      await this.readContext(state).catch(() => undefined);
+      }, this.sendOptions()));
+      await stageGuard('page-enable', this.client.send(id, 'Page.enable', {}, this.sendOptions())).catch(() => undefined);
+      await stageGuard('runtime-enable', this.client.send(id, 'Runtime.enable', {}, this.sendOptions())).catch(() => undefined);
+      await stageGuard('performance-enable', this.client.send(id, 'Performance.enable', {}, this.sendOptions())).catch(() => undefined);
+      await stageGuard('read-context', this.readContext(state)).catch(() => undefined);
     } catch (error) {
       for (const off of state.offs) {
         try {
           off();
         } catch {
-          // 忽略
+ // 忽略
         }
       }
       state.offs = [];
@@ -349,7 +366,7 @@ export class DebugCdpRecorder {
     };
   }
 
-  /** 结束采集：Network/Performance disable → 退订 → release；保留快照与 journal。 */
+ /** 结束采集：Network/Performance disable → 退订 → release；保留快照与 journal。 */
   async stop(tabId: number): Promise<Record<string, unknown>> {
     const id = Number(tabId);
     const state = this.states.get(id);
@@ -361,7 +378,7 @@ export class DebugCdpRecorder {
       try {
         off();
       } catch {
-        // 忽略
+ // 忽略
       }
     }
     state.offs = [];
@@ -385,45 +402,45 @@ export class DebugCdpRecorder {
     };
   }
 
-  /** 记录一条业务事件（rule/replay 等）到 journal。 */
+ /** 记录一条业务事件（rule/replay 等）到 journal。 */
   record(tabId: number, type: string, payload: Record<string, unknown> = {}): void {
     this.pushJournal(Number(tabId), { at: this.now(), type: String(type || 'event'), ...payload });
   }
 
-  /**
-   * 采集状态（live 优先，停止后回落到最后一次快照）。
-   * 为什么保留停止后的快照：CLI `debug requests/request/console` 在 stop 之后仍可能读最近一次采集，
-   * 与 JS 实现的「读只读面不要求 active」一致；这里不谎报 active，由调用方标注 active:false。
-   */
+ /**
+ * 采集状态（live 优先，停止后回落到最后一次快照）。
+ * 为什么保留停止后的快照：CLI `debug requests/request/console` 在 stop 之后仍可能读最近一次采集，
+ * 与 JS 实现的「读只读面不要求 active」一致；这里不谎报 active，由调用方标注 active:false。
+ */
   private snapshotState(tabId: number): DebugCdpState | null {
     const id = Number(tabId);
     return this.states.get(id) ?? this.lastSnapshots.get(id) ?? null;
   }
 
-  /** 是否有可读快照（live 或最近一次已停止的采集）。 */
+ /** 是否有可读快照（live 或最近一次已停止的采集）。 */
   hasSnapshot(tabId: number): boolean {
     return this.snapshotState(tabId) !== null;
   }
 
-  /** 当前采集的请求快照（只读拷贝；停止后返回最后一次快照）。 */
+ /** 当前采集的请求快照（只读拷贝；停止后返回最后一次快照）。 */
   requests(tabId: number): DebugCdpRequest[] {
     const state = this.snapshotState(tabId);
     return state ? state.entries.map((entry) => ({ ...entry })) : [];
   }
 
-  /** 当前采集的 console 快照（停止后返回最后一次快照）。 */
+ /** 当前采集的 console 快照（停止后返回最后一次快照）。 */
   console(tabId: number): DebugCdpConsoleEntry[] {
     const state = this.snapshotState(tabId);
     return state ? state.consoleEntries.map((entry) => ({ ...entry })) : [];
   }
 
-  /** 页面上下文（URL/标题/frame 数；停止后返回最后一次快照）。 */
+ /** 页面上下文（URL/标题/frame 数；停止后返回最后一次快照）。 */
   context(tabId: number): DebugCdpPageContext {
     const state = this.snapshotState(tabId);
     return state ? { ...state.context } : { url: '', title: '', frameId: null, frames: 0 };
   }
 
-  /** WebSocket 列表（每个 socket 带最近 N 帧；停止后返回最后一次快照）。 */
+ /** WebSocket 列表（每个 socket 带最近 N 帧；停止后返回最后一次快照）。 */
   websockets(tabId: number): { total: number; sockets: Array<DebugCdpSocket & { frameCount: number }> } {
     const state = this.snapshotState(tabId);
     if (!state) return { total: 0, sockets: [] };
@@ -435,7 +452,7 @@ export class DebugCdpRecorder {
     return { total: sockets.length, sockets };
   }
 
-  /** 单条请求详情（bodies 打开时取响应正文/请求体）。 */
+ /** 单条请求详情（bodies 打开时取响应正文/请求体）。 */
   async requestDetail(tabId: number, rawId: unknown, options: { bodies?: boolean } = {}): Promise<Record<string, unknown>> {
     const id = Number(tabId);
     const state = this.snapshotState(id);
@@ -494,7 +511,7 @@ export class DebugCdpRecorder {
     };
   }
 
-  /** 页面性能指标（PerformanceObserver buffered；不依赖采集是否在进行）。 */
+ /** 页面性能指标（PerformanceObserver buffered；不依赖采集是否在进行）。 */
   async performance(tabId: number, options: { feature?: string } = {}): Promise<Record<string, unknown>> {
     const id = Number(tabId);
     const state = this.states.get(id);
@@ -540,7 +557,7 @@ export class DebugCdpRecorder {
         mode: 'cdp-performance',
       };
     } catch (error) {
-      // 页面正在导航等：给出结构化降级而不是抛错（性能面不该阻塞调用方）。
+ // 页面正在导航等：给出结构化降级而不是抛错（性能面不该阻塞调用方）。
       return {
         ok: true,
         metrics: {
@@ -564,14 +581,14 @@ export class DebugCdpRecorder {
     }
   }
 
-  /** tab 关闭/会话回收：停采 + 丢弃 journal。 */
+ /** tab 关闭/会话回收：停采 + 丢弃 journal。 */
   async forgetTab(tabId: number): Promise<void> {
     const id = Number(tabId);
     await this.stop(id).catch(() => undefined);
     this.journals.delete(id);
   }
 
-  /** 释放全部资源（background 卸载/测试结束）。 */
+ /** 释放全部资源（background 卸载/测试结束）。 */
   async dispose(): Promise<void> {
     if (this.disposed) return;
     this.disposed = true;
@@ -580,7 +597,7 @@ export class DebugCdpRecorder {
     this.journals.clear();
   }
 
-  // ------------------------------------------------------------------ 内部
+ // ------------------------------------------------------------------ 内部
 
   private readonly lastSnapshots = new Map<number, DebugCdpState>();
 
@@ -820,7 +837,7 @@ export class DebugCdpRecorder {
       if (value['url']) state.context.url = String(value['url']);
       if (value['title']) state.context.title = String(value['title']);
     } catch {
-      // 页面导航中/被 CSP 拦截时保留 frame tree 的 URL
+ // 页面导航中/被 CSP 拦截时保留 frame tree 的 URL
     }
   }
 

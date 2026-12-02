@@ -8,13 +8,13 @@
 // - 提供纯函数映射，避免命令层各写一套 if/else。
 //
 // 退出码契约（只增不改）：
-//   0  ok          成功（批处理/裁决全部按预期完成；dry-run 计划也算成功）
-//   1  error       业务失败（含批处理全部失败、裁决 apply 后仍有步骤失败）
-//   2  usage       参数/用法错误（沿用 CLI 既有 ArgError 语义）
-//   3  partial     部分成功（批处理有成功也有失败；调用方应读 result 里的明细）
-//   4  quota       配额拒绝（批处理一个条目都没启动，全部 denied；可重试或调大配额）
-//   5  cancelled   取消/回滚（批次被 cancel，或 onError=rollback 回收了本批会话）
-//   6  dialog      对话框待处理（既有语义，保持不变）
+// 0 ok 成功（批处理/裁决全部按预期完成；dry-run 计划也算成功）
+// 1 error 业务失败（含批处理全部失败、裁决 apply 后仍有步骤失败）
+// 2 usage 参数/用法错误（沿用 CLI 既有 ArgError 语义）
+// 3 partial 部分成功（批处理有成功也有失败；调用方应读 result 里的明细）
+// 4 quota 配额拒绝（批处理一个条目都没启动，全部 denied；可重试或调大配额）
+// 5 cancelled 取消/回滚（批次被 cancel，或 onError=rollback 回收了本批会话）
+// 6 dialog 对话框待处理（既有语义，保持不变）
 //
 // 约束：本模块是纯函数/常量，不做 I/O、不 import CLI 状态；单测见
 // tests/unit/daemon-cli-exit-codes.test.mjs。
@@ -88,7 +88,7 @@ export function exitCodeForErrorCode(code) {
  * - 全部失败 → 1；
  * - 全部被配额拒绝 → 4；
  * - 取消/回滚 → 5；回滚意味着"没有留下任何成果"仍是 1？统一按 5（显式取消语义），
- *   但 apply 后仍有残留会话的失败由 summary 体现，不混入退出码。
+ * 但 apply 后仍有残留会话的失败由 summary 体现，不混入退出码。
  */
 export function exitCodeForBatch(result) {
   if (result === null || result === undefined) return EXIT_ERROR;

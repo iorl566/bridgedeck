@@ -6,10 +6,10 @@ const MAX_NETWORK_FIELD_LENGTH = 4096;
 const MAX_NETWORK_REQUEST_META = 1024;
 
 export class CdpNetworkMethods {
-  /**
-   * Track the network request lifecycle for a tab.
-   * @returns {void}
-   */
+ /**
+ * Track the network request lifecycle for a tab.
+ * @returns {void}
+ */
   bindNetworkHandler() {
     if (this.networkSubscription) return;
     const listener = (source, method, params) => {
@@ -34,54 +34,54 @@ export class CdpNetworkMethods {
     this.networkSubscription = { dispose: () => this.api.onEvent.removeListener(listener) };
   }
 
-  /**
-   * Ensure the network capture domains are enabled for this tab.
-   * @param {number} tabId
-   * @returns {Promise<void>}
-   */
+ /**
+ * Ensure the network capture domains are enabled for this tab.
+ * @param {number} tabId
+ * @returns {Promise<void>}
+ */
   async ensureNetworkCapture(tabId) {
     if (!this.attachedTabs.has(tabId)) await this.ensureAttached(tabId);
     await this.enableNetworkDomain(tabId);
   }
-  /**
-   * Enable network events once per tab on the current attachment.
-   * @param {number} tabId
-   * @returns {Promise<void>}
-   */
+ /**
+ * Enable network events once per tab on the current attachment.
+ * @param {number} tabId
+ * @returns {Promise<void>}
+ */
   async enableNetworkDomain(tabId) {
     if (this.networkDomainsEnabledTabs.has(tabId)) return;
     await this.command({ tabId }, 'Network.enable', {});
     this.networkDomainsEnabledTabs.add(tabId);
   }
-  /**
-   * Network entries observed on `tabId`, bounded for agent context safety.
-   * @param {number} tabId
-   * @param {number} [since] Cursor from the previous read; omit for the newest entries.
-   * @param {number} limit Maximum entries to return.
-   * @param {number} maxTextChars Budget for each text field.
-   * @returns {NetworkResult}
-   */
+ /**
+ * Network entries observed on `tabId`, bounded for agent context safety.
+ * @param {number} tabId
+ * @param {number} [since] Cursor from the previous read; omit for the newest entries.
+ * @param {number} limit Maximum entries to return.
+ * @param {number} maxTextChars Budget for each text field.
+ * @returns {NetworkResult}
+ */
   networkEntriesSince(tabId, since, limit, maxTextChars) {
     const buffer = this.networkBuffers.get(tabId) ?? [];
     const { entries, nextSince, truncated } = readBufferedEntries(buffer, this.networkSequences.get(tabId) ?? 0, since, limit, (entry) => projectNetworkEntry(entry, maxTextChars));
     return { tab_id: tabId, entries, next_since: nextSince, truncated };
   }
-  /**
-   * Append one parsed outcome to the bounded per-tab network buffer.
-   * @param {number} tabId
-   * @param {ParsedNetworkEntry | null} entry Ignored when null.
-   */
+ /**
+ * Append one parsed outcome to the bounded per-tab network buffer.
+ * @param {number} tabId
+ * @param {ParsedNetworkEntry | null} entry Ignored when null.
+ */
   appendNetwork(tabId, entry) {
     if (!entry) return;
     const sequence = (this.networkSequences.get(tabId) ?? 0) + 1;
     this.networkSequences.set(tabId, sequence);
     appendBounded(this.networkBuffers, tabId, { ...entry, sequence }, MAX_NETWORK_BUFFER);
   }
-  /**
-   * Remember request metadata so responses and failures can be attributed.
-   * @param {number} tabId
-   * @param {object} params Raw `Network.requestWillBeSent` payload.
-   */
+ /**
+ * Remember request metadata so responses and failures can be attributed.
+ * @param {number} tabId
+ * @param {object} params Raw `Network.requestWillBeSent` payload.
+ */
   rememberNetworkRequest(tabId, params) {
     const raw = params ?? {};
     const id = typeof raw.requestId === 'string' ? raw.requestId : undefined;
@@ -100,13 +100,13 @@ export class CdpNetworkMethods {
     }
     this.networkRequestMeta.set(tabId, meta);
   }
-  /**
-   * Keep metadata through response headers; consume it only when loading ends.
-   * @param {number} tabId
-   * @param {object} params Raw `Network.responseReceived` or `Network.loadingFailed` payload.
-   * @param {boolean} [finished] Drop the entry once loading is over.
-   * @returns {NetworkRequestMeta | undefined}
-   */
+ /**
+ * Keep metadata through response headers; consume it only when loading ends.
+ * @param {number} tabId
+ * @param {object} params Raw `Network.responseReceived` or `Network.loadingFailed` payload.
+ * @param {boolean} [finished] Drop the entry once loading is over.
+ * @returns {NetworkRequestMeta | undefined}
+ */
   getNetworkRequest(tabId, params, finished = false) {
     const id = typeof (params ?? {}).requestId === 'string' ? params.requestId : undefined;
     if (!id) return undefined;
@@ -116,11 +116,11 @@ export class CdpNetworkMethods {
     if (meta?.size === 0) this.networkRequestMeta.delete(tabId);
     return info;
   }
-  /**
-   * Drop buffered network entries, request metadata and the enabled-domain
-   * mark for a tab.
-   * @param {number} tabId
-   */
+ /**
+ * Drop buffered network entries, request metadata and the enabled-domain
+ * mark for a tab.
+ * @param {number} tabId
+ */
   clearNetworkState(tabId) {
     this.networkBuffers.delete(tabId);
     this.networkSequences.delete(tabId);

@@ -6,24 +6,24 @@
 //
 // 语义边界：
 // - host 用 closed shadow DOM 挂在 `<html>` 上：id = `__bb_takeover_host`、
-//   `data-bb-ui="takeover"`、`data-bb-overlay=""`。closed 意味着页面脚本拿不到卡片内部
-//   结构，只能看到 host（与 0.3.0 一致，E2E 24d 的判据也只看 host 的 computed visibility）；
+//    `data-bb-ui="takeover"`、`data-bb-overlay=""`。closed 意味着页面脚本拿不到卡片内部
+//    结构，只能看到 host（与 0.3.0 一致，E2E 24d 的判据也只看 host 的 computed visibility）；
 // - 三态：attached（host 是否在 DOM）/ wantedVisible（业务是否要求显示）/ suppressed
-//   （截图期临时隐藏）。截图 hook（`src/capture/screenshot.ts`）通过内容脚本 op
-//   `overlay-suppress` 调 {@link handleTakeoverOverlayOp}：截图前 `{hidden:true}`、
-//   截图后 `{hidden:false}`，隐藏只改 host 的 `visibility`，不卸载 host —— 这样截图后
-//   的恢复是幂等的，也不会丢掉业务想要的可见状态；
+//    （截图期临时隐藏）。截图 hook（`src/capture/screenshot.ts`）通过内容脚本 op
+//    `overlay-suppress` 调 {@link handleTakeoverOverlayOp}：截图前 `{hidden:true}`、
+//    截图后 `{hidden:false}`，隐藏只改 host 的 `visibility`，不卸载 host —— 这样截图后
+//    的恢复是幂等的，也不会丢掉业务想要的可见状态；
 // - 浮层整体 `pointer-events:none`（连卡片也不可点）：不改变页面命中测试，避免影响
-//   observe/click/visual 这些既有只读面；等 lead 接控制器状态机后再按需放开按钮交互；
+//    observe/click/visual 这些既有只读面；等 lead 接控制器状态机后再按需放开按钮交互；
 // - 本文件**自包含**：不 import 任何模块、没有模块级 DOM 访问（状态放 `WeakMap<Document>`），
-//   因此内容脚本入口、background 侧注入函数、Node 单测都可以直接调用。
+//    因此内容脚本入口、background 侧注入函数、Node 单测都可以直接调用。
 //
 // 集成（lead 负责，见报告 E）：
 // 1) `entrypoints/content.ts` 在 `installContentBridge()` 之后按业务状态调用
-//    `installTakeoverOverlay()` / `setTakeoverVisible()`（建议只在顶层 frame）；
+// `installTakeoverOverlay()` / `setTakeoverVisible()`（建议只在顶层 frame）；
 // 2) op `overlay-suppress` 需要登记到内容脚本 op 白名单并分发到
-//    `handleTakeoverOverlayOp(params)`（`src/content/protocol.ts` + `src/content/session.ts`，
-//    或在 `src/content/entry.ts` 的 listener 里先拦截），供截图 hook 使用。
+// `handleTakeoverOverlayOp(params)`（`src/content/protocol.ts` + `src/content/session.ts`，
+// 或在 `src/content/entry.ts` 的 listener 里先拦截），供截图 hook 使用。
 
 /** host 的固定 id（E2E 用 `document.getElementById('__bb_takeover_host')` 兜底定位）。 */
 export const TAKEOVER_OVERLAY_HOST_ID = '__bb_takeover_host';
@@ -54,34 +54,34 @@ const TEXTS = {
 export type TakeoverOverlayLanguage = keyof typeof TEXTS;
 
 export interface TakeoverOverlayOptions {
-  /** 文档（缺省用全局 document；单测注入假 DOM）。 */
+ /** 文档（缺省用全局 document；单测注入假 DOM）。 */
   doc?: Document;
-  /** 窗口（computed style 读取用；缺省用全局 window）。 */
+ /** 窗口（computed style 读取用；缺省用全局 window）。 */
   win?: Window;
-  /** 语言（缺省 zh；只影响卡片文案与 dir）。 */
+ /** 语言（缺省 zh；只影响卡片文案与 dir）。 */
   lang?: TakeoverOverlayLanguage;
 }
 
 export interface TakeoverOverlayState {
-  /** 本次调用是否被接受（没有文档/attachShadow 失败时 false，但不抛异常）。 */
+ /** 本次调用是否被接受（没有文档/attachShadow 失败时 false，但不抛异常）。 */
   ok: boolean;
-  /** 固定 host id（即使未安装也返回，便于调用方定位）。 */
+ /** 固定 host id（即使未安装也返回，便于调用方定位）。 */
   hostId: string;
-  /** `data-bb-ui` 的值（恒为 takeover）。 */
+ /** `data-bb-ui` 的值（恒为 takeover）。 */
   dataBbUi: string;
-  /** host 是否在 DOM 里。 */
+ /** host 是否在 DOM 里。 */
   attached: boolean;
-  /** 业务可见性：attached 且未被抑制。 */
+ /** 业务可见性：attached 且未被抑制。 */
   visible: boolean;
-  /** 截图抑制窗口内为 true。 */
+ /** 截图抑制窗口内为 true。 */
   suppressed: boolean;
-  /** host 的 computed visibility（没有 host 时为空串）。 */
+ /** host 的 computed visibility（没有 host 时为空串）。 */
   visibility: string;
-  /** host 的 computed display（没有 host 时为空串）。 */
+ /** host 的 computed display（没有 host 时为空串）。 */
   display: string;
-  /** closed shadow 里是否真的渲染了卡片（closed shadow 无法从外部查询，故用记账值）。 */
+ /** closed shadow 里是否真的渲染了卡片（closed shadow 无法从外部查询，故用记账值）。 */
   cardRendered: boolean;
-  /** 本次状态快照时间。 */
+ /** 本次状态快照时间。 */
   at: number;
 }
 
@@ -172,13 +172,13 @@ function findHost(doc: Document): HTMLElement | null {
     const byId = doc.getElementById(TAKEOVER_OVERLAY_HOST_ID);
     if (byId) return byId;
   } catch {
-    // 忽略：极端页面环境
+ // 忽略：极端页面环境
   }
   try {
     const bySelector = doc.querySelector('[data-bb-ui="' + TAKEOVER_OVERLAY_UI + '"]');
     if (bySelector) return bySelector as HTMLElement;
   } catch {
-    // 忽略
+ // 忽略
   }
   return null;
 }
@@ -187,8 +187,8 @@ function findHost(doc: Document): HTMLElement | null {
  * 安装（或复用）接管浮层。
  *
  * ```ts
- * installTakeoverOverlay({ visible: true });   // session 活跃时
- * installTakeoverOverlay({ visible: false });  // 只登记不要显示
+ * installTakeoverOverlay({ visible: true }); // session 活跃时
+ * installTakeoverOverlay({ visible: false }); // 只登记不要显示
  * ```
  */
 export function installTakeoverOverlay(options: TakeoverOverlayOptions & { visible?: boolean } = {}): TakeoverOverlayState {
@@ -262,13 +262,13 @@ export function installTakeoverOverlay(options: TakeoverOverlayOptions & { visib
     record = existing;
     records.set(doc, existing);
   }
-  // attached 但业务不要显示：用 display:'none' 藏起来（保留 host，避免重复注入）；
-  // “截图抑制”走独立通道（visibility），两者互不覆盖。
+ // attached 但业务不要显示：用 display:'none' 藏起来（保留 host，避免重复注入）；
+ // “截图抑制”走独立通道（visibility），两者互不覆盖。
   try {
     if (!wantedVisible) host.style.display = 'none';
     else if (host.style.display === 'none') host.style.removeProperty('display');
   } catch {
-    // 忽略
+ // 忽略
   }
   record.at = Date.now();
   return snapshot(record, win, true);
@@ -290,11 +290,11 @@ export function setTakeoverVisible(visible: boolean, options: TakeoverOverlayOpt
     try {
       host.remove();
     } catch {
-      // 忽略：remove 不可用时退化成 display:none
+ // 忽略：remove 不可用时退化成 display:none
       try {
         host.style.display = 'none';
       } catch {
-        // 忽略
+ // 忽略
       }
     }
     if (record) {
@@ -320,7 +320,7 @@ export function suppressTakeoverOverlay(hidden: boolean, options: TakeoverOverla
   const record = records.get(doc) ?? null;
   const host = record?.host ?? findHost(doc);
   if (!host) {
-    // 没有浮层：抑制/恢复都当成功 no-op（截图路径不关心）。
+ // 没有浮层：抑制/恢复都当成功 no-op（截图路径不关心）。
     return { ...emptySnapshot(true), suppressed: false };
   }
   try {
@@ -365,7 +365,7 @@ export function removeTakeoverOverlay(options: TakeoverOverlayOptions = {}): Tak
     try {
       host.remove();
     } catch {
-      // 忽略
+ // 忽略
     }
   }
   records.delete(doc);

@@ -85,7 +85,7 @@ test('attach：同一 tab 重复/并发 attach 只调用一次 chrome.debugger.a
   assert.equal(a, b, '并发调用应拿到同一个会话状态');
   assert.equal(client.isAttached(1), true);
   assert.equal(client.attachedCount(), 1);
-  // 已挂载后再次 attach 直接复用，不再调用浏览器 API。
+ // 已挂载后再次 attach 直接复用，不再调用浏览器 API。
   await client.attach(1);
   assert.equal(api.attachCalls.length, 1);
   await client.dispose();
@@ -201,13 +201,13 @@ test('teardown：detach / 外部 onDetach / dispose 清理状态、计时器与�
   assert.equal(await client.detach(1), true);
   assert.equal(api.detachCalls.length, 1);
   assert.equal(client.isAttached(1), false);
-  // 外部分离（DevTools 接管 / 标签页关闭）→ 清状态 + 通知监听器。
+ // 外部分离（DevTools 接管 / 标签页关闭）→ 清状态 + 通知监听器。
   await client.attach(1);
   api.emitDetach({ tabId: 1 }, 'target_closed');
   assert.equal(client.isAttached(1), false);
   assert.deepEqual(reasons, ['target_closed']);
   off();
-  // dispose 幂等且解绑事件监听。
+ // dispose 幂等且解绑事件监听。
   await client.attach(1);
   await client.dispose();
   await client.dispose();

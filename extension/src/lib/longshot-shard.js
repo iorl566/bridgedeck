@@ -2,22 +2,22 @@
 //
 // 现状：lib/longshot-manifest.js 已经把整次 capture 的 segments 记成一份 manifest，但大页面
 // （40 段以上、几百 MB）有两个现实问题：
-//   1) 单个 manifest 记录越写越大，每次 appendSegment 都要整份重写（IndexedDB put 整块）；
-//      真正需要“分片落盘 + 分片校验”的兼容目标是磁盘上多个 index 分片 + 根索引；
-//   2) 恢复时没必要把所有段的 hash 都读出来校验：按 shard 校验能只重取坏掉的那一片，
-//      并且能给出“哪一片决定了整张图不可恢复”的证据。
+// 1) 单个 manifest 记录越写越大，每次 appendSegment 都要整份重写（IndexedDB put 整块）；
+// 真正需要“分片落盘 + 分片校验”的兼容目标是磁盘上多个 index 分片 + 根索引；
+// 2) 恢复时没必要把所有段的 hash 都读出来校验：按 shard 校验能只重取坏掉的那一片，
+// 并且能给出“哪一片决定了整张图不可恢复”的证据。
 //
 // 本模块在既有 manifest 之上做**派生**（不改 manifest 结构、不新增 object store）：
-//   planShards()       —— 把 manifest.segments 按“段数上限/字节上限”切成 shard，每片带链式 digest；
-//   shardDigest()      —— 单片的确定性摘要（复用 longshot-manifest 的 FNV/djb2 双 32 位 hash）；
-//   validateShards()   —— 分片结构/覆盖/摘要自检（缺片、重叠、越界、摘要不符）；
-//   mergeShards()      —— 把分片还原成有序 segments（恢复路径用）；
-//   locateShard()      —— 段序号 → 分片（stale 重写时只重写一片）；
-//   missingShardSegments() —— 期望序号 vs 已有片段的缺口；
-//   shardIndexWire()   —— index.json 等价物（根索引 + 分片索引），可序列化；
-//   parseShardIndex()  —— 反解 + 校验；
-//   pruneShaderPlan()  —— 按数量/字节保留最新分片（清理用）；
-//   describeShards()/shardSignature()。
+// planShards() —— 把 manifest.segments 按“段数上限/字节上限”切成 shard，每片带链式 digest；
+// shardDigest() —— 单片的确定性摘要（复用 longshot-manifest 的 FNV/djb2 双 32 位 hash）；
+// validateShards() —— 分片结构/覆盖/摘要自检（缺片、重叠、越界、摘要不符）；
+// mergeShards() —— 把分片还原成有序 segments（恢复路径用）；
+// locateShard() —— 段序号 → 分片（stale 重写时只重写一片）；
+// missingShardSegments() —— 期望序号 vs 已有片段的缺口；
+// shardIndexWire() —— index.json 等价物（根索引 + 分片索引），可序列化；
+// parseShardIndex() —— 反解 + 校验；
+// pruneShaderPlan() —— 按数量/字节保留最新分片（清理用）；
+// describeShards()/shardSignature()。
 //
 // 约定：shard 是 manifest 的**只读视图**，任何函数都不修改传入的 manifest/segments。
 
@@ -26,13 +26,13 @@ import { hashLongshotBytes, LONGSHOT_MANIFEST_VERSION } from './longshot-manifes
 export const SHARD_VERSION = 1;
 
 export const SHARD_DEFAULTS = Object.freeze({
-  // 每片最多段数：16 段 × 512px tile 已经是很大的索引块，再大不利于局部重取。
+ // 每片最多段数：16 段 × 512px tile 已经是很大的索引块，再大不利于局部重取。
   maxSegmentsPerShard: 16,
-  // 每片字节上限（默认 32MB，和 video 分片预算同一量级）。
+ // 每片字节上限（默认 32MB，和 video 分片预算同一量级）。
   maxBytesPerShard: 32 * 1024 * 1024,
-  // 分片数量上限（超过就不切了，避免索引比数据还大）。
+ // 分片数量上限（超过就不切了，避免索引比数据还大）。
   maxShards: 64,
-  // 单片字节上限下限，防止调用方传 0 导致每段一片。
+ // 单片字节上限下限，防止调用方传 0 导致每段一片。
   minBytesPerShard: 64 * 1024,
 });
 
@@ -89,9 +89,9 @@ export function shardDigest(entries) {
  * 规则：段必须按 index 升序；累计段数或累计字节超上限就收口；单片至少 1 段；
  * 未齐（manifest.total > 已有段数）的 capture 仍然切分，但 shard.complete=false。
  * @returns {{
- *   ok: boolean, version: number, captureId: string, dpr: number, width: number, height: number,
- *   total: number, sealed: boolean, shards: Array<object>, totalBytes: number,
- *   coveredSegments: number, missing: number[], notes: string[],
+ * ok: boolean, version: number, captureId: string, dpr: number, width: number, height: number,
+ * total: number, sealed: boolean, shards: Array<object>, totalBytes: number,
+ * coveredSegments: number, missing: number[], notes: string[],
  * }}
  */
 export function planShards(manifest, options = {}) {
@@ -118,7 +118,7 @@ export function planShards(manifest, options = {}) {
     let bytes = 0;
     while (cursor < segments.length && bucket.length < maxSegments) {
       const candidate = segments[cursor];
-      // 字节上限：已经至少 1 段才允许因字节收口，避免超大片永远是单片。
+ // 字节上限：已经至少 1 段才允许因字节收口，避免超大片永远是单片。
       if (bucket.length > 0 && bytes + candidate.bytes > maxBytes) break;
       bucket.push(candidate);
       bytes += candidate.bytes;
@@ -128,7 +128,7 @@ export function planShards(manifest, options = {}) {
     if (!bucket.length) break;
     const from = bucket[0].index;
     const to = bucket[bucket.length - 1].index;
-    // 连续性：分片内部序号必须连续，否则说明 manifest 本身缺段，证据写进 shard.contiguous。
+ // 连续性：分片内部序号必须连续，否则说明 manifest 本身缺段，证据写进 shard.contiguous。
     let contiguous = true;
     for (let index = 1; index < bucket.length; index += 1) {
       if (bucket[index].index !== bucket[index - 1].index + 1) {
@@ -144,8 +144,8 @@ export function planShards(manifest, options = {}) {
       bytes,
       digest: shardDigest(bucket),
       state: source.sealed === true ? 'sealed' : 'partial',
-      // 片内序号连续、且与上一片首尾相接（首片必须从 0 开始）才算完整；
-      // manifest 缺段造成的空洞在这里暴露，而不是等到恢复拼图时才失败。
+ // 片内序号连续、且与上一片首尾相接（首片必须从 0 开始）才算完整；
+ // manifest 缺段造成的空洞在这里暴露，而不是等到恢复拼图时才失败。
       complete: contiguous && (shards.length === 0 ? from === 0 : from === shards[shards.length - 1].to + 1),
       contiguous,
       segments: bucket,
@@ -159,7 +159,7 @@ export function planShards(manifest, options = {}) {
   const missing = [];
   for (let index = 0; index < total; index += 1) if (!covered.has(index)) missing.push(index);
   const totalBytes = segments.reduce((sum, segment) => sum + segment.bytes, 0);
-  // “入索引的段数”与“manifest 里的段数”分开记账：分片数上限截断时两者会不等。
+ // “入索引的段数”与“manifest 里的段数”分开记账：分片数上限截断时两者会不等。
   const indexedSegments = shards.reduce((sum, shard) => sum + shard.segmentCount, 0);
   if (shards.length > 1) notes.push(segments.length + ' 段切成 ' + shards.length + ' 片（每片 ≤' + maxSegments + ' 段 / ≤' + maxBytes + ' 字节）');
   if (missing.length) notes.push('缺 ' + missing.length + ' 段：' + missing.slice(0, 8).join(',') + (missing.length > 8 ? '…' : ''));

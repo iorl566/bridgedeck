@@ -1,0 +1,189 @@
+{
+  "schema": "bridge.surpass-verdict/1",
+  "generatedAt": "2026-12-02T10:20:06.437Z",
+  "injectedRegression": null,
+  "dims": [
+    {
+      "id": "D1",
+      "name": "冷启动（单 exe）",
+      "pass": true,
+      "detail": "bb/BSK=0.527×（门 ≤0.55× 且 ≤9ms；sizeBudget=true）",
+      "evidence": "reports/surpass/single-exe-spike.json",
+      "command": "node tools/migration/single-exe-spike.mjs --n=60",
+      "strict": true
+    },
+    {
+      "id": "D2",
+      "name": "延迟口径（RPC + warm 观测）",
+      "pass": true,
+      "detail": "RPC p50=0.951ms p99=2.362ms；warm=0.694×（观测项 ≤0.6×）",
+      "evidence": "reports/phase3/soak-reps-summary.json",
+      "command": "node tools/migration/daemon-soak.mjs --node-too",
+      "strict": true
+    },
+    {
+      "id": "D3",
+      "name": "并发（daemon RPC 32 路）",
+      "pass": true,
+      "detail": "worst wall=44.4ms（门 ≤50ms）、失败 0；BSK 无同类口径",
+      "evidence": "reports/phase3/daemon-concurrency.json",
+      "command": "node tools/migration/daemon-concurrency.mjs",
+      "strict": true
+    },
+    {
+      "id": "D4",
+      "name": "单文件交付（≤8MB、≤0.3×BSK）",
+      "pass": true,
+      "detail": "发布物 1 个、3063296 B",
+      "evidence": "reports/surpass/release-package.json",
+      "command": "node tools/package-rust.mjs --verify",
+      "strict": true
+    },
+    {
+      "id": "D5",
+      "name": "可靠性（72h 单 run）",
+      "pass": false,
+      "detail": "缺 soak-72h.json（B6 终验阶段执行）",
+      "evidence": "reports/phase3/soak-72h.json",
+      "command": "node tools/migration/daemon-soak.mjs --seconds=259200",
+      "strict": false
+    },
+    {
+      "id": "D6",
+      "name": "安全（验签/可复现/输入健壮/deny+audit）",
+      "pass": true,
+      "detail": "repro=true fuzz=true deny=PASS audit=PASS(vulns=0,advisories=1594) rust-gate=PASS-WITH-SKIP",
+      "evidence": "reports/phase3/{reproducible-build,fuzz-inputs}.json + reports/surpass/ci-security.json",
+      "command": "node tools/migration/reproducible-build.mjs && node tools/migration/fuzz-inputs.mjs && node tools/migration/security-audit.mjs",
+      "strict": true
+    },
+    {
+      "id": "D7",
+      "name": "能力面（CLI/daemon/MCP/策略四字段）",
+      "pass": true,
+      "detail": "cli=true daemon=true mcp=true policyDiff=true",
+      "evidence": "reports/phase1/cli-matrix-daemon.json + reports/phase3/daemon-matrix.json + reports/surpass/policy-equivalence.json",
+      "command": "node tools/migration/diff-cli-matrix-daemon.mjs && node tools/migration/diff-daemon-matrix.mjs && node tools/migration/mcp-surface.mjs --strict",
+      "strict": true
+    },
+    {
+      "id": "D8",
+      "name": "真实任务（≥40 项、≥BSK+8、时长 ≤0.8×）",
+      "pass": false,
+      "detail": "run=2026-12-02-surpass/bridge.json tasks=40 ours=38 bsk=29 bskOnly=1 time=1.4× labels=true",
+      "evidence": "docs/comparison/runs/2026-12-02-surpass",
+      "command": "node tools/compare/run.mjs --tool bsk --run <dir> && node tools/compare/run.mjs --tool bridge --run <dir>",
+      "strict": false
+    },
+    {
+      "id": "D9",
+      "name": "跨平台（三平台 CI 证据）",
+      "pass": false,
+      "detail": "platform-windows.json=true platform-linux.json=missing platform-macos.json=missing",
+      "evidence": "reports/surpass/platform-{windows,linux,macos}.json",
+      "command": "GitHub Actions rust-ci（三平台）+ 本地落盘",
+      "strict": false
+    },
+    {
+      "id": "D10",
+      "name": "扩展（JS 222/222、TS ≥200/222、Rust+TS）",
+      "pass": true,
+      "detail": "js=222/222 ts=203/222 rustTs=11/11",
+      "evidence": "reports/phase3/real-extension-e2e.json（222）+ reports/phase3/real-extension-ts-e2e.json（≥200）",
+      "command": "node tools/migration/real-extension-e2e.mjs --ext-dir apps/extension/.output/chrome-mv3",
+      "strict": true
+    },
+    {
+      "id": "D11",
+      "name": "运维可诊断（发布就绪/升级演练/doctor）",
+      "pass": true,
+      "detail": "release=READY drill=true doctor=true",
+      "evidence": "reports/release-readiness.json + reports/gate/switch-rollback-drill.log",
+      "command": "node tools/migration/release-check.mjs && node tools/migration/drill-switches.mjs",
+      "strict": true
+    },
+    {
+      "id": "D12",
+      "name": "证据可信度（生成物不漂移 + 能力探针）",
+      "pass": true,
+      "detail": "acceptance-no-drift=true evidence-no-drift=true bsk-capability=true wal-crash-matrix=true lease-invariants=true queue-metrics=true ledger-reconcile=true plan-ref-binding=true device-generation=true",
+      "evidence": "reports/surpass/bsk-capability.json + docs/MIGRATION-ACCEPTANCE.md",
+      "command": "node tools/migration/acceptance.mjs --check && node tools/migration/final-evidence.mjs --check && node tools/migration/bsk-capability-probe.mjs",
+      "strict": true
+    }
+  ],
+  "l3": [
+    {
+      "id": "single-exe-signing",
+      "evidence": "reports/surpass/release-package.json",
+      "ok": true
+    },
+    {
+      "id": "cold-start",
+      "evidence": "reports/surpass/single-exe-spike.json",
+      "ok": true
+    },
+    {
+      "id": "queue-metrics",
+      "evidence": "reports/surpass/queue-metrics.json",
+      "ok": true
+    },
+    {
+      "id": "lease-invariant-replay",
+      "evidence": "reports/surpass/lease-invariants.json",
+      "ok": true
+    },
+    {
+      "id": "wal-crash-matrix",
+      "evidence": "reports/surpass/wal-crash-matrix.json",
+      "ok": true
+    },
+    {
+      "id": "device-generation-proof",
+      "evidence": "reports/surpass/device-generation.json",
+      "ok": true
+    },
+    {
+      "id": "three-chain-reconcile",
+      "evidence": "reports/surpass/reconcile.json",
+      "ok": true
+    },
+    {
+      "id": "recipe-blocks",
+      "evidence": "reports/surpass/recipe-blocks.json",
+      "ok": false
+    },
+    {
+      "id": "plan-ref-binding",
+      "evidence": "reports/surpass/plan-ref.json",
+      "ok": true
+    },
+    {
+      "id": "task-suite-40",
+      "evidence": "docs/comparison/runs",
+      "ok": true
+    },
+    {
+      "id": "evidence-system",
+      "evidence": "reports/surpass/verdict.json",
+      "ok": true
+    },
+    {
+      "id": "cross-platform",
+      "evidence": "reports/surpass/platform-windows.json",
+      "ok": true
+    }
+  ],
+  "tally": {
+    "dims": 12,
+    "pass": 9,
+    "strictLead": 9,
+    "l3Evidence": 11,
+    "required": {
+      "dims": 12,
+      "strictLead": 6,
+      "l3Evidence": 10
+    }
+  },
+  "surpass": false
+}

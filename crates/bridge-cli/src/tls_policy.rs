@@ -11,10 +11,10 @@
 //!
 //! 因此本模块只做三件事：
 //! - [`guard`]：所有 daemon 命令入口在**发起任何网络请求之前**调用（`rpc_client` 与
-//!   `command_io` 都接在运行时路径上）；
+//!    `command_io` 都接在运行时路径上）；
 //! - [`unsupported_error`]：构造带替代方案的结构化错误（CLI `--json` 会原样输出 `data`）；
 //! - [`replacements`]：替代命令的唯一清单，README 的「TLS 策略」小节与本清单一一对应，
-//!   并有单测用 `include_str!` 校验 README 真的写了（文档漂移门禁）。
+//!    并有单测用 `include_str!` 校验 README 真的写了（文档漂移门禁）。
 //!
 //! 同一份策略也写进 `crates/bridge-cli/README.md` 的「TLS 策略（不支持 wss）」小节。
 
@@ -170,7 +170,7 @@ mod tests {
         let error = guard(&metadata(true)).expect_err("TLS daemon 必须被拒绝");
         assert_eq!(error.code, ErrorCode::UnsupportedCapability);
         assert_eq!(error.code.as_str(), "E_UNSUPPORTED_CAPABILITY");
-        // 消息必须说明"不支持"与"替代方案"，而不是含糊的连接失败。
+ // 消息必须说明"不支持"与"替代方案"，而不是含糊的连接失败。
         assert!(error.message.contains("tls:true"), "{}", error.message);
         assert!(error.message.contains("假装支持 wss"), "{}", error.message);
         assert!(error.message.contains("node cli/bridge.mjs"), "{}", error.message);
@@ -193,13 +193,13 @@ mod tests {
             assert_eq!(item.get("command").and_then(Json::as_str), Some(REPLACEMENTS[index].command));
             assert!(item.get("purpose").and_then(Json::as_str).is_some_and(|text| !text.is_empty()));
         }
-        // 绝不泄漏 token。
+ // 绝不泄漏 token。
         assert!(!data.to_compact_string().contains("secret-token-value"));
     }
 
     #[test]
     fn replacement_commands_are_runnable_and_documented() {
-        // 每条替代命令必须指向仓库里真实存在的入口，不能写"看起来像命令"的伪命令。
+ // 每条替代命令必须指向仓库里真实存在的入口，不能写"看起来像命令"的伪命令。
         for replacement in replacements() {
             assert!(
                 replacement.command.starts_with("node cli/bridge.mjs ")
@@ -226,7 +226,7 @@ mod tests {
 
     #[test]
     fn readme_documents_the_same_policy() {
-        // 文档漂移门禁：README 必须真的写了策略小节与错误码，而不只是本模块注释里写。
+ // 文档漂移门禁：README 必须真的写了策略小节与错误码，而不只是本模块注释里写。
         let readme = include_str!("../README.md");
         assert!(readme.contains(README_SECTION), "README 缺少「{README_SECTION}」小节");
         assert!(readme.contains("E_UNSUPPORTED_CAPABILITY"), "README 必须写明错误码");

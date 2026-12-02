@@ -1,0 +1,21 @@
+[package]
+name = "bb-audit"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "审计 JSONL 写入（上游计划 §3）"
+
+# Phase 3 / P3.2 落地：只引入 workspace 已冻结的 serde / serde_json / thiserror。
+# 不引 chrono：毫秒 -> UTC 日期用 civil-from-days 自算（见 src/lib.rs）。
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+# 单测需要校验落盘行是合法 JSON（tests/audit_log.rs）。
+serde_json.workspace = true
+
+[lints]
+workspace = true

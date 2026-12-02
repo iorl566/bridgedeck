@@ -5,7 +5,7 @@
 // - 语言来自 `?lang=ar|he|en|zh`（设置页切换语言也复用同一份表）；`ar`/`he` 自动 `dir=rtl`；
 // - 每个页面的 document.title 必须跟着语言变（E2E 用 tab.title 断言页面真的渲染并切了语言）；
 // - 不做框架（React 只用于工具栏弹窗）：子页面 DOM 结构简单，原生 DOM 更少依赖、更容易
-//   在真实浏览器里排查；样式统一由 `applyBaseStyles()` 注入一份最小 CSS。
+//    在真实浏览器里排查；样式统一由 `applyBaseStyles()` 注入一份最小 CSS。
 
 import { findUiPage, type UiPageName } from './catalog.ts';
 
@@ -53,19 +53,19 @@ export function setDocumentTitle(doc: Document | null | undefined, text: string)
       return;
     }
   } catch {
-    // 落到 document.title 兜底
+ // 落到 document.title 兜底
   }
   try {
     doc.title = text;
   } catch {
-    // 非文档环境忽略
+ // 非文档环境忽略
   }
 }
 
 interface TextTable {
-  /** 页面标题（与 catalog 的 zh title 对齐）。 */
+ /** 页面标题（与 catalog 的 zh title 对齐）。 */
   titles: Record<UiPageName, string>;
-  /** 通用 UI 文案。 */
+ /** 通用 UI 文案。 */
   labels: Record<string, string>;
 }
 
@@ -276,9 +276,9 @@ export interface PageBootstrap {
   page: UiPageName | null;
   language: UiLanguage;
   query: URLSearchParams;
-  /** 文案查表（已绑定语言）。 */
+ /** 文案查表（已绑定语言）。 */
   t(key: string): string;
-  /** 设置 document.title（自测会覆盖它）。 */
+ /** 设置 document.title（自测会覆盖它）。 */
   setTitle(text: string): void;
 }
 
@@ -297,14 +297,14 @@ export function setupPage(pageName: string, options: { navigatorLanguage?: strin
   const page = (definition?.name ?? null) as UiPageName | null;
   const t = (key: string): string => uiText(language, key);
   const setTitle = (text: string): void => {
-    // title 固定到 head：RTL 页面标题（E2E 用 tab.title 断言语言生效）不会因 body 重绘丢失。
+ // title 固定到 head：RTL 页面标题（E2E 用 tab.title 断言语言生效）不会因 body 重绘丢失。
     setDocumentTitle(typeof document === 'undefined' ? null : document, text);
   };
   const applyDirection = (): void => {
     try {
       applyDocumentDirection(typeof document === 'undefined' ? null : document.documentElement, language);
     } catch {
-      // 非文档环境（单测）忽略
+ // 非文档环境（单测）忽略
     }
   };
   applyDirection();
@@ -313,7 +313,7 @@ export function setupPage(pageName: string, options: { navigatorLanguage?: strin
       document.addEventListener('DOMContentLoaded', applyDirection, { once: true });
     }
   } catch {
-    // 同上
+ // 同上
   }
   applyBaseStyles();
   setTitle(page ? uiTitle(language, page) : 'BridgeDeck');
@@ -352,7 +352,7 @@ img.preview { max-width: 100%; border: 1px solid var(--bb-line); border-radius: 
 `;
     document.head.appendChild(style);
   } catch {
-    // 非文档环境忽略
+ // 非文档环境忽略
   }
 }
 
@@ -389,7 +389,7 @@ export function reportSelftest(kind: string, detail: string, ok = true): void {
   try {
     document.title = (ok ? 'SELFTEST:ok:' : 'SELFTEST:fail:') + kind + ':' + detail;
   } catch {
-    // 忽略
+ // 忽略
   }
 }
 

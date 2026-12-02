@@ -1,14 +1,14 @@
 // 长截图分块采集：设备像素分块、固定顶/底带重绘、stale 后的补拍与按 tile 重写。
 //
 // W2-A 深度补强（状态机/多段固定带/分片 manifest/断点恢复/预算）：
-//   * 每次采集在 lib/longshot-state.js 里登记一条显式运行（idle→capturing→stitching→sealed /
-//     stale / recovered / failed），返回值带 state 证据；
-//   * 分段规划交给 lib/longshot-segments.js（段边界 + 重叠区 + 分数 DPR + 固定带只画首/末段）；
-//   * 每段落盘后写 lib/longshot-manifest.js 的索引（{version,total,dpr,segments[],sealed,createdAt}），
-//     并对已落盘分片做 hash 读回校验，校验失败的分片重取（refetch）；
-//   * 像素/内存/并发预算交给 lib/longshot-budget.js，超限时降级 DPR 或显式截断，
-//     结果带 {budget, used, degraded, reason}；
-//   * 崩溃恢复沿用 longshot-recover.js 的语义（IndexedDB tile 重拼），manifest 只是新增证据。
+// * 每次采集在 lib/longshot-state.js 里登记一条显式运行（idle→capturing→stitching→sealed /
+//    stale / recovered / failed），返回值带 state 证据；
+// * 分段规划交给 lib/longshot-segments.js（段边界 + 重叠区 + 分数 DPR + 固定带只画首/末段）；
+// * 每段落盘后写 lib/longshot-manifest.js 的索引（{version,total,dpr,segments[],sealed,createdAt}），
+//    并对已落盘分片做 hash 读回校验，校验失败的分片重取（refetch）；
+// * 像素/内存/并发预算交给 lib/longshot-budget.js，超限时降级 DPR 或显式截断，
+//    结果带 {budget, used, degraded, reason}；
+// * 崩溃恢复沿用 longshot-recover.js 的语义（IndexedDB tile 重拼），manifest 只是新增证据。
 import { send as cdpSend } from './debugger.js';
 import { execPage } from './inject.js';
 import { withTimeout } from './timeout.js';
@@ -112,10 +112,10 @@ async function redrawSegmentBand(options) {
 
 /**
  * 分段采集（超过单画布上限的超大页）：
- *   - 段规划来自 lib/longshot-segments（分数 DPR 下 CDP clip 用 CSS 坐标、按设备像素推进）；
- *   - 每段落盘成 PNG，写入 manifest（含 offset/bytes/hash/dpr），崩溃后可断点恢复；
- *   - 首段重绘固定顶带、末段重绘固定底带；
- *   - 结束前读回分片 hash 校验，不一致的分片重取一次（refetch），仍不一致则标记失败证据。
+ * - 段规划来自 lib/longshot-segments（分数 DPR 下 CDP clip 用 CSS 坐标、按设备像素推进）；
+ * - 每段落盘成 PNG，写入 manifest（含 offset/bytes/hash/dpr），崩溃后可断点恢复；
+ * - 首段重绘固定顶带、末段重绘固定底带；
+ * - 结束前读回分片 hash 校验，不一致的分片重取一次（refetch），仍不一致则标记失败证据。
  */
 async function captureSegments(tabId, tabUrl, budgetPlan, tileSize, options, captureId) {
   const scale = budgetPlan.dpr;
@@ -176,7 +176,7 @@ async function captureSegments(tabId, tabUrl, budgetPlan, tileSize, options, cap
       const bytes = new Uint8Array(await blob.arrayBuffer());
       const bitmap = await createImageBitmap(blob);
       try {
-        // 分数 DPR 下 CDP 返回的像素可能 ±1：统一拉伸到目标 tile 尺寸，避免接缝/缺口。
+ // 分数 DPR 下 CDP 返回的像素可能 ±1：统一拉伸到目标 tile 尺寸，避免接缝/缺口。
         context.drawImage(bitmap, 0, 0, bitmap.width, bitmap.height, rect.x, rect.y, rect.width, rect.height);
       } finally {
         bitmap.close();
@@ -252,8 +252,8 @@ async function captureSegments(tabId, tabUrl, budgetPlan, tileSize, options, cap
       '（offset ' + segment.drawY + '，dpr ' + scale + '，hash ' + rendered.hash.slice(0, 8) + '）');
   }
 
-  // 读回校验：manifest hash ↔ IndexedDB 分片字节；不一致就重取该段（hash 校验失败重取）。
-  // 落盘完全不可用（配额/隐私模式）时跳过读回，不把"没有分片可校验"当成损坏。
+ // 读回校验：manifest hash ↔ IndexedDB 分片字节；不一致就重取该段（hash 校验失败重取）。
+ // 落盘完全不可用（配额/隐私模式）时跳过读回，不把"没有分片可校验"当成损坏。
   let verification = { checked: 0, mismatched: 0, refetched: 0, hashVerified: true, skipped: persistedSegments === 0 };
   try {
     const stored = persistedSegments > 0 ? await listLongshotTiles(captureId) : [];
@@ -298,7 +298,7 @@ async function captureSegments(tabId, tabUrl, budgetPlan, tileSize, options, cap
     log('分片读回校验失败（标记未校验）：' + verification.error);
   }
 
-  // 封版：分片数必须等于计划段数，且 hash 已校验通过（状态机 seal 闸门同口径）。
+ // 封版：分片数必须等于计划段数，且 hash 已校验通过（状态机 seal 闸门同口径）。
   longshotRuns.transition(captureId, LONGSHOT_EVENTS.STITCH_BEGIN, {
     tiles: tilesTotal,
     segments: segments.length,
@@ -418,7 +418,7 @@ async function captureSingleTiled(tabId, tabUrl, width, height, scale, tileSize,
         tileSeq += 1;
       }
     } catch {
-      // 磁盘分块是恢复增强，失败不阻断截图
+ // 磁盘分块是恢复增强，失败不阻断截图
     }
   };
   const hashBitmap = (bitmap) => {
@@ -462,7 +462,7 @@ async function captureSingleTiled(tabId, tabUrl, width, height, scale, tileSize,
           bitmap.close();
           continue;
         }
-        // 分数 DPR 下 CDP 返回的像素可能 ±1：统一拉伸到目标 tile 尺寸，避免接缝/缺口。
+ // 分数 DPR 下 CDP 返回的像素可能 ±1：统一拉伸到目标 tile 尺寸，避免接缝/缺口。
         ctx.drawImage(bitmap, 0, 0, bitmap.width, bitmap.height, x, y, tileWidth, tileHeight);
         if (tileOptions.persist !== false) await persistTile(bitmap, { x, y, width: tileWidth, height: tileHeight, drawY: y });
         bitmap.close();
@@ -545,7 +545,7 @@ async function captureSingleTiled(tabId, tabUrl, width, height, scale, tileSize,
     });
   }
   if (freshness.stale && attempt < maxStaleAttempts - 1 && recovery.action === 'extend') {
-    // 页面只在底部继续增长：保留已拍内容，只补拍新增 tile（逐 tile 改写）。
+ // 页面只在底部继续增长：保留已拍内容，只补拍新增 tile（逐 tile 改写）。
     const nextWidth = recovery.width;
     const nextHeight = recovery.height;
     const nextCanvas = new OffscreenCanvas(nextWidth, nextHeight);
@@ -562,7 +562,7 @@ async function captureSingleTiled(tabId, tabUrl, width, height, scale, tileSize,
     staleRepairs = 1;
     log('长截图尾部增长：补拍 ' + recovery.y0 + '→' + nextHeight + '（dpr ' + scale + '）');
   } else if (freshness.stale && attempt < maxStaleAttempts - 1 && recovery.action === 'rewrite') {
-    // 尺寸不变但 DOM 变了：重新扫描 tile，只重写内容变化的区域。
+ // 尺寸不变但 DOM 变了：重新扫描 tile，只重写内容变化的区域。
     const nextCanvas = new OffscreenCanvas(deviceWidth, deviceHeight);
     const nextContext = nextCanvas.getContext('2d');
     nextContext.drawImage(canvas, 0, 0);
@@ -596,7 +596,7 @@ async function captureSingleTiled(tabId, tabUrl, width, height, scale, tileSize,
   log('分块截图 ' + tiles + ' 块，尺寸 ' + deviceWidth + 'x' + deviceHeight + '（dpr ' + scale + '，顶栏 ' + bands.fixedTop + '，页脚 ' + bands.fixedFooter + '）');
   await persistLongshotCapture({ id: longshotId, url: tabUrl || '', width: deviceWidth, height: deviceHeight, frames: [{ dataUrl, width: deviceWidth, height: deviceHeight, drawY: 0 }] });
 
-  // 分片索引 manifest：记录每个 tile 的 offset/bytes/hash，供 longshot.recover 断点恢复与 hash 校验。
+ // 分片索引 manifest：记录每个 tile 的 offset/bytes/hash，供 longshot.recover 断点恢复与 hash 校验。
   let manifest = null;
   let manifestVerified = { checked: 0, mismatched: 0, refetched: 0, hashVerified: true, skipped: tileRecords.length === 0 };
   if (tileRecords.length) {
@@ -666,7 +666,7 @@ export async function captureTiledFullPage(tabId, tabUrl, width, height, dprInpu
   });
   if (!begin.ok) log('长截图状态机拒绝 capture.begin（' + begin.code + '）：' + begin.error);
   log('长截图预算：' + describeBudget(budgetPlan));
-  // 过期分片清理（在途 capture 显式保留），失败不阻断截图。
+ // 过期分片清理（在途 capture 显式保留），失败不阻断截图。
   try {
     cleanupLongshotManifests({ keep: [captureId] }).catch(() => 0);
   } catch { /* 忽略 */ }
@@ -674,7 +674,7 @@ export async function captureTiledFullPage(tabId, tabUrl, width, height, dprInpu
     const result = budgetPlan.deviceHeight > MAX_TILED_HEIGHT
       ? await captureSegments(tabId, tabUrl, budgetPlan, tileSize, options, captureId)
       : await captureSingleTiled(tabId, tabUrl, width, height, scale, tileSize, options, attempt, maxStaleAttempts, captureId);
-    // stale 重拍会把实际采集委派给新的 captureId；外层这次运行如实记为 failed(stale-delegated)。
+ // stale 重拍会把实际采集委派给新的 captureId；外层这次运行如实记为 failed(stale-delegated)。
     const delegated = result && result.state && result.state.captureId && result.state.captureId !== captureId;
     if (delegated) {
       longshotRuns.transition(captureId, LONGSHOT_EVENTS.FAIL, { reason: 'stale-delegated', attempts: attempt });

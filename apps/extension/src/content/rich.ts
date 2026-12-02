@@ -3,12 +3,12 @@
 // 设计边界（如实标注，不伪装成 CDP）：
 // - 全部数据来自页面 DOM / ARIA / computed style，**不使用 chrome.debugger**；
 // - `backendNodeId` 是「DOM 顺序号」派生出来的稳定整数 id（不是 CDP backendNodeId），
-//   字段名沿用 CLI/daemon 契约，并在 `backendNodeSource: 'dom-order'` 与 vom.limitations 里写明；
+//    字段名沿用 CLI/daemon 契约，并在 `backendNodeSource: 'dom-order'` 与 vom.limitations 里写明；
 // - VOM 摘要（W7-E 起）：affordance / relations / context / groups 全部由 `packages/vom`
-//   计算（单一实现，不再在 apps 侧自造）；rich.ts 只负责 DOM 事实抽取（vom-facts.ts）与
-//   结果展开。六阶段评分/计费账本/预算裁剪仍不在本层（vomScore 仍是启发式）。
+//    计算（单一实现，不再在 apps 侧自造）；rich.ts 只负责 DOM 事实抽取（vom-facts.ts）与
+//    结果展开。六阶段评分/计费账本/预算裁剪仍不在本层（vomScore 仍是启发式）。
 // - AX 是**摘要子集**：role/name/bounds/可见性/表格坐标，来自 DOM ARIA 投影；没有真实
-//   Accessibility.getFullAXTree 的 ignored/invalid 语义，如实写在 limitations。
+//    Accessibility.getFullAXTree 的 ignored/invalid 语义，如实写在 limitations。
 //
 // 返回结构由 background 的 `observe` 归一后原样上抛（字段名与 CLI/E2E 契约一致）。
 
@@ -90,13 +90,13 @@ export interface RichOptions {
   pipeline?: string;
   debugSurfaces?: boolean;
   closedShadow?: boolean;
-  /** --vom 的权重/计费/预算开关（vom-weights.ts 解析后的结构，或缺省时直接给原始 params 由本层解析）。 */
+ /** --vom 的权重/计费/预算开关（vom-weights.ts 解析后的结构，或缺省时直接给原始 params 由本层解析）。 */
   weights?: VomWeightOptions;
-  /**
-   * VOM 深水区事实（命中测试/对比度/视觉对象/分层/页面图）开关，默认 true。
-   * false 仅用于夹具生成（tests/support/write-vom-fixtures.ts）：facts.json 必须与
-   * 运行时“深水区回填前”的页面事实一致，否则差分基线会被深水区副作用污染。
-   */
+ /**
+ * VOM 深水区事实（命中测试/对比度/视觉对象/分层/页面图）开关，默认 true。
+ * false 仅用于夹具生成（tests/support/write-vom-fixtures.ts）：facts.json 必须与
+ * 运行时“深水区回填前”的页面事实一致，否则差分基线会被深水区副作用污染。
+ */
   deepFacts?: boolean;
 }
 
@@ -149,32 +149,32 @@ export interface RichNode {
   domChecked?: boolean;
   formStateStale?: boolean;
   ax?: { role: string; name: string; backendNodeId: number; nodeId?: string };
-  /** 类型化 affordance（packages/vom.affordanceForNode 的判定；observe --vom 时填充）。 */
+ /** 类型化 affordance（packages/vom.affordanceForNode 的判定；observe --vom 时填充）。 */
   affordance?: AffordanceResult;
-  /**
-   * 跨 revision 稳定的引用（`s-<hash>`）。
-   * 与 background refDetails 用同一套 identity/hash（refs/registry.ts），
-   * 供 `refs negotiate <stableRef>` 命中注册表（5b）。
-   */
+ /**
+ * 跨 revision 稳定的引用（`s-<hash>`）。
+ * 与 background refDetails 用同一套 identity/hash（refs/registry.ts），
+ * 供 `refs negotiate <stableRef>` 命中注册表（5b）。
+ */
   stableRef?: string | null;
-  // ---- VOM 深水区事实（observe --vom；vom-deep.ts 回填）----
-  /** 命中测试结论（self/descendant/ancestor/blocked/pointer-events-none/offscreen/…）。 */
+ // ---- VOM 深水区事实（observe --vom；vom-deep.ts 回填）----
+ /** 命中测试结论（self/descendant/ancestor/blocked/pointer-events-none/offscreen/…）。 */
   hitTest?: string | null;
-  /** 被谁挡住（hitTest=blocked 时；{tag,role,id,name}）。 */
+ /** 被谁挡住（hitTest=blocked 时；{tag,role,id,name}）。 */
   occludedBy?: { tag: string; role: string | null; id: string | null; name: string | null } | null;
-  /** 是否与视口相交。 */
+ /** 是否与视口相交。 */
   inViewport?: boolean;
-  /** 文字对有效背景的 WCAG 对比度（两位小数；解析失败 null）。 */
+ /** 文字对有效背景的 WCAG 对比度（两位小数；解析失败 null）。 */
   contrast?: number | null;
-  /** 对比度低于 4.5 的文字节点。 */
+ /** 对比度低于 4.5 的文字节点。 */
   lowContrast?: boolean;
-  /** 页面图里的公开 id（= 本节点 id；vom.graph 用）。 */
+ /** 页面图里的公开 id（= 本节点 id；vom.graph 用）。 */
   graphKey?: string | null;
-  /** observed 节点的公开 id 优先项（TS 扩展字段；保证 vom.graph 用 rich 节点 id，与 ancestorIds 对齐）。 */
+ /** observed 节点的公开 id 优先项（TS 扩展字段；保证 vom.graph 用 rich 节点 id，与 ancestorIds 对齐）。 */
   vomId?: string | null;
-  /** 页面图里的父节点 id。 */
+ /** 页面图里的父节点 id。 */
   parentId?: string | null;
-  /** 页面图里的祖先 id 链（近 → 远；与 vom.graph 的 parentId 链一致）。 */
+ /** 页面图里的祖先 id 链（近 → 远；与 vom.graph 的 parentId 链一致）。 */
   ancestorIds?: string[];
 }
 
@@ -222,7 +222,7 @@ export interface RichVomEdge {
   type: string;
   from: string;
   to: string;
-  /** child 边的兼容字段（JS 基线 vom.edges 同形；E2E 35h 消费）。 */
+ /** child 边的兼容字段（JS 基线 vom.edges 同形；E2E 35h 消费）。 */
   child?: string;
   parent?: string;
 }
@@ -275,15 +275,15 @@ export interface RichVomPayload {
   nodes: RichNode[];
   edges: RichVomEdge[];
   affordance: AffordanceSummary;
-  /** 完整关系图（containment/ownership/roots/AX 边；E2E 35h 消费）。 */
+ /** 完整关系图（containment/ownership/roots/AX 边；E2E 35h 消费）。 */
   graph: VomGraphPayload;
-  /** 图计数（节点/边/按类型；跨帧子图 counts.nodes 同形）。 */
+ /** 图计数（节点/边/按类型；跨帧子图 counts.nodes 同形）。 */
   counts: { nodes: number; edges: number; byType: Record<string, number> };
-  /** 视觉对象清单（区域 + 可动作 ref；与顶层 visualObjects 同源）。 */
+ /** 视觉对象清单（区域 + 可动作 ref；与顶层 visualObjects 同源）。 */
   visual: VomVisualObject[];
-  /** 采集问题（正常页面为空数组；只记录真实失败）。 */
+ /** 采集问题（正常页面为空数组；只记录真实失败）。 */
   issues: VomCaptureIssue[];
-  /** packages/vom 摘要的不变量自检（空 violations = 通过；不伪造通过）。 */
+ /** packages/vom 摘要的不变量自检（空 violations = 通过；不伪造通过）。 */
   selfCheck: { ok: boolean; violations: string[] };
   limitations: string[];
 }
@@ -321,38 +321,38 @@ export interface RichResult {
   pipeline?: string;
   fallback?: 'ax';
   vom?: RichVomPayload;
-  /** packages/vom 的 affordance 汇总（observe --vom）。 */
+ /** packages/vom 的 affordance 汇总（observe --vom）。 */
   vomAffordance?: AffordanceSummary;
-  /** packages/vom 的关系图 v3（observe --vom；与 JS observe 顶层 `relations` 同名同形）。 */
+ /** packages/vom 的关系图 v3（observe --vom；与 JS observe 顶层 `relations` 同名同形）。 */
   relations?: VomRelationGraph;
-  /** packages/vom 的语义上下文模型（landmark/form/table；与 JS observe 顶层 `context` 同形）。 */
+ /** packages/vom 的语义上下文模型（landmark/form/table；与 JS observe 顶层 `context` 同形）。 */
   context?: VomContextModel;
-  /** packages/vom context 的组摘要（landmark/form/table 计数 + 前 N 组）。 */
+ /** packages/vom context 的组摘要（landmark/form/table 计数 + 前 N 组）。 */
   groups?: VomGroupsSummary;
-  /** 一行诊断文本（结构化字段仍是唯一事实源）。 */
+ /** 一行诊断文本（结构化字段仍是唯一事实源）。 */
   vomSummaryText?: string;
-  /** 顶层阶段指标（页面采集/计时证据；observe --vom 与 --facts 时提供）。 */
+ /** 顶层阶段指标（页面采集/计时证据；observe --vom 与 --facts 时提供）。 */
   stages?: RichStagesSummary;
-  /** 视觉对象（canvas/图片/自绘区域 + 可动作 ref 的 stableRef）。 */
+ /** 视觉对象（canvas/图片/自绘区域 + 可动作 ref 的 stableRef）。 */
   visualObjects?: VomVisualObject[];
-  /** paint-order 分层（L2 带：modal/mask；observe --vom 时提供）。 */
+ /** paint-order 分层（L2 带：modal/mask；observe --vom 时提供）。 */
   layers?: VomLayerBand[];
-  /** 采集问题（只记录真实失败；正常页面为空数组）。 */
+ /** 采集问题（只记录真实失败；正常页面为空数组）。 */
   issues?: VomCaptureIssue[];
   deepVom?: RichDeepVomPayload;
   ariaSnapshot?: string;
   semantic?: { version: 1; stats: { members: number; groups: number } };
   observation?: string;
   debugSurfaces?: string;
-  /** --vom 的打分/计费/预算账本（字段与 JS observe.vomWeights 同形；5b 消费）。 */
+ /** --vom 的打分/计费/预算账本（字段与 JS observe.vomWeights 同形；5b 消费）。 */
   vomWeights?: VomWeightsPayload;
-  /** --vom-explain 的逐节点因素明细。 */
+ /** --vom-explain 的逐节点因素明细。 */
   vomExplain?: Record<string, VomScoreFactor[]> | null;
-  /** closed shadow 只读条目（background 透传候选，内容脚本编号 @eN；20v）。 */
+ /** closed shadow 只读条目（background 透传候选，内容脚本编号 @eN；20v）。 */
   closedShadow?: ContentClosedShadowEntry[];
-  /** 未映射到 @eN 的可交互元素（AX/closed shadow 补充；5f）。 */
+ /** 未映射到 @eN 的可交互元素（AX/closed shadow 补充；5f）。 */
   unmappedAx?: ContentUnmappedAxEntry[];
-  /** 本帧 CDP session 语义（`tabId:frameId`；background 透传时回显，35b）。 */
+ /** 本帧 CDP session 语义（`tabId:frameId`；background 透传时回显，35b）。 */
   cdpSessionId?: string | null;
 }
 
@@ -441,7 +441,7 @@ export function collectElements(env: DomEnvironment): { collected: Collected[]; 
           const inner = root.querySelectorAll?.('*');
           if (inner) pushAll(inner, depth + 1, true);
         } catch {
-          // 读不到 shadow 内容（closed）时只保留 host，不报错
+ // 读不到 shadow 内容（closed）时只保留 host，不报错
         }
       }
     }
@@ -450,7 +450,7 @@ export function collectElements(env: DomEnvironment): { collected: Collected[]; 
     const list = doc.querySelectorAll?.('*');
     if (list) pushAll(list, 0, false);
   } catch {
-    // 页面处于卸载过程：返回空集合
+ // 页面处于卸载过程：返回空集合
   }
   return { collected, shadowRoots };
 }
@@ -547,7 +547,7 @@ function domValueOf(el: ElementLike): { domValue?: string; domChecked?: boolean;
     return { domChecked: (el as { checked?: boolean }).checked === true };
   }
   if (type === 'password') {
-    // 密码不回传明文：只回遮蔽值（页面事实的脱敏投影）。
+ // 密码不回传明文：只回遮蔽值（页面事实的脱敏投影）。
     const value = String((el as { value?: string }).value ?? '');
     return value ? { domValue: '********', masked: true } : { domValue: '' };
   }
@@ -598,7 +598,7 @@ function headersOf(el: ElementLike): string[] {
     const ths = first?.querySelectorAll?.('th');
     if (ths && ths.length) return Array.from(ths).map((item) => normalizeText(item.textContent)).filter(Boolean).slice(0, 24);
   } catch {
-    // 忽略
+ // 忽略
   }
   return [];
 }
@@ -781,7 +781,7 @@ export function buildRichObservation(
     const keep = options.vom === true || options.vomDeep === true || options.facts === true || options.ax === true;
     if (keep || interactive || Boolean(role)) nodes.push(node);
   }
-  // 祖先链（只记录同样进入载荷的节点；用于 VOM relations 的 contains 边）。
+ // 祖先链（只记录同样进入载荷的节点；用于 VOM relations 的 contains 边）。
   const byId = new Map<string, RichNode>();
   for (const node of nodes) byId.set(node.id, node);
   for (const item of collected) {
@@ -825,7 +825,7 @@ export function buildRichObservation(
       axIdByNode.set(node, ax.id);
     }
   }
-  // AX ↔ VOM 合并：同一 DOM 元素派生 → backendNodeId 直接对齐（byBounds 留 0，不虚构）。
+ // AX ↔ VOM 合并：同一 DOM 元素派生 → backendNodeId 直接对齐（byBounds 留 0，不虚构）。
   const axByBackend = new Map<number, RichAxNode>();
   for (const ax of axNodes) axByBackend.set(ax.backendNodeId, ax);
   let matched = 0;
@@ -859,10 +859,10 @@ export function buildRichObservation(
   let vomSummary: VomUnifiedSummary | null = null;
   if (options.vom === true) {
     const elapsed = Date.now() - started;
-    // 1) DOM 事实抽取（vom-facts.ts）→ packages/vom 统一摘要（vom-summary.ts）。
-    //    注意：这里不判定 affordance/关系/上下文，只把 rich 节点 + 元素属性投影成 facts。
-    //    先算 facts 再回填深水区事实：深水区会改 clickable（遮挡/pointer-events），
-    //    affordance 判定必须基于“动作前”的页面事实，否则深水区事实会反过来污染语义。
+ // 1) DOM 事实抽取（vom-facts.ts）→ packages/vom 统一摘要（vom-summary.ts）。
+ // 注意：这里不判定 affordance/关系/上下文，只把 rich 节点 + 元素属性投影成 facts。
+ // 先算 facts 再回填深水区事实：深水区会改 clickable（遮挡/pointer-events），
+ // affordance 判定必须基于“动作前”的页面事实，否则深水区事实会反过来污染语义。
     vomFacts = buildVomPageFacts({
       url: built.url,
       title: built.title,
@@ -879,9 +879,9 @@ export function buildRichObservation(
       const affordance = affordanceById.get(node.id);
       if (affordance) node.affordance = affordance;
     }
-    // 2) VOM 深水区（vom-deep.ts）：命中测试/屏外/对比度/遮挡 → 回填节点字段。
+ // 2) VOM 深水区（vom-deep.ts）：命中测试/屏外/对比度/遮挡 → 回填节点字段。
     const issues = createVomCaptureIssues();
-    // deepFacts=false 只用于夹具生成：facts JSON 必须与运行时“深水区回填前”的页面事实一致。
+ // deepFacts=false 只用于夹具生成：facts JSON 必须与运行时“深水区回填前”的页面事实一致。
     const deepEnabled = options.deepFacts !== false;
     let visibilityMs = 1;
     let semanticsMs = 1;
@@ -906,7 +906,7 @@ export function buildRichObservation(
         issues.note('visibility', error);
       }
       visibilityMs = Math.max(1, Date.now() - visibilityStarted);
-      // 3) 视觉对象（canvas/图片/自绘区域 + 可动作 ref 的 stableRef）与 paint-order 分层。
+ // 3) 视觉对象（canvas/图片/自绘区域 + 可动作 ref 的 stableRef）与 paint-order 分层。
       const semanticsStarted = Date.now();
       try {
         visualObjects = collectVisualObjects({
@@ -928,7 +928,7 @@ export function buildRichObservation(
         issues.note('paint', error);
       }
       semanticsMs = Math.max(1, Date.now() - semanticsStarted);
-      // 4) 页面图 → 公开图（containment/ownership/roots；--ax 时并入 AX 父子边）。
+ // 4) 页面图 → 公开图（containment/ownership/roots；--ax 时并入 AX 父子边）。
       try {
         const iframeElements = (() => {
           try {
@@ -940,8 +940,8 @@ export function buildRichObservation(
         })();
         const refByNodeId = new Map<string, string>();
         for (const node of nodes) if (node.ref) refByNodeId.set(node.id, node.ref);
-        // 观察节点必须在 buildVomGraph 之前带 graphKey/vomId：前者把原始图节点映射回 rich 节点，
-        // 后者让公开 id 用 rich 节点 id（否则会退化成 @eN ref，与 vom.nodes[].ancestorIds 对不上）。
+ // 观察节点必须在 buildVomGraph 之前带 graphKey/vomId：前者把原始图节点映射回 rich 节点，
+ // 后者让公开 id 用 rich 节点 id（否则会退化成 @eN ref，与 vom.nodes[].ancestorIds 对不上）。
         for (const node of nodes) {
           node.graphKey = node.id;
           node.vomId = node.id;
@@ -1025,8 +1025,8 @@ export function buildRichObservation(
       selfCheck: { ok: violations.length === 0, violations },
       limitations: [...RICH_LIMITATIONS, ...VOM_DEEP_LIMITATIONS, ...vomSummary.limitations],
     };
-    // 顶层字段与 JS observe 同名同形：relations/context/groups 直接由 packages/vom 产出；
-    // visualObjects/layers/issues/stages 是 VOM 深水区字段（JS observe 同名字段）。
+ // 顶层字段与 JS observe 同名同形：relations/context/groups 直接由 packages/vom 产出；
+ // visualObjects/layers/issues/stages 是 VOM 深水区字段（JS observe 同名字段）。
     result.vomAffordance = vomSummary.affordance;
     result.relations = vomSummary.relations;
     result.context = vomSummary.context;
@@ -1035,11 +1035,11 @@ export function buildRichObservation(
     result.layers = deepLayers;
     result.issues = issues.issues;
     result.vomSummaryText = renderVomSummaryText(vomSummary);
-    // semantic 仍保留既有版本/成员字段；groups 来自 packages/vom context（不再写死 0）。
+ // semantic 仍保留既有版本/成员字段；groups 来自 packages/vom context（不再写死 0）。
     result.semantic = { version: 1, stats: { members: nodes.length, groups: vomSummary.groups.total } };
     result.ariaSnapshot = axText;
     result.nodes = nodes;
-    // 5) 顶层阶段指标：与 JS 页面库 finishFunnel 同口径，供 CLI/E2E 读取。
+ // 5) 顶层阶段指标：与 JS 页面库 finishFunnel 同口径，供 CLI/E2E 读取。
     const observationLines = String(built.observation ?? '').split('\n');
     let tokens = 0;
     let maxLineTokens = 0;
@@ -1069,9 +1069,9 @@ export function buildRichObservation(
       },
     };
   }
-  // --vom 的权重/计费/预算管线（5b）：接在语义关系/深水区事实之后，只裁 nodes 数组。
-  // 结果字段名与 JS observe.vomWeights 同形（E2E 5b 直接消费）；nodes 与 vom.nodes 是
-  // 同一个数组引用，原地 splice 保证两处一致。
+ // --vom 的权重/计费/预算管线（5b）：接在语义关系/深水区事实之后，只裁 nodes 数组。
+ // 结果字段名与 JS observe.vomWeights 同形（E2E 5b 直接消费）；nodes 与 vom.nodes 是
+ // 同一个数组引用，原地 splice 保证两处一致。
   if (options.vom === true) {
     const pipeline = applyVomWeights(
       nodes,
@@ -1091,7 +1091,7 @@ export function buildRichObservation(
     result.vomWeights = pipeline.vomWeights;
     if (pipeline.vomExplain) result.vomExplain = pipeline.vomExplain;
     result.semantic = { version: 1, stats: { members: nodes.length, groups: result.vom ? result.vom.stats.groups : 0 } };
-    // stages 的 emitted/refs 跟着预算后的节点数走（不把裁剪前的计数当最终事实）。
+ // stages 的 emitted/refs 跟着预算后的节点数走（不把裁剪前的计数当最终事实）。
     if (result.stages) {
       result.stages.emitted = nodes.length;
       result.stages.refs = nodes.filter((node) => node.ref !== null).length;
@@ -1122,7 +1122,7 @@ export function buildRichObservation(
   }
   if (options.ax === true) {
     result.axNodes = axNodes;
-    // matched 只统计“可交互且 AX 合并成功”的节点（与 page-lib interactiveTotal 同量纲）。
+ // matched 只统计“可交互且 AX 合并成功”的节点（与 page-lib interactiveTotal 同量纲）。
     result.axJoin = {
       matched: interactiveMatched,
       byBackendNodeId: interactiveMatched,
@@ -1145,7 +1145,7 @@ export function buildRichObservation(
   }
   if (options.pipeline === 'ax') {
     result.pipeline = 'ax';
-    // AX 管线：不带 @eN ref（没有 page-lib ref 表），节点来自 AX 摘要但保留几何/交互标记。
+ // AX 管线：不带 @eN ref（没有 page-lib ref 表），节点来自 AX 摘要但保留几何/交互标记。
     const byBackend = new Map<number, RichNode>();
     for (const node of nodes) byBackend.set(node.backendNodeId, node);
     result.nodes = axNodes.map((ax) => {
@@ -1222,7 +1222,7 @@ export function attachStableRefs(
 // 数据源在 background（CDP DOM.pierce / Accessibility），内容脚本只做：
 // - closed shadow：编号 @eN（接在主文档 ref 之后）+ 写观察行 + 回传条目给 background 登记；
 // - 未映射 AX：按 JS renderUnmappedAx 的行格式补“未映射的可交互元素”段（无 ref）。
-// ---------------------------------------------------------------------------
+//    ---------------------------------------------------------------------------
 
 function boundsLikeOf(value: unknown): { x: number; y: number; width: number; height: number } | null {
   if (!value || typeof value !== 'object') return null;
@@ -1279,7 +1279,7 @@ export function mergeClosedShadowEntries(input: {
     };
     next += 1;
     entries.push(entry);
-    // 行格式与 JS 页面库一致：`- @eN tag "text"  (closed shadow)`。
+ // 行格式与 JS 页面库一致：`- @eN tag "text" (closed shadow)`。
     lines.push('- ' + entry.ref + ' ' + tag + ' ' + JSON.stringify(text) + '  (closed shadow)');
   }
   const base = String(input.observation ?? '');

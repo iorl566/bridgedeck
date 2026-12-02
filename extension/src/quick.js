@@ -71,7 +71,7 @@ export async function showManualOverlay(tabId, frames = 0) {
     const lang = await readUiLang();
     await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, func: manualOverlayFunc, args: [Number(frames) || 0, lang, OVERLAY_THEME, overlayTexts(lang)] });
   } catch {
-    // 页面不可注入时忽略
+ // 页面不可注入时忽略
   }
 }
 
@@ -79,7 +79,7 @@ export async function hideManualOverlay(tabId) {
   try {
     await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, func: () => { const n = document.getElementById('__bb_manual_host'); if (n) n.remove(); } });
   } catch {
-    // 忽略
+ // 忽略
   }
 }
 

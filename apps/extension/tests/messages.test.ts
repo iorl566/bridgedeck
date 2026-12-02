@@ -19,7 +19,7 @@ test('buildStatus 输出协议/体量常量与运行时长', () => {
   const status = buildStatus(3, Date.now() - 1500, '0.3.0');
   assert.equal(status.name, 'BridgeDeck');
   assert.equal(status.version, '0.3.0');
-  assert.equal(status.protocol, '1.9');
+  assert.equal(status.protocol, '2.0');
   assert.equal(status.canonicalMethods, 165);
   assert.equal(status.mcpTools, 67);
   assert.equal(status.openTabs, 3);

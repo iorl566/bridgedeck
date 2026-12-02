@@ -1,14 +1,14 @@
 // cli/lib/json-contract.mjs —— `--json` 的稳定信封（成功/失败/分页/截断）。
 //
 // 目标：把每个命令的 JSON 输出收敛到同一份契约，且**只做加法**——
-//   ok / result / error 的既有含义一个字节都不变，只追加：
-//     schema      契约版本（bb.cli/1）
-//     command     顶层命令（tab / session / ...）
-//     subcommand  子命令（list / close / ...），没有子命令时省略
-//     page        分页/截断元数据（returned/total/totalExact/hasMore/truncated）
-//     error.hint  恢复提示（来自 lib/error-codes.mjs 的单一来源）
-//   page 里的 total 只有在协议真的返回总数时才 totalExact=true；否则用
-//   returned 作为下界并显式标注，避免调用方把“本页条数”误当“总数”。
+// ok / result / error 的既有含义一个字节都不变，只追加：
+// schema 契约版本（bb.cli/1）
+// command 顶层命令（tab / session / ...）
+// subcommand 子命令（list / close / ...），没有子命令时省略
+// page 分页/截断元数据（returned/total/totalExact/hasMore/truncated）
+// error.hint 恢复提示（来自 lib/error-codes.mjs 的单一来源）
+// page 里的 total 只有在协议真的返回总数时才 totalExact=true；否则用
+// returned 作为下界并显式标注，避免调用方把“本页条数”误当“总数”。
 import { recoveryHint } from '../../lib/error-codes.mjs';
 
 export const JSON_SCHEMA_ID = 'bb.cli/1';
@@ -80,7 +80,7 @@ export function normalizePage(input = {}) {
   if (hasMore === undefined) {
     if (returned !== undefined && limit !== undefined && limit > 0) hasMore = returned >= limit;
     else if (truncated !== undefined) hasMore = truncated;
-    // 不是分页命令（没有 limit / 没有 truncated 标记）→ 没有更多页。
+ // 不是分页命令（没有 limit / 没有 truncated 标记）→ 没有更多页。
     else if (returned !== undefined) hasMore = false;
   }
   const page = {};

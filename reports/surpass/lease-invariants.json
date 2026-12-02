@@ -1,0 +1,97 @@
+{
+  "schema": "bridge.lease-invariants/1",
+  "generatedAt": "2026-12-02T06:10:10.468Z",
+  "binary": {
+    "path": "target\\release\\bb-daemon.exe",
+    "bytes": 1827840,
+    "sha256": "c9248a39c91c24d4ac43dd65d47c3ec8b0ccd731f1254ae9f3c4d55e4b0cd157"
+  },
+  "seed": 20261202,
+  "ops": 200,
+  "sessions": 4,
+  "checks": 42,
+  "mockCalls": 4,
+  "invariants": [
+    "I1-holder-member",
+    "I2-epoch-monotonic",
+    "I3-waiter-dup",
+    "I3-waiter-is-holder",
+    "I4-lease-cap",
+    "I5-session-count"
+  ],
+  "violations": [],
+  "allOk": true,
+  "holderHistoryTail": [
+    {
+      "opIndex": 170,
+      "holder": "sa89995af1d39",
+      "epoch": 65,
+      "waiters": [
+        "sb473675be448"
+      ],
+      "sessionCount": 4
+    },
+    {
+      "opIndex": 175,
+      "holder": "sbc3c18cb4770",
+      "epoch": 66,
+      "waiters": [
+        "sb473675be448"
+      ],
+      "sessionCount": 4
+    },
+    {
+      "opIndex": 180,
+      "holder": "sbc3c18cb4770",
+      "epoch": 66,
+      "waiters": [
+        "sb473675be448"
+      ],
+      "sessionCount": 4
+    },
+    {
+      "opIndex": 185,
+      "holder": "sbc3c18cb4770",
+      "epoch": 70,
+      "waiters": [],
+      "sessionCount": 4
+    },
+    {
+      "opIndex": 190,
+      "holder": "sbc3c18cb4770",
+      "epoch": 70,
+      "waiters": [
+        "sa89995af1d39"
+      ],
+      "sessionCount": 4
+    },
+    {
+      "opIndex": 195,
+      "holder": "sb34ca98d8f94",
+      "epoch": 72,
+      "waiters": [
+        "sa89995af1d39"
+      ],
+      "sessionCount": 4
+    },
+    {
+      "opIndex": 199,
+      "holder": "sb34ca98d8f94",
+      "epoch": 72,
+      "waiters": [
+        "sa89995af1d39"
+      ],
+      "sessionCount": 4
+    },
+    {
+      "opIndex": 200,
+      "holder": "sb34ca98d8f94",
+      "epoch": 72,
+      "waiters": [
+        "sa89995af1d39"
+      ],
+      "sessionCount": 4
+    }
+  ],
+  "note": "真实 release daemon + WS mock；固定 seed 可复跑；holder/epoch/waiters/租约上限逐步校验"
+}

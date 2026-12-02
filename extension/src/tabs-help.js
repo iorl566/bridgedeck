@@ -26,7 +26,7 @@ export async function requestHelp(params = {}) {
   const timeoutMs = Math.min(Math.max(Number.isFinite(rawTimeout) && rawTimeout > 0 ? rawTimeout : 180000, 5000), 600000);
   const requestId = crypto.randomUUID();
   const pending = waitHumanDecision(requestId, timeoutMs, () => ({ action: 'timeout' }));
-  // 完成条件：人工完成页面操作后自动交还，不必再点卡片按钮。
+ // 完成条件：人工完成页面操作后自动交还，不必再点卡片按钮。
   const criteria = (Array.isArray(params.criteria) ? params.criteria : [])
     .filter((item) => item && typeof item === 'object')
     .slice(0, 10)
@@ -51,7 +51,7 @@ export async function requestHelp(params = {}) {
           const current = await chrome.tabs.get(tabId);
           currentUrl = current && current.url ? String(current.url) : '';
         } catch {
-          // 标签页可能已关闭：交给 pending 的超时/关闭逻辑
+ // 标签页可能已关闭：交给 pending 的超时/关闭逻辑
         }
         const urlOk = criteria
           .filter((item) => item.kind === 'url_contains')
@@ -65,13 +65,13 @@ export async function requestHelp(params = {}) {
           if (checked && checked.ok === true) return { action: 'done', note: 'completion criteria satisfied' };
         } catch (error) {
           criteriaLast = { error: String((error && error.message) || error), code: error && error.code };
-          // 页面暂时不可执行：下一轮再试
+ // 页面暂时不可执行：下一轮再试
         }
       }
       return null;
     })();
   }
-  // 支持多目标：params.targets 数组，或逗号分隔的 params.target；第一个作为主目标（卡片锚点），其余画额外高亮。
+ // 支持多目标：params.targets 数组，或逗号分隔的 params.target；第一个作为主目标（卡片锚点），其余画额外高亮。
   const rawTargets = Array.isArray(params.targets) ? params.targets : (params.target ? String(params.target).split(',') : []);
   const targets = rawTargets.map((item) => String(item || '').trim()).filter(Boolean).slice(0, 8);
   let highlightTarget = '';
@@ -105,7 +105,7 @@ export async function requestHelp(params = {}) {
       await withTimeout(chrome.windows.update(tab.windowId, { focused: true }), 3000, 'windows.update');
       await withTimeout(chrome.tabs.update(tabId, { active: true }), 3000, 'tabs.update');
     } catch {
-      // 忽略置前失败
+ // 忽略置前失败
     }
     log('请求人工协助 tab=' + tabId + ' timeout=' + timeoutMs + (criteria.length ? ' criteria=' + criteria.length : ''));
     let answer;
@@ -116,11 +116,11 @@ export async function requestHelp(params = {}) {
     }
     clearActionNotification('help', requestId);
     try { await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, func: () => { const n = document.getElementById('__bb_help_host'); if (n) n.remove(); const h = document.getElementById('__bb_help_highlight'); if (h) h.remove(); document.querySelectorAll('[data-bb-help-extra]').forEach((el) => el.remove()); } }); } catch { /* 页面可能已关闭 */ }
-    // 用户点“完成并交还控制权”（或完成条件满足）＝明确把控制权交回 Agent：
-    // 解除可能由协助期间人工输入触发的 daemon auto pause，并把 controller 收回 agent-ready。
+ // 用户点“完成并交还控制权”（或完成条件满足）＝明确把控制权交回 Agent：
+ // 解除可能由协助期间人工输入触发的 daemon auto pause，并把 controller 收回 agent-ready。
     if (answer.action === 'done') {
-      // force：即使本地还没收到 daemon 的 auto pause 事件（交还先于事件到达），也要显式
-      // 发 resume；daemon 会把会话从 paused 恢复，尾随的 auto pause 由 bridge 的交还窗口丢弃。
+ // force：即使本地还没收到 daemon 的 auto pause 事件（交还先于事件到达），也要显式
+ // 发 resume；daemon 会把会话从 paused 恢复，尾随的 auto pause 由 bridge 的交还窗口丢弃。
       await resumeTakeover(tabId, { source: 'request-help.done', force: true }).catch(() => {});
     }
     await showTakeover(tabId, {}).catch(() => {});
@@ -140,7 +140,7 @@ export async function controlHint(params = {}) {
       func: () => { document.getElementById('__bb_control_hint')?.remove(); },
     });
   } catch {
-    // 页面不可注入时忽略
+ // 页面不可注入时忽略
   }
   return { ok: true, enabled: false };
 }

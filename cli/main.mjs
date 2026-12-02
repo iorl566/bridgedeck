@@ -162,7 +162,7 @@ const VALUE_FLAGS = new Set([
   'max-tokens', 'cursor', 'match-text', 'context-lines', 'find', 'start-line', 'line-count', 'debug', 'expect-revision',
   'capture', 'image-x', 'image-y', 'image-dx', 'image-dy', 'grid-step', 'profile', 'region-scale', 'visual', 'points', 'plan', 'settle', 'depends-on', 'rule', 'rule-file', 'window-ms', 'ms', 'scope', 'ttl', 'label', 'host', 'daemon-url', 'daemon-token', 'operation-id', 'closed-shadow-text', 'until-visible', 'wait-timeout-ms', 'wait-timeout', 'session-scope', 'agent-name', 'project', 'controller-color', 'code', 'input', 'sandbox',
 ]);
-for (const name of ['item-selector', 'max-depth', 'fields', 'tab-id', 'wait-until', 'device', 'ua', 'accept-language', 'max-bytes', 'max-cells', 'max-targets', 'preview-columns', 'max-steps', 'wait-ms', 'command-id', 'url', 'resource-type', 'state', 'kind', 'max-chars', 'pointer', 'budget']) VALUE_FLAGS.add(name);
+for (const name of ['relative-dir', 'item-selector', 'max-depth', 'fields', 'tab-id', 'wait-until', 'device', 'ua', 'accept-language', 'max-bytes', 'max-cells', 'max-targets', 'preview-columns', 'max-steps', 'wait-ms', 'command-id', 'url', 'resource-type', 'state', 'kind', 'max-chars', 'pointer', 'budget']) VALUE_FLAGS.add(name);
 for (const name of ['csv-safe', 'touch', 'no-touch', 'full-page', 'debug-surfaces', 'include-controlled', 'embedded', 'vom', 'ax', 'check', 'mcp', 'delta', 'replace', 'auto', 'force', 'accept-dialog', 'fast', 'off', 'snapshot']) BOOL_FLAGS.add(name);
 for (const name of ['manifest', 'staging', 'backup', 'modifiers', 'key', 'source', 'region', 'interval', 'from', 'dest', 'rollback', 'older-than', 'before', 'allow-domains', 'deny-domains', 'allow-origins', 'secret', 'by', 'min-interval']) VALUE_FLAGS.add(name);
 for (const name of ['no-restart', 'yes', 'dry-run', 'unverified', 'observe', 'facts', 'synthetic', 'quiet', 'verbose', 'diagnostics', 'cdp-frames', 'commands', 'actions', 'heal', 'insight', 'synthetic', 'read-only', 'clear', 'keep-open', 'release', 'foreground', 'share', 'node-scope', 'focus', 'stream', 'reuse-window']) BOOL_FLAGS.add(name);
@@ -319,7 +319,7 @@ async function executeRecipeBlocks(steps, flags) {
 }
 
 async function healAction(command, params, body, flags) {
-  // 默认开启：ref 过期/找不到时自动重新观察并重试一次（--heal=false 可关闭）。
+ // 默认开启：ref 过期/找不到时自动重新观察并重试一次（--heal=false 可关闭）。
   if (flags.heal === false || !body || body.ok) return body;
   const code = String((body.error && body.error.code) || '');
   if (!/STALE|NOT_FOUND|BAD_REF|UNKNOWN_REF/i.test(code)) return body;
@@ -470,7 +470,7 @@ async function getHealth(port, timeoutMs = 1200) {
       const res = await requestJson({ port, pathname: '/health', timeoutMs, tls });
       if (res.json && res.json.service === SERVICE) return res.json;
     } catch {
-      // 换下一种传输再试
+ // 换下一种传输再试
     }
   }
   return null;
@@ -601,8 +601,8 @@ async function spawnDaemon(explicitPort) {
 
 async function ensureDaemon() {
   if (daemonInfo) return daemonInfo;
-  // 快路径：daemon.json 存在且 pid 存活时直接使用，省掉每次命令的 /health 往返。
-  // 连接失败（daemon 崩溃留下的残留文件）由 callRpc 清缓存后走完整探测。
+ // 快路径：daemon.json 存在且 pid 存活时直接使用，省掉每次命令的 /health 往返。
+ // 连接失败（daemon 崩溃留下的残留文件）由 callRpc 清缓存后走完整探测。
   const cached = readDaemonInfo();
   if (cached && (cached.pid == null || isPidAlive(cached.pid))) {
     daemonInfo = { port: cached.port, token: cached.token, pid: cached.pid, tls: cached.tls === true };
@@ -634,7 +634,7 @@ async function callRpc(method, params = {}, timeoutMs = DEFAULT_TIMEOUT_MS) {
     reply = await postRpc(info, method, params, timeoutMs);
   } catch (error) {
     if (!error || error.code !== 'E_DAEMON') throw error;
-    // 残留 daemon.json 指向已崩溃的 daemon：清缓存、完整探测一次再重试。
+ // 残留 daemon.json 指向已崩溃的 daemon：清缓存、完整探测一次再重试。
     daemonInfo = null;
     const found = await locateDaemon();
     if (!found.info) throw error;
@@ -665,7 +665,7 @@ async function stopDaemon() {
   try {
     await postRpc({ port: info.port, token: info.token, tls: info.tls === true }, 'daemon.stop', {}, 3000);
   } catch (err) {
-    // daemon 可能在回包前就断开连接；继续轮询确认。
+ // daemon 可能在回包前就断开连接；继续轮询确认。
   }
   const deadline = Date.now() + 5000;
   let down = false;
@@ -688,8 +688,8 @@ async function stopDaemon() {
 // ---------------------------------------------------------------------------
 
 function emitJson(value) {
-  // --json 模式：stdout 只允许一行 JSON，不能混日志。
-  // 统一走 bb.cli/1 契约：只追加 schema/command/subcommand/page，不改既有 ok/result/error。
+ // --json 模式：stdout 只允许一行 JSON，不能混日志。
+ // 统一走 bb.cli/1 契约：只追加 schema/command/subcommand/page，不改既有 ok/result/error。
   process.stdout.write(`${JSON.stringify(decorateJson(value, jsonContext))}\n`);
 }
 
@@ -901,7 +901,7 @@ const __cmdDaemonCtx = {
   isJson: () => jsonMode,
   print,
   daemonLog: daemonLogCommands.cmdDaemonLog,
-  // 第十一批 G：`bridge daemon batch ...` / `bridge daemon lease ...` 子命令（真实 RPC 消费）。
+ // 第十一批 G：`bridge daemon batch ...` / `bridge daemon lease ...` 子命令（真实 RPC 消费）。
   cmdBatch: createBatchCommand({
     callRpc, timeoutOf, outputFailure, outputJsonBody, emitJson, isJson: () => jsonMode, print, ArgError,
   }),
@@ -1093,7 +1093,7 @@ function withControl(flags, params) {
     if (/^\d+$/.test(raw)) {
       out.tabId = Number(raw);
     } else if (flags['dry-run'] === true) {
-      // dry-run 不触达 daemon：别名不解析，用占位符让预检输出可读（notes 会说明）。
+ // dry-run 不触达 daemon：别名不解析，用占位符让预检输出可读（notes 会说明）。
       out.tabId = '<tabId:' + raw + '>';
     } else {
       throw new ArgError('--tab-id 需要整数或 tab 别名（先用 bridge tab alias 设置）');
@@ -1124,10 +1124,10 @@ function withControl(flags, params) {
   if (flags.settle !== undefined) {
     out.settleMs = parseDurationMs(flags.settle, 0);
   }
-  // 节点级动态校验：只校验目标节点自身（detached / 文本/值/属性变化），
-  // 页面其他位置变化不拦动作与读取。
+ // 节点级动态校验：只校验目标节点自身（detached / 文本/值/属性变化），
+ // 页面其他位置变化不拦动作与读取。
   if (flags['node-scope'] === true) out.nodeScope = true;
-  // 默认后台执行；只有显式 --focus 才允许真正置前（见 docs/PROTOCOL.md §12.2.3）。
+ // 默认后台执行；只有显式 --focus 才允许真正置前（见 docs/PROTOCOL.md §12.2.3）。
   if (flags.focus === true) out.focus = true;
   if (flags['wait-timeout'] !== undefined) {
     const waitMs = parseDurationMs(flags['wait-timeout'], 0);
@@ -1695,7 +1695,7 @@ function saveObservationCache(id, text) {
   try {
     fs.mkdirSync(OBSERVATIONS_DIR, { recursive: true });
     fs.writeFileSync(path.join(OBSERVATIONS_DIR, String(id) + '.json'), JSON.stringify({ id: String(id), text, at: Date.now() }), { mode: 0o600 });
-    // 每 10 分钟最多清理一次，避免每次 observe 都扫目录。
+ // 每 10 分钟最多清理一次，避免每次 observe 都扫目录。
     if (Date.now() - lastObservationPrune > 10 * 60 * 1000) {
       lastObservationPrune = Date.now();
       pruneObservationCache(OBSERVATIONS_DIR);
@@ -1778,7 +1778,7 @@ const SKILL_TARGETS = {
   openclaw: () => path.join(os.homedir(), '.openclaw', 'skills', 'browser-bridge'),
   qoder: () => path.join(os.homedir(), '.qoder', 'skills', 'browser-bridge'),
   'qoder-cn': () => path.join(os.homedir(), '.qoder-cn', 'skills', 'browser-bridge'),
-  // 技能安装目标：Pi / Hermes Agent / Kimi Code
+ // 技能安装目标：Pi / Hermes Agent / Kimi Code
   pi: () => path.join(os.homedir(), '.pi', 'agent', 'skills', 'browser-bridge'),
   hermes: () => process.platform === 'win32'
     ? path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'hermes', 'skills', 'browser-bridge')
@@ -2012,7 +2012,7 @@ const printHelp = createHelpCommand({
 async function runCommand(flags, pos) {
   requestedPort = intFlag(flags, 'port', { min: 1 });
   const command = pos[0];
-  // 目标命令先做参数契约校验（非法组合在参数层退出 2，不发任何 RPC）。
+ // 目标命令先做参数契约校验（非法组合在参数层退出 2，不发任何 RPC）。
   const invocation = validateInvocation(command, flags, pos);
   if (invocation) setJsonContext(invocation.command, invocation.sub, flags, invocation.usage);
   switch (command) {
@@ -2144,7 +2144,7 @@ async function runCommand(flags, pos) {
 function finish(code) {
   traceStartup('finish:' + code);
   process.exitCode = code;
-  // 兜底：极少数情况下还有悬挂句柄（例如被中断的 socket），2s 后强制退出。
+ // 兜底：极少数情况下还有悬挂句柄（例如被中断的 socket），2s 后强制退出。
   const timer = setTimeout(() => process.exit(code), 2000);
   timer.unref();
 }
@@ -2152,7 +2152,7 @@ if (STARTUP_TRACE) process.on('exit', (code) => traceStartup('exit:' + code));
 
 async function main(argv) {
   traceStartup('main');
-  // DSH 宿主会注入 DSH_SESSION_ID：作为隐式会话 scope 的兜底（显式 --session/BB_SESSION_SCOPE 优先）。
+ // DSH 宿主会注入 DSH_SESSION_ID：作为隐式会话 scope 的兜底（显式 --session/BB_SESSION_SCOPE 优先）。
   if (!process.env.BB_SESSION_SCOPE && process.env.DSH_SESSION_ID) process.env.BB_SESSION_SCOPE = process.env.DSH_SESSION_ID;
   const isVersionArg = (arg) => ['--version', '-v', 'version'].includes(arg);
   if (argv.length >= 1 && isVersionArg(argv[0]) && argv.every((arg) => isVersionArg(arg) || arg === '--json' || arg === '--quiet')) {
@@ -2171,7 +2171,7 @@ async function main(argv) {
   quietMode = flags.quiet === true;
   verboseMode = flags.verbose === true;
   setJsonContext(pos[0], null, flags);
-  // dry-run 不允许触达 daemon：只有“目标命令 + --dry-run”才跳过 tab 别名解析（plan 里会提示未解析）。
+ // dry-run 不允许触达 daemon：只有“目标命令 + --dry-run”才跳过 tab 别名解析（plan 里会提示未解析）。
   const dryPreflight = flags['dry-run'] === true && Boolean(specFor(pos[0]));
   if (flags['tab-id'] !== undefined && !/^\d+$/.test(String(flags['tab-id'])) && !dryPreflight) {
     const resolved = await callRpc('tab.alias', { action: 'resolve', alias: String(flags['tab-id']) }, 10000);
@@ -2195,14 +2195,14 @@ async function main(argv) {
     await printHelp();
     return 2;
   }
-  // 零仪式生命周期别名：open / sync / close
+ // 零仪式生命周期别名：open / sync / close
   if (pos[0] === 'open') {
     const invocation = validateInvocation('open', flags, pos);
     if (invocation) setJsonContext(invocation.command, invocation.sub, flags, invocation.usage);
     return schemaLedgerCommands.cmdOpenAlias(flags, pos, invocation);
   }
   if (pos[0] === 'sync') return runCommand(flags, ['cooperate', 'sync', ...pos.slice(1)]);
-  if (pos[0] === 'close') return runCommand(flags, ['session', 'stop', ...pos.slice(1)]);
+  if (pos[0] === 'close') return schemaLedgerCommands.cmdCloseAlias(flags, pos);
   if (pos[0] === 'ledger') return schemaLedgerCommands.cmdLedger(flags, pos);
   return runCommand(flags, pos);
 }
@@ -2219,7 +2219,7 @@ main(process.argv.slice(2))
     if (err instanceof ArgError) {
       const code = compatErrorStyle ? mapErrorCode(err.code || 'E_ARG_USAGE') : (err.code || 'E_ARG_USAGE');
       const usage = err.usage || jsonContext.usage || '';
-      // 解析阶段失败时 jsonMode 还没设置；仍按 argv 里的 --json 输出 JSON 契约。
+ // 解析阶段失败时 jsonMode 还没设置；仍按 argv 里的 --json 输出 JSON 契约。
       if (jsonMode || process.argv.slice(2).includes('--json')) {
         if (compatErrorStyle) emitJson(compatErrorBody({ code: err.code || 'E_ARG_USAGE', message: err.message, hint: err.hint, usage }));
         else {

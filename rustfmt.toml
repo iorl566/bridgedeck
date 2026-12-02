@@ -1,0 +1,7 @@
+# rustfmt 配置（Phase 0：只使用 stable 支持的选项，避免 nightly 选项导致 cargo fmt 失败）
+edition = "2021"
+max_width = 100
+# 统一使用 LF，避免 Windows 下 CRLF 造成 git diff 噪声
+newline_style = "Unix"
+use_field_init_shorthand = true
+reorder_imports = true

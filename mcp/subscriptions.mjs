@@ -1,41 +1,41 @@
 // mcp/subscriptions.mjs —— MCP resources/subscribe 的订阅集合与变更推送。
 //
 // 背景（W7-C 第 1 项）：
-//   观察/证据/时间线快照由 tools/call 成功后回填，客户端此前只能轮询 resources/read 才知道
-//   内容变了（capabilities.resources.subscribe=false）。本模块把 subscribe 能力提升为 true：
-//   维护“客户端订阅了哪些 URI”的有界集合，并在快照真正更新时发送
-//   `notifications/resources/updated`，params 里带被更新的 uri 与更新来源元数据。
+// 观察/证据/时间线快照由 tools/call 成功后回填，客户端此前只能轮询 resources/read 才知道
+// 内容变了（capabilities.resources.subscribe=false）。本模块把 subscribe 能力提升为 true：
+// 维护“客户端订阅了哪些 URI”的有界集合，并在快照真正更新时发送
+// `notifications/resources/updated`，params 里带被更新的 uri 与更新来源元数据。
 //
 // 设计约束：
-//   1. 订阅是 URI 级的精确匹配（不做前缀/模板展开）：客户端订阅什么 URI，通知就回什么 URI；
-//      分页查询串（?limit=&cursor=）在接入层被归一掉，通知永远指 baseUri，客户端重新 read 时
-//      自行决定分页参数；
-//   2. 有界：默认最多 256 条订阅；超出时按“最早订阅优先”淘汰一条，并在返回报告里如实给出
-//      evicted，避免客户端异常重连后无限堆积；
-//   3. 单批有界：一次快照更新最多通知 maxNotificationsPerUpdate 条（默认 64），
-//      防止一个批量动作把 stdio 通道刷满；
-//   4. 失败隔离：notify 抛错（客户端断开 / stdout 已关闭）只记计数与 lastError，
-//      绝不影响触发更新的工具结果；server 的 send() 本身也不应抛，但这里仍做防御；
-//   5. 不伪造：未订阅的 URI 不发通知，只计入 skippedUnsubscribed，便于诊断“为什么没收到”；
-//   6. 幂等：重复订阅同一 URI 返回 added=false，不重置订阅时间也不重复计数；
-//   7. 断开清理：server 在 stdin close / shutdown 时调用 clear(reason)，订阅不会跨会话残留。
+// 1. 订阅是 URI 级的精确匹配（不做前缀/模板展开）：客户端订阅什么 URI，通知就回什么 URI；
+//    分页查询串（?limit=&cursor=）在接入层被归一掉，通知永远指 baseUri，客户端重新 read 时
+//    自行决定分页参数；
+// 2. 有界：默认最多 256 条订阅；超出时按“最早订阅优先”淘汰一条，并在返回报告里如实给出
+//    evicted，避免客户端异常重连后无限堆积；
+// 3. 单批有界：一次快照更新最多通知 maxNotificationsPerUpdate 条（默认 64），
+//    防止一个批量动作把 stdio 通道刷满；
+// 4. 失败隔离：notify 抛错（客户端断开 / stdout 已关闭）只记计数与 lastError，
+//    绝不影响触发更新的工具结果；server 的 send() 本身也不应抛，但这里仍做防御；
+// 5. 不伪造：未订阅的 URI 不发通知，只计入 skippedUnsubscribed，便于诊断“为什么没收到”；
+// 6. 幂等：重复订阅同一 URI 返回 added=false，不重置订阅时间也不重复计数；
+// 7. 断开清理：server 在 stdin close / shutdown 时调用 clear(reason)，订阅不会跨会话残留。
 //
 // 调用点：
-//   - mcp/server.mjs：initialize 能力声明、resources/list 的订阅计数、
-//     resources/subscribe / resources/unsubscribe、stdio 关闭时的 clear()；
-//   - mcp/resources.mjs 的快照更新 sink（server 把事件转给 notifyUpdated）。
-// 单测：tests/unit/mcp-subscriptions.test.mjs。
+// - mcp/server.mjs：initialize 能力声明、resources/list 的订阅计数、
+//    resources/subscribe / resources/unsubscribe、stdio 关闭时的 clear()；
+// - mcp/resources.mjs 的快照更新 sink（server 把事件转给 notifyUpdated）。
+//    单测：tests/unit/mcp-subscriptions.test.mjs。
 
 /** 订阅变更通知的方法名（MCP 标准方法，不放进 experimental 面）。 */
 export const RESOURCE_UPDATED_NOTIFICATION = 'notifications/resources/updated';
 
 /** 订阅集合的默认上限。 */
 export const SUBSCRIPTION_LIMITS = Object.freeze({
-  /** 最多同时保留多少条订阅（超出淘汰最早订阅的一条）。 */
+ /** 最多同时保留多少条订阅（超出淘汰最早订阅的一条）。 */
   maxSubscriptions: 256,
-  /** 单条 URI 的长度上限（防止把通知通道当日志用）。 */
+ /** 单条 URI 的长度上限（防止把通知通道当日志用）。 */
   maxUriLength: 2048,
-  /** 一次快照更新最多通知多少条订阅。 */
+ /** 一次快照更新最多通知多少条订阅。 */
   maxNotificationsPerUpdate: 64,
 });
 
@@ -114,7 +114,7 @@ export function normalizeSubscriptionUri(uri, limits = SUBSCRIPTION_LIMITS) {
   if (text.length > maxUriLength) {
     throw new SubscriptionError(SUBSCRIPTION_ERRORS.BAD_URI, '订阅 URI 超过 ' + maxUriLength + ' 字符上限');
   }
-  // 控制字符/换行会污染 newline-delimited JSON-RPC 帧，直接拒绝而不是悄悄替换。
+ // 控制字符/换行会污染 newline-delimited JSON-RPC 帧，直接拒绝而不是悄悄替换。
   if (/[\u0000-\u001f\u007f]/.test(text)) {
     throw new SubscriptionError(SUBSCRIPTION_ERRORS.BAD_URI, '订阅 URI 含控制字符');
   }
@@ -151,11 +151,11 @@ export function updatedNotification(uri, detail = {}) {
  * 订阅集合内部不使用定时器（快照更新是事件驱动的），也不持有 URI 内容之外的引用。
  *
  * @param {{
- *   notify?: (message:object)=>void,
- *   env?: object,
- *   limits?: object,
- *   now?: ()=>number,
- *   log?: (message:string)=>void,
+ * notify?: (message:object)=>void,
+ * env?: object,
+ * limits?: object,
+ * now?: ()=>number,
+ * log?: (message:string)=>void,
  * }} [options]
  */
 export function createSubscriptionRegistry({
@@ -169,7 +169,7 @@ export function createSubscriptionRegistry({
   const resolvedLimits = limits && typeof limits === 'object'
     ? Object.freeze({ ...resolveSubscriptionLimits(env), ...limits })
     : resolveSubscriptionLimits(env);
-  /** @type {Map<string, {uri:string, subscribedAt:number, notifications:number, lastNotifiedAt:number|null}>} */
+ /** @type {Map<string, {uri:string, subscribedAt:number, notifications:number, lastNotifiedAt:number|null}>} */
   const entries = new Map();
   const counters = {
     subscribed: 0,
@@ -192,12 +192,12 @@ export function createSubscriptionRegistry({
     }
   }
 
-  /**
-   * 订阅一个 URI（已归一化）。
-   * - 重复订阅：added=false，保留原订阅时间；
-   * - 达到上限：淘汰最早订阅的一条，返回 evicted；
-   * - 推送被环境关闭：added=false，enabled=false（不伪造订阅成功）。
-   */
+ /**
+ * 订阅一个 URI（已归一化）。
+ * - 重复订阅：added=false，保留原订阅时间；
+ * - 达到上限：淘汰最早订阅的一条，返回 evicted；
+ * - 推送被环境关闭：added=false，enabled=false（不伪造订阅成功）。
+ */
   function subscribe(uri) {
     const key = normalizeSubscriptionUri(uri, resolvedLimits);
     if (!resolvedLimits.enabled) {
@@ -228,7 +228,7 @@ export function createSubscriptionRegistry({
     });
   }
 
-  /** 取消订阅；未订阅过也按规范返回成功（幂等），用 found 区分。 */
+ /** 取消订阅；未订阅过也按规范返回成功（幂等），用 found 区分。 */
   function unsubscribe(uri) {
     const key = normalizeSubscriptionUri(uri, resolvedLimits);
     const found = entries.delete(key);
@@ -248,7 +248,7 @@ export function createSubscriptionRegistry({
     return entries.size;
   }
 
-  /** 订阅列表（按订阅时间升序；只读快照）。 */
+ /** 订阅列表（按订阅时间升序；只读快照）。 */
   function list() {
     const at = clock();
     return [...entries.values()].map((entry) => Object.freeze({
@@ -260,12 +260,12 @@ export function createSubscriptionRegistry({
     }));
   }
 
-  /**
-   * 快照更新后推送 `notifications/resources/updated`。
-   * @param {string|string[]} uris 本次更新的 baseUri 列表（重复项自动去重）
-   * @param {object} [detail] 更新来源元数据（kind/key/action/tool/at）
-   * @returns {{ updated:number, uris:string[], skipped:number, capped:number, active:number, enabled:boolean }}
-   */
+ /**
+ * 快照更新后推送 `notifications/resources/updated`。
+ * @param {string|string[]} uris 本次更新的 baseUri 列表（重复项自动去重）
+ * @param {object} [detail] 更新来源元数据（kind/key/action/tool/at）
+ * @returns {{ updated:number, uris:string[], skipped:number, capped:number, active:number, enabled:boolean }}
+ */
   function notifyUpdated(uris, detail = {}) {
     const source = Array.isArray(uris) ? uris : [uris];
     const report = { updated: 0, uris: [], skipped: 0, capped: 0, active: entries.size, enabled: resolvedLimits.enabled };
@@ -317,7 +317,7 @@ export function createSubscriptionRegistry({
     return Object.freeze({ ...report, uris: Object.freeze(report.uris) });
   }
 
-  /** 清理全部订阅（stdio 断开/shutdown）；返回被清理的数量与原因。 */
+ /** 清理全部订阅（stdio 断开/shutdown）；返回被清理的数量与原因。 */
   function clear(reason = '') {
     const cleared = entries.size;
     entries.clear();
@@ -326,7 +326,7 @@ export function createSubscriptionRegistry({
     return Object.freeze({ cleared, reason: String(reason || ''), count: entries.size });
   }
 
-  /** 只读统计（server 的 resources/list 与单测使用）。 */
+ /** 只读统计（server 的 resources/list 与单测使用）。 */
   function stats() {
     return Object.freeze({
       enabled: resolvedLimits.enabled,

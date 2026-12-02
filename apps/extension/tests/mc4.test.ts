@@ -227,6 +227,53 @@ test('DownloadService：点击触发下载并等 chrome.downloads 完成；无�
   );
 });
 
+test('DownloadService：browser_relative_dir 走 downloads filename，max_byte_size 超限即取消', async () => {
+  const downloadCalls: Array<Record<string, unknown>> = [];
+  const cancelled: number[] = [];
+  let created: ((item: { id: number; state?: string; fileSize?: number; bytesReceived?: number }) => void) | null = null;
+  const downloads = {
+    async download(options: Record<string, unknown>) {
+      downloadCalls.push(options);
+      return 21;
+    },
+    async search(query: { id?: number; limit?: number }) {
+      if (query.id === 21) {
+        return [{ id: 21, state: 'in_progress', bytesReceived: 9000, fileSize: 0, filename: 'C:/tmp/big.bin', url: 'http://a/big.bin', mime: 'application/octet-stream' }];
+      }
+      return [];
+    },
+    async cancel(id: number) {
+      cancelled.push(id);
+    },
+    onCreated: { addListener() {}, removeListener() {} },
+  };
+  const service = new DownloadService({
+    content: { async request(): Promise<ContentReply> { return { ok: true, result: { ok: true } }; } },
+    downloads: downloads as never,
+    now: (() => { let clock = 0; return () => (clock += 300); })(),
+    sleep: async () => undefined,
+  });
+
+  await assert.rejects(
+    service.download({
+      tabId: 7,
+      url: 'http://a/files/report.pdf',
+      browserRelativeDir: 'docs/2026',
+      maxByteSize: 1024,
+      timeoutMs: 5000,
+    }),
+    (error: unknown) => {
+      assert.ok(error instanceof RpcMethodError);
+      assert.equal(error.code, 'E_TOO_LARGE');
+      return true;
+    },
+  );
+  assert.equal(downloadCalls.length, 1);
+  assert.equal(String(downloadCalls[0]?.['filename']).startsWith('docs/2026/'), true, '相对目录应拼进 filename');
+  assert.equal(String(downloadCalls[0]?.['filename']).endsWith('report.pdf'), true);
+  assert.deepEqual(cancelled, [21], '超限必须 cancel 下载');
+});
+
 // ---------------------------------------------------------------------------
 // 对话框近似
 // ---------------------------------------------------------------------------
@@ -259,7 +306,7 @@ test('DialogService：click 捕获 confirm → E_DIALOG_PENDING；dismiss 重放
           state.plan = args[0] as typeof state.plan;
           return [{ result: { ok: true } as unknown as T }];
         }
-        // arm 钩子（mainWorldArmDialog 未导出）：按参数布尔值判定
+ // arm 钩子（mainWorldArmDialog 未导出）：按参数布尔值判定
         state.armed = args[0] === true;
         return [{ result: { ok: true, armed: state.armed } as unknown as T }];
       },
@@ -291,7 +338,7 @@ test('DialogService：click 捕获 confirm → E_DIALOG_PENDING；dismiss 重放
   assert.equal(service.status().dialogs instanceof Array, true);
   assert.equal((service.status().dialogs as Array<{ action: string }>)[0]?.action, 'pending');
 
-  // 挂起期间的新动作：不派发（dispatched=false）。
+ // 挂起期间的新动作：不派发（dispatched=false）。
   await assert.rejects(service.dispatchClick(7, { selector: '#dlg-alert' }, dispatch), (error: unknown) => {
     assert.equal((error as RpcMethodError).code, 'E_DIALOG_PENDING');
     const blockedData = (error as RpcMethodError).data as { dispatched: boolean };

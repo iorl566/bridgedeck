@@ -1,0 +1,161 @@
+{
+  "schema": "bridge.final-verification/1",
+  "generatedAt": "2026-12-02T10:20:06.459Z",
+  "repo": "浏览器桥",
+  "fast": true,
+  "total": 26,
+  "passed": 26,
+  "failed": [],
+  "verdict": "PASS",
+  "checks": [
+    {
+      "id": "contract:protocol",
+      "ok": true,
+      "detail": "fresh"
+    },
+    {
+      "id": "contract:mcp-tools",
+      "ok": true,
+      "detail": "fresh"
+    },
+    {
+      "id": "contract:recovery",
+      "ok": true,
+      "detail": "fresh"
+    },
+    {
+      "id": "contract:status-template",
+      "ok": true,
+      "detail": "fresh"
+    },
+    {
+      "id": "contract:cli-commands",
+      "ok": true,
+      "detail": "fresh"
+    },
+    {
+      "id": "contract:cli-flags",
+      "ok": true,
+      "detail": "fresh"
+    },
+    {
+      "id": "contract:method-schemas",
+      "ok": true,
+      "detail": "fresh"
+    },
+    {
+      "id": "contract:sbom",
+      "ok": true,
+      "detail": "fresh"
+    },
+    {
+      "id": "mcp-selftest",
+      "ok": true,
+      "detail": "== MCP 结果 == 通过 216 项，失败 0 项",
+      "elapsedMs": 5043
+    },
+    {
+      "id": "node-unit-suites",
+      "ok": true,
+      "detail": "ok",
+      "elapsedMs": 2832
+    },
+    {
+      "id": "extension-tests",
+      "ok": true,
+      "detail": "已知失败 1 条（已声明）",
+      "elapsedMs": 11268,
+      "knownFailures": 1
+    },
+    {
+      "id": "rust-build",
+      "ok": true,
+      "detail": "skipped (--fast)",
+      "skipped": true
+    },
+    {
+      "id": "rust-tests",
+      "ok": true,
+      "detail": "skipped (--fast)",
+      "skipped": true
+    },
+    {
+      "id": "gate",
+      "ok": true,
+      "detail": "skipped (--fast)",
+      "skipped": true
+    },
+    {
+      "id": "release-check",
+      "ok": true,
+      "detail": "READY"
+    },
+    {
+      "id": "red-lines",
+      "ok": true,
+      "detail": "clean"
+    },
+    {
+      "id": "no-new-tags",
+      "ok": true,
+      "detail": "2026-11-28"
+    },
+    {
+      "id": "real-extension-e2e",
+      "ok": true,
+      "detail": "edge 222/222 @ 2026-12-01T16:31:32.553Z"
+    },
+    {
+      "id": "rust-real-extension-e2e",
+      "ok": true,
+      "detail": "edge 11/11 @ 2026-12-02T06:09:44.535Z"
+    },
+    {
+      "id": "rust-real-extension-ts-e2e",
+      "ok": true,
+      "detail": "ts 11/11 @ 2026-12-01T15:15:55.082Z"
+    },
+    {
+      "id": "bsk-vs-bridgedeck-tasks",
+      "ok": true,
+      "detail": "BSK 0.6.0 16/27 vs BridgeDeck 26/27；BSK 独有通过=无"
+    },
+    {
+      "id": "lifecycle-traces",
+      "ok": true,
+      "detail": "bsk 16/16；node 17/17；rust 18/18"
+    },
+    {
+      "id": "comparison-doc",
+      "ok": true,
+      "detail": "in sync"
+    },
+    {
+      "id": "evidence-doc",
+      "ok": true,
+      "detail": "in sync"
+    },
+    {
+      "id": "acceptance-doc",
+      "ok": true,
+      "detail": "in sync"
+    },
+    {
+      "id": "surpass-verdict",
+      "ok": true,
+      "detail": "硬门 9/12、严格领先 9（需 6）、L3 证据 11（需 10）（未启用 --include-surpass，仅记录）",
+      "surpass": false,
+      "surpassTally": {
+        "dims": 12,
+        "pass": 9,
+        "strictLead": 9,
+        "l3Evidence": 11,
+        "required": {
+          "dims": 12,
+          "strictLead": 6,
+          "l3Evidence": 10
+        }
+      }
+    }
+  ]
+}
