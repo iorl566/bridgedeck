@@ -399,13 +399,13 @@ fn open(args: &Args) -> Result<i32, ArgError> {
             obs.insert("session".to_string(), Value::String(session_id.clone()));
             // 真实站点（如 GitHub）DOM 很大，observe 可能超过默认 60s；这里给 120s 预算，
             // 既传 RPC 等待也传扩展帧 deadline（daemon 用 params.timeoutMs 作为扩展等待上限）。
-            obs.insert("timeoutMs".to_string(), Value::from(120_000_i64));
+            obs.insert("timeoutMs".to_string(), Value::from(180_000_i64));
             if let Some(max_tokens) = args.flags.text("max-tokens") {
                 if let Ok(parsed) = max_tokens.trim().parse::<i64>() {
                     obs.insert("maxTokens".to_string(), Value::from(parsed));
                 }
             }
-            match crate::rpc::call("observe", &Value::Object(obs), timeout.max(150_000)) {
+            match crate::rpc::call("observe", &Value::Object(obs), timeout.max(200_000)) {
                 Ok(body) if body.get("ok").and_then(Value::as_bool) == Some(true) => {
                     observation = body.get("result").cloned().unwrap_or(Value::Null);
                 }
