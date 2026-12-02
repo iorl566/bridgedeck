@@ -33,14 +33,46 @@ fn screenshot(args: &Args) -> Result<i32, ArgError> {
     let Some(out) = args.flags.text("out").map(str::to_string) else {
         return Err(ArgError::new("screenshot 需要 --out <path>"));
     };
+    // `--mode`/`--scope` 与 Node 对齐：auto/document/follow/current → fullPage=true；visible/viewport → false。
+    let mode = match args.flags.text("mode") {
+        Some(value) => value.to_string(),
+        None => {
+            if args.flags.enabled("full") || args.flags.enabled("full-page") {
+                "auto".to_string()
+            } else {
+                "visible".to_string()
+            }
+        }
+    };
+    if !matches!(mode.as_str(), "visible" | "auto" | "manual") {
+        return Err(ArgError::new(format!(
+            "--mode 需要 visible|auto|manual，收到 \"{mode}\""
+        )));
+    }
+    let scope = args.flags.text("scope").map(str::to_string);
+    if let Some(value) = &scope {
+        if !matches!(
+            value.as_str(),
+            "document" | "viewport" | "follow" | "current"
+        ) {
+            return Err(ArgError::new(format!(
+                "--scope 需要 document|viewport|follow|current，收到 \"{value}\""
+            )));
+        }
+    }
+    let full_page = match scope.as_deref() {
+        Some("viewport") => false,
+        Some(_) => true,
+        None => mode == "auto",
+    };
     let call = Call::with_control(args, "screenshot", "screenshot")?
         .text_flag(args, "out", "out")
         .text_flag(args, "format", "format")
         .int_flag(args, "quality", "quality")?
-        .bool_flag(args, "full-page", "fullPage")
         .bool_flag(args, "annotate", "annotate")
         .text_flag(args, "selector", "selector")
-        .text_flag(args, "region", "region");
+        .text_flag(args, "region", "region")
+        .insert("fullPage", Value::Bool(full_page));
     let (method, params, timeout_ms) = call.into_request();
     let mut body = match crate::rpc::call(method, &Value::Object(params), timeout_ms) {
         Ok(reply) => reply,
