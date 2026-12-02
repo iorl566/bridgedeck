@@ -1,6 +1,6 @@
 {
   "schema": "bridge.release-readiness/1",
-  "generatedAt": "2026-12-02T14:10:19.265Z",
+  "generatedAt": "2026-12-02T14:22:14.038Z",
   "checks": [
     {
       "id": "default-release-path-untouched",

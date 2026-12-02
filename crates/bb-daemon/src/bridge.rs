@@ -175,7 +175,15 @@ pub fn call_extension(
                     .and_then(Value::as_str)
                     .unwrap_or("扩展返回失败")
                     .to_string();
-                Err(RpcResponse::error(200, le(&code), &text))
+                let mut response = RpcResponse::error(200, le(&code), &text);
+                if let Some(data) = message
+                    .get("error")
+                    .and_then(|error| error.get("data"))
+                    .cloned()
+                {
+                    response.payload["error"]["data"] = data;
+                }
+                Err(response)
             }
         }
         Err(std::sync::mpsc::RecvTimeoutError::Timeout) => Err(RpcResponse::error(
@@ -724,7 +732,17 @@ pub fn forward(state: &DaemonState, method: &str, params: &Value) -> RpcResponse
                     .and_then(Value::as_str)
                     .unwrap_or("扩展返回失败")
                     .to_string();
-                RpcResponse::error(200, le(&code), &text)
+                let mut response = RpcResponse::error(200, le(&code), &text);
+                // 保留扩展附带的 error.data（E_DIALOG_PENDING 的 dialog/operationId 等），
+                // 否则脚本侧拿不到对话框 id 与 operation，无法决策/取回结果。
+                if let Some(data) = message
+                    .get("error")
+                    .and_then(|error| error.get("data"))
+                    .cloned()
+                {
+                    response.payload["error"]["data"] = data;
+                }
+                response
             }
         }
         Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
