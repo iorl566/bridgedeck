@@ -222,8 +222,12 @@ fn arm_dialog(
     }
     let params = json!({"tabId": tab_id, "policy": {"queue": true}});
     // 同步 arm（上限 5s，与 Node session-start 的预算一致）：后续动作排在 arm 之后，
-    // 保证 click 触发原生弹窗时拦截器已就绪；慢站点最多多等 5s。
-    let _ = call_extension(state, handle, "dialog.arm", &params, 5_000);
+    // 保证 click 触发原生弹窗时拦截器已就绪；慢站点重试一次，避免偶发 attach 超时导致后续 click 挂 60s。
+    for _ in 0..2 {
+        if call_extension(state, handle, "dialog.arm", &params, 5_000).is_ok() {
+            break;
+        }
+    }
 }
 
 pub fn start_session(state: &DaemonState, params: &Value) -> RpcResponse {
