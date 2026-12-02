@@ -169,6 +169,11 @@ impl<'a> Call<'a> {
         (self.method, self.params, self.timeout_ms)
     }
 
+    /// 诊断用：当前参数表。
+    pub fn params_json(&self) -> Value {
+        Value::Object(self.params.clone())
+    }
+
     /// 批量合并参数（已算好的参数表）。
     pub fn merge(mut self, params: serde_json::Map<String, Value>) -> Self {
         for (key, value) in params {
