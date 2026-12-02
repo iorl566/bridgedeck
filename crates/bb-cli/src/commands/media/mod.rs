@@ -9,7 +9,7 @@
 //! 未做（如实标注）：`video save/merge/split/trim/info` 与 `record export` 的本地文件/媒体处理，
 //! 在 Rust CLI 里明确报 `E_UNSUPPORTED_CAPABILITY`（不假装成功）。
 
-use serde_json::Value;
+use serde_json::{json, Value};
 
 use crate::args::{ArgError, Args};
 use crate::commands::common::Call;
@@ -240,15 +240,17 @@ fn video(args: &Args) -> Result<i32, ArgError> {
     let method: &'static str = match sub {
         "start" => "video.start",
         "stop" => "video.stop",
-        "status" | "durability" => "video.status",
+        "status" => return video_status(args),
+        "durability" => "video.status",
         "list" => "video.list",
         "prune" => "video.prune",
         "recover" => "video.recover",
         "discard" => "video.discard",
         "verify" => "video.verify",
         "fetch" => "video.fetch",
+        "save" => return video_save(args),
         // 本地媒体处理（需要 FFmpeg 一类的工具链）→ 明确拒绝而不是假装成功
-        "save" | "merge" | "split" | "trim" | "info" => {
+        "merge" | "split" | "trim" | "info" => {
             return Err(ArgError::unsupported(format!(
                 "video {sub} 在 Rust CLI 中尚未实现（本地媒体处理属后续切片）"
             )))
@@ -269,6 +271,97 @@ fn video(args: &Args) -> Result<i32, ArgError> {
         .int_flag(args, "ttl", "ttlMs")?
         .bool_flag(args, "force-frames", "forceFrames")
         .send_with(args, |body| body.to_string())
+}
+
+/// `video status`：先看进行中的录制；没有就回退到已完成录制列表（Node 同语义）。
+fn video_status(args: &Args) -> Result<i32, ArgError> {
+    let status = Call::with_control(args, "video", "video.status")?
+        .text_flag(args, "recording", "recording")
+        .send_collect(args)
+        .map_err(|error| ArgError::new(error.to_string()))?;
+    let ready = status.get("ok").and_then(Value::as_bool) == Some(true)
+        && status.pointer("/result/state").and_then(Value::as_str) == Some("ready");
+    let body = if ready {
+        status
+    } else {
+        let listed = Call::with_control(args, "video", "video.list")?
+            .send_collect(args)
+            .map_err(|error| ArgError::new(error.to_string()))?;
+        if listed.get("ok").and_then(Value::as_bool) == Some(true) {
+            listed
+        } else {
+            status
+        }
+    };
+    if body.get("ok").and_then(Value::as_bool) != Some(true) {
+        if args.json {
+            output::emit_daemon_failure("video", &body);
+        } else {
+            output::print_daemon_failure(&body);
+        }
+        return Ok(1);
+    }
+    if args.json {
+        output::emit_page_success("video", &body);
+    } else if !args.quiet {
+        println!("{}", body.get("result").cloned().unwrap_or(Value::Null));
+    }
+    Ok(0)
+}
+
+/// `video save <recordingId> --out <file>`：取回录制 base64 并本地落盘（Node 同语义）。
+fn video_save(args: &Args) -> Result<i32, ArgError> {
+    let out = args
+        .flags
+        .text("out")
+        .ok_or_else(|| ArgError::new("video save 需要 --out <file>"))?
+        .to_string();
+    let recording = args
+        .flags
+        .text("recording")
+        .map(str::to_string)
+        .or_else(|| args.command_args().get(1).cloned())
+        .ok_or_else(|| ArgError::new("video save 需要 <recordingId>（或用 --recording）"))?;
+    let body = Call::with_control(args, "video", "video.fetch")?
+        .insert("recording", Value::String(recording.clone()))
+        .send_collect(args)
+        .map_err(|error| ArgError::new(error.to_string()))?;
+    if body.get("ok").and_then(Value::as_bool) != Some(true) {
+        if args.json {
+            output::emit_daemon_failure("video", &body);
+        } else {
+            output::print_daemon_failure(&body);
+        }
+        return Ok(1);
+    }
+    let encoded = body
+        .pointer("/result/base64")
+        .and_then(Value::as_str)
+        .ok_or_else(|| ArgError::new("录制回包缺少 base64 数据"))?;
+    let bytes = crate::dataurl::decode_base64(encoded)
+        .ok_or_else(|| ArgError::new("录制 base64 解码失败"))?;
+    if std::path::Path::new(&out).exists() && !args.flags.enabled("overwrite") {
+        return Err(ArgError::with_code(
+            "E_EXISTS",
+            format!("目标文件已存在：{out}（确认后加 --overwrite）"),
+        ));
+    }
+    std::fs::write(&out, &bytes)
+        .map_err(|error| ArgError::new(format!("写文件失败（{out}）：{error}")))?;
+    let result = json!({
+        "ok": true,
+        "result": {
+            "path": out,
+            "bytes": bytes.len(),
+            "recordingId": recording,
+        }
+    });
+    if args.json {
+        output::emit_page_success("video", &result);
+    } else if !args.quiet {
+        println!("已保存：{out}（{} 字节）", bytes.len());
+    }
+    Ok(0)
 }
 
 fn record(args: &Args) -> Result<i32, ArgError> {
