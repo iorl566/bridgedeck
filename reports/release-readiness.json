@@ -1,6 +1,6 @@
 {
   "schema": "bridge.release-readiness/1",
-  "generatedAt": "2026-12-02T10:20:03.087Z",
+  "generatedAt": "2026-12-02T11:01:24.379Z",
   "checks": [
     {
       "id": "default-release-path-untouched",
@@ -11,13 +11,13 @@
     {
       "id": "implementation-change-is-intentional",
       "ok": true,
-      "detail": "实现面文件改动 40 个（cli/daemon）",
+      "detail": "无改动",
       "blocking": false
     },
     {
       "id": "mcp-surface-change-is-intentional",
       "ok": true,
-      "detail": "已授权增量扩面：33 个文件",
+      "detail": "无改动",
       "blocking": false
     },
     {
@@ -41,7 +41,7 @@
     {
       "id": "core-size-within-20mb",
       "ok": true,
-      "detail": "4.75 MB",
+      "detail": "4.76 MB",
       "blocking": true
     },
     {
@@ -125,7 +125,7 @@
     {
       "id": "no-stray-drive-mapping",
       "ok": true,
-      "detail": "Q:\\: => D:\\�������",
+      "detail": "Q:\\: => D:\\�������\r\nR:\\: => D:\\�������",
       "blocking": true
     },
     {
@@ -138,5 +138,5 @@
   "verdict": "READY",
   "blocking": [],
   "gateVerdict": "PASS-WITH-SKIP",
-  "coreSizeMb": 4.75
+  "coreSizeMb": 4.76
 }
