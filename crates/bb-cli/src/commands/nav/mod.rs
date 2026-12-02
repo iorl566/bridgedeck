@@ -64,11 +64,11 @@ fn navigate(args: &Args) -> Result<i32, ArgError> {
             "waitUntil".to_string(),
             Value::String("domcontentloaded".to_string()),
         );
-        wait_params.insert("timeoutMs".to_string(), json!(30_000));
+        wait_params.insert("timeoutMs".to_string(), json!(5_000));
         let filled = control::apply(&args.flags, &mut wait_params);
         if filled.is_ok() {
             // 与 Node 一致：这次等待失败不影响 navigate 的成功结论（.catch(() => null)）
-            let _ = rpc::call("wait-for-navigation", &Value::Object(wait_params), 45_000);
+            let _ = rpc::call("wait-for-navigation", &Value::Object(wait_params), 8_000);
         }
     }
 

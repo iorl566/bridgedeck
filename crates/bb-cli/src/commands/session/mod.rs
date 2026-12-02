@@ -368,7 +368,7 @@ fn open(args: &Args) -> Result<i32, ArgError> {
         nav.insert("url".to_string(), Value::String(url.clone()));
         // 广告/第三方脚本多的页面 load 事件可能迟迟不来：open 等 8s 就返回（与 `navigate`
         // 默认 domcontentloaded 的语义一致），避免每个慢站点白等 30s。
-        nav.insert("timeoutMs".to_string(), Value::from(15_000_i64));
+        // 只在需要页面内容时等 15s；普通 open 只要开始导航（后续动作自行等待）。\n        let nav_budget = if args.flags.enabled("observe")\n            || args.flags.enabled("snapshot")\n            || args.flags.text("wait-for").is_some()\n            || args.flags.text("wait-not").is_some()\n        {\n            15_000_i64\n        } else {\n            3_000_i64\n        };\n        nav.insert("timeoutMs".to_string(), Value::from(nav_budget));
         let nav_started = std::time::Instant::now();
         let navigated = match crate::rpc::call("navigate", &Value::Object(nav), timeout.max(60_000))
         {

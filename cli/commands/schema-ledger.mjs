@@ -113,7 +113,10 @@ export function createSchemaLedgerCommands(ctx) {
       risk: RISK.BROWSER_MUTATION,
     })];
     if (url) {
-      steps.push(rpcStep('navigate', { session: sessionPlaceholder, url, timeoutMs: 8000 }, {
+      // 未要求 observe/snapshot 的 open 只需要页面开始导航即可（后续动作会自行等待/观察）；
+  // 广告多的页面 load 事件常常 30s 不来，等 3s 就够，需要页面内容的场景用 --observe（15s）。
+  const navBudget = (flags.observe === true || flags.snapshot === true || flags['wait-for'] !== undefined || flags['wait-not'] !== undefined) ? 15000 : 3000;
+  steps.push(rpcStep('navigate', { session: sessionPlaceholder, url, timeoutMs: navBudget }, {
         description: '导航到 ' + url,
         target: { kind: 'tab', url },
         risk: RISK.BROWSER_MUTATION,
