@@ -132,6 +132,9 @@ pub fn call_extension(
     timeout_ms: u64,
 ) -> Result<Value, RpcResponse> {
     let call_id = state.next_call_id();
+    if std::env::var_os("BB_WS_TRACE").is_some() {
+        eprintln!("[ws-trace] send id={call_id} method={method} timeout={timeout_ms}");
+    }
     let receiver = state.register_pending(call_id);
     let frame = json!({
         "type": "cmd",
@@ -665,6 +668,16 @@ pub fn forward(state: &DaemonState, method: &str, params: &Value) -> RpcResponse
     // planRefs 是 daemon 侧预检参数，不转发给扩展。
     if let Some(object) = forward_params.as_object_mut() {
         object.remove("planRefs");
+    }
+    if std::env::var_os("BB_WS_TRACE").is_some() {
+        eprintln!(
+            "[ws-trace] dispatch id={call_id} method={method} wait={wait_ms} params={}",
+            forward_params
+                .to_string()
+                .chars()
+                .take(200)
+                .collect::<String>()
+        );
     }
     let receiver = state.register_pending(call_id);
     // 扩展（apps/extension/src/daemon/ws.ts）只认 `type:'cmd'`；id 用数字，扩展的

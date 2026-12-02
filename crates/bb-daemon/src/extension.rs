@@ -26,6 +26,9 @@ pub fn run(state: &DaemonState, stream: &mut TcpStream) {
     let _ = stream.set_read_timeout(Some(READ_TIMEOUT));
     let _ = stream.set_write_timeout(Some(READ_TIMEOUT));
     let mut buffer: Vec<u8> = Vec::new();
+    // 浏览器对 >128KB 的 WebSocket 消息会分片（FIN=0 + Continuation）：必须拼回完整 JSON，
+    // 否则大回包（如流式截图的 screenshot.read）会被当成半条消息解析失败而永远挂起。
+    let mut fragments: Vec<u8> = Vec::new();
     let mut registered_id: Option<String> = None;
     // 与 Node 一致：握手后 5s 内没收到 hello 就关（Node close 4008 'hello timeout'）。
     let hello_deadline = std::time::Instant::now() + Duration::from_secs(5);
@@ -43,7 +46,15 @@ pub fn run(state: &DaemonState, stream: &mut TcpStream) {
         let _ = stream.set_read_timeout(Some(read_timeout));
         match stream.read(&mut chunk) {
             Ok(0) => break,
-            Ok(count) => buffer.extend_from_slice(&chunk[..count]),
+            Ok(count) => {
+                if std::env::var_os("BB_WS_TRACE").is_some() {
+                    eprintln!(
+                        "[ws-trace] read count={count} buffer~{}",
+                        buffer.len() + count
+                    );
+                }
+                buffer.extend_from_slice(&chunk[..count]);
+            }
             Err(error) => {
                 // 读超时不是断开：Node daemon 每 15s 发 ping 保活，这里同样发 ping 并继续。
                 let timed_out = matches!(
@@ -102,19 +113,37 @@ pub fn run(state: &DaemonState, stream: &mut TcpStream) {
                         stream.write_all(&encode_frame(true, OpCode::Pong, &frame.payload, None));
                 }
                 OpCode::Pong => {}
-                OpCode::Text => {
-                    if let Some(id) = handle_text(
-                        state,
-                        stream,
-                        &frame.payload,
-                        &mut registered_id,
-                        &mut greeted,
-                        &mut auth,
-                        &mut auth_token,
-                    ) {
-                        if id {
-                            // 已注册（hello 或 hello-ack 已发）
-                        }
+                OpCode::Text | OpCode::Binary => {
+                    if frame.fin {
+                        let _ = handle_text(
+                            state,
+                            stream,
+                            &frame.payload,
+                            &mut registered_id,
+                            &mut greeted,
+                            &mut auth,
+                            &mut auth_token,
+                        );
+                    } else {
+                        fragments = frame.payload;
+                    }
+                }
+                OpCode::Continuation => {
+                    if fragments.is_empty() {
+                        continue;
+                    }
+                    fragments.extend_from_slice(&frame.payload);
+                    if frame.fin {
+                        let payload = std::mem::take(&mut fragments);
+                        let _ = handle_text(
+                            state,
+                            stream,
+                            &payload,
+                            &mut registered_id,
+                            &mut greeted,
+                            &mut auth,
+                            &mut auth_token,
+                        );
                     }
                 }
                 _ => {}
@@ -318,6 +347,13 @@ fn handle_text(
                     .or_else(|| value.as_str().and_then(|text| text.parse::<u64>().ok()))
             });
             if let Some(id) = id {
+                if std::env::var_os("BB_WS_TRACE").is_some() {
+                    eprintln!(
+                        "[ws-trace] recv id={id} ok={} bytes~{}",
+                        message.get("ok").and_then(Value::as_bool).unwrap_or(false),
+                        message.to_string().len()
+                    );
+                }
                 state.resolve_pending(id, message);
             }
             Some(true)
