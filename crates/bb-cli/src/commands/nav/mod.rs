@@ -47,6 +47,12 @@ fn navigate(args: &Args) -> Result<i32, ArgError> {
     control::apply(&args.flags, &mut params)?;
 
     let timeout_ms = args.timeout_ms()?.max(15_000);
+    if std::env::var_os("BB_CLI_TRACE").is_some() {
+        eprintln!(
+            "[trace] navigate timeout={timeout_ms} params={}",
+            Value::Object(params.clone())
+        );
+    }
     let body = match rpc::call("navigate", &Value::Object(params.clone()), timeout_ms) {
         Ok(reply) => reply,
         Err(error) => return client_failure_inner(args, "navigate", &error),

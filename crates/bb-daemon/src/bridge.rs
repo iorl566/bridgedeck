@@ -532,13 +532,15 @@ pub fn forward(state: &DaemonState, method: &str, params: &Value) -> RpcResponse
         }
     }
 
-    // 3) 执行策略（P2）：deadline / outcome / 超时取消
+    // 注意：`params.timeoutMs` 常常是**动作内部的阶段等待**（例如 navigate 的
+    // domcontentloaded=2000ms），不能直接当扩展回包总 deadline；否则扩展内部的收尾
+    // （ref 重置等）稍慢就会整体超时。扩展帧等待统一给到 60s 下限。
     let timeout_ms = params
         .get("timeoutMs")
         .and_then(Value::as_u64)
         .unwrap_or(DEFAULT_TIMEOUT_MS);
     let policy = crate::policy::execution_policy(method, params);
-    let wait_ms = crate::policy::deadline_ms(&policy, timeout_ms)
+    let wait_ms = crate::policy::deadline_ms(&policy, timeout_ms).max(60_000)
         + if policy.response_grace { 500 } else { 0 };
     let command_id = params
         .get("commandId")

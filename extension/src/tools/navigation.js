@@ -11,8 +11,15 @@ import { recentFillFocus, shadowRefs } from './state.js';
 import { boundedTimeout, DEFAULT_NAV_TIMEOUT_MS, requireTabId } from './shared.js';
 
 async function resetRefsQuietly(tabId) {
+  // 有界等待：debug 采集/弹窗排队时 chrome.scripting 可能长时间不返回，
+  // ref 重置只是 best-effort，不能把 navigate 一起挂死（真实踩到：debug.start 后 navigate 60s 超时）。
   try {
-    await execPage(tabId, 'reset-refs', {});
+    await Promise.race([
+      execPage(tabId, 'reset-refs', {}),
+      sleep(2500).then(() => {
+        throw new Error('reset-refs 超时（2.5s）');
+      }),
+    ]);
   } catch (error) {
     log(`清理 tab ${tabId} 的 ref 表失败（忽略）`, error && error.message);
   }

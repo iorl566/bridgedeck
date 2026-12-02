@@ -169,6 +169,12 @@ impl<'a> Call<'a> {
         (self.method, self.params, self.timeout_ms)
     }
 
+    /// 覆盖本次请求的等待时间（毫秒），用于已知偏慢的长动作。
+    pub fn with_timeout(mut self, timeout_ms: u64) -> Self {
+        self.timeout_ms = timeout_ms;
+        self
+    }
+
     /// 发请求并返回原始 body（不打印）；用于需要自行拼装的命令。
     pub fn send_collect(self, _args: &Args) -> Result<Value, bb_client::ClientError> {
         rpc::call(self.method, &Value::Object(self.params), self.timeout_ms)
