@@ -1,6 +1,6 @@
 {
   "schema": "bridge.surpass-verdict/1",
-  "generatedAt": "2026-12-02T11:58:43.443Z",
+  "generatedAt": "2026-12-02T12:47:32.325Z",
   "injectedRegression": null,
   "dims": [
     {
@@ -78,11 +78,11 @@
     {
       "id": "D9",
       "name": "跨平台（三平台 CI 证据）",
-      "pass": false,
-      "detail": "platform-windows.json=true platform-linux.json=missing platform-macos.json=missing",
+      "pass": true,
+      "detail": "platform-windows.json=true platform-linux.json=true platform-macos.json=true",
       "evidence": "reports/surpass/platform-{windows,linux,macos}.json",
       "command": "GitHub Actions rust-ci（三平台）+ 本地落盘",
-      "strict": false
+      "strict": true
     },
     {
       "id": "D10",
@@ -105,11 +105,11 @@
     {
       "id": "D12",
       "name": "证据可信度（生成物不漂移 + 能力探针）",
-      "pass": false,
-      "detail": "acceptance-no-drift=true evidence-no-drift=true bsk-capability=true wal-crash-matrix=false lease-invariants=false queue-metrics=false ledger-reconcile=false plan-ref-binding=false device-generation=false",
+      "pass": true,
+      "detail": "acceptance-no-drift=true evidence-no-drift=true bsk-capability=true wal-crash-matrix=true lease-invariants=true queue-metrics=true ledger-reconcile=true plan-ref-binding=true device-generation=true",
       "evidence": "reports/surpass/bsk-capability.json + docs/MIGRATION-ACCEPTANCE.md",
       "command": "node tools/migration/acceptance.mjs --check && node tools/migration/final-evidence.mjs --check && node tools/migration/bsk-capability-probe.mjs",
-      "strict": false
+      "strict": true
     }
   ],
   "l3": [
@@ -176,8 +176,8 @@
   ],
   "tally": {
     "dims": 12,
-    "pass": 8,
-    "strictLead": 8,
+    "pass": 10,
+    "strictLead": 10,
     "l3Evidence": 11,
     "required": {
       "dims": 12,

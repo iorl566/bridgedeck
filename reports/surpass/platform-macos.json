@@ -1,0 +1,26 @@
+{
+  "schema": "bridge.platform-evidence/1",
+  "platform": "macos",
+  "os": "darwin",
+  "arch": "arm64",
+  "ci": true,
+  "capturedAt": "2026-12-02T12:37:06.780Z",
+  "node": "v24.22.3",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+  "build": {
+    "ok": true,
+    "exitCode": 0,
+    "bytes": 2579616,
+    "sha256": "f7711907b6829e2ae98e7199966dbfd62c8c207fd12cf5c722f75bd708f4f398",
+    "version": "0.1.0",
+    "smokeOk": true
+  },
+  "tests": {
+    "ok": true,
+    "exitCode": 0,
+    "passed": 0
+  },
+  "extras": {},
+  "ok": true
+}
