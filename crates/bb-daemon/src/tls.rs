@@ -69,7 +69,10 @@ fn install_provider() {
     });
 }
 
-/// 查找 openssl 可执行文件（`BB_OPENSSL` → PATH → Windows 常见 Git 安装位置）。
+/// 查找 openssl 可执行文件（`BB_OPENSSL` → PATH → 平台常见安装位置）。
+///
+/// Windows 用 `where.exe` + Git 自带 openssl 路径；Linux/macOS 用 `command -v` / `which`
+/// 再兜底常见绝对路径（GitHub Actions 的 ubuntu/macos runner 都有 /usr/bin/openssl）。
 fn find_openssl() -> Option<PathBuf> {
     if let Ok(explicit) = std::env::var("BB_OPENSSL") {
         let path = PathBuf::from(explicit);
@@ -77,27 +80,57 @@ fn find_openssl() -> Option<PathBuf> {
             return Some(path);
         }
     }
-    if let Ok(output) = Command::new("where.exe").arg("openssl").output() {
-        if output.status.success() {
-            if let Some(line) = String::from_utf8_lossy(&output.stdout)
-                .lines()
-                .map(str::trim)
-                .find(|line| !line.is_empty())
-            {
-                return Some(PathBuf::from(line));
+    #[cfg(windows)]
+    {
+        if let Ok(output) = Command::new("where.exe").arg("openssl").output() {
+            if output.status.success() {
+                if let Some(line) = String::from_utf8_lossy(&output.stdout)
+                    .lines()
+                    .map(str::trim)
+                    .find(|line| !line.is_empty())
+                {
+                    return Some(PathBuf::from(line));
+                }
             }
         }
+        let candidates = [
+            r"D:\tools\PortableGit\usr\bin\openssl.exe",
+            r"C:\Program Files\Git\usr\bin\openssl.exe",
+            r"C:\Program Files\Git\mingw64\bin\openssl.exe",
+            r"C:\Program Files (x86)\Git\usr\bin\openssl.exe",
+        ];
+        candidates
+            .iter()
+            .map(PathBuf::from)
+            .find(|path| path.is_file())
     }
-    let candidates = [
-        r"D:\tools\PortableGit\usr\bin\openssl.exe",
-        r"C:\Program Files\Git\usr\bin\openssl.exe",
-        r"C:\Program Files\Git\mingw64\bin\openssl.exe",
-        r"C:\Program Files (x86)\Git\usr\bin\openssl.exe",
-    ];
-    candidates
-        .iter()
-        .map(PathBuf::from)
-        .find(|path| path.is_file())
+    #[cfg(not(windows))]
+    {
+        if let Ok(output) = Command::new("sh")
+            .args(["-c", "command -v openssl"])
+            .output()
+        {
+            if output.status.success() {
+                if let Some(line) = String::from_utf8_lossy(&output.stdout)
+                    .lines()
+                    .map(str::trim)
+                    .find(|line| !line.is_empty())
+                {
+                    return Some(PathBuf::from(line));
+                }
+            }
+        }
+        let candidates = [
+            "/usr/bin/openssl",
+            "/usr/local/bin/openssl",
+            "/opt/homebrew/bin/openssl",
+            "/bin/openssl",
+        ];
+        candidates
+            .iter()
+            .map(PathBuf::from)
+            .find(|path| path.is_file())
+    }
 }
 
 fn run_openssl(openssl: &Path, args: &[&std::ffi::OsStr]) -> Result<(), String> {

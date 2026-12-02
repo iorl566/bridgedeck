@@ -401,6 +401,8 @@ fn register_and_ack(
         "browser": browser,
         "version": message.get("browserVersion").cloned().unwrap_or(Value::Null),
         "extensionVersion": message.get("extVersion").cloned().unwrap_or(Value::Null),
+        // 扩展声明的能力面（session 建立后据此决定是否布防 dialog.arm）。
+        "capabilities": message.get("capabilities").cloned().unwrap_or_else(|| Value::Array(Vec::new())),
         "connectedAt": crate::state::now_ms(),
     });
     let writer = match stream.try_clone() {

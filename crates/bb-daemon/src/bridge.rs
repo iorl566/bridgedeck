@@ -192,6 +192,27 @@ fn new_session_id() -> String {
 ///
 /// 对齐 Node `daemon/session-start.js` 的三条分支：默认开新 Agent 窗口；`--tab` 借用用户
 /// 标签页（扩展开启确认条，daemon 只路由与登记）；`--share` 加入同 tab 已有会话（不抢主会话）。
+/// 会话建立后布防对话框（对齐 Node `daemon/session-start.js` 的 `dialog.arm`，policy.queue=true）。
+/// 不布防时扩展不会把原生对话框竞速成 E_DIALOG_PENDING，点击会一直挂到超时。
+fn arm_dialog(
+    state: &DaemonState,
+    handle: &std::sync::Arc<crate::state::ExtensionHandle>,
+    tab_id: u64,
+) {
+    // 老扩展/测试假扩展没有 dialog 能力：不发，避免改变命令序列（真扩展会声明 dialog）。
+    let supports_dialog = handle
+        .info
+        .get("capabilities")
+        .and_then(Value::as_array)
+        .map(|items| items.iter().any(|item| item.as_str() == Some("dialog")))
+        .unwrap_or(false);
+    if !supports_dialog {
+        return;
+    }
+    let params = json!({"tabId": tab_id, "policy": {"queue": true}});
+    let _ = call_extension(state, handle, "dialog.arm", &params, 500);
+}
+
 pub fn start_session(state: &DaemonState, params: &Value) -> RpcResponse {
     let share = params
         .get("share")
@@ -235,6 +256,7 @@ pub fn start_session(state: &DaemonState, params: &Value) -> RpcResponse {
         });
         state.bind_session(&session_id, &handle.instance_id);
         state.put_session_record(&session_id, record.clone());
+        arm_dialog(state, &handle, wanted);
         return RpcResponse::ok(record);
     }
     // --tab：借用用户标签页（扩展负责确认条；daemon 只路由与登记）。
@@ -281,6 +303,7 @@ pub fn start_session(state: &DaemonState, params: &Value) -> RpcResponse {
         });
         state.bind_session(&session_id, &handle.instance_id);
         state.put_session_record(&session_id, record.clone());
+        arm_dialog(state, &handle, wanted);
         if let Some(token) = params.get("requestId").and_then(Value::as_str) {
             if crate::start_journal::normalize_start_token(token).is_ok() {
                 state.start_journal().mark_ready(token, record.clone());
@@ -342,6 +365,7 @@ pub fn start_session(state: &DaemonState, params: &Value) -> RpcResponse {
         "at": crate::state::now_ms(),
     });
     state.put_session_record(&session_id, record.clone());
+    arm_dialog(state, &handle, tab_id);
     // 可恢复启动：带合法 requestId 时回填 ready（session.request_status 才能看到）
     if let Some(token) = params.get("requestId").and_then(Value::as_str) {
         if crate::start_journal::normalize_start_token(token).is_ok() {

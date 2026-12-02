@@ -13,6 +13,7 @@ use serde_json::Value;
 
 use crate::args::{ArgError, Args};
 use crate::commands::common::Call;
+use crate::output;
 
 const VIDEO_USAGE: &str = "bridge video 需要子命令：start|stop|status|save|verify|durability|list|prune|discard|recover|info|merge|split|trim";
 const RECORD_USAGE: &str = "bridge record 需要子命令：start|stop|status|list|export";
@@ -32,32 +33,67 @@ fn screenshot(args: &Args) -> Result<i32, ArgError> {
     let Some(out) = args.flags.text("out").map(str::to_string) else {
         return Err(ArgError::new("screenshot 需要 --out <path>"));
     };
-    Call::with_control(args, "screenshot", "screenshot")?
+    let call = Call::with_control(args, "screenshot", "screenshot")?
         .text_flag(args, "out", "out")
         .text_flag(args, "format", "format")
         .int_flag(args, "quality", "quality")?
         .bool_flag(args, "full-page", "fullPage")
         .bool_flag(args, "annotate", "annotate")
         .text_flag(args, "selector", "selector")
-        .text_flag(args, "region", "region")
-        .send_with(args, move |body| {
-            let result = body.get("result");
-            // 扩展返回 dataUrl；与 Node 一致，由 CLI 本地解码落盘。
-            if let Some(data_url) = result
-                .and_then(|result| result.get("dataUrl"))
-                .and_then(Value::as_str)
-            {
-                return match crate::dataurl::write_data_url(&out, data_url) {
-                    Ok(bytes) => format!("已保存：{out}（{bytes} 字节）"),
-                    Err(error) => format!("截图已生成但写盘失败：{error}"),
-                };
+        .text_flag(args, "region", "region");
+    let (method, params, timeout_ms) = call.into_request();
+    let mut body = match crate::rpc::call(method, &Value::Object(params), timeout_ms) {
+        Ok(reply) => reply,
+        Err(error) => {
+            if args.json {
+                output::emit_client_failure("screenshot", &error);
+            } else {
+                eprintln!("错误 E_DAEMON: {error}");
             }
-            result
-                .and_then(|result| result.get("path"))
-                .and_then(Value::as_str)
-                .map(|path| format!("已保存：{path}"))
-                .unwrap_or_else(|| "ok".to_string())
-        })
+            return Ok(1);
+        }
+    };
+    if body.get("ok").and_then(Value::as_bool) != Some(true) {
+        if args.json {
+            output::emit_daemon_failure("screenshot", &body);
+        } else {
+            output::print_daemon_failure(&body);
+        }
+        return Ok(1);
+    }
+    // 扩展回 dataUrl；与 Node 一致，由 CLI 本地解码落盘，并在结果里用 path/bytes 取代 dataUrl。
+    let mut written: Option<usize> = None;
+    if let Some(result) = body.get_mut("result").and_then(Value::as_object_mut) {
+        if let Some(data_url) = result.get("dataUrl").and_then(Value::as_str) {
+            let bytes = match crate::dataurl::write_data_url(&out, data_url) {
+                Ok(bytes) => bytes,
+                Err(message) => {
+                    let error = crate::args::ArgError::new(format!("截图落盘失败：{message}"));
+                    if args.json {
+                        output::emit_arg_failure(Some("screenshot"), &error);
+                    } else {
+                        eprintln!("截图落盘失败：{message}");
+                    }
+                    return Ok(1);
+                }
+            };
+            written = Some(bytes);
+            result.insert("path".to_string(), Value::String(out.clone()));
+            result.insert("bytes".to_string(), Value::from(bytes));
+            result.remove("dataUrl");
+        }
+    }
+    if args.json {
+        output::emit_page_success("screenshot", &body);
+        return Ok(0);
+    }
+    if !args.quiet {
+        match written {
+            Some(bytes) => println!("已保存：{out}（{bytes} 字节）"),
+            None => println!("已保存：{out}"),
+        }
+    }
+    Ok(0)
 }
 
 fn pdf(args: &Args) -> Result<i32, ArgError> {
