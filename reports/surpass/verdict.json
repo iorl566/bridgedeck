@@ -1,6 +1,6 @@
 {
   "schema": "bridge.surpass-verdict/1",
-  "generatedAt": "2026-12-02T10:20:06.437Z",
+  "generatedAt": "2026-12-02T11:01:29.292Z",
   "injectedRegression": null,
   "dims": [
     {
@@ -105,11 +105,11 @@
     {
       "id": "D12",
       "name": "证据可信度（生成物不漂移 + 能力探针）",
-      "pass": true,
-      "detail": "acceptance-no-drift=true evidence-no-drift=true bsk-capability=true wal-crash-matrix=true lease-invariants=true queue-metrics=true ledger-reconcile=true plan-ref-binding=true device-generation=true",
+      "pass": false,
+      "detail": "acceptance-no-drift=true evidence-no-drift=true bsk-capability=true wal-crash-matrix=false lease-invariants=false queue-metrics=false ledger-reconcile=false plan-ref-binding=false device-generation=false",
       "evidence": "reports/surpass/bsk-capability.json + docs/MIGRATION-ACCEPTANCE.md",
       "command": "node tools/migration/acceptance.mjs --check && node tools/migration/final-evidence.mjs --check && node tools/migration/bsk-capability-probe.mjs",
-      "strict": true
+      "strict": false
     }
   ],
   "l3": [
@@ -176,8 +176,8 @@
   ],
   "tally": {
     "dims": 12,
-    "pass": 9,
-    "strictLead": 9,
+    "pass": 8,
+    "strictLead": 8,
     "l3Evidence": 11,
     "required": {
       "dims": 12,

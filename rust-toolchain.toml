@@ -9,3 +9,4 @@
 channel = "stable"
 components = ["rustfmt", "clippy"]
 # 说明：不设置 targets，也不在此处指定 linker（链接策略留给 CI/Phase 1，见 Phase0 计划 R2）。
+# CI 重触发备注（不改变工具链版本与组件）

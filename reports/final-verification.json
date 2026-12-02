@@ -1,6 +1,6 @@
 {
   "schema": "bridge.final-verification/1",
-  "generatedAt": "2026-12-02T10:20:06.459Z",
+  "generatedAt": "2026-12-02T11:01:29.306Z",
   "repo": "浏览器桥",
   "fast": true,
   "total": 26,
@@ -52,19 +52,19 @@
       "id": "mcp-selftest",
       "ok": true,
       "detail": "== MCP 结果 == 通过 216 项，失败 0 项",
-      "elapsedMs": 5043
+      "elapsedMs": 5098
     },
     {
       "id": "node-unit-suites",
       "ok": true,
       "detail": "ok",
-      "elapsedMs": 2832
+      "elapsedMs": 3089
     },
     {
       "id": "extension-tests",
       "ok": true,
       "detail": "已知失败 1 条（已声明）",
-      "elapsedMs": 11268,
+      "elapsedMs": 11495,
       "knownFailures": 1
     },
     {
@@ -143,12 +143,12 @@
     {
       "id": "surpass-verdict",
       "ok": true,
-      "detail": "硬门 9/12、严格领先 9（需 6）、L3 证据 11（需 10）（未启用 --include-surpass，仅记录）",
+      "detail": "硬门 8/12、严格领先 8（需 6）、L3 证据 11（需 10）（未启用 --include-surpass，仅记录）",
       "surpass": false,
       "surpassTally": {
         "dims": 12,
-        "pass": 9,
-        "strictLead": 9,
+        "pass": 8,
+        "strictLead": 8,
         "l3Evidence": 11,
         "required": {
           "dims": 12,
