@@ -173,11 +173,24 @@ fn daemon_failure_envelope(command: &str, body: &Value) -> String {
     let mut object = body.as_object().cloned().unwrap_or_default();
     let mut pairs: Vec<(String, String)> = vec![("ok".to_string(), "false".to_string())];
     object.remove("ok");
+    let mut top_data: Option<Value> = None;
     if let Some(error) = object.remove("error") {
+        // 兼容 Node/BSK 的顶层 `data`：E_DIALOG_PENDING 等错误把结构化数据放这里，
+        // 调用方（脚本/对比驱动）按 `data.dialog` / `data.operation_id` 决策，不必再挖 error.data。
+        if let Some(data) = error.get("data").and_then(Value::as_object) {
+            let mut cloned = data.clone();
+            if let Some(operation) = cloned.get("operationId").cloned() {
+                cloned.insert("operation_id".to_string(), operation);
+            }
+            top_data = Some(Value::Object(cloned));
+        }
         pairs.push(("error".to_string(), ordered_error_json(&error, true)));
     }
     for (key, value) in &object {
         pairs.push((key.clone(), json_value(value)));
+    }
+    if let Some(data) = top_data {
+        pairs.push(("data".to_string(), json_value(&data)));
     }
     pairs.push(("schema".to_string(), json_string(JSON_SCHEMA_ID)));
     pairs.push(("command".to_string(), json_string(command)));
