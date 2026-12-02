@@ -314,6 +314,7 @@ fn open(args: &Args) -> Result<i32, ArgError> {
             start.insert(key.to_string(), Value::from(parsed));
         }
     }
+    let trace_start = std::time::Instant::now();
     let started = match crate::rpc::call("session.start", &Value::Object(start), timeout) {
         Ok(body) => body,
         Err(error) => {
@@ -333,6 +334,12 @@ fn open(args: &Args) -> Result<i32, ArgError> {
         }
         return Ok(1);
     }
+    if std::env::var_os("BB_CLI_TRACE").is_some() {
+        eprintln!(
+            "[trace] session.start {}ms",
+            trace_start.elapsed().as_millis()
+        );
+    }
     let session_id = started
         .pointer("/result/sessionId")
         .and_then(Value::as_str)
@@ -346,6 +353,7 @@ fn open(args: &Args) -> Result<i32, ArgError> {
         let mut nav = serde_json::Map::new();
         nav.insert("session".to_string(), Value::String(session_id.clone()));
         nav.insert("url".to_string(), Value::String(url.clone()));
+        let nav_started = std::time::Instant::now();
         let navigated = match crate::rpc::call("navigate", &Value::Object(nav), timeout.max(60_000))
         {
             Ok(body) => body,
@@ -358,6 +366,9 @@ fn open(args: &Args) -> Result<i32, ArgError> {
                 return Ok(1);
             }
         };
+        if std::env::var_os("BB_CLI_TRACE").is_some() {
+            eprintln!("[trace] navigate {}ms", nav_started.elapsed().as_millis());
+        }
         if navigated.get("ok").and_then(Value::as_bool) != Some(true) {
             if args.json {
                 output::emit_daemon_failure("open", &navigated);
