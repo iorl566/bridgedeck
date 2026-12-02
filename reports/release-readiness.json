@@ -1,6 +1,6 @@
 {
   "schema": "bridge.release-readiness/1",
-  "generatedAt": "2026-12-02T17:02:36.882Z",
+  "generatedAt": "2026-12-02T17:27:49.364Z",
   "checks": [
     {
       "id": "default-release-path-untouched",
@@ -11,7 +11,7 @@
     {
       "id": "implementation-change-is-intentional",
       "ok": true,
-      "detail": "无改动",
+      "detail": "实现面文件改动 1 个（cli/daemon）",
       "blocking": false
     },
     {

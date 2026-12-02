@@ -366,6 +366,9 @@ fn open(args: &Args) -> Result<i32, ArgError> {
         let mut nav = serde_json::Map::new();
         nav.insert("session".to_string(), Value::String(session_id.clone()));
         nav.insert("url".to_string(), Value::String(url.clone()));
+        // 广告/第三方脚本多的页面 load 事件可能迟迟不来：open 等 8s 就返回（与 `navigate`
+        // 默认 domcontentloaded 的语义一致），避免每个慢站点白等 30s。
+        nav.insert("timeoutMs".to_string(), Value::from(15_000_i64));
         let nav_started = std::time::Instant::now();
         let navigated = match crate::rpc::call("navigate", &Value::Object(nav), timeout.max(60_000))
         {
@@ -405,7 +408,16 @@ fn open(args: &Args) -> Result<i32, ArgError> {
                     obs.insert("maxTokens".to_string(), Value::from(parsed));
                 }
             }
-            match crate::rpc::call("observe", &Value::Object(obs), timeout.max(200_000)) {
+            let observe_call =
+                || crate::rpc::call("observe", &Value::Object(obs.clone()), timeout.max(200_000));
+            let mut observed = observe_call();
+            // 导航还在 about:blank（慢站点）时 observe 会报"受限页面"；等 1.5s 重试一次。
+            let blank = matches!(&observed, Ok(body) if body.get("ok").and_then(Value::as_bool) != Some(true) && body.to_string().contains("about:blank"));
+            if blank {
+                std::thread::sleep(std::time::Duration::from_millis(1_500));
+                observed = observe_call();
+            }
+            match observed {
                 Ok(body) if body.get("ok").and_then(Value::as_bool) == Some(true) => {
                     observation = body.get("result").cloned().unwrap_or(Value::Null);
                 }

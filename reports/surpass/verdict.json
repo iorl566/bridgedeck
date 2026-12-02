@@ -1,6 +1,6 @@
 {
   "schema": "bridge.surpass-verdict/1",
-  "generatedAt": "2026-12-02T17:02:40.393Z",
+  "generatedAt": "2026-12-02T17:27:52.577Z",
   "injectedRegression": null,
   "dims": [
     {
@@ -70,7 +70,7 @@
       "id": "D8",
       "name": "真实任务（≥40 项、≥BSK+8、时长 ≤0.8×）",
       "pass": false,
-      "detail": "run=2026-12-02-surpass/bridge.json tasks=40 ours=39 bsk=29 bskOnly=0 time=1.842× labels=true",
+      "detail": "run=2026-12-02-surpass/bridge.json tasks=40 ours=39 bsk=29 bskOnly=0 time=1.284× labels=true",
       "evidence": "docs/comparison/runs/2026-12-02-surpass",
       "command": "node tools/compare/run.mjs --tool bsk --run <dir> && node tools/compare/run.mjs --tool bridge --run <dir>",
       "strict": false

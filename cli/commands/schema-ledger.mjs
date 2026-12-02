@@ -113,7 +113,7 @@ export function createSchemaLedgerCommands(ctx) {
       risk: RISK.BROWSER_MUTATION,
     })];
     if (url) {
-      steps.push(rpcStep('navigate', { session: sessionPlaceholder, url }, {
+      steps.push(rpcStep('navigate', { session: sessionPlaceholder, url, timeoutMs: 8000 }, {
         description: '导航到 ' + url,
         target: { kind: 'tab', url },
         risk: RISK.BROWSER_MUTATION,
