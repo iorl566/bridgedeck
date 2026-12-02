@@ -9,7 +9,7 @@
 | 2 | 启动地板 | 最小 Rust hello 13.05 ms vs bb-cli 12.86 ms（差 -0.19 ms，AT-FLOOR） | reports/phase1/startup-floor.json | `node tools/migration/startup-floor.mjs --n=30` | ✅ |
 | 3 | warm 命令 p50 | Rust 13.7 ms vs BSK 15.97 ms（**0.86×**） | reports/phase1/warm-rust.json / warm-bsk.json | `node tools/migration/warm-rust.mjs` + `warm-bsk.mjs` | ❌ 未达 0.5× |
 | 4 | RPC 延迟（p50/p99） | p50 0.951 ms / p99 2.362 ms（3×10k；Node 同口径 p50 1.161 ms，比值 0.819×） | reports/phase3/soak-reps-summary.json | `node tools/migration/daemon-soak.mjs --node-too` ×3 | ✅ |
-| 5 | 包体（Rust core） | 3.73 MB（bb-cli 978 KB + bb-daemon 1787 KB + bb-mcp 1056 KB）vs BSK 26.26 MB | target/release/* | `cargo build --release -p bb-cli -p bb-daemon -p bb-mcp` | ✅ |
+| 5 | 包体（Rust core） | 3.73 MB（bb-cli 979 KB + bb-daemon 1787 KB + bb-mcp 1056 KB）vs BSK 26.26 MB | target/release/* | `cargo build --release -p bb-cli -p bb-daemon -p bb-mcp` | ✅ |
 | 6 | 并发（N=32） | 墙钟比 **0.959×**、单进程 p50 比 1.027×；双方失败 0/0 | reports/phase3/concurrency-compare.json | `node tools/migration/concurrency-compare.mjs` | ❌ 目标 ≥2× 未达 |
 | 7 | 可靠性（累计） | 5 轮 / 6504133 次请求 / 失败 0；句柄线程 Δ ≤ 0/3；RSS ≤ +0.74 MiB；含 90 分钟长稳 | reports/phase3/reliability-summary.json | `node tools/migration/reliability-summary.mjs` | ✅ 72h 未做 |
 | 8 | 安全（fuzz / 可复现） | 输入 fuzz PASS（120 组 argv，panic 0）；可复现构建 PASS（3 个二进制逐字节比对） | reports/phase3/fuzz-inputs.json + reproducible-build.json | `node tools/migration/fuzz-inputs.mjs` + `reproducible-build.mjs` | ✅ |

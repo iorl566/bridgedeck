@@ -1,6 +1,6 @@
 {
   "schema": "bridge.ci-security/1",
-  "capturedAt": "2026-12-02T15:50:09.724Z",
+  "capturedAt": "2026-12-02T16:05:42.575Z",
   "deny": {
     "ok": true,
     "skipped": false,

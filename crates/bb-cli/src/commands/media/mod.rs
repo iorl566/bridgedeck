@@ -262,15 +262,20 @@ fn video(args: &Args) -> Result<i32, ArgError> {
             ))
         }
     };
-    Call::with_control(args, "video", method)?
+    let mut call = Call::with_control(args, "video", method)?
         .text_flag(args, "recording", "recording")
         .text_flag(args, "quality", "quality")
         .text_flag(args, "encoder", "encoder")
         .duration_flag(args, "duration", "durationMs", 0)?
         .int_flag(args, "max-duration-ms", "maxDurationMs")?
         .int_flag(args, "ttl", "ttlMs")?
-        .bool_flag(args, "force-frames", "forceFrames")
-        .send_with(args, |body| body.to_string())
+        .bool_flag(args, "force-frames", "forceFrames");
+    // 真实站点上 start/stop 要注入状态条、等首帧/收尾，可能超过默认 60s。
+    if matches!(sub, "start" | "stop") {
+        let timeout = args.timeout_ms()?.max(150_000);
+        call = call.with_timeout(timeout);
+    }
+    call.send_with(args, |body| body.to_string())
 }
 
 /// `video status`：先看进行中的录制；没有就回退到已完成录制列表（Node 同语义）。
@@ -300,6 +305,16 @@ fn video_status(args: &Args) -> Result<i32, ArgError> {
             output::print_daemon_failure(&body);
         }
         return Ok(1);
+    }
+    // 已录制但未在录制中时，扩展的 state 字段可能缺失（只有 active/bytes/completeness）；
+    // 统一补一个 `state:"ready"`，脚本按 Node 的 status 语义（state=ready）判断即可。
+    let mut body = body;
+    if let Some(result) = body.get_mut("result").and_then(Value::as_object_mut) {
+        let inactive = result.get("active").and_then(Value::as_bool) == Some(false);
+        let has_state = result.get("state").and_then(Value::as_str).is_some();
+        if inactive && !has_state && result.get("recordingId").is_some() {
+            result.insert("state".to_string(), Value::String("ready".to_string()));
+        }
     }
     if args.json {
         output::emit_page_success("video", &body);

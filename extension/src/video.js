@@ -411,6 +411,8 @@ export async function startVideo(params = {}) {
       active = null;
       persistenceSession = null;
     });
+    // verify 失败会清空 active；必须给出明确错误，不能继续读 active.mode（空指针）。
+    if (!active) throw new Error('录制启动失败：校验阶段没有拿到任何视频帧（页面可能受保护或标签页不可见）');
   }
   return {
     ok: true,
