@@ -133,7 +133,9 @@ function normalizeWaitUntil(value) {
       else if (waitUntil === 'domcontentloaded') navParams.timeoutMs = 2000;
       const body = await callRpc('navigate', withControl(flags, navParams), Math.max(timeoutOf(flags), 15000));
       if (body.ok && waitUntil === 'domcontentloaded') {
-        await callRpc('wait-for-navigation', withControl(flags, { waitUntil: 'domcontentloaded', timeoutMs: 30000 }), 45000).catch(() => null);
+        // 扩展的 navigate 已等待过 domcontentloaded（默认 2s 阶段预算），这里再补一次有界确认：
+        // 5s 足够覆盖慢页面，不能再用 30s（真实站点上会把任务时间整体翻倍）。
+        await callRpc('wait-for-navigation', withControl(flags, { waitUntil: 'domcontentloaded', timeoutMs: 5000 }), 8000).catch(() => null);
       }
       return renderPageBody(body, (result) => {
         const title = result && result.title ? `（${result.title}）` : '';
