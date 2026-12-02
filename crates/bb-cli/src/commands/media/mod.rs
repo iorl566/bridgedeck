@@ -113,6 +113,25 @@ fn screenshot(args: &Args) -> Result<i32, ArgError> {
             result.insert("path".to_string(), Value::String(out.clone()));
             result.insert("bytes".to_string(), Value::from(bytes));
             result.remove("dataUrl");
+        } else if let Some(capture_id) = result.get("captureId").and_then(Value::as_str) {
+            // 大图走流式：扩展暂存 base64，CLI 用 screenshot.read 分块拼回文件，再 release。
+            let capture = capture_id.to_string();
+            match write_streamed_capture(args, &out, &capture) {
+                Ok(bytes) => {
+                    written = Some(bytes);
+                    result.insert("path".to_string(), Value::String(out.clone()));
+                    result.insert("bytes".to_string(), Value::from(bytes));
+                }
+                Err(message) => {
+                    let error = crate::args::ArgError::new(format!("截图流读取失败：{message}"));
+                    if args.json {
+                        output::emit_arg_failure(Some("screenshot"), &error);
+                    } else {
+                        eprintln!("截图流读取失败：{message}");
+                    }
+                    return Ok(1);
+                }
+            }
         }
     }
     if args.json {
@@ -126,6 +145,51 @@ fn screenshot(args: &Args) -> Result<i32, ArgError> {
         }
     }
     Ok(0)
+}
+
+/// 流式截图拼文件：screenshot.read 分块 → screenshot.release（与 Node writeStreamedCapture 同口径）。
+fn write_streamed_capture(args: &Args, out: &str, capture_id: &str) -> Result<usize, String> {
+    let mut bytes: Vec<u8> = Vec::new();
+    let mut offset: i64 = 0;
+    for _ in 0..10_000 {
+        let body = Call::with_control(args, "screenshot", "screenshot.read")
+            .map_err(|error| error.message.clone())?
+            .insert("captureId", Value::String(capture_id.to_string()))
+            .insert("offset", Value::from(offset))
+            .insert("length", Value::from(524_288_i64))
+            .send_collect(args)
+            .map_err(|error| error.to_string())?;
+        if body.get("ok").and_then(Value::as_bool) != Some(true) {
+            return Err(body
+                .pointer("/error/message")
+                .and_then(Value::as_str)
+                .unwrap_or("screenshot.read 回包失败")
+                .to_string());
+        }
+        let chunk = body.get("result").cloned().unwrap_or(Value::Null);
+        if let Some(data) = chunk.get("dataBase64").and_then(Value::as_str) {
+            let decoded = crate::dataurl::decode_base64(data)
+                .ok_or_else(|| "screenshot.read dataBase64 解码失败".to_string())?;
+            bytes.extend_from_slice(&decoded);
+        }
+        if chunk.get("eof").and_then(Value::as_bool) == Some(true) {
+            break;
+        }
+        let next = chunk
+            .get("nextOffset")
+            .and_then(Value::as_i64)
+            .unwrap_or(-1);
+        if next <= offset {
+            return Err(format!("截图流没有推进 offset（{offset} → {next}）"));
+        }
+        offset = next;
+    }
+    std::fs::write(out, &bytes).map_err(|error| format!("写文件失败（{out}）：{error}"))?;
+    let _ = Call::with_control(args, "screenshot", "screenshot.release").map(|call| {
+        call.insert("captureId", Value::String(capture_id.to_string()))
+            .send_quiet(args)
+    });
+    Ok(bytes.len())
 }
 
 fn pdf(args: &Args) -> Result<i32, ArgError> {

@@ -169,6 +169,16 @@ impl<'a> Call<'a> {
         (self.method, self.params, self.timeout_ms)
     }
 
+    /// 发请求并返回原始 body（不打印）；用于需要自行拼装的命令。
+    pub fn send_collect(self, _args: &Args) -> Result<Value, bb_client::ClientError> {
+        rpc::call(self.method, &Value::Object(self.params), self.timeout_ms)
+    }
+
+    /// 发请求并忽略结果（best-effort）。
+    pub fn send_quiet(self, _args: &Args) {
+        let _ = rpc::call(self.method, &Value::Object(self.params), self.timeout_ms);
+    }
+
     /// 诊断用：当前参数表。
     pub fn params_json(&self) -> Value {
         Value::Object(self.params.clone())
