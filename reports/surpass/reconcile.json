@@ -1,10 +1,10 @@
 {
   "schema": "bridge.reconcile/1",
-  "generatedAt": "2026-12-02T12:47:02.959Z",
+  "generatedAt": "2026-12-02T17:02:10.664Z",
   "binary": {
     "path": "target\\release\\bb-daemon.exe",
-    "bytes": 1828864,
-    "sha256": "c43cc6c628f353547071c95540f5a60025c1b7a39ada9594f3d97f49c2eed7b9"
+    "bytes": 1829376,
+    "sha256": "5fd76ef7b4b72941c1e95df62b3ab2d62153d4203eeb24505d3ed448e98b77ab"
   },
   "commands": [
     {
@@ -39,7 +39,7 @@
   "mockCalls": 6,
   "report": {
     "allOk": true,
-    "auditHash": "08379191c5b2c9223270b4b64efd802773ddc7813e87450b2c1c0cfcf7d965b0",
+    "auditHash": "e1f4e2d8f01c2e8aa72e4a65910ea9027697d73a24eb3acd5e41a9f83c580c22",
     "auditWithoutWal": [],
     "counts": {
       "auditRows": 6,

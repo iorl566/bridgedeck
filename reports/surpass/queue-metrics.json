@@ -1,19 +1,19 @@
 {
   "schema": "bridge.queue-metrics/1",
-  "generatedAt": "2026-12-02T12:47:02.107Z",
+  "generatedAt": "2026-12-02T17:02:09.785Z",
   "binary": {
     "path": "target\\release\\bb-daemon.exe",
-    "bytes": 1828864,
-    "sha256": "c43cc6c628f353547071c95540f5a60025c1b7a39ada9594f3d97f49c2eed7b9"
+    "bytes": 1829376,
+    "sha256": "5fd76ef7b4b72941c1e95df62b3ab2d62153d4203eeb24505d3ed448e98b77ab"
   },
   "ops": 24,
   "serviceDelayMs": 30,
-  "wallMs": 1122,
+  "wallMs": 1220,
   "okResponses": 24,
   "metrics": {
     "active": false,
     "capacity": 256,
-    "maxWaitMs": 1063,
+    "maxWaitMs": 1144,
     "pending": 0,
     "rejected": 0,
     "samples": 25,
@@ -60,8 +60,8 @@
       }
     ],
     "totalServed": 25,
-    "waitP50Ms": 502,
-    "waitP95Ms": 1017
+    "waitP50Ms": 535,
+    "waitP95Ms": 1087
   },
   "checks": {
     "opsCompleted": true,

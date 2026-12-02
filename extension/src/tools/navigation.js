@@ -52,6 +52,19 @@ export async function navigate(params = {}) {
   }
   const loaded = await waitForLoad(tabId, timeoutMs);
   if (!loaded) log(`tab ${tabId} 导航 ${timeoutMs}ms 内未完成加载，返回当前状态`);
+  // 偶发 DNS/连接错误会落在浏览器错误页（chrome-error://）。对同一 URL 自动重试一次，
+  // 让瞬时网络抖动不直接变成任务失败；仍失败则按错误页如实返回。
+  let currentTab = await getTab(tabId).catch(() => null);
+  if (currentTab && String(currentTab.url || '').startsWith('chrome-error://')) {
+    log(`tab ${tabId} 落在错误页，重试一次导航`);
+    await sleep(300);
+    try {
+      await chrome.tabs.update(tabId, { url });
+      await waitForLoad(tabId, timeoutMs);
+    } catch (error) {
+      log(`tab ${tabId} 错误页重试失败（忽略）`, error && error.message);
+    }
+  }
   await resetRefsQuietly(tabId);
   clearObservationCache(tabId);
   const current = await getTab(tabId);

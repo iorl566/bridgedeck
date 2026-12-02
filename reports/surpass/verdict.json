@@ -1,6 +1,6 @@
 {
   "schema": "bridge.surpass-verdict/1",
-  "generatedAt": "2026-12-02T16:19:43.678Z",
+  "generatedAt": "2026-12-02T17:02:40.393Z",
   "injectedRegression": null,
   "dims": [
     {
@@ -70,7 +70,7 @@
       "id": "D8",
       "name": "真实任务（≥40 项、≥BSK+8、时长 ≤0.8×）",
       "pass": false,
-      "detail": "run=2026-12-02-surpass/bridge.json tasks=40 ours=38 bsk=29 bskOnly=1 time=1.4× labels=true",
+      "detail": "run=2026-12-02-surpass/bridge.json tasks=40 ours=39 bsk=29 bskOnly=0 time=1.842× labels=true",
       "evidence": "docs/comparison/runs/2026-12-02-surpass",
       "command": "node tools/compare/run.mjs --tool bsk --run <dir> && node tools/compare/run.mjs --tool bridge --run <dir>",
       "strict": false
@@ -105,11 +105,11 @@
     {
       "id": "D12",
       "name": "证据可信度（生成物不漂移 + 能力探针）",
-      "pass": false,
-      "detail": "acceptance-no-drift=true evidence-no-drift=true bsk-capability=true wal-crash-matrix=false lease-invariants=false queue-metrics=false ledger-reconcile=false plan-ref-binding=false device-generation=false",
+      "pass": true,
+      "detail": "acceptance-no-drift=true evidence-no-drift=true bsk-capability=true wal-crash-matrix=true lease-invariants=true queue-metrics=true ledger-reconcile=true plan-ref-binding=true device-generation=true",
       "evidence": "reports/surpass/bsk-capability.json + docs/MIGRATION-ACCEPTANCE.md",
       "command": "node tools/migration/acceptance.mjs --check && node tools/migration/final-evidence.mjs --check && node tools/migration/bsk-capability-probe.mjs",
-      "strict": false
+      "strict": true
     }
   ],
   "l3": [
@@ -176,8 +176,8 @@
   ],
   "tally": {
     "dims": 12,
-    "pass": 9,
-    "strictLead": 9,
+    "pass": 10,
+    "strictLead": 10,
     "l3Evidence": 11,
     "required": {
       "dims": 12,
