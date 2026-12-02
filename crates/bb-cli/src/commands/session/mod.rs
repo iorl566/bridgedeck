@@ -257,8 +257,21 @@ fn tab(args: &Args) -> Result<i32, ArgError> {
         .int_flag(args, "window-id", "windowId")?
         .bool_flag(args, "focus", "focus")
         .bool_flag(args, "share", "share");
-    if let Some(tab) = args.command_args().get(1) {
+    if sub == "new" {
+        // `tab new [<url>]`：位置参数是 URL（Node 同名语义），不是 tab 引用。
+        let url = args
+            .flags
+            .text("url")
+            .map(str::to_string)
+            .or_else(|| args.command_args().get(1).cloned());
+        if let Some(url) = url {
+            call = call.insert("url", Value::String(url));
+        }
+    } else if let Some(tab) = args.command_args().get(1) {
         call = call.insert("tab", Value::String(tab.clone()));
+    }
+    if std::env::var_os("BB_CLI_TRACE").is_some() {
+        eprintln!("[trace] tab params {}", call.params_json());
     }
     call.send_with(args, |body| body.to_string())
 }
