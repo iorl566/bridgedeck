@@ -1,10 +1,10 @@
 {
   "schema": "bridge.lease-invariants/1",
-  "generatedAt": "2026-12-02T12:47:00.272Z",
+  "generatedAt": "2026-12-02T17:02:07.901Z",
   "binary": {
     "path": "target\\release\\bb-daemon.exe",
-    "bytes": 1828864,
-    "sha256": "c43cc6c628f353547071c95540f5a60025c1b7a39ada9594f3d97f49c2eed7b9"
+    "bytes": 1829376,
+    "sha256": "5fd76ef7b4b72941c1e95df62b3ab2d62153d4203eeb24505d3ed448e98b77ab"
   },
   "seed": 20261202,
   "ops": 200,
@@ -24,71 +24,71 @@
   "holderHistoryTail": [
     {
       "opIndex": 170,
-      "holder": "s0e1879a92d22",
+      "holder": "sb505796a1fa3",
       "epoch": 65,
       "waiters": [
-        "s732b2bdfea35"
+        "sa873a25aa670"
       ],
       "sessionCount": 4
     },
     {
       "opIndex": 175,
-      "holder": "s3a007cd21461",
+      "holder": "s6fbea480d254",
       "epoch": 66,
       "waiters": [
-        "s732b2bdfea35"
+        "sa873a25aa670"
       ],
       "sessionCount": 4
     },
     {
       "opIndex": 180,
-      "holder": "s3a007cd21461",
+      "holder": "s6fbea480d254",
       "epoch": 66,
       "waiters": [
-        "s732b2bdfea35"
+        "sa873a25aa670"
       ],
       "sessionCount": 4
     },
     {
       "opIndex": 185,
-      "holder": "s3a007cd21461",
+      "holder": "s6fbea480d254",
       "epoch": 70,
       "waiters": [],
       "sessionCount": 4
     },
     {
       "opIndex": 190,
-      "holder": "s3a007cd21461",
+      "holder": "s6fbea480d254",
       "epoch": 70,
       "waiters": [
-        "s0e1879a92d22"
+        "sb505796a1fa3"
       ],
       "sessionCount": 4
     },
     {
       "opIndex": 195,
-      "holder": "s6a46e35d269a",
+      "holder": "s1a9ef2c9915f",
       "epoch": 72,
       "waiters": [
-        "s0e1879a92d22"
+        "sb505796a1fa3"
       ],
       "sessionCount": 4
     },
     {
       "opIndex": 199,
-      "holder": "s6a46e35d269a",
+      "holder": "s1a9ef2c9915f",
       "epoch": 72,
       "waiters": [
-        "s0e1879a92d22"
+        "sb505796a1fa3"
       ],
       "sessionCount": 4
     },
     {
       "opIndex": 200,
-      "holder": "s6a46e35d269a",
+      "holder": "s1a9ef2c9915f",
       "epoch": 72,
       "waiters": [
-        "s0e1879a92d22"
+        "sb505796a1fa3"
       ],
       "sessionCount": 4
     }

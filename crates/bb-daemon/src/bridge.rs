@@ -703,7 +703,9 @@ pub fn forward(state: &DaemonState, method: &str, params: &Value) -> RpcResponse
         "id": call_id,
         "method": method,
         "params": forward_params,
-        "timeoutMs": timeout_ms,
+        // 扩展的 deadline 用这个值：必须是 daemon 实际等待预算 wait_ms，
+        // 不能用 params.timeoutMs（那只是动作内部阶段等待，可能只有 2000ms）。
+        "timeoutMs": wait_ms,
     });
     if handle
         .write_frame(&encode_frame(

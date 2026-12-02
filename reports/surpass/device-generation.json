@@ -1,16 +1,16 @@
 {
   "schema": "bridge.device-generation/1",
-  "generatedAt": "2026-12-02T12:47:05.264Z",
+  "generatedAt": "2026-12-02T17:02:12.931Z",
   "binary": {
     "path": "target\\release\\bb-daemon.exe",
-    "bytes": 1828864,
-    "sha256": "c43cc6c628f353547071c95540f5a60025c1b7a39ada9594f3d97f49c2eed7b9"
+    "bytes": 1829376,
+    "sha256": "5fd76ef7b4b72941c1e95df62b3ab2d62153d4203eeb24505d3ed448e98b77ab"
   },
   "checks": [
     {
       "id": "C0-initial-gen0",
       "ok": true,
-      "detail": "{\"createdAt\":1796215623891,\"deviceId\":\"dev_5cd7dabb5698d712\",\"expiresAt\":1796302023891,\"gen\":0,\"label\":\"gen\",\"pendingGen\":null,\"scope\":\"control\"}"
+      "detail": "{\"createdAt\":1796230931556,\"deviceId\":\"dev_a0ae6372175ff42c\",\"expiresAt\":1796317331556,\"gen\":0,\"label\":\"gen\",\"pendingGen\":null,\"scope\":\"control\"}"
     },
     {
       "id": "C1-stage-pending-gen",
@@ -25,7 +25,7 @@
     {
       "id": "C1-crash-keeps-old-gen",
       "ok": true,
-      "detail": "{\"createdAt\":1796215623891,\"deviceId\":\"dev_5cd7dabb5698d712\",\"expiresAt\":1796302023898,\"gen\":0,\"label\":\"gen\",\"pendingGen\":1,\"scope\":\"control\"}"
+      "detail": "{\"createdAt\":1796230931556,\"deviceId\":\"dev_a0ae6372175ff42c\",\"expiresAt\":1796317331567,\"gen\":0,\"label\":\"gen\",\"pendingGen\":1,\"scope\":\"control\"}"
     },
     {
       "id": "C2-commit-after-restart",
@@ -35,7 +35,7 @@
     {
       "id": "C2-gen-strictly-plus-one",
       "ok": true,
-      "detail": "{\"createdAt\":1796215623891,\"deviceId\":\"dev_5cd7dabb5698d712\",\"expiresAt\":1796302023898,\"gen\":1,\"label\":\"gen\",\"pendingGen\":null,\"scope\":\"control\"}"
+      "detail": "{\"createdAt\":1796230931556,\"deviceId\":\"dev_a0ae6372175ff42c\",\"expiresAt\":1796317331567,\"gen\":1,\"label\":\"gen\",\"pendingGen\":null,\"scope\":\"control\"}"
     },
     {
       "id": "C3-stale-generation-rejected",
@@ -45,7 +45,7 @@
     {
       "id": "C2-gen-monotonic",
       "ok": true,
-      "detail": "{\"createdAt\":1796215623891,\"deviceId\":\"dev_5cd7dabb5698d712\",\"expiresAt\":1796302024618,\"gen\":2,\"label\":\"gen\",\"pendingGen\":null,\"scope\":\"control\"}"
+      "detail": "{\"createdAt\":1796230931556,\"deviceId\":\"dev_a0ae6372175ff42c\",\"expiresAt\":1796317332290,\"gen\":2,\"label\":\"gen\",\"pendingGen\":null,\"scope\":\"control\"}"
     }
   ],
   "allOk": true,
