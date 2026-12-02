@@ -254,7 +254,18 @@ fn exec_sends_script_to_page_and_returns_result_envelope() {
         .stderr(Stdio::piped())
         .spawn()
         .expect("启动 exec");
-    let cmd = ws.read_json();
+    // 会话建立后 daemon 会先发 dialog.arm（对齐 Node session-start，queue:true）；
+    // 假扩展按 fire-and-forget 回 ok，然后继续等 evaluate。
+    let mut cmd = ws.read_json();
+    while cmd["method"] == "dialog.arm" {
+        ws.send_json(&json!({
+            "type": "res",
+            "id": cmd["id"],
+            "ok": true,
+            "result": {"armed": true},
+        }));
+        cmd = ws.read_json();
+    }
     assert_eq!(cmd["method"], "evaluate", "{cmd}");
     assert_eq!(cmd["params"]["expression"], "document.title", "{cmd}");
     ws.send_json(&json!({
