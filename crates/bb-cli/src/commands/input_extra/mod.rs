@@ -11,6 +11,7 @@ use serde_json::{json, Map, Value};
 
 use crate::args::{ArgError, Args};
 use crate::commands::common::Call;
+use crate::output;
 
 pub fn dispatch(args: &Args) -> Option<Result<i32, ArgError>> {
     Some(match args.command()? {
@@ -30,6 +31,7 @@ fn download(args: &Args) -> Result<i32, ArgError> {
     if args.command_args().is_empty() && args.flags.text("url").is_none() {
         return Err(ArgError::new("download 需要 <ref|selector> 或 --url <url>"));
     }
+    let out = args.flags.text("out").map(str::to_string);
     let call = Call::with_control(args, "download", "download")?
         .text_flag(args, "url", "url")
         .text_flag(args, "out", "out")
@@ -38,13 +40,114 @@ fn download(args: &Args) -> Result<i32, ArgError> {
         .int_flag(args, "max-bytes", "maxByteSize")?
         .duration_flag(args, "timeout", "timeoutMs", 60_000)?
         .target_optional(args, 0)?;
-    call.send_with(args, |body| {
-        body.get("result")
-            .and_then(|result| result.get("path"))
-            .and_then(Value::as_str)
-            .map(|path| format!("已下载：{path}"))
-            .unwrap_or_else(|| "ok".to_string())
-    })
+    let (method, params, timeout_ms) = call.into_request();
+    let mut body = match crate::rpc::call(method, &Value::Object(params), timeout_ms) {
+        Ok(reply) => reply,
+        Err(error) => {
+            if args.json {
+                output::emit_client_failure("download", &error);
+            } else {
+                eprintln!("错误 E_DAEMON: {error}");
+            }
+            return Ok(1);
+        }
+    };
+    if body.get("ok").and_then(Value::as_bool) != Some(true) {
+        if args.json {
+            output::emit_daemon_failure("download", &body);
+        } else {
+            output::print_daemon_failure(&body);
+        }
+        return Ok(1);
+    }
+    // 与 Node CLI 一致：--out 时把下载字节落到本地路径（daemon staging → transfer.read 分块）。
+    let mut written: Option<usize> = None;
+    if let Some(out_path) = &out {
+        match save_download(&body, out_path) {
+            Ok(bytes) => written = Some(bytes),
+            Err(message) => {
+                let error = crate::args::ArgError::new(format!("下载落盘失败：{message}"));
+                if args.json {
+                    output::emit_arg_failure(Some("download"), &error);
+                } else {
+                    eprintln!("下载落盘失败：{message}");
+                }
+                return Ok(1);
+            }
+        }
+        if let Some(result) = body.get_mut("result").and_then(Value::as_object_mut) {
+            result.insert("path".to_string(), Value::String(out_path.clone()));
+            result.insert("bytes".to_string(), Value::from(written.unwrap_or(0)));
+        }
+    }
+    if args.json {
+        output::emit_page_success("download", &body);
+        return Ok(0);
+    }
+    if !args.quiet {
+        match (&out, written) {
+            (Some(path), Some(bytes)) => println!("已下载：{path}（{bytes} 字节）"),
+            _ => println!("ok"),
+        }
+    }
+    Ok(0)
+}
+
+/// 把 download 结果的字节写到 out：优先 transferId 分块读；没有 transfer 时按 filename 复制。
+fn save_download(body: &Value, out_path: &str) -> Result<usize, String> {
+    let result = body
+        .get("result")
+        .ok_or_else(|| "回包缺少 result".to_string())?;
+    let target = std::path::Path::new(out_path);
+    if let Some(parent) = target.parent() {
+        if !parent.as_os_str().is_empty() {
+            std::fs::create_dir_all(parent).map_err(|error| format!("创建目录失败：{error}"))?;
+        }
+    }
+    if let Some(transfer_id) = result.get("transferId").and_then(Value::as_str) {
+        let mut bytes = Vec::new();
+        let mut offset: i64 = 0;
+        loop {
+            let params =
+                json!({"transferId": transfer_id, "offset": offset, "maxBytes": 1_048_576});
+            let chunk = crate::rpc::call("transfer.read", &params, 60_000)
+                .map_err(|error| format!("transfer.read 失败：{error}"))?;
+            if chunk.get("ok").and_then(Value::as_bool) != Some(true) {
+                return Err(format!("transfer.read 回包失败：{chunk}"));
+            }
+            let payload = chunk.get("result").unwrap_or(&Value::Null);
+            if let Some(data) = payload.get("dataBase64").and_then(Value::as_str) {
+                let decoded = crate::dataurl::decode_base64(data)
+                    .ok_or_else(|| "transfer.read dataBase64 解码失败".to_string())?;
+                bytes.extend_from_slice(&decoded);
+            }
+            if payload.get("eof").and_then(Value::as_bool) == Some(true) {
+                break;
+            }
+            let next = payload
+                .get("nextOffset")
+                .and_then(Value::as_i64)
+                .unwrap_or(-1);
+            if next <= offset {
+                return Err(format!(
+                    "transfer.read 没有推进 offset（{offset} → {next}）"
+                ));
+            }
+            offset = next;
+        }
+        std::fs::write(target, &bytes).map_err(|error| format!("写文件失败：{error}"))?;
+        return Ok(bytes.len());
+    }
+    if let Some(filename) = result.get("filename").and_then(Value::as_str) {
+        let source = std::path::Path::new(filename);
+        if source.is_file() {
+            let bytes = std::fs::read(source)
+                .map_err(|error| format!("读取浏览器下载文件失败：{error}"))?;
+            std::fs::write(target, &bytes).map_err(|error| format!("写文件失败：{error}"))?;
+            return Ok(bytes.len());
+        }
+    }
+    Err("回包既没有 transferId 也没有可用的 filename".to_string())
 }
 
 fn upload(args: &Args) -> Result<i32, ArgError> {

@@ -164,6 +164,11 @@ impl<'a> Call<'a> {
         self
     }
 
+    /// 取出 (method, params, timeout)，用于需要自定义回包后处理的命令（如 download 落盘）。
+    pub fn into_request(self) -> (&'a str, Map<String, Value>, u64) {
+        (self.method, self.params, self.timeout_ms)
+    }
+
     /// 批量合并参数（已算好的参数表）。
     pub fn merge(mut self, params: serde_json::Map<String, Value>) -> Self {
         for (key, value) in params {
