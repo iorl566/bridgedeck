@@ -7,7 +7,7 @@
 //! 未做（报告里标注）：`download` 的本地落盘、`upload` 的多文件展开、
 //! `visual-*` 的坐标/手势数组校验、`request-help` 的 criteria 结构解析。
 
-use serde_json::{json, Value};
+use serde_json::{json, Map, Value};
 
 use crate::args::{ArgError, Args};
 use crate::commands::common::Call;
@@ -133,32 +133,109 @@ fn guess_mime(name: &str) -> &'static str {
 }
 
 fn emulate(args: &Args) -> Result<i32, ArgError> {
-    let has_any = args.flags.enabled("reset")
-        || args.flags.text("width").is_some()
-        || args.flags.text("height").is_some()
-        || args.flags.text("device").is_some()
-        || args.flags.text("timezone").is_some()
-        || args.flags.text("locale").is_some()
-        || args.flags.text("geolocation").is_some()
-        || args.flags.text("ua").is_some()
-        || args.flags.text("touch").is_some();
-    if !has_any {
+    // 对齐 Node CLI：--device <preset> 在本地展开成 viewport/userAgent/touch，
+    // 扩展只认展开后的参数（之前直接发 device 名字会被忽略，applied 为空）。
+    const PRESETS: &[(&str, i64, i64, f64, bool, &str)] = &[
+        ("iphone-14", 390, 844, 3.0, true, "Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Mobile/15E148 Safari/604.1"),
+        ("iphone-14-pro-max", 430, 932, 3.0, true, "Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Mobile/15E148 Safari/604.1"),
+        ("iphone-se", 375, 667, 2.0, true, "Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.0 Mobile/15E148 Safari/604.1"),
+        ("pixel-7", 412, 915, 2.625, true, "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"),
+        ("galaxy-s23", 360, 780, 3.0, true, "Mozilla/5.0 (Linux; Android 13; SM-S911B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"),
+        ("ipad-mini", 768, 1024, 2.0, true, "Mozilla/5.0 (iPad; CPU OS 16_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Mobile/15E148 Safari/604.1"),
+        ("galaxy-tab-s8", 800, 1280, 2.0, true, "Mozilla/5.0 (Linux; Android 13; SM-X700) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"),
+    ];
+    let mut preset = None;
+    if let Some(device) = args.flags.text("device") {
+        preset = PRESETS.iter().find(|(name, ..)| *name == device).copied();
+        if preset.is_none() {
+            return Err(ArgError::new(format!("未知 --device：{device}")));
+        }
+    }
+    let mut params = Map::new();
+    let width = match args.flags.text("width") {
+        Some(raw) => raw
+            .trim()
+            .parse::<i64>()
+            .map_err(|_| ArgError::new(format!("--width 需要整数，收到 \"{raw}\"")))?,
+        None => preset.map(|(_, width, ..)| width).unwrap_or(0),
+    };
+    let height = match args.flags.text("height") {
+        Some(raw) => raw
+            .trim()
+            .parse::<i64>()
+            .map_err(|_| ArgError::new(format!("--height 需要整数，收到 \"{raw}\"")))?,
+        None => preset.map(|(_, _, height, ..)| height).unwrap_or(0),
+    };
+    if width > 0 || height > 0 {
+        if width <= 0 || height <= 0 {
+            return Err(ArgError::new("--width 与 --height 需要同时给"));
+        }
+        let mut viewport = Map::new();
+        viewport.insert("width".to_string(), Value::from(width));
+        viewport.insert("height".to_string(), Value::from(height));
+        let dpr = match args.flags.text("dpr") {
+            Some(raw) => raw
+                .trim()
+                .parse::<f64>()
+                .map_err(|_| ArgError::new(format!("--dpr 需要数字，收到 \"{raw}\"")))?,
+            None => preset.map(|(_, _, _, dpr, ..)| dpr).unwrap_or(f64::NAN),
+        };
+        if dpr.is_finite() && dpr > 0.0 {
+            viewport.insert("deviceScaleFactor".to_string(), json!(dpr));
+        }
+        if args.flags.enabled("mobile") || preset.map(|(.., mobile, _)| mobile).unwrap_or(false) {
+            viewport.insert("mobile".to_string(), Value::Bool(true));
+        }
+        params.insert("viewport".to_string(), Value::Object(viewport));
+    }
+    let ua = match args.flags.text("ua") {
+        Some(value) => value.to_string(),
+        None => preset.map(|(.., ua)| ua.to_string()).unwrap_or_default(),
+    };
+    if !ua.is_empty() {
+        params.insert("userAgent".to_string(), Value::String(ua));
+    }
+    if let Some(value) = args.flags.text("accept-language") {
+        params.insert(
+            "acceptLanguage".to_string(),
+            Value::String(value.to_string()),
+        );
+    }
+    if args.flags.enabled("touch") {
+        params.insert("touch".to_string(), Value::Bool(true));
+    }
+    if args.flags.enabled("no-touch") {
+        params.insert("touch".to_string(), Value::Bool(false));
+    }
+    if let Some(value) = args.flags.text("timezone") {
+        params.insert("timezone".to_string(), Value::String(value.to_string()));
+    }
+    if let Some(value) = args.flags.text("locale") {
+        params.insert("locale".to_string(), Value::String(value.to_string()));
+    }
+    if let Some(value) = args.flags.text("geolocation") {
+        let parts: Vec<&str> = value.split(',').map(str::trim).collect();
+        let latitude = parts.first().and_then(|item| item.parse::<f64>().ok());
+        let longitude = parts.get(1).and_then(|item| item.parse::<f64>().ok());
+        let (Some(latitude), Some(longitude)) = (latitude, longitude) else {
+            return Err(ArgError::new("--geolocation 需要 \"<lat>,<lon>\""));
+        };
+        params.insert(
+            "geolocation".to_string(),
+            json!({"latitude": latitude, "longitude": longitude}),
+        );
+    }
+    if args.flags.enabled("reset") || args.flags.enabled("off") {
+        params.insert("reset".to_string(), Value::Bool(true));
+    }
+    if params.is_empty() {
         return Err(ArgError::new(
             "emulate 至少给一个参数（--width/--timezone/--geolocation/--reset 等）",
         ));
     }
-    let call = Call::with_control(args, "emulate", "emulate")?
-        .text_flag(args, "device", "device")
-        .int_flag(args, "width", "width")?
-        .int_flag(args, "height", "height")?
-        .int_flag(args, "dpr", "dpr")?
-        .text_flag(args, "ua", "ua")
-        .text_flag(args, "touch", "touch")
-        .text_flag(args, "timezone", "timezone")
-        .text_flag(args, "locale", "locale")
-        .bool_flag(args, "reset", "reset")
-        .target_optional(args, 0)?;
-    call.send_with(args, |body| body.to_string())
+    Call::with_control(args, "emulate", "emulate")?
+        .merge(params)
+        .send_with(args, |_| "ok".to_string())
 }
 
 fn click_backend(args: &Args) -> Result<i32, ArgError> {

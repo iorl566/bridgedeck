@@ -164,6 +164,14 @@ impl<'a> Call<'a> {
         self
     }
 
+    /// 批量合并参数（已算好的参数表）。
+    pub fn merge(mut self, params: serde_json::Map<String, Value>) -> Self {
+        for (key, value) in params {
+            self.params.insert(key, value);
+        }
+        self
+    }
+
     /// 发请求并以 `ok` 作为文本输出。
     pub fn send(self, args: &Args) -> Result<i32, ArgError> {
         self.send_with(args, |_| "ok".to_string())

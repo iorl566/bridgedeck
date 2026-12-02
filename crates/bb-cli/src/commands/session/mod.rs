@@ -370,32 +370,34 @@ fn open(args: &Args) -> Result<i32, ArgError> {
             .pointer("/result/title")
             .cloned()
             .unwrap_or(Value::Null);
-        let mut obs = serde_json::Map::new();
-        obs.insert("session".to_string(), Value::String(session_id.clone()));
-        if let Some(max_tokens) = args.flags.text("max-tokens") {
-            if let Ok(parsed) = max_tokens.trim().parse::<i64>() {
-                obs.insert("maxTokens".to_string(), Value::from(parsed));
-            }
-        }
-        match crate::rpc::call("observe", &Value::Object(obs), timeout.max(30_000)) {
-            Ok(body) if body.get("ok").and_then(Value::as_bool) == Some(true) => {
-                observation = body.get("result").cloned().unwrap_or(Value::Null);
-            }
-            Ok(body) => {
-                if args.json {
-                    output::emit_daemon_failure("open", &body);
-                } else {
-                    output::print_daemon_failure(&body);
+        if args.flags.enabled("observe") || args.flags.enabled("snapshot") {
+            let mut obs = serde_json::Map::new();
+            obs.insert("session".to_string(), Value::String(session_id.clone()));
+            if let Some(max_tokens) = args.flags.text("max-tokens") {
+                if let Ok(parsed) = max_tokens.trim().parse::<i64>() {
+                    obs.insert("maxTokens".to_string(), Value::from(parsed));
                 }
-                return Ok(1);
             }
-            Err(error) => {
-                if args.json {
-                    output::emit_client_failure("open", &error);
-                } else {
-                    eprintln!("错误 E_DAEMON: {error}");
+            match crate::rpc::call("observe", &Value::Object(obs), timeout.max(30_000)) {
+                Ok(body) if body.get("ok").and_then(Value::as_bool) == Some(true) => {
+                    observation = body.get("result").cloned().unwrap_or(Value::Null);
                 }
-                return Ok(1);
+                Ok(body) => {
+                    if args.json {
+                        output::emit_daemon_failure("open", &body);
+                    } else {
+                        output::print_daemon_failure(&body);
+                    }
+                    return Ok(1);
+                }
+                Err(error) => {
+                    if args.json {
+                        output::emit_client_failure("open", &error);
+                    } else {
+                        eprintln!("错误 E_DAEMON: {error}");
+                    }
+                    return Ok(1);
+                }
             }
         }
     }

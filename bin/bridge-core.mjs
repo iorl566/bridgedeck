@@ -2,7 +2,7 @@
 // bin/bridge-core.mjs —— `BB_CORE=node|rust` 实验开关（Phase 1）。
 //
 // 为什么单独做一个启动器，而不是改 `cli/bridge.mjs`：
-//   上游计划 §Phase 1 的回退要求是「发布包 bin 仍指回 Node；bridge-rs 仅实验」。
+//   迁移计划 §Phase 1 的回退要求是「发布包 bin 仍指回 Node；bridge-rs 仅实验」。
 //   所以在 Phase 1 收口前**不动默认入口**，把选择权放在一个显式的实验启动器里：
 //
 //     BB_CORE=rust node bin/bridge-core.mjs status --json

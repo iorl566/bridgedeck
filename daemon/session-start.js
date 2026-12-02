@@ -99,7 +99,7 @@ async function startSession(params, timeoutMs) {  const traceStart = Date.now();
         focus: params.focus === true,
         noFocus: params.noFocus === true,
         incognito: params.incognito === true,
-        // BSK session_start.width/height：窗口尺寸（不合法就不传，保持浏览器默认）
+        // 会话窗口尺寸（width/height）：不合法就不传，保持浏览器默认
         ...(Number.isFinite(width) && width > 0 ? { width: Math.floor(width) } : {}),
         ...(Number.isFinite(height) && height > 0 ? { height: Math.floor(height) } : {}),
       }, timeoutMs);
