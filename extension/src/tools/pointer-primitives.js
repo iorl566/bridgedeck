@@ -120,7 +120,7 @@ export function coalescePointerMoves(moves, options = {}) {
     last = point;
   });
   let kept = thinEvents(events, maxEvents, dropped);
-  // 末点必须保留：合并后最后一个事件坐标就是调用方要落的位置。
+ // 末点必须保留：合并后最后一个事件坐标就是调用方要落的位置。
   const finalMove = input.length ? normalizeMove(input[input.length - 1]) : null;
   if (options.keepLast !== false && finalMove && kept.length) {
     const tail = kept[kept.length - 1];
@@ -199,10 +199,10 @@ export async function readRowAnchorFacts(tabId, params, deps = {}) {
   const target = source.ref ? { ref: source.ref } : (source.selector ? { selector: source.selector } : null);
   const frameId = Number.isInteger(Number(source.frameId)) ? Number(source.frameId) : 0;
   if (!target) return { ok: false, cause: 'no-target', anchor: null, via: null };
-  // MAIN world 探针只能覆盖主文档；frame 内目标 fail-closed（不可证明稳定）。
+ // MAIN world 探针只能覆盖主文档；frame 内目标 fail-closed（不可证明稳定）。
   if (frameId > 0) return { ok: false, cause: 'frame-unsupported', anchor: null, via: null };
 
-  // 1) 首选 page-lib 只读命令：与 observe 侧共用 rowFactsOf，字段完全一致。
+ // 1) 首选 page-lib 只读命令：与 observe 侧共用 rowFactsOf，字段完全一致。
   try {
     const answer = await execPageFn(tabId, 'row-anchor', { ...target }, frameId);
     if (answer && typeof answer === 'object' && Object.prototype.hasOwnProperty.call(answer, 'anchor')) {
@@ -219,10 +219,10 @@ export async function readRowAnchorFacts(tabId, params, deps = {}) {
     const code = error && error.code ? String(error.code) : '';
     if (code === 'E_STALE_REF') return { ok: false, cause: 'target-detached', anchor: null, via: 'page-lib:row-anchor', code };
     if (code === 'E_NOT_FOUND') return { ok: false, cause: 'target-not-found', anchor: null, via: 'page-lib:row-anchor', code };
-    // E_UNKNOWN_METHOD（旧页面库）以及注入类错误：回退到 MAIN world 探针。
+ // E_UNKNOWN_METHOD（旧页面库）以及注入类错误：回退到 MAIN world 探针。
   }
 
-  // 2) 回退：ref-selector 换稳定 selector，再在主世界跑等价探针。
+ // 2) 回退：ref-selector 换稳定 selector，再在主世界跑等价探针。
   let selector = target.selector ? String(target.selector) : null;
   if (!selector && target.ref) {
     try {
@@ -258,9 +258,9 @@ export async function guardActionRowAnchor(tabId, params, deps = {}) {
     : (source.row_anchor && typeof source.row_anchor === 'object' ? source.row_anchor : null);
   if (!expected) return null;
   if (deps.precheckError) throw deps.precheckError;
-  // 没有可定位目标（纯坐标动作）：行锚点无意义，按“未启用”处理。
+ // 没有可定位目标（纯坐标动作）：行锚点无意义，按“未启用”处理。
   if (!source.ref && !source.selector) return null;
-  // legacy 分类字段（previous*/detached/containerRecycled）：纯函数先判，不碰页面。
+ // legacy 分类字段（previous*/detached/containerRecycled）：纯函数先判，不碰页面。
   if (hasLegacyRowFacts(expected)) {
     const classification = checkRowAnchor(expected);
     if (classification.ok !== true) {
@@ -321,7 +321,7 @@ export async function trustedClickPoint(tabId, point, options = {}) {
     let movePlan = null;
     if (human) {
       const from = pointerPositions.get(tabId) || { x: point.x, y: point.y };
-      // 人形轨迹按距离合并：过密的采样点不逐条派发，保留首末点与方向。
+ // 人形轨迹按距离合并：过密的采样点不逐条派发，保留首末点与方向。
       movePlan = coalescePointerMoves(planHumanMove(from, point), {
         minDistancePx: options.minMoveDistancePx !== undefined ? options.minMoveDistancePx : 2,
         maxEvents: options.maxMoveEvents !== undefined ? options.maxMoveEvents : 12,
@@ -354,7 +354,7 @@ export async function trustedClickPoint(tabId, point, options = {}) {
           const releaseStamp = inputEventStamp(tabId, 'click-release');
           await cdpSend(tabId, 'Input.dispatchMouseEvent', { type: 'mouseReleased', x: point.x, y: point.y, button: 'left', buttons: 0, clickCount: 1, timestamp: releaseStamp.timestamp }).catch(() => {});
         } catch {
-          // 时钟异常时放弃补发：宁可不发，也不发乱序事件。
+ // 时钟异常时放弃补发：宁可不发，也不发乱序事件。
         }
       }
     }

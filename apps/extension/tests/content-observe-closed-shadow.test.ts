@@ -66,7 +66,7 @@ test('20v：closed shadow 候选编号接在主文档 ref 之后，观察行带 
   assert.ok(line, '观察文本缺少 closed shadow 行：' + result.observation);
   assert.match(line ?? '', /@e5/);
   assert.match(line ?? '', /closed shadow/);
-  // 条目随 richResult 上抛（background 用 ref/backendNodeId 登记 + 路由 CDP pierce）。
+ // 条目随 richResult 上抛（background 用 ref/backendNodeId 登记 + 路由 CDP pierce）。
   const entries = richOf(result).closedShadow ?? [];
   assert.equal(entries.length, 1);
   assert.equal(entries[0]?.ref, '@e5');
@@ -75,7 +75,7 @@ test('20v：closed shadow 候选编号接在主文档 ref 之后，观察行带 
   assert.equal(entries[0]?.via, 'closed-shadow-ref');
   assert.equal(entries[0]?.source, 'closed-shadow');
   assert.equal(result.closedShadow?.[0]?.ref, '@e5', '顶层也应带 closedShadow（daemon 透传）');
-  // 内容脚本不能解析闭树 ref：ref 表只含主文档 4 个句柄。
+ // 内容脚本不能解析闭树 ref：ref 表只含主文档 4 个句柄。
   assert.deepEqual(session.refHandles(), ['@e1', '@e2', '@e3', '@e4']);
 });
 
@@ -115,7 +115,7 @@ test('5f：unmappedAx 形状完整，观察文本追加“未映射的可交互�
   assert.ok(result.observation.includes('未映射的可交互元素'), '缺少未映射段：' + result.observation);
   assert.ok(result.observation.includes('AX only button'));
   assert.ok(!result.observation.includes('[@e9001]'), '未映射元素不应带 ref 标记');
-  // axNodes 等既有字段不受影响。
+ // axNodes 等既有字段不受影响。
   assert.ok(Array.isArray(result.richResult?.axNodes));
 });
 
@@ -137,7 +137,7 @@ test('5f：只给 closed shadow 候选时（--ax）派生 unmappedAx（source=cl
   assert.equal(entries[0]?.name, 'AX only button');
   assert.equal(entries[0]?.bounds?.width, 120);
   assert.ok(result.observation.includes('未映射的可交互元素'));
-  // closed shadow 与 unmappedAx 同时存在时互不吞并。
+ // closed shadow 与 unmappedAx 同时存在时互不吞并。
   assert.equal((richOf(result).closedShadow ?? []).length, 1);
 });
 
@@ -146,7 +146,7 @@ test('35b：cdpSessionId 回显语义 tabId:frameId，主文档以 :0 结尾', (
   const explicit = observe(session, { cdpSessionId: '42:0' });
   assert.equal(explicit.cdpSessionId, '42:0');
   assert.equal(richOf(explicit).cdpSessionId, undefined, 'rich 载荷不重复写 cdpSessionId');
-  // 内容脚本不从 tabId 自己推导（避免与 background refDetails 的 identity 漂移）。
+ // 内容脚本不从 tabId 自己推导（避免与 background refDetails 的 identity 漂移）。
   const withoutExplicit = observe(session, { tabId: 7 });
   assert.equal(withoutExplicit.cdpSessionId, undefined);
   const missing = observe(session, {});
@@ -172,7 +172,7 @@ test('35b/5b：--vom 节点 stableRef 与 background refDetails 逐字符一致�
     assert.match(String(node?.stableRef ?? ''), /^s-[a-z0-9]+$/);
     assert.equal(node?.stableRef, detail.stableRef, '节点 stableRef 与 refDetails 不一致：' + detail.ref);
   }
-  // 手工用共享函数复算，证明不是“两边各算一次碰巧相等”。
+ // 手工用共享函数复算，证明不是“两边各算一次碰巧相等”。
   const button = nodes.find((item) => item.role === 'button');
   assert.ok(button);
   const identity = refIdentityOf({
@@ -202,7 +202,7 @@ test('5b：未接 cdpSessionId 时，节点 stableRef 仍与 background refDetai
     const node = nodes.find((item) => item.ref === detail.ref);
     assert.equal(node?.stableRef, detail.stableRef, 'stableRef 漂移：' + detail.ref);
   }
-  // 用 ref 注册表复现 E2E 5b 的 refs negotiate：stableRef → ref 且 ok=true。
+ // 用 ref 注册表复现 E2E 5b 的 refs negotiate：stableRef → ref 且 ok=true。
   const registry = new RefRegistry();
   registry.registerObservation(42, input);
   const button = nodes.find((item) => item.role === 'button');
@@ -247,7 +247,7 @@ test('registry：closed shadow ref 登记 source/backendNodeId，主文档 ref �
     assert.equal(resolved.meta.key.backendNodeId, 777);
     assert.equal(resolved.meta.name, '封闭按钮');
   }
-  // 没有 documentId 时不登记（不阻塞 observe）。
+ // 没有 documentId 时不登记（不阻塞 observe）。
   const skipped = registerClosedShadowRefs(registry, 42, { documentId: null }, [{ ref: '@e6', text: 'x' }]);
   assert.equal(skipped.registered, 0);
   assert.equal(skipped.skipped, 1);

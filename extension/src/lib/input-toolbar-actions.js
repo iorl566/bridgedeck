@@ -2,9 +2,9 @@
 //
 // 从 toolbar.js 拆出的“叶子”部分：模式枚举、动作定义表、禁用码、键盘映射。
 // 拆出原因：
-//   1. extension/src 单文件 ≤1100 行（architecture-guards.test.mjs），toolbar 的
-//      controller 与动作定义混在一个文件会超预算；
-//   2. 动作定义是 UI/CLI/文档共享的稳定契约，单独放避免被实现细节牵动。
+// 1. extension/src 单文件 ≤1100 行（architecture-guards.test.mjs），toolbar 的
+//    controller 与动作定义混在一个文件会超预算；
+// 2. 动作定义是 UI/CLI/文档共享的稳定契约，单独放避免被实现细节牵动。
 //
 // 本文件不 import 任何运行时模块（controller/overlay 等都不依赖），可安全被任何层引用。
 // 动作的 method 与 CLI/MCP 的 method 名对齐，便于悬浮窗直接透传命令。
@@ -49,10 +49,10 @@ export const ACTION_DISABLED_CODES = Object.freeze({
 
 /**
  * 动作定义：单一来源。
- *   method     交给调用方 dispatch 的命令名（与 CLI/MCP 的 method 对齐，便于透传）
- *   modes      在哪些模式下出现（不出现在其它模式里，避免“灰按钮堆满工具栏”）
- *   variant    渲染建议（primary/secondary/danger/ghost），UI 可忽略
- *   decision   true 表示这是“让人做决定”的按钮（借用确认/帮助完成）
+ * method 交给调用方 dispatch 的命令名（与 CLI/MCP 的 method 对齐，便于透传）
+ * modes 在哪些模式下出现（不出现在其它模式里，避免“灰按钮堆满工具栏”）
+ * variant 渲染建议（primary/secondary/danger/ghost），UI 可忽略
+ * decision true 表示这是“让人做决定”的按钮（借用确认/帮助完成）
  */
 export const TOOLBAR_ACTIONS = Object.freeze([
   Object.freeze({

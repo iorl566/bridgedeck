@@ -1,0 +1,4502 @@
+{
+  "schema": "bridge.cli-commands/1",
+  "generator": "tools/cli-freeze.mjs",
+  "source": [
+    "cli/lib/command-specs.mjs"
+  ],
+  "counts": {
+    "topics": 16,
+    "commands": 111,
+    "flagKinds": {
+      "int": 82,
+      "string": 333,
+      "path": 42,
+      "name": 9,
+      "bool": 74,
+      "enum": 14,
+      "json": 32,
+      "duration": 37,
+      "color": 2,
+      "url": 3,
+      "key-value": 1,
+      "session-id": 1,
+      "tab-id": 2,
+      "alias": 1
+    }
+  },
+  "topics": [
+    "debug",
+    "extract",
+    "longshot",
+    "open",
+    "plan",
+    "recipe",
+    "record",
+    "replay",
+    "session",
+    "step",
+    "tab",
+    "trace",
+    "video",
+    "view",
+    "wait-for-element",
+    "wait-for-navigation"
+  ],
+  "commands": [
+    {
+      "name": "debug activity",
+      "topic": "debug",
+      "sub": "activity",
+      "risk": "read_only",
+      "summary": "调试/操作记录表",
+      "usage": "bridge debug activity [--limit N] [--session <id>] [--dry-run]",
+      "flags": {
+        "limit": {
+          "desc": "返回条数（默认 20）",
+          "kind": "int",
+          "min": 1
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "debug aggregate",
+      "topic": "debug",
+      "sub": "aggregate",
+      "risk": "read_only",
+      "summary": "按 method+path 聚合请求（次数/均值/最大/慢请求/状态分布）",
+      "usage": "bridge debug aggregate [--filter <子串>] [--slow-ms N] [--session <id>] [--dry-run]",
+      "flags": {
+        "filter": {
+          "desc": "按 URL 子串过滤",
+          "kind": "string"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        },
+        "slow-ms": {
+          "desc": "慢请求阈值毫秒（默认 1000）",
+          "kind": "int",
+          "min": 1
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "debug analyze",
+      "topic": "debug",
+      "sub": "analyze",
+      "risk": "read_only",
+      "summary": "分析失败/慢请求/重复 URL（可离线）",
+      "usage": "bridge debug analyze [--file <archive.json>] [--min-duration N] [--session <id>] [--dry-run]",
+      "flags": {
+        "file": {
+          "desc": "离线快照文件（不触达 daemon）",
+          "kind": "path"
+        },
+        "min-duration": {
+          "desc": "慢请求阈值毫秒（默认 500）",
+          "kind": "int",
+          "min": 0
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "debug archive",
+      "topic": "debug",
+      "sub": "archive",
+      "risk": "local_write",
+      "summary": "归档当前采集（带 coverage/gaps 与预算）",
+      "usage": "bridge debug archive --output <file> [--name <id>] [--max-requests N] [--max-console N] [--max-bytes N] [--session <id>] [--dry-run]",
+      "flags": {
+        "max-bytes": {
+          "desc": "归档字节预算",
+          "kind": "int",
+          "min": 1
+        },
+        "max-console": {
+          "desc": "控制台条数预算",
+          "kind": "int",
+          "min": 1
+        },
+        "max-requests": {
+          "desc": "请求数预算",
+          "kind": "int",
+          "min": 1
+        },
+        "name": {
+          "desc": "归档 id",
+          "kind": "name"
+        },
+        "output": {
+          "desc": "归档 JSON 输出路径",
+          "kind": "path"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "debug archives",
+      "topic": "debug",
+      "sub": "archives",
+      "risk": "local_write",
+      "summary": "列出目录里的归档索引（可清理旧文件）",
+      "usage": "bridge debug archives --dir <dir> [--prune] [--max N] [--session <id>] [--dry-run]",
+      "flags": {
+        "dir": {
+          "desc": "归档目录",
+          "kind": "path"
+        },
+        "max": {
+          "desc": "只保留最新的 N 条归档",
+          "kind": "int",
+          "min": 1
+        },
+        "prune": {
+          "desc": "删除已过期的归档文件",
+          "kind": "bool"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "debug capabilities",
+      "topic": "debug",
+      "sub": "capabilities",
+      "risk": "read_only",
+      "summary": "扩展支持的 debug 动作与 parts",
+      "usage": "bridge debug capabilities [--session <id>] [--dry-run]",
+      "flags": {
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "debug console",
+      "topic": "debug",
+      "sub": "console",
+      "risk": "read_only",
+      "summary": "查看采集到的控制台输出",
+      "usage": "bridge debug console [--session <id>] [--dry-run]",
+      "flags": {
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "debug coverage",
+      "topic": "debug",
+      "sub": "coverage",
+      "risk": "read_only",
+      "summary": "采集覆盖度与缺口根因分类",
+      "usage": "bridge debug coverage [--session <id>] [--dry-run]",
+      "flags": {
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "debug duplicates",
+      "topic": "debug",
+      "sub": "duplicates",
+      "risk": "read_only",
+      "summary": "窗口内相邻重复请求聚簇",
+      "usage": "bridge debug duplicates [--window-ms N] [--filter <子串>] [--session <id>] [--dry-run]",
+      "flags": {
+        "filter": {
+          "desc": "按 URL 子串过滤",
+          "kind": "string"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        },
+        "window-ms": {
+          "desc": "聚簇时间窗毫秒（默认 1000）",
+          "kind": "int",
+          "min": 1
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "debug evidence",
+      "topic": "debug",
+      "sub": "evidence",
+      "risk": "local_write",
+      "summary": "生成证据包（请求/控制台/页面/完整性摘要）",
+      "usage": "bridge debug evidence [--file <archive.json>] [--output <file>] [--session <id>] [--dry-run]",
+      "flags": {
+        "file": {
+          "desc": "离线快照文件（不触达 daemon）",
+          "kind": "path"
+        },
+        "output": {
+          "desc": "证据包 JSON 输出路径",
+          "kind": "path"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "debug export",
+      "topic": "debug",
+      "sub": "export",
+      "risk": "local_write",
+      "summary": "把当前采集快照导出成本机 JSON",
+      "usage": "bridge debug export --output <file> [--session <id>] [--dry-run]",
+      "flags": {
+        "output": {
+          "desc": "快照 JSON 输出路径",
+          "kind": "path"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "debug fetch_probe",
+      "topic": "debug",
+      "sub": "fetch_probe",
+      "risk": "browser_mutation",
+      "summary": "短暂挂起页面 fetch，看谁在发请求",
+      "usage": "bridge debug fetch_probe [--ms 1500] [--session <id>] [--dry-run]",
+      "flags": {
+        "ms": {
+          "desc": "挂起窗口毫秒（默认 1500）",
+          "kind": "int",
+          "min": 200
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "debug har",
+      "topic": "debug",
+      "sub": "har",
+      "risk": "local_write",
+      "summary": "把当前采集导出成 HAR 1.2",
+      "usage": "bridge debug har --output <har.json> [--limit 100] [--session <id>] [--dry-run]",
+      "flags": {
+        "limit": {
+          "desc": "最多导出的请求数（默认 100）",
+          "kind": "int",
+          "max": 500,
+          "min": 1
+        },
+        "output": {
+          "desc": "HAR 输出路径",
+          "kind": "path"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "debug har-import",
+      "topic": "debug",
+      "sub": "har-import",
+      "risk": "local_write",
+      "summary": "把 HAR 1.2 转成 debug 归档（离线）",
+      "usage": "bridge debug har-import <har.json> --output <archive.json> [--name <id>] [--dry-run]",
+      "flags": {
+        "file": {
+          "desc": "HAR 文件（等价位置参数）",
+          "kind": "path"
+        },
+        "name": {
+          "desc": "归档 id（默认由内容生成）",
+          "kind": "name"
+        },
+        "output": {
+          "desc": "输出归档 JSON",
+          "kind": "path"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<har.json>"
+        ],
+        "max": 1,
+        "min": 0
+      }
+    },
+    {
+      "name": "debug history",
+      "topic": "debug",
+      "sub": "history",
+      "risk": "read_only",
+      "summary": "最近的采集历史",
+      "usage": "bridge debug history [--session <id>] [--dry-run]",
+      "flags": {
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "debug journal",
+      "topic": "debug",
+      "sub": "journal",
+      "risk": "read_only",
+      "summary": "调试 + 操作事件时间线（--merged 合并成带 elapsedMs 的时间轴）",
+      "usage": "bridge debug journal [--limit N] [--merged] [--session <id>] [--dry-run]",
+      "flags": {
+        "limit": {
+          "desc": "最多事件数（默认 100）",
+          "kind": "int",
+          "min": 1
+        },
+        "merged": {
+          "desc": "把 debug/operation 两条时间线合并成时间轴",
+          "kind": "bool"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "debug operation",
+      "topic": "debug",
+      "sub": "operation",
+      "risk": "read_only",
+      "summary": "单条操作审计；--with-requests 按时间窗标出请求",
+      "usage": "bridge debug operation <id> [--with-requests] [--session <id>] [--dry-run]",
+      "flags": {
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        },
+        "with-requests": {
+          "desc": "按时间窗关联采集到的请求",
+          "kind": "bool"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<id>"
+        ],
+        "max": 1,
+        "min": 1
+      }
+    },
+    {
+      "name": "debug operations",
+      "topic": "debug",
+      "sub": "operations",
+      "risk": "read_only",
+      "summary": "最近 RPC 操作审计（含耗时/结果）",
+      "usage": "bridge debug operations [--limit N] [--since 1h] [--session <id>] [--dry-run]",
+      "flags": {
+        "limit": {
+          "desc": "返回条数（默认 20）",
+          "kind": "int",
+          "min": 1
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        },
+        "since": {
+          "desc": "只看最近一段时间（1h / 30m / 日期）",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "debug pages",
+      "topic": "debug",
+      "sub": "pages",
+      "risk": "read_only",
+      "summary": "查看页面上下文（url/title/视口/滚动/dpr）",
+      "usage": "bridge debug pages [--session <id>] [--dry-run]",
+      "flags": {
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "debug performance",
+      "topic": "debug",
+      "sub": "performance",
+      "risk": "read_only",
+      "summary": "性能指标（TTFB/DCL/load/FCP/LCP/CLS/长任务）",
+      "usage": "bridge debug performance [--insight] [--session <id>] [--dry-run]",
+      "flags": {
+        "insight": {
+          "desc": "同时输出阈值结论（性能洞察）",
+          "kind": "bool"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "debug pin",
+      "topic": "debug",
+      "sub": "pin",
+      "risk": "browser_mutation",
+      "summary": "钉住一条请求（后续采集不淘汰）",
+      "usage": "bridge debug pin <id> [--session <id>] [--dry-run]",
+      "flags": {
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<id>"
+        ],
+        "max": 1,
+        "min": 1
+      }
+    },
+    {
+      "name": "debug pinned",
+      "topic": "debug",
+      "sub": "pinned",
+      "risk": "read_only",
+      "summary": "列出钉住的请求",
+      "usage": "bridge debug pinned [--session <id>] [--dry-run]",
+      "flags": {
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "debug query",
+      "topic": "debug",
+      "sub": "query",
+      "risk": "read_only",
+      "summary": "在归档里离线查询请求",
+      "usage": "bridge debug query --file <archive.json> | --dir <dir> [--filter <子串>] [--method GET] [--status 200] [--kind all|business|resource|extension] [--min-duration N] [--limit N] [--dry-run]",
+      "flags": {
+        "dir": {
+          "desc": "归档目录（与 --file 二选一）",
+          "kind": "path"
+        },
+        "file": {
+          "desc": "单个归档 JSON",
+          "kind": "path"
+        },
+        "filter": {
+          "desc": "按 URL 子串过滤",
+          "kind": "string"
+        },
+        "kind": {
+          "desc": "按请求分类过滤",
+          "kind": "enum",
+          "values": [
+            "all",
+            "business",
+            "resource",
+            "extension"
+          ]
+        },
+        "limit": {
+          "desc": "最多返回条数（默认 100）",
+          "kind": "int",
+          "min": 1
+        },
+        "method": {
+          "desc": "按 HTTP 方法过滤",
+          "kind": "string"
+        },
+        "min-duration": {
+          "desc": "只保留耗时 ≥ N 毫秒的请求",
+          "kind": "int",
+          "min": 0
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        },
+        "status": {
+          "desc": "按状态码过滤",
+          "kind": "int",
+          "max": 599,
+          "min": 100
+        },
+        "url": {
+          "desc": "同 --filter（兼容写法）",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "debug replay",
+      "topic": "debug",
+      "sub": "replay",
+      "risk": "browser_mutation",
+      "summary": "重放请求：按采集 id，或从 HAR 文件选一条（会真实改服务端数据）",
+      "usage": "bridge debug replay <id> | --replay-file <har.json> [--method GET] [--url <substr>] [--session <id>] [--dry-run]",
+      "flags": {
+        "method": {
+          "desc": "按 HTTP 方法筛选 HAR 条目",
+          "kind": "string"
+        },
+        "replay-file": {
+          "desc": "HAR 文件路径（与 <id> 二选一）",
+          "kind": "string"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        },
+        "url": {
+          "desc": "按 URL 子串筛选 HAR 条目",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<id>"
+        ],
+        "max": 1,
+        "min": 0
+      }
+    },
+    {
+      "name": "debug request",
+      "topic": "debug",
+      "sub": "request",
+      "risk": "read_only",
+      "summary": "查看单条请求详情（可截取正文/取 JSON 子节点）",
+      "usage": "bridge debug request <id> [--part all|headers|timing|request|response|metadata] [--pointer <jsonPointer>] [--max-chars N] [--offset N] [--session <id>] [--dry-run]",
+      "flags": {
+        "max-chars": {
+          "desc": "正文最多打印字符数（默认 4096）",
+          "kind": "int",
+          "max": 16384,
+          "min": 1
+        },
+        "offset": {
+          "desc": "正文起始偏移",
+          "kind": "int",
+          "max": 65536,
+          "min": 0
+        },
+        "part": {
+          "desc": "只看某一部分（默认 all）",
+          "kind": "enum",
+          "values": [
+            "all",
+            "headers",
+            "timing",
+            "request",
+            "response",
+            "metadata"
+          ]
+        },
+        "pointer": {
+          "desc": "JSON Pointer（对正文取子节点）",
+          "kind": "string"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<id>"
+        ],
+        "max": 1,
+        "min": 1
+      }
+    },
+    {
+      "name": "debug requests",
+      "topic": "debug",
+      "sub": "requests",
+      "risk": "read_only",
+      "summary": "列出采集到的请求（本地过滤/分页/裁剪）",
+      "usage": "bridge debug requests [--filter <子串>] [--method GET] [--status 200] [--kind all|business|resource|extension] [--state all|pending|complete|failed] [--resource-type <t>] [--offset N] [--limit N] [--fields a,b] [--session <id>] [--dry-run]",
+      "flags": {
+        "fields": {
+          "desc": "只保留这些字段（逗号分隔）",
+          "kind": "string"
+        },
+        "filter": {
+          "desc": "按 URL 子串过滤",
+          "kind": "string"
+        },
+        "kind": {
+          "desc": "按请求分类过滤",
+          "kind": "enum",
+          "values": [
+            "all",
+            "business",
+            "resource",
+            "extension"
+          ]
+        },
+        "limit": {
+          "desc": "最多返回条数",
+          "kind": "int",
+          "min": 1
+        },
+        "method": {
+          "desc": "按 HTTP 方法过滤（GET/POST/...）",
+          "kind": "string"
+        },
+        "offset": {
+          "desc": "跳过前 N 条",
+          "kind": "int",
+          "min": 0
+        },
+        "resource-type": {
+          "desc": "按资源类型过滤（script/image/font/...）",
+          "kind": "string"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        },
+        "state": {
+          "desc": "按推导状态过滤",
+          "kind": "enum",
+          "values": [
+            "all",
+            "pending",
+            "complete",
+            "failed"
+          ]
+        },
+        "status": {
+          "desc": "按 HTTP 状态码过滤",
+          "kind": "int",
+          "max": 599,
+          "min": 100
+        },
+        "url": {
+          "desc": "同 --filter（兼容写法）",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "debug rule_add",
+      "topic": "debug",
+      "sub": "rule_add",
+      "risk": "browser_mutation",
+      "summary": "添加请求拦截规则（fulfill/block/modify）",
+      "usage": "bridge debug rule_add --rule '<json>' | --rule-file <file> [--session <id>] [--dry-run]",
+      "flags": {
+        "rule": {
+          "desc": "规则 JSON（action/urlPattern 等）",
+          "kind": "json"
+        },
+        "rule-file": {
+          "desc": "规则 JSON 文件（与 --rule 二选一）",
+          "kind": "path"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "debug rule_clear",
+      "topic": "debug",
+      "sub": "rule_clear",
+      "risk": "browser_mutation",
+      "summary": "清空全部规则",
+      "usage": "bridge debug rule_clear [--session <id>] [--dry-run]",
+      "flags": {
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "debug rule_disable",
+      "topic": "debug",
+      "sub": "rule_disable",
+      "risk": "browser_mutation",
+      "summary": "停用一条规则",
+      "usage": "bridge debug rule_disable <id> [--session <id>] [--dry-run]",
+      "flags": {
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<id>"
+        ],
+        "max": 1,
+        "min": 1
+      }
+    },
+    {
+      "name": "debug rule_enable",
+      "topic": "debug",
+      "sub": "rule_enable",
+      "risk": "browser_mutation",
+      "summary": "启用一条规则",
+      "usage": "bridge debug rule_enable <id> [--session <id>] [--dry-run]",
+      "flags": {
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<id>"
+        ],
+        "max": 1,
+        "min": 1
+      }
+    },
+    {
+      "name": "debug rule_export",
+      "topic": "debug",
+      "sub": "rule_export",
+      "risk": "local_write",
+      "summary": "导出当前规则快照",
+      "usage": "bridge debug rule_export --output <file> [--session <id>] [--dry-run]",
+      "flags": {
+        "output": {
+          "desc": "规则快照 JSON 输出路径",
+          "kind": "path"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "debug rule_import",
+      "topic": "debug",
+      "sub": "rule_import",
+      "risk": "browser_mutation",
+      "summary": "导入规则快照（替换当前规则集）",
+      "usage": "bridge debug rule_import --file <rules.json> [--session <id>] [--dry-run]",
+      "flags": {
+        "file": {
+          "desc": "规则快照 JSON（等价位置参数）",
+          "kind": "path"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "[rules.json]"
+        ],
+        "max": 1,
+        "min": 0
+      }
+    },
+    {
+      "name": "debug rule_list",
+      "topic": "debug",
+      "sub": "rule_list",
+      "risk": "read_only",
+      "summary": "列出当前规则（含 dnr/fetch 挂载状态）",
+      "usage": "bridge debug rule_list [--session <id>] [--dry-run]",
+      "flags": {
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "debug rule_remove",
+      "topic": "debug",
+      "sub": "rule_remove",
+      "risk": "browser_mutation",
+      "summary": "删除一条规则",
+      "usage": "bridge debug rule_remove <id> [--session <id>] [--dry-run]",
+      "flags": {
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<id>"
+        ],
+        "max": 1,
+        "min": 1
+      }
+    },
+    {
+      "name": "debug start",
+      "topic": "debug",
+      "sub": "start",
+      "risk": "browser_mutation",
+      "summary": "开始网络/控制台采集（可选含正文）",
+      "usage": "bridge debug start [--name <名字>] [--bodies] [--session <id>] [--dry-run]",
+      "flags": {
+        "bodies": {
+          "desc": "采集请求/响应正文（会挂 debugger，单条上限 1MB）",
+          "kind": "bool"
+        },
+        "name": {
+          "desc": "采集名字（历史列表里可读）",
+          "kind": "name"
+        },
+        "run-id": {
+          "desc": "采集名字的同义（兼容旧脚本）",
+          "kind": "string"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "debug status",
+      "topic": "debug",
+      "sub": "status",
+      "risk": "read_only",
+      "summary": "当前采集快照（没在采集时列最近历史）",
+      "usage": "bridge debug status [--session <id>] [--dry-run]",
+      "flags": {
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "debug stop",
+      "topic": "debug",
+      "sub": "stop",
+      "risk": "browser_mutation",
+      "summary": "停止采集并落库",
+      "usage": "bridge debug stop [--session <id>] [--dry-run]",
+      "flags": {
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "debug unpin",
+      "topic": "debug",
+      "sub": "unpin",
+      "risk": "browser_mutation",
+      "summary": "取消钉住",
+      "usage": "bridge debug unpin <id> [--session <id>] [--dry-run]",
+      "flags": {
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<id>"
+        ],
+        "max": 1,
+        "min": 1
+      }
+    },
+    {
+      "name": "debug ws",
+      "topic": "debug",
+      "sub": "ws",
+      "risk": "local_write",
+      "summary": "查看 WebSocket 帧索引",
+      "usage": "bridge debug ws [--output <file>] [--limit N] [--session <id>] [--dry-run]",
+      "flags": {
+        "limit": {
+          "desc": "每个 socket 打印的帧数（默认 20）",
+          "kind": "int",
+          "min": 1
+        },
+        "output": {
+          "desc": "帧索引 JSON 输出路径",
+          "kind": "path"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "extract default",
+      "topic": "extract",
+      "sub": "default",
+      "risk": "read_only",
+      "summary": "直接导出当前页面的表格/列表",
+      "usage": "bridge extract [<ref|selector>] [--format json|csv --out <path>] [--max-rows N] [--max-bytes N] [--max-cells N] [--cursor <token>] [--expect-revision N]",
+      "flags": {
+        "context": {
+          "desc": "观察上下文 id（observe/read 返回）",
+          "kind": "string"
+        },
+        "csv-safe": {
+          "desc": "CSV 公式注入防护（=+-@ 前缀加 '）",
+          "kind": "bool"
+        },
+        "cursor": {
+          "desc": "游标（上一次 extract 返回的 cursor）",
+          "kind": "string"
+        },
+        "depends-on": {
+          "desc": "前置观察依赖（JSON 数组）",
+          "kind": "json"
+        },
+        "expect": {
+          "desc": "动作后置条件（JSON 数组）",
+          "kind": "json"
+        },
+        "expect-revision": {
+          "desc": "要求页面 revision 匹配（取自 observe）",
+          "kind": "int",
+          "min": 0
+        },
+        "fields": {
+          "desc": "字段定义 JSON 文件（仅 list）",
+          "kind": "path"
+        },
+        "fields-json": {
+          "desc": "字段定义 JSON（仅 list）",
+          "kind": "json"
+        },
+        "focus": {
+          "desc": "显式把窗口置前（默认后台执行）",
+          "kind": "bool"
+        },
+        "format": {
+          "desc": "导出格式（默认 json）",
+          "kind": "enum",
+          "values": [
+            "json",
+            "csv"
+          ]
+        },
+        "frame": {
+          "desc": "目标 frameId",
+          "kind": "int",
+          "min": 0
+        },
+        "item-selector": {
+          "desc": "列表项 selector（仅 list）",
+          "kind": "string"
+        },
+        "max-bytes": {
+          "desc": "最多导出字节数",
+          "kind": "int",
+          "min": 1
+        },
+        "max-cells": {
+          "desc": "最多导出单元格数",
+          "kind": "int",
+          "min": 1
+        },
+        "max-columns": {
+          "desc": "最多导出列数（兼容目标 对齐；超出部分由 daemon 截断并给 truncated 证据）",
+          "kind": "int",
+          "min": 1
+        },
+        "max-rows": {
+          "desc": "最多导出行数",
+          "kind": "int",
+          "min": 1
+        },
+        "max-targets": {
+          "desc": "discover 最多列出的候选数",
+          "kind": "int",
+          "min": 1
+        },
+        "node-scope": {
+          "desc": "只校验目标节点自身，页面别处变化不拦动作",
+          "kind": "bool"
+        },
+        "observation": {
+          "desc": "观察快照 id（本次动作的校验基线）",
+          "kind": "string"
+        },
+        "out": {
+          "desc": "csv 输出文件（--format csv 时必需）",
+          "kind": "path"
+        },
+        "overwrite": {
+          "desc": "允许覆盖已存在的目标文件",
+          "kind": "bool"
+        },
+        "preview-columns": {
+          "desc": "discover 预览列数",
+          "kind": "int",
+          "min": 1
+        },
+        "ref": {
+          "desc": "目标引用 @eN（observe 返回）",
+          "kind": "string"
+        },
+        "selector": {
+          "desc": "目标 CSS selector",
+          "kind": "string"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        },
+        "settle": {
+          "desc": "动作后等待稳定的时长（300ms / 1s）",
+          "kind": "duration"
+        },
+        "stable-ref": {
+          "desc": "稳定引用 stableRef（observe --stable-ref 返回）",
+          "kind": "string"
+        },
+        "tab-id": {
+          "desc": "目标 tabId（支持 tab alias；会先解析成数字）",
+          "kind": "string"
+        },
+        "target": {
+          "desc": "discover 返回的 target id（仅 table）",
+          "kind": "string"
+        },
+        "text": {
+          "desc": "目标可见文本",
+          "kind": "string"
+        },
+        "wait-timeout": {
+          "desc": "动作内动态校验等待上限",
+          "kind": "duration"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "[ref|selector]"
+        ],
+        "max": 1,
+        "min": 0
+      }
+    },
+    {
+      "name": "extract discover",
+      "topic": "extract",
+      "sub": "discover",
+      "risk": "read_only",
+      "summary": "发现页面里可导出的表格/列表",
+      "usage": "bridge extract discover [--max-targets N] [--preview-columns N]",
+      "flags": {
+        "context": {
+          "desc": "观察上下文 id（observe/read 返回）",
+          "kind": "string"
+        },
+        "csv-safe": {
+          "desc": "CSV 公式注入防护（=+-@ 前缀加 '）",
+          "kind": "bool"
+        },
+        "cursor": {
+          "desc": "游标（上一次 extract 返回的 cursor）",
+          "kind": "string"
+        },
+        "depends-on": {
+          "desc": "前置观察依赖（JSON 数组）",
+          "kind": "json"
+        },
+        "expect": {
+          "desc": "动作后置条件（JSON 数组）",
+          "kind": "json"
+        },
+        "expect-revision": {
+          "desc": "要求页面 revision 匹配（取自 observe）",
+          "kind": "int",
+          "min": 0
+        },
+        "fields": {
+          "desc": "字段定义 JSON 文件（仅 list）",
+          "kind": "path"
+        },
+        "fields-json": {
+          "desc": "字段定义 JSON（仅 list）",
+          "kind": "json"
+        },
+        "focus": {
+          "desc": "显式把窗口置前（默认后台执行）",
+          "kind": "bool"
+        },
+        "format": {
+          "desc": "导出格式（默认 json）",
+          "kind": "enum",
+          "values": [
+            "json",
+            "csv"
+          ]
+        },
+        "frame": {
+          "desc": "目标 frameId",
+          "kind": "int",
+          "min": 0
+        },
+        "item-selector": {
+          "desc": "列表项 selector（仅 list）",
+          "kind": "string"
+        },
+        "max-bytes": {
+          "desc": "最多导出字节数",
+          "kind": "int",
+          "min": 1
+        },
+        "max-cells": {
+          "desc": "最多导出单元格数",
+          "kind": "int",
+          "min": 1
+        },
+        "max-columns": {
+          "desc": "最多导出列数（兼容目标 对齐；超出部分由 daemon 截断并给 truncated 证据）",
+          "kind": "int",
+          "min": 1
+        },
+        "max-rows": {
+          "desc": "最多导出行数",
+          "kind": "int",
+          "min": 1
+        },
+        "max-targets": {
+          "desc": "discover 最多列出的候选数",
+          "kind": "int",
+          "min": 1
+        },
+        "node-scope": {
+          "desc": "只校验目标节点自身，页面别处变化不拦动作",
+          "kind": "bool"
+        },
+        "observation": {
+          "desc": "观察快照 id（本次动作的校验基线）",
+          "kind": "string"
+        },
+        "out": {
+          "desc": "csv 输出文件（--format csv 时必需）",
+          "kind": "path"
+        },
+        "overwrite": {
+          "desc": "允许覆盖已存在的目标文件",
+          "kind": "bool"
+        },
+        "preview-columns": {
+          "desc": "discover 预览列数",
+          "kind": "int",
+          "min": 1
+        },
+        "ref": {
+          "desc": "目标引用 @eN（observe 返回）",
+          "kind": "string"
+        },
+        "selector": {
+          "desc": "目标 CSS selector",
+          "kind": "string"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        },
+        "settle": {
+          "desc": "动作后等待稳定的时长（300ms / 1s）",
+          "kind": "duration"
+        },
+        "stable-ref": {
+          "desc": "稳定引用 stableRef（observe --stable-ref 返回）",
+          "kind": "string"
+        },
+        "tab-id": {
+          "desc": "目标 tabId（支持 tab alias；会先解析成数字）",
+          "kind": "string"
+        },
+        "target": {
+          "desc": "discover 返回的 target id（仅 table）",
+          "kind": "string"
+        },
+        "text": {
+          "desc": "目标可见文本",
+          "kind": "string"
+        },
+        "wait-timeout": {
+          "desc": "动作内动态校验等待上限",
+          "kind": "duration"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "extract list",
+      "topic": "extract",
+      "sub": "list",
+      "risk": "read_only",
+      "summary": "导出列表（按 item 逐个取字段）",
+      "usage": "bridge extract list --selector <css> [--item-selector <css>] [--fields-json <json>] [--max-rows N]",
+      "flags": {
+        "context": {
+          "desc": "观察上下文 id（observe/read 返回）",
+          "kind": "string"
+        },
+        "csv-safe": {
+          "desc": "CSV 公式注入防护（=+-@ 前缀加 '）",
+          "kind": "bool"
+        },
+        "cursor": {
+          "desc": "游标（上一次 extract 返回的 cursor）",
+          "kind": "string"
+        },
+        "depends-on": {
+          "desc": "前置观察依赖（JSON 数组）",
+          "kind": "json"
+        },
+        "expect": {
+          "desc": "动作后置条件（JSON 数组）",
+          "kind": "json"
+        },
+        "expect-revision": {
+          "desc": "要求页面 revision 匹配（取自 observe）",
+          "kind": "int",
+          "min": 0
+        },
+        "fields": {
+          "desc": "字段定义 JSON 文件（仅 list）",
+          "kind": "path"
+        },
+        "fields-json": {
+          "desc": "字段定义 JSON（仅 list）",
+          "kind": "json"
+        },
+        "focus": {
+          "desc": "显式把窗口置前（默认后台执行）",
+          "kind": "bool"
+        },
+        "format": {
+          "desc": "导出格式（默认 json）",
+          "kind": "enum",
+          "values": [
+            "json",
+            "csv"
+          ]
+        },
+        "frame": {
+          "desc": "目标 frameId",
+          "kind": "int",
+          "min": 0
+        },
+        "item-selector": {
+          "desc": "列表项 selector（仅 list）",
+          "kind": "string"
+        },
+        "max-bytes": {
+          "desc": "最多导出字节数",
+          "kind": "int",
+          "min": 1
+        },
+        "max-cells": {
+          "desc": "最多导出单元格数",
+          "kind": "int",
+          "min": 1
+        },
+        "max-columns": {
+          "desc": "最多导出列数（兼容目标 对齐；超出部分由 daemon 截断并给 truncated 证据）",
+          "kind": "int",
+          "min": 1
+        },
+        "max-rows": {
+          "desc": "最多导出行数",
+          "kind": "int",
+          "min": 1
+        },
+        "max-targets": {
+          "desc": "discover 最多列出的候选数",
+          "kind": "int",
+          "min": 1
+        },
+        "node-scope": {
+          "desc": "只校验目标节点自身，页面别处变化不拦动作",
+          "kind": "bool"
+        },
+        "observation": {
+          "desc": "观察快照 id（本次动作的校验基线）",
+          "kind": "string"
+        },
+        "out": {
+          "desc": "csv 输出文件（--format csv 时必需）",
+          "kind": "path"
+        },
+        "overwrite": {
+          "desc": "允许覆盖已存在的目标文件",
+          "kind": "bool"
+        },
+        "preview-columns": {
+          "desc": "discover 预览列数",
+          "kind": "int",
+          "min": 1
+        },
+        "ref": {
+          "desc": "目标引用 @eN（observe 返回）",
+          "kind": "string"
+        },
+        "selector": {
+          "desc": "目标 CSS selector",
+          "kind": "string"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        },
+        "settle": {
+          "desc": "动作后等待稳定的时长（300ms / 1s）",
+          "kind": "duration"
+        },
+        "stable-ref": {
+          "desc": "稳定引用 stableRef（observe --stable-ref 返回）",
+          "kind": "string"
+        },
+        "tab-id": {
+          "desc": "目标 tabId（支持 tab alias；会先解析成数字）",
+          "kind": "string"
+        },
+        "target": {
+          "desc": "discover 返回的 target id（仅 table）",
+          "kind": "string"
+        },
+        "text": {
+          "desc": "目标可见文本",
+          "kind": "string"
+        },
+        "wait-timeout": {
+          "desc": "动作内动态校验等待上限",
+          "kind": "duration"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "[ref|selector]"
+        ],
+        "max": 1,
+        "min": 0
+      }
+    },
+    {
+      "name": "extract table",
+      "topic": "extract",
+      "sub": "table",
+      "risk": "read_only",
+      "summary": "导出指定表格（--target 来自 discover，或直接给 selector/ref）",
+      "usage": "bridge extract table --target <id> | --selector <css> | --ref @eN [--max-rows N] [--format json|csv --out <path>]",
+      "flags": {
+        "context": {
+          "desc": "观察上下文 id（observe/read 返回）",
+          "kind": "string"
+        },
+        "csv-safe": {
+          "desc": "CSV 公式注入防护（=+-@ 前缀加 '）",
+          "kind": "bool"
+        },
+        "cursor": {
+          "desc": "游标（上一次 extract 返回的 cursor）",
+          "kind": "string"
+        },
+        "depends-on": {
+          "desc": "前置观察依赖（JSON 数组）",
+          "kind": "json"
+        },
+        "expect": {
+          "desc": "动作后置条件（JSON 数组）",
+          "kind": "json"
+        },
+        "expect-revision": {
+          "desc": "要求页面 revision 匹配（取自 observe）",
+          "kind": "int",
+          "min": 0
+        },
+        "fields": {
+          "desc": "字段定义 JSON 文件（仅 list）",
+          "kind": "path"
+        },
+        "fields-json": {
+          "desc": "字段定义 JSON（仅 list）",
+          "kind": "json"
+        },
+        "focus": {
+          "desc": "显式把窗口置前（默认后台执行）",
+          "kind": "bool"
+        },
+        "format": {
+          "desc": "导出格式（默认 json）",
+          "kind": "enum",
+          "values": [
+            "json",
+            "csv"
+          ]
+        },
+        "frame": {
+          "desc": "目标 frameId",
+          "kind": "int",
+          "min": 0
+        },
+        "item-selector": {
+          "desc": "列表项 selector（仅 list）",
+          "kind": "string"
+        },
+        "max-bytes": {
+          "desc": "最多导出字节数",
+          "kind": "int",
+          "min": 1
+        },
+        "max-cells": {
+          "desc": "最多导出单元格数",
+          "kind": "int",
+          "min": 1
+        },
+        "max-columns": {
+          "desc": "最多导出列数（兼容目标 对齐；超出部分由 daemon 截断并给 truncated 证据）",
+          "kind": "int",
+          "min": 1
+        },
+        "max-rows": {
+          "desc": "最多导出行数",
+          "kind": "int",
+          "min": 1
+        },
+        "max-targets": {
+          "desc": "discover 最多列出的候选数",
+          "kind": "int",
+          "min": 1
+        },
+        "node-scope": {
+          "desc": "只校验目标节点自身，页面别处变化不拦动作",
+          "kind": "bool"
+        },
+        "observation": {
+          "desc": "观察快照 id（本次动作的校验基线）",
+          "kind": "string"
+        },
+        "out": {
+          "desc": "csv 输出文件（--format csv 时必需）",
+          "kind": "path"
+        },
+        "overwrite": {
+          "desc": "允许覆盖已存在的目标文件",
+          "kind": "bool"
+        },
+        "preview-columns": {
+          "desc": "discover 预览列数",
+          "kind": "int",
+          "min": 1
+        },
+        "ref": {
+          "desc": "目标引用 @eN（observe 返回）",
+          "kind": "string"
+        },
+        "selector": {
+          "desc": "目标 CSS selector",
+          "kind": "string"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        },
+        "settle": {
+          "desc": "动作后等待稳定的时长（300ms / 1s）",
+          "kind": "duration"
+        },
+        "stable-ref": {
+          "desc": "稳定引用 stableRef（observe --stable-ref 返回）",
+          "kind": "string"
+        },
+        "tab-id": {
+          "desc": "目标 tabId（支持 tab alias；会先解析成数字）",
+          "kind": "string"
+        },
+        "target": {
+          "desc": "discover 返回的 target id（仅 table）",
+          "kind": "string"
+        },
+        "text": {
+          "desc": "目标可见文本",
+          "kind": "string"
+        },
+        "wait-timeout": {
+          "desc": "动作内动态校验等待上限",
+          "kind": "duration"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "[ref|selector]"
+        ],
+        "max": 1,
+        "min": 0
+      }
+    },
+    {
+      "name": "longshot recover",
+      "topic": "longshot",
+      "sub": "recover",
+      "risk": "local_write",
+      "summary": "从分片重建长截图并落盘为 PNG",
+      "usage": "bridge longshot recover <longshotId> --out <file> [--session <id>] [--dry-run]",
+      "flags": {
+        "out": {
+          "desc": "PNG 输出路径",
+          "kind": "path"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<longshotId>"
+        ],
+        "max": 1,
+        "min": 1
+      }
+    },
+    {
+      "name": "open default",
+      "topic": "open",
+      "sub": "default",
+      "risk": "browser_mutation",
+      "summary": "新建会话并可一键导航/观察（可选等待 VOM 出现/消失指定文本）",
+      "usage": "bridge open [url] [--observe] [--wait-for <文本>] [--wait-not <文本>] [--timeout-ms N] [--wait-until load|domcontentloaded|commit] [--reuse-window] [--snapshot] [--browser <id|名字>] [--focus] [--incognito] [--scope <名字>] [--agent-name <名字>] [--max-tokens N]",
+      "flags": {
+        "agent-name": {
+          "desc": "controller 显示名",
+          "kind": "name"
+        },
+        "browser": {
+          "desc": "目标浏览器实例",
+          "kind": "string"
+        },
+        "controller-color": {
+          "desc": "controller 颜色 #rrggbb",
+          "kind": "color"
+        },
+        "focus": {
+          "desc": "显式置前（默认后台）",
+          "kind": "bool"
+        },
+        "incognito": {
+          "desc": "无痕窗口",
+          "kind": "bool"
+        },
+        "max-tokens": {
+          "desc": "observe 的 token 预算（需 --observe）",
+          "kind": "int",
+          "min": 1
+        },
+        "observe": {
+          "desc": "导航后同时返回 observe 结果",
+          "kind": "bool"
+        },
+        "project": {
+          "desc": "controller 项目名",
+          "kind": "name"
+        },
+        "reuse-window": {
+          "desc": "复用已存在的 Agent Window（更快；默认新建）",
+          "kind": "bool"
+        },
+        "scope": {
+          "desc": "会话 scope",
+          "kind": "string"
+        },
+        "session": {
+          "desc": "open 不接受 --session（它总会新建会话）",
+          "kind": "string"
+        },
+        "snapshot": {
+          "desc": "等同 --observe：open 同时返回观察结果",
+          "kind": "bool"
+        },
+        "timeout-ms": {
+          "desc": "--wait-for/--wait-not 的轮询上限（默认 5000ms）",
+          "kind": "int",
+          "min": 1
+        },
+        "wait-for": {
+          "desc": "等待渲染后的 VOM 包含该文本（有界轮询）",
+          "kind": "string"
+        },
+        "wait-not": {
+          "desc": "等待渲染后的 VOM 不再包含该文本（有界轮询）",
+          "kind": "string"
+        },
+        "wait-until": {
+          "desc": "导航等待阶段（默认 load；networkidle 额外等网络空闲）",
+          "kind": "enum",
+          "values": [
+            "load",
+            "domcontentloaded",
+            "networkidle",
+            "commit"
+          ]
+        }
+      },
+      "positionals": {
+        "labels": [
+          "[url]"
+        ],
+        "max": 1,
+        "min": 0
+      }
+    },
+    {
+      "name": "plan default",
+      "topic": "plan",
+      "sub": "default",
+      "risk": "browser_mutation",
+      "summary": "执行多步动作计划",
+      "usage": "bridge plan --steps '[{\"method\":\"click\",\"params\":{\"ref\":\"@e1\"}}]' | --steps-file <json> [--until-visible <selector>] [--wait-timeout-ms N] [--save-full <path>] [--fast]",
+      "flags": {
+        "context": {
+          "desc": "观察上下文 id（observe/read 返回）",
+          "kind": "string"
+        },
+        "depends-on": {
+          "desc": "前置观察依赖（JSON 数组）",
+          "kind": "json"
+        },
+        "expect": {
+          "desc": "动作后置条件（JSON 数组）",
+          "kind": "json"
+        },
+        "fast": {
+          "desc": "跳过 plan 收尾的同步观察（略快；需要时自己再 observe）",
+          "kind": "bool"
+        },
+        "focus": {
+          "desc": "显式把窗口置前（默认后台执行）",
+          "kind": "bool"
+        },
+        "node-scope": {
+          "desc": "只校验目标节点自身，页面别处变化不拦动作",
+          "kind": "bool"
+        },
+        "observation": {
+          "desc": "观察快照 id（本次动作的校验基线）",
+          "kind": "string"
+        },
+        "save-full": {
+          "desc": "把执行后的完整观察落盘",
+          "kind": "path"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        },
+        "settle": {
+          "desc": "动作后等待稳定的时长（300ms / 1s）",
+          "kind": "duration"
+        },
+        "steps": {
+          "desc": "JSON（steps 数组）",
+          "kind": "json"
+        },
+        "steps-file": {
+          "desc": "步骤 JSON 文件",
+          "kind": "path"
+        },
+        "tab-id": {
+          "desc": "目标 tabId（支持 tab alias；会先解析成数字）",
+          "kind": "string"
+        },
+        "until-visible": {
+          "desc": "执行后等待出现的目标 selector",
+          "kind": "string"
+        },
+        "wait-timeout": {
+          "desc": "动作内动态校验等待上限",
+          "kind": "duration"
+        },
+        "wait-timeout-ms": {
+          "desc": "until-visible 等待上限（默认 5000）",
+          "kind": "int",
+          "max": 25000,
+          "min": 1
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "plan step",
+      "topic": "plan",
+      "sub": "step",
+      "risk": "browser_mutation",
+      "summary": "执行单个协议动作（等价 plan 的单步）",
+      "usage": "bridge step <method> [<ref|selector>] [--value v] [--key k] [--url u] [--until-visible <selector>] [--save-full <path>] | bridge step --action <method> --params <json>",
+      "flags": {
+        "action": {
+          "desc": "协议动作方法名（与 <method> 二选一）",
+          "kind": "string"
+        },
+        "context": {
+          "desc": "观察上下文 id（observe/read 返回）",
+          "kind": "string"
+        },
+        "depends-on": {
+          "desc": "前置观察依赖（JSON 数组）",
+          "kind": "json"
+        },
+        "expect": {
+          "desc": "动作后置条件（JSON 数组）",
+          "kind": "json"
+        },
+        "focus": {
+          "desc": "显式把窗口置前（默认后台执行）",
+          "kind": "bool"
+        },
+        "key": {
+          "desc": "press 的按键",
+          "kind": "string"
+        },
+        "method": {
+          "desc": "同 --action（别名）",
+          "kind": "string"
+        },
+        "node-scope": {
+          "desc": "只校验目标节点自身，页面别处变化不拦动作",
+          "kind": "bool"
+        },
+        "observation": {
+          "desc": "观察快照 id（本次动作的校验基线）",
+          "kind": "string"
+        },
+        "params": {
+          "desc": "动作参数 JSON（与显式参数合并，显式参数优先）",
+          "kind": "string"
+        },
+        "ref": {
+          "desc": "目标引用 @eN（observe 返回）",
+          "kind": "string"
+        },
+        "save-full": {
+          "desc": "把执行后的完整观察落盘",
+          "kind": "path"
+        },
+        "selector": {
+          "desc": "目标 CSS selector",
+          "kind": "string"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        },
+        "settle": {
+          "desc": "动作后等待稳定的时长（300ms / 1s）",
+          "kind": "duration"
+        },
+        "stable-ref": {
+          "desc": "稳定引用 stableRef（observe --stable-ref 返回）",
+          "kind": "string"
+        },
+        "tab-id": {
+          "desc": "目标 tabId（支持 tab alias；会先解析成数字）",
+          "kind": "string"
+        },
+        "text": {
+          "desc": "目标可见文本",
+          "kind": "string"
+        },
+        "until-visible": {
+          "desc": "执行后等待出现的目标 selector",
+          "kind": "string"
+        },
+        "url": {
+          "desc": "navigate 的目标 URL",
+          "kind": "url",
+          "schemes": [
+            "http:",
+            "https:",
+            "about:",
+            "file:"
+          ]
+        },
+        "value": {
+          "desc": "fill/select 的值",
+          "kind": "string"
+        },
+        "wait-timeout": {
+          "desc": "动作内动态校验等待上限",
+          "kind": "duration"
+        },
+        "wait-timeout-ms": {
+          "desc": "until-visible 等待上限",
+          "kind": "int",
+          "max": 25000,
+          "min": 1
+        }
+      },
+      "positionals": {
+        "labels": [
+          "[method]",
+          "[ref|selector]"
+        ],
+        "max": 2,
+        "min": 0
+      }
+    },
+    {
+      "name": "plan view",
+      "topic": "plan",
+      "sub": "view",
+      "risk": "read_only",
+      "summary": "查看观察缓存（或本地观察文件）",
+      "usage": "bridge view [--grep <文本>] [--offset N] [--limit N] | bridge view <file> [--find <文本>] [--start-line N] [--line-count N]",
+      "flags": {
+        "context": {
+          "desc": "观察上下文 id（observe/read 返回）",
+          "kind": "string"
+        },
+        "depends-on": {
+          "desc": "前置观察依赖（JSON 数组）",
+          "kind": "json"
+        },
+        "expect": {
+          "desc": "动作后置条件（JSON 数组）",
+          "kind": "json"
+        },
+        "find": {
+          "desc": "按子串过滤（文件模式，带上下文）",
+          "kind": "string"
+        },
+        "focus": {
+          "desc": "显式把窗口置前（默认后台执行）",
+          "kind": "bool"
+        },
+        "grep": {
+          "desc": "按子串过滤（观察缓存模式）",
+          "kind": "string"
+        },
+        "limit": {
+          "desc": "最多返回多少行",
+          "kind": "int",
+          "min": 1
+        },
+        "line-count": {
+          "desc": "最多返回行数（文件模式）",
+          "kind": "int",
+          "min": 1
+        },
+        "node-scope": {
+          "desc": "只校验目标节点自身，页面别处变化不拦动作",
+          "kind": "bool"
+        },
+        "observation": {
+          "desc": "观察快照 id（本次动作的校验基线）",
+          "kind": "string"
+        },
+        "offset": {
+          "desc": "从第几行开始（观察缓存模式）",
+          "kind": "int",
+          "min": 0
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        },
+        "settle": {
+          "desc": "动作后等待稳定的时长（300ms / 1s）",
+          "kind": "duration"
+        },
+        "start-line": {
+          "desc": "起始行号（文件模式）",
+          "kind": "int",
+          "min": 1
+        },
+        "tab-id": {
+          "desc": "目标 tabId（支持 tab alias；会先解析成数字）",
+          "kind": "string"
+        },
+        "wait-timeout": {
+          "desc": "动作内动态校验等待上限",
+          "kind": "duration"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "[file]"
+        ],
+        "max": 1,
+        "min": 0
+      }
+    },
+    {
+      "name": "recipe approve",
+      "topic": "recipe",
+      "sub": "approve",
+      "risk": "human_gate",
+      "summary": "人工审批 recipe（绑定内容指纹与过期时间）",
+      "usage": "bridge recipe approve <name> --confirm-human [--by <名字>]",
+      "flags": {
+        "by": {
+          "desc": "审批人名字",
+          "kind": "name"
+        },
+        "confirm-human": {
+          "desc": "声明这是人工审批（必需）",
+          "kind": "bool"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<name>"
+        ],
+        "max": 1,
+        "min": 1
+      }
+    },
+    {
+      "name": "recipe draft",
+      "topic": "recipe",
+      "sub": "draft",
+      "risk": "local_write",
+      "summary": "从会话 run log 草拟 recipe（值/参数不记录）",
+      "usage": "bridge recipe draft --name <name> --session <id> [--limit N] [--max-steps N]",
+      "flags": {
+        "limit": {
+          "desc": "run log 最多读取步数",
+          "kind": "int",
+          "min": 1
+        },
+        "max-steps": {
+          "desc": "草稿最多生成步数",
+          "kind": "int",
+          "min": 1
+        },
+        "name": {
+          "desc": "recipe 名字",
+          "kind": "name"
+        },
+        "out": {
+          "desc": "把草稿 JSON 额外写入该路径",
+          "kind": "path"
+        },
+        "overwrite": {
+          "desc": "允许覆盖已存在的目标文件",
+          "kind": "bool"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "[name]"
+        ],
+        "max": 1,
+        "min": 0
+      }
+    },
+    {
+      "name": "recipe list",
+      "topic": "recipe",
+      "sub": "list",
+      "risk": "read_only",
+      "summary": "列出本地 recipe（含步骤数与文件路径）",
+      "usage": "bridge recipe list",
+      "flags": {},
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "recipe rm",
+      "topic": "recipe",
+      "sub": "rm",
+      "risk": "local_write",
+      "summary": "删除一个 recipe 文件",
+      "usage": "bridge recipe rm <name>",
+      "flags": {},
+      "positionals": {
+        "labels": [
+          "<name>"
+        ],
+        "max": 1,
+        "min": 1
+      }
+    },
+    {
+      "name": "recipe run",
+      "topic": "recipe",
+      "sub": "run",
+      "risk": "browser_mutation",
+      "summary": "回放 recipe（需已审批；支持 if/human/loop 块）",
+      "usage": "bridge recipe run <name> [--param k=v ...] [--session <id>]",
+      "flags": {
+        "context": {
+          "desc": "观察上下文 id（observe/read 返回）",
+          "kind": "string"
+        },
+        "depends-on": {
+          "desc": "前置观察依赖（JSON 数组）",
+          "kind": "json"
+        },
+        "expect": {
+          "desc": "动作后置条件（JSON 数组）",
+          "kind": "json"
+        },
+        "focus": {
+          "desc": "显式把窗口置前（默认后台执行）",
+          "kind": "bool"
+        },
+        "node-scope": {
+          "desc": "只校验目标节点自身，页面别处变化不拦动作",
+          "kind": "bool"
+        },
+        "observation": {
+          "desc": "观察快照 id（本次动作的校验基线）",
+          "kind": "string"
+        },
+        "param": {
+          "desc": "参数 k=v（可重复）",
+          "kind": "key-value",
+          "repeatable": true
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        },
+        "settle": {
+          "desc": "动作后等待稳定的时长（300ms / 1s）",
+          "kind": "duration"
+        },
+        "tab-id": {
+          "desc": "目标 tabId（支持 tab alias；会先解析成数字）",
+          "kind": "string"
+        },
+        "wait-timeout": {
+          "desc": "动作内动态校验等待上限",
+          "kind": "duration"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<name>"
+        ],
+        "max": 1,
+        "min": 1
+      }
+    },
+    {
+      "name": "recipe save",
+      "topic": "recipe",
+      "sub": "save",
+      "risk": "local_write",
+      "summary": "保存 recipe 草稿（需人工审批后才能执行）",
+      "usage": "bridge recipe save <name> --file <recipe.json>",
+      "flags": {
+        "file": {
+          "desc": "recipe JSON 文件",
+          "kind": "path"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<name>"
+        ],
+        "max": 1,
+        "min": 1
+      }
+    },
+    {
+      "name": "recipe show",
+      "topic": "recipe",
+      "sub": "show",
+      "risk": "read_only",
+      "summary": "打印一个 recipe 的完整 JSON",
+      "usage": "bridge recipe show <name>",
+      "flags": {},
+      "positionals": {
+        "labels": [
+          "<name>"
+        ],
+        "max": 1,
+        "min": 1
+      }
+    },
+    {
+      "name": "record export",
+      "topic": "record",
+      "sub": "export",
+      "risk": "local_write",
+      "summary": "导出 Trace v3（trace.json + states/）",
+      "usage": "bridge record export [<id>] [--out <dir>] [--screenshot] [--session <id>] [--dry-run]",
+      "flags": {
+        "out": {
+          "desc": "导出目录（默认 ./trace）",
+          "kind": "path"
+        },
+        "screenshot": {
+          "desc": "额外截一张当前页面放进 trace",
+          "kind": "bool"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "[id]"
+        ],
+        "max": 1,
+        "min": 0
+      }
+    },
+    {
+      "name": "record list",
+      "topic": "record",
+      "sub": "list",
+      "risk": "read_only",
+      "summary": "列出历史记录",
+      "usage": "bridge record list [--session <id>] [--dry-run]",
+      "flags": {
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "record start",
+      "topic": "record",
+      "sub": "start",
+      "risk": "browser_mutation",
+      "summary": "开始记录操作（--blocking：阻塞到用户在浏览器结束并导出 ./trace）",
+      "usage": "bridge record start [--screenshots] [--include-agent] [--blocking] [--out <dir>] [--url <url>] [--purpose <text>] [--redact-values] [--max-page-tokens N] [--trace-version 2|3] [--session <id>] [--dry-run]",
+      "flags": {
+        "blocking": {
+          "desc": "阻塞式：启动后等到用户在浏览器结束录制，再导出 trace 目录",
+          "kind": "bool"
+        },
+        "include-agent": {
+          "desc": "同时记录 Agent 动作（默认只记用户）",
+          "kind": "bool"
+        },
+        "max-page-tokens": {
+          "desc": "每个页面观察的 VOM token 上限",
+          "kind": "int",
+          "max": 20000,
+          "min": 1
+        },
+        "out": {
+          "desc": "阻塞式导出的 trace 目录（默认 ./trace）",
+          "kind": "path"
+        },
+        "purpose": {
+          "desc": "给 Agent 的目标说明，写入 trace.purpose",
+          "kind": "string"
+        },
+        "redact-values": {
+          "desc": "导出时把表单值脱敏为 [filled]",
+          "kind": "bool"
+        },
+        "screenshots": {
+          "desc": "同时记录关键步骤截图",
+          "kind": "bool"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        },
+        "trace-version": {
+          "desc": "期望 trace 版本（默认 3）",
+          "kind": "int",
+          "max": 3,
+          "min": 2
+        },
+        "url": {
+          "desc": "录制前先导航到该 URL（需要已有 session）",
+          "kind": "url",
+          "schemes": [
+            "http:",
+            "https:"
+          ]
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "record status",
+      "topic": "record",
+      "sub": "status",
+      "risk": "read_only",
+      "summary": "查询进行中的记录",
+      "usage": "bridge record status [--session <id>] [--dry-run]",
+      "flags": {
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "record stop",
+      "topic": "record",
+      "sub": "stop",
+      "risk": "browser_mutation",
+      "summary": "停止记录并落库",
+      "usage": "bridge record stop [--session <id>] [--dry-run]",
+      "flags": {
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "replay default",
+      "topic": "replay",
+      "sub": "default",
+      "risk": "browser_mutation",
+      "summary": "回放 trace 中的步骤",
+      "usage": "bridge replay <trace.json> [--dry-run] [--until-visible <selector>] [--wait-timeout-ms N] [--save-full <path>]",
+      "flags": {
+        "context": {
+          "desc": "观察上下文 id（observe/read 返回）",
+          "kind": "string"
+        },
+        "depends-on": {
+          "desc": "前置观察依赖（JSON 数组）",
+          "kind": "json"
+        },
+        "expect": {
+          "desc": "动作后置条件（JSON 数组）",
+          "kind": "json"
+        },
+        "focus": {
+          "desc": "显式把窗口置前（默认后台执行）",
+          "kind": "bool"
+        },
+        "node-scope": {
+          "desc": "只校验目标节点自身，页面别处变化不拦动作",
+          "kind": "bool"
+        },
+        "observation": {
+          "desc": "观察快照 id（本次动作的校验基线）",
+          "kind": "string"
+        },
+        "save-full": {
+          "desc": "回放后把完整观察落盘",
+          "kind": "path"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        },
+        "settle": {
+          "desc": "动作后等待稳定的时长（300ms / 1s）",
+          "kind": "duration"
+        },
+        "tab-id": {
+          "desc": "目标 tabId（支持 tab alias；会先解析成数字）",
+          "kind": "string"
+        },
+        "until-visible": {
+          "desc": "回放后等待出现的目标 selector",
+          "kind": "string"
+        },
+        "wait-timeout": {
+          "desc": "动作内动态校验等待上限",
+          "kind": "duration"
+        },
+        "wait-timeout-ms": {
+          "desc": "until-visible 等待上限（默认 5000）",
+          "kind": "int",
+          "max": 25000,
+          "min": 1
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<trace.json>"
+        ],
+        "max": 1,
+        "min": 1
+      }
+    },
+    {
+      "name": "session cancel",
+      "topic": "session",
+      "sub": "cancel",
+      "risk": "daemon_state",
+      "summary": "取消启动请求（留下墓碑，token 不可再启动）",
+      "usage": "bridge session cancel --request-id <token>",
+      "flags": {
+        "request-id": {
+          "desc": "启动 token",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "session claim",
+      "topic": "session",
+      "sub": "claim",
+      "risk": "daemon_state",
+      "summary": "认领已 ready 的启动请求（返回 sessionId）",
+      "usage": "bridge session claim --request-id <token>",
+      "flags": {
+        "request-id": {
+          "desc": "启动 token",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "session claim-control",
+      "topic": "session",
+      "sub": "claim-control",
+      "risk": "daemon_state",
+      "summary": "认领/续租控制权（主会话可收回）",
+      "usage": "bridge session claim-control <sessionId> [--lease 60s] [--expect-epoch N]",
+      "flags": {
+        "expect-epoch": {
+          "desc": "期望的控制权 epoch（乐观锁）",
+          "kind": "int",
+          "min": 0
+        },
+        "lease": {
+          "desc": "租约时长（默认 60s）",
+          "kind": "duration"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<sessionId>"
+        ],
+        "max": 1,
+        "min": 0
+      }
+    },
+    {
+      "name": "session control",
+      "topic": "session",
+      "sub": "control",
+      "risk": "daemon_state",
+      "summary": "查看/切换共享 tab 的控制权与租约",
+      "usage": "bridge session control <sessionId> [--mode open|exclusive]",
+      "flags": {
+        "mode": {
+          "desc": "控制权仲裁模式",
+          "kind": "enum",
+          "values": [
+            "open",
+            "exclusive"
+          ]
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<sessionId>"
+        ],
+        "max": 1,
+        "min": 0
+      }
+    },
+    {
+      "name": "session handoff",
+      "topic": "session",
+      "sub": "handoff",
+      "risk": "daemon_state",
+      "summary": "把控制权显式转交给同一 tab 上的另一个会话",
+      "usage": "bridge session handoff <sessionId> --to <targetSessionId> [--lease 60s] [--expect-epoch N]",
+      "flags": {
+        "expect-epoch": {
+          "desc": "期望的控制权 epoch",
+          "kind": "int",
+          "min": 0
+        },
+        "lease": {
+          "desc": "新持有者的租约",
+          "kind": "duration"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        },
+        "to": {
+          "desc": "接收控制权的会话 id",
+          "kind": "session-id"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<sessionId>",
+          "[targetSessionId]"
+        ],
+        "max": 2,
+        "min": 0
+      }
+    },
+    {
+      "name": "session list",
+      "topic": "session",
+      "sub": "list",
+      "risk": "read_only",
+      "summary": "列出活动会话（含共享 tab 的控制权状态）",
+      "usage": "bridge session list [--json]",
+      "flags": {},
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "session pause",
+      "topic": "session",
+      "sub": "pause",
+      "risk": "daemon_state",
+      "summary": "暂停会话（自动暂停 vs 人工暂停在 run log 里可区分）",
+      "usage": "bridge session pause <sessionId> [--reason <文本>]",
+      "flags": {
+        "reason": {
+          "desc": "暂停原因（人类可读）",
+          "kind": "string"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<sessionId>"
+        ],
+        "max": 1,
+        "min": 0
+      }
+    },
+    {
+      "name": "session prepare",
+      "topic": "session",
+      "sub": "prepare",
+      "risk": "daemon_state",
+      "summary": "预登记一次可恢复启动（发通知/预热，尚未创建会话）",
+      "usage": "bridge session prepare --request-id <token> [--browser <id>] [--incognito] [--no-focus]",
+      "flags": {
+        "browser": {
+          "desc": "目标浏览器实例",
+          "kind": "string"
+        },
+        "incognito": {
+          "desc": "无痕窗口",
+          "kind": "bool"
+        },
+        "no-focus": {
+          "desc": "不置前（默认后台）",
+          "kind": "bool"
+        },
+        "request-id": {
+          "desc": "启动 token（<expiry-ms>:<id>，10 分钟内有效）",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "session rebind",
+      "topic": "session",
+      "sub": "rebind",
+      "risk": "daemon_state",
+      "summary": "把会话重绑到另一个标签页",
+      "usage": "bridge session rebind <sessionId> --tab <tabId> [--release-old]",
+      "flags": {
+        "release-old": {
+          "desc": "释放旧 tab 的占用",
+          "kind": "bool"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        },
+        "tab": {
+          "desc": "目标 tabId",
+          "kind": "tab-id",
+          "min": 1
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<sessionId>"
+        ],
+        "max": 1,
+        "min": 0
+      }
+    },
+    {
+      "name": "session release-control",
+      "topic": "session",
+      "sub": "release-control",
+      "risk": "daemon_state",
+      "summary": "主动放弃控制权",
+      "usage": "bridge session release-control <sessionId> [--expect-epoch N]",
+      "flags": {
+        "expect-epoch": {
+          "desc": "期望的控制权 epoch",
+          "kind": "int",
+          "min": 0
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<sessionId>"
+        ],
+        "max": 1,
+        "min": 0
+      }
+    },
+    {
+      "name": "session request",
+      "topic": "session",
+      "sub": "request",
+      "risk": "read_only",
+      "summary": "查看启动请求状态（prepared/ready/claimed/cancelled）",
+      "usage": "bridge session request --request-id <token>",
+      "flags": {
+        "request-id": {
+          "desc": "启动 token",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "session resume",
+      "topic": "session",
+      "sub": "resume",
+      "risk": "daemon_state",
+      "summary": "恢复会话（--auto 只恢复自动暂停）",
+      "usage": "bridge session resume <sessionId> [--auto]",
+      "flags": {
+        "auto": {
+          "desc": "只对自动暂停生效",
+          "kind": "bool"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<sessionId>"
+        ],
+        "max": 1,
+        "min": 0
+      }
+    },
+    {
+      "name": "session run-log",
+      "topic": "session",
+      "sub": "run-log",
+      "risk": "read_only",
+      "summary": "会话步骤日志（只含目标描述，不含输入值；recipe draft 的来源）",
+      "usage": "bridge session run-log <sessionId> [--limit N]",
+      "flags": {
+        "limit": {
+          "desc": "最多返回多少步",
+          "kind": "int",
+          "min": 1
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<sessionId>"
+        ],
+        "max": 1,
+        "min": 0
+      }
+    },
+    {
+      "name": "session start",
+      "topic": "session",
+      "sub": "start",
+      "risk": "browser_mutation",
+      "summary": "新建 Agent 会话（默认后台，不抢用户焦点）",
+      "usage": "bridge session start [--browser <id|名字|edge|chrome>] [--tab <tabId>] [--share] [--control open|exclusive] [--focus|--no-focus] [--incognito] [--request-id <token>] [--agent-name <名字>] [--project <名字>] [--controller-color #rrggbb] [--scope <名字>] [--allow-domains a,b] [--deny-domains x,y] [--min-interval 300ms] [--dry-run]",
+      "flags": {
+        "agent-name": {
+          "desc": "controller 显示名（1-80 字符）",
+          "kind": "name"
+        },
+        "allow-domains": {
+          "desc": "允许的域（逗号分隔）",
+          "kind": "string"
+        },
+        "browser": {
+          "desc": "目标浏览器实例 id / 名字 / edge|chrome",
+          "kind": "string"
+        },
+        "control": {
+          "desc": "共享控制模式",
+          "kind": "enum",
+          "values": [
+            "open",
+            "exclusive"
+          ]
+        },
+        "controller-color": {
+          "desc": "controller 颜色 #rrggbb",
+          "kind": "color"
+        },
+        "deny-domains": {
+          "desc": "拒绝的域（逗号分隔）",
+          "kind": "string"
+        },
+        "focus": {
+          "desc": "显式置前（默认后台）",
+          "kind": "bool"
+        },
+        "incognito": {
+          "desc": "无痕窗口",
+          "kind": "bool"
+        },
+        "min-interval": {
+          "desc": "会话内动作最小间隔（上限 5000ms）",
+          "kind": "duration"
+        },
+        "minimized": {
+          "desc": "Agent Window 直接以最小化启动（不闪窗口）",
+          "kind": "bool"
+        },
+        "no-focus": {
+          "desc": "保留兼容：显式要求不置前（默认即如此）",
+          "kind": "bool"
+        },
+        "project": {
+          "desc": "controller 项目名（1-120 字符）",
+          "kind": "name"
+        },
+        "request-id": {
+          "desc": "可恢复启动 token（<expiry-ms>:<id>）",
+          "kind": "string"
+        },
+        "scope": {
+          "desc": "会话 scope（多 agent 隔离）",
+          "kind": "string"
+        },
+        "share": {
+          "desc": "共享 --tab 指定的已有标签页",
+          "kind": "bool"
+        },
+        "tab": {
+          "desc": "共享已有 tab（需配合 --share）",
+          "kind": "tab-id",
+          "min": 1
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "session stop",
+      "topic": "session",
+      "sub": "stop",
+      "risk": "browser_mutation",
+      "summary": "停止一个会话或全部会话（默认关闭它开的窗口）",
+      "usage": "bridge session stop <sessionId> [--keep] | bridge session stop --all [--keep]",
+      "flags": {
+        "all": {
+          "desc": "停止所有会话",
+          "kind": "bool"
+        },
+        "keep": {
+          "desc": "保留窗口/标签页",
+          "kind": "bool"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<sessionId>"
+        ],
+        "max": 1,
+        "min": 0
+      }
+    },
+    {
+      "name": "step default",
+      "topic": "step",
+      "sub": "default",
+      "risk": "browser_mutation",
+      "summary": "执行单个协议动作（等价 plan 的单步）",
+      "usage": "bridge step <method> [<ref|selector>] [--value v] [--key k] [--url u] [--until-visible <selector>] [--save-full <path>] | bridge step --action <method> --params <json>",
+      "flags": {
+        "action": {
+          "desc": "协议动作方法名（与 <method> 二选一）",
+          "kind": "string"
+        },
+        "context": {
+          "desc": "观察上下文 id（observe/read 返回）",
+          "kind": "string"
+        },
+        "depends-on": {
+          "desc": "前置观察依赖（JSON 数组）",
+          "kind": "json"
+        },
+        "expect": {
+          "desc": "动作后置条件（JSON 数组）",
+          "kind": "json"
+        },
+        "focus": {
+          "desc": "显式把窗口置前（默认后台执行）",
+          "kind": "bool"
+        },
+        "key": {
+          "desc": "press 的按键",
+          "kind": "string"
+        },
+        "method": {
+          "desc": "同 --action（别名）",
+          "kind": "string"
+        },
+        "node-scope": {
+          "desc": "只校验目标节点自身，页面别处变化不拦动作",
+          "kind": "bool"
+        },
+        "observation": {
+          "desc": "观察快照 id（本次动作的校验基线）",
+          "kind": "string"
+        },
+        "params": {
+          "desc": "动作参数 JSON（与显式参数合并，显式参数优先）",
+          "kind": "string"
+        },
+        "ref": {
+          "desc": "目标引用 @eN（observe 返回）",
+          "kind": "string"
+        },
+        "save-full": {
+          "desc": "把执行后的完整观察落盘",
+          "kind": "path"
+        },
+        "selector": {
+          "desc": "目标 CSS selector",
+          "kind": "string"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        },
+        "settle": {
+          "desc": "动作后等待稳定的时长（300ms / 1s）",
+          "kind": "duration"
+        },
+        "stable-ref": {
+          "desc": "稳定引用 stableRef（observe --stable-ref 返回）",
+          "kind": "string"
+        },
+        "tab-id": {
+          "desc": "目标 tabId（支持 tab alias；会先解析成数字）",
+          "kind": "string"
+        },
+        "text": {
+          "desc": "目标可见文本",
+          "kind": "string"
+        },
+        "until-visible": {
+          "desc": "执行后等待出现的目标 selector",
+          "kind": "string"
+        },
+        "url": {
+          "desc": "navigate 的目标 URL",
+          "kind": "url",
+          "schemes": [
+            "http:",
+            "https:",
+            "about:",
+            "file:"
+          ]
+        },
+        "value": {
+          "desc": "fill/select 的值",
+          "kind": "string"
+        },
+        "wait-timeout": {
+          "desc": "动作内动态校验等待上限",
+          "kind": "duration"
+        },
+        "wait-timeout-ms": {
+          "desc": "until-visible 等待上限",
+          "kind": "int",
+          "max": 25000,
+          "min": 1
+        }
+      },
+      "positionals": {
+        "labels": [
+          "[method]",
+          "[ref|selector]"
+        ],
+        "max": 2,
+        "min": 0
+      }
+    },
+    {
+      "name": "tab alias",
+      "topic": "tab",
+      "sub": "alias",
+      "risk": "daemon_state",
+      "summary": "给标签页设置/清除别名",
+      "usage": "bridge tab alias <tabId> <alias> | bridge tab alias <tabId> --clear <alias>",
+      "flags": {
+        "clear": {
+          "desc": "清除该别名",
+          "kind": "bool"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<tabId>",
+          "<alias>"
+        ],
+        "max": 2,
+        "min": 2
+      }
+    },
+    {
+      "name": "tab aliases",
+      "topic": "tab",
+      "sub": "aliases",
+      "risk": "read_only",
+      "summary": "列出标签页别名",
+      "usage": "bridge tab aliases",
+      "flags": {
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "tab borrow",
+      "topic": "tab",
+      "sub": "borrow",
+      "risk": "browser_mutation",
+      "summary": "借用一个用户标签页（可能弹确认闸门，可显式指定确认超时）",
+      "usage": "bridge tab borrow <tabId> [--confirmation-timeout 60s]",
+      "flags": {
+        "confirmation-timeout": {
+          "desc": "借用确认超时（默认扩展本地 60s）",
+          "kind": "duration"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<tabId>"
+        ],
+        "max": 1,
+        "min": 1
+      }
+    },
+    {
+      "name": "tab cleanup",
+      "topic": "tab",
+      "sub": "cleanup",
+      "risk": "browser_mutation",
+      "summary": "清理空闲的 Agent 标签页（默认 dry-run，--yes 才真关）",
+      "usage": "bridge tab cleanup [--idle-ms 10m] [--dry-run] [--yes]",
+      "flags": {
+        "idle-ms": {
+          "desc": "空闲阈值（默认 10m）",
+          "kind": "duration"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        },
+        "yes": {
+          "desc": "真正关闭（不带 --yes 时等价 --dry-run）",
+          "kind": "bool"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "tab close",
+      "topic": "tab",
+      "sub": "close",
+      "risk": "browser_mutation",
+      "summary": "关闭标签页",
+      "usage": "bridge tab close <tabId>",
+      "flags": {
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<tabId>"
+        ],
+        "max": 1,
+        "min": 1
+      }
+    },
+    {
+      "name": "tab list",
+      "topic": "tab",
+      "sub": "list",
+      "risk": "read_only",
+      "summary": "列出标签页",
+      "usage": "bridge tab list [--scope agent|user|all] [--json]",
+      "flags": {
+        "browser": {
+          "desc": "兼容参数：按浏览器实例过滤（daemon 未实现时忽略）",
+          "kind": "string"
+        },
+        "scope": {
+          "desc": "列表范围（默认 agent）",
+          "kind": "enum",
+          "values": [
+            "agent",
+            "user",
+            "all"
+          ]
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "tab move",
+      "topic": "tab",
+      "sub": "move",
+      "risk": "browser_mutation",
+      "summary": "把标签页移动到另一个窗口",
+      "usage": "bridge tab move <tabId> --to-window <windowId>",
+      "flags": {
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        },
+        "to-window": {
+          "desc": "目标 windowId",
+          "kind": "int",
+          "min": 1
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<tabId>"
+        ],
+        "max": 1,
+        "min": 1
+      }
+    },
+    {
+      "name": "tab new",
+      "topic": "tab",
+      "sub": "new",
+      "risk": "browser_mutation",
+      "summary": "新建标签页（默认不激活、后台打开）",
+      "usage": "bridge tab new [url] [--focus] [--window] [--read-only] [--allow-origins a,b] [--keep-open] [--group <名字>] [--alias <名字>]",
+      "flags": {
+        "alias": {
+          "desc": "创建后设置别名",
+          "kind": "alias"
+        },
+        "allow-origins": {
+          "desc": "允许的源（逗号分隔）",
+          "kind": "string"
+        },
+        "focus": {
+          "desc": "新建后激活该 tab",
+          "kind": "bool"
+        },
+        "group": {
+          "desc": "标签组名",
+          "kind": "string"
+        },
+        "keep-open": {
+          "desc": "会话结束后保留 tab",
+          "kind": "bool"
+        },
+        "read-only": {
+          "desc": "只读 tab（禁止动作）",
+          "kind": "bool"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        },
+        "window": {
+          "desc": "在新窗口打开",
+          "kind": "bool"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "[url]"
+        ],
+        "max": 1,
+        "min": 0
+      }
+    },
+    {
+      "name": "tab policy",
+      "topic": "tab",
+      "sub": "policy",
+      "risk": "daemon_state",
+      "summary": "设置标签页动作策略",
+      "usage": "bridge tab policy <tabId> [--read-only] [--keep-open] [--allow-origins a,b] [--clear]",
+      "flags": {
+        "allow-origins": {
+          "desc": "允许的源（逗号分隔）",
+          "kind": "string"
+        },
+        "clear": {
+          "desc": "清除策略",
+          "kind": "bool"
+        },
+        "keep-open": {
+          "desc": "会话结束后保留",
+          "kind": "bool"
+        },
+        "read-only": {
+          "desc": "只读（拒绝动作）",
+          "kind": "bool"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<tabId>"
+        ],
+        "max": 1,
+        "min": 1
+      }
+    },
+    {
+      "name": "tab return",
+      "topic": "tab",
+      "sub": "return",
+      "risk": "daemon_state",
+      "summary": "归还借用的用户标签页（保持打开）",
+      "usage": "bridge tab return <tabId>",
+      "flags": {
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<tabId>"
+        ],
+        "max": 1,
+        "min": 1
+      }
+    },
+    {
+      "name": "tab select",
+      "topic": "tab",
+      "sub": "select",
+      "risk": "browser_mutation",
+      "summary": "激活标签页（置前该 tab）",
+      "usage": "bridge tab select <tabId>",
+      "flags": {
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<tabId>"
+        ],
+        "max": 1,
+        "min": 1
+      }
+    },
+    {
+      "name": "trace diff",
+      "topic": "trace",
+      "sub": "diff",
+      "risk": "read_only",
+      "summary": "离线对比两份 trace 的差异",
+      "usage": "bridge trace diff <base.json> <head.json> [--limit 10] [--dry-run]",
+      "flags": {
+        "limit": {
+          "desc": "热点差异条数（默认 10）",
+          "kind": "int",
+          "max": 1000,
+          "min": 1
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<base.json>",
+          "<head.json>"
+        ],
+        "max": 2,
+        "min": 2
+      }
+    },
+    {
+      "name": "trace start",
+      "topic": "trace",
+      "sub": "start",
+      "risk": "browser_mutation",
+      "summary": "开始 CDP 性能追踪",
+      "usage": "bridge trace start [--session <id>] [--dry-run]",
+      "flags": {
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "trace status",
+      "topic": "trace",
+      "sub": "status",
+      "risk": "read_only",
+      "summary": "查询 tracing 状态与事件数",
+      "usage": "bridge trace status [--session <id>] [--dry-run]",
+      "flags": {
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "trace stop",
+      "topic": "trace",
+      "sub": "stop",
+      "risk": "browser_mutation",
+      "summary": "停止 tracing 并可把 traceEvents 落盘",
+      "usage": "bridge trace stop [--out <trace.json>] [--session <id>] [--dry-run]",
+      "flags": {
+        "out": {
+          "desc": "trace JSON 输出路径",
+          "kind": "path"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "trace summary",
+      "topic": "trace",
+      "sub": "summary",
+      "risk": "read_only",
+      "summary": "离线统计：阶段分布/关键路径/长任务",
+      "usage": "bridge trace summary <trace.json> [--limit 20] [--dry-run]",
+      "flags": {
+        "file": {
+          "desc": "trace 文件（等价位置参数）",
+          "kind": "path"
+        },
+        "limit": {
+          "desc": "热点条目数量（默认 20）",
+          "kind": "int",
+          "max": 1000,
+          "min": 1
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<trace.json>"
+        ],
+        "max": 1,
+        "min": 0
+      }
+    },
+    {
+      "name": "trace view",
+      "topic": "trace",
+      "sub": "view",
+      "risk": "local_write",
+      "summary": "把 Trace v3 渲染成离线 HTML 查看器",
+      "usage": "bridge trace view <trace.json> [--debug <archive.json>] [--out <viewer.html>] [--limit N] [--max-bytes N] [--max-chars N] [--dry-run]",
+      "flags": {
+        "debug": {
+          "desc": "debug 归档 JSON（把请求投影进网络面板）",
+          "kind": "path"
+        },
+        "file": {
+          "desc": "trace 文件（等价位置参数）",
+          "kind": "path"
+        },
+        "limit": {
+          "desc": "span 分页大小",
+          "kind": "int",
+          "max": 1000,
+          "min": 1
+        },
+        "max-bytes": {
+          "desc": "HTML 字节上限（超出降级渲染）",
+          "kind": "int",
+          "min": 1024
+        },
+        "max-chars": {
+          "desc": "状态正文单条字符上限",
+          "kind": "int",
+          "min": 16
+        },
+        "out": {
+          "desc": "HTML 输出路径",
+          "kind": "path"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<trace.json>"
+        ],
+        "max": 1,
+        "min": 0
+      }
+    },
+    {
+      "name": "video discard",
+      "topic": "video",
+      "sub": "discard",
+      "risk": "browser_mutation",
+      "summary": "丢弃一条录制（不可恢复）",
+      "usage": "bridge video discard <recordingId> [--session <id>] [--dry-run]",
+      "flags": {
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<recordingId>"
+        ],
+        "max": 1,
+        "min": 1
+      }
+    },
+    {
+      "name": "video durability",
+      "topic": "video",
+      "sub": "durability",
+      "risk": "read_only",
+      "summary": "查看录制的持久化/配额/完整性结论",
+      "usage": "bridge video durability [<recordingId>] [--session <id>] [--dry-run]",
+      "flags": {
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "[recordingId]"
+        ],
+        "max": 1,
+        "min": 0
+      }
+    },
+    {
+      "name": "video info",
+      "topic": "video",
+      "sub": "info",
+      "risk": "read_only",
+      "summary": "只读本机视频的容器元数据（codec/尺寸/时长/包数）",
+      "usage": "bridge video info <file> [--dry-run]",
+      "flags": {
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<file>"
+        ],
+        "max": 1,
+        "min": 1
+      }
+    },
+    {
+      "name": "video list",
+      "topic": "video",
+      "sub": "list",
+      "risk": "read_only",
+      "summary": "列出可保存的录制",
+      "usage": "bridge video list [--session <id>] [--dry-run]",
+      "flags": {
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "video merge",
+      "topic": "video",
+      "sub": "merge",
+      "risk": "local_write",
+      "summary": "按顺序拼接多段视频（packet 级）",
+      "usage": "bridge video merge <file...> --out <file> [--dry-run]",
+      "flags": {
+        "out": {
+          "desc": "合并结果路径",
+          "kind": "path"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<file>",
+          "<file>"
+        ],
+        "max": 20,
+        "min": 2
+      }
+    },
+    {
+      "name": "video prune",
+      "topic": "video",
+      "sub": "prune",
+      "risk": "daemon_state",
+      "summary": "清理过期录制",
+      "usage": "bridge video prune [--ttl 24h] [--session <id>] [--dry-run]",
+      "flags": {
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        },
+        "ttl": {
+          "desc": "超过该时长的录制视为过期",
+          "kind": "duration",
+          "minMs": 0
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "video recover",
+      "topic": "video",
+      "sub": "recover",
+      "risk": "browser_mutation",
+      "summary": "扫描并恢复未封存的录屏分片",
+      "usage": "bridge video recover [--session <id>] [--dry-run]",
+      "flags": {
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "video save",
+      "topic": "video",
+      "sub": "save",
+      "risk": "browser_mutation",
+      "summary": "把录制保存成本机文件（需要时自动 remux faststart）",
+      "usage": "bridge video save <recordingId> --out <file> [--overwrite] [--session <id>] [--dry-run]",
+      "flags": {
+        "out": {
+          "desc": "保存路径（目录会被创建）",
+          "kind": "path"
+        },
+        "overwrite": {
+          "desc": "允许覆盖已存在的目标文件",
+          "kind": "bool"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<recordingId>"
+        ],
+        "max": 1,
+        "min": 1
+      }
+    },
+    {
+      "name": "video split",
+      "topic": "video",
+      "sub": "split",
+      "risk": "local_write",
+      "summary": "把视频按包数均分成多段",
+      "usage": "bridge video split <file> --out-dir <dir> [--parts 2] [--dry-run]",
+      "flags": {
+        "out-dir": {
+          "desc": "输出目录",
+          "kind": "path"
+        },
+        "parts": {
+          "desc": "分段数（默认 2）",
+          "kind": "int",
+          "max": 1000,
+          "min": 1
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<file>"
+        ],
+        "max": 1,
+        "min": 1
+      }
+    },
+    {
+      "name": "video start",
+      "topic": "video",
+      "sub": "start",
+      "risk": "browser_mutation",
+      "summary": "开始录制当前任务标签页（无声音）",
+      "usage": "bridge video start [--duration 60s] [--quality <档位>] [--encoder <名字>] [--force-frames] [--session <id>] [--dry-run]",
+      "flags": {
+        "duration": {
+          "desc": "最长录制时长（到点自动停止）",
+          "kind": "duration"
+        },
+        "encoder": {
+          "desc": "编码器偏好（默认让扩展选）",
+          "kind": "string"
+        },
+        "force-frames": {
+          "desc": "强制走逐帧编码（调试用，更慢但更稳定）",
+          "kind": "bool"
+        },
+        "quality": {
+          "desc": "画质档位（标准/清晰，具体取值由扩展支持情况决定）",
+          "kind": "string"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    },
+    {
+      "name": "video status",
+      "topic": "video",
+      "sub": "status",
+      "risk": "read_only",
+      "summary": "查询录制状态（进行中或已完成）",
+      "usage": "bridge video status [<recordingId>] [--session <id>] [--dry-run]",
+      "flags": {
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "[recordingId]"
+        ],
+        "max": 1,
+        "min": 0
+      }
+    },
+    {
+      "name": "video stop",
+      "topic": "video",
+      "sub": "stop",
+      "risk": "browser_mutation",
+      "summary": "停止录制并封存分片",
+      "usage": "bridge video stop [<recordingId>] [--session <id>] [--dry-run]",
+      "flags": {
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "[recordingId]"
+        ],
+        "max": 1,
+        "min": 0
+      }
+    },
+    {
+      "name": "video trim",
+      "topic": "video",
+      "sub": "trim",
+      "risk": "local_write",
+      "summary": "按时间范围裁剪视频（packet 级，不重编码）",
+      "usage": "bridge video trim <file> --out <file> [--start 0s] [--end 5s] [--dry-run]",
+      "flags": {
+        "end": {
+          "desc": "结束时间（默认末尾）",
+          "kind": "duration",
+          "minMs": 0
+        },
+        "out": {
+          "desc": "裁剪结果路径",
+          "kind": "path"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        },
+        "start": {
+          "desc": "起始时间（默认 0s）",
+          "kind": "duration",
+          "minMs": 0
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<file>"
+        ],
+        "max": 1,
+        "min": 1
+      }
+    },
+    {
+      "name": "video verify",
+      "topic": "video",
+      "sub": "verify",
+      "risk": "read_only",
+      "summary": "校验录制分片完整性（不落盘）",
+      "usage": "bridge video verify <recordingId> [--session <id>] [--dry-run]",
+      "flags": {
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<recordingId>"
+        ],
+        "max": 1,
+        "min": 1
+      }
+    },
+    {
+      "name": "view default",
+      "topic": "view",
+      "sub": "default",
+      "risk": "read_only",
+      "summary": "查看观察缓存（或本地观察文件）",
+      "usage": "bridge view [--grep <文本>] [--offset N] [--limit N] | bridge view <file> [--find <文本>] [--start-line N] [--line-count N]",
+      "flags": {
+        "context": {
+          "desc": "观察上下文 id（observe/read 返回）",
+          "kind": "string"
+        },
+        "depends-on": {
+          "desc": "前置观察依赖（JSON 数组）",
+          "kind": "json"
+        },
+        "expect": {
+          "desc": "动作后置条件（JSON 数组）",
+          "kind": "json"
+        },
+        "find": {
+          "desc": "按子串过滤（文件模式，带上下文）",
+          "kind": "string"
+        },
+        "focus": {
+          "desc": "显式把窗口置前（默认后台执行）",
+          "kind": "bool"
+        },
+        "grep": {
+          "desc": "按子串过滤（观察缓存模式）",
+          "kind": "string"
+        },
+        "limit": {
+          "desc": "最多返回多少行",
+          "kind": "int",
+          "min": 1
+        },
+        "line-count": {
+          "desc": "最多返回行数（文件模式）",
+          "kind": "int",
+          "min": 1
+        },
+        "node-scope": {
+          "desc": "只校验目标节点自身，页面别处变化不拦动作",
+          "kind": "bool"
+        },
+        "observation": {
+          "desc": "观察快照 id（本次动作的校验基线）",
+          "kind": "string"
+        },
+        "offset": {
+          "desc": "从第几行开始（观察缓存模式）",
+          "kind": "int",
+          "min": 0
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        },
+        "settle": {
+          "desc": "动作后等待稳定的时长（300ms / 1s）",
+          "kind": "duration"
+        },
+        "start-line": {
+          "desc": "起始行号（文件模式）",
+          "kind": "int",
+          "min": 1
+        },
+        "tab-id": {
+          "desc": "目标 tabId（支持 tab alias；会先解析成数字）",
+          "kind": "string"
+        },
+        "wait-timeout": {
+          "desc": "动作内动态校验等待上限",
+          "kind": "duration"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "[file]"
+        ],
+        "max": 1,
+        "min": 0
+      }
+    },
+    {
+      "name": "wait-for-element default",
+      "topic": "wait-for-element",
+      "sub": "default",
+      "risk": "read_only",
+      "summary": "等待元素可见/隐藏/挂载状态",
+      "usage": "bridge wait-for-element <selector|@ref> [--state visible|hidden|attached|detached] [--timeout 20s] [--operation-id <id>]",
+      "flags": {
+        "context": {
+          "desc": "观察上下文 id（observe/read 返回）",
+          "kind": "string"
+        },
+        "depends-on": {
+          "desc": "前置观察依赖（JSON 数组）",
+          "kind": "json"
+        },
+        "expect": {
+          "desc": "动作后置条件（JSON 数组）",
+          "kind": "json"
+        },
+        "focus": {
+          "desc": "显式把窗口置前（默认后台执行）",
+          "kind": "bool"
+        },
+        "node-scope": {
+          "desc": "只校验目标节点自身，页面别处变化不拦动作",
+          "kind": "bool"
+        },
+        "observation": {
+          "desc": "观察快照 id（本次动作的校验基线）",
+          "kind": "string"
+        },
+        "operation-id": {
+          "desc": "可取消的操作 id",
+          "kind": "string"
+        },
+        "ref": {
+          "desc": "目标引用 @eN（observe 返回）",
+          "kind": "string"
+        },
+        "selector": {
+          "desc": "目标 CSS selector",
+          "kind": "string"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        },
+        "settle": {
+          "desc": "动作后等待稳定的时长（300ms / 1s）",
+          "kind": "duration"
+        },
+        "stable-ref": {
+          "desc": "稳定引用 stableRef（observe --stable-ref 返回）",
+          "kind": "string"
+        },
+        "state": {
+          "desc": "等待的状态（默认 visible）",
+          "kind": "enum",
+          "values": [
+            "visible",
+            "hidden",
+            "attached",
+            "detached"
+          ]
+        },
+        "tab-id": {
+          "desc": "目标 tabId（支持 tab alias；会先解析成数字）",
+          "kind": "string"
+        },
+        "text": {
+          "desc": "目标可见文本",
+          "kind": "string"
+        },
+        "timeout": {
+          "desc": "等待上限（默认 10s）",
+          "kind": "duration"
+        },
+        "wait-timeout": {
+          "desc": "动作内动态校验等待上限",
+          "kind": "duration"
+        }
+      },
+      "positionals": {
+        "labels": [
+          "<selector|@ref>"
+        ],
+        "max": 1,
+        "min": 0
+      }
+    },
+    {
+      "name": "wait-for-navigation default",
+      "topic": "wait-for-navigation",
+      "sub": "default",
+      "risk": "read_only",
+      "summary": "等待导航到指定阶段",
+      "usage": "bridge wait-for-navigation [--wait-until load|domcontentloaded|networkidle|commit] [--timeout 30s]",
+      "flags": {
+        "context": {
+          "desc": "观察上下文 id（observe/read 返回）",
+          "kind": "string"
+        },
+        "depends-on": {
+          "desc": "前置观察依赖（JSON 数组）",
+          "kind": "json"
+        },
+        "expect": {
+          "desc": "动作后置条件（JSON 数组）",
+          "kind": "json"
+        },
+        "focus": {
+          "desc": "显式把窗口置前（默认后台执行）",
+          "kind": "bool"
+        },
+        "node-scope": {
+          "desc": "只校验目标节点自身，页面别处变化不拦动作",
+          "kind": "bool"
+        },
+        "observation": {
+          "desc": "观察快照 id（本次动作的校验基线）",
+          "kind": "string"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        },
+        "settle": {
+          "desc": "动作后等待稳定的时长（300ms / 1s）",
+          "kind": "duration"
+        },
+        "tab-id": {
+          "desc": "目标 tabId（支持 tab alias；会先解析成数字）",
+          "kind": "string"
+        },
+        "timeout": {
+          "desc": "等待上限（默认 30s）",
+          "kind": "duration"
+        },
+        "wait-timeout": {
+          "desc": "动作内动态校验等待上限",
+          "kind": "duration"
+        },
+        "wait-until": {
+          "desc": "等待阶段（默认 load）",
+          "kind": "enum",
+          "values": [
+            "load",
+            "domcontentloaded",
+            "networkidle",
+            "commit"
+          ]
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
+      }
+    }
+  ],
+  "hash": "29934eb7dd3d909f3ec1c17bc0499bbf5f752c1b0c0a6dc24df5f8e40e7b4857"
+}

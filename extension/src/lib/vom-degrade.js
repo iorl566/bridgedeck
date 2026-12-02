@@ -5,13 +5,13 @@
 // 如果这些只散在各自字段里，调用方很容易把“被裁剪过的观察”当成全量事实。
 //
 // 本模块把它们汇总成一份**可核对的证据报告**：
-//   evidence     —— 每类事实（capture/budget/layers/geometry/relations/visual/ax/frames/
-//                   billing/zorder）是否采集到、数量、来源；没采集到的标 available:false +
-//                   reason（'not-collected' / 'upstream-unavailable'），不补造；
-//   budgets      —— token / 节点 / 分组 / 边的预算、已用、裁剪量与触发原因；
-//   degradations —— 每一条降级的 code/stage/reason/count/impact/evidence（impact 分为
-//                   correctness（事实缺失会影响判断）、recall（完整性问题）、diagnostic）；
-//   missing      —— 结构化缺失清单（含影响面），供 audit/诊断直接标注“证据不足”。
+// evidence —— 每类事实（capture/budget/layers/geometry/relations/visual/ax/frames/
+// billing/zorder）是否采集到、数量、来源；没采集到的标 available:false +
+// reason（'not-collected' / 'upstream-unavailable'），不补造；
+// budgets —— token / 节点 / 分组 / 边的预算、已用、裁剪量与触发原因；
+// degradations —— 每一条降级的 code/stage/reason/count/impact/evidence（impact 分为
+// correctness（事实缺失会影响判断）、recall（完整性问题）、diagnostic）；
+// missing —— 结构化缺失清单（含影响面），供 audit/诊断直接标注“证据不足”。
 //
 // 纯函数：输入全部是管线已产出的报告对象，不读 DOM/CDP。
 
@@ -214,9 +214,9 @@ function zorderMissing(zorder, max) {
 /**
  * 构建证据/降级报告。
  * @param {{capture?:object|null, budget?:object|null, layers?:object[]|null, graph?:object|null,
- *   relations?:object|null, visual?:object[]|null, axNodes?:object[]|null, frames?:object|null,
- *   billing?:object|null, gate?:object|null, zorder?:object|null, issues?:object[]|null,
- *   fallback?:string|null, limits?:object}} [input]
+ * relations?:object|null, visual?:object[]|null, axNodes?:object[]|null, frames?:object|null,
+ * billing?:object|null, gate?:object|null, zorder?:object|null, issues?:object[]|null,
+ * fallback?:string|null, limits?:object}} [input]
  */
 export function buildEvidenceReport(input = {}) {
   const limits = { ...EVIDENCE_LIMITS, ...(input.limits && typeof input.limits === 'object' ? input.limits : {}) };
@@ -272,7 +272,7 @@ export function buildEvidenceReport(input = {}) {
       : evidenceEntry('zorder', { available: false, reason: 'not-collected', impact: DEGRADE_IMPACT.diagnostic }),
   };
   if (!evidence.zorder.available && evidence.zorder.reason === 'not-collected') {
-    // zorder 缺失通常意味着没有层/几何：把原因降级为兼容目标不可用，便于调用方定位。
+ // zorder 缺失通常意味着没有层/几何：把原因降级为兼容目标不可用，便于调用方定位。
     evidence.zorder.reason = 'upstream-unavailable';
   }
 
@@ -354,7 +354,7 @@ export function buildEvidenceReport(input = {}) {
     version: VOM_EVIDENCE_VERSION,
     available: availableKinds.length > 0,
     complete: requiredPresent.length === REQUIRED_EVIDENCE.length && warningCount === 0,
-    // score：证据覆盖（种类）+ 事实正确性权重，0..1；不把“降级”算成失败，只作为可解释分数。
+ // score：证据覆盖（种类）+ 事实正确性权重，0..1；不把“降级”算成失败，只作为可解释分数。
     score: Math.round((
       (availableKinds.length / EVIDENCE_KINDS.length) * 0.5
       + (requiredPresent.length / REQUIRED_EVIDENCE.length) * 0.5

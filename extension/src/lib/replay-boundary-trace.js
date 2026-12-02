@@ -216,7 +216,7 @@ export function normalizeBoundaryTrace(traceInput, options = {}) {
   }
   entries.forEach((entry, index) => { entry.index = index; });
 
-  // 结构自检：documentId 在不相邻位置复用 / revision 回退 / 导航条目缺 URL。
+ // 结构自检：documentId 在不相邻位置复用 / revision 回退 / 导航条目缺 URL。
   const documentEpochs = new Map();
   let previousRevision = null;
   for (const entry of entries) {
@@ -353,7 +353,7 @@ export function summarizeIdentity(identityInput) {
  * 在轨迹里找与期望身份匹配的位置。
  * 默认 mode='frame'（文档 + 帧），因为 revision/URL 是 epoch 内的软变化。
  * @returns {{found:boolean, index:number, entry:object|null, comparison:object|null,
- *   relation:string, nearest:object|null}}
+ * relation:string, nearest:object|null}}
  */
 export function matchTraceIdentity(traceInput, expectedInput, options = {}) {
   const trace = isObject(traceInput) && Array.isArray(traceInput.entries)

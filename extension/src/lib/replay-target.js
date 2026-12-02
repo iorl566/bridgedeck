@@ -2,12 +2,12 @@
 //
 // 录制 step 的 target 有两种形态：1) 0.3.0 录制器 {selector}/{text}/{name}（record-steps.js）；
 // 2) 对照实现（reference/extension-mirror/src/lib/describe-target.js）的语义描述符
-//    { tag, role, name, name_attr, placeholder, nearby_label }。
+// { tag, role, name, name_attr, placeholder, nearby_label }。
 // 回放时“同一个元素”通常已换 backendNodeId 甚至换了一份 DOM；本模块负责：
-//   - 归一两种 target（normalizeTargetDescriptor）并按可证明程度排候选（locatorCandidates）；
-//   - 用页面快照匹配：唯一命中才算成功，多命中一律 AMBIGUOUS（拒绝猜）；
-//   - 规划逐 step 还原结果（planTargetRestoration）：exact / fallback / ambiguous /
-//     missing / forbidden / planned，带理由码与候选证据。
+// - 归一两种 target（normalizeTargetDescriptor）并按可证明程度排候选（locatorCandidates）；
+// - 用页面快照匹配：唯一命中才算成功，多命中一律 AMBIGUOUS（拒绝猜）；
+// - 规划逐 step 还原结果（planTargetRestoration）：exact / fallback / ambiguous /
+//    missing / forbidden / planned，带理由码与候选证据。
 //
 // 不变量：纯函数（无时钟/随机数/chrome）、不修改入参、匿名目标 → forbidden；
 // 文档/帧身份变化由 replay-boundary 判定，本模块只消费 boundaryScopeKey。
@@ -110,7 +110,7 @@ export function decomposeSelector(selector) {
   const text = normalizeSelector(selector);
   const base = { selector: text, parts: [], depth: 0, ids: [], classes: [], tags: [], attrs: [], hasNth: false, hasUniversal: false };
   if (!text) return base;
-  // 先按组合器切，再逐段提取 #id / .class / [attr] / tag / :nth-*。
+ // 先按组合器切，再逐段提取 #id / .class / [attr] / tag / :nth-*。
   const rawParts = text.split(/(?=[>+~])|\s+/).map((part) => part.trim()).filter(Boolean);
   for (const raw of rawParts) {
     if (raw === '>' || raw === '+' || raw === '~') continue;
@@ -403,7 +403,7 @@ export function locatorCandidates(target, options = {}) {
   if (descriptor.tag && (descriptor.role || descriptor.nameAttr)) {
     add('node-signature', [descriptor.tag, descriptor.role || '', descriptor.nameAttr || ''].join('|'), 0.45);
   }
-  // 去重（策略+值）并稳定排序。
+ // 去重（策略+值）并稳定排序。
   const seen = new Set();
   const deduped = [];
   for (const candidate of raw) {
@@ -598,7 +598,7 @@ function overlapRatio(left, right) {
  * @param {Array<object>} candidates locatorCandidates().candidates
  * @param {Array<object>} nodes normalizeSnapshotNodes() 的输出
  * @param {{geometry?:object|null, includeHidden?:boolean, ambiguityMargin?:number,
- *          minScore?:number, maxAlternatives?:number}} [options]
+ * minScore?:number, maxAlternatives?:number}} [options]
  * @returns {object}
  */
 export function matchCandidates(candidates, nodes, options = {}) {
@@ -632,7 +632,7 @@ export function matchCandidates(candidates, nodes, options = {}) {
       });
     }
     if (!hits.length && !includeHidden) {
-      // 记录“只在隐藏节点里命中”，便于解释“元素存在但不可见”。
+ // 记录“只在隐藏节点里命中”，便于解释“元素存在但不可见”。
       for (const node of allNodes) {
         if (node.visible !== false) continue;
         const match = matchNode(node, candidate);
@@ -660,7 +660,7 @@ export function matchCandidates(candidates, nodes, options = {}) {
         tried,
       };
     }
-    // 多命中：先按几何/分数稳定排序，再看能否确定性打破。
+ // 多命中：先按几何/分数稳定排序，再看能否确定性打破。
     hits.sort((left, right) => {
       if (right.score !== left.score) return right.score - left.score;
       return left.node.index - right.node.index;
@@ -731,10 +731,10 @@ function roundScore(score) {
 
 /**
  * 把多种快照输入归一成按“文档+帧”索引：
- *   - Map<boundaryScopeKey, nodes>；
- *   - { [boundaryScopeKey]: nodes }；
- *   - [{ boundary, nodes }]；
- *   - 单份节点数组 → 通配 '*'（未验证作用域）。
+ * - Map<boundaryScopeKey, nodes>；
+ * - { [boundaryScopeKey]: nodes }；
+ * - [{ boundary, nodes }]；
+ * - 单份节点数组 → 通配 '*'（未验证作用域）。
  * @returns {{byScope:Map<string, Array<object>>, wildcard:Array<object>|null, scopes:string[]}}
  */
 export function buildSnapshotIndex(snapshots) {
@@ -794,7 +794,7 @@ export function targetOfStep(step) {
  * @param {Array<object>} steps 回放计划 step（含 target/params/boundary）
  * @param {unknown} snapshots 快照（见 buildSnapshotIndex）
  * @param {{requireSnapshot?:boolean, includeHidden?:boolean, ambiguityMargin?:number,
- *          minScore?:number, mode?:string}} [options]
+ * minScore?:number, mode?:string}} [options]
  * @returns {object}
  */
 export function planTargetRestoration(steps, snapshots, options = {}) {
@@ -814,7 +814,7 @@ export function planTargetRestoration(steps, snapshots, options = {}) {
     const params = step.params && typeof step.params === 'object' ? step.params : null;
     const hasTargetInfo = Boolean(step.target)
       || Boolean(params && (params.selector || params.text || params.name || params.role || params.testid));
-    // 动作步骤必须有可还原目标（匿名动作 → forbidden）；observe 只有带目标时才需要还原。
+ // 动作步骤必须有可还原目标（匿名动作 → forbidden）；observe 只有带目标时才需要还原。
     const targetRequired = step.kind === 'action' || (step.kind === 'observe' && hasTargetInfo);
     const rebind = Boolean(previousBoundary && (previousBoundary.revision !== boundary.revision || previousBoundary.urlKey !== boundary.urlKey || previousBoundary.documentId !== boundary.documentId));
     previousBoundary = boundary;
@@ -1039,7 +1039,7 @@ export function targetsNeedingHuman(steps, targetPlan) {
   for (let index = 0; index < list.length; index += 1) {
     const step = list[index] || {};
     const plan = plans[index] || null;
-    // human 合成步骤本身代表暂停点，不再重复计入“需要人工的目标”。
+ // human 合成步骤本身代表暂停点，不再重复计入“需要人工的目标”。
     if (step.kind === 'human') continue;
     const descriptor = targetOfStep(step);
     if (!descriptor && !step.humanGate) continue;
@@ -1060,10 +1060,10 @@ export function targetsNeedingHuman(steps, targetPlan) {
 
 /**
  * 校验一个目标计划的结构自洽（verify 用）：
- *   - steps 数量与输入一致；
- *   - 状态必须是已知枚举；
- *   - blocked 状态必须出现在 blockers 里；
- *   - exact/fallback 必须有命中 nodeKey。
+ * - steps 数量与输入一致；
+ * - 状态必须是已知枚举；
+ * - blocked 状态必须出现在 blockers 里；
+ * - exact/fallback 必须有命中 nodeKey。
  * @returns {{ok:boolean, issues:Array<object>}}
  */
 export function verifyTargetPlan(targetPlan, expectedSteps) {

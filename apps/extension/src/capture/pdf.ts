@@ -17,7 +17,7 @@ export interface PdfServiceOptions {
 
 export interface PdfOptions {
   tabId: number;
-  /** 页码/范围（Chrome pageRanges 语义："1", "1-3", "2,4-6"）。 */
+ /** 页码/范围（Chrome pageRanges 语义："1", "1-3", "2,4-6"）。 */
   pages?: string;
   scale?: number;
   margins?: Record<string, unknown> | string | Array<unknown>;
@@ -26,10 +26,10 @@ export interface PdfOptions {
   preferCSSPageSize?: boolean;
   paperWidth?: number;
   paperHeight?: number;
-  /** 打印头部/底部模板（CDP 原字段；默认不注入）。 */
+ /** 打印头部/底部模板（CDP 原字段；默认不注入）。 */
   headerTemplate?: string;
   footerTemplate?: string;
-  /** 横/纵向外的边距单位（英寸，默认 0.4）。 */
+ /** 横/纵向外的边距单位（英寸，默认 0.4）。 */
   marginUnit?: 'in' | 'cm';
 }
 
@@ -125,12 +125,12 @@ export class PdfService {
       : undefined;
   }
 
-  /** 单条命令超时（未配置时交给 CdpClient 默认值）。 */
+ /** 单条命令超时（未配置时交给 CdpClient 默认值）。 */
   private sendOptions(): { timeoutMs?: number } | undefined {
     return this.timeoutMs === undefined ? undefined : { timeoutMs: this.timeoutMs };
   }
 
-  /** 导出 PDF：返回 { ok, base64, bytes, pageRanges, params }。 */
+ /** 导出 PDF：返回 { ok, base64, bytes, pageRanges, params }。 */
   async printPdf(rawParams: unknown): Promise<Record<string, unknown>> {
     const params = rawParams && typeof rawParams === 'object' ? rawParams as Record<string, unknown> : {};
     const tabId = Number(params['tabId']);
@@ -162,7 +162,7 @@ export class PdfService {
       return {
         ok: true,
         base64: data,
-        // base64 的 3 字节 → 4 字符；CLI 真解码后的长度以实际字节为准，这里给保守估计。
+ // base64 的 3 字节 → 4 字符；CLI 真解码后的长度以实际字节为准，这里给保守估计。
         bytes: Math.floor((data.length * 3) / 4),
         pageRanges: cdpParams['pageRanges'] ?? null,
         durationMs: Math.max(0, this.now() - startedAt),

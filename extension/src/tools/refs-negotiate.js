@@ -27,7 +27,7 @@ export async function negotiateRefs(params = {}) {
   } catch {
     currentRevision = null;
   }
-  // 文档变化：推进 generation，让上一份文档里登记的 stableRef 判定为旧代。
+ // 文档变化：推进 generation，让上一份文档里登记的 stableRef 判定为旧代。
   refRegistry.noteDocument(tabId, currentDocument);
   return refRegistry.negotiate(tabId, list, {
     revision: currentRevision,

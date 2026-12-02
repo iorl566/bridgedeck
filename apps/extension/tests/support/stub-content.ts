@@ -18,7 +18,7 @@ export type StubContentHandler = (request: ContentRequest, tabId: number) => Con
 export class StubContentTransport implements ActionContentTransport {
   readonly calls: StubContentCall[] = [];
   private readonly handlers = new Map<string, StubContentHandler>();
-  /** 未注册 op 时的兜底（默认 E_UNKNOWN_OP）。 */
+ /** 未注册 op 时的兜底（默认 E_UNKNOWN_OP）。 */
   fallback: StubContentHandler | null = null;
 
   set(op: string, handler: StubContentHandler): this {

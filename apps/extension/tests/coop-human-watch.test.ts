@@ -5,7 +5,7 @@
 // - 只有 isTrusted === true 的页面输入才算人工操作；
 // - Agent 可信输入标记窗口内的事件必须被忽略；
 // - 协助卡片是 closed shadow DOM 宿主（id=__bb_help_host），点“完成并交还控制权”后
-//   页面侧状态 = done、卡片移除、并回传 bb.help.resolved；
+//    页面侧状态 = done、卡片移除、并回传 bb.help.resolved；
 // - 完成条件 / 目标测量的判定口径。
 
 import test from 'node:test';
@@ -44,7 +44,7 @@ class FakeElement {
   parent: FakeElement | null = null;
   isConnected = true;
   shadowRoot: FakeShadowRoot | null = null;
-  /** 真实浏览器里 closed shadow root 只在 attachShadow 调用方手里；这里单独留一份给测试。 */
+ /** 真实浏览器里 closed shadow root 只在 attachShadow 调用方手里；这里单独留一份给测试。 */
   shadowInternal: FakeShadowRoot | null = null;
   rect: FakeRect | null = null;
   readonly listeners = new Map<string, Listener[]>();
@@ -80,7 +80,7 @@ class FakeElement {
     if (this.shadowInternal) throw new Error('shadow root already attached');
     const root = new FakeShadowRoot(this, this.doc, options.mode);
     this.shadowInternal = root;
-    // closed shadow：宿主上的 shadowRoot 必须为 null（页面脚本拿不到）。
+ // closed shadow：宿主上的 shadowRoot 必须为 null（页面脚本拿不到）。
     this.shadowRoot = options.mode === 'open' ? root : null;
     return root;
   }
@@ -132,7 +132,7 @@ class FakeElement {
   }
 
   focus(): void {
-    // 无真实焦点系统
+ // 无真实焦点系统
   }
 }
 
@@ -304,7 +304,7 @@ function installFakeEnvironment(): Harness {
       },
     },
   };
-  // 每个用例从干净页面状态开始（human-watch / 协助卡片状态都挂在 globalThis 上）。
+ // 每个用例从干净页面状态开始（human-watch / 协助卡片状态都挂在 globalThis 上）。
   delete bag['__bbTsHumanWatch'];
   delete bag['__bbTsHelpState'];
   delete bag['__bbTsHelpRoots'];
@@ -412,7 +412,7 @@ test('coop human-watch：窗口失焦回传 bb.human.blur 并清活动标记', (
   doc.dispatch('pointerdown', { isTrusted: true, target: input });
   assert.equal(readHumanActivity().active, true);
 
-  // 静默一段时间后失焦：活动标记清零（页面内焦点切换不会清，故先拨旧时间戳）。
+ // 静默一段时间后失焦：活动标记清零（页面内焦点切换不会清，故先拨旧时间戳）。
   const bag = globalThis as unknown as Record<string, unknown>;
   const watch = bag['__bbTsHumanWatch'] as Record<string, unknown>;
   watch['lastInputAt'] = Date.now() - 2_000;
@@ -533,7 +533,7 @@ test('coop criteria：selector_exists / selector_visible / text_exists / url_con
   const badUrl = checkHelpCriteria([{ kind: 'url_contains', text: 'other.test' }]);
   assert.equal(badUrl.ok, false);
 
-  // 多个条件必须全部满足；未知 kind 明确不通过（不静默成功）。
+ // 多个条件必须全部满足；未知 kind 明确不通过（不静默成功）。
   const mixed = checkHelpCriteria([
     { kind: 'selector_exists', selector: '.login-ok' },
     { kind: 'text_exists', text: '登录成功' },

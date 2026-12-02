@@ -2,14 +2,14 @@
 //
 // 数据来源与边界：
 // - frame 清单来自 chrome.webNavigation.getAllFrames（扩展已在 manifest 声明 webNavigation
-//   权限）；每个 frame 的语义树由该 frame 自己的内容脚本产出（content script all_frames:true）；
+//    权限）；每个 frame 的语义树由该 frame 自己的内容脚本产出（content script all_frames:true）；
 // - **CDP frame owner 投影（第六批）**：跨源（OOPIF）与 3D/perspective owner 的坐标/owner 链
-//   由 chrome.debugger 的 Page.getFrameTree + DOM.getFrameOwner 逐层计算（src/cdp/**）。
-//   懒 attach、失败即降级：拿不到 CDP 时仍按原语义回 `via:'frame-projected'`；
+//    由 chrome.debugger 的 Page.getFrameTree + DOM.getFrameOwner 逐层计算（src/cdp/**）。
+//    懒 attach、失败即降级：拿不到 CDP 时仍按原语义回 `via:'frame-projected'`；
 // - 隐藏 frame 判定来自主文档 iframe 元素的 computed style/几何（frame-inventory）+ 帧 URL
-//   对账；帧清单与主文档清单对不上的部分计入 frameGaps/frameRepairs，不静默丢；
+//    对账；帧清单与主文档清单对不上的部分计入 frameGaps/frameRepairs，不静默丢；
 // - ref 别名：子帧本地 ref `@eN` → 全局 `@f<frameId>eN`（background 侧 FrameRefStore），
-//   动作时按别名解析回具体 frame + 本地 ref，再定向发消息到该帧的内容脚本。
+//    动作时按别名解析回具体 frame + 本地 ref，再定向发消息到该帧的内容脚本。
 
 import { RpcMethodError } from '../rpc/registry.ts';
 import type { ContentReply, ContentRequest } from '../content/protocol.ts';
@@ -58,7 +58,7 @@ export interface FrameObservationOptions {
   force?: boolean;
   maxFrames?: number;
   timeoutMs?: number;
-  /** observe --frames --vom：让每帧的内容脚本 observe 带 vom:true，原样透出 richResult.vom。 */
+ /** observe --frames --vom：让每帧的内容脚本 observe 带 vom:true，原样透出 richResult.vom。 */
   vom?: boolean;
 }
 
@@ -71,7 +71,7 @@ interface FrameObservePayload {
   documentId?: string;
   nodes?: Array<{ ref?: string }>;
   fingerprint?: string;
-  /** 内容脚本 observe 的高级面载荷（--vom 等）；vom 原样透传，不在本层实现语义。 */
+ /** 内容脚本 observe 的高级面载荷（--vom 等）；vom 原样透传，不在本层实现语义。 */
   richResult?: Record<string, unknown>;
   vom?: unknown;
 }
@@ -120,11 +120,11 @@ export interface FrameRecord {
   hiddenReason: string | null;
   observed: boolean;
   error: string | null;
-  /** 该帧 observe 产出的节点（主帧用于登记全局 ref 表；子帧用于生成别名）。 */
+ /** 该帧 observe 产出的节点（主帧用于登记全局 ref 表；子帧用于生成别名）。 */
   nodes: Array<{ ref?: string }>;
-  /** CDP owner/几何（第六批）：跨源 OOPIF 或带变换的 owner 链；CDP 不可用时为 null。 */
+ /** CDP owner/几何（第六批）：跨源 OOPIF 或带变换的 owner 链；CDP 不可用时为 null。 */
   owner: FrameOwnerGeometry | null;
-  /** observe --vom 的每帧子图（src/content/vom-frames.ts 装配）；未请求时 null。 */
+ /** observe --vom 的每帧子图（src/content/vom-frames.ts 装配）；未请求时 null。 */
   vom: FrameVomView | null;
 }
 
@@ -150,15 +150,15 @@ export interface FrameObservationResult {
   frameRepairs: { skippedHidden: number; pruned: number; repaired: number };
   fingerprint: string;
   limitations: string[];
-  /** observe --frames --vom 的跨帧摘要（vom-deep 形状；未请求时为 null）。 */
+ /** observe --frames --vom 的跨帧摘要（vom-deep 形状；未请求时为 null）。 */
   vomFrames?: FrameVomFramesSummary | null;
-  /** --vom 的帧/节点/边预算（vom-deep 的 FRAME_VOM_LIMITS；未请求时为 null）。 */
+ /** --vom 的帧/节点/边预算（vom-deep 的 FRAME_VOM_LIMITS；未请求时为 null）。 */
   vomLimits?: Record<string, unknown> | null;
-  /** --vom 装配失败时的诊断（失败时 vomFrames=null，记录保留、不阻塞观察）。 */
+ /** --vom 装配失败时的诊断（失败时 vomFrames=null，记录保留、不阻塞观察）。 */
   vomError?: string;
-  /** CDP owner 通道诊断（第六批）。 */
+ /** CDP owner 通道诊断（第六批）。 */
   cdp?: FrameCdpSummary;
-  /** background 登记主文档 ref 表后的 observationId / 计数（诊断/CLI 用）。 */
+ /** background 登记主文档 ref 表后的 observationId / 计数（诊断/CLI 用）。 */
   observationId?: string;
   refsRegistered?: number;
 }
@@ -249,10 +249,10 @@ export interface FrameObservationServiceOptions {
   content: FrameAwareContentTransport;
   navigation: WebNavigationApi;
   now?: () => number;
-  /**
-   * CDP 门面（默认 createFrameCdpService()：惰性解析 chrome.debugger，不可用即降级）。
-   * 显式传 null 关闭 CDP 投影（单测/受控环境）。
-   */
+ /**
+ * CDP 门面（默认 createFrameCdpService()：惰性解析 chrome.debugger，不可用即降级）。
+ * 显式传 null 关闭 CDP 投影（单测/受控环境）。
+ */
   cdp?: FrameCdpLike | null;
 }
 
@@ -269,7 +269,7 @@ export class FrameObservationService {
     if (!options || typeof options.content?.request !== 'function') {
       throw new TypeError('FrameObservationService 需要 content transport');
     }
-    // 没有 webNavigation 时构造不抛错（避免 service worker 启动即崩）：观察时明确回 E_NOT_IMPLEMENTED。
+ // 没有 webNavigation 时构造不抛错（避免 service worker 启动即崩）：观察时明确回 E_NOT_IMPLEMENTED。
     this.content = options.content;
     this.navigation = options.navigation && typeof options.navigation.getAllFrames === 'function' ? options.navigation : null;
     this.now = options.now ?? Date.now;
@@ -282,7 +282,7 @@ export class FrameObservationService {
     return map.get(ref) ?? null;
   }
 
-  /** 纯本地 ref（@eN）唯一时映射到子帧（JS observe --frames 的兼容语义）。 */
+ /** 纯本地 ref（@eN）唯一时映射到子帧（JS observe --frames 的兼容语义）。 */
   aliasForLocal(tabId: number, localRef: string): FrameAlias | null {
     const map = this.localAliases.get(Number(tabId));
     if (!map) return null;
@@ -295,20 +295,20 @@ export class FrameObservationService {
     try {
       this.cdp?.forgetTab?.(Number(tabId));
     } catch {
-      // 清理失败不影响别名表清理
+ // 清理失败不影响别名表清理
     }
   }
 
-  /** 释放 CDP 通道（background 卸载/测试收尾）。 */
+ /** 释放 CDP 通道（background 卸载/测试收尾）。 */
   dispose(): void {
     try {
       this.cdp?.dispose?.();
     } catch {
-      // 浏览器回收中：忽略
+ // 浏览器回收中：忽略
     }
   }
 
-  /** 当前是否具备 CDP owner 投影能力（诊断用）。 */
+ /** 当前是否具备 CDP owner 投影能力（诊断用）。 */
   cdpAvailable(): boolean {
     try {
       return this.cdp?.available() === true;
@@ -317,7 +317,7 @@ export class FrameObservationService {
     }
   }
 
-  /** 向单个 frame 发内容脚本请求（frameId=0 即主文档；无 targetFrameId 的普通调用不受影响）。 */
+ /** 向单个 frame 发内容脚本请求（frameId=0 即主文档；无 targetFrameId 的普通调用不受影响）。 */
   async requestInFrame(
     tabId: number,
     frameId: number,
@@ -346,10 +346,10 @@ export class FrameObservationService {
     return reply.result;
   }
 
-  /**
-   * observe --frames：主文档 + 每个子帧的语义树摘要，返回帧清单与全局 ref 别名。
-   * 第六批：每帧附 CDP owner/几何（跨源 OOPIF 的 owner 链），并支持 --vom 透传。
-   */
+ /**
+ * observe --frames：主文档 + 每个子帧的语义树摘要，返回帧清单与全局 ref 别名。
+ * 第六批：每帧附 CDP owner/几何（跨源 OOPIF 的 owner 链），并支持 --vom 透传。
+ */
   async observeFrames(options: FrameObservationOptions): Promise<FrameObservationResult> {
     const tabId = options.tabId;
     const limit = Number.isInteger(options.maxFrames) && Number(options.maxFrames) > 0
@@ -381,7 +381,7 @@ export class FrameObservationService {
     for (const frame of sorted.slice(limit)) {
       gaps.push({ frameId: frame.frameId, reason: 'frame-limit' });
     }
-    // CDP owner 投影：一次 attach + 一次帧图，批量给每帧算 owner 链（失败位置为 null）。
+ // CDP owner 投影：一次 attach + 一次帧图，批量给每帧算 owner 链（失败位置为 null）。
     const owners = await this.projectOwners(tabId, selected.map((frame) => String(frame.url ?? '')), options.timeoutMs);
     const vomCaptures: VomFrameCapture[] = [];
     const records: FrameRecord[] = [];
@@ -492,8 +492,8 @@ export class FrameObservationService {
     }
     for (const gap of gaps) gapCounts[gap.reason] = (gapCounts[gap.reason] ?? 0) + 1;
     this.aliases.set(Number(tabId), aliasMap);
-    // 本地 ref 的唯一映射：子帧里出现且整体只出现一次的 @eN → 该帧（供测试/CLI 用局部 ref
-    // 直接动作；有歧义时不猜，仍要求用 @f<frameId>eN 别名）。
+ // 本地 ref 的唯一映射：子帧里出现且整体只出现一次的 @eN → 该帧（供测试/CLI 用局部 ref
+ // 直接动作；有歧义时不猜，仍要求用 @f<frameId>eN 别名）。
     const localCounts = new Map<string, FrameAlias>();
     const localDup = new Set<string>();
     for (const alias of aliases) {
@@ -512,7 +512,7 @@ export class FrameObservationService {
       lines.push(record.observation);
     }
     const text = lines.join('\n');
-    // 跨帧 VOM 装配（单一实现由 src/content/vom-frames.ts 提供；失败不阻塞观察）。
+ // 跨帧 VOM 装配（单一实现由 src/content/vom-frames.ts 提供；失败不阻塞观察）。
     let vomFramesValue: FrameVomFramesSummary | null = null;
     let vomLimitsValue: Record<string, unknown> | null = null;
     let vomError: string | null = null;
@@ -560,7 +560,7 @@ export class FrameObservationService {
     return result;
   }
 
-  /** 批量 owner 投影（CDP 不可用/失败 → 全 null，不抛错）。 */
+ /** 批量 owner 投影（CDP 不可用/失败 → 全 null，不抛错）。 */
   private async projectOwners(
     tabId: number,
     urls: string[],
@@ -570,8 +570,8 @@ export class FrameObservationService {
     if (!this.cdp) return empty();
     try {
       if (!this.cdp.available()) return empty();
-      // 调用方 timeoutMs 可能是 observe 的超时（例如 120s）：owner 投影是增强，
-      // 必须有自己的上限，避免 CDP 卡住把主观察拖死。
+ // 调用方 timeoutMs 可能是 observe 的超时（例如 120s）：owner 投影是增强，
+ // 必须有自己的上限，避免 CDP 卡住把主观察拖死。
       const cdpTimeout = budgetOf(timeoutMs, 8_000);
       return await this.cdp.inspectFrames(tabId, urls, cdpTimeout ? { timeoutMs: cdpTimeout } : {});
     } catch {
@@ -609,7 +609,7 @@ export class FrameObservationService {
           projectionsFailed: owners.filter((owner) => owner === null).length,
         };
       } catch {
-        // 诊断字段失败不影响观察结果
+ // 诊断字段失败不影响观察结果
       }
     }
     return status;
@@ -632,7 +632,7 @@ export class FrameObservationService {
     }
   }
 
-  /** 跨 frame 动作派发：别名 → 定向内容脚本请求；跨源/变换 owner 附 CDP 投影证据。 */
+ /** 跨 frame 动作派发：别名 → 定向内容脚本请求；跨源/变换 owner 附 CDP 投影证据。 */
   async dispatchInFrame(
     tabId: number,
     alias: FrameAlias,
@@ -682,12 +682,12 @@ export class FrameObservationService {
     };
   }
 
-  /**
-   * 动作点 CDP 投影：只有“页面侧投影不可得”的场景才改标 cdp-frame-owner
-   * （跨源 / 跨进程 OOPIF / owner 链带 transform/rotate/scale/perspective）。
-   * 同源无变换的纯 rect 保持既有 frame-projected 语义（与 JS 兼容目标的
-   * page-lib 快路径 → CDP 兜底分工一致）。
-   */
+ /**
+ * 动作点 CDP 投影：只有“页面侧投影不可得”的场景才改标 cdp-frame-owner
+ * （跨源 / 跨进程 OOPIF / owner 链带 transform/rotate/scale/perspective）。
+ * 同源无变换的纯 rect 保持既有 frame-projected 语义（与 JS 兼容目标的
+ * page-lib 快路径 → CDP 兜底分工一致）。
+ */
   private async projectActionPoint(
     tabId: number,
     frameUrl: string,
@@ -713,7 +713,7 @@ export class FrameObservationService {
       projection = null;
     }
     if (!projection) return null;
-    // 页面侧能投影的情形（同源、无变换）保持既有语义；跨源/跨进程/变换才走 CDP 标。
+ // 页面侧能投影的情形（同源、无变换）保持既有语义；跨源/跨进程/变换才走 CDP 标。
     if (!projection.oopif && !projection.crossOrigin && !projection.transformed) return null;
     return projection;
   }

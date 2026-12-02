@@ -2,14 +2,14 @@
 //
 // 源语义（只读参考）：
 // - extension/injected/parts/27-visual-hit.part 的 visualScan（canvas/img/svg/自绘区域扫描 +
-//   中心点命中过滤：只看“真的能被点到”的候选）；
+//    中心点命中过滤：只看“真的能被点到”的候选）；
 // - extension/src/lib/visual-objects.js 的 buildVisualObjects（regions + refs 合并成统一清单）；
 // - extension/src/tools/observation.js 的 stableRef 回填（视觉对象也要能按 stableRef 动作）。
 //
 // stableRef 语义与 background 的 `src/actions/observation.ts` 完全一致：
-//   identity  = [cdpSessionId||'', documentId, frameId, tag, id||'', role||'', name||''].join('|')
-//   identityKey = 'i-' + hash(identity)
-//   stableRef  = 's-' + hash(identity + '#' + 同 identity 出现序号)
+// identity = [cdpSessionId||'', documentId, frameId, tag, id||'', role||'', name||''].join('|')
+// identityKey = 'i-' + hash(identity)
+// stableRef = 's-' + hash(identity + '#' + 同 identity 出现序号)
 // 因此内容脚本产出的视觉 stableRef 与 ref 注册表里的 stableRef 天然对齐（同一次 observe）。
 //
 // 本文件只产出 JSON 事实，不做动作；坐标是视口 CSS px（与 @eN ref 的 rect 同口径）。
@@ -24,7 +24,7 @@ export interface VomVisualRegionObject {
   tag: string;
   id: string | null;
   rect: { x: number; y: number; width: number; height: number };
-  /** stableRef 只对 ref 对象有意义（区域没有可动作身份）。 */
+ /** stableRef 只对 ref 对象有意义（区域没有可动作身份）。 */
   stableRef?: string | null;
   backendNodeId?: number;
 }
@@ -36,9 +36,9 @@ export interface VomVisualRefObject {
   role: string | null;
   name: string | null;
   rect: { x: number; y: number; width: number; height: number };
-  /** 稳定引用（与 background ref 注册表同一算法；可跨 observe 认回同一节点）。 */
+ /** 稳定引用（与 background ref 注册表同一算法；可跨 observe 认回同一节点）。 */
   stableRef?: string | null;
-  /** TS 无 CDP：这是 DOM 顺序号派生 id（backendNodeSource=dom-order）。 */
+ /** TS 无 CDP：这是 DOM 顺序号派生 id（backendNodeSource=dom-order）。 */
   backendNodeId?: number;
 }
 
@@ -171,7 +171,7 @@ export function scanVisualRegions(env: DomEnvironment, collected: ReadonlyArray<
   for (const item of collected) {
     if (tagOf(item.el) === 'SVG') push(item.el, 'vector');
   }
-  // 自绘区域：有背景图、自身几乎没有文本、面积够大（canvas 类控件的常见形态）。
+ // 自绘区域：有背景图、自身几乎没有文本、面积够大（canvas 类控件的常见形态）。
   for (const item of collected) {
     if (out.length >= VOM_VISUAL_REGION_LIMIT) break;
     const el = item.el;

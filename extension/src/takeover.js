@@ -100,19 +100,19 @@ export function clearTakeoverState(tabId) {
  * @param {{source?: string, force?: boolean}} [options] force=true 时无论本地是否 paused 都通知 daemon
  */
 export async function resumeTakeover(tabId, options = {}) {
-  // null/''/非数字都不是合法 tabId（Number(null)===0 会把“没传”误判成 tab 0）。
+ // null/''/非数字都不是合法 tabId（Number(null)===0 会把“没传”误判成 tab 0）。
   const id = tabId == null || tabId === '' ? NaN : Number(tabId);
   if (!Number.isInteger(id)) return { ok: false, code: 'E_BAD_ARG', error: 'resumeTakeover 需要整数 tabId', tabId: null };
   const source = String(options.source || 'resume-takeover');
   const current = takeoverStates.get(id) || {};
   const wasPaused = current.paused === true;
   const controllerBefore = controllerState.get(id);
-  // 记下“人明确交还”的时刻：帮助卡片/浮层交互可能在交还后还产生 trusted 输入，
-  // daemon 会因此再发一次 auto pause；bridge 收到后按这个窗口丢弃，避免刚 ready 又被暂停。
+ // 记下“人明确交还”的时刻：帮助卡片/浮层交互可能在交还后还产生 trusted 输入，
+ // daemon 会因此再发一次 auto pause；bridge 收到后按这个窗口丢弃，避免刚 ready 又被暂停。
   explicitHandbacks.set(id, Date.now());
-  // 本地先解锁：setTakeoverState 的 paused hook 会把 controller held → agent，并推进计数。
+ // 本地先解锁：setTakeoverState 的 paused hook 会把 controller held → agent，并推进计数。
   const next = setTakeoverState(id, { paused: false });
-  // controller 可能停在 human（人工刚操作过、尚未 sync）：交回控制权同样视为回到 agent。
+ // controller 可能停在 human（人工刚操作过、尚未 sync）：交回控制权同样视为回到 agent。
   let moved = null;
   if (controllerState.get(id) === 'human') {
     moved = controllerState.transition(id, 'human.return', { source });
@@ -121,7 +121,7 @@ export async function resumeTakeover(tabId, options = {}) {
       if (Object.keys(delta).length) bumpRevisions(id, delta);
     }
   }
-  // 通知 daemon：会话从 paused 恢复（daemon 侧是动作闸门的真正决策点）。
+ // 通知 daemon：会话从 paused 恢复（daemon 侧是动作闸门的真正决策点）。
   let daemon = null;
   if (wasPaused || options.force === true) {
     daemon = sendDaemonEvent('takeover.pause', { tabId: id, paused: false });
@@ -159,8 +159,8 @@ export async function showTakeover(tabId, info = {}) {
   } catch {
     return;
   }
-  // 「控制提示」关闭时不显示任何接管浮层/呼吸边框；状态仍然保留，
-  // 重新打开后 syncControlHintsVisible 会把浮层补回来。
+ // 「控制提示」关闭时不显示任何接管浮层/呼吸边框；状态仍然保留，
+ // 重新打开后 syncControlHintsVisible 会把浮层补回来。
   const settings = await readSettings().catch(() => null);
   if (settings && settings.controlHint === false) {
     await removeTakeoverDom(tabId);
@@ -179,15 +179,15 @@ export async function showTakeover(tabId, info = {}) {
         project: info.project || '',
         paused: info.paused === true,
         borrowed: info.borrowed === true,
-        // 控制标签：agent 名称 / 项目 / 会话 id / 颜色都要传给页面浮层，
-        // 漏传会让浮层永远显示默认的 "BridgeDeck"。
+ // 控制标签：agent 名称 / 项目 / 会话 id / 颜色都要传给页面浮层，
+ // 漏传会让浮层永远显示默认的 "BridgeDeck"。
         controller: info.controller && typeof info.controller === 'object' ? info.controller : null,
         mode: info.mode || null,
         minimized: info.minimized === true,
       }, lang, (takeoverVersions.get(tabId) || 0) + 1, OVERLAY_THEME, overlayTexts(lang), { ...overlayA11yTexts(lang), mode: settings && settings.overlayA11y === true ? 'accessible' : 'closed' }],
     });
-    // 可选输入锁：只在接管浮层可见且未暂停/未收起时锁页面；用户点暂停或
-    // 收起后立即放开。设置默认关闭，避免无提示地改变现有交互。
+ // 可选输入锁：只在接管浮层可见且未暂停/未收起时锁页面；用户点暂停或
+ // 收起后立即放开。设置默认关闭，避免无提示地改变现有交互。
     const guard = settings && settings.cooperationGuard === true &&
       info.paused !== true && info.minimized !== true;
     await setCooperationBlocked(tabId, guard, controlGeneration(tabId));
@@ -203,7 +203,7 @@ export async function removeTakeoverDom(tabId) {
   try {
     await chrome.scripting.executeScript({ target: { tabId }, func: () => { window.__bbTakeoverVersion = (Number(window.__bbTakeoverVersion) || 0) + 1; const n = document.querySelector('[data-bb-ui="takeover"]') || document.getElementById('__bb_takeover_host'); if (n) n.remove(); } });
   } catch {
-    // 页面可能已关闭
+ // 页面可能已关闭
   }
 }
 
@@ -221,7 +221,7 @@ export async function hideTakeover(tabId, options = {}) {
  */
 export async function syncControlHintsVisible(visible) {
   if (!visible) {
-    // 关闭：所有 http(s) 页都顺手清一遍（没有浮层的页面无副作用）
+ // 关闭：所有 http(s) 页都顺手清一遍（没有浮层的页面无副作用）
     const tabs = await chrome.tabs.query({});
     for (const tab of tabs) {
       if (tab.id && /^https?:/i.test(tab.url || '')) await removeTakeoverDom(tab.id);
@@ -237,7 +237,7 @@ export async function syncControlHintsVisible(visible) {
       for (const tab of tabs) if (tab.id && windows.has(tab.windowId)) ids.add(tab.id);
     }
   } catch {
-    // 读不到登记就只恢复内存里记录的
+ // 读不到登记就只恢复内存里记录的
   }
   for (const tabId of ids) await showTakeover(tabId, {});
 }

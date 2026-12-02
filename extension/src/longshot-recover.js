@@ -2,16 +2,16 @@
 //
 // W2-A：恢复仍走“tile 画回画布”的旧语义（longshot.recover 的 wire 字段不变），
 // 另外读 lib/longshot-store 的 manifest（index.json 等价物）做三件事：
-//   1) 用 manifest 的 total/hash 判断完整性，hash 不一致的段进 refetch 证据；
-//   2) 结果标记 recovered/sealed/manifest/recovery，回答“这是恢复的、原始采集是否封版”；
-//   3) 未 sealed 的恢复在 lib/longshot-state 里登记 recovered 状态（失败登记 failed）。
+// 1) 用 manifest 的 total/hash 判断完整性，hash 不一致的段进 refetch 证据；
+// 2) 结果标记 recovered/sealed/manifest/recovery，回答“这是恢复的、原始采集是否封版”；
+// 3) 未 sealed 的恢复在 lib/longshot-state 里登记 recovered 状态（失败登记 failed）。
 //
 // 第十批-D：在既有结果之上**只加字段**地接四块证据（原有 result.* 字段一个不改）：
-//   * lib/longshot-shard   —— 分段索引（大 capture 的 shard 视图 + index.json 等价物摘要）；
-//   * lib/longshot-resume  —— 断点：manifest → checkpoint → resume 决策（resume/restart/done）；
-//   * lib/longshot-dpr     —— 分数 DPR 画布尺寸（面积超限时按上限裁剪，不直接 new 超大画布）；
-//   * lib/longshot-degrade —— “若要重拍会降级到哪一档”的预算证据；
-//   * lib/longshot-stitch  —— 恢复计划的覆盖分析（缺口/重叠，与 plan.gaps 互补）。
+// * lib/longshot-shard —— 分段索引（大 capture 的 shard 视图 + index.json 等价物摘要）；
+// * lib/longshot-resume —— 断点：manifest → checkpoint → resume 决策（resume/restart/done）；
+// * lib/longshot-dpr —— 分数 DPR 画布尺寸（面积超限时按上限裁剪，不直接 new 超大画布）；
+// * lib/longshot-degrade —— “若要重拍会降级到哪一档”的预算证据；
+// * lib/longshot-stitch —— 恢复计划的覆盖分析（缺口/重叠，与 plan.gaps 互补）。
 import { listLongshotTiles, getLongshotManifest } from './lib/longshot-store.js';
 import { bridgeError } from './errors.js';
 import { log } from './log.js';
@@ -112,7 +112,7 @@ function recoveryEvidence(params) {
       }],
     };
     evidence.canvas.text = describeDprPlan(dprPlan);
-    // “如果要重拍”：按 manifest 尺寸/DPR 走一遍预算降级阶梯，给调用方一个可解释的预估。
+ // “如果要重拍”：按 manifest 尺寸/DPR 走一遍预算降级阶梯，给调用方一个可解释的预估。
     const degrade = planLongshotDegrade({
       scrollWidth: manifest && manifest.width ? Math.round(Number(manifest.width) / dpr) : Math.round(width / dpr),
       scrollHeight: manifest && manifest.height ? Math.round(Number(manifest.height) / dpr) : Math.round(height / dpr),
@@ -120,7 +120,7 @@ function recoveryEvidence(params) {
       tileSize: 512,
     });
     evidence.degrade = { ...longshotDegradeWire(degrade), text: describeLongshotDegrade(degrade) };
-    // 拼接覆盖：恢复计划里的段 → drawY/height → 缺口/重叠证据（与 plan.gaps 互补）。
+ // 拼接覆盖：恢复计划里的段 → drawY/height → 缺口/重叠证据（与 plan.gaps 互补）。
     const placementFrames = (plan && Array.isArray(plan.segments) ? plan.segments : []).map((segment) => ({
       drawY: Number(segment.drawY != null ? segment.drawY : segment.offset) || 0,
       bitmapHeight: Number(segment.height) || 1,
@@ -147,7 +147,7 @@ export async function recoverLongshot(params = {}) {
   }
   if (manifest) log(describeManifest(manifest));
   const sealedManifest = Boolean(manifest && manifest.sealed === true);
-  // 只有“未封版”的 capture 才走 recovered 状态；已封版的恢复只是重建输出，不算崩溃恢复。
+ // 只有“未封版”的 capture 才走 recovered 状态；已封版的恢复只是重建输出，不算崩溃恢复。
   if (!sealedManifest) {
     const begin = longshotRuns.transition(captureId, LONGSHOT_EVENTS.RECOVER_BEGIN, {
       tiles: tiles.length,
@@ -163,7 +163,7 @@ export async function recoverLongshot(params = {}) {
     if (!plan.ok) throw bridgeError('E_INTERNAL', plan.error || '分块规划失败');
     const verified = applyRecoveryVerification(plan, { manifest, tiles });
     plan = verified.plan;
-    // manifest ↔ 磁盘分片的断点恢复计划（哪些段可复用、哪些必须重取/缺失、是否过期）。
+ // manifest ↔ 磁盘分片的断点恢复计划（哪些段可复用、哪些必须重取/缺失、是否过期）。
     const resume = manifest
       ? resumeLongshotManifest(manifest, {
         available: tiles.map((tile) => ({ index: Number(tile.index), bytes: Number(tile.bytes) || 0, hash: tile.hash || '' })),
@@ -173,7 +173,7 @@ export async function recoverLongshot(params = {}) {
     let width = plan.width;
     let height = plan.height;
     if (!(width > 0 && height > 0)) throw bridgeError('E_INTERNAL', '分块尺寸无效');
-    // 第十批-D：分数 DPR 画布规划（面积超上限时裁剪，默认尺寸与原路径一致）。
+ // 第十批-D：分数 DPR 画布规划（面积超上限时裁剪，默认尺寸与原路径一致）。
     const dpr = manifest && Number(manifest.dpr) > 0 ? Number(manifest.dpr) : 1;
     const canvasPlan = planFractionalCanvas({ deviceWidth: width, deviceHeight: height, dpr });
     if (canvasPlan.clamped) {
@@ -210,7 +210,7 @@ export async function recoverLongshot(params = {}) {
       result.recovery.resume = resume
         ? { action: resume.action, resumable: resume.resumable, complete: resume.complete, missing: resume.missing, refetch: resume.refetch, expired: resume.expired }
         : null;
-      // 第十批-D：新增证据（既有字段不动）。子分析失败只落到 evidence_error，不影响恢复结果。
+ // 第十批-D：新增证据（既有字段不动）。子分析失败只落到 evidence_error，不影响恢复结果。
       const evidence = recoveryEvidence({ manifest, tiles, plan, width, height, now: Date.now() });
       result.recovery.shards = evidence.shards
         ? {

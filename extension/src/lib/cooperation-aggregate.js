@@ -76,7 +76,7 @@ export function mergeCooperationFrames(frames = [], options = {}) {
     structure: sum(frameStates, 'structure'),
     textual: sum(frameStates, 'textual'),
     pending: frameStates.some((frame) => frame.frameState.pending),
-    // 归因证据取顶层 frame 的最近一次归因（内容脚本按事件 timeStamp 判定，见 frameState.attribution）。
+ // 归因证据取顶层 frame 的最近一次归因（内容脚本按事件 timeStamp 判定，见 frameState.attribution）。
     ...(top && top.state.frameState && top.state.frameState.attribution
       ? { attribution: top.state.frameState.attribution }
       : {}),

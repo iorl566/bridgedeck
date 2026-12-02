@@ -1,0 +1,19 @@
+{
+  "schema": "bridge.release-package/1",
+  "generatedAt": "2026-12-02T06:43:29.000Z",
+  "version": "0.4.5",
+  "platform": "win32-x64",
+  "stage": "dist\\rust-surpass\\0.4.5-win32-x64",
+  "artifactCount": 1,
+  "bytes": 3063296,
+  "sha256": "0a61ff625fdba7a9e4509885d85693052532eb54abfcb5776132bd91f3c9d5cb",
+  "binaryVersion": "0.1.0",
+  "bskBytes": 27534376,
+  "sizeRatio": 0.1113,
+  "gate": {
+    "artifactCount": 1,
+    "sizeBudget": true,
+    "maxBytes": 8388608,
+    "sizeRatioLimit": 0.3
+  }
+}

@@ -36,7 +36,7 @@ export async function observeFrames(params = {}) {
   const allowUnchanged = params.smart === true && params.force !== true;
   const listArgs = { probeHover: params.probeHover === true, maxDepth: params.maxDepth, debugSurfaces: params.debugSurfaces === true, force: params.force === true, vom: params.vom === true };
   const list = await execPageAllFrames(tabId, 'observe', listArgs);
-  // 单 frame 页面没变：交回 unchanged，让 daemon 用缓存补文本（别把空文本当成新观察）。
+ // 单 frame 页面没变：交回 unchanged，让 daemon 用缓存补文本（别把空文本当成新观察）。
   if (allowUnchanged && list.length === 1 && list[0].result && list[0].result.unchanged === true) {
     return {
       frames: [{ frameId: list[0].frameId, url: list[0].result.url || '', title: list[0].result.title || '', refs: list[0].result.refs || 0, observation: '' }],
@@ -104,7 +104,7 @@ export async function observeFrames(params = {}) {
     }
     let result = item.result;
     if (allowUnchanged && result.unchanged === true) {
-      // 多 frame 页面里个别 frame 没变：单独强制重取该 frame，保证合并文本完整。
+ // 多 frame 页面里个别 frame 没变：单独强制重取该 frame，保证合并文本完整。
       const refreshed = await execPage(tabId, 'observe', { ...listArgs, force: true }, item.frameId).catch(() => null);
       if (refreshed) result = refreshed;
     }
@@ -148,7 +148,7 @@ export async function observeFrames(params = {}) {
     if (Number.isFinite(a) && Number.isFinite(b)) return a - b;
     return String(x.frameId).localeCompare(String(y.frameId));
   });
-  // 注入失败（跨源/沙箱/受限）的 frame 用 CDP 兜底采集；--cdp-frames 可强制用于诊断。
+ // 注入失败（跨源/沙箱/受限）的 frame 用 CDP 兜底采集；--cdp-frames 可强制用于诊断。
   let cdpFallback = false;
   let cdpFrameCount = 0;
   if (params.cdpFrames === true || list.some((item) => item && item.error)) {
@@ -174,7 +174,7 @@ export async function observeFrames(params = {}) {
       cdpFrameCount += 1;
     }
   }
-  // 跨源 frame 的 frameElement 不可见：用父 frame 的 iframe 元素可见性补标。
+ // 跨源 frame 的 frameElement 不可见：用父 frame 的 iframe 元素可见性补标。
   for (const frame of frames) {
     if (frame.hidden === true) continue;
     const parent = metaById.get(frame.parentFrameId);
@@ -191,8 +191,8 @@ export async function observeFrames(params = {}) {
   const aliasMap = new Map();
   for (const entry of aliases) aliasMap.set(entry.ref, { frameId: entry.frameId, localRef: entry.localRef, url: entry.url, documentId: entry.documentId });
   setFrameAliases(tabId, aliasMap);
-  // 跨源 iframe 子图：每帧各自一张图，id 加 f<frameId>: 前缀，并用 frame:<frameId> 连到 roots。
-  // iframe 元素 → 子帧的匹配在 buildFrameVomGraphs 内按父图 iframe 节点的 srcUrl 做（支持嵌套）。
+ // 跨源 iframe 子图：每帧各自一张图，id 加 f<frameId>: 前缀，并用 frame:<frameId> 连到 roots。
+ // iframe 元素 → 子帧的匹配在 buildFrameVomGraphs 内按父图 iframe 节点的 srcUrl 做（支持嵌套）。
   let frameVom = null;
   if (params.vom === true) {
     const entries = frames

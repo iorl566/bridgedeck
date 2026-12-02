@@ -1,18 +1,18 @@
 // extension/src/lib/replay-verify.js —— 回放计划/执行的自检与报告（纯函数，零 chrome 依赖）。
 //
 // “回放跑完了”不等于“回放是对的”。本模块在三个时点做自检：
-//   1) 执行前 verifyPlan：计划结构、token/指纹、时间线、检查点、human 顺序、
-//      边界还原动作、目标可还原性、预算；
-//   2) 执行后 verifyOutcomes：覆盖（缺步/多步/重复）、顺序、单步判决（replay-diff）；
-//   3) 收尾 verifyReplay：计划 + 结果 + 与录制程序的覆盖对照 + 确定性复核，
-//      汇总成 {ok, grade, checks, failures, summary, checksum} 并渲染中文报告。
+// 1) 执行前 verifyPlan：计划结构、token/指纹、时间线、检查点、human 顺序、
+// 边界还原动作、目标可还原性、预算；
+// 2) 执行后 verifyOutcomes：覆盖（缺步/多步/重复）、顺序、单步判决（replay-diff）；
+// 3) 收尾 verifyReplay：计划 + 结果 + 与录制程序的覆盖对照 + 确定性复核，
+// 汇总成 {ok, grade, checks, failures, summary, checksum} 并渲染中文报告。
 // 另外提供 verifyDeterminism（同输入两次构建必须同指纹）与 resumePointFrom
 // （从已完成步骤推恢复检查点），供断点续跑使用。
 //
 // 设计约束：
-//   - 纯函数：不读时钟/不访问 chrome；同输入同输出；
-//   - 只返回证据，不抛异常（调用方处理失败）；
-//   - 报告有界（checks/failures/文本行数都有上限）。
+// - 纯函数：不读时钟/不访问 chrome；同输入同输出；
+// - 只返回证据，不抛异常（调用方处理失败）；
+// - 报告有界（checks/failures/文本行数都有上限）。
 
 import { stableHash } from '../record-steps.js';
 import {
@@ -131,7 +131,7 @@ export function verifyPlan(plan, options = {}) {
     evidence: { declared: plan && plan.fingerprint || '', computed: expectedFingerprint },
   }));
 
-  // 时间线：units 与 steps 等长、单调、非负。
+ // 时间线：units 与 steps 等长、单调、非负。
   const units = plan && plan.schedule && Array.isArray(plan.schedule.units) ? plan.schedule.units : [];
   let scheduleOk = units.length === steps.length;
   let cursor = 0;
@@ -148,7 +148,7 @@ export function verifyPlan(plan, options = {}) {
     evidence: { units: units.length, steps: steps.length, total: plan && plan.schedule ? plan.schedule.totalDelayMs : 0 },
   }));
 
-  // 检查点：有序、在范围内、id 唯一。
+ // 检查点：有序、在范围内、id 唯一。
   const checkpoints = plan && Array.isArray(plan.checkpoints) ? plan.checkpoints : [];
   const checkpointIds = new Set();
   let checkpointsOk = checkpoints.length > 0;
@@ -165,7 +165,7 @@ export function verifyPlan(plan, options = {}) {
     evidence: { count: checkpoints.length },
   }));
 
-  // human 步骤必须在其动作之前；带 humanGate 的动作必须有暂停点（除非预算截断）。
+ // human 步骤必须在其动作之前；带 humanGate 的动作必须有暂停点（除非预算截断）。
   let humanOk = true;
   let pendingHuman = false;
   for (const step of steps) {
@@ -178,7 +178,7 @@ export function verifyPlan(plan, options = {}) {
     detail: humanOk ? '每个 human-gate 动作前都有暂停点' : 'human-gate 动作前缺少暂停点',
   }));
 
-  // 边界：epoch 覆盖连续；换文档 transition 必须可导航或有显式 blocker。
+ // 边界：epoch 覆盖连续；换文档 transition 必须可导航或有显式 blocker。
   const boundaries = plan && plan.boundaries;
   const sequence = verifyBoundarySequence(boundaries, steps.length);
   const unreachable = (Array.isArray(boundaries && boundaries.transitions) ? boundaries.transitions : [])
@@ -190,13 +190,13 @@ export function verifyPlan(plan, options = {}) {
     evidence: { issues: sequence.issues.slice(0, 6), unreachable, blocked: hasBoundaryBlockers },
   }));
 
-  // 目标计划：结构合法；strict 模式下不允许 ambiguous/missing。
+ // 目标计划：结构合法；strict 模式下不允许 ambiguous/missing。
   const targetCheck = verifyTargetPlan(plan && plan.targets, steps.length);
   let targetsOk = targetCheck.ok;
   let targetDetail = targetsOk ? '目标计划结构合法' : targetCheck.issues.slice(0, 4).map((issue) => issue.code).join(',');
   const targetSummary = summarizeTargetPlan(plan && plan.targets);
   if (config.strict) {
-    // strict 以“逐步状态”为准，而不是汇总计数（汇总可能被兼容目标改写或未刷新）。
+ // strict 以“逐步状态”为准，而不是汇总计数（汇总可能被兼容目标改写或未刷新）。
     const targetSteps = plan && plan.targets && Array.isArray(plan.targets.steps) ? plan.targets.steps : [];
     const strictBad = targetSteps.filter((item) => item && (item.status === 'ambiguous' || item.status === 'missing' || item.status === 'forbidden')).length;
     if (strictBad > 0) {
@@ -209,7 +209,7 @@ export function verifyPlan(plan, options = {}) {
     evidence: { summary: targetSummary, issues: targetCheck.issues.slice(0, 6) },
   }));
 
-  // 预算：不超过 limits。
+ // 预算：不超过 limits。
   const budget = plan && plan.budget ? plan.budget : planBudget(steps, DEFAULT_PLAN_LIMITS);
   const budgetLimits = (plan && plan.budget && plan.budget.maxSteps) ? plan.budget : DEFAULT_PLAN_LIMITS;
   const budgetOk = budget.steps <= (budgetLimits.maxSteps || DEFAULT_PLAN_LIMITS.maxSteps)
@@ -433,7 +433,7 @@ export function resumePointFrom(plan, completed) {
   if (Number.isInteger(completed)) completedIndexes = Array.from({ length: Math.max(0, completed + 1) }, (_, index) => index);
   else completedIndexes = (Array.isArray(completed) ? completed : []).filter((index) => Number.isInteger(index)).sort((a, b) => a - b);
   const done = new Set(completedIndexes);
-  // 连续完成的前缀：断点续跑只在“无空洞”时可信。
+ // 连续完成的前缀：断点续跑只在“无空洞”时可信。
   let contiguous = 0;
   while (done.has(contiguous) && contiguous < steps.length) contiguous += 1;
   const resumable = checkpoints
@@ -489,7 +489,7 @@ export function verifyBoundaryTrail(plan, trailIn) {
  * @param {object} plan
  * @param {Array<object>} [outcomes]
  * @param {{options?:object, record?:unknown, trail?:Array<object>, verifyDeterminism?:boolean,
- *          buildInput?:unknown, buildOptions?:object}} [context]
+ * buildInput?:unknown, buildOptions?:object}} [context]
  * @returns {object}
  */
 export function verifyReplay(plan, outcomes, context = {}) {

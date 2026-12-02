@@ -2,9 +2,9 @@
 //
 // 单一实现边界（W7-E 起）：
 // - 内容脚本只负责把「页面事实」抽成 JSON：节点语义/几何、祖先链、ARIA 关系、
-//   表格结构、affordance 相关属性。这里**不做** affordance/关系/上下文的判定；
+//    表格结构、affordance 相关属性。这里**不做** affordance/关系/上下文的判定；
 // - 判定全部交给 `packages/vom`（affordance.ts / relations.ts / context.ts），
-//   与 `extension/src/lib/vom-*.js` 是同一套语义（差分测试对拍）。
+//    与 `extension/src/lib/vom-*.js` 是同一套语义（差分测试对拍）。
 //
 // facts 是纯 JSON（无 DOM 引用），因此：
 // 1) 可以跨 frame / 跨进程（background、daemon）传输；
@@ -13,10 +13,10 @@
 //
 // 与 JS 页面图的差异（如实标注，不假装等价）：
 // - JS page-lib 直接产出元素级 graph（key/ref/parentKey）；TS 这里产出的是
-//   packages/vom 的输入投影（entries + graph 的公开 id），因为 TS 内容脚本的节点 id
-//   由 rich.ts 统一分配（DOM id 优先，重复时加 #n 后缀）；
+//    packages/vom 的输入投影（entries + graph 的公开 id），因为 TS 内容脚本的节点 id
+//    由 rich.ts 统一分配（DOM id 优先，重复时加 #n 后缀）；
 // - aria-* 关系在 facts 里保留 DOM id 原值（与浏览器一致），投影时再解析成节点 id；
-//   解析不到的端点直接丢弃（packages/vom 对未知端点同样丢弃）。
+//    解析不到的端点直接丢弃（packages/vom 对未知端点同样丢弃）。
 //
 // 不读 DOM 之外的数据：没有 CDP，因此 backendNodeId 是 DOM 顺序号（见 rich.ts 限制）。
 
@@ -38,21 +38,21 @@ export const VOM_FACTS_VERSION = 1;
 
 /** facts 各集合上限：防止超大页面把 runtime 消息撑爆（事实层先截断，再交给 packages/vom）。 */
 export interface VomFactsLimits {
-  /** 进入 facts 的节点上限。 */
+ /** 进入 facts 的节点上限。 */
   readonly nodes: number;
-  /** 每个节点保留的祖先链长度上限。 */
+ /** 每个节点保留的祖先链长度上限。 */
   readonly ancestors: number;
-  /** 页面图边上限（child/ARIA/frame 边共享）。 */
+ /** 页面图边上限（child/ARIA/frame 边共享）。 */
   readonly edges: number;
-  /** 跨 frame 子图上限。 */
+ /** 跨 frame 子图上限。 */
   readonly frames: number;
-  /** 关系图关系数上限（交给 packages/vom 的 limits）。 */
+ /** 关系图关系数上限（交给 packages/vom 的 limits）。 */
   readonly relations: number;
-  /** 关系图组上限。 */
+ /** 关系图组上限。 */
   readonly groups: number;
-  /** 上下文链上限。 */
+ /** 上下文链上限。 */
   readonly contexts: number;
-  /** aria-labelledby 链推导深度上限。 */
+ /** aria-labelledby 链推导深度上限。 */
   readonly chainDepth: number;
 }
 
@@ -133,7 +133,7 @@ export interface VomFactsNode {
   ancestors: VomFactsAncestor[];
   relations: VomFactsRelations;
   table: VomFactsTable | null;
-  // ---- affordance 输入事实（packages/vom.affordance.NodeFacts 的页面投影）----
+ // ---- affordance 输入事实（packages/vom.affordance.NodeFacts 的页面投影）----
   inputType: string | null;
   contentEditable: boolean;
   draggable: boolean;
@@ -202,12 +202,12 @@ export interface VomPageFactsSource {
   readonly url: string;
   readonly title: string;
   readonly frameId?: number;
-  /** 页面环境（读 computed style 判断 overflow/scrollable）；缺省时只读属性事实。 */
+ /** 页面环境（读 computed style 判断 overflow/scrollable）；缺省时只读属性事实。 */
   readonly env?: DomEnvironment;
   readonly nodes: readonly VomSourceNode[];
-  /** 页面里被收集的元素（用于 label[for]/form/表格结构/属性读取）；可为空。 */
+ /** 页面里被收集的元素（用于 label[for]/form/表格结构/属性读取）；可为空。 */
   readonly elements?: readonly ElementLike[];
-  /** 元素 → rich 节点 id（rich.ts 的 elementById）；缺省时按 DOM id 反查。 */
+ /** 元素 → rich 节点 id（rich.ts 的 elementById）；缺省时按 DOM id 反查。 */
   readonly elementById?: ReadonlyMap<ElementLike, string>;
   readonly frames?: readonly VomFactsFrame[];
   readonly limits?: Partial<VomFactsLimits>;
@@ -352,11 +352,11 @@ function ancestorIdsOf(node: VomFactsNode): string[] {
  * 两边都缺时退化为空映射（facts 仍然合法，只是没有关系/label/form 事实）。
  */
 export interface VomElementIndex {
-  /** rich 节点 id → 元素。 */
+ /** rich 节点 id → 元素。 */
   byNodeId: Map<string, ElementLike>;
-  /** DOM id → 元素。 */
+ /** DOM id → 元素。 */
   byDomId: Map<string, ElementLike>;
-  /** 元素 → rich 节点 id。 */
+ /** 元素 → rich 节点 id。 */
   idOfElement: Map<ElementLike, string>;
 }
 
@@ -705,7 +705,7 @@ function containsElement(container: ElementLike, element: ElementLike): boolean 
   try {
     if (typeof container.contains === 'function') return container.contains(element);
   } catch {
-    // contains 不可用时按父子链判断
+ // contains 不可用时按父子链判断
   }
   let current = element.parentElement ?? null;
   let guard = 0;
@@ -805,7 +805,7 @@ export function projectVomFacts(facts: VomPageFacts): VomFactsProjection {
       parentId: ancestorIds.length ? String(ancestorIds[0]) : null,
     });
   }
-  // frame 节点：关系/上下文里 frame:<id> 也是节点；owner 节点存在时才建 frame 边。
+ // frame 节点：关系/上下文里 frame:<id> 也是节点；owner 节点存在时才建 frame 边。
   for (const frame of facts.frames ?? []) {
     const frameId = Number(frame.frameId);
     if (!Number.isInteger(frameId)) continue;
@@ -820,10 +820,10 @@ export function projectVomFacts(facts: VomPageFacts): VomFactsProjection {
     const id = String(node.id);
     const ancestorIds = ancestorIdsOf(node);
     const relations = relationsOfFacts(node);
-    // 1) DOM 包含：最近祖先 → 节点。
+ // 1) DOM 包含：最近祖先 → 节点。
     const parentId = ancestorIds.length ? String(ancestorIds[0]) : '';
     if (parentId && nodeById.has(parentId)) collector.add('child', parentId, id);
-    // 2) 显式 ARIA 关系：值在 facts 里是 DOM id，解析成节点 id。
+ // 2) 显式 ARIA 关系：值在 facts 里是 DOM id，解析成节点 id。
     for (const target of relations.controls) {
       const to = resolve(target);
       if (!to) continue;
@@ -854,13 +854,13 @@ export function projectVomFacts(facts: VomPageFacts): VomFactsProjection {
       const from = resolve(target);
       if (from) collector.add('form', from, id);
     }
-    // 3) form 归属：祖先里最近的 form 锚点（即使 form 没有 DOM id 也能落边）。
+ // 3) form 归属：祖先里最近的 form 锚点（即使 form 没有 DOM id 也能落边）。
     const ancestors = Array.isArray(node.ancestors) ? node.ancestors : [];
     const formAncestor = ancestors.find((ancestor) => ancestor.tag === 'form' || ancestor.role === 'form');
     if (formAncestor && formAncestor.id !== id) collector.add('form', formAncestor.id, id);
   }
-  // 4) 隐式 label 包裹：facts 层只记录了有 DOM id 的 label；没有 id 的 label 由 graph 的
-  //    child 边 + rich 节点关系兜底（不在这里虚构）。
+ // 4) 隐式 label 包裹：facts 层只记录了有 DOM id 的 label；没有 id 的 label 由 graph 的
+ // child 边 + rich 节点关系兜底（不在这里虚构）。
   const entries: VomEntryInput[] = nodes.map((node) => {
     const relations = relationsOfFacts(node);
     const ancestorIds = ancestorIdsOf(node);

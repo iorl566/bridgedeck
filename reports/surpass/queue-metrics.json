@@ -1,0 +1,80 @@
+{
+  "schema": "bridge.queue-metrics/1",
+  "generatedAt": "2026-12-02T06:10:12.264Z",
+  "binary": {
+    "path": "target\\release\\bb-daemon.exe",
+    "bytes": 1827840,
+    "sha256": "c9248a39c91c24d4ac43dd65d47c3ec8b0ccd731f1254ae9f3c4d55e4b0cd157"
+  },
+  "ops": 24,
+  "serviceDelayMs": 30,
+  "wallMs": 1136,
+  "okResponses": 24,
+  "metrics": {
+    "active": false,
+    "capacity": 256,
+    "maxWaitMs": 1071,
+    "pending": 0,
+    "rejected": 0,
+    "samples": 25,
+    "servedByPriority": [
+      {
+        "priority": 0,
+        "served": 4
+      },
+      {
+        "priority": 1,
+        "served": 3
+      },
+      {
+        "priority": 2,
+        "served": 3
+      },
+      {
+        "priority": 3,
+        "served": 3
+      },
+      {
+        "priority": 4,
+        "served": 2
+      },
+      {
+        "priority": 5,
+        "served": 2
+      },
+      {
+        "priority": 6,
+        "served": 2
+      },
+      {
+        "priority": 7,
+        "served": 2
+      },
+      {
+        "priority": 8,
+        "served": 2
+      },
+      {
+        "priority": 9,
+        "served": 2
+      }
+    ],
+    "totalServed": 25,
+    "waitP50Ms": 512,
+    "waitP95Ms": 1028
+  },
+  "checks": {
+    "opsCompleted": true,
+    "metricsExposed": true,
+    "servedCount": true,
+    "noBackpressure": true,
+    "starvationBound": true,
+    "priorityCoverage": true
+  },
+  "thresholds": {
+    "waitP95MaxMs": 5000,
+    "starvationBound": "(ops-1) * serviceDelay + scheduling"
+  },
+  "allOk": true,
+  "note": "BSK 命令队列无 priority/fairness/metrics（能力探针 0 命中）；本证据为超越项"
+}

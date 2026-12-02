@@ -4,22 +4,22 @@
 // pause-segment / stop / reject）。真实运行时还需要回答“为什么、还能撑多久、下一档是什么、
 // 已经降过几次”，并且要把这条证据挂到 start/status/fetch 的返回里。本模块负责这部分：
 //
-//   阶梯（severity 由低到高）：
-//     continue
-//       └─ downgrade-bitrate     预估整段体积将超上限 → 按 downgradeRatio 逐档降码率（有下限 bitrateFloor）
-//       └─ rotate-segment       当前分片接近 maxSegmentBytes → 收口分片、起新分片（不打断录制）
-//       └─ cap-duration         依据实测吞吐（bytes/ms）反推剩余体积允许的时长，给出更紧的自动停止点
-//       └─ stop                 时长/体积硬上限已到 → 停止（stop_reason='duration'|'size'）
-//       └─ reject               并发超限 → 拒绝启动（不停止现有录制）
+// 阶梯（severity 由低到高）：
+// continue
+// └─ downgrade-bitrate 预估整段体积将超上限 → 按 downgradeRatio 逐档降码率（有下限 bitrateFloor）
+// └─ rotate-segment 当前分片接近 maxSegmentBytes → 收口分片、起新分片（不打断录制）
+// └─ cap-duration 依据实测吞吐（bytes/ms）反推剩余体积允许的时长，给出更紧的自动停止点
+// └─ stop 时长/体积硬上限已到 → 停止（stop_reason='duration'|'size'）
+// └─ reject 并发超限 → 拒绝启动（不停止现有录制）
 //
 // 每个 step 都是结构化证据：{ level, action, code, reason, detail }；`effective` 给出降级后的
 // 有效预算（只收紧、不放松）。所有函数是纯计算，不依赖 chrome/OPFS，可注入 now()。
 //
 // 运行时消费点：
-//   - video.start（video.js startVideo）：启动前算一次 plan，把 `budget_plan` 附在返回值；
-//     并发拒绝时把 plan 证据并进 error.evidence（错误码/消息不变）；
-//   - video.status（video.js videoStatus）：轮询时按已录时长 + 实测码率重算，附 `budget_degradation`；
-//   - video.save（video.js fetchVideo）：体积超限抛错前给出同一套阶梯证据。
+// - video.start（video.js startVideo）：启动前算一次 plan，把 `budget_plan` 附在返回值；
+//    并发拒绝时把 plan 证据并进 error.evidence（错误码/消息不变）；
+// - video.status（video.js videoStatus）：轮询时按已录时长 + 实测码率重算，附 `budget_degradation`；
+// - video.save（video.js fetchVideo）：体积超限抛错前给出同一套阶梯证据。
 
 import {
   VIDEO_BUDGET_DEFAULTS,
@@ -153,7 +153,7 @@ export function planBudgetDegradation(usage = {}, budget = {}, options = {}) {
   let targetBitrate = finitePositive(usage.bitrate);
   let projectedAfter = projected;
 
-  // 1) 并发：拒绝启动，不动现有录制。
+ // 1) 并发：拒绝启动，不动现有录制。
   if (evaluation.action === 'reject' || finiteNonNegative(usage.activeCount) > headroom.maxConcurrent) {
     steps.push(step('reject', VIDEO_DEGRADE_CODES.CONCURRENCY, 'concurrent_limit', {
       activeCount: finiteNonNegative(usage.activeCount),
@@ -161,7 +161,7 @@ export function planBudgetDegradation(usage = {}, budget = {}, options = {}) {
     }));
   }
 
-  // 2) 硬上限：体积/时长已到。
+ // 2) 硬上限：体积/时长已到。
   if (headroom.totalBytes >= headroom.maxTotalBytes) {
     steps.push(step('stop', VIDEO_DEGRADE_CODES.SIZE_STOP, 'size_limit', {
       totalBytes: headroom.totalBytes,
@@ -175,7 +175,7 @@ export function planBudgetDegradation(usage = {}, budget = {}, options = {}) {
     }));
   }
 
-  // 3) 时长收紧：按实测吞吐反推“剩余字节还能录多久”，比预算上限更紧就收紧自动停止点。
+ // 3) 时长收紧：按实测吞吐反推“剩余字节还能录多久”，比预算上限更紧就收紧自动停止点。
   let cappedDurationMs = headroom.maxDurationMs;
   let capMs = 0;
   if (throughput.bytesPerMs > 0 && headroom.remainingBytes > 0) {
@@ -196,7 +196,7 @@ export function planBudgetDegradation(usage = {}, budget = {}, options = {}) {
     }
   }
 
-  // 4) 分片轮换：单段接近上限就收口（不丢帧）。
+ // 4) 分片轮换：单段接近上限就收口（不丢帧）。
   if (headroom.segmentBytes >= headroom.maxSegmentBytes * headroom.warnRatio) {
     steps.push(step('rotate-segment', VIDEO_DEGRADE_CODES.SEGMENT_ROTATE, 'segment_limit', {
       segmentBytes: headroom.segmentBytes,
@@ -205,7 +205,7 @@ export function planBudgetDegradation(usage = {}, budget = {}, options = {}) {
     }));
   }
 
-  // 5) 码率逐档下调：每次按 downgradeRatio 降，最低到 bitrateFloor，最多 maxBitrateSteps 档。
+ // 5) 码率逐档下调：每次按 downgradeRatio 降，最低到 bitrateFloor，最多 maxBitrateSteps 档。
   if (targetBitrate > bitrateFloor) {
     const limit = headroom.maxTotalBytes;
     let current = targetBitrate;
@@ -242,7 +242,7 @@ export function planBudgetDegradation(usage = {}, budget = {}, options = {}) {
     projectedAfter = currentProjected;
   }
 
-  // 6) 计算本次最重动作与有效预算（只收紧）。
+ // 6) 计算本次最重动作与有效预算（只收紧）。
   let action = 'continue';
   for (const item of steps) {
     if (ACTION_LEVEL[item.action] > ACTION_LEVEL[action]) action = item.action;

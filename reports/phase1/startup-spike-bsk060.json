@@ -1,0 +1,79 @@
+{
+  "schema": "bridge.startup-spike/1",
+  "generatedAt": "2026-12-01T06:09:32.432Z",
+  "rounds": 40,
+  "binary": {
+    "path": "target\\release\\bb-cli.exe",
+    "bytes": 397824
+  },
+  "results": [
+    {
+      "id": "bb-cli-release",
+      "label": "bb-cli (Rust, release)",
+      "exe": "target\\release\\bb-cli.exe",
+      "n": 40,
+      "minMs": 5.571,
+      "p50Ms": 6.822,
+      "p95Ms": 9.206,
+      "meanMs": 7.117,
+      "maxMs": 11.059
+    },
+    {
+      "id": "node-cli",
+      "label": "BridgeDeck Node CLI",
+      "exe": "..\\tools\\node\\node.exe",
+      "n": 40,
+      "minMs": 38.908,
+      "p50Ms": 45.25,
+      "p95Ms": 52.864,
+      "meanMs": 45.946,
+      "maxMs": 60.536
+    },
+    {
+      "id": "bsk-0.6.0",
+      "label": "BSK 0.6.0",
+      "exe": ".ref\\bsk-0.6.0-bin\\bsk.exe",
+      "n": 40,
+      "minMs": 13.665,
+      "p50Ms": 15.534,
+      "p95Ms": 19.384,
+      "meanMs": 16.127,
+      "maxMs": 23.841
+    },
+    {
+      "id": "bsk-0.5.0",
+      "label": "BSK 0.5.0",
+      "exe": "ref\\bsk-0.5.0-bin\\bsk.exe",
+      "n": 40,
+      "minMs": 13.546,
+      "p50Ms": 15.633,
+      "p95Ms": 20.147,
+      "meanMs": 16.728,
+      "maxMs": 52.205
+    },
+    {
+      "id": "bsk-0.4.2",
+      "label": "BSK 0.4.2",
+      "exe": ".ref\\cli\\bsk.exe",
+      "n": 40,
+      "minMs": 13.033,
+      "p50Ms": 14.815,
+      "p95Ms": 18.413,
+      "meanMs": 15.934,
+      "maxMs": 45.991
+    }
+  ],
+  "missing": [],
+  "failures": [],
+  "verdict": {
+    "bskReference": {
+      "id": "bsk-0.6.0",
+      "p50Ms": 15.534
+    },
+    "targetMs": 7.767,
+    "oursP50Ms": 6.822,
+    "meetsTarget": true,
+    "headroomVsTargetMs": 0.945,
+    "ratioVsBsk": 0.439
+  }
+}

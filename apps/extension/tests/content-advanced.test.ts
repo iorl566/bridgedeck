@@ -20,7 +20,7 @@ import {
   wheelScroll,
   dragElement,
 } from '../src/content/advanced.ts';
-import { clipHtml, getHtmlOf, buildObservation } from '../src/content/dom.ts';
+import { clipHtml, clipHtmlBytes, getHtmlOf, buildObservation, selectOption } from '../src/content/dom.ts';
 import type { DomEnvironment, ElementLike } from '../src/content/dom.ts';
 import { createFakeDom, type FakeElementSpec } from './support/fake-dom.ts';
 
@@ -162,6 +162,65 @@ test('advanced：hover/focus/press/wheel 产生合成事件并标注 trusted=fal
   const wheel = wheelScroll(fake.env, null, 0, 120);
   assert.equal(wheel.ok, true);
   assert.equal(fake.events.some((event) => event.type === 'wheel'), true);
+});
+
+test('advanced：pressKey 支持 modifiers并标注 holdApplied=false', () => {
+  const fake = fixtureEnv();
+  const button = fake.byId.get('submit-btn') as ElementLike;
+  const resolved = { element: button, ref: null, selector: '#submit-btn' };
+  const result = pressKey(fake.env, resolved, 'a', { modifiers: ['ctrl', 'shift'] });
+  assert.deepEqual(result.modifiers, ['ctrl', 'shift']);
+  assert.equal(result.holdApplied, false);
+  const keydown = fake.events.find((event) => event.type === 'keydown');
+  assert.ok(keydown, '应派发 keydown');
+  const init = keydown.init as Record<string, unknown>;
+  assert.equal(init.ctrlKey, true);
+  assert.equal(init.shiftKey, true);
+  assert.equal(init.altKey, false);
+  assert.equal(init.metaKey, false);
+});
+test('advanced：selectOption 多选', () => {
+  const fake = fixtureEnv();
+ // fixtureEnv 没有 select 元素，这里用一个最小 <select multiple> 桩
+  const options = [
+    { value: 'a', textContent: 'A', selected: false, getAttribute: () => 'a', querySelectorAll: undefined },
+    { value: 'b', textContent: 'B', selected: false, getAttribute: () => 'b' },
+  ];
+  const select = {
+    tagName: 'SELECT',
+    multiple: true,
+    selectedOptions: [] as unknown[],
+    querySelectorAll: (selector: string) => (selector === 'option' ? options : []),
+    getAttribute: () => null,
+    textContent: '',
+    scrollIntoView: () => undefined,
+  };
+  const resolved = { element: select as unknown as Parameters<typeof selectOption>[1]['element'], ref: null, selector: '#multi' };
+  const result = selectOption(fake.env, resolved, undefined, ['a', 'b']);
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.expected_values, ['a', 'b']);
+  assert.equal(result.multiple, true);
+});
+
+test('advanced：hoverElement 支持 modifiers', () => {
+  const fake = fixtureEnv();
+  const button = fake.byId.get('submit-btn') as ElementLike;
+  const resolved = { element: button, ref: null, selector: '#submit-btn' };
+  const result = hoverElement(fake.env, resolved, { modifiers: ['ctrl'] });
+  assert.deepEqual(result.modifiers, ['ctrl']);
+  const over = fake.events.find((event) => event.type === 'mouseover');
+  assert.ok(over, '应派发 mouseover');
+  assert.equal((over.init as Record<string, unknown>).ctrlKey, true);
+});
+test('advanced：clipHtmlBytes 按 UTF-8 字节截断', () => {
+  const ascii = clipHtmlBytes('abcdef', 4);
+  assert.equal(ascii.html, 'abcd');
+  assert.equal(ascii.truncated, true);
+ // 中文每字 3 字节：maxBytes=4 只能容纳 1 个汉字
+  const chinese = clipHtmlBytes('中文中文', 4);
+  assert.equal(chinese.html, '中');
+  assert.equal(chinese.truncated, true);
+  assert.equal(clipHtmlBytes('abc', 100).truncated, false);
 });
 
 test('advanced：dragElement 派发 mousedown→mousemove→mouseup 序列', () => {

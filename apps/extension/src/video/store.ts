@@ -200,7 +200,7 @@ export function resolveIndexedDb(scope: unknown = globalThis): IDBFactory | null
 
 export interface CreateVideoStoreOptions {
   indexedDb?: IDBFactory | null;
-  /** 显式注入的 store（单测用）；给出时不再探测 indexedDB。 */
+ /** 显式注入的 store（单测用）；给出时不再探测 indexedDB。 */
   store?: VideoStore;
 }
 

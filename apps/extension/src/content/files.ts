@@ -6,10 +6,10 @@
 //
 // 明确的边界：
 // - 9MB 以上只走 daemon staging 的文件没有内联字节，且本运行时没有 chrome.debugger
-//   （DOM.setFileInputFiles 需要它），无法读取本机路径 —— 这种情况返回 E_NOT_IMPLEMENTED
-//   并带 data.reason='no-file-bytes'，不伪造成功；
+//    （DOM.setFileInputFiles 需要它），无法读取本机路径 —— 这种情况返回 E_NOT_IMPLEMENTED
+//    并带 data.reason='no-file-bytes'，不伪造成功；
 // - `via` 如实标注：input（直接写 input.files）/ hidden-input（目标不是 input 时回退到
-//   页面上隐藏的 file input，并派发 change）/ drop（DataTransfer drop 事件）；
+//    页面上隐藏的 file input，并派发 change）/ drop（DataTransfer drop 事件）；
 // - 所有事件都是合成事件：trusted:false / synthetic:true。
 
 import type { ElementLike, DomEnvironment } from './dom.ts';
@@ -100,7 +100,7 @@ function dispatch(doc: Document, el: ElementLike, event: Event): void {
   try {
     (el as unknown as Element).dispatchEvent(event);
   } catch {
-    // 页面事件处理器抛错不影响写入结果
+ // 页面事件处理器抛错不影响写入结果
   }
   void doc;
 }
@@ -166,14 +166,14 @@ function dropFiles(doc: Document, target: ElementLike, files: File[]): void {
       try {
         return new DragEventCtor(type, { bubbles: true, cancelable: true, dataTransfer: dt });
       } catch {
-        // 退化到普通 Event + dataTransfer 属性
+ // 退化到普通 Event + dataTransfer 属性
       }
     }
     const event = new Event(type, { bubbles: true, cancelable: true });
     try {
       Object.defineProperty(event, 'dataTransfer', { value: dt, configurable: true });
     } catch {
-      // 忽略
+ // 忽略
     }
     return event;
   };

@@ -13,9 +13,9 @@ export interface OwnerQuad {
   p1: CdpPoint;
   p2: CdpPoint;
   p4: CdpPoint;
-  /** 透视/3D 时存在：右下角。 */
+ /** 透视/3D 时存在：右下角。 */
   p3?: CdpPoint;
-  /** owner 的 CSS 边框盒尺寸（offsetWidth/offsetHeight）。 */
+ /** owner 的 CSS 边框盒尺寸（offsetWidth/offsetHeight）。 */
   width: number;
   height: number;
   borderLeft: number;
@@ -67,7 +67,7 @@ export function projectQuadPoint(quad: OwnerQuad | null | undefined, point: CdpP
   if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
   const borderLeft = Number(quad.borderLeft) || 0;
   const borderTop = Number(quad.borderTop) || 0;
-  // 有 p3 时是透视四边形（perspective/3D）：用 homography，而不是仿射。
+ // 有 p3 时是透视四边形（perspective/3D）：用 homography，而不是仿射。
   const p3 = finitePoint(quad.p3);
   if (p3) {
     const matrix = squareToQuad(p1, p2, p3, p4);

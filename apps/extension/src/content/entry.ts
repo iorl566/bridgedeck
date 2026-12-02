@@ -7,6 +7,8 @@
 
 import { browser } from 'wxt/browser';
 import { PROTOCOL_VERSION } from '../../shared/constants.ts';
+// 内容脚本消息协议（1.9）与 daemon wire 协议（2.0）是两个维度，不能混用。
+import { PROTOCOL_CURRENT } from '../protocol.ts';
 import { parseContentRequest } from './protocol.ts';
 import { browserDomEnvironment, ContentSession, failureOf } from './session.ts';
 
@@ -14,7 +16,7 @@ export interface InstallContentBridgeOptions {
   protocol?: string;
   doc?: Document;
   win?: Window;
-  /** 测试注入：false 时不注册 runtime 监听，只返回 session。 */
+ /** 测试注入：false 时不注册 runtime 监听，只返回 session。 */
   listen?: boolean;
   now?: () => number;
   random?: () => number;
@@ -39,14 +41,14 @@ export function installContentBridge(options: InstallContentBridgeOptions = {}):
   const doc = options.doc ?? document;
   const win = options.win ?? window;
   const session = new ContentSession(browserDomEnvironment(doc, win), {
-    protocol: options.protocol ?? PROTOCOL_VERSION,
+    protocol: options.protocol ?? PROTOCOL_CURRENT,
     now: options.now ?? Date.now,
     random: options.random ?? Math.random,
   });
 
   const marker: ContentBridgeMarker = {
     runtime: 'ts',
-    protocol: options.protocol ?? PROTOCOL_VERSION,
+    protocol: options.protocol ?? PROTOCOL_CURRENT,
     at: Date.now(),
     documentId: session.documentId,
     refs: () => session.refCount,
@@ -56,8 +58,8 @@ export function installContentBridge(options: InstallContentBridgeOptions = {}):
   if (options.listen !== false) {
     browser.runtime.onMessage.addListener((raw, sender, sendResponse) => {
       if (!isContentMessage(raw)) return false;
-      // 定向帧：background 会在 params.targetFrameId 里写明目标帧（iframe 动作/逐帧观察）。
-      // 没有 targetFrameId 时只由主文档回复，避免漏传 frameId 时 iframe 抢先回包。
+ // 定向帧：background 会在 params.targetFrameId 里写明目标帧（iframe 动作/逐帧观察）。
+ // 没有 targetFrameId 时只由主文档回复，避免漏传 frameId 时 iframe 抢先回包。
       const frameId = (sender as { frameId?: unknown } | undefined)?.frameId;
       const params = (raw as { params?: unknown }).params;
       const targetFrameId = params && typeof params === 'object' ? (params as { targetFrameId?: unknown }).targetFrameId : undefined;
@@ -73,8 +75,8 @@ export function installContentBridge(options: InstallContentBridgeOptions = {}):
         sendResponse(parsed.error);
         return false;
       }
-      // click 在 focus 后有 ≤50ms 的有界复核（异步替换 fail-closed）：统一走异步回包、
-      // 保持消息通道打开（返回 true），复核结束后再 sendResponse；不会无界等待。
+ // click 在 focus 后有 ≤50ms 的有界复核（异步替换 fail-closed）：统一走异步回包、
+ // 保持消息通道打开（返回 true），复核结束后再 sendResponse；不会无界等待。
       session.handleAsync(parsed.request).then(
         (reply) => sendResponse(reply),
         (error: unknown) => sendResponse(failureOf(error)),

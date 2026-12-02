@@ -3,19 +3,19 @@
 // 现状：lib/longshot-manifest.js 的 resumeLongshotManifest() 只回答“每个段能不能复用/要不要重取”，
 // 它是**单次恢复**的判定，没有“这次 capture 的进度到哪、还能不能接着拍、拍下去要多少预算”的
 // 语义。真实运行时（tiled-capture 分段 / 滚动长截图）需要的是：
-//   1) 断点：拍完第 k 段时把进度、预算、段 hash、DPR、页面签名落一份 checkpoint，
-//      浏览器/SW 崩溃后能判断“接着拍”还是“必须重拍”；
-//   2) 恢复决策：checkpoint 新鲜 + 段还在 → resume（只补缺段）；checkpoint 过期但分片还在
-//      → restart（重拍，但可复用已校验通过的段做对比证据）；没有分片 → skip；
-//   3) 幂等重放：恢复过程中重复收到的段不能重复计数（网络/消息重发），也不能把乱序段算进去；
-//   4) 预算延续：恢复也要吃同一份预算，剩余 tile 数 × 单 tile 字节 > 剩余预算时必须降级/放弃。
+// 1) 断点：拍完第 k 段时把进度、预算、段 hash、DPR、页面签名落一份 checkpoint，
+// 浏览器/SW 崩溃后能判断“接着拍”还是“必须重拍”；
+// 2) 恢复决策：checkpoint 新鲜 + 段还在 → resume（只补缺段）；checkpoint 过期但分片还在
+// → restart（重拍，但可复用已校验通过的段做对比证据）；没有分片 → skip；
+// 3) 幂等重放：恢复过程中重复收到的段不能重复计数（网络/消息重发），也不能把乱序段算进去；
+// 4) 预算延续：恢复也要吃同一份预算，剩余 tile 数 × 单 tile 字节 > 剩余预算时必须降级/放弃。
 //
 // 本模块只做决策与状态推演，不碰 IndexedDB/画布：
-//   createCheckpoint()/checkpointFromManifest() —— 造断点（运行时落盘用）；
-//   validateCheckpoint()/checkpointDigest()    —— 结构与摘要自检；
-//   planResume()        —— 决策：done/continue/resume/rewrite/restart/skip + 待拍段 + 预算证据；
-//   applyResumeSegments() —— 幂等吸收恢复出来的段（重复/越界只记证据，不重复计数）；
-//   resumeProgress()/resumeSummary()/resumeWire()/describeResume()。
+// createCheckpoint()/checkpointFromManifest() —— 造断点（运行时落盘用）；
+// validateCheckpoint()/checkpointDigest() —— 结构与摘要自检；
+// planResume() —— 决策：done/continue/resume/rewrite/restart/skip + 待拍段 + 预算证据；
+// applyResumeSegments() —— 幂等吸收恢复出来的段（重复/越界只记证据，不重复计数）；
+// resumeProgress()/resumeSummary()/resumeWire()/describeResume()。
 
 import { hashLongshotBytes } from './longshot-manifest.js';
 
@@ -24,11 +24,11 @@ export const CHECKPOINT_VERSION = 1;
 export const RESUME_ACTIONS = Object.freeze(['done', 'continue', 'resume', 'rewrite', 'restart', 'skip']);
 
 export const CHECKPOINT_DEFAULTS = Object.freeze({
-  // 断点默认新鲜期：和 longshot-manifest 的 TTL 同量级，但更短（页面布局半小时内大概率变了）。
+ // 断点默认新鲜期：和 longshot-manifest 的 TTL 同量级，但更短（页面布局半小时内大概率变了）。
   maxAgeMs: 30 * 60 * 1000,
-  // 同一次 capture 最多续拍次数（超过说明页面一直在变，应该放弃而不是无限续）。
+ // 同一次 capture 最多续拍次数（超过说明页面一直在变，应该放弃而不是无限续）。
   maxAttempts: 3,
-  // 恢复时单个 tile 的估算字节（预算换算用；与 capture-stream 的 chunk 量级一致）。
+ // 恢复时单个 tile 的估算字节（预算换算用；与 capture-stream 的 chunk 量级一致）。
   estimatedTileBytes: 96 * 1024,
 });
 
@@ -76,10 +76,10 @@ function normalizeDone(done) {
 /**
  * 造断点。
  * @param {{
- *   captureId: string, total: number, done?: Array<number|object>, dpr?: number,
- *   width?: number, height?: number, url?: string, tabId?: number,
- *   segments?: Array<object>, budget?: object, used?: object, attempts?: number,
- *   state?: string, now?: number, signature?: string,
+ * captureId: string, total: number, done?: Array<number|object>, dpr?: number,
+ * width?: number, height?: number, url?: string, tabId?: number,
+ * segments?: Array<object>, budget?: object, used?: object, attempts?: number,
+ * state?: string, now?: number, signature?: string,
  * }} params
  */
 export function createCheckpoint(params = {}) {
@@ -202,18 +202,18 @@ export function checkpointDigest(checkpoint) {
  * 恢复决策（核心）。
  *
  * @param {{
- *   checkpoint: object|null,
- *   manifest?: object|null,
- *   total?: number,
- *   available?: Array<number|object>,
- *   now?: number, maxAgeMs?: number, attempts?: number,
- *   budget?: object|null,
- *   pageSignature?: string,
+ * checkpoint: object|null,
+ * manifest?: object|null,
+ * total?: number,
+ * available?: Array<number|object>,
+ * now?: number, maxAgeMs?: number, attempts?: number,
+ * budget?: object|null,
+ * pageSignature?: string,
  * }} params
  * @returns {{
- *   ok: boolean, action: string, total: number, done: number[], pending: number[],
- *   tiles: Array<object>, reasons: string[], expired: boolean, ageMs: number,
- *   budget: object|null, evidence: object,
+ * ok: boolean, action: string, total: number, done: number[], pending: number[],
+ * tiles: Array<object>, reasons: string[], expired: boolean, ageMs: number,
+ * budget: object|null, evidence: object,
  * }}
  */
 export function planResume(params = {}) {
@@ -234,8 +234,8 @@ export function planResume(params = {}) {
     intOr(params.total, checkpoint ? intOr(checkpoint.total, 0) : intOr(manifest && manifest.total, 0)),
   );
   const doneFromCheckpoint = checkpoint ? normalizeDone(checkpoint.done) : [];
-  // 区分“调用方没报盘上分片”（available 未提供 → 信任 checkpoint）与
-  // “报了但一个都没有”（available: [] → checkpoint 的段全丢了，必须重拍）。
+ // 区分“调用方没报盘上分片”（available 未提供 → 信任 checkpoint）与
+ // “报了但一个都没有”（available: [] → checkpoint 的段全丢了，必须重拍）。
   const availableProvided = params.available != null;
   const done = availableProvided ? doneFromCheckpoint.filter((index) => available.has(index)) : doneFromCheckpoint;
   const pending = [];
@@ -298,7 +298,7 @@ export function planResume(params = {}) {
   if (expired) reasons.push('checkpoint 过期（' + Math.round(ageMs / 1000) + 's > ' + Math.round(maxAgeMs / 1000) + 's）');
   if (signatureChanged) reasons.push('页面签名变化（' + checkpoint.signature + ' → ' + pageSignature + '）');
   if (!available.size && doneFromCheckpoint.length && availableProvided) {
-    // checkpoint 说拍过、但盘上一段都没有：分片被清理，必须整页重拍。
+ // checkpoint 说拍过、但盘上一段都没有：分片被清理，必须整页重拍。
     return {
       ok: true, action: 'restart', total, done: [], pending: pending.length ? pending : [...Array(total).keys()],
       tiles: pending.map((index) => ({ index, reason: 'missing-shard' })),

@@ -3,10 +3,10 @@
 // 设计取向（与 src/capture、src/cdp 一致）：
 // - 不在模块加载期读 `chrome`/`browser` 全局：所有外部能力都由调用方注入，Node 单测可离线 import；
 // - 记录的可序列化字段（list/status 公开面）与内部字段（blob/bytes）分开：
-//   公开面只回可 JSON 化的值，二进制只在 fetch/verify/recover 内部使用；
+//    公开面只回可 JSON 化的值，二进制只在 fetch/verify/recover 内部使用；
 // - 字段命名与 CLI/daemon 侧 `bridge video *`（cli/commands/video.mjs）的既有契约对齐：
-//   completeness / stop_reason / chunks / fragments / journal / faststart / finish_via /
-//   complete_frames / durability_policy / fsync_supported / storage_persisted。
+//    completeness / stop_reason / chunks / fragments / journal / faststart / finish_via /
+//    complete_frames / durability_policy / fsync_supported / storage_persisted。
 
 /** 录制生命周期（idle → recording → finalizing → ready/failed；恢复进入 recovered）。 */
 export type RecordingPhase = 'idle' | 'recording' | 'finalizing' | 'ready' | 'failed' | 'recovered';

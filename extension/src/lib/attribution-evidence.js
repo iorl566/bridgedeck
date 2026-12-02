@@ -3,12 +3,12 @@
 // 归因判定本身在内容脚本（content/cooperation.js）：Agent 派发输入前登记
 // expectation，事件 timeStamp（performance 时基）与 expectation.perfAt 相差 ≤1.5ms
 // 就判 Agent；否则按人工（deny-by-default）。但后台一直缺少一份“可读证据”：
-//   - 谁在动：Agent（时间戳/坐标/宽限）还是人类（真实 isTrusted 输入）；
-//   - 动在哪：哪个 frame、哪个控件、什么类型的事件、什么坐标；
-//   - 时间证据：skewMs、容差、是否落在容差内、证据新鲜度；
-//   - 冲突：Agent 输入窗口与人工活动同时出现时如何裁决。
-// 本模块把内容脚本 frameState + 后台 human-state + Agent 输入窗口合成一份证据，
-// 供 CLI（cooperate sync / 状态快照）与 toolbar 读取。纯函数，便于单测。
+// - 谁在动：Agent（时间戳/坐标/宽限）还是人类（真实 isTrusted 输入）；
+// - 动在哪：哪个 frame、哪个控件、什么类型的事件、什么坐标；
+// - 时间证据：skewMs、容差、是否落在容差内、证据新鲜度；
+// - 冲突：Agent 输入窗口与人工活动同时出现时如何裁决。
+//    本模块把内容脚本 frameState + 后台 human-state + Agent 输入窗口合成一份证据，
+//    供 CLI（cooperate sync / 状态快照）与 toolbar 读取。纯函数，便于单测。
 
 export const ATTRIBUTION_TIME_TOLERANCE_MS = 1.5;
 const ATTRIBUTION_FRESH_MS = 5000;
@@ -57,7 +57,7 @@ function pickWhere(frameState, humanState, expectation) {
 /**
  * 判定一条归因记录归属谁。
  * @param {{attribution?: object, humanState?: object, agentWindow?: {start:number,end:number}|null,
- *          now?: number, toleranceMs?: number}} input
+ * now?: number, toleranceMs?: number}} input
  */
 export function classifyAttribution(input = {}) {
   const now = num(input.now) || Date.now();
@@ -69,7 +69,7 @@ export function classifyAttribution(input = {}) {
   const windowActive = Boolean(agentWindow)
     && now >= num(agentWindow.start) - 50
     && now <= (agentWindow.end === Infinity ? now : num(agentWindow.end) + 500);
-  // 1) 内容脚本给出的最近归因（最权威：它拿到了真实事件 timeStamp）。
+ // 1) 内容脚本给出的最近归因（最权威：它拿到了真实事件 timeStamp）。
   if (attribution && num(attribution.at) > 0 && now - num(attribution.at) <= ATTRIBUTION_FRESH_MS) {
     const owner = attribution.owner === 'agent' ? 'agent' : attribution.owner === 'human' ? 'human' : 'unknown';
     const reason = String(attribution.reason || '');
@@ -91,7 +91,7 @@ export function classifyAttribution(input = {}) {
       source: 'content',
     };
   }
-  // 2) 后台 human-state（页面 human-watch 的 isTrusted 输入快照）：没有内容脚本归因时的兜底。
+ // 2) 后台 human-state（页面 human-watch 的 isTrusted 输入快照）：没有内容脚本归因时的兜底。
   if (humanAt > 0 && now - humanAt <= HUMAN_ACTIVE_MS) {
     return {
       who: 'human',
@@ -107,7 +107,7 @@ export function classifyAttribution(input = {}) {
       source: 'human-state',
     };
   }
-  // 3) Agent 输入窗口内、既没有内容归因也没有人工活动：按 Agent 宽限。
+ // 3) Agent 输入窗口内、既没有内容归因也没有人工活动：按 Agent 宽限。
   if (windowActive) {
     return {
       who: 'agent',
@@ -141,8 +141,8 @@ export function classifyAttribution(input = {}) {
 /**
  * 合成一份可直接输出的归因证据。
  * @param {{frameState?: object, frames?: Array<{frameId:number, url:string, frameState:object}>,
- *          humanState?: object, expectation?: object, agentWindow?: object, now?: number,
- *          toleranceMs?: number}} input
+ * humanState?: object, expectation?: object, agentWindow?: object, now?: number,
+ * toleranceMs?: number}} input
  */
 export function buildHumanInputEvidence(input = {}) {
   const now = num(input.now) || Date.now();

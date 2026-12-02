@@ -12,7 +12,7 @@ export interface StubHttpCall {
   method: string;
   url: string;
   headers: http.IncomingHttpHeaders;
-  /** JSON.parse 后的请求体；不是 JSON 时为 undefined。 */
+ /** JSON.parse 后的请求体；不是 JSON 时为 undefined。 */
   body: unknown;
   rawBody: string;
 }
@@ -55,7 +55,7 @@ export async function startStubHttpServer(handler: StubHttpHandler): Promise<Stu
         try {
           response.end(JSON.stringify({ ok: false, error: { code: 'E_STUB_FAILURE', message: 'stub handler 抛错' } }));
         } catch {
-          // 连接已被客户端中止时忽略
+ // 连接已被客户端中止时忽略
         }
       }
     })();
@@ -132,7 +132,7 @@ export class FakeClock {
     if (typeof handle === 'number') this.timers.delete(handle);
   }
 
-  /** 推进到 current+ms，按到期顺序同步执行回调（回调新注册的定时器也参与本轮）。 */
+ /** 推进到 current+ms，按到期顺序同步执行回调（回调新注册的定时器也参与本轮）。 */
   advance(ms: number): void {
     const target = this.current + Math.max(0, ms);
     for (let guard = 0; guard < 10_000; guard += 1) {
@@ -196,7 +196,7 @@ export class FakeWebSocket {
     this.closed = { code: code ?? null, reason: reason ?? null };
   }
 
-  /** 解析已发送帧。 */
+ /** 解析已发送帧。 */
   frames(): Array<Record<string, unknown>> {
     return this.sent.map((raw) => JSON.parse(raw) as Record<string, unknown>);
   }
@@ -206,7 +206,7 @@ export class FakeWebSocket {
     return last ? (JSON.parse(last) as Record<string, unknown>) : null;
   }
 
-  // ---- 测试驱动面 ----
+ // ---- 测试驱动面 ----
 
   driveOpen(): void {
     this.readyState = 1;

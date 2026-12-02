@@ -9,8 +9,8 @@
 // - 跨 frame 子图（iframe owner 节点 + frame 子图，用于 relations/context 的 frame 分支）。
 //
 // 生成命令（facts JSON 变更后重跑）：
-//   $env:PATH='D:\tools\node;' + $env:PATH
-//   node apps/extension/tests/support/write-vom-fixtures.ts
+// $env:PATH='D:\tools\node;' + $env:PATH
+// node apps/extension/tests/support/write-vom-fixtures.ts
 //
 // 单测 `tests/vom-facts.test.ts` 会断言「重新抽取 == 已提交夹具」，防止夹具与实现漂移。
 
@@ -18,7 +18,7 @@ import type { FakeElementSpec } from './fake-dom.ts';
 import type { VomFactsFrame } from '../../src/content/vom-facts.ts';
 
 export interface VomFixturePage {
-  /** 夹具文件名（tests/fixtures/vom-facts/<name>.json）。 */
+ /** 夹具文件名（tests/fixtures/vom-facts/<name>.json）。 */
   name: string;
   title: string;
   url: string;

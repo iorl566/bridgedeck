@@ -5,7 +5,7 @@
 //
 // 采集与编码策略（失败一律如实降级，不伪造 faststart/mp4）：
 // 1) tabCapture 流：优先 MediaStreamTrackProcessor → canvas → mediabunny CanvasSource（MP4, fastStart:'in-memory'）；
-//    MediaStreamTrackProcessor/编码器不可用 → MediaRecorder（优先 MP4，其次 WebM）→ 能重封装才置 faststart；
+// MediaStreamTrackProcessor/编码器不可用 → MediaRecorder（优先 MP4，其次 WebM）→ 能重封装才置 faststart；
 // 2) 逐帧：Page.screencastFrame 的 JPEG → canvas → 同一个编码器（fps 由固定节拍泵帧，保证时长/帧数）；
 // 3) 结束后统一做容器/分片日记分析，byte 级结论回传 service（SW）落库。
 //
@@ -82,7 +82,7 @@ function sendToService(message: Record<string, unknown>): void {
   try {
     void runtime.sendMessage({ ...message, from: OFFSCREEN_SOURCE }).catch(() => {});
   } catch {
-    // 服务工作线程可能已退出：结果仍保存在 lastResult，可经 bb.rec.last 回读
+ // 服务工作线程可能已退出：结果仍保存在 lastResult，可经 bb.rec.last 回读
   }
 }
 
@@ -106,7 +106,7 @@ interface EncoderSession {
   target: BufferTarget;
   canvas: HTMLCanvasElement;
   context: CanvasRenderingContext2D;
-  /** 实际使用的 codec（WebCodecs AVC 不可用时退 VP9/AV1/HEVC，mime 仍是 MP4）。 */
+ /** 实际使用的 codec（WebCodecs AVC 不可用时退 VP9/AV1/HEVC，mime 仍是 MP4）。 */
   codec: EncoderCodec;
   frames: number;
   fps: number;
@@ -213,11 +213,11 @@ async function startEncoder(
         reader: null,
         closed: false,
       };
-      // 先编一帧探针：编码器配置错误（headless 没有硬编等）在这里就暴露，
-      // 可以换下一个 codec，而不是等到 stop 时才发现一个空文件。
+ // 先编一帧探针：编码器配置错误（headless 没有硬编等）在这里就暴露，
+ // 可以换下一个 codec，而不是等到 stop 时才发现一个空文件。
       await source.add(0, 1 / session.fps);
       session.frames = 1;
-      // 固定节拍泵帧：即使采集端一帧没来也能产出黑帧，保证时长/帧数/字节数可信。
+ // 固定节拍泵帧：即使采集端一帧没来也能产出黑帧，保证时长/帧数/字节数可信。
       session.timer = offscreenWindow().setInterval(() => {
         if (session.closed) return;
         const timestamp = session.frames / session.fps;
@@ -351,12 +351,12 @@ async function startStream(message: StartMessage): Promise<{ ok: true; mime: str
   } as unknown as MediaStreamConstraints);
   mediaStream = stream;
   meta = readMeta(message, 'stream');
-  // 新录制开始：清掉上一条录制的 lastResult/stop_reason，避免 STOP 竞态回读到旧结果。
+ // 新录制开始：清掉上一条录制的 lastResult/stop_reason，避免 STOP 竞态回读到旧结果。
   lastResult = null;
   stopReason = 'user';
   const bitrate = Number(message.bitrate) > 0 ? Number(message.bitrate) : 4_000_000;
 
-  // 1) 优先 WebCodecs 编码器（输出 MP4，faststart 由 muxer 保证；codec 按可用性回退）。
+ // 1) 优先 WebCodecs 编码器（输出 MP4，faststart 由 muxer 保证；codec 按可用性回退）。
   try {
     const track = stream.getVideoTracks()[0];
     const settings = track && typeof track.getSettings === 'function' ? track.getSettings() : {};
@@ -377,7 +377,7 @@ async function startStream(message: StartMessage): Promise<{ ok: true; mime: str
     scheduleAutoStop(Number(message.durationMs));
     return { ok: true, mime: 'video/mp4', startedAt: meta.startedAt, mode: 'stream', encoder: session.codec };
   } catch {
-    // 编码器不可用：回退 MediaRecorder（mime 如实写实际格式）。
+ // 编码器不可用：回退 MediaRecorder（mime 如实写实际格式）。
     if (encoder) {
       const failed = encoder;
       encoder = null;
@@ -385,7 +385,7 @@ async function startStream(message: StartMessage): Promise<{ ok: true; mime: str
         failed.closed = true;
         if (failed.timer !== null) offscreenWindow().clearInterval(failed.timer);
       } catch {
-        // 忽略
+ // 忽略
       }
     }
   }
@@ -394,7 +394,7 @@ async function startStream(message: StartMessage): Promise<{ ok: true; mime: str
   try {
     recorder = startRecorder(stream, message);
   } catch (error) {
-    // MediaRecorder 也不可用：清掉流/元数据，避免离屏停在半启动状态挡住重试。
+ // MediaRecorder 也不可用：清掉流/元数据，避免离屏停在半启动状态挡住重试。
     stopMediaStream();
     meta = null;
     throw error;
@@ -426,14 +426,14 @@ function attachTrackReader(stream: MediaStream, width: number, height: number): 
         try {
           session.context.drawImage(value as unknown as CanvasImageSource, 0, 0, width, height);
         } catch {
-          // 坏帧丢弃
+ // 坏帧丢弃
         } finally {
           try { value.close(); } catch { /* 忽略 */ }
         }
       }
     })().catch(() => { /* 帧流结束时静默 */ });
   } catch {
-    // TrackProcessor 不可用：固定节拍泵帧仍然会产出黑帧，录制不会空
+ // TrackProcessor 不可用：固定节拍泵帧仍然会产出黑帧，录制不会空
   }
 }
 
@@ -453,7 +453,7 @@ async function startFrames(message: StartMessage): Promise<{ ok: true; mime: str
   context.fillStyle = '#000000';
   context.fillRect(0, 0, width, height);
   meta = readMeta(message, 'frames');
-  // 新录制开始：清掉上一条录制的 lastResult/stop_reason，避免 STOP 竞态回读到旧结果。
+ // 新录制开始：清掉上一条录制的 lastResult/stop_reason，避免 STOP 竞态回读到旧结果。
   lastResult = null;
   stopReason = 'user';
   const bitrate = Number(message.bitrate) > 0 ? Number(message.bitrate) : 4_000_000;
@@ -462,7 +462,7 @@ async function startFrames(message: StartMessage): Promise<{ ok: true; mime: str
   try {
     session = await startEncoder(canvas, context, width, height, bitrate, fps);
   } catch (error) {
-    // 编码器起不来：清空元数据，返回结构化错误让 SW 决定回退（tabCapture）还是报失败。
+ // 编码器起不来：清空元数据，返回结构化错误让 SW 决定回退（tabCapture）还是报失败。
     meta = null;
     throw error;
   }
@@ -487,7 +487,7 @@ async function drawFrame(dataUrl: string): Promise<void> {
       bitmap.close();
     }
   } catch {
-    // 坏帧直接丢弃（固定节拍仍会泵出上一帧）
+ // 坏帧直接丢弃（固定节拍仍会泵出上一帧）
   }
 }
 
@@ -556,7 +556,7 @@ async function buildEncoderResult(data: Uint8Array): Promise<OffscreenRecordingR
     mime: 'video/mp4',
     fragments,
     finishVia: 'encoder',
-    // faststart 由 muxer 的 fastStart:'in-memory' 保证，但这里仍以实测为准（moov 在 mdat 前且无 moof）。
+ // faststart 由 muxer 的 fastStart:'in-memory' 保证，但这里仍以实测为准（moov 在 mdat 前且无 moof）。
     faststart: container.faststart === true && container.hasMoof === false,
     completeFrames,
     mode: meta?.mode === 'frames' ? 'frames' : 'stream',
@@ -669,7 +669,7 @@ function stopRecording(): Promise<OffscreenRecordingResult> {
 async function abortRecording(): Promise<void> {
   clearStopTimer();
   if (stopPromise) {
-    // 已在收尾：等它结束（结果由 stop/LAST 路径决定），然后清空活动态。
+ // 已在收尾：等它结束（结果由 stop/LAST 路径决定），然后清空活动态。
     try { await stopPromise; } catch { /* 忽略 */ }
   }
   const activeEncoder = encoder;

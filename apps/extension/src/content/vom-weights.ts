@@ -9,8 +9,8 @@
 // - token 估算复用 packages/vom/tokens.ts（VOM_TOKEN_SAFETY_FACTOR=1.1，不造第二套）；
 // - 语义组不重造：直接消费 packages/vom context 的 groups（VomContextGroup）；
 // - 计费模型：cjk-heuristic-v2 / chars-per-4 与 JS 逐值一致；o200k 需要随扩展打包的
-//   词表（vendor/o200k），TS 扩展目前没有该资产 → 如实回退到 CJK 启发式并在
-//   ledger.tokenizer/fallback 里标注，模型名仍是调用方请求的 o200k（不谎称走了 BPE）。
+//    词表（vendor/o200k），TS 扩展目前没有该资产 → 如实回退到 CJK 启发式并在
+//    ledger.tokenizer/fallback 里标注，模型名仍是调用方请求的 o200k（不谎称走了 BPE）。
 //
 // 输出仍是 observe 既有字段名（vomWeights/vomExplain），不引入新契约。
 
@@ -159,7 +159,7 @@ export function scoreVomNode(node: VomScoreNodeLike, weights: Record<string, num
       || ['main', 'nav', 'header', 'footer', 'form'].includes(tagName);
   });
   add('landmark', landmark ? 1 : 0, w['landmark']);
-  // 祖先链在 rich.ts 里是 id 字符串（不是对象）：无法判定 landmark 时记 0，不臆测。
+ // 祖先链在 rich.ts 里是 id 字符串（不是对象）：无法判定 landmark 时记 0，不臆测。
   const score = factors.reduce((sum, factor) => sum + factor.score, 0);
   return { score, factors };
 }
@@ -216,11 +216,11 @@ export type VomBillingModel = 'cjk-heuristic-v2' | 'chars-per-4' | 'o200k';
 export const VOM_BILLING_MODELS: readonly VomBillingModel[] = Object.freeze(['cjk-heuristic-v2', 'chars-per-4', 'o200k']);
 
 export interface VomBillingLedger {
-  /** 调用方请求的模型名（CLI --vom-billing-model）。 */
+ /** 调用方请求的模型名（CLI --vom-billing-model）。 */
   model: VomBillingModel;
-  /** 实际使用的 token 口径实现。 */
+ /** 实际使用的 token 口径实现。 */
   tokenizer: 'cjk-heuristic-v2' | 'chars-per-4';
-  /** o200k 词表不可用时为 true（如实标注，不谎称 BPE）。 */
+ /** o200k 词表不可用时为 true（如实标注，不谎称 BPE）。 */
   fallback: boolean;
   fallbackReason: string | null;
   safetyFactor: number;
@@ -236,8 +236,8 @@ function billingUnitOf(model: VomBillingModel): (node: VomScoreNodeLike) => numb
     return (node) => 8 + Math.ceil((String(node?.name ?? '').length / 4) * VOM_TOKEN_SAFETY_FACTOR);
   }
   if (model === 'o200k') {
-    // o200k 词表（vendor/o200k/*.tiktoken）未随 TS 扩展打包；这里回退到 CJK 启发式，
-    // 并在 ledger.tokenizer/fallback 里显式标注，避免把“回退值”当成真实 BPE 计费。
+ // o200k 词表（vendor/o200k/*.tiktoken）未随 TS 扩展打包；这里回退到 CJK 启发式，
+ // 并在 ledger.tokenizer/fallback 里显式标注，避免把“回退值”当成真实 BPE 计费。
     return (node) => estimateCjkVomTokens(node);
   }
   return (node) => estimateCjkVomTokens(node);
@@ -657,9 +657,9 @@ export function applyVomWeights<N extends VomScoreNodeLike>(
   const profile = resolveVomProfile(options.vomProfile);
   const customWeights = options.vomWeights ?? {};
   const customKeys = Object.keys(customWeights);
-  // 1) 打分（原地写 vomScore/vomFactors，保持节点对象身份）。
+ // 1) 打分（原地写 vomScore/vomFactors，保持节点对象身份）。
   let working: N[] = attachVomScores(nodes, customWeights) as N[];
-  // 2) 语义组预算（--vom-semantic-max-groups / -min-score / -max-tokens / --vom-group-context）。
+ // 2) 语义组预算（--vom-semantic-max-groups / -min-score / -max-tokens / --vom-group-context）。
   let semanticFiltered: VomSemanticFiltered | null = null;
   if (options.vomSemanticMaxGroups !== undefined || options.vomSemanticMinScore !== undefined
     || options.vomSemanticMaxTokens !== undefined) {
@@ -672,33 +672,33 @@ export function applyVomWeights<N extends VomScoreNodeLike>(
     working = applied.nodes;
     semanticFiltered = applied.semanticFiltered;
   }
-  // 3) excludeHidden：只丢“画不出来”的节点（display/visibility/aria/可见性事实）。
+ // 3) excludeHidden：只丢“画不出来”的节点（display/visibility/aria/可见性事实）。
   const excludeHidden = options.vomExcludeHidden === true || profile?.excludeHidden === true;
   const hiddenDropped = excludeHidden
     ? working.filter((node) => node.visible === false || node.inViewport === false)
     : [];
   if (hiddenDropped.length) working = working.filter((node) => !(node.visible === false || node.inViewport === false));
-  // 4) 最低分（profile 优先于显式参数，与 JS 相同：显式参数 wins）。
+ // 4) 最低分（profile 优先于显式参数，与 JS 相同：显式参数 wins）。
   const minScore = options.vomMinScore !== undefined
     ? options.vomMinScore
     : (profile?.minScore !== undefined ? profile.minScore : undefined);
   if (minScore !== undefined) working = filterVomNodesByScore(working, minScore);
-  // 5) 排序（--vom-rank）。
+ // 5) 排序（--vom-rank）。
   const ranked = options.vomRank === true;
   if (ranked) working = rankVomNodes(working);
-  // 6) 组压缩（--vom-per-group / --vom-group-tokens）。
+ // 6) 组压缩（--vom-per-group / --vom-group-tokens）。
   const compactRequested = options.vomPerGroup !== undefined || options.vomGroupTokens !== undefined;
   const compacted = compactRequested
     ? compactVomNodesByGroups(working, groups, { perGroup: options.vomPerGroup, maxGroupTokens: options.vomGroupTokens })
     : null;
   if (compacted) working = compacted.nodes;
-  // 7) 节点/token/top 预算（profile 提供缺省上限）。
+ // 7) 节点/token/top 预算（profile 提供缺省上限）。
   const maxNodes = options.vomMaxNodes !== undefined ? options.vomMaxNodes : profile?.maxNodes;
   const maxTokens = options.vomMaxTokens !== undefined ? options.vomMaxTokens : profile?.maxTokens;
   const top = options.vomTop !== undefined && options.vomTop > 0 ? options.vomTop : 0;
   const report = evaluateVomBudget(working, { maxNodes, maxTokens, top });
   working = report.nodes;
-  // 8) 计费账本（对最终节点计费；estimatedTokens 与 billing.totalTokens 同源）。
+ // 8) 计费账本（对最终节点计费；estimatedTokens 与 billing.totalTokens 同源）。
   const billing = createBillingLedger(working, { model: options.vomBillingModel ?? 'o200k' });
   const vomWeights: VomWeightsPayload = {
     version: VOM_WEIGHTS_VERSION,

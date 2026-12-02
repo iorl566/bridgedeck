@@ -1,0 +1,4582 @@
+{
+  "schema": "bridge.method-schemas/1",
+  "generator": "tools/schema-freeze.mjs",
+  "source": [
+    "lib/schemas.mjs"
+  ],
+  "counts": {
+    "methods": 155,
+    "withRequired": 16
+  },
+  "methods": {
+    "actionable": {
+      "required": [],
+      "properties": {
+        "expectRevision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ref": {
+          "type": "string"
+        },
+        "selector": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "stableRef": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "audit.list": {
+      "required": [],
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "since": {
+          "type": "number",
+          "minimum": 0
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "blur": {
+      "required": [],
+      "properties": {
+        "expectRevision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ref": {
+          "type": "string"
+        },
+        "selector": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "stableRef": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "browsers": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "click": {
+      "required": [],
+      "properties": {
+        "button": {
+          "type": "string",
+          "enum": [
+            "left",
+            "middle",
+            "right"
+          ]
+        },
+        "clickCount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "force": {
+          "type": "boolean"
+        },
+        "modifiers": {
+          "type": "array"
+        },
+        "ref": {
+          "type": "string"
+        },
+        "selector": {
+          "type": "string"
+        },
+        "settleMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stableRef": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "trusted": {
+          "type": "boolean"
+        },
+        "waitTimeoutMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 120000
+        }
+      }
+    },
+    "click-backend": {
+      "required": [],
+      "properties": {
+        "backendId": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "click-point": {
+      "required": [],
+      "properties": {
+        "capture": {
+          "type": "string"
+        },
+        "imageX": {
+          "type": "integer"
+        },
+        "imageY": {
+          "type": "integer"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "console": {
+      "required": [],
+      "properties": {
+        "includeStack": {
+          "type": "boolean"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2000
+        },
+        "maxTextChars": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "since": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "control-hint": {
+      "required": [],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "cooperate.handback": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "cooperate.hold": {
+      "required": [],
+      "properties": {
+        "held": {
+          "type": "boolean"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "cooperate.sync": {
+      "required": [],
+      "properties": {
+        "contextLines": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "matchText": {
+          "type": "string"
+        },
+        "maxTokens": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "policy": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "strict",
+            "target"
+          ]
+        },
+        "probeHover": {
+          "type": "boolean"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "cooperate.wait": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "debug.capabilities": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "debug.coverage": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "debug.current": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "trace": {}
+      }
+    },
+    "debug.delete": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "debug.fetch_probe": {
+      "required": [],
+      "properties": {
+        "ms": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "debug.history": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "debug.performance": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "debug.pin": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "debug.pinned": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "debug.request": {
+      "required": [],
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "budget": {
+          "type": "integer",
+          "minimum": 4096,
+          "maximum": 262144
+        },
+        "commandId": {
+          "type": "string"
+        },
+        "fields": {
+          "type": "array"
+        },
+        "id": {},
+        "includeControlled": {
+          "type": "boolean"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "maxChars": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16384
+        },
+        "method": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65536
+        },
+        "part": {
+          "type": "string"
+        },
+        "pointer": {
+          "type": "string"
+        },
+        "replay": {
+          "type": "object"
+        },
+        "resourceType": {
+          "type": "string"
+        },
+        "rule": {
+          "type": "object"
+        },
+        "runId": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "since": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "slowMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 60000
+        },
+        "state": {
+          "type": "string"
+        },
+        "status": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 599
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "url": {
+          "type": "string"
+        },
+        "waitMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 60000
+        },
+        "windowMs": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 10000
+        }
+      }
+    },
+    "debug.rule_add": {
+      "required": [],
+      "properties": {
+        "rule": {
+          "type": "object"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "debug.rule_clear": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "debug.rule_disable": {
+      "required": [],
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "debug.rule_enable": {
+      "required": [],
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "debug.rule_export": {
+      "required": [],
+      "properties": {
+        "output": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "debug.rule_import": {
+      "required": [],
+      "properties": {
+        "rules": {
+          "type": "array"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "debug.rule_list": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "debug.rule_remove": {
+      "required": [],
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "debug.start": {
+      "required": [],
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "bodies": {
+          "type": "boolean"
+        },
+        "budget": {
+          "type": "integer",
+          "minimum": 4096,
+          "maximum": 262144
+        },
+        "commandId": {
+          "type": "string"
+        },
+        "fields": {
+          "type": "array"
+        },
+        "id": {
+          "type": "string"
+        },
+        "includeControlled": {
+          "type": "boolean"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "maxChars": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16384
+        },
+        "method": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65536
+        },
+        "part": {
+          "type": "string"
+        },
+        "pointer": {
+          "type": "string"
+        },
+        "replay": {
+          "type": "object"
+        },
+        "resourceType": {
+          "type": "string"
+        },
+        "rule": {
+          "type": "object"
+        },
+        "runId": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "since": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "slowMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 60000
+        },
+        "state": {
+          "type": "string"
+        },
+        "status": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 599
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "url": {
+          "type": "string"
+        },
+        "waitMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 60000
+        },
+        "windowMs": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 10000
+        }
+      }
+    },
+    "debug.stop": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "trace": {},
+        "traceOrigin": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "debugger.detach": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "debugger.simulate-detach": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "diagnostics.ui": {
+      "required": [],
+      "properties": {
+        "page": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "dialog.accept": {
+      "required": [],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "text": {
+          "type": "string"
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "dialog.arm": {
+      "required": [],
+      "properties": {
+        "alert": {
+          "type": "string"
+        },
+        "beforeUnload": {
+          "type": "string"
+        },
+        "confirm": {
+          "type": "string"
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "promptText": {
+          "type": "string"
+        },
+        "queue": {
+          "type": "boolean"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "dialog.disarm": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "dialog.dismiss": {
+      "required": [],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "text": {
+          "type": "string"
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "dialog.handle": {
+      "required": [],
+      "properties": {
+        "accept": {
+          "type": "boolean"
+        },
+        "dismiss": {
+          "type": "boolean"
+        },
+        "promptText": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "dialog.list": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "dialog.status": {
+      "required": [],
+      "properties": {
+        "clear": {
+          "type": "boolean"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "download": {
+      "required": [],
+      "properties": {
+        "browserRelativeDir": {
+          "type": "string"
+        },
+        "expectRevision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxByteSize": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "out": {
+          "type": "string"
+        },
+        "ref": {
+          "type": "string"
+        },
+        "selector": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "stableRef": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "url": {
+          "type": "string"
+        }
+      }
+    },
+    "drag": {
+      "required": [],
+      "properties": {
+        "button": {
+          "type": "string",
+          "enum": [
+            "left",
+            "middle",
+            "right"
+          ]
+        },
+        "capture": {
+          "type": "string"
+        },
+        "delta": {},
+        "durationMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5000
+        },
+        "holdMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5000
+        },
+        "imageDx": {
+          "type": "integer"
+        },
+        "imageDy": {
+          "type": "integer"
+        },
+        "imageX": {
+          "type": "integer"
+        },
+        "imageY": {
+          "type": "integer"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "press-move-release",
+            "click-move-click",
+            "hold"
+          ]
+        },
+        "modifiers": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 15
+        },
+        "observationId": {
+          "type": "string"
+        },
+        "settleMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "source": {},
+        "steps": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 60
+        },
+        "target": {},
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "waitTimeoutMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 120000
+        }
+      }
+    },
+    "emulate": {
+      "required": [],
+      "properties": {
+        "acceptLanguage": {
+          "type": "string"
+        },
+        "device": {
+          "type": "string"
+        },
+        "dpr": {
+          "type": "number",
+          "minimum": 0
+        },
+        "geolocation": {
+          "type": "object"
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "locale": {
+          "type": "string"
+        },
+        "mobile": {
+          "type": "boolean"
+        },
+        "platform": {
+          "type": "string"
+        },
+        "reset": {
+          "type": "boolean"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "timezone": {
+          "type": "string"
+        },
+        "touch": {
+          "type": "boolean"
+        },
+        "ua": {
+          "type": "string"
+        },
+        "userAgent": {
+          "type": "string"
+        },
+        "viewport": {
+          "type": "object"
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "evaluate": {
+      "required": [
+        "expression"
+      ],
+      "properties": {
+        "awaitPromise": {
+          "type": "boolean"
+        },
+        "expression": {
+          "type": "string"
+        },
+        "returnByValue": {
+          "type": "boolean"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "unverified": {
+          "type": "boolean"
+        }
+      }
+    },
+    "extract": {
+      "required": [],
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "table",
+            "list",
+            "discover"
+          ]
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "fields": {
+          "type": "array"
+        },
+        "itemSelector": {
+          "type": "string"
+        },
+        "maxBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxCells": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxColumns": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxRows": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "ref": {
+          "type": "string"
+        },
+        "selector": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "targetId": {
+          "type": "string"
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "extract.discover": {
+      "required": [],
+      "properties": {
+        "maxTargets": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "previewColumns": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "extract.list": {
+      "required": [],
+      "properties": {
+        "cursor": {
+          "type": "string"
+        },
+        "frameId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "itemSelector": {
+          "type": "string"
+        },
+        "maxBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxCells": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxColumns": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxRows": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "ref": {
+          "type": "string"
+        },
+        "selector": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "extract.table": {
+      "required": [],
+      "properties": {
+        "cursor": {
+          "type": "string"
+        },
+        "frameId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxCells": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxColumns": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxRows": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "ref": {
+          "type": "string"
+        },
+        "selector": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "target": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "fill": {
+      "required": [
+        "value"
+      ],
+      "properties": {
+        "force": {
+          "type": "boolean"
+        },
+        "noClear": {
+          "type": "boolean"
+        },
+        "ref": {
+          "type": "string"
+        },
+        "selector": {
+          "type": "string"
+        },
+        "settleMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stableRef": {
+          "type": "string"
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "trusted": {
+          "type": "boolean"
+        },
+        "value": {
+          "type": "string"
+        },
+        "waitTimeoutMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 120000
+        }
+      }
+    },
+    "focus": {
+      "required": [],
+      "properties": {
+        "expectRevision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ref": {
+          "type": "string"
+        },
+        "selector": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "stableRef": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "get-html": {
+      "required": [],
+      "properties": {
+        "expectRevision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxChars": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "outer": {
+          "type": "boolean"
+        },
+        "ref": {
+          "type": "string"
+        },
+        "selector": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "stableRef": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "hover": {
+      "required": [],
+      "properties": {
+        "force": {
+          "type": "boolean"
+        },
+        "modifiers": {
+          "type": "array"
+        },
+        "ref": {
+          "type": "string"
+        },
+        "selector": {
+          "type": "string"
+        },
+        "settleMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stableRef": {
+          "type": "string"
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "trusted": {
+          "type": "boolean"
+        },
+        "waitTimeoutMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 120000
+        }
+      }
+    },
+    "local.pair": {
+      "required": [],
+      "properties": {
+        "replace": {},
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "local.trust": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "strict": {
+          "type": "boolean"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "longshot.recover": {
+      "required": [],
+      "properties": {
+        "captureId": {
+          "type": "string"
+        },
+        "longshotId": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "string",
+          "enum": [
+            "follow",
+            "current"
+          ]
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "navigate": {
+      "required": [
+        "url"
+      ],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "url": {
+          "type": "string"
+        },
+        "waitUntil": {
+          "type": "string",
+          "enum": [
+            "load",
+            "domcontentloaded",
+            "networkidle"
+          ]
+        }
+      }
+    },
+    "navigate-back": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "waitUntil": {
+          "type": "string",
+          "enum": [
+            "load",
+            "domcontentloaded",
+            "networkidle"
+          ]
+        }
+      }
+    },
+    "navigate-forward": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "waitUntil": {
+          "type": "string",
+          "enum": [
+            "load",
+            "domcontentloaded",
+            "networkidle"
+          ]
+        }
+      }
+    },
+    "network.detail": {
+      "required": [],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxTextChars": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "network.list": {
+      "required": [],
+      "properties": {
+        "filter": {
+          "type": "object"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxTextChars": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "since": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "network.replay": {
+      "required": [],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "overrides": {
+          "type": "object"
+        },
+        "request": {
+          "type": "object"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "network.rule_add": {
+      "required": [],
+      "properties": {
+        "rule": {
+          "type": "object"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "network.start": {
+      "required": [],
+      "properties": {
+        "bodies": {
+          "type": "boolean"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "wsPayloadLimit": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "network.stop": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "network.waterfall": {
+      "required": [],
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2000
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "observe": {
+      "required": [],
+      "properties": {
+        "ax": {
+          "type": "boolean"
+        },
+        "baseline": {
+          "type": "string"
+        },
+        "closedShadow": {
+          "type": "boolean"
+        },
+        "compareAx": {
+          "type": "boolean"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "debugSurfaces": {
+          "type": "boolean"
+        },
+        "deepMaxTokens": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20000
+        },
+        "delta": {
+          "type": "boolean"
+        },
+        "facts": {
+          "type": "boolean"
+        },
+        "fallbackAx": {
+          "type": "boolean"
+        },
+        "force": {
+          "type": "boolean"
+        },
+        "maxDepth": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "maxTokens": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20000
+        },
+        "pipeline": {
+          "type": "string",
+          "enum": [
+            "page-lib",
+            "ax"
+          ]
+        },
+        "probeHover": {
+          "type": "boolean"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "vom": {
+          "type": "boolean"
+        },
+        "vomBillingModel": {
+          "type": "string",
+          "enum": [
+            "cjk-heuristic-v2",
+            "chars-per-4",
+            "o200k"
+          ]
+        },
+        "vomDeep": {
+          "type": "boolean"
+        },
+        "vomExcludeHidden": {
+          "type": "boolean"
+        },
+        "vomExplain": {
+          "type": "boolean"
+        },
+        "vomGroupContext": {
+          "type": "boolean"
+        },
+        "vomGroupTokens": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "vomMaxNodes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5000
+        },
+        "vomMaxTokens": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200000
+        },
+        "vomMinScore": {
+          "type": "number",
+          "minimum": -1000,
+          "maximum": 1000
+        },
+        "vomPerGroup": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "vomProfile": {
+          "type": "string",
+          "enum": [
+            "balanced",
+            "compact",
+            "all"
+          ]
+        },
+        "vomRank": {
+          "type": "boolean"
+        },
+        "vomSemanticMaxGroups": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "vomSemanticMaxTokens": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "vomSemanticMinScore": {
+          "type": "number",
+          "minimum": -1000,
+          "maximum": 1000
+        },
+        "vomTop": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "vomTree": {
+          "type": "boolean"
+        },
+        "vomWeights": {
+          "type": "object"
+        }
+      }
+    },
+    "observe-frames": {
+      "required": [],
+      "properties": {
+        "cursor": {
+          "type": "string"
+        },
+        "maxDepth": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "maxTokens": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20000
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "vom": {
+          "type": "boolean"
+        }
+      }
+    },
+    "operation.await": {
+      "required": [],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "operation.cancel": {
+      "required": [],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "pair.list": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "pair.renew": {
+      "required": [],
+      "properties": {
+        "deviceId": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "pair.revoke": {
+      "required": [],
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "deviceId": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "pdf": {
+      "required": [],
+      "properties": {
+        "landscape": {
+          "type": "boolean"
+        },
+        "margins": {
+          "type": "object"
+        },
+        "pages": {
+          "type": "string"
+        },
+        "paperHeight": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 100
+        },
+        "paperWidth": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 100
+        },
+        "preferCssPageSize": {
+          "type": "boolean"
+        },
+        "printBackground": {
+          "type": "boolean"
+        },
+        "scale": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 2
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "plan": {
+      "required": [
+        "steps"
+      ],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "steps": {
+          "type": "array"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "press": {
+      "required": [
+        "key"
+      ],
+      "properties": {
+        "force": {
+          "type": "boolean"
+        },
+        "holdMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 60000
+        },
+        "key": {
+          "type": "string"
+        },
+        "modifiers": {
+          "type": "array"
+        },
+        "ref": {
+          "type": "string"
+        },
+        "selector": {
+          "type": "string"
+        },
+        "settleMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stableRef": {
+          "type": "string"
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "trusted": {
+          "type": "boolean"
+        },
+        "waitTimeoutMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 120000
+        }
+      }
+    },
+    "read": {
+      "required": [],
+      "properties": {
+        "all": {
+          "type": "boolean"
+        },
+        "context": {
+          "type": "string"
+        },
+        "fields": {
+          "type": "array"
+        },
+        "fieldsJson": {
+          "type": "string"
+        },
+        "maxBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 67108864
+        },
+        "maxNodes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "ref": {
+          "type": "string"
+        },
+        "selector": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "stableRef": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "record.list": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "record.start": {
+      "required": [],
+      "properties": {
+        "includeAgent": {
+          "type": "boolean"
+        },
+        "maxPageTokens": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "purpose": {
+          "type": "string"
+        },
+        "redactValues": {
+          "type": "boolean"
+        },
+        "screenshots": {
+          "type": "boolean"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "supportsTabSwitchSteps": {
+          "type": "boolean"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "traceVersion": {
+          "type": "integer",
+          "enum": [
+            2,
+            3
+          ]
+        },
+        "url": {
+          "type": "string"
+        }
+      }
+    },
+    "record.status": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "record.stop": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "refs.negotiate": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "stableRef": {
+          "type": "string"
+        },
+        "stableRefs": {
+          "type": "array"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "reload": {
+      "required": [],
+      "properties": {
+        "hard": {
+          "type": "boolean"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "waitUntil": {
+          "type": "string",
+          "enum": [
+            "load",
+            "domcontentloaded",
+            "networkidle"
+          ]
+        }
+      }
+    },
+    "request-help": {
+      "required": [],
+      "properties": {
+        "criteria": {
+          "type": "array"
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "target": {
+          "type": "string"
+        },
+        "targets": {
+          "type": "array"
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "title": {
+          "type": "string"
+        }
+      }
+    },
+    "screenshot": {
+      "required": [],
+      "properties": {
+        "annotate": {
+          "type": "boolean"
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "png",
+            "jpeg",
+            "webp"
+          ]
+        },
+        "fullPage": {
+          "type": "boolean"
+        },
+        "grid": {
+          "type": "boolean"
+        },
+        "gridStep": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 200
+        },
+        "profile": {
+          "type": "string",
+          "enum": [
+            "x",
+            "y"
+          ]
+        },
+        "quality": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "ref": {
+          "type": "string"
+        },
+        "region": {
+          "type": "object"
+        },
+        "scale": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 8
+        },
+        "scope": {
+          "type": "string",
+          "enum": [
+            "viewport",
+            "full",
+            "follow",
+            "current"
+          ]
+        },
+        "segmented": {
+          "type": "boolean"
+        },
+        "selector": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "staleAttempts": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        },
+        "stream": {
+          "type": "boolean"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tileSize": {
+          "type": "integer",
+          "minimum": 256,
+          "maximum": 8192
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "visualIndex": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "screenshot.manual.frame": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "screenshot.manual.save": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "screenshot.manual.start": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "screenshot.read": {
+      "required": [
+        "captureId"
+      ],
+      "properties": {
+        "captureId": {
+          "type": "string"
+        },
+        "length": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4194304
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "screenshot.release": {
+      "required": [
+        "captureId"
+      ],
+      "properties": {
+        "captureId": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "scroll-to": {
+      "required": [],
+      "properties": {
+        "expectRevision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ref": {
+          "type": "string"
+        },
+        "selector": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "settleMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stableRef": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "select": {
+      "required": [],
+      "properties": {
+        "ref": {
+          "type": "string"
+        },
+        "selector": {
+          "type": "string"
+        },
+        "settleMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stableRef": {
+          "type": "string"
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "value": {
+          "type": "string"
+        },
+        "values": {
+          "type": "array"
+        },
+        "waitTimeoutMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 120000
+        }
+      }
+    },
+    "session.claim_control": {
+      "required": [],
+      "properties": {
+        "expectEpoch": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "leaseMs": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 600000
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        }
+      }
+    },
+    "session.control_mode": {
+      "required": [
+        "mode"
+      ],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "open",
+            "exclusive"
+          ]
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        }
+      }
+    },
+    "session.control_status": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        }
+      }
+    },
+    "session.handoff": {
+      "required": [
+        "to"
+      ],
+      "properties": {
+        "expectEpoch": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "leaseMs": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 600000
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        }
+      }
+    },
+    "session.list": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "session.release_control": {
+      "required": [],
+      "properties": {
+        "expectEpoch": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        }
+      }
+    },
+    "session.request_cancel": {
+      "required": [],
+      "properties": {
+        "requestId": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "session.request_claim": {
+      "required": [],
+      "properties": {
+        "requestId": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "session.request_prepare": {
+      "required": [],
+      "properties": {
+        "browser": {
+          "type": "string"
+        },
+        "focus": {
+          "type": "boolean"
+        },
+        "incognito": {
+          "type": "boolean"
+        },
+        "noFocus": {
+          "type": "boolean"
+        },
+        "requestId": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tab": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "session.request_status": {
+      "required": [],
+      "properties": {
+        "requestId": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "session.run_log": {
+      "required": [],
+      "properties": {
+        "limit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "session.start": {
+      "required": [],
+      "properties": {
+        "allowDomains": {
+          "type": "string"
+        },
+        "browser": {
+          "type": "string"
+        },
+        "controlMode": {
+          "type": "string"
+        },
+        "controller": {
+          "type": "object"
+        },
+        "denyDomains": {
+          "type": "string"
+        },
+        "focus": {
+          "type": "boolean"
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "incognito": {
+          "type": "boolean"
+        },
+        "minIntervalMs": {
+          "type": "number",
+          "minimum": 0
+        },
+        "noFocus": {
+          "type": "boolean"
+        },
+        "requestId": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "share": {
+          "type": "boolean"
+        },
+        "tab": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        }
+      }
+    },
+    "session.start_tracked": {
+      "required": [],
+      "properties": {
+        "allowDomains": {
+          "type": "string"
+        },
+        "browser": {
+          "type": "string"
+        },
+        "controlMode": {
+          "type": "string"
+        },
+        "controller": {
+          "type": "object"
+        },
+        "denyDomains": {
+          "type": "string"
+        },
+        "focus": {
+          "type": "boolean"
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "incognito": {
+          "type": "boolean"
+        },
+        "minIntervalMs": {
+          "type": "number",
+          "minimum": 0
+        },
+        "noFocus": {
+          "type": "boolean"
+        },
+        "requestId": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "share": {
+          "type": "boolean"
+        },
+        "tab": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        }
+      }
+    },
+    "session.stop": {
+      "required": [],
+      "properties": {
+        "keep": {
+          "type": "boolean"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "session.stop_all": {
+      "required": [],
+      "properties": {
+        "keep": {
+          "type": "boolean"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "shadow.click": {
+      "required": [],
+      "properties": {
+        "expectRevision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ref": {
+          "type": "string"
+        },
+        "selector": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "stableRef": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "text": {
+          "type": "string"
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "shadow.read": {
+      "required": [],
+      "properties": {
+        "expectRevision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ref": {
+          "type": "string"
+        },
+        "selector": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "stableRef": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "snapshot": {
+      "required": [],
+      "properties": {
+        "maxDepth": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "maxTokens": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20000
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "status": {
+      "required": [],
+      "properties": {
+        "doctor": {
+          "type": "boolean"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "limitSessions": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "strategy": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "view": {
+          "type": "string"
+        },
+        "views": {}
+      }
+    },
+    "step": {
+      "required": [],
+      "properties": {
+        "action": {
+          "type": "object"
+        },
+        "saveFull": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "untilVisible": {
+          "type": "string"
+        },
+        "waitTimeoutMs": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "tab.alias": {
+      "required": [],
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "alias": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "tab.borrow": {
+      "required": [],
+      "properties": {
+        "confirm": {
+          "type": "boolean"
+        },
+        "confirmationTimeoutMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 600000
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "tab.cleanup": {
+      "required": [],
+      "properties": {
+        "dryRun": {
+          "type": "boolean"
+        },
+        "idleMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "tab.close": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "tab.list": {
+      "required": [],
+      "properties": {
+        "scope": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "tab.move": {
+      "required": [],
+      "properties": {
+        "index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "windowId": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "tab.new": {
+      "required": [],
+      "properties": {
+        "allowedOrigins": {
+          "type": "string"
+        },
+        "focus": {
+          "type": "boolean"
+        },
+        "incognito": {
+          "type": "boolean"
+        },
+        "index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "newWindow": {
+          "type": "boolean"
+        },
+        "noFocus": {
+          "type": "boolean"
+        },
+        "readOnly": {
+          "type": "boolean"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "url": {
+          "type": "string"
+        },
+        "windowId": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "tab.policy": {
+      "required": [],
+      "properties": {
+        "allowedOrigins": {
+          "type": "string"
+        },
+        "clear": {
+          "type": "boolean"
+        },
+        "readOnly": {
+          "type": "boolean"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "tab.return": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "tab.select": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "trace.start": {
+      "required": [],
+      "properties": {
+        "categories": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "trace.status": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "trace.stop": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "transfer.begin": {
+      "required": [
+        "byteSize",
+        "name"
+      ],
+      "properties": {
+        "byteSize": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 67108864
+        },
+        "name": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        }
+      }
+    },
+    "transfer.chunk": {
+      "required": [
+        "dataBase64",
+        "offset",
+        "transferId"
+      ],
+      "properties": {
+        "dataBase64": {
+          "type": "string"
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "transferId": {
+          "type": "string"
+        }
+      }
+    },
+    "transfer.finish": {
+      "required": [
+        "transferId"
+      ],
+      "properties": {
+        "transferId": {
+          "type": "string"
+        }
+      }
+    },
+    "transfer.read": {
+      "required": [
+        "offset",
+        "transferId"
+      ],
+      "properties": {
+        "maxBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1048576
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "transferId": {
+          "type": "string"
+        }
+      }
+    },
+    "transfer.release": {
+      "required": [
+        "transferId"
+      ],
+      "properties": {
+        "transferId": {
+          "type": "string"
+        }
+      }
+    },
+    "ui.open": {
+      "required": [],
+      "properties": {
+        "page": {
+          "type": "string"
+        },
+        "query": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "upload": {
+      "required": [],
+      "properties": {
+        "expectRevision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "files": {
+          "type": "array"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "input",
+            "drop"
+          ]
+        },
+        "paths": {
+          "type": "array"
+        },
+        "ref": {
+          "type": "string"
+        },
+        "selector": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "stableRef": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "video.discard": {
+      "required": [],
+      "properties": {
+        "recording": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "video.fetch": {
+      "required": [],
+      "properties": {
+        "recording": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "video.list": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "video.prune": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "ttlMs": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "video.recover": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "video.start": {
+      "required": [],
+      "properties": {
+        "durationMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "encoder": {
+          "type": "string",
+          "enum": [
+            "avc"
+          ]
+        },
+        "forceFrames": {
+          "type": "boolean"
+        },
+        "maxConcurrent": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxDurationMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxSegmentBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxTotalBytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "quality": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "video.status": {
+      "required": [],
+      "properties": {
+        "recording": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "video.stop": {
+      "required": [],
+      "properties": {
+        "recording": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "video.verify": {
+      "required": [],
+      "properties": {
+        "recording": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "wait-for-element": {
+      "required": [],
+      "properties": {
+        "operationId": {
+          "type": "string"
+        },
+        "pollMs": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 5000
+        },
+        "ref": {
+          "type": "string"
+        },
+        "selector": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "stableRef": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 120000
+        }
+      }
+    },
+    "wait-for-navigation": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 120000
+        },
+        "waitUntil": {
+          "type": "string"
+        }
+      }
+    },
+    "wait-ms": {
+      "required": [
+        "ms"
+      ],
+      "properties": {
+        "commandId": {
+          "type": "string"
+        },
+        "ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 120000
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "webmcp.call": {
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "input": {
+          "type": "object"
+        },
+        "name": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "webmcp.list": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "wheel": {
+      "required": [],
+      "properties": {
+        "deltaX": {
+          "type": "number"
+        },
+        "deltaY": {
+          "type": "number"
+        },
+        "modifiers": {
+          "type": "array"
+        },
+        "ref": {
+          "type": "string"
+        },
+        "selector": {
+          "type": "string"
+        },
+        "settleMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "window.close": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "windowId": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "window.ensureAgent": {
+      "required": [],
+      "properties": {
+        "focus": {
+          "type": "boolean"
+        },
+        "incognito": {
+          "type": "boolean"
+        },
+        "noFocus": {
+          "type": "boolean"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "window.focus": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "windowId": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "window.list": {
+      "required": [],
+      "properties": {
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "window.newAgent": {
+      "required": [],
+      "properties": {
+        "focus": {
+          "type": "boolean"
+        },
+        "incognito": {
+          "type": "boolean"
+        },
+        "noFocus": {
+          "type": "boolean"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "window.resize": {
+      "required": [],
+      "properties": {
+        "height": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  },
+  "hash": "048f5a33be14067b7659e5289afb14c66c1bf5922462c27505383c26d6cfa3e9"
+}

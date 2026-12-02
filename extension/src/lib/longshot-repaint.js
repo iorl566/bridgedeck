@@ -2,11 +2,11 @@
 //
 // 对账（lib/longshot-frame-reconcile.js）只回答“哪一帧丢了/错位/缺固定带”，本模块回答
 // “怎么补、按什么顺序补、补几轮、超预算怎么办”：
-//   * 重绘目标排序：error 优先（缺帧/接缝/尾部）→ warn（错位/固定带）→ info；
-//   * 分批：同一批最多 N 帧（避免一次重拍整页），并按页面坐标升序（从上往下补，减少滚动抖动）；
-//   * 预算：像素/字节/时间上限，超限时只补高优先级批次，剩余标 deferred（可下一轮继续）；
-//   * 重试：每帧最多 attempts 次；重绘后仍失败 → 标记 unresolved，交由调用方决定是否整页重拍；
-//   * 结果合并：repaint results → applied/failed/unresolved 三组，供 manifest/状态机写证据。
+// * 重绘目标排序：error 优先（缺帧/接缝/尾部）→ warn（错位/固定带）→ info；
+// * 分批：同一批最多 N 帧（避免一次重拍整页），并按页面坐标升序（从上往下补，减少滚动抖动）；
+// * 预算：像素/字节/时间上限，超限时只补高优先级批次，剩余标 deferred（可下一轮继续）；
+// * 重试：每帧最多 attempts 次；重绘后仍失败 → 标记 unresolved，交由调用方决定是否整页重拍；
+// * 结果合并：repaint results → applied/failed/unresolved 三组，供 manifest/状态机写证据。
 //
 // 约束：纯计算，不触发实际截图；运行时（longshot-recover / longshot-render）调用本模块拿计划，
 // 执行仍走既有 CDP/Canvas 路径。默认（无对账结论）返回 action:'skip'，不改变既有行为。
@@ -44,19 +44,19 @@ export const REPAINT_CODES = Object.freeze({
 });
 
 export const REPAINT_DEFAULTS = Object.freeze({
-  // 一次重绘最多补几帧（每帧一次 CDP capture + 一次 canvas 绘制）。
+ // 一次重绘最多补几帧（每帧一次 CDP capture + 一次 canvas 绘制）。
   maxFramesPerPass: 4,
-  // 最多几轮（本轮 target 补完还失败的不再无限重试）。
+ // 最多几轮（本轮 target 补完还失败的不再无限重试）。
   maxPasses: 3,
-  // 每帧最多尝试次数。
+ // 每帧最多尝试次数。
   attemptsPerFrame: 2,
-  // 预算：总像素 / 总字节 / 墙钟毫秒（0 表示不限制）。
+ // 预算：总像素 / 总字节 / 墙钟毫秒（0 表示不限制）。
   maxPixels: 64 * 1024 * 1024,
   maxBytes: 96 * 1024 * 1024,
   maxDurationMs: 0,
-  // 单帧绘制成本估算（像素 → 毫秒的经验系数，仅用于预算估计，不用于真实计时）。
+ // 单帧绘制成本估算（像素 → 毫秒的经验系数，仅用于预算估计，不用于真实计时）。
   costPerMegapixelMs: 18,
-  // 单帧 PNG 体积估算（每像素字节，仅预算用）。
+ // 单帧 PNG 体积估算（每像素字节，仅预算用）。
   bytesPerPixel: 0.35,
 });
 
@@ -135,7 +135,7 @@ export function repairPriority(target, options = {}) {
   };
   const topReason = Math.max(...normalized.reasons.map(reasonWeight));
   const severity = severityRank(normalized.severity) * 100;
-  // 页面越靠上越先补（-pageY/1e6 很小，只在同 severity+reason 内排序生效）。
+ // 页面越靠上越先补（-pageY/1e6 很小，只在同 severity+reason 内排序生效）。
   const order = -normalized.pageY / 1e6;
   const boost = Number(options.boost) || 0;
   return severity + topReason + order + boost;
@@ -200,10 +200,10 @@ function extractTargets(input) {
  *
  * @param {object|object[]} input 对账报告（含 repairs）或 repairs 数组
  * @param {{
- *   dpr?: number, width?: number,
- *   maxFramesPerPass?: number, maxPasses?: number, attemptsPerFrame?: number,
- *   maxPixels?: number, maxBytes?: number, maxDurationMs?: number,
- *   now?: number, force?: boolean,
+ * dpr?: number, width?: number,
+ * maxFramesPerPass?: number, maxPasses?: number, attemptsPerFrame?: number,
+ * maxPixels?: number, maxBytes?: number, maxDurationMs?: number,
+ * now?: number, force?: boolean,
  * }} [options]
  * @returns {object} plan（action/batches/deferred/budget/evidence/text 由 describeRepaint 生成）
  */
@@ -253,7 +253,7 @@ export function planLongshotRepaint(input, options = {}) {
     });
   }
 
-  // 分批：每批最多 maxFramesPerPass 帧；批内按页面坐标升序（从上往下补）。
+ // 分批：每批最多 maxFramesPerPass 帧；批内按页面坐标升序（从上往下补）。
   const batches = [];
   for (let offset = 0; offset < selected.length; offset += budget.maxFramesPerPass) {
     const batch = selected.slice(offset, offset + budget.maxFramesPerPass)

@@ -5,9 +5,9 @@
 //（跨次确定性比较）、explainExecutionResult 与摘要/文本。
 //
 // 纯模型已拆分（仍经本模块 re-export，公开 API 不变）：
-//   - replay-exec-semantics.js：结果码/上限/选项归一/副作用画像/基础工具；
-//   - replay-exec-envelope.js：执行信封与信封指纹；
-//   - replay-exec-audit.js：单步结果归一/expect 判决/错误分类/条目语义键。
+// - replay-exec-semantics.js：结果码/上限/选项归一/副作用画像/基础工具；
+// - replay-exec-envelope.js：执行信封与信封指纹；
+// - replay-exec-audit.js：单步结果归一/expect 判决/错误分类/条目语义键。
 //
 // 运行时消费者：extension/src/replay.js（replayNetworkCommand 真实 path、
 // replayNetworkCommandTwice、replayFailureMatrixCommand）。
@@ -27,12 +27,12 @@ import { classifyExecutionError, makeEntry, boundaryPlanAt, RESTORE_ACTIONS, ver
  * 执行一份计划（确定性、依赖注入）。
  *
  * providers：
- *   - execute(step, context)：执行一步，返回结果对象 / 抛异常（必需，除非 dryRun）；
- *   - restoreBoundary(action, context)：执行 navigate/frame-switch/tab-switch（边界步必需）；
- *   - sampleIdentity()：采样当前身份（本轮执行器只透传，不强制）；
- *   - sleep(ms)：重试退避（虚拟时间；缺省视为 0 延迟）；
- *   - now()：读虚拟时钟（缺省恒 0，保证轨迹确定）；
- *   - isCancelled()：执行前检查取消。
+ * - execute(step, context)：执行一步，返回结果对象 / 抛异常（必需，除非 dryRun）；
+ * - restoreBoundary(action, context)：执行 navigate/frame-switch/tab-switch（边界步必需）；
+ * - sampleIdentity()：采样当前身份（本轮执行器只透传，不强制）；
+ * - sleep(ms)：重试退避（虚拟时间；缺省视为 0 延迟）；
+ * - now()：读虚拟时钟（缺省恒 0，保证轨迹确定）；
+ * - isCancelled()：执行前检查取消。
  *
  * @param {object} plan buildReplayPlan / planNetworkReplay 结果
  * @param {object} [providers]
@@ -119,7 +119,7 @@ export async function runReplayPlan(plan, providers = {}, options = {}) {
       iteration: Number.isInteger(step && step.iteration) ? step.iteration : 0,
     });
 
-    // 1) 边界还原：需要外部动作的一律 fail-closed，不拿“当前页面”猜。
+ // 1) 边界还原：需要外部动作的一律 fail-closed，不拿“当前页面”猜。
     const boundaryPlan = boundaryPlanAt(plan, position);
     if (boundaryPlan) {
       const action = String(boundaryPlan.action || 'continue');
@@ -211,7 +211,7 @@ export async function runReplayPlan(plan, providers = {}, options = {}) {
       }
     }
 
-    // 2) dry-run：只验证“计划确实有这一步”，绝不调用 execute。
+ // 2) dry-run：只验证“计划确实有这一步”，绝不调用 execute。
     if (config.dryRun) {
       entry.status = 'planned';
       entry.code = EXECUTOR_CODES.PLANNED;
@@ -250,7 +250,7 @@ export async function runReplayPlan(plan, providers = {}, options = {}) {
         const verdict = verdictOfStep(step, outcome, config);
         finalVerdict = verdict;
         if (verdict && verdict.ok === false) {
-          // 期望不一致不是瞬时故障：不做自动重试（重试只会重复同一个观测）。
+ // 期望不一致不是瞬时故障：不做自动重试（重试只会重复同一个观测）。
           entry.status = 'failed';
           entry.code = verdict.code || EXECUTOR_CODES.STEP_FAILED;
           entry.result = outcome;
@@ -304,7 +304,7 @@ export async function runReplayPlan(plan, providers = {}, options = {}) {
     base.entries.push(entry);
     if (entry.status === 'failed') {
       base.failed += 1;
-      // 只有“不幂等的写请求可能已发出”才算副作用风险；只读 GET 失败不构成写入风险。
+ // 只有“不幂等的写请求可能已发出”才算副作用风险；只读 GET 失败不构成写入风险。
       if (effect.mutating || (effect.potentiallySent && effect.idempotent !== true)) base.sideEffectAtRisk = true;
       base.stoppedAt = index;
       if (config.stopOnFailure) stopped = true;

@@ -17,7 +17,7 @@ function runtimeUrl(path: string): string {
     const runtime = (globalThis as unknown as { chrome?: { runtime?: { getURL?(path: string): string } } }).chrome?.runtime;
     if (runtime && typeof runtime.getURL === 'function') return runtime.getURL(path);
   } catch {
-    // 忽略：回退相对路径
+ // 忽略：回退相对路径
   }
   return path;
 }
@@ -30,7 +30,7 @@ async function openPage(path: string): Promise<void> {
       return;
     }
   } catch {
-    // 回退到 location 跳转
+ // 回退到 location 跳转
   }
   location.href = runtimeUrl(path);
 }

@@ -22,7 +22,7 @@ function defaultRaf() {
   if (typeof globalThis.requestAnimationFrame === 'function') {
     return (callback) => globalThis.requestAnimationFrame(callback);
   }
-  // Node/无 rAF 环境退化为宏任务：一次 setTimeout 视为一帧。
+ // Node/无 rAF 环境退化为宏任务：一次 setTimeout 视为一帧。
   return (callback) => setTimeout(callback, 0);
 }
 
@@ -62,7 +62,7 @@ export function createCaptureSuppression(options = {}) {
     entry.pending.delete(holder.token);
     entry.acked += 1;
     entry.frame = Math.max(entry.frame, ackFrames);
-    // 第一层抑制 ack 后即视为生效；嵌套 acquire 不会把已生效状态翻回 false。
+ // 第一层抑制 ack 后即视为生效；嵌套 acquire 不会把已生效状态翻回 false。
     if (entry.count > 0 && entry.pending.size === 0) entry.effective = true;
   }
 
@@ -83,7 +83,7 @@ export function createCaptureSuppression(options = {}) {
     tick(ackFrames);
   }
 
-  /** 取得一次抑制引用；返回结构化结果（超上限不抛异常）。 */
+ /** 取得一次抑制引用；返回结构化结果（超上限不抛异常）。 */
   function acquire(tabId, acquireOptions = {}) {
     const id = normalizeTabId(tabId);
     if (id == null) {
@@ -110,7 +110,7 @@ export function createCaptureSuppression(options = {}) {
     return { ok: true, token, tabId: id, count: entry.count, active: true, effective: entry.effective, pending: entry.pending.size, owner };
   }
 
-  /** 释放一次引用；重复/未知 token 幂等返回 duplicate=true，绝不抛异常。 */
+ /** 释放一次引用；重复/未知 token 幂等返回 duplicate=true，绝不抛异常。 */
   function release(tabId, token) {
     const id = normalizeTabId(tabId);
     const entry = id == null ? null : tabs.get(id);
@@ -120,7 +120,7 @@ export function createCaptureSuppression(options = {}) {
     }
     let key = token == null ? '' : String(token);
     if (!key) {
-      // 不带 token：释放最后取得的引用，兼容旧的“计数减一”语义。
+ // 不带 token：释放最后取得的引用，兼容旧的“计数减一”语义。
       key = [...entry.holders.keys()].pop() || '';
     }
     const holder = key ? entry.holders.get(key) : null;
@@ -139,7 +139,7 @@ export function createCaptureSuppression(options = {}) {
     return { ok: true, tabId: id, released: true, duplicate: false, count: entry.count, active: true, effective: entry.effective, pending: entry.pending.size, disabled: false, releasedOwner: holder.owner };
   }
 
-  /** 清掉某 tab 的全部引用（tab 关闭/录制结束时的兜底）。 */
+ /** 清掉某 tab 的全部引用（tab 关闭/录制结束时的兜底）。 */
   function releaseAll(tabId) {
     const id = normalizeTabId(tabId);
     const entry = id == null ? null : tabs.get(id);
@@ -166,7 +166,7 @@ export function createCaptureSuppression(options = {}) {
     };
   }
 
-  /** 尚未完成 2 帧 ack 的引用列表。 */
+ /** 尚未完成 2 帧 ack 的引用列表。 */
   function pending(tabId) {
     return snapshot(tabId).pending;
   }
@@ -181,7 +181,7 @@ export function createCaptureSuppression(options = {}) {
     return { ok: true, cleared };
   }
 
-  /** 采集计数（诊断/测试用）：acquired/released/duplicates/limited/badTab。 */
+ /** 采集计数（诊断/测试用）：acquired/released/duplicates/limited/badTab。 */
   function counters() {
     return { ...stats, tabs: tabs.size, active: [...tabs.values()].filter((entry) => entry.count > 0).length };
   }

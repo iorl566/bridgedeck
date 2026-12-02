@@ -4,19 +4,19 @@
 // request_prepare/request_status/request_claim/request_cancel 四个动作，tabs 有
 // borrow/return 两个动作；我方协议方法都有（session.request_* / tab.borrow / tab.return），
 // 但 MCP 面没有入口，矩阵记为 missing/P0。本文件只做“直连既有 RPC”的薄封装：
-//   - session.request_* 是 daemon 本地方法（daemon/local-dispatch.js:20-27），没有
-//     METHOD_SCHEMAS 规范 schema，因此入参在 mcp/tool-contracts.mjs 里按 schemaless 登记；
-//   - prepare 缺 request_id 时按 兼容目标 的行为生成 `<expiry-unix-ms>:<id>`（tools.rs:887-897），
-//     生成器复用 lib/start-journal.mjs 的 createStartToken（TTL 5 分钟，同 daemon 上限 10 分钟）；
-//   - tab.borrow / tab.return 由扩展侧校验 tabId（extension/src/tabs-borrow.js:36/164），
-//     借用确认沿用既有 borrowGate（不绕过确认闸门）。
+// - session.request_* 是 daemon 本地方法（daemon/local-dispatch.js:20-27），没有
+//    METHOD_SCHEMAS 规范 schema，因此入参在 mcp/tool-contracts.mjs 里按 schemaless 登记；
+// - prepare 缺 request_id 时按 兼容目标 的行为生成 `<expiry-unix-ms>:<id>`（tools.rs:887-897），
+//    生成器复用 lib/start-journal.mjs 的 createStartToken（TTL 5 分钟，同 daemon 上限 10 分钟）；
+// - tab.borrow / tab.return 由扩展侧校验 tabId（extension/src/tabs-borrow.js:36/164），
+//    借用确认沿用既有 borrowGate（不绕过确认闸门）。
 //
 // 兼容目标 证据：
-//   - session action 枚举（tools.rs:710-722）与 request_* 分发（tools.rs:882-913）；
-//   - tabs 工具描述里的 borrow/return（tools.rs:172-182）+ tabs.rs 的 TabBorrowParams；
-//   - 审批分级：tab 借用/归还在 兼容目标 属于 tabs（destructive:true，tools.rs:178-181）；我方按
-//     协议 effect（browser_mutation）落 mutate —— 借用是“用户确认后接管、可归还”的可恢复变更，
-//     与 browser_tab_close（destructive）区分，见报告 D 节。
+// - session action 枚举（tools.rs:710-722）与 request_* 分发（tools.rs:882-913）；
+// - tabs 工具描述里的 borrow/return（tools.rs:172-182）+ tabs.rs 的 TabBorrowParams；
+// - 审批分级：tab 借用/归还在 兼容目标 属于 tabs（destructive:true，tools.rs:178-181）；我方按
+//    协议 effect（browser_mutation）落 mutate —— 借用是“用户确认后接管、可归还”的可恢复变更，
+//    与 browser_tab_close（destructive）区分，见报告 D 节。
 
 import { mcpInputSchema } from '../lib/mcp-schemas.mjs';
 import { createStartToken } from '../lib/start-journal.mjs';
@@ -58,7 +58,7 @@ export function createSessionTabTools({ rpc, state = {} }) {
         if (args.no_focus === true) params.noFocus = true;
         if (args.incognito === true) params.incognito = true;
         const result = await rpc('session.request_prepare', params, 40000);
-        // 自动生成的 token 回填到进程状态，方便同一 MCP 进程里接着调用 claim/cancel。
+ // 自动生成的 token 回填到进程状态，方便同一 MCP 进程里接着调用 claim/cancel。
         if (generated && result && result.requestId && state) state.startRequestId = result.requestId;
         return result;
       },
@@ -93,10 +93,16 @@ export function createSessionTabTools({ rpc, state = {} }) {
       inputSchema: mcpInputSchema('tab.borrow', {
         omit: ['sessionId', 'tabId'],
         required: ['tab_id'],
-        extra: { tab_id: { type: 'integer', minimum: 1, description: '要借用的标签页 id（browser_tabs 返回的 tabId）' } },
+        extra: {
+          tab_id: { type: 'integer', minimum: 1, description: '要借用的标签页 id（browser_tabs 返回的 tabId）' },
+ // tab_borrow.confirm：覆盖 settings.borrowConfirm
+          confirm: { type: 'boolean', description: '是否要求用户确认（缺省读扩展设置 borrowConfirm）' },
+        },
       }),
       async run(args) {
-        return rpc('tab.borrow', { tabId: Number(args.tab_id) }, 90000);
+        const params = { tabId: Number(args.tab_id) };
+        if (typeof args.confirm === 'boolean') params.confirm = args.confirm;
+        return rpc('tab.borrow', params, 90000);
       },
     },
     {

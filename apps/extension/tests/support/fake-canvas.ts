@@ -3,7 +3,7 @@
 // 只实现 ScreenshotService 真正用到的契约：
 // - decode → 返回可配置的 RGBA 像素（用于差分断言）；
 // - crop / stitch / annotate → 记录几何参数并回一个占位 dataUrl；
-// 断言的是“截图服务传给 codec 的几何与预算”，而不是真实像素编解码。
+//    断言的是“截图服务传给 codec 的几何与预算”，而不是真实像素编解码。
 import type { AnnotateBox, CanvasCodec, CropRect, DecodedImage, EncodedImage, StitchFrame } from '../../src/capture/codec.ts';
 import { pngSize } from '../../src/capture/codec.ts';
 

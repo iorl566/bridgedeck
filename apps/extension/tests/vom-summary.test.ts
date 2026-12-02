@@ -2,7 +2,7 @@
 //
 // 覆盖：
 // 1) affordance：每节点判定来自 packages/vom（upload/type/toggle/select/drag/scroll/dismiss/
-//    hover/activate），并与 facts 的页面属性一致；
+// hover/activate），并与 facts 的页面属性一致；
 // 2) relations：ARIA 关系/标签/表单/表格/无效状态都进入关系图，source/confidence 合法；
 // 3) context/groups：landmark/form/table 分组、父子深度、表格结构事实；
 // 4) stats 自洽 + verifyVomSummary 自检（含人为篡改必须被抓到）；
@@ -81,8 +81,8 @@ test('affordance：页面属性 → packages/vom 的类型化判定（全谱）'
   assert.equal(nodeOf(summary, 'username').affordance.type, 'type');
   assert.equal(nodeOf(summary, 'agree').affordance.type, 'toggle');
   assert.equal(nodeOf(summary, 'toggle').affordance.type, 'toggle');
-  // <input role=combobox> 没有 type 属性 → 浏览器默认 text，type(0.9) 高于 select(0.85)；
-  // select 仍作为备选出现（同 JS 基线的同分/优先级语义）。
+ // <input role=combobox> 没有 type 属性 → 浏览器默认 text，type(0.9) 高于 select(0.85)；
+ // select 仍作为备选出现（同 JS 基线的同分/优先级语义）。
   assert.equal(nodeOf(summary, 'city').affordance.type, 'type');
   assert.ok(nodeOf(summary, 'city').affordance.alternatives.some((item) => item.type === 'select'));
   assert.equal(nodeOf(summary, 'slider').affordance.type, 'drag');
@@ -91,7 +91,7 @@ test('affordance：页面属性 → packages/vom 的类型化判定（全谱）'
   assert.equal(nodeOf(summary, 'dialog-close').affordance.confidence, 0.9, 'dialog 内关闭按钮应命中更强规则');
   assert.equal(nodeOf(summary, 'menu-trigger').affordance.type, 'hover');
   assert.equal(nodeOf(summary, 'submit').affordance.type, 'activate');
-  // 每个节点都有 affordance 视图；统计与视图一致。
+ // 每个节点都有 affordance 视图；统计与视图一致。
   assert.equal(summary.nodes.length, BASIC.nodes.length);
   const nonNone = summary.nodes.filter((node) => node.affordance.type !== 'none').length;
   assert.equal(summary.affordance.total, nonNone);
@@ -137,7 +137,7 @@ test('relations：ARIA 关系/标签/表单/无效状态进入关系图，source
     assert.ok(relation.confidence >= 0 && relation.confidence <= 1);
     assert.ok(Array.isArray(relation.sources) && relation.sources.length > 0);
   }
-  // 关系端点必须都在节点集合里（含 frame 节点）。
+ // 关系端点必须都在节点集合里（含 frame 节点）。
   const ids = new Set(BASIC_SUMMARY.nodes.map((node) => node.id));
   for (const frame of relations.frames) ids.add(frame.id);
   for (const relation of relations.relations) {
@@ -168,12 +168,12 @@ test('context/groups：landmark/form/table 分组与表格结构事实', () => {
   assert.equal(tableGroup?.table?.rowCount, 1);
   assert.equal(tableGroup?.table?.caption, '用户表');
   assert.equal(tableGroup?.table?.source, 'page-facts');
-  // 上下文链：table 内的单元格同时属于 table；表单控件带 form 链。
+ // 上下文链：table 内的单元格同时属于 table；表单控件带 form 链。
   const usernameContext = context.contexts.find((item) => item.node === 'username');
   assert.ok(usernameContext?.kinds.includes('form'));
   const nameCellContext = context.contexts.find((item) => item.node === 'people-name');
   assert.ok(nameCellContext?.kinds.includes('table'));
-  // groups 摘要与 context 自洽。
+ // groups 摘要与 context 自洽。
   const groups = BASIC_SUMMARY.groups;
   assert.equal(groups.version, 1);
   assert.equal(groups.total, context.groups.length);

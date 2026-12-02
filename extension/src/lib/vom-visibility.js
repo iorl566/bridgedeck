@@ -5,10 +5,10 @@
 // payload 又把各字段原样透出。判定口径一旦分叉，诊断和排序就会互相矛盾。
 //
 // 这里集中成一处：
-//   - evaluateVisibility(node, {occluder}) → 唯一判定（paintable / visible / interactive + reasons）；
-//   - resolveOcclusion(nodes, {layers})    → 用 paint-order + 层模型 + 几何求出遮挡者；
-//   - applyVisibilityGate(nodes, {mode})   → 按 gate 模式过滤并给出每个节点被丢弃的原因；
-//   - visibilityFlags(node)                → 兼容 vom-weights 的既有打分口径（分值不变）。
+// - evaluateVisibility(node, {occluder}) → 唯一判定（paintable / visible / interactive + reasons）；
+// - resolveOcclusion(nodes, {layers}) → 用 paint-order + 层模型 + 几何求出遮挡者；
+// - applyVisibilityGate(nodes, {mode}) → 按 gate 模式过滤并给出每个节点被丢弃的原因；
+// - visibilityFlags(node) → 兼容 vom-weights 的既有打分口径（分值不变）。
 //
 // 纯函数；不读 DOM，不碰 CDP。页面侧只负责提供事实（paintVisible/clipped/pointerEvents/anchor）。
 
@@ -29,11 +29,11 @@ export const VISIBILITY_REASONS = Object.freeze([
 
 /** gate 模式：每种模式丢弃哪些原因。 */
 export const GATE_MODES = Object.freeze({
-  // 只关心“画不出来”（display/visibility/opacity/aria-hidden/detached）。
+ // 只关心“画不出来”（display/visibility/opacity/aria-hidden/detached）。
   paintable: Object.freeze(['detached', 'paint-hidden', 'aria-hidden']),
-  // 画得出来且当前视口内、没有被裁剪。
+ // 画得出来且当前视口内、没有被裁剪。
   visible: Object.freeze(['detached', 'paint-hidden', 'aria-hidden', 'offscreen', 'clipped']),
-  // 可以安全派发指针动作：再加 pointer-events/遮挡/顶层阻挡/虚拟行回收。
+ // 可以安全派发指针动作：再加 pointer-events/遮挡/顶层阻挡/虚拟行回收。
   interactable: Object.freeze([
     'detached', 'paint-hidden', 'aria-hidden', 'offscreen', 'clipped',
     'pointer-events-none', 'occluded', 'blocking-layer', 'recycled-row',
@@ -88,7 +88,7 @@ function overlapArea(a, b) {
 /** 视口外判定：与 vom-weights 既有口径完全一致（只按矩形）。 */
 export function isOffscreenNode(node) {
   const rect = rectOf(node) || {};
-  // 兼容 page-lib 的 rect {x,y,w,h}
+ // 兼容 page-lib 的 rect {x,y,w,h}
   const x = Number(rect.x != null ? rect.x : node && node.rect && node.rect.x) || 0;
   const y = Number(rect.y != null ? rect.y : node && node.rect && node.rect.y) || 0;
   const width = Number(rect.width != null ? rect.width : rect.w) || 0;
@@ -126,10 +126,10 @@ export function paintHiddenReason(node) {
 
 /**
  * 兼容 vom-weights 的既有口径（分值必须零漂移）：
- *   - offscreen：矩形越界/零面积；
- *   - hiddenBlocked：clickable===false 且 hitTest==='blocked'；
- *   - hiddenAria：visible===false 或 ariaHidden===true；
- *   - occluded：hitTest==='blocked'。
+ * - offscreen：矩形越界/零面积；
+ * - hiddenBlocked：clickable===false 且 hitTest==='blocked'；
+ * - hiddenAria：visible===false 或 ariaHidden===true；
+ * - occluded：hitTest==='blocked'。
  */
 export function visibilityFlags(node) {
   const hitTest = String((node && node.hitTest) || '');
@@ -173,9 +173,9 @@ export function comparePaintOrder(a, b) {
  * @param {object} node 节点事实（页面侧 + 扩展侧均可）
  * @param {{occluder?:{occluderId?:string, coverage?:number}|null}} [options]
  * @returns {{version:number, paintable:boolean, visible:boolean, interactive:boolean,
- *   pointerEvents:string|null, reasons:string[], reason:string|null,
- *   offscreen:boolean, clipped:boolean, occluded:boolean, blocked:boolean,
- *   paint:{layerKind:string|null, zIndex:number|null, blocking:boolean, paintOrder:number|null}}}
+ * pointerEvents:string|null, reasons:string[], reason:string|null,
+ * offscreen:boolean, clipped:boolean, occluded:boolean, blocked:boolean,
+ * paint:{layerKind:string|null, zIndex:number|null, blocking:boolean, paintOrder:number|null}}}
  */
 export function evaluateVisibility(node, options = {}) {
   const input = node && typeof node === 'object' ? node : {};
@@ -272,7 +272,7 @@ export function resolveOcclusion(nodes, options = {}) {
       candidates.push({ id, rect, node, rank: info.rank, zIndex: info.zIndex, paintOrder: info.paintOrder });
     }
   }
-  // 层模型里的阻挡层也参与遮挡（AX/DOMSnapshot 交叉检查得到的层）。
+ // 层模型里的阻挡层也参与遮挡（AX/DOMSnapshot 交叉检查得到的层）。
   for (const layer of Array.isArray(options.layers) ? options.layers : []) {
     if (!layer || layer.blocking !== true) continue;
     const rect = rectOf(layer);

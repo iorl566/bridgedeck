@@ -3,11 +3,11 @@
 // 为什么需要独立索引：network.js 原先把帧顺序塞进 `socket.frames` 数组，查询只能
 // `slice(-limit)`，无法按方向/时间窗翻页，也没有"payload 被截断"的可信标记（截断后的
 // 字符串会被当成完整 payload）。这里把帧存成带 seq 的不可变记录，并维护：
-//   * sockets: id → {id, requestId, url, createdAt, closed, error, stats, frames[]}
-//   * byDirection: sent/received/error → 有序帧序列（同一连接内仍可按方向查）
-//   * frames: 全局按时间(seq 稳定)排序的帧序列，支持 since/until 二分 + offset/limit 分页
-// 每条帧记录 payloadBytes（原始字节数）与 truncated/truncatedAtBytes，查询时可按
-// maxPayload 再做一次更小的截断（第二次截断同样有标记，不会伪装成原始帧）。
+// * sockets: id → {id, requestId, url, createdAt, closed, error, stats, frames[]}
+// * byDirection: sent/received/error → 有序帧序列（同一连接内仍可按方向查）
+// * frames: 全局按时间(seq 稳定)排序的帧序列，支持 since/until 二分 + offset/limit 分页
+//    每条帧记录 payloadBytes（原始字节数）与 truncated/truncatedAtBytes，查询时可按
+//    maxPayload 再做一次更小的截断（第二次截断同样有标记，不会伪装成原始帧）。
 //
 // 消费点：extension/src/network.js —— networkWebSockets（debug.current / debug ws）
 // 与 networkDetail（HAR 导出 _webSocketMessages）。
@@ -51,7 +51,7 @@ export function truncateFramePayload(payload, limit = DEFAULT_PAYLOAD_LIMIT) {
   let slice = bytes.subarray(0, max);
   let decoded = decoder().decode(slice);
   if (decoded.includes('\uFFFD')) {
-    // 截断点落在多字节字符中间：去掉最后一个不完整字符。
+ // 截断点落在多字节字符中间：去掉最后一个不完整字符。
     const last = decoded.lastIndexOf('\uFFFD');
     if (last >= 0) decoded = decoded.slice(0, last);
     slice = encoder().encode(decoded);
@@ -125,7 +125,7 @@ export function createWebSocketIndex(options = {}) {
       stats: { sent: 0, received: 0, error: 0, bytes: 0, truncated: 0 },
     };
     sockets.set(socket.id, socket);
-    // 有界：超出 maxSockets 时淘汰最老的已关闭连接（没有已关闭则淘汰最老连接）。
+ // 有界：超出 maxSockets 时淘汰最老的已关闭连接（没有已关闭则淘汰最老连接）。
     if (sockets.size > maxSockets) {
       const oldest = [...sockets.values()].sort((a, b) => a.createdAt - b.createdAt)[0];
       if (oldest) sockets.delete(oldest.id);
@@ -137,10 +137,10 @@ export function createWebSocketIndex(options = {}) {
     return ensureSocket(input);
   }
 
-  /**
-   * 追加一条帧。raw: {direction, opcode, payload, at, error}
-   * 返回帧记录（含 truncated/payloadBytes/storedBytes）。
-   */
+ /**
+ * 追加一条帧。raw: {direction, opcode, payload, at, error}
+ * 返回帧记录（含 truncated/payloadBytes/storedBytes）。
+ */
   function addFrame(socketId, raw = {}) {
     const socket = sockets.get(Number(socketId)) || ensureSocket({ id: socketId });
     const at = finite(raw.at) ?? Math.max(clock(), lastAt + 1);
@@ -163,7 +163,7 @@ export function createWebSocketIndex(options = {}) {
     };
     if (record.truncated) truncatedFrames += 1;
     insertSorted(socket.frames, record);
-    // 有界：超出上限时淘汰该连接最老的帧，并同步从方向/全局索引移除。
+ // 有界：超出上限时淘汰该连接最老的帧，并同步从方向/全局索引移除。
     while (socket.frames.length > maxFramesPerSocket) {
       const removed = socket.frames.shift();
       droppedFrames += 1;
@@ -205,7 +205,7 @@ export function createWebSocketIndex(options = {}) {
     return null;
   }
 
-  /** 无 requestId 关联：按握手 URL + 时间邻域找连接（HAR 导入复用同一语义）。 */
+ /** 无 requestId 关联：按握手 URL + 时间邻域找连接（HAR 导入复用同一语义）。 */
   function findByUrl(url, at, { timeWindowMs = 1500 } = {}) {
     const needle = String(url || '');
     if (!needle) return null;
@@ -251,11 +251,11 @@ export function createWebSocketIndex(options = {}) {
     };
   }
 
-  /**
-   * 分页查询帧。
-   * filter: {socketId, direction, since, until, opcode, offset, limit, order, maxPayload}
-   * order: 'asc'（默认，按时间）| 'desc'
-   */
+ /**
+ * 分页查询帧。
+ * filter: {socketId, direction, since, until, opcode, offset, limit, order, maxPayload}
+ * order: 'asc'（默认，按时间）| 'desc'
+ */
   function query(filter = {}) {
     const options = filter && typeof filter === 'object' ? filter : {};
     const limit = Math.max(1, Math.min(Number(options.limit) || 200, 2000));
@@ -313,7 +313,7 @@ export function createWebSocketIndex(options = {}) {
     };
   }
 
-  /** 连接列表（可附最近 N 帧摘要；debug.current 用 frameLimit）。 */
+ /** 连接列表（可附最近 N 帧摘要；debug.current 用 frameLimit）。 */
   function listSockets(options = {}) {
     const offset = Math.max(0, Number(options.offset) || 0);
     const limit = Math.max(1, Math.min(Number(options.limit) || 100, 500));
@@ -371,7 +371,7 @@ export function createWebSocketIndex(options = {}) {
     };
   }
 
-  /** 清理早于 at 的帧（长会话内存保护）；连接保留。 */
+ /** 清理早于 at 的帧（长会话内存保护）；连接保留。 */
   function purgeBefore(at) {
     const cutoff = finite(at);
     if (cutoff == null) return 0;

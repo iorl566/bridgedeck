@@ -36,7 +36,7 @@ export function createDoctorCommand({
   if (info) add('ok', 'daemon.json', `pid ${info.pid}, port ${info.port}`);
   else add('fail', 'daemon.json', `${DAEMON_JSON_PATH} 不存在`);
 
-  // 日志与磁盘：排障时最常看的两个落点。
+ // 日志与磁盘：排障时最常看的两个落点。
   try {
     const logStat = fs.statSync(LOG_PATH);
     add('ok', 'log', `${LOG_PATH}（${formatBytes(logStat.size)}）`);
@@ -48,10 +48,10 @@ export function createDoctorCommand({
     const freeBytes = Number(fsStat.bavail) * Number(fsStat.bsize);
     add(freeBytes > 50 * 1024 * 1024 ? 'ok' : 'warn', 'disk', `BB_HOME 可用 ${formatBytes(freeBytes)}`);
   } catch {
-    // statfs 在部分平台/旧 Node 不可用：跳过，不影响主流程
+ // statfs 在部分平台/旧 Node 不可用：跳过，不影响主流程
   }
 
-  // 安装/版本一致性：CLI（package.json）与扩展 manifest 必须同版本，否则会出现协议/行为错配。
+ // 安装/版本一致性：CLI（package.json）与扩展 manifest 必须同版本，否则会出现协议/行为错配。
   try {
     const pkgVersion = String(JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8')).version || '');
     const manifest = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'extension', 'manifest.json'), 'utf8'));
@@ -61,14 +61,14 @@ export function createDoctorCommand({
     add('warn', 'install', '读取 package/manifest 失败：' + err.message);
   }
 
-  // TLS 证书状态（只提示，不改变运行配置）。
+ // TLS 证书状态（只提示，不改变运行配置）。
   if (fs.existsSync(path.join(HOME_DIR, 'tls', 'cert.pfx'))) {
     add('ok', 'tls', 'cert.pfx 存在（BB_TLS=1 可用 WSS）');
   } else {
     add('ok', 'tls', '未启用（无 cert.pfx；需要加密时用 BB_TLS=1 启动）');
   }
 
-  // 日志尾部错误摘要：只读最后 64KB，避免 doctor 读大日志。
+ // 日志尾部错误摘要：只读最后 64KB，避免 doctor 读大日志。
   try {
     const tail = readTailLines(LOG_PATH, 64 * 1024).slice(-200);
     const bad = tail.filter((line) => /\b(error|failed|exception)\b/i.test(line) || /失败|异常/.test(line));
@@ -85,8 +85,8 @@ export function createDoctorCommand({
     const health = found.health;
     add('ok', 'daemon', `运行中 pid ${health.pid}, port ${health.port}, uptime ${formatUptime(health.uptimeMs)}`);
     try {
-      // 一次 status 同时验 token 并取回 daemon 侧结构化自检（ledger/transfer/queue/recovery/storage）。
-      // 旧 daemon 会忽略 doctor 参数：此时只跳过新增自检项，不影响既有检查与退出码。
+ // 一次 status 同时验 token 并取回 daemon 侧结构化自检（ledger/transfer/queue/recovery/storage）。
+ // 旧 daemon 会忽略 doctor 参数：此时只跳过新增自检项，不影响既有检查与退出码。
       const body = await postRpc(found.info, 'status', { doctor: true }, 5000);
       if (body.ok) {
         daemonStatusBody = body;
@@ -102,7 +102,7 @@ export function createDoctorCommand({
     if (health.browsers > 0) add('ok', 'browsers', `${health.browsers} 个已连接`);
     else add('warn', 'browsers', '0 个已连接（在浏览器里启用扩展）');
     add('ok', 'sessions', `${health.sessions} 个活动`);
-    // 端口一致性：daemon.json 与 /health 不一致通常意味着旧进程/端口被占用。
+ // 端口一致性：daemon.json 与 /health 不一致通常意味着旧进程/端口被占用。
     const wantedPort = Number(found.info.port);
     const actualPort = Number(health.port);
     if (Number.isInteger(wantedPort) && Number.isInteger(actualPort) && wantedPort !== actualPort) {
@@ -140,7 +140,7 @@ export function createDoctorCommand({
     add('warn', 'extension-ui', '浏览器未连接，跳过');
   }
 
-  // CLI/daemon 与扩展版本漂移：两者独立升级，版本不一致会导致行为/参数错配。
+ // CLI/daemon 与扩展版本漂移：两者独立升级，版本不一致会导致行为/参数错配。
   if (found.info) {
     try {
       const body = await postRpc(found.info, 'browsers', {}, 3000);
@@ -159,7 +159,7 @@ export function createDoctorCommand({
     }
   }
 
-  // 配对状态：可选/必需模式、已知设备、未配对连接。
+ // 配对状态：可选/必需模式、已知设备、未配对连接。
   if (found.info) {
     try {
       const [pairBody, browsersBody] = await Promise.all([
@@ -178,11 +178,11 @@ export function createDoctorCommand({
         if (warn) add('warn', 'pairing-hint', '未配对连接无法证明身份：运行 bridge daemon pair（或 bridge pair create 生成远程码）');
       }
     } catch {
-      // 配对状态是增强信息，失败不影响 doctor 主流程
+ // 配对状态是增强信息，失败不影响 doctor 主流程
     }
   }
 
-  // daemon 侧自检（第九批 B）：ledger/transfer/queue 状态直接来自 daemon 的 status doctor 视图。
+ // daemon 侧自检（第九批 B）：ledger/transfer/queue 状态直接来自 daemon 的 status doctor 视图。
   if (daemonStatusBody && daemonStatusBody.result && daemonStatusBody.result.doctor) {
     const report = daemonStatusBody.result.doctor;
     const rows = Array.isArray(report.checks) ? report.checks : [];
@@ -191,7 +191,7 @@ export function createDoctorCommand({
       const areaRows = rows.filter((item) => item && item.area === area);
       if (!areaRows.length) continue;
       const status = areaRows.some((item) => item.status === 'fail') ? 'fail' : areaRows.some((item) => item.status === 'warn') ? 'warn' : 'ok';
-      // daemon 内部 fail 也只记 warn：doctor 的“硬失败”仍由本地环境项决定（既有退出码语义不变）。
+ // daemon 内部 fail 也只记 warn：doctor 的“硬失败”仍由本地环境项决定（既有退出码语义不变）。
       add(status === 'fail' ? 'warn' : status, name, areaRows.map((item) => item.detail).join('；'));
     }
     const summary = report.summary || {};
@@ -201,7 +201,7 @@ export function createDoctorCommand({
     add('ok', 'daemon-doctor', '旧 daemon 未提供自检数据（升级后可见 ledger/transfer/queue 状态）');
   }
 
-  // --bundle：把自检结果 + 日志尾部（脱敏）写成一份 JSON，便于用户回传排障。
+ // --bundle：把自检结果 + 日志尾部（脱敏）写成一份 JSON，便于用户回传排障。
   let bundlePath = '';
   if (flags.bundle === true) {
     try {
@@ -229,7 +229,7 @@ export function createDoctorCommand({
   }
   if (isJson()) {
     const payload = { ok: hardOk, result: { checks, home: HOME_DIR, daemonJson: DAEMON_JSON_PATH, log: LOG_PATH } };
-    // 只增字段：daemon 侧自检原始报告（旧 daemon 时缺省）。
+ // 只增字段：daemon 侧自检原始报告（旧 daemon 时缺省）。
     if (daemonStatusBody && daemonStatusBody.result && daemonStatusBody.result.doctor) {
       payload.result.daemon = daemonStatusBody.result.doctor;
     }

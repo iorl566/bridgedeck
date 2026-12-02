@@ -2,13 +2,13 @@
 //
 // 为什么提交 facts JSON 而不是只留生成代码：
 // - 差分测试（tests/vom-diff.test.ts）要把**同一组页面事实**喂给 TS（packages/vom）与
-//   JS（extension/src/lib/vom-*.js），facts 必须是稳定、可 review 的输入；
+//    JS（extension/src/lib/vom-*.js），facts 必须是稳定、可 review 的输入；
 // - facts JSON 就是内容脚本运行时会产出的形状（vom-facts.ts），因此差异一旦出现，
-//   定位点在「投影」或「packages/vom」，而不是夹具构造。
+//    定位点在「投影」或「packages/vom」，而不是夹具构造。
 //
 // 用法（只在显式更新夹具时跑；不是测试）：
-//   $env:PATH='D:\tools\node;' + $env:PATH
-//   node apps/extension/tests/support/write-vom-fixtures.ts
+// $env:PATH='D:\tools\node;' + $env:PATH
+// node apps/extension/tests/support/write-vom-fixtures.ts
 //
 // tests/vom-facts.test.ts 会重新抽取并断言与已提交 JSON 逐字段一致，防止夹具漂移。
 
@@ -33,7 +33,7 @@ export function extractVomFixtureFacts(page: VomFixturePage, limits?: Partial<Vo
   const { collected } = collectElements(fake.env);
   const elementById = assignRichElementIds(collected);
   const built = buildObservation(fake.env, {});
-  // deepFacts=false：facts JSON 是“深水区回填前”的页面事实快照（与运行时投影点一致）。
+ // deepFacts=false：facts JSON 是“深水区回填前”的页面事实快照（与运行时投影点一致）。
   const rich = buildRichObservation(fake.env, built, { vom: true, deepFacts: false });
   const nodes = Array.isArray(rich.nodes) ? rich.nodes : [];
   return buildVomPageFacts({

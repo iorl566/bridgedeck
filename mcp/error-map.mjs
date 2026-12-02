@@ -3,17 +3,17 @@
 // 目标（第十批-B ①：错误恢复映射）：tools/call 之前把错误压成一行文本
 // `E_XXX: message\n下一步（retry）：hint`，客户端只能靠字符串猜。现在除了保持这行文本
 // 逐字节不变（旧客户端不受影响），额外在 _meta 里给结构化恢复信息：
-//   - category ：validation / session / transport / cancellation / timeout / resource /
-//                approval / protocol / internal（按错误码前缀 + 显式表派生）；
-//   - retry    ：yes / no / after-fix / after-action（与 lib/error-codes.mjs 的 recovery 对齐）；
-//   - terminal ：该错误是否意味着“这个会话/连接不要再试”（E_SESSION_STOPPED、E_DAEMON...）；
-//   - jsonRpcCode：同一条错误在 resources/prompts 路径上应回的 JSON-RPC code（来自 wire.mjs）；
-//   - retryPlan：客户端可据此做指数退避重试（attempt / delayMs / maxAttempts / retryable）。
+// - category ：validation / session / transport / cancellation / timeout / resource /
+//    approval / protocol / internal（按错误码前缀 + 显式表派生）；
+// - retry ：yes / no / after-fix / after-action（与 lib/error-codes.mjs 的 recovery 对齐）；
+// - terminal ：该错误是否意味着“这个会话/连接不要再试”（E_SESSION_STOPPED、E_DAEMON...）；
+// - jsonRpcCode：同一条错误在 resources/prompts 路径上应回的 JSON-RPC code（来自 wire.mjs）；
+// - retryPlan：客户端可据此做指数退避重试（attempt / delayMs / maxAttempts / retryable）。
 //
 // 约束：
-//   1. 不新增错误码（错误码清单是 lib/error-codes.mjs 的单一来源，这里只分类）；
-//   2. 未知码 → category=unknown、retry=no、terminal=false（不猜、不吞）；
-//   3. 纯函数、无 IO；server 启动期跑 auditErrorMap() 保证规则表自洽。
+// 1. 不新增错误码（错误码清单是 lib/error-codes.mjs 的单一来源，这里只分类）；
+// 2. 未知码 → category=unknown、retry=no、terminal=false（不猜、不吞）；
+// 3. 纯函数、无 IO；server 启动期跑 auditErrorMap() 保证规则表自洽。
 //
 // 调用点：mcp/server.mjs 的 tools/call 错误分支（errorEnvelope）、resources/prompts 错误
 // 分支（recoveryInline）、initialize experimental['browser-bridge/error-map']；
@@ -90,9 +90,9 @@ export const RETRY_POLICY = Object.freeze({
   baseDelayMs: 250,
   maxDelayMs: 4000,
   jitter: true,
-  // lib/error-codes.mjs 的 recovery.retry 只有三种取值：no / after-action / transient。
-  // 自动重试只对 transient（会话忙、队列满、限流…）有意义；after-action 表示“先做某个动作
-  // 再重试”（例如 E_STALE_REF 要重新 observe），不能盲目重放，归入 needs-action。
+ // lib/error-codes.mjs 的 recovery.retry 只有三种取值：no / after-action / transient。
+ // 自动重试只对 transient（会话忙、队列满、限流…）有意义；after-action 表示“先做某个动作
+ // 再重试”（例如 E_STALE_REF 要重新 observe），不能盲目重放，归入 needs-action。
   retryableRetryModes: Object.freeze(['yes', 'transient']),
   actionRetryModes: Object.freeze(['after-action', 'after-fix']),
 });
@@ -101,7 +101,7 @@ export const RETRY_POLICY = Object.freeze({
  * 错误码分类。
  * @param {string} code E_XXX
  * @returns {{ code:string, category:string, retry:string, hint:string, terminal:boolean,
- *             nonRetryable:boolean, jsonRpcCode:number, knownFamily:boolean }}
+ * nonRetryable:boolean, jsonRpcCode:number, knownFamily:boolean }}
  */
 export function classifyErrorCode(code) {
   const value = String(code || '').trim() || 'E_INTERNAL';
@@ -152,7 +152,7 @@ export function retryDelayMs(attempt, { code = '', baseDelayMs = RETRY_POLICY.ba
 /**
  * 重试计划（客户端可直接照做；server 只“建议”，不自动重试工具调用）。
  * @returns {{ retryable:boolean, attempt:number, maxAttempts:number, delayMs:number,
- *             reason:string, category:string }}
+ * reason:string, category:string }}
  */
 export function retryPlan(code, { attempt = 1, maxAttempts = RETRY_POLICY.maxAttempts } = {}) {
   const classification = classifyErrorCode(code);

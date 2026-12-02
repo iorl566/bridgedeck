@@ -7,19 +7,19 @@
 // 或者“日记能恢复但记录没标 recovered”的裂缝。
 //
 // 本模块把这三块拼成一个**会话对象**（纯函数 + 可序列化），video.js 只负责调用与落盘：
-//   createPersistenceSession()  —— 开会话（绑定 budget/degradeLevel/journal）；
-//   persistPart()               —— 落一片：日记追加（幂等）+ 帧累积 + 预算评估 + 轮转建议；
-//   sealPersistence()           —— 收尾：帧报告 + 日记密封 + 最终预算 → 记录字段；
-//   analyzePersistence()        —— 只看会话：状态/日记/帧/预算/密封结论；
-//   planPersistenceRecovery()   —— 恢复：日记重放 + 帧修复计划 + 声明 recovered/sealed；
-//   persistenceRecordFields()   —— 落盘 patch（只加字段）；
-//   persistenceFromRecord()     —— 从 record 反建会话（SW 重启后继续）；
-//   summarizePersistence()/describePersistence()。
+// createPersistenceSession() —— 开会话（绑定 budget/degradeLevel/journal）；
+// persistPart() —— 落一片：日记追加（幂等）+ 帧累积 + 预算评估 + 轮转建议；
+// sealPersistence() —— 收尾：帧报告 + 日记密封 + 最终预算 → 记录字段；
+// analyzePersistence() —— 只看会话：状态/日记/帧/预算/密封结论；
+// planPersistenceRecovery() —— 恢复：日记重放 + 帧修复计划 + 声明 recovered/sealed；
+// persistenceRecordFields() —— 落盘 patch（只加字段）；
+// persistenceFromRecord() —— 从 record 反建会话（SW 重启后继续）；
+// summarizePersistence()/describePersistence()。
 //
 // 设计约束：
-//   * 不新增 object store / 不改 video-store 版本：日记条目随 record patch 落盘（journal_parts）；
-//   * 不伪造：帧校验不可播时明确 playable=false，恢复计划给 abort/trim 而不是假装修复；
-//   * 预算沿用 video-budget 的语义（evaluateBudget/normalizeBudget/shouldRotateSegment）。
+// * 不新增 object store / 不改 video-store 版本：日记条目随 record patch 落盘（journal_parts）；
+// * 不伪造：帧校验不可播时明确 playable=false，恢复计划给 abort/trim 而不是假装修复；
+// * 预算沿用 video-budget 的语义（evaluateBudget/normalizeBudget/shouldRotateSegment）。
 
 import {
   JOURNAL_DEFAULTS,
@@ -146,7 +146,7 @@ function addEvidence(session, code, detail) {
  * 落一片：日记追加 + 帧累积 + 预算评估 + 轮转建议。
  * @param {object} session
  * @param {{index?: number, bytes?: number, hash?: string, tMs?: number, durationMs?: number,
- *          frames?: Array<object>, keyframe?: boolean, key?: string, at?: number}} part
+ * frames?: Array<object>, keyframe?: boolean, key?: string, at?: number}} part
  * @returns {{session: object, ok: boolean, duplicate: boolean, code: string|null, budget: object|null, rotate: boolean, evidence: Array<object>}}
  */
 export function persistPart(session, part, options = {}) {
@@ -190,7 +190,7 @@ export function persistPart(session, part, options = {}) {
       evidence: addEvidence(session, code, { index }),
     };
   }
-  // 帧累积：part.frames 优先；否则用单片元数据造一帧（保证帧校验至少有单调性事实）。
+ // 帧累积：part.frames 优先；否则用单片元数据造一帧（保证帧校验至少有单调性事实）。
   let frames = Array.isArray(session.frames) ? session.frames.slice() : [];
   const providedFrames = Array.isArray(part && part.frames) ? part.frames : null;
   if (providedFrames && providedFrames.length) {
@@ -306,7 +306,7 @@ export function analyzePersistence(session, options = {}) {
   }
   const now = Number.isFinite(Number(options.now)) ? Number(options.now) : Date.now();
   const journalSummary = summarizeJournal(session.journal);
-  // 没有帧元数据的录制（tabCapture 直出 mp4）不做帧校验，frames 记为 null 而不是“不可播”。
+ // 没有帧元数据的录制（tabCapture 直出 mp4）不做帧校验，frames 记为 null 而不是“不可播”。
   const hasFrames = Array.isArray(session.frames) && session.frames.length > 0;
   const report = options.frames === false || !hasFrames ? null : frameReport(session.frames, options.frameOptions || {});
   const elapsedMs = Math.max(0, now - (session.startedAtMs || now));
@@ -332,9 +332,9 @@ export function analyzePersistence(session, options = {}) {
 /**
  * 恢复计划：日记重放 + 帧修复 + 声明 recovered/sealed。
  * @returns {{
- *   ok: boolean, action: string, state: string, journal: object, replay: object,
- *   frames: object|null, repair: object|null, reasons: string[], missing: number[],
- *   recordPatch: object,
+ * ok: boolean, action: string, state: string, journal: object, replay: object,
+ * frames: object|null, repair: object|null, reasons: string[], missing: number[],
+ * recordPatch: object,
  * }}
  */
 export function planPersistenceRecovery(session, options = {}) {
@@ -357,8 +357,8 @@ export function planPersistenceRecovery(session, options = {}) {
   const hasFrames = Array.isArray(source.frames) && source.frames.length > 0;
   const report = frameReport(source.frames, options.frameOptions || {});
   const repair = report.repair || planFrameRepair(source.frames, options.frameOptions || {});
-  // 从 record 反建的会话没有帧元数据（不落盘帧明细）：此时只能采信记录里的 persist_frames_playable，
-  // 不能因为“没帧可校验”就把可播录制标成 degraded。
+ // 从 record 反建的会话没有帧元数据（不落盘帧明细）：此时只能采信记录里的 persist_frames_playable，
+ // 不能因为“没帧可校验”就把可播录制标成 degraded。
   const playable = hasFrames
     ? report.playable
     : (source.framesPlayable === false ? false : true);
@@ -469,7 +469,7 @@ export function persistenceFromRecord(record, options = {}) {
     lastEvaluation: null,
     rotateSuggestion: null,
     framesOverride: frames.length > 0,
-    // 记录里只有帧摘要（帧明细不落盘）：从 record 反建时用它替代帧校验。
+ // 记录里只有帧摘要（帧明细不落盘）：从 record 反建时用它替代帧校验。
     framesRecorded: intOr(source.persist_frames, 0),
     framesPlayable: source.persist_frames_playable === true ? true : (source.persist_frames_playable === false ? false : null),
     framesDigest: String(source.persist_frames_digest || ''),
@@ -570,7 +570,7 @@ export function persistenceDiagnostics(session) {
   const journalValidation = validateJournal(session && session.journal, { requireEntries: false, requireSealed: false, allowGaps: true });
   const hasFrames = Boolean(session && Array.isArray(session.frames) && session.frames.length);
   const report = frameReport(hasFrames ? session.frames : [], { planRepair: false });
-  // 从 record 反建的会话没有帧明细：采信记录里的持久化摘要，而不是把“没帧可校验”判成不可播。
+ // 从 record 反建的会话没有帧明细：采信记录里的持久化摘要，而不是把“没帧可校验”判成不可播。
   const framesPlayable = hasFrames
     ? report.playable
     : (session && session.framesPlayable === false ? false : (session && session.framesPlayable === true ? true : null));
@@ -585,7 +585,7 @@ export function persistenceDiagnostics(session) {
       ? (report.validation.problems || []).slice(0, 6)
       : (session && Array.isArray(session.framesProblems) ? session.framesProblems.slice(0, 6) : []),
     budgetAction: session && session.lastEvaluation ? session.lastEvaluation.action : null,
-    // 只有“日记结构好 + 帧没有明确不可播 + 预算没被判定必须停”才算完整。
+ // 只有“日记结构好 + 帧没有明确不可播 + 预算没被判定必须停”才算完整。
     healthy: journalValidation.ok && framesPlayable !== false && !(session && session.lastEvaluation && session.lastEvaluation.action === 'stop'),
   };
 }

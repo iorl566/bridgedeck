@@ -2,22 +2,22 @@
 //
 // 现状：lib/longshot-segments.js 只把“固定顶/底带高度”塞进首/末段的 fixedTop/fixedBottom，
 // 运行时 tiled-capture 再按这两个数字重绘。真实页面里有三类情况它没有覆盖：
-//   1) 一个页面可能有多个固定带（页眉 + 底栏 + sticky 工具条），首/末两个槽位装不下；
-//   2) 固定带在 stale 重拍后会漂移（图片加载完成、banner 伸缩、滚动后收缩），按旧高度重绘
-//      会把带内容画到错误行上（接缝处出现半截页眉）；
-//   3) 分段重叠区（overlapTop 从上一段借来的像素）与固定带重叠时，重绘固定带会把接缝
-//      像素盖掉，导致接缝处出现“页眉压住正文”的重影。
+// 1) 一个页面可能有多个固定带（页眉 + 底栏 + sticky 工具条），首/末两个槽位装不下；
+// 2) 固定带在 stale 重拍后会漂移（图片加载完成、banner 伸缩、滚动后收缩），按旧高度重绘
+// 会把带内容画到错误行上（接缝处出现半截页眉）；
+// 3) 分段重叠区（overlapTop 从上一段借来的像素）与固定带重叠时，重绘固定带会把接缝
+// 像素盖掉，导致接缝处出现“页眉压住正文”的重影。
 //
 // 本模块把这三件事收敛成纯函数，输入是 content script 的 page-metrics 事实
 // （fixedBands/fixedTopHeight/fixedBottomHeight）与 longshot-segments 的段规划，输出是
 // “每段该重绘哪些带、哪些冲突要裁、带是否稳定”的证据：
-//   normalizeBands()    —— 归一化固定带（CSS → 设备像素、分类、超页高 1/3 的整页元素丢弃）；
-//   classifyBand()      —— 单个带的分类（fixed-top/fixed-bottom/sticky-*/whole-page/none）；
-//   planBandRedraws()   —— 每段重绘清单（首段顶带、末段底带、sticky 每段），含段内本地矩形；
-//   bandConflicts()     —— 与段高/重叠区/重复边冲突的裁剪证据（不抛异常，只给证据）；
-//   bandStability()     —— 跨帧/跨段带高度与位置漂移检测（给出建议高度）；
-//   resolveBandPlan()   —— 组合入口（运行时与单测共用）；
-//   bandPlanWire()/describeBandPlan()/bandSignature() —— 协议字段、日志行、稳定性签名。
+// normalizeBands() —— 归一化固定带（CSS → 设备像素、分类、超页高 1/3 的整页元素丢弃）；
+// classifyBand() —— 单个带的分类（fixed-top/fixed-bottom/sticky-*/whole-page/none）；
+// planBandRedraws() —— 每段重绘清单（首段顶带、末段底带、sticky 每段），含段内本地矩形；
+// bandConflicts() —— 与段高/重叠区/重复边冲突的裁剪证据（不抛异常，只给证据）；
+// bandStability() —— 跨帧/跨段带高度与位置漂移检测（给出建议高度）；
+// resolveBandPlan() —— 组合入口（运行时与单测共用）；
+// bandPlanWire()/describeBandPlan()/bandSignature() —— 协议字段、日志行、稳定性签名。
 //
 // 约定：所有对外数字都是“设备像素”，CSS 值只在 cssHeight/cssTop/cssBottom 上保留，
 // 便于和 CDP clip（CSS 口径）互算；坐标都是段画布内本地坐标（原点在段左上角）。
@@ -25,13 +25,13 @@
 import { normalizeDpr } from './longshot-budget.js';
 
 export const BAND_DEFAULTS = Object.freeze({
-  // 与 longshot-segments.SEGMENT_DEFAULTS.maxBandRatio 保持一致：超过页高 1/3 的是整页容器。
+ // 与 longshot-segments.SEGMENT_DEFAULTS.maxBandRatio 保持一致：超过页高 1/3 的是整页容器。
   maxBandRatio: 1 / 3,
-  // page-metrics.fixedBands 的结构上限（正常页面不会超过 8 条固定带）。
+ // page-metrics.fixedBands 的结构上限（正常页面不会超过 8 条固定带）。
   maxBands: 8,
-  // 漂移容差（设备像素）：高度变化超过该值即认为带不稳定。
+ // 漂移容差（设备像素）：高度变化超过该值即认为带不稳定。
   driftTolerance: 2,
-  // sticky 带只在段内可见高度足够时才逐段重绘（避免把整页容器当 sticky）。
+ // sticky 带只在段内可见高度足够时才逐段重绘（避免把整页容器当 sticky）。
   stickyMinVisible: 8,
 });
 
@@ -81,7 +81,7 @@ export function normalizeBand(band, fallbackIndex = 0, options = {}) {
     top,
     bottom,
     selector: String(value.selector || ''),
-    // 兼容目标给固定带带过 id/role 证据；没有就留空串，wire 里保持一致形状。
+ // 兼容目标给固定带带过 id/role 证据；没有就留空串，wire 里保持一致形状。
     role: String(value.role || ''),
     kind: 'none',
   };
@@ -101,7 +101,7 @@ export function classifyBand(band, context = {}) {
     ? Number(context.maxBandRatio)
     : BAND_DEFAULTS.maxBandRatio;
   if (deviceHeight > 0 && height >= deviceHeight * maxRatio) return 'whole-page';
-  // 带高接近整个视口高度时同样是整页容器（没有视口事实时退化成页高比例判断）。
+ // 带高接近整个视口高度时同样是整页容器（没有视口事实时退化成页高比例判断）。
   const viewportHeight = Math.max(0, intOr(context.viewportHeight, 0));
   if (viewportHeight > 0 && height >= viewportHeight * 0.8) return 'whole-page';
   if (sticky) return edge === 'bottom' ? 'sticky-bottom' : 'sticky-top';
@@ -111,8 +111,8 @@ export function classifyBand(band, context = {}) {
 /**
  * 归一化 page-metrics 里的固定带事实。
  * @returns {{
- *   measured: boolean, dpr: number, cssHeight: number, deviceHeight: number,
- *   bands: Array<object>, dropped: Array<object>, topDev: number, bottomDev: number, notes: string[],
+ * measured: boolean, dpr: number, cssHeight: number, deviceHeight: number,
+ * bands: Array<object>, dropped: Array<object>, topDev: number, bottomDev: number, notes: string[],
  * }}
  */
 export function normalizeBands(metrics, options = {}) {
@@ -144,7 +144,7 @@ export function normalizeBands(metrics, options = {}) {
   if (raw.length > maxBands) {
     dropped.push({ index: maxBands, reason: 'max-bands', height: 0, count: raw.length - maxBands });
   }
-  // 兼容旧路径：没有 fixedBands 数组时退化为 fixedTopHeight/fixedBottomHeight 两条隐含带。
+ // 兼容旧路径：没有 fixedBands 数组时退化为 fixedTopHeight/fixedBottomHeight 两条隐含带。
   if (!bands.length && (intOr(metrics.fixedTopHeight, 0) > 0 || intOr(metrics.fixedBottomHeight, 0) > 0)) {
     const topCss = Math.max(0, intOr(metrics.fixedTopHeight, 0));
     const bottomCss = Math.max(0, intOr(metrics.fixedBottomHeight, 0));
@@ -201,7 +201,7 @@ export function planBandRedraws(plan, bands, options = {}) {
       if (!(height > 0)) continue;
       if (sticky && height < minVisible) continue;
       const y = band.edge === 'bottom' ? drawHeight - height : 0;
-      // sticky 带在中间段可能出现“同一行被上下两个带重绘”，这里按边分离记录，不合并。
+ // sticky 带在中间段可能出现“同一行被上下两个带重绘”，这里按边分离记录，不合并。
       redraws.push({
         bandIndex: intOr(band.index, 0),
         edge: band.edge,
@@ -212,7 +212,7 @@ export function planBandRedraws(plan, bands, options = {}) {
         coversOverlap: Boolean(segment.overlapTop) && band.edge === 'top' && height <= intOr(segment.overlapTop, 0),
       });
     }
-    // 同边多带按“上到下”排序（顶边）或“下到上”（底边），重绘顺序要稳定，否则日志不可复现。
+ // 同边多带按“上到下”排序（顶边）或“下到上”（底边），重绘顺序要稳定，否则日志不可复现。
     redraws.sort((a, b) => (a.edge === 'bottom' ? b.rect.y - a.rect.y : a.rect.y - b.rect.y) || a.bandIndex - b.bandIndex);
     total += redraws.length;
     perSegment.push({ index, redraws });
@@ -302,7 +302,7 @@ export function bandStability(samples, options = {}) {
       normalized.push(sample);
       continue;
     }
-    // page-metrics（含 fixedBands 富事实或只用 fixedTopHeight/fixedBottomHeight 的旧事实）统一走 normalizeBands。
+ // page-metrics（含 fixedBands 富事实或只用 fixedTopHeight/fixedBottomHeight 的旧事实）统一走 normalizeBands。
     normalized.push(normalizeBands(sample, {
       dpr,
       deviceHeight: options.deviceHeight,
@@ -341,7 +341,7 @@ export function bandStability(samples, options = {}) {
       drifts.push({ key, field: 'bottom', values: bottoms, delta: bottomMax - bottomMin });
     }
   }
-  // 建议值取最后一帧（最新事实），而不是中位数：页面把页眉收起来后应该按收起后的高度重绘。
+ // 建议值取最后一帧（最新事实），而不是中位数：页面把页眉收起来后应该按收起后的高度重绘。
   const latest = normalized[normalized.length - 1];
   const suggested = {
     top: latest.bands.filter((band) => band.edge === 'top').reduce((sum, band) => sum + band.height, 0),

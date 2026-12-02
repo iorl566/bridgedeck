@@ -2,7 +2,7 @@
 //
 // 覆盖：
 // 1) cooperate.sync --policy strict 之后，普通 sync（不带 --policy）不得把策略退回 auto
-//    （strict 是会话级固定值，只有显式 --policy 才换）；
+// （strict 是会话级固定值，只有显式 --policy 才换）；
 // 2) strict 下无 context 的动作 → E_CONTEXT_REQUIRED；同一 context 第二次使用 → E_CONTEXT_STALE；
 // 3) --policy auto 恢复后无 context 可执行（borrow/守卫语义不放宽）；
 // 4) select 支持 value/label 归一，回读 expected/actual/matches 与随后 click 不回归。
@@ -103,7 +103,7 @@ test('23w：strict 策略是会话级固定值，普通 sync 不会退回 auto�
   assert.equal(strictSync.control_policy, 'strict');
   assert.equal(receipts.getPolicy(7), 'strict');
 
-  // 1) strict 下缺 context 的动作必须拒绝。
+ // 1) strict 下缺 context 的动作必须拒绝。
   await assert.rejects(
     actions.dispatch('click', { tabId: 7, selector: '#submit-btn' }),
     (error: unknown) => {
@@ -114,7 +114,7 @@ test('23w：strict 策略是会话级固定值，普通 sync 不会退回 auto�
     },
   );
 
-  // 2) 不带 --policy 的 sync 不得换掉 strict（E2E 23w 的第二段 sync）。
+ // 2) 不带 --policy 的 sync 不得换掉 strict（E2E 23w 的第二段 sync）。
   const contextSync = await extended.dispatch('cooperate.sync', { tabId: 7 }) as {
     control_policy: string;
     context_id: string;
@@ -123,12 +123,12 @@ test('23w：strict 策略是会话级固定值，普通 sync 不会退回 auto�
   assert.notEqual(contextSync.context_id, strictSync.context_id);
   assert.equal(receipts.getPolicy(7), 'strict');
 
-  // 3) 带 context 的动作成功，且该 context 被消费。
+ // 3) 带 context 的动作成功，且该 context 被消费。
   const clicked = await actions.dispatch('click', { tabId: 7, selector: '#submit-btn', context: contextSync.context_id }) as Record<string, unknown>;
   assert.equal(clicked.ok, true);
   assert.equal(clicked.effectState, 'committed');
 
-  // 4) 复用同一 context → E_CONTEXT_STALE（单次消费）。
+ // 4) 复用同一 context → E_CONTEXT_STALE（单次消费）。
   await assert.rejects(
     actions.dispatch('click', { tabId: 7, selector: '#submit-btn', context: contextSync.context_id }),
     (error: unknown) => {
@@ -139,7 +139,7 @@ test('23w：strict 策略是会话级固定值，普通 sync 不会退回 auto�
     },
   );
 
-  // 5) 显式 --policy auto 恢复后，无 context 可执行（不放宽既有守卫语义）。
+ // 5) 显式 --policy auto 恢复后，无 context 可执行（不放宽既有守卫语义）。
   const autoSync = await extended.dispatch('cooperate.sync', { tabId: 7, policy: 'auto' }) as { control_policy: string };
   assert.equal(autoSync.control_policy, 'target');
   assert.equal(receipts.getPolicy(7), 'auto');

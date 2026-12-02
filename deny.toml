@@ -1,0 +1,70 @@
+# deny.toml — cargo-deny 配置（Rust 迁移 Phase 0 安全基线，WP0.7）
+#
+# 所有权：security-agent 独占写入（docs/RUST-MIGRATION-PHASE0-PLAN.md §3）。
+# 覆盖范围：licenses（许可白名单）/ advisories（RustSec 漏洞与 yanked）/
+#           bans（通配符依赖与重复版本）/ sources（registry、git 来源）。
+#
+# 运行方式：
+#   CI    ：.github/workflows/rust-ci.yml 的 deny job（ubuntu，cargo install cargo-deny --locked）
+#   本地  ：ci/rust/local-gate.ps1（未安装 cargo-deny 时打印 SKIP，不假装通过）
+#   手工  ：cargo deny check
+#
+# 版本要求：本文件使用 cargo-deny >= 0.16 的 schema（[licenses]/[advisories] version = 2）。
+#
+# 原则（Phase 0 红线：不为了让门禁变绿而放宽门禁）：
+#   1. 许可白名单只放行 MIT / Apache-2.0 / BSD-3-Clause / ISC / Unicode-3.0；
+#   2. 出现白名单外的许可 → 在 [licenses].exceptions 里显式登记 crate + 理由并走评审，
+#      不允许直接往白名单里加"顺手能看到"的许可；
+#   3. 通配符依赖（version = "*"）与重复版本默认为 error；
+#   4. 只允许 crates.io，禁止未知 registry 与 git 依赖。
+
+[graph]
+# 空列表 = 检查全部目标平台（不因 OS 差异放宽许可/漏洞判定）。
+targets = []
+# 固定为 false：不因 feature 组合不同而改变门禁判定（Phase 0 骨架无 feature）。
+all-features = false
+no-default-features = false
+
+[advisories]
+# advisories 检查依赖 rustsec/advisory-db（默认 db-urls，不设镜像、不跳过）。
+version = 2
+# 被 yank 的版本出现在 Cargo.lock 里即失败（供应链完整性）。
+yanked = "deny"
+# 已知漏洞的显式豁免清单：Phase 0 为空；任何豁免都必须在本文件写理由并由 lead 评审。
+ignore = []
+
+[licenses]
+version = 2
+# 允许的许可证（SPDX 标识符）。Unicode-3.0 用于 unicode-ident 等 ICU/Unicode 数据依赖。
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "BSD-3-Clause",
+    "ISC",
+    "Unicode-3.0",
+]
+# 许可探测置信度阈值：低于该阈值视为"许可不明"，按拒绝处理。
+confidence-threshold = 0.93
+# 白名单外的例外：Phase 0 为空。登记格式示例：
+#   { allow = ["Zlib"], name = "crate-name", version = "*" }
+exceptions = []
+
+[bans]
+# 重复版本：deny。Phase 1 起若出现"必需的多版本"（例如 windows-sys 同时被两个上游依赖钉住），
+# 必须先在此登记 skip + 理由，或经评审降级为 "warn" 并把理由写进 docs/analysis/SECURITY-BASELINE.md，
+# 不得为了变绿而静默放宽。
+multiple-versions = "deny"
+# 通配符依赖：deny（version = "*" 会让构建随时间漂移，且绕过 Cargo.lock 语义）。
+wildcards = "deny"
+highlight = "all"
+# 完全禁止的 crate（例如已知恶意包、与我们供应链策略冲突的包）：Phase 0 为空。
+deny = []
+# 明确跳过的 crate：Phase 0 为空。
+skip = []
+
+[sources]
+# 只信任 crates.io 官方索引；未知 registry 与 git 依赖一律拒绝（避免构建期执行仓库外代码）。
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

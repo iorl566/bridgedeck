@@ -1,0 +1,47 @@
+# npm 发布内容排除：开发/迁移/参考实现资料不进入产品包。
+# 产品包需要的运行时文件（cli/lib/mcp/extension/protocol/vendor/tools/install-update.mjs 等）保留。
+
+# 参考实现源码 / 迁移工作区 / 临时产物
+.ref/
+ref/
+.tmp/
+.tmp-*
+reports/
+crates/
+tests/
+evals/
+apps/
+.target/
+
+# 工具：只保留运行时需要的更新安装器与证书脚本
+tools/*
+!tools/install-update.mjs
+!tools/make-cert.ps1
+
+# 内部迁移/审计/对比文档
+docs/analysis/
+docs/comparison/
+docs/store-listing/
+docs/assets/
+docs/BSK-*
+docs/*MIGRATION*
+docs/*PARITY*
+docs/MCP-SURFACE.md
+docs/PHASE*
+docs/RUST-MIGRATION*
+docs/PERF-*
+docs/SOAK-*
+docs/BENCHMARKS.md
+docs/STORE-*.md
+docs/STORE-PUBLISH-RUNBOOK.md
+docs/STORE-REVIEW.md
+
+# 依赖与运行产物
+node_modules/
+**/node_modules/
+apps/extension/.wxt/
+apps/extension/.output/
+apps/extension/coverage/
+*.log
+.DS_Store
+Thumbs.db

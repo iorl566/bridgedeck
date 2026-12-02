@@ -1,0 +1,2141 @@
+{
+  "schema": "bridge.cli-matrix/1",
+  "generatedAt": "2026-12-02T03:57:22.668Z",
+  "total": 133,
+  "covered": 133,
+  "missing": 0,
+  "coverage": 100,
+  "coveredCommands": [
+    "actionable",
+    "agent",
+    "audit",
+    "back",
+    "blur",
+    "browsers",
+    "cancel",
+    "click",
+    "click-backend",
+    "console",
+    "cooperate",
+    "daemon",
+    "debug",
+    "debug activity",
+    "debug aggregate",
+    "debug analyze",
+    "debug capabilities",
+    "debug console",
+    "debug coverage",
+    "debug duplicates",
+    "debug evidence",
+    "debug fetch_probe",
+    "debug history",
+    "debug journal",
+    "debug operations",
+    "debug pages",
+    "debug performance",
+    "debug pinned",
+    "debug replay",
+    "debug requests",
+    "debug rule_clear",
+    "debug rule_list",
+    "debug start",
+    "debug status",
+    "debug stop",
+    "debug ws",
+    "diagnose",
+    "dialog",
+    "doctor",
+    "download",
+    "drag",
+    "emulate",
+    "evaluate",
+    "exec",
+    "extract",
+    "extract default",
+    "extract discover",
+    "extract list",
+    "fill",
+    "focus",
+    "forward",
+    "get-html",
+    "hover",
+    "install-skill",
+    "ledger",
+    "logs",
+    "longshot",
+    "mcp",
+    "mcp-install",
+    "navigate",
+    "navigate-back",
+    "navigate-forward",
+    "network",
+    "observe",
+    "open",
+    "operation",
+    "pair",
+    "pdf",
+    "press",
+    "read",
+    "recipe",
+    "recipe list",
+    "record",
+    "record export",
+    "record list",
+    "record start",
+    "record status",
+    "record stop",
+    "refs",
+    "reload",
+    "replay default",
+    "request-help",
+    "schema",
+    "screenshot",
+    "scroll-to",
+    "select",
+    "session",
+    "session claim-control",
+    "session control",
+    "session list",
+    "session pause",
+    "session release-control",
+    "session resume",
+    "session run-log",
+    "session start",
+    "settings",
+    "snapshot",
+    "status",
+    "step default",
+    "sync",
+    "tab",
+    "tab aliases",
+    "tab cleanup",
+    "tab list",
+    "tab new",
+    "trace",
+    "trace start",
+    "trace status",
+    "trace stop",
+    "ui",
+    "update",
+    "upload",
+    "version",
+    "video",
+    "video durability",
+    "video list",
+    "video prune",
+    "video recover",
+    "video start",
+    "video status",
+    "video stop",
+    "view",
+    "view default",
+    "visual-click",
+    "visual-drag",
+    "visual-gesture",
+    "visuals",
+    "wait-for-element default",
+    "wait-for-navigation",
+    "wait-ms",
+    "webmcp",
+    "wheel",
+    "window"
+  ],
+  "missingCommands": [],
+  "rows": [
+    {
+      "command": "actionable",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "agent",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "audit",
+      "known": true,
+      "node": {
+        "exit": 0,
+        "code": null
+      },
+      "rust": {
+        "exit": 0,
+        "code": null,
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "back",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "blur",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "browsers",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "cancel",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "click",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "click-backend",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "console",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "cooperate",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "daemon",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "debug",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_BAD_SUBCOMMAND"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_BAD_SUBCOMMAND",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "debug activity",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "debug aggregate",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "debug analyze",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "debug capabilities",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "debug console",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "debug coverage",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "debug duplicates",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "debug evidence",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "debug fetch_probe",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "debug history",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "debug journal",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "debug operations",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "debug pages",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "debug performance",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "debug pinned",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "debug replay",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "debug requests",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "debug rule_clear",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "debug rule_list",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "debug start",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "debug status",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "debug stop",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "debug ws",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "diagnose",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "dialog",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "doctor",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_ENV"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_ENV",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "download",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "drag",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "emulate",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "evaluate",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "exec",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "extract",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "extract default",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "extract discover",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "extract list",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "fill",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "focus",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "forward",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "get-html",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "hover",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "install-skill",
+      "known": true,
+      "node": {
+        "exit": 0,
+        "code": null
+      },
+      "rust": {
+        "exit": 0,
+        "code": null,
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "ledger",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "logs",
+      "known": true,
+      "node": {
+        "exit": 0,
+        "code": null
+      },
+      "rust": {
+        "exit": 0,
+        "code": null,
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "longshot",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_BAD_SUBCOMMAND"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_BAD_SUBCOMMAND",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "mcp",
+      "known": true,
+      "node": {
+        "exit": 0,
+        "code": null
+      },
+      "rust": {
+        "exit": 0,
+        "code": null,
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "mcp-install",
+      "known": true,
+      "node": {
+        "exit": 0,
+        "code": null
+      },
+      "rust": {
+        "exit": 0,
+        "code": null,
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "navigate",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "navigate-back",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "navigate-forward",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "network",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "observe",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "open",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "operation",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "pair",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "pdf",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "press",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "read",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "recipe",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_BAD_SUBCOMMAND"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_BAD_SUBCOMMAND",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "recipe list",
+      "known": true,
+      "node": {
+        "exit": 0,
+        "code": null
+      },
+      "rust": {
+        "exit": 0,
+        "code": null,
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "record",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_BAD_SUBCOMMAND"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_BAD_SUBCOMMAND",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "record export",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "record list",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "record start",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "record status",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "record stop",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "refs",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "reload",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "replay default",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "request-help",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "schema",
+      "known": true,
+      "node": {
+        "exit": 0,
+        "code": null
+      },
+      "rust": {
+        "exit": 0,
+        "code": null,
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "screenshot",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "scroll-to",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "select",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "session",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_BAD_SUBCOMMAND"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_BAD_SUBCOMMAND",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "session claim-control",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "session control",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "session list",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "session pause",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "session release-control",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "session resume",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "session run-log",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "session start",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "settings",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "snapshot",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "status",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "step default",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "sync",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "tab",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_BAD_SUBCOMMAND"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_BAD_SUBCOMMAND",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "tab aliases",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "tab cleanup",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "tab list",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "tab new",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "trace",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_BAD_SUBCOMMAND"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_BAD_SUBCOMMAND",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "trace start",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "trace status",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "trace stop",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "ui",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "update",
+      "known": true,
+      "node": {
+        "exit": 0,
+        "code": null
+      },
+      "rust": {
+        "exit": 0,
+        "code": null,
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "upload",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "version",
+      "known": true,
+      "node": {
+        "exit": 0,
+        "code": null
+      },
+      "rust": {
+        "exit": 0,
+        "code": null,
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "video",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_BAD_SUBCOMMAND"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_BAD_SUBCOMMAND",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "video durability",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "video list",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "video prune",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "video recover",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "video start",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "video status",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "video stop",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "view",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "view default",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_NOT_FOUND"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_NOT_FOUND",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "visual-click",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "visual-drag",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "visual-gesture",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "visuals",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "wait-for-element default",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "wait-for-navigation",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "wait-ms",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "webmcp",
+      "known": true,
+      "node": {
+        "exit": 1,
+        "code": "E_DAEMON"
+      },
+      "rust": {
+        "exit": 1,
+        "code": "E_DAEMON",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "wheel",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    },
+    {
+      "command": "window",
+      "known": true,
+      "node": {
+        "exit": 2,
+        "code": "E_ARG_USAGE"
+      },
+      "rust": {
+        "exit": 2,
+        "code": "E_ARG_USAGE",
+        "unimplemented": false
+      },
+      "status": "covered",
+      "reason": "ok"
+    }
+  ]
+}

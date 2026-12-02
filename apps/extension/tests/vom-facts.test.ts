@@ -2,7 +2,7 @@
 //
 // 覆盖：
 // 1) 夹具一致性：tests/fixtures/vom-facts/*.json 必须等于「用运行时同一套 DOM 流程重新抽取」
-//    的结果（防止夹具漂移，差分测试的输入因此可信）；
+// 的结果（防止夹具漂移，差分测试的输入因此可信）；
 // 2) 抽取语义：ARIA 关系、祖先链、label/form 归属、表格结构、affordance 输入事实；
 // 3) 投影：facts → packages/vom 的 entries/graph（边类型/方向/去重/端点）；
 // 4) 上限与截断：nodes/edges 超限时如实 truncated，不静默丢内容；
@@ -116,7 +116,7 @@ test('basic-form：ARIA 关系 / 祖先链 / label-for / form 归属全部落到
   assert.deepEqual(username.relations.errorMessage, ['user-error']);
   assert.deepEqual(username.relations.labelIds, ['user-label'], 'label[for] 应进入 labelIds');
   assert.deepEqual(username.relations.form, ['login-form']);
-  // 祖先链近 → 远，只记录能解析到 rich 节点的祖先。
+ // 祖先链近 → 远，只记录能解析到 rich 节点的祖先。
   assert.deepEqual(username.ancestorIds.slice(0, 2), ['login-form', 'app']);
   assert.equal(username.ancestors[0]?.tag, 'form');
 
@@ -128,7 +128,7 @@ test('basic-form：ARIA 关系 / 祖先链 / label-for / form 归属全部落到
   const dialogClose = byId.get('dialog-close');
   assert.deepEqual(dialogClose?.ancestorIds.slice(0, 1), ['profile-dialog'], 'dialog 内按钮的祖先链应包含 dialog');
 
-  // 每个 DOM id 在 facts 里最多出现一次（节点 id 唯一性由 rich.ts 保证）。
+ // 每个 DOM id 在 facts 里最多出现一次（节点 id 唯一性由 rich.ts 保证）。
   const domIds = facts.nodes.map((node) => node.domId).filter((value): value is string => Boolean(value));
   assert.equal(new Set(domIds).size, domIds.length, 'facts 里 DOM id 不应重复');
   const ids = facts.nodes.map((node) => node.id);
@@ -217,18 +217,18 @@ test('projectVomFacts：graph 节点/边方向正确、端点存在、无重复�
     assert.notEqual(edge.from, edge.to, '普通边不应自环：' + edge.type);
   }
   const has = (type: string, from: string, to: string): boolean => edges.some((edge) => edge.type === type && edge.from === from && edge.to === to);
-  // DOM 包含链：form → 控件；main → form。
+ // DOM 包含链：form → 控件；main → form。
   assert.ok(has('child', 'login-form', 'username'));
   assert.ok(has('child', 'app', 'login-form'));
-  // label[for] → 控件（html-for）；aria-describedby/errormessage 方向是“证据 → 目标”。
+ // label[for] → 控件（html-for）；aria-describedby/errormessage 方向是“证据 → 目标”。
   assert.ok(has('html-for', 'user-label', 'username'));
   assert.ok(has('describedby', 'user-hint', 'username'));
   assert.ok(has('errormessage', 'user-error', 'username'));
-  // aria-controls 方向是“控件 → 被控区域”。
+ // aria-controls 方向是“控件 → 被控区域”。
   assert.ok(has('controls', 'city', 'city-list'));
-  // form 归属边：form → 控件（即使控件没有 aria 关系）。
+ // form 归属边：form → 控件（即使控件没有 aria 关系）。
   assert.ok(has('form', 'login-form', 'submit'));
-  // 父子 roots：app 没有祖先 → root。
+ // 父子 roots：app 没有祖先 → root。
   assert.ok(graph.roots.includes('app'));
 });
 
@@ -266,7 +266,7 @@ test('projectVomFacts：frames 投影成 frame 子图输入（含 owner link）'
   const graph = frame5?.graph ?? null;
   assert.ok(graph && Array.isArray(graph.nodes) && graph.nodes.some((node) => String(node.id) === 'f5:btn'));
   assert.ok(Array.isArray(graph?.edges) && graph?.edges.some((edge) => edge.type === 'frame' && edge.from === 'frame:5' && edge.to === 'f5:root'));
-  // 主文档图包含 frame 节点与 iframe owner → frame 边。
+ // 主文档图包含 frame 节点与 iframe owner → frame 边。
   const mainGraph = plainGraph(projection);
   assert.ok(mainGraph.edges.some((edge) => edge.type === 'frame' && edge.from === 'frame-x' && edge.to === 'frame:5'));
 });
@@ -319,7 +319,7 @@ test('空 facts / 缺字段旧 facts 不抛异常（前向兼容）', () => {
       backendNodeId: 1,
       ancestorIds: [],
       ancestors: [],
-      // relations / table 故意缺失（旧 payload 形状）
+ // relations / table 故意缺失（旧 payload 形状）
       inputType: null,
       contentEditable: false,
       draggable: false,

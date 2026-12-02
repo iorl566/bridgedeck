@@ -2,12 +2,12 @@
 //
 // 为什么需要（29/29d 的真实根因）：
 // - `entrypoints/*.html` 源码文件带 UTF-8 BOM；WXT/Vite 输出时把 BOM 留在
-//   `<!DOCTYPE html>` 之后（`3C 21 44 4F ... 20 EF BB BF 0A <html>`）。HTML 解析器把
-//   U+FEFF 当普通字符 → 提前建出空 head/body，于是 `<meta>/<title>/<script>/<link>`
-//   全部落进 **body**；页面脚本里 `document.body.textContent=''` 会把它们连同 title 一起
-//   清掉，`document.title` 变成空串（E2E 里 tab.title 退化成 URL，29d 阿拉伯语标题失败）。
+//    `<!DOCTYPE html>` 之后（`3C 21 44 4F ... 20 EF BB BF 0A <html>`）。HTML 解析器把
+//    U+FEFF 当普通字符 → 提前建出空 head/body，于是 `<meta>/<title>/<script>/<link>`
+//    全部落进 **body**；页面脚本里 `document.body.textContent=''` 会把它们连同 title 一起
+//    清掉，`document.title` 变成空串（E2E 里 tab.title 退化成 URL，29d 阿拉伯语标题失败）。
 // - WXT 只把 `entrypoints/popup/index.html` 输出为根 `popup.html`，而 0.3.0 JS 产物/
-//   CLI 断言使用 `ui/popup.html`（JS manifest 的 action.default_popup 就是它）。
+//    CLI 断言使用 `ui/popup.html`（JS manifest 的 action.default_popup 就是它）。
 //
 // 本模块只做两件事：去 BOM、给 popup 生成相对根路径都成立的别名页；不改变页面内容。
 
@@ -101,7 +101,7 @@ export function createUiHtmlCompatPlugin(): Plugin {
         assets[fileName] = { type: 'asset', source: item.source };
       }
       const written = applyHtmlCompat(assets, options.dir ?? null);
-      // 就地回写清理后的 HTML（Rollup 写盘时才真正落盘）。
+ // 就地回写清理后的 HTML（Rollup 写盘时才真正落盘）。
       for (const [fileName, item] of Object.entries(bundle)) {
         if (item.type !== 'asset') continue;
         const cleaned = assets[fileName]?.source;

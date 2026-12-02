@@ -2,17 +2,17 @@
 //!
 //! 契约只读对齐 `cli/commands/session.mjs` 与 `daemon/server.mjs` 的本地方法：
 //! - `session.start` → `startSession`：params `focus/incognito/browser/tab/share/scope/
-//!   allowDomains/denyDomains/minIntervalMs/controller/controlMode/requestId`；
-//!   结果 `{sessionId, tabId, windowId, instanceId, borrowed, shared, ownerSession, control?, reused?}`；
+//!    allowDomains/denyDomains/minIntervalMs/controller/controlMode/requestId`；
+//!    结果 `{sessionId, tabId, windowId, instanceId, borrowed, shared, ownerSession, control?, reused?}`；
 //! - `session.stop` → `stopSession`：params `{session, keep}`；
-//!   结果 `{ok, borrowed, handedOff: {sessionId, tabId} | null, alreadyStopping?}`；
+//!    结果 `{ok, borrowed, handedOff: {sessionId, tabId} | null, alreadyStopping?}`；
 //! - `session.list` → `sessionList`：结果 `{sessions: [...]}`（daemon 返回的 public view）。
 //!
 //! 与 Node CLI 的差异（有意，且都朝"可诊断"方向）：
 //! - 参数错误走 `E_ARG_*` 单源码并退出 2（Node 用通用退出码 1）；
 //! - `--min-interval` 超过 5000ms 时按 daemon 语义**钳到 5000**（daemon 自己 `Math.min(…,5000)`）；
 //! - `--json` 输出稳定信封 `{ok, session|sessions|stopped, daemon, exitCode}`，
-//!   `daemon` 段只给 `tokenPresent`/`tokenLength`，**永不输出明文 token**；
+//!    `daemon` 段只给 `tokenPresent`/`tokenLength`，**永不输出明文 token**；
 //! - 文本输出是给人读的摘要，不伪造表格宽度。
 //!
 //! TLS：上下文由 [`command_io::DaemonContext`] 构造，`daemon.json` 的 `tls:true` 会在
@@ -56,7 +56,7 @@ pub struct Controller {
 }
 
 impl Controller {
-    /// 校验：name 1-80；project 1-120；color 必须是 `#rrggbb`。
+ /// 校验：name 1-80；project 1-120；color 必须是 `#rrggbb`。
     pub fn validate(&self) -> Result<(), CliError> {
         let name = self.name.trim();
         if name.is_empty() {
@@ -129,7 +129,7 @@ pub struct StartOptions {
     pub scope: Option<String>,
     pub allow_domains: Option<String>,
     pub deny_domains: Option<String>,
-    /// 已解析的毫秒值；发送时按 daemon 语义钳到 [`MAX_MIN_INTERVAL_MS`]。
+ /// 已解析的毫秒值；发送时按 daemon 语义钳到 [`MAX_MIN_INTERVAL_MS`]。
     pub min_interval_ms: Option<u64>,
     pub control_mode: Option<String>,
     pub controller: Option<Controller>,
@@ -137,7 +137,7 @@ pub struct StartOptions {
 }
 
 impl StartOptions {
-    /// 参数校验（`E_ARG_*`，由 CLI 以退出码 2 呈现）。
+ /// 参数校验（`E_ARG_*`，由 CLI 以退出码 2 呈现）。
     pub fn validate(&self) -> Result<(), CliError> {
         if self.share && self.tab.is_none() {
             return Err(CliError::new(
@@ -197,12 +197,12 @@ impl StartOptions {
             }
         }
         if self.min_interval_ms.is_some() {
-            // 解析层保证非负整数；上限按 daemon 语义钳制（见 `to_params`），不在此报错。
+ // 解析层保证非负整数；上限按 daemon 语义钳制（见 `to_params`），不在此报错。
         }
         Ok(())
     }
 
-    /// 发送给 daemon 的 `params`（键顺序稳定，便于请求体断言）。
+ /// 发送给 daemon 的 `params`（键顺序稳定，便于请求体断言）。
     pub fn to_params(&self) -> Json {
         let mut entries: Vec<(String, Json)> = vec![("focus".to_string(), Json::Bool(self.focus))];
         if self.incognito {
@@ -310,7 +310,7 @@ pub struct StartResult {
 }
 
 impl StartResult {
-    /// 解析 `result`；`sessionId` 缺失说明对端不是预期 daemon（结构化 `E_RPC`）。
+ /// 解析 `result`；`sessionId` 缺失说明对端不是预期 daemon（结构化 `E_RPC`）。
     pub fn from_json(value: &Json) -> Result<Self, RpcError> {
         let Some(object) = value.as_object() else {
             return Err(RpcError::new(ErrorCode::Rpc, "session.start 结果不是 JSON 对象"));
@@ -467,7 +467,7 @@ pub struct ListResult {
 }
 
 impl ListResult {
-    /// 解析 `{sessions: [...]}`；非对象/`sessions` 非数组 → `E_RPC`。
+ /// 解析 `{sessions: [...]}`；非对象/`sessions` 非数组 → `E_RPC`。
     pub fn from_json(value: &Json) -> Result<Self, RpcError> {
         let Some(object) = value.as_object() else {
             return Err(RpcError::new(ErrorCode::Rpc, "session.list 结果不是 JSON 对象"));
@@ -864,7 +864,7 @@ mod tests {
         }
     }
 
-    /// 单次请求的假 daemon：返回固定响应，并把收到的原始请求带回。
+ /// 单次请求的假 daemon：返回固定响应，并把收到的原始请求带回。
     fn serve_once(status_line: &'static str, body: &'static str) -> (u16, thread::JoinHandle<String>) {
         let listener = TcpListener::bind("127.0.0.1:0").expect("绑定");
         let port = listener.local_addr().expect("地址").port();
@@ -972,7 +972,7 @@ mod tests {
         ] {
             assert!(raw.contains(needle), "缺少 {needle}：{raw}");
         }
-        // 文本模式：人读摘要。
+ // 文本模式：人读摘要。
         assert!(output.stdout.contains("session abcd 已创建"), "{}", output.stdout);
         assert!(output.stdout.contains("instance a1b2c3d4"), "{}", output.stdout);
     }
@@ -1079,7 +1079,7 @@ mod tests {
         let json = Json::parse(&output.stdout).expect("JSON");
         let error = json.get("error").expect("error");
         assert_eq!(error.get("code").and_then(Json::as_str), Some("E_NO_SESSION"));
-        // 错误富化必须带 daemon 发现上下文。
+ // 错误富化必须带 daemon 发现上下文。
         let data = error.get("data").expect("data");
         assert!(data.get("daemon").is_some(), "缺少 daemon 上下文：{data:?}");
     }
@@ -1142,7 +1142,7 @@ mod tests {
         );
         let missing = Controller { name: " ".to_string(), ..Controller::default() };
         assert_eq!(missing.validate().expect_err("空名称").code, ErrorCode::ArgMissing);
-        // 颜色大小写不敏感（`#AABBCC` 合法），但必须 6 位。
+ // 颜色大小写不敏感（`#AABBCC` 合法），但必须 6 位。
         for color in ["#1234567", "red", "123456", "#12345g"] {
             let controller = Controller { name: "a".to_string(), color: Some(color.to_string()), ..Controller::default() };
             assert!(controller.validate().is_err(), "夹具 {color}");
@@ -1155,9 +1155,9 @@ mod tests {
         assert_eq!(format_epoch_utc(999), "1970-01-01T00:00:00Z");
         assert_eq!(format_epoch_utc(1_000), "1970-01-01T00:00:01Z");
         assert_eq!(format_epoch_utc(1_795_598_248_515), "2026-11-25T09:17:28Z");
-        // 闰年 2024-02-29（UTC）。
+ // 闰年 2024-02-29（UTC）。
         assert_eq!(format_epoch_utc(1_709_164_800_000), "2024-02-29T00:00:00Z");
-        // 2000-03-01（百年闰规则）。
+ // 2000-03-01（百年闰规则）。
         assert_eq!(format_epoch_utc(951_868_800_000), "2000-03-01T00:00:00Z");
     }
 
@@ -1169,7 +1169,7 @@ mod tests {
         assert_eq!(started.window_id, None);
         assert!(started.reused);
         assert!(!started.shared);
-        // 非对象 / 缺 sessionId → E_RPC。
+ // 非对象 / 缺 sessionId → E_RPC。
         for text in ["[]", "null", r#"{"instanceId":"x"}"#] {
             let error = StartResult::from_json(&Json::parse(text).expect("夹具")).expect_err("必须拒绝");
             assert_eq!(error.code, ErrorCode::Rpc, "夹具 {text}");
@@ -1222,7 +1222,7 @@ mod tests {
 
     #[test]
     fn duration_helper_is_wired_for_min_interval() {
-        // CLI 解析层用同一个 duration 解析器：这里验证 1s → 1000ms 的语义可达。
+ // CLI 解析层用同一个 duration 解析器：这里验证 1s → 1000ms 的语义可达。
         let parsed = crate::duration::parse_duration_ms("1s", None, "min-interval").expect("解析");
         let options = StartOptions { min_interval_ms: Some(parsed), ..StartOptions::default() };
         assert_eq!(options.to_params().get("minIntervalMs").and_then(Json::as_u64), Some(1_000));

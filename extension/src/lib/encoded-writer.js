@@ -1,10 +1,10 @@
 // extension/src/lib/encoded-writer.js —— 录制/编码分片写入（从 offscreen 拆出）。
 //
 // 编码路径（CanvasSource/StreamTarget）每写一块：
-//   1) 优先写 OPFS 分块（writeEncodedPart），失败回退 IndexedDB 分块；
-//   2) 为每块生成 manifest 分片描述 {index, atMs, bytes, codec, lastFrameAt, checksum}
-//      并 appendEncodedSegment() 持久化，崩溃后按 manifest 序号/时间戳/校验和恢复；
-//   3) 顺带按预算评估该段（maxSegmentBytes），把读数塞进返回值/摘要，收尾时作为证据。
+// 1) 优先写 OPFS 分块（writeEncodedPart），失败回退 IndexedDB 分块；
+// 2) 为每块生成 manifest 分片描述 {index, atMs, bytes, codec, lastFrameAt, checksum}
+// 并 appendEncodedSegment() 持久化，崩溃后按 manifest 序号/时间戳/校验和恢复；
+// 3) 顺带按预算评估该段（maxSegmentBytes），把读数塞进返回值/摘要，收尾时作为证据。
 // 写入失败不得中断录制：manifest 追加/摘要计算失败只记录，不影响分块落库。
 import { appendEncodedSegment } from './opfs-encoded-store.js';
 import { sha256Hex } from './video-meta.js';
@@ -58,7 +58,7 @@ export function createEncodedWriter(deps = {}) {
     }
   }
 
-  /** 编码输出按位置落盘：Encoder 的 StreamTarget 写入，停录时按 position 组装。 */
+ /** 编码输出按位置落盘：Encoder 的 StreamTarget 写入，停录时按 position 组装。 */
   async function storeEncodedChunk(recordingId, position, data) {
     const id = String(recordingId || '');
     if (!id || !data || !data.byteLength) return { ok: false, reason: 'bad_arg' };
@@ -104,8 +104,8 @@ export function createEncodedWriter(deps = {}) {
       atMs,
       bytes,
       codec,
-      // 编码器写入路径拿不到每帧 PTS；以分片落盘时刻作为帧时间下界（单调），
-      // 真实的帧级时间戳由 mp4-integrity 从 tfdt/trun 校验。
+ // 编码器写入路径拿不到每帧 PTS；以分片落盘时刻作为帧时间下界（单调），
+ // 真实的帧级时间戳由 mp4-integrity 从 tfdt/trun 校验。
       lastFrameAt: atMs,
       checksum,
       position: finite(position),

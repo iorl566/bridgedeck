@@ -28,7 +28,7 @@ export function analyzeMp4(bytes) {
     format: 'mp4',
     fragmented,
     boxes: types.slice(0, 40),
-    // 偏移/大小明细：moov 是否前置（faststart）、首个 moof 位置、扫描是否被截断都从这一层派生。
+ // 偏移/大小明细：moov 是否前置（faststart）、首个 moof 位置、扫描是否被截断都从这一层派生。
     boxDetails: boxes.slice(0, 40),
     hasFtyp: types.includes('ftyp'),
     hasMoov: types.includes('moov'),

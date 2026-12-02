@@ -4,16 +4,16 @@
 // fetch/XHR 包裹。三条路径的"哪条规则会命中"语义并不完全一致，出错只能在真实请求上
 // 才暴露。这里实现一份与 Chrome DNR 文档同构的离线评估器：
 //
-//   urlFilter 语法：'|' 开头锚定 URL 起点、'||' 锚定域名、结尾 '|' 锚定 URL 末尾、
-//                   '*' 任意串、'^' 分隔符（字母/数字/_ - . % 之外或 URL 末尾）；
-//                   默认大小写不敏感。
-//   condition：urlFilter/regexFilter、resourceTypes/excludedResourceTypes、
-//              requestMethods/excludedRequestMethods、domainType(firstParty/thirdParty)、
-//              initiatorDomains/excludedInitiatorDomains、requestDomains/excludedRequestDomains、
-//              tabIds/excludedTabIds。
-//   优先级：高 priority 优先；同 priority 时 rule id 小的优先。
-//   动作裁决：allow/allowAllRequests 命中后压抑 block/redirect（模型近似 Chrome：allow 优先）；
-//             redirect 命中后压抑 block；modifyHeaders 独立返回，但 blocked/redirected 时不生效。
+// urlFilter 语法：'|' 开头锚定 URL 起点、'||' 锚定域名、结尾 '|' 锚定 URL 末尾、
+// '*' 任意串、'^' 分隔符（字母/数字/_ - . % 之外或 URL 末尾）；
+// 默认大小写不敏感。
+// condition：urlFilter/regexFilter、resourceTypes/excludedResourceTypes、
+// requestMethods/excludedRequestMethods、domainType(firstParty/thirdParty)、
+// initiatorDomains/excludedInitiatorDomains、requestDomains/excludedRequestDomains、
+// tabIds/excludedTabIds。
+// 优先级：高 priority 优先；同 priority 时 rule id 小的优先。
+// 动作裁决：allow/allowAllRequests 命中后压抑 block/redirect（模型近似 Chrome：allow 优先）；
+// redirect 命中后压抑 block；modifyHeaders 独立返回，但 blocked/redirected 时不生效。
 //
 // 消费点：extension/src/rules.js —— rule_add/rule_import 返回 preflight（离线预检测试），
 // syncDnrRules 用 conditionFromRule 统一构造 DNR condition。

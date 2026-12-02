@@ -70,8 +70,8 @@ function nodeViewOf(entry) {
 }
 
 export function buildVomPayload({ nodes = [], layers = [], visual = [], issues = [], documentId = null, revision = null, facts = null, graph = null, axNodes = null, capture = null, frames = null, compress = null, relationLimits = null, contextLimits = null } = {}) {
-  // 节点必须能落到关系图/可见性模型里：有 ref/stableRef（可动作）、有布局、或页面图 key（语义关系端点）。
-  // graphKey 让 label/img/table 等非交互语义节点也进入关系与上下文（否则 labels/alt/表格分组会缺端点）。
+ // 节点必须能落到关系图/可见性模型里：有 ref/stableRef（可动作）、有布局、或页面图 key（语义关系端点）。
+ // graphKey 让 label/img/table 等非交互语义节点也进入关系与上下文（否则 labels/alt/表格分组会缺端点）。
   const list = (Array.isArray(nodes) ? nodes : []).filter((node) => node
     && (node.ref || node.backendNodeId || node.bounds || node.rect || node.graphKey));
   const entries = list.map((node, index) => ({
@@ -88,7 +88,7 @@ export function buildVomPayload({ nodes = [], layers = [], visual = [], issues =
     entry.ancestorIds = info ? info.ancestorIds : [];
   }
   const relationCount = entries.filter((item) => Object.keys(item.relations).length > 0).length;
-  // AX 父子边并入图（仅在 --ax 时；没有 AX 树时保持原图）。
+ // AX 父子边并入图（仅在 --ax 时；没有 AX 树时保持原图）。
   const merged = built.available && Array.isArray(axNodes) && axNodes.length
     ? mergeAxIntoGraph(built.payload, { axNodes, nodes: list, info: graphInfo })
     : null;
@@ -104,7 +104,7 @@ export function buildVomPayload({ nodes = [], layers = [], visual = [], issues =
       : legacyEdges(entries);
   const vomGroups = buildVomGroups(entries);
   const semanticGraph = buildVomSemanticGraph(entries);
-  // 有序层模型：base/fixed-sticky/floating/blocking/top-layer（payload 只暴露非 base 层）。
+ // 有序层模型：base/fixed-sticky/floating/blocking/top-layer（payload 只暴露非 base 层）。
   const layerModel = deriveLayers(Array.isArray(layers) ? layers : []);
   const layerEntries = layerModel.layers
     .filter((layer) => layer.kind !== 'base')
@@ -123,7 +123,7 @@ export function buildVomPayload({ nodes = [], layers = [], visual = [], issues =
     }));
   const groupEdges = vomGroups.sections.concat(vomGroups.rows, vomGroups.forms)
     .flatMap((group) => group.nodeIds.map((nodeId) => ({ type: 'group', group: group.id, node: nodeId })));
-  // 关系图 v3：组图（v2）之上的关系层，带 confidence/source 与组上下文；跨 frame 时 frame 也是节点。
+ // 关系图 v3：组图（v2）之上的关系层，带 confidence/source 与组上下文；跨 frame 时 frame 也是节点。
   const relations = buildVomRelationGraph({
     entries,
     graph: graphPayload,
@@ -131,14 +131,14 @@ export function buildVomPayload({ nodes = [], layers = [], visual = [], issues =
     frames,
     ...(relationLimits ? { limits: relationLimits } : {}),
   });
-  // 语义上下文（landmark/form/table 分组 + 每节点上下文链）；关系图之上再给一层可查询结构。
+ // 语义上下文（landmark/form/table 分组 + 每节点上下文链）；关系图之上再给一层可查询结构。
   const context = buildVomContext({
     entries,
     graph: graphPayload,
     frames: frames ? (relations.frames && relations.frames.length ? relations.frames : undefined) : undefined,
     ...(contextLimits ? { limits: contextLimits } : {}),
   });
-  // 统一 gate：paint-order + 层模型 + 几何求遮挡；每个节点只判一次。
+ // 统一 gate：paint-order + 层模型 + 几何求遮挡；每个节点只判一次。
   const views = entries.map(nodeViewOf);
   const occlusion = resolveOcclusion(views, { layers: layerEntries });
   const identityCount = list.filter((node) => node.stableRef).length;
@@ -216,11 +216,11 @@ export function buildVomPayload({ nodes = [], layers = [], visual = [], issues =
         busy: node.busy === true,
         expanded: node.expanded === true,
         checked: node.checked === true,
-        // 虚拟列表行事实（anchor 七字段 + role/tag），W2 fill/click 的 rowAnchor 直接消费。
+ // 虚拟列表行事实（anchor 七字段 + role/tag），W2 fill/click 的 rowAnchor 直接消费。
         ...(anchor ? { anchor } : {}),
-        // 统一 gate 判定：paint-order/可见性/遮挡/pointer-events 的原因只在这里产出。
+ // 统一 gate 判定：paint-order/可见性/遮挡/pointer-events 的原因只在这里产出。
         visibility: visibilityPayload(view, { occluder: occlusion.byId.get(String(id)) || null }),
-        // 类型化 affordance：activate/type/toggle/select/drag/scroll/dismiss/hover/focus/upload。
+ // 类型化 affordance：activate/type/toggle/select/drag/scroll/dismiss/hover/focus/upload。
         affordance: affordanceForNode(node),
         ...(Number.isInteger(node.vomScore) ? { vomScore: node.vomScore } : {}),
         ...(Array.isArray(node.vomFactors) ? { vomFactors: node.vomFactors } : {}),
@@ -228,9 +228,9 @@ export function buildVomPayload({ nodes = [], layers = [], visual = [], issues =
     }),
     visual: (Array.isArray(visual) ? visual : []).map((item) => ({ ...item })),
   };
-  // 节点逐条判定已经算过 visibility；这里只做聚合，避免二次 evaluate。
+ // 节点逐条判定已经算过 visibility；这里只做聚合，避免二次 evaluate。
   payload.visibility = summarizePayloadVisibility(payload);
-  // 语义压缩（opt-in）：按 context/groups 折叠同类条目并给 report；不改变计费口径（name+role）。
+ // 语义压缩（opt-in）：按 context/groups 折叠同类条目并给 report；不改变计费口径（name+role）。
   if (compress) {
     const options = compress === true ? {} : compress;
     payload.compression = compressVomByRelations({

@@ -5,14 +5,14 @@
 // 就是后来诊断里那几条”，人机冲突也没有可校验的证书。
 //
 // 第二轮把判定升级成可证据化的链：
-//   - humanSignalEntry：每条人工/Agent 信号进链（prevDigest + digest，FNV-1a，非加密），
-//     链里带归因结论（who/basis/confidence）与当时状态机状态；
-//   - sealHumanChain / verifyHumanChain：把一段信号封成证书，逐条重算定位被改动位置；
-//   - mergeHumanChains：多 tab / 多来源（content/human-state/explicit）的链按时间合并，
-//     保留来源标签，供导出/诊断按 tab 对账；
-//   - humanConflictCertificate：人机冲突证书（人工时刻、租约起点、重叠毫秒、容差、当时
-//     链尾 digest），verifyConflictCertificate 重算 digest；
-//   - summarizeHumanChain / describeHumanChain：紧凑摘要与一行文本。
+// - humanSignalEntry：每条人工/Agent 信号进链（prevDigest + digest，FNV-1a，非加密），
+//    链里带归因结论（who/basis/confidence）与当时状态机状态；
+// - sealHumanChain / verifyHumanChain：把一段信号封成证书，逐条重算定位被改动位置；
+// - mergeHumanChains：多 tab / 多来源（content/human-state/explicit）的链按时间合并，
+//    保留来源标签，供导出/诊断按 tab 对账；
+// - humanConflictCertificate：人机冲突证书（人工时刻、租约起点、重叠毫秒、容差、当时
+//    链尾 digest），verifyConflictCertificate 重算 digest；
+// - summarizeHumanChain / describeHumanChain：紧凑摘要与一行文本。
 //
 // 只依赖 input-lease-kinds.evidenceDigest（叶子工具），不 import human-gate.js，
 // 因此 human-gate.js 可以安全地 import 本模块（无环）。
@@ -243,7 +243,7 @@ export function mergeHumanChains(chainsInput, options = {}) {
 /**
  * 人机冲突证书：把“当时人工在 X ms、租约起点在 Y、重叠 Z ms、容差 T”封成可校验证据。
  * @param {{tabId:number, human?:object, leases?:Array, conflict?:object, decision?:object,
- *          chainDigest?:string, at?:number, toleranceMs?:number}} input
+ * chainDigest?:string, at?:number, toleranceMs?:number}} input
  */
 export function humanConflictCertificate(input = {}) {
   const source = isPlainObject(input) ? input : {};

@@ -3,9 +3,9 @@
 // 分工：
 // - `src/scripting/input.ts` 的 `InputService` 只负责 CDP Input 的事件序列原语；
 // - 本模块负责「动作语义 → 原语」：目标定位（backend-locator.ts）、命中/遮挡 fail-closed、
-//   填写的读回校验、按键的无指针聚焦，以及可选的原生输入证据；
+//    填写的读回校验、按键的无指针聚焦，以及可选的原生输入证据；
 // - 所有路由都是「优先 CDP、失败回退内容脚本」：拿不到节点/坐标时返回 null，调用方保持
-//   原来的内容脚本路径（35d 的 --synthetic fail-closed、旧客户端不带 trusted 的行为不变）。
+//    原来的内容脚本路径（35d 的 --synthetic fail-closed、旧客户端不带 trusted 的行为不变）。
 //
 // 归因：内容脚本的 CooperationTracker 只把「内容脚本 click/press 的派发窗口」记为 Agent
 // 输入；CDP 派发的可信事件在页面看来与真人输入相同（这是 --trusted 的目的），但归因时钟
@@ -27,7 +27,7 @@ import {
 export interface TrustedInputPort {
   clickPoint(tabId: number, point: { x: number; y: number }, options?: { human?: boolean; steps?: number; modifiers?: number }): Promise<Record<string, unknown>>;
   hoverPoint(tabId: number, point: { x: number; y: number }, options?: { steps?: number; human?: boolean; durationMs?: number }): Promise<Record<string, unknown>>;
-  pressKey(tabId: number, spec: unknown): Promise<Record<string, unknown>>;
+  pressKey(tabId: number, spec: unknown, options?: { holdMs?: number }): Promise<Record<string, unknown>>;
   insertText(tabId: number, text: string): Promise<Record<string, unknown>>;
   selectAll(tabId: number): Promise<void>;
   dragPath(tabId: number, from: { x: number; y: number }, to: { x: number; y: number }, options?: { steps?: number; modifiers?: number }): Promise<Record<string, unknown>>;
@@ -36,13 +36,13 @@ export interface TrustedInputPort {
 
 /** 归因时钟：每个 tab 自上次 cooperate.sync 以来的原生输入计数。 */
 export interface TrustedInputTick {
-  /** 计入 Agent 的动作数（click/press 各一次，与内容脚本 begin/endAgentInput 同口径）。 */
+ /** 计入 Agent 的动作数（click/press 各一次，与内容脚本 begin/endAgentInput 同口径）。 */
   agent: number;
-  /** 输入时钟推进量（与内容脚本 inputClock 同口径，一次动作 +1）。 */
+ /** 输入时钟推进量（与内容脚本 inputClock 同口径，一次动作 +1）。 */
   inputClock: number;
-  /** 最近一次原生输入（给 attribution.owner/kind/at 用）。 */
+ /** 最近一次原生输入（给 attribution.owner/kind/at 用）。 */
   last: { kind: string; at: number } | null;
-  /** 按种类计数（诊断用）。 */
+ /** 按种类计数（诊断用）。 */
   byKind: Record<string, number>;
 }
 
@@ -62,7 +62,7 @@ function emptyClock(): TrustedClockState {
  *
  * - `note(tabId, kind)`：一次成功的可信输入动作；
  * - `take(tabId)`：cooperate.sync 时取走并清零（与内容脚本 tracker 的快照同口径：
- *   一次 sync 汇报「自上次 sync 以来」的增量）。
+ * 一次 sync 汇报「自上次 sync 以来」的增量）。
  */
 export class TrustedInputClock {
   private readonly state = new Map<number, TrustedClockState>();
@@ -96,7 +96,7 @@ export class TrustedInputClock {
     };
   }
 
-  /** 只读查看（诊断；不清零）。 */
+ /** 只读查看（诊断；不清零）。 */
   peek(tabId: number): TrustedInputTick {
     const current = this.state.get(Number(tabId)) ?? emptyClock();
     return {
@@ -187,7 +187,7 @@ export class ActionInputBridge {
     this.now = options.now ?? Date.now;
   }
 
-  /** 两个依赖都在才可路由。 */
+ /** 两个依赖都在才可路由。 */
   static from(options: {
     input?: TrustedInputPort | null;
     locator?: BackendNodeLocatorPort | null;
@@ -207,14 +207,14 @@ export class ActionInputBridge {
     return true;
   }
 
-  // -------------------------------------------------------------------------
-  // click
-  // -------------------------------------------------------------------------
+ // -------------------------------------------------------------------------
+ // click
+ // -------------------------------------------------------------------------
 
-  /**
-   * 可信点击：定位 → 命中/遮挡 fail-closed → CDP 节点路由点击。
-   * 返回 null 时调用方回退内容脚本（未派发任何事件）。
-   */
+ /**
+ * 可信点击：定位 → 命中/遮挡 fail-closed → CDP 节点路由点击。
+ * 返回 null 时调用方回退内容脚本（未派发任何事件）。
+ */
   async click(tabId: number, target: BackendTargetDescriptor, options: ClickOptions = {}): Promise<Record<string, unknown> | null> {
     const hit = await this.locate(tabId, target);
     if (!hit) return null;
@@ -276,9 +276,9 @@ export class ActionInputBridge {
     };
   }
 
-  // -------------------------------------------------------------------------
-  // hover
-  // -------------------------------------------------------------------------
+ // -------------------------------------------------------------------------
+ // hover
+ // -------------------------------------------------------------------------
 
   async hover(tabId: number, target: BackendTargetDescriptor, options: HoverOptions = {}): Promise<Record<string, unknown> | null> {
     const hit = await this.locate(tabId, target);
@@ -321,17 +321,17 @@ export class ActionInputBridge {
     };
   }
 
-  // -------------------------------------------------------------------------
-  // fill
-  // -------------------------------------------------------------------------
+ // -------------------------------------------------------------------------
+ // fill
+ // -------------------------------------------------------------------------
 
-  /**
-   * 可信填写：定位 → 可填写性预检 → 聚焦（可信点击）→ 全选/定位光标 → insertText
-   * → 读回校验（matches 如实上报）。
-   *
-   * 不可填写（checkbox/file/disabled/readonly/非表单元素）时返回 null，让内容脚本给出
-   * 原口径的 E_NOT_ACTIONABLE（错误语义不因换路径而漂移）。
-   */
+ /**
+ * 可信填写：定位 → 可填写性预检 → 聚焦（可信点击）→ 全选/定位光标 → insertText
+ * → 读回校验（matches 如实上报）。
+ *
+ * 不可填写（checkbox/file/disabled/readonly/非表单元素）时返回 null，让内容脚本给出
+ * 原口径的 E_NOT_ACTIONABLE（错误语义不因换路径而漂移）。
+ */
   async fill(tabId: number, target: BackendTargetDescriptor, value: string, options: FillOptions = {}): Promise<Record<string, unknown> | null> {
     const hit = await this.locate(tabId, target);
     if (!hit) return null;
@@ -341,7 +341,7 @@ export class ActionInputBridge {
     const point = await this.locator.point(tabId, hit.backendNodeId, { scroll: true }).catch(() => null);
     if (!point || point.width < 1 || point.height < 1) return null;
     try {
-      // 聚焦走可信点击（与真人路径一致）；press 才用 DOM.focus，不用点击代替。
+ // 聚焦走可信点击（与真人路径一致）；press 才用 DOM.focus，不用点击代替。
       await this.input.clickBackendNode(tabId, hit.backendNodeId, { human: false });
       if (options.noClear === true) {
         await this.moveCaretToEnd(tabId, hit.backendNodeId);
@@ -384,22 +384,27 @@ export class ActionInputBridge {
   }
 
   private async moveCaretToEnd(tabId: number, backendNodeId: number): Promise<void> {
-    // 追加语义：先把光标放到末尾，再 insertText；拿不到光标位置时不阻塞（matches 会如实反映）。
+ // 追加语义：先把光标放到末尾，再 insertText；拿不到光标位置时不阻塞（matches 会如实反映）。
     try {
       await this.locator.caretToEnd(tabId, backendNodeId);
     } catch {
-      // 忽略：insertText 仍会插入到当前光标处，matches 如实上报
+ // 忽略：insertText 仍会插入到当前光标处，matches 如实上报
     }
   }
 
-  // -------------------------------------------------------------------------
-  // press
-  // -------------------------------------------------------------------------
+ // -------------------------------------------------------------------------
+ // press
+ // -------------------------------------------------------------------------
 
-  /**
-   * 可信按键：可选目标用 DOM.focus（不派发 pointer 事件，23h4 的语义），再 keyDown/keyUp。
-   */
-  async press(tabId: number, key: string, target: BackendTargetDescriptor | null = null): Promise<Record<string, unknown> | null> {
+ /**
+ * 可信按键：可选目标用 DOM.focus（不派发 pointer 事件，23h4 的语义），再 keyDown/keyUp。
+ */
+  async press(
+    tabId: number,
+    key: string,
+    target: BackendTargetDescriptor | null = null,
+    options: { holdMs?: number } = {},
+  ): Promise<Record<string, unknown> | null> {
     let focusedHit: BackendNodeHit | null = null;
     if (target) {
       focusedHit = await this.locate(tabId, target);
@@ -413,7 +418,7 @@ export class ActionInputBridge {
     }
     let pressed: Record<string, unknown>;
     try {
-      pressed = await this.input.pressKey(tabId, key);
+      pressed = await this.input.pressKey(tabId, key, { holdMs: options.holdMs });
     } catch (error) {
       if (isCdpPreDispatchError(error)) return null;
       throw error;
@@ -426,6 +431,8 @@ export class ActionInputBridge {
       synthetic: false,
       key: String(pressed['key'] ?? key),
       code: String(pressed['code'] ?? ''),
+      modifiers: Array.isArray(pressed['modifiers']) ? pressed['modifiers'] : [],
+      holdMs: Number(pressed['holdMs'] ?? 0),
       tag: focusedHit?.tag ?? null,
       ref: target?.ref ?? null,
       selector: target?.selector ?? null,
@@ -445,14 +452,14 @@ export class ActionInputBridge {
     };
   }
 
-  // -------------------------------------------------------------------------
-  // drag
-  // -------------------------------------------------------------------------
+ // -------------------------------------------------------------------------
+ // drag
+ // -------------------------------------------------------------------------
 
-  /**
-   * 可信拖拽：起点/终点各自定位（目标式 --to）或 dx/dy 位移，CDP 按住移动释放。
-   * pointerdown/pointerup 由浏览器输入管线产生（16/16b 的 dropped+ctrl+shift 依赖修饰键）。
-   */
+ /**
+ * 可信拖拽：起点/终点各自定位（目标式 --to）或 dx/dy 位移，CDP 按住移动释放。
+ * pointerdown/pointerup 由浏览器输入管线产生（16/16b 的 dropped+ctrl+shift 依赖修饰键）。
+ */
   async drag(tabId: number, from: BackendTargetDescriptor, options: DragOptions = {}): Promise<Record<string, unknown> | null> {
     const fromHit = await this.locate(tabId, from);
     if (!fromHit) return null;
@@ -466,7 +473,7 @@ export class ActionInputBridge {
       const targetPoint = await this.locator.point(tabId, toHit.backendNodeId, { scroll: true }).catch(() => null);
       if (!targetPoint) return null;
       toPoint = { x: targetPoint.x, y: targetPoint.y };
-      // 滚动到终点可能移动了起点：重新取一次起点坐标（不再滚动）。
+ // 滚动到终点可能移动了起点：重新取一次起点坐标（不再滚动）。
       const refreshed = await this.locator.point(tabId, fromHit.backendNodeId, { scroll: false }).catch(() => null);
       if (refreshed) fromPoint = refreshed;
     } else {
@@ -515,9 +522,9 @@ export class ActionInputBridge {
     };
   }
 
-  // -------------------------------------------------------------------------
-  // 内部
-  // -------------------------------------------------------------------------
+ // -------------------------------------------------------------------------
+ // 内部
+ // -------------------------------------------------------------------------
 
   private async locate(tabId: number, target: BackendTargetDescriptor | null | undefined): Promise<BackendNodeHit | null> {
     if (!target || typeof target !== 'object') return null;
@@ -532,7 +539,7 @@ export class ActionInputBridge {
     try {
       const result = await this.locator.hitTest(tabId, { backendNodeId: hit.backendNodeId, nodeId: hit.nodeId }, { x: point.x, y: point.y });
       if (!result) return null;
-      // unknown：命中测试拿不到权威结论（旧 CDP/受限页面）→ 不阻断（不谎报遮挡）。
+ // unknown：命中测试拿不到权威结论（旧 CDP/受限页面）→ 不阻断（不谎报遮挡）。
       if (result.relation === 'unknown') return null;
       return result;
     } catch {

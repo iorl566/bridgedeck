@@ -5,20 +5,20 @@
 // 本模块用一张**确定性矩阵**把这类失败按“能不能重试 / 要不要先对账 / 是否必须人工”分类，
 // 并给出有序恢复建议，供命令包装层附加到失败解释上。
 //
-//   1) FAILURE_INJECTIONS：超时/404/500/429/连接失败/DNS/连接重置/重定向（含循环、跨源）/
-//      CORS/取消/正文截断/文档失效/帧脱离/人工超时/预算耗尽 —— 每个都带 stage、触发形态、
-//      期望语义与恢复动作；
-//   2) classifyReplayFailure：任意错误/HTTP 响应 → 矩阵码 + category + retriable +
-//      safeToRetry + sideEffectPossible + needsHuman + 重试计划；
-//   3) recoveryPlanFor：有序恢复动作（先对账副作用、再退避重试、再导航/刷新/人工），
-//      动作有稳定码与文案；
-//   4) runFailureMatrix：对一份真实计划跑整张矩阵（默认全本地注入，不产生网络），
-//      输出每格分类/恢复与整体摘要，用于“回放失败语义”自检。
+// 1) FAILURE_INJECTIONS：超时/404/500/429/连接失败/DNS/连接重置/重定向（含循环、跨源）/
+// CORS/取消/正文截断/文档失效/帧脱离/人工超时/预算耗尽 —— 每个都带 stage、触发形态、
+// 期望语义与恢复动作；
+// 2) classifyReplayFailure：任意错误/HTTP 响应 → 矩阵码 + category + retriable +
+// safeToRetry + sideEffectPossible + needsHuman + 重试计划；
+// 3) recoveryPlanFor：有序恢复动作（先对账副作用、再退避重试、再导航/刷新/人工），
+// 动作有稳定码与文案；
+// 4) runFailureMatrix：对一份真实计划跑整张矩阵（默认全本地注入，不产生网络），
+// 输出每格分类/恢复与整体摘要，用于“回放失败语义”自检。
 //
 // 不变量：
-//   - 默认不产生任何真实副作用：默认 execute 只是按 cell 抛出/返回本地对象；
-//   - 确定性：无时钟/随机数；退避延迟是纯函数（由 cell/attempt 算出）；
-//   - 有界：单元格/动作/文本都有上限。
+// - 默认不产生任何真实副作用：默认 execute 只是按 cell 抛出/返回本地对象；
+// - 确定性：无时钟/随机数；退避延迟是纯函数（由 cell/attempt 算出）；
+// - 有界：单元格/动作/文本都有上限。
 //
 // 运行时消费者：extension/src/replay.js（replayFailureMatrixCommand / 失败包装层的
 // recovery 字段）与 replay-explain 的失败目录配合使用。
@@ -477,10 +477,10 @@ export function classifyReplayFailure(value, context = {}) {
   const base = cell ? cell.expectations : defaults;
   const retriable = base.retriable === true;
   const needsHuman = base.needsHuman === true || (defaults.needsHuman === true && !cell);
-  // 只读请求没有副作用风险；写请求在“请求可能已发出”的失败形态下必须先对账。
+ // 只读请求没有副作用风险；写请求在“请求可能已发出”的失败形态下必须先对账。
   const sideEffectPossible = mutating
     && (base.sideEffectPossible === true || retriable || code === MATRIX_CODES.REDIRECTED);
-  // 读请求可安全重试；写请求只有 cell 明确声明“无副作用且可重试”时才允许。
+ // 读请求可安全重试；写请求只有 cell 明确声明“无副作用且可重试”时才允许。
   const safeToRetry = retriable && (!mutating || (base.safeToRetry === true && base.sideEffectPossible !== true));
   const retryAfterMs = Math.min(MATRIX_LIMITS.maxRetryDelayMs, Math.max(0, Number(base.retryAfterMs) || 0));
   const maxAttempts = attemptsFor(code, defaults, cell);
@@ -582,7 +582,7 @@ export function recoveryPlanFor(classification, context = {}) {
       ...extra,
     });
   };
-  // 副作用风险优先：先对账，后重试。
+ // 副作用风险优先：先对账，后重试。
   if (source.sideEffectPossible === true) push('verify-side-effects', { priority: 'first' });
   for (const code of actionCodes) {
     if (code === 'retry-with-backoff' && schedule.length) {
@@ -633,7 +633,7 @@ export function defaultInjectionExecutor(cell) {
  * 跑整张失败注入矩阵。
  * @param {object} plan 回放计划（提供 network.method/token 等；可为 null）
  * @param {{execute?:Function, injections?:Array<string|object>, method?:string,
- *          maxCells?:number, includeUntargeted?:boolean}} [options]
+ * maxCells?:number, includeUntargeted?:boolean}} [options]
  * @returns {object}
  */
 export function runFailureMatrix(plan, options = {}) {

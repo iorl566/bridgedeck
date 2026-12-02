@@ -221,11 +221,11 @@ interface CaptureHarness {
 }
 
 function createHarness(options: {
-  /** 浮层是否先安装（24d 的真实场景）。 */
+ /** 浮层是否先安装（24d 的真实场景）。 */
   withOverlay?: boolean;
-  /** 内容脚本对 overlay-suppress 的回包策略。 */
+ /** 内容脚本对 overlay-suppress 的回包策略。 */
   suppressReply?: 'ok' | 'unknown-op' | 'throw';
-  /** 第 N 次 captureVisibleTab 抛错（模拟截图失败）。 */
+ /** 第 N 次 captureVisibleTab 抛错（模拟截图失败）。 */
   failCapture?: boolean;
 } = {}): CaptureHarness {
   const { doc, win } = createFakeDom();
@@ -316,7 +316,7 @@ test('24d：页面没有浮层时抑制是 no-op（不产生额外副作用）',
   const result = await harness.service.takeScreenshot({ tabId: 7 });
   assert.equal(result.ok, true);
   assert.equal(result.overlaySuppressed, true, '内容脚本确认 no-op 也算成功回包');
-  // 仍然走 hide/restore 两跳（内容脚本侧判断有没有浮层）
+ // 仍然走 hide/restore 两跳（内容脚本侧判断有没有浮层）
   assert.deepEqual(harness.calls.map((call) => call.op), ['overlay-suppress', 'overlay-suppress']);
   assert.deepEqual(harness.calls.map((call) => call.params.hidden), [true, false]);
 });

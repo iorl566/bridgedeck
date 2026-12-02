@@ -5,13 +5,13 @@
 // CLI 与悬浮窗各自拼一遍，字段名还不一样。本模块提供一个**纯函数**聚合器：
 // 输入是各模块的原始快照，输出是稳定的、可直接 JSON 化的只读结构：
 //
-//   controller  状态机当前状态 + 四项 revision/epoch + 最近动作
-//   toolbar     浮层可见性/种类/优先级/标签（UI 直接渲染，避免二次推导）
-//   borrow      借用确认状态与等待时长
-//   capture     引用计数抑制状态（谁在抑制、是否生效）
-//   suppression dispatch/ops 的抑制看门狗作用域
-//   human       人类输入归因证据（谁在动/动在哪/±1.5ms）
-//   blocking    当前是否允许动作 + 拒绝原因（只报告，不替代 enforcement）
+// controller 状态机当前状态 + 四项 revision/epoch + 最近动作
+// toolbar 浮层可见性/种类/优先级/标签（UI 直接渲染，避免二次推导）
+// borrow 借用确认状态与等待时长
+// capture 引用计数抑制状态（谁在抑制、是否生效）
+// suppression dispatch/ops 的抑制看门狗作用域
+// human 人类输入归因证据（谁在动/动在哪/±1.5ms）
+// blocking 当前是否允许动作 + 拒绝原因（只报告，不替代 enforcement）
 //
 // 纯函数便于单测，也让 UI/CLI 共享同一份字段定义（不再各拼各的）。
 
@@ -246,9 +246,9 @@ function labelsFor({ controller, borrow, toolbar }) {
 /**
  * 构造只读快照。
  * @param {{tabId?: number|null, at?: number, controller?: object, takeover?: object, borrow?: object,
- *          overlays?: {capturing?: boolean, overlays?: Array}, capture?: object, suppression?: object,
- *          passthrough?: {list?: Array, leases?: Array}, human?: object, revisions?: object,
- *          generation?: number, agentWindow?: object|null}} [input]
+ * overlays?: {capturing?: boolean, overlays?: Array}, capture?: object, suppression?: object,
+ * passthrough?: {list?: Array, leases?: Array}, human?: object, revisions?: object,
+ * generation?: number, agentWindow?: object|null}} [input]
  */
 export function buildControllerToolbarSnapshot(input = {}) {
   const now = Number.isFinite(Number(input.at)) ? Number(input.at) : Date.now();
@@ -269,8 +269,8 @@ export function buildControllerToolbarSnapshot(input = {}) {
     : Array.isArray(input.passthrough && input.passthrough.leases) ? input.passthrough.leases : [];
   const toolbar = {
     visible: overlays.length > 0 || controller.paused || borrow.status === 'pending',
-    // 借用确认必然伴随一次可见 UI（模态/Toast/系统通知）；即使浮层注册表里还没登记，
-    // 也要让 UI/CLI 知道“现在处在借用确认中”。
+ // 借用确认必然伴随一次可见 UI（模态/Toast/系统通知）；即使浮层注册表里还没登记，
+ // 也要让 UI/CLI 知道“现在处在借用确认中”。
     kind: (toolbarKindOf(overlays) === 'none' && borrow.status === 'pending') ? 'borrow' : toolbarKindOf(overlays),
     priority: overlays.length ? overlays[0].priority : 0,
     overlays,

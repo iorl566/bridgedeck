@@ -109,7 +109,7 @@ interface FakeHarness {
 
 function createHarness(options: {
   metrics?: Partial<FakeMetricsState>;
-  /** 每次 metrics() 依次返回的量度（用于 stale 场景）；耗尽后返回最后一个。 */
+ /** 每次 metrics() 依次返回的量度（用于 stale 场景）；耗尽后返回最后一个。 */
   metricsSequence?: Partial<FakeMetricsState>[];
   pageHeight?: number;
   frameHeight?: number;
@@ -225,7 +225,7 @@ test('toDevicePx / normalizeDpr：非法输入回退且不产生 NaN', () => {
 test('splitSegmentHeights：40000 上限与"末段过小"重排', () => {
   assert.deepEqual(splitSegmentHeights(15000, { maxSegmentHeight: 40000 }), [15000]);
   assert.deepEqual(splitSegmentHeights(45000, { maxSegmentHeight: 20000 }), [20000, 20000, 5000]);
-  // 40001 → 末段 1px 太小：重排成两段均分
+ // 40001 → 末段 1px 太小：重排成两段均分
   assert.deepEqual(splitSegmentHeights(40001, { maxSegmentHeight: 40000, minSegmentHeight: 256 }), [20001, 20000]);
 });
 
@@ -409,7 +409,7 @@ test('capture：页脚夹具 → 固定顶/底带重绘 + 分片落盘 + 恢复�
   const stitch = harness.codecState.stitches[0];
   assert.ok(stitch);
   assert.equal(stitch.bands, 2, '顶带+底带两条 overlay');
-  // 固定带重绘会额外滚动到页首/页尾
+ // 固定带重绘会额外滚动到页首/页尾
   assert.ok(harness.scrolls.some((item) => item.y === 0));
   assert.ok(harness.scrolls.some((item) => item.y === 15000 - 800));
 
@@ -486,7 +486,7 @@ test('recover：没有分片时 E_NOT_FOUND，分片缺段时标 recovered', asy
     (error: unknown) => (error as { code?: string }).code === 'E_NOT_FOUND',
   );
   const capture = await harness.engine.capture({ tabId: 2, windowId: 1 });
-  // 人为制造缺段：把 manifest 改成 3 段
+ // 人为制造缺段：把 manifest 改成 3 段
   const manifest = (await harness.store.latest())!;
   await harness.store.putManifest({ ...manifest, totalSegments: 3, sealed: false });
   const partial = await harness.engine.recover({ longshotId: capture.longshotId });

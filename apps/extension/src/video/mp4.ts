@@ -269,7 +269,7 @@ export function pickVideoMime(
     try {
       if (supported(mime)) return mime;
     } catch {
-      // 继续试下一个
+ // 继续试下一个
     }
   }
   return '';

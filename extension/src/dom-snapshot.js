@@ -60,7 +60,7 @@ export function decodeSnapshotFacts(snapshot, { wantedStyles = FACTS_STYLES } = 
   const inputValueByNode = sparseMap(nodes.inputValue);
   const checkedNodes = new Set(nodes.inputChecked && Array.isArray(nodes.inputChecked.index) ? nodes.inputChecked.index : []);
   const selectedNodes = new Set(nodes.optionSelected && Array.isArray(nodes.optionSelected.index) ? nodes.optionSelected.index : []);
-  // node 数组下标 → layout 下标
+ // node 数组下标 → layout 下标
   const layoutByNode = new Map();
   for (let k = 0; k < nodeIndex.length; k += 1) {
     const nodeIdx = nodeIndex[k];

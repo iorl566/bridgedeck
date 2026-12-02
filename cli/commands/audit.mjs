@@ -39,7 +39,7 @@ export function createAuditCommand({
           const row = JSON.parse(line);
           if (Number(row.ts) >= since) entries.push(row);
         } catch {
-          // 跳过损坏行
+ // 跳过损坏行
         }
       }
     }

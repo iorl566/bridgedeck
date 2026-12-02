@@ -30,7 +30,7 @@ export function projectQuadPoint(quad, point = {}) {
   if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
   const borderLeft = Number(quad.borderLeft) || 0;
   const borderTop = Number(quad.borderTop) || 0;
-  // 有 p3 时是投影四边形（perspective/3D）：用 homography，而不是仿射。
+ // 有 p3 时是投影四边形（perspective/3D）：用 homography，而不是仿射。
   if (quad.p3) {
     const matrix = squareToQuad(quad.p1, quad.p2, quad.p3, quad.p4);
     if (!matrix) return null;

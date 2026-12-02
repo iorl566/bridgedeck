@@ -110,7 +110,7 @@ function makeContent(): {
           },
         };
       }
-      // observe --vom 时内容脚本返回 richResult.vom.{graph,nodes}（公开图 + 已观察节点）。
+ // observe --vom 时内容脚本返回 richResult.vom.{graph,nodes}（公开图 + 已观察节点）。
       const vom = {
         graph: {
           available: true,
@@ -300,32 +300,32 @@ test('observe --frames：每帧带 CDP owner/几何（同源 / OOPIF / 变换 / 
   const result = await service.observeFrames({ tabId: 7 });
   assert.equal(result.frames.length, 5);
   assert.equal(result.aliases.length, 4);
-  // 主文档没有 owner 链（根帧）。
+ // 主文档没有 owner 链（根帧）。
   const main = recordOf(result, 0);
   assert.equal(main?.owner, null);
-  // 同源无变换：owner 有几何，但 oopif/transformed 都是 false。
+ // 同源无变换：owner 有几何，但 oopif/transformed 都是 false。
   const plain = ownerOf(result, 5);
   assert.equal(plain.oopif, false);
   assert.equal(plain.crossOrigin, false);
   assert.equal(plain.transformed, false);
   assert.deepEqual(plain.rect, { x: 10, y: 20, width: 400, height: 200 });
-  // 跨源 OOPIF：oopif=true；跨源段也标记 crossOrigin。
+ // 跨源 OOPIF：oopif=true；跨源段也标记 crossOrigin。
   const oopif = ownerOf(result, 6);
   assert.equal(oopif.oopif, true);
   assert.equal(oopif.crossOrigin, true);
   assert.equal(oopif.cdpFrameId, 'F6');
-  // 3D 变换 owner：transformed=true。
+ // 3D 变换 owner：transformed=true。
   const transformed = ownerOf(result, 7);
   assert.equal(transformed.transformed, true);
   assert.equal(transformed.crossOrigin, false);
-  // 嵌套 OOPIF：owner 链两段，内层 owner 在 OOPIF session 解析。
+ // 嵌套 OOPIF：owner 链两段，内层 owner 在 OOPIF session 解析。
   const nested = ownerOf(result, 8);
   assert.equal(nested.oopif, true);
   assert.equal(nested.crossOrigin, true);
   assert.equal(nested.chain.length, 2);
   assert.equal(nested.chain[0]?.ownerSessionId, 'S6');
   assert.equal(nested.chain[1]?.ownerSessionId, '');
-  // 诊断摘要 + limitations 文案随 CDP 能力切换。
+ // 诊断摘要 + limitations 文案随 CDP 能力切换。
   assert.equal(result.cdp?.available, true);
   assert.equal(result.cdp?.attached, true);
   assert.equal(result.cdp?.sessions, 1);
@@ -403,11 +403,11 @@ test('observe --frames --vom：vom 参数下发、每帧 richResult.vom 透传�
     assert.equal(nodes[0]?.['id'], 'frame:' + String(frameId), '每帧子图应含 frame 节点');
     assert.equal(nodes[1]?.['id'], 'f' + String(frameId) + ':n1', '节点 id 必须加帧前缀（vom-deep 单一实现）');
   }
-  // 主文档子图也含 frame:0 节点（E2E 15d 断言）。
+ // 主文档子图也含 frame:0 节点（E2E 15d 断言）。
   const mainVom = vomOf(result, 0);
   assert.equal(mainVom['available'], true);
   assert.equal((mainVom['nodes'] as Array<Record<string, unknown>>)[0]?.['id'], 'frame:0');
-  // 跨帧摘要/预算来自 vom-deep 的 FRAME_VOM_LIMITS（frames=16）。
+ // 跨帧摘要/预算来自 vom-deep 的 FRAME_VOM_LIMITS（frames=16）。
   assert.equal(result.vomFrames?.count, 5);
   assert.equal(result.vomFrames?.unlinked, 0);
   assert.equal(Array.isArray(result.vomFrames?.links), true);
@@ -415,7 +415,7 @@ test('observe --frames --vom：vom 参数下发、每帧 richResult.vom 透传�
   assert.equal(result.vomLimits?.['nodes'], 400);
   assert.equal(result.vomLimits?.['edges'], 800);
   assert.equal(result.vomError, undefined);
-  // 未请求 --vom 时不带这些字段/字段为 null。
+ // 未请求 --vom 时不带这些字段/字段为 null。
   const plain = await service.observeFrames({ tabId: 7 });
   assert.equal(plain.vomFrames, undefined);
   assert.equal(recordOf(plain, 5)?.vom, null);

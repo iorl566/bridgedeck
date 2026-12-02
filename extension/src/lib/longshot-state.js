@@ -1,23 +1,23 @@
 // lib/longshot-state.js —— 长截图的显式状态机（合法迁移表 + 拒绝证据，纯内存、可注入时钟）。
 //
 // 0.3.0 的长截图生命周期散落在 tiled-capture / screenshot / longshot-recover 三处：
-//   * “正在拍 / 正在拼 / 已封版”只是函数返回值里的零散字段（stale、extended、segmented…）；
-//   * stale 重试靠 attempt 参数递归，最多几次没有显式闸门；
-//   * 崩溃恢复产物与正常结束没有可区分的状态，谁也无法回答“这次 capture 到底怎么结束的”。
+// * “正在拍 / 正在拼 / 已封版”只是函数返回值里的零散字段（stale、extended、segmented…）；
+// * stale 重试靠 attempt 参数递归，最多几次没有显式闸门；
+// * 崩溃恢复产物与正常结束没有可区分的状态，谁也无法回答“这次 capture 到底怎么结束的”。
 //
 // 本模块把生命周期收敛为 7 个状态与一张显式迁移表：
 //
-//   idle ──capture.begin──▶ capturing ──stitch.begin──▶ stitching ──seal──▶ sealed
-//     │                        │  ▲                        │
-//     │                 stale.detected  stale.retry  stale.detected
-//     │                        ▼  └──────────────┐          ▼
-//     │                       stale ──────────────┘        stale
-//     │                        │ stitch.begin / fail
-//     ├──recover.begin──▶ recovered ──seal──▶ sealed
-//     └──fail──▶ failed
+// idle ──capture.begin──▶ capturing ──stitch.begin──▶ stitching ──seal──▶ sealed
+// │ │ ▲ │
+// │ stale.detected stale.retry stale.detected
+// │ ▼ └──────────────┐ ▼
+// │ stale ──────────────┘ stale
+// │ │ stitch.begin / fail
+// ├──recover.begin──▶ recovered ──seal──▶ sealed
+// └──fail──▶ failed
 //
 // 每条迁移必须命中迁移表；未命中的迁移被拒绝并返回证据
-//   { from, to, event, allowed, code, error, at, facts }
+// { from, to, event, allowed, code, error, at, facts }
 // （deny-by-default）。同状态、同事件的重复声明是幂等的（duplicate=true），
 // 只更新事实计数、不重复记一条迁移。seal 有硬闸门：分片必须齐、hash 必须已校验；
 // stale.retry 有硬闸门：重试次数不能超过 maxStaleAttempts（默认 3，对齐兼容目标）。
@@ -69,33 +69,33 @@ const STATE_LABELS = Object.freeze({
 
 // 迁移表：from + event -> to；bumps 声明推进哪些运行计数。
 const TRANSITIONS = Object.freeze([
-  // 空闲：开始采集、从分片恢复、直接失败（参数错误）。
+ // 空闲：开始采集、从分片恢复、直接失败（参数错误）。
   { from: ['idle'], event: 'capture.begin', to: 'capturing', bumps: [] },
   { from: ['idle'], event: 'recover.begin', to: 'recovered', bumps: ['recoveries'] },
   { from: ['idle'], event: 'fail', to: 'failed', bumps: ['failures'] },
-  // 采集：tile 进度、进入拼接、发现页面变化、失败。
+ // 采集：tile 进度、进入拼接、发现页面变化、失败。
   { from: ['capturing'], event: 'capture.progress', to: 'capturing', bumps: [] },
   { from: ['capturing'], event: 'stitch.begin', to: 'stitching', bumps: [] },
   { from: ['capturing'], event: 'stale.detected', to: 'stale', bumps: [] },
   { from: ['capturing'], event: 'fail', to: 'failed', bumps: ['failures'] },
-  // 拼接：stdout 进度、仍可发现 stale（扩展/改写后重拼）、封版、失败。
+ // 拼接：stdout 进度、仍可发现 stale（扩展/改写后重拼）、封版、失败。
   { from: ['stitching'], event: 'stitch.progress', to: 'stitching', bumps: [] },
   { from: ['stitching'], event: 'stale.detected', to: 'stale', bumps: [] },
   { from: ['stitching'], event: 'seal', to: 'sealed', bumps: ['seals'] },
   { from: ['stitching'], event: 'fail', to: 'failed', bumps: ['failures'] },
-  // stale：重试（回采集）、原地修复后继续拼接、失败。
+ // stale：重试（回采集）、原地修复后继续拼接、失败。
   { from: ['stale'], event: 'capture.progress', to: 'stale', bumps: [] },
   { from: ['stale'], event: 'stale.retry', to: 'capturing', bumps: ['staleRetries'] },
   { from: ['stale'], event: 'stitch.begin', to: 'stitching', bumps: [] },
   { from: ['stale'], event: 'fail', to: 'failed', bumps: ['failures'] },
-  // 已封版：只允许记录后续失败（写文件失败等）或显式 reset。
+ // 已封版：只允许记录后续失败（写文件失败等）或显式 reset。
   { from: ['sealed'], event: 'fail', to: 'failed', bumps: ['failures'] },
-  // 恢复态：可再封版、可失败、可 reset。
+ // 恢复态：可再封版、可失败、可 reset。
   { from: ['recovered'], event: 'seal', to: 'sealed', bumps: ['seals'] },
   { from: ['recovered'], event: 'fail', to: 'failed', bumps: ['failures'] },
-  // 失败态：重复失败幂等，reset 后可重新开始。
+ // 失败态：重复失败幂等，reset 后可重新开始。
   { from: ['failed'], event: 'fail', to: 'failed', bumps: [] },
-  // 显式 reset：任何状态回 idle（tab 关闭、会话停止、诊断清理）。
+ // 显式 reset：任何状态回 idle（tab 关闭、会话停止、诊断清理）。
   { from: LONGSHOT_STATE_LIST, event: 'reset', to: 'idle', bumps: ['resets'] },
 ]);
 
@@ -342,7 +342,7 @@ export function createLongshotStateMachine(options = {}) {
     };
   }
 
-  /** seal/stale.retry 这类需要跨事实校验的闸门；返回 blocked 或 null。 */
+ /** seal/stale.retry 这类需要跨事实校验的闸门；返回 blocked 或 null。 */
   function checkGuard(event, facts, record) {
     if (event === LONGSHOT_EVENTS.CAPTURE_BEGIN) {
       if (facts.tabId == null || !Number.isFinite(Number(facts.tabId))) {
@@ -395,11 +395,11 @@ export function createLongshotStateMachine(options = {}) {
     return null;
   }
 
-  /**
-   * 迁移一次。两种调用方式都支持：
-   *   transition(captureId, 'capture.begin', { tabId, url })
-   *   transition(captureId, { event: 'stale.retry', attempts: 2, maxStaleAttempts: 3 })
-   */
+ /**
+ * 迁移一次。两种调用方式都支持：
+ * transition(captureId, 'capture.begin', { tabId, url })
+ * transition(captureId, { event: 'stale.retry', attempts: 2, maxStaleAttempts: 3 })
+ */
   function transition(captureId, eventOrOptions, factsInput = {}) {
     const record = runFor(captureId);
     if (!record) {
@@ -468,7 +468,7 @@ export function createLongshotStateMachine(options = {}) {
     return record ? isTerminalLongshotState(record.state) : false;
   }
 
-  /** 把一次运行收敛成协议/日志可用的紧凑证据（无历史数组）。 */
+ /** 把一次运行收敛成协议/日志可用的紧凑证据（无历史数组）。 */
   function evidence(captureId) {
     const state = snapshot(captureId);
     if (!state) return null;

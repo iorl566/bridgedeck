@@ -1,21 +1,21 @@
 // cli/commands/batch.mjs —— `bridge daemon batch plan|start|status|list|cancel|quota|schema`
 // 真实调用 daemon 的批处理 RPC（batch.plan / batch.start / batch.status / batch.list /
 // batch.cancel / batch.quota），并负责：
-//   - 批量规格（spec）读取：--file（可重复）/ --items（内联 JSON）/ --url（单条）；
-//   - 人类输出（table-views 的表格/摘要）与 --json 单行信封；
-//   - 退出码（exit-codes：0 成功 / 1 失败 / 2 参数 / 3 部分成功 / 4 配额拒绝 / 5 取消或回滚）；
-//   - --strict：输出前按 cli/lib/json-schema.mjs 的 schema 自检，daemon 字段漂移直接失败。
+// - 批量规格（spec）读取：--file（可重复）/ --items（内联 JSON）/ --url（单条）；
+// - 人类输出（table-views 的表格/摘要）与 --json 单行信封；
+// - 退出码（exit-codes：0 成功 / 1 失败 / 2 参数 / 3 部分成功 / 4 配额拒绝 / 5 取消或回滚）；
+// - --strict：输出前按 cli/lib/json-schema.mjs 的 schema 自检，daemon 字段漂移直接失败。
 //
 // 用法示例：
-//   bridge daemon batch plan --file batch.json
-//   bridge daemon batch start --file batch.json --on-error abort --concurrency 2
-//   bridge daemon batch start --items '[{"url":"https://a.example/"},{"url":"https://b.example/"}]'
-//   bridge daemon batch status b1-abc --json
-//   bridge daemon batch list --state completed --limit 5
-//   bridge daemon batch cancel b1-abc
-//   bridge daemon batch quota --json
-//   bridge daemon batch schema            # 列出登记 schema
-//   bridge daemon batch schema bb.session-batch/1 --json
+// bridge daemon batch plan --file batch.json
+// bridge daemon batch start --file batch.json --on-error abort --concurrency 2
+// bridge daemon batch start --items '[{"url":"https://a.example/"},{"url":"https://b.example/"}]'
+// bridge daemon batch status b1-abc --json
+// bridge daemon batch list --state completed --limit 5
+// bridge daemon batch cancel b1-abc
+// bridge daemon batch quota --json
+// bridge daemon batch schema # 列出登记 schema
+// bridge daemon batch schema bb.session-batch/1 --json
 //
 // 注意：本命令**不做**任何本地会话副作用；所有启动/停止都在 daemon 侧完成，
 // 参数错误在本地以 ArgError（退出码 2）拒绝，不触达 daemon。
@@ -59,10 +59,10 @@ export function parseItemsFlag(raw, ArgError) {
 /**
  * 汇总一个或多个 spec 文件：允许多种形状，全部归一化成 batch 请求参数。
  * 支持：
- *   { items: [...], onError, concurrency, ... }         —— 完整 batch 参数
- *   [ {url}, {url} ]                                    —— 条目数组
- *   ["https://a/", "https://b/"]                        —— URL 字符串数组
- *   { urls: ["https://a/"] }                            —— URL 列表简写
+ * { items: [...], onError, concurrency, ... } —— 完整 batch 参数
+ * [ {url}, {url} ] —— 条目数组
+ * ["https://a/", "https://b/"] —— URL 字符串数组
+ * { urls: ["https://a/"] } —— URL 列表简写
  */
 export function mergeSpecDocuments(documents, { ArgError } = {}) {
   const error = ArgError || Error;
@@ -108,7 +108,7 @@ function positiveInt(flags, name, ArgError, { min = 1, max = Number.MAX_SAFE_INT
 /**
  * 读取并合并 batch 规格。返回 null 表示"没有提供任何 spec 来源"（由调用方报用法错误）。
  * @param {{file?: string|string[], items?: string, url?: string, onError?: string, concurrency?: string,
- *          retries?: string, max?: string, batchId?: string, group?: string, dryRun?: boolean}} flags
+ * retries?: string, max?: string, batchId?: string, group?: string, dryRun?: boolean}} flags
  */
 export function loadBatchParams(flags = {}, { ArgError, cwd = process.cwd() } = {}) {
   const sources = [];
@@ -152,18 +152,18 @@ export function loadBatchParams(flags = {}, { ArgError, cwd = process.cwd() } = 
 /**
  * 构造 `bridge daemon batch` 命令。
  * @param {{callRpc: Function, timeoutOf: Function, outputFailure: Function, outputJsonBody: Function,
- *          emitJson: Function, isJson: () => boolean, print: Function, ArgError: Function}} ctx
+ * emitJson: Function, isJson: () => boolean, print: Function, ArgError: Function}} ctx
  */
 export function createBatchCommand(ctx) {
   const { callRpc, timeoutOf, outputFailure, outputJsonBody, emitJson, isJson, print, ArgError } = ctx;
   const errorType = ArgError || Error;
 
   function batchTimeout(flags) {
-    // 批处理可能包含多次 session.start + navigate；给足默认预算（用户可用 --timeout 覆盖更大值）。
+ // 批处理可能包含多次 session.start + navigate；给足默认预算（用户可用 --timeout 覆盖更大值）。
     return Math.max(timeoutOf(flags), 60_000);
   }
 
-  /** --strict：按 schema 自检；不通过时输出单行 JSON 失败信封并返回 1。 */
+ /** --strict：按 schema 自检；不通过时输出单行 JSON 失败信封并返回 1。 */
   function strictCheck(schemaId, value) {
     try {
       assertSchema(schemaId, value, { ErrorType: errorType });
@@ -200,7 +200,7 @@ export function createBatchCommand(ctx) {
   async function cmdStart(flags, pos) {
     const params = loadBatchParams(flags, { ArgError: errorType });
     if (!params) throw new errorType(USAGE);
-    // `batch start` 默认真启动；--dry-run 等价 plan（daemon 侧 dryRun 分支）。
+ // `batch start` 默认真启动；--dry-run 等价 plan（daemon 侧 dryRun 分支）。
     const body = await callRpc('batch.start', params, batchTimeout(flags));
     if (!body.ok) return outputFailure(body);
     const result = body.result || {};

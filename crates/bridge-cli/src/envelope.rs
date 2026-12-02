@@ -30,7 +30,7 @@ pub struct RpcError {
     pub code: ErrorCode,
     pub message: String,
     pub data: Option<Json>,
-    /// 对端发来但本端不认识的原始码（诊断用；归一后 `code` 是 `E_INTERNAL`）。
+ /// 对端发来但本端不认识的原始码（诊断用；归一后 `code` 是 `E_INTERNAL`）。
     pub original_code: Option<String>,
 }
 
@@ -56,7 +56,7 @@ impl RpcError {
         Self::new(ErrorCode::Internal, message)
     }
 
-    /// 从字符串码构造；未知码归一为 `E_INTERNAL` 并保留 `originalCode`。
+ /// 从字符串码构造；未知码归一为 `E_INTERNAL` 并保留 `originalCode`。
     pub fn from_code_text(code: &str, message: impl Into<String>) -> Self {
         match ErrorCode::from_code(code) {
             Some(known) => Self::new(known, message),
@@ -69,7 +69,7 @@ impl RpcError {
         }
     }
 
-    /// 序列化错误对象（`/rpc` 响应与 WS `res` 共用）。
+ /// 序列化错误对象（`/rpc` 响应与 WS `res` 共用）。
     pub fn to_json(&self) -> Json {
         let mut entries = vec![
             ("code".to_string(), Json::string(self.code.as_str())),
@@ -84,7 +84,7 @@ impl RpcError {
         Json::Object(entries)
     }
 
-    /// 反序列化错误对象；`code` 缺失/非字符串视为 `E_BAD_REQUEST`。
+ /// 反序列化错误对象；`code` 缺失/非字符串视为 `E_BAD_REQUEST`。
     pub fn from_json(value: &Json) -> Result<Self, RpcError> {
         let Some(entries) = value.as_object() else {
             return Err(Self::bad_request("error 必须是对象"));
@@ -142,12 +142,12 @@ impl RpcRequest {
         self
     }
 
-    /// daemon 实际使用的超时（缺省 60s，与 `daemon/rpc.js` 一致）。
+ /// daemon 实际使用的超时（缺省 60s，与 `daemon/rpc.js` 一致）。
     pub fn effective_timeout_ms(&self) -> u64 {
         self.timeout_ms.filter(|value| *value > 0).unwrap_or(DEFAULT_TIMEOUT_MS)
     }
 
-    /// 信封作用域（`session` / `sessionId` / `tabId`，也接受 snake_case 别名）。
+ /// 信封作用域（`session` / `sessionId` / `tabId`，也接受 snake_case 别名）。
     pub fn scope(&self) -> EnvelopeScope {
         EnvelopeScope::from_params(&self.params)
     }
@@ -189,7 +189,7 @@ impl RpcRequest {
             .filter(|method| !method.is_empty())
             .ok_or_else(|| RpcError::bad_request("请求缺少字符串 method"))?
             .to_string();
-        // 与 daemon 一致：params 不是对象/数组时按空对象处理。
+ // 与 daemon 一致：params 不是对象/数组时按空对象处理。
         let params = match entries.iter().find(|(key, _)| key == "params").map(|(_, value)| value) {
             Some(Json::Object(_)) | Some(Json::Array(_)) => {
                 entries.iter().find(|(key, _)| key == "params").expect("已确认存在").1.clone()
@@ -218,7 +218,7 @@ impl RpcRequest {
         Ok(request)
     }
 
-    /// 文本入口（HTTP 请求体 / WS 文本帧）。
+ /// 文本入口（HTTP 请求体 / WS 文本帧）。
     pub fn from_text(text: &str) -> Result<Self, RpcError> {
         let value = Json::parse(text).map_err(|error| RpcError::bad_json(&error))?;
         Self::from_json(&value)
@@ -252,7 +252,7 @@ impl RpcResponse {
         self.ok
     }
 
-    /// 成功取 result，失败转成 `Err`；不变量被破坏时补一个 `E_INTERNAL`。
+ /// 成功取 result，失败转成 `Err`；不变量被破坏时补一个 `E_INTERNAL`。
     pub fn into_result(self) -> Result<Json, RpcError> {
         if self.ok {
             Ok(self.result.unwrap_or(Json::Null))
@@ -401,7 +401,7 @@ impl EnvelopeScope {
         self.session.is_none() && self.session_id.is_none() && self.tab_id.is_none()
     }
 
-    /// 规范键名写回 params（`session` / `sessionId` / `tabId`）。
+ /// 规范键名写回 params（`session` / `sessionId` / `tabId`）。
     pub fn merge_into(&self, params: &mut Json) -> bool {
         if !matches!(params, Json::Object(_)) {
             return false;

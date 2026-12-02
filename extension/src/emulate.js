@@ -50,8 +50,8 @@ export async function emulate(params = {}) {
     }
     let after = await execPage(tabId, 'page-metrics', {}).catch(() => null);
     const snapshot = emulated.get(tabId);
-    // Edge 实测：clearDeviceMetricsOverride 返回成功但渲染进程可能卡在仿真尺寸。
-    // 这时用仿真前的真实视口再覆盖一次，保证页面回到原始布局。
+ // Edge 实测：clearDeviceMetricsOverride 返回成功但渲染进程可能卡在仿真尺寸。
+ // 这时用仿真前的真实视口再覆盖一次，保证页面回到原始布局。
     if (snapshot && after && before && after.innerWidth === before.innerWidth && after.innerWidth !== snapshot.innerWidth) {
       await trySend(tabId, 'Emulation.setDeviceMetricsOverride', {
         width: snapshot.innerWidth,

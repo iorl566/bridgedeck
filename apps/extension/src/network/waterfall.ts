@@ -26,7 +26,7 @@ export interface WaterfallRow {
   method: string;
   status: number | null;
   type: string;
-  /** 相对第一条请求的起点偏移（ms）。 */
+ /** 相对第一条请求的起点偏移（ms）。 */
   startOffsetMs: number;
   durationMs: number;
   endOffsetMs: number;
@@ -39,7 +39,7 @@ export interface WaterfallRow {
 
 export interface WaterfallSummary {
   count: number;
-  /** 从第一条开始到最后一条结束的墙钟跨度（ms）。 */
+ /** 从第一条开始到最后一条结束的墙钟跨度（ms）。 */
   wallMs: number;
   errors: number;
   slowCount: number;
@@ -52,9 +52,9 @@ export interface WaterfallSummary {
 export interface WaterfallOptions {
   limit?: number;
   slowMs?: number;
-  /** 只保留 URL 包含该子串的行（大小写不敏感）。 */
+ /** 只保留 URL 包含该子串的行（大小写不敏感）。 */
   urlContains?: string;
-  /** 只保留指定 HTTP 状态。 */
+ /** 只保留指定 HTTP 状态。 */
   status?: number | null;
 }
 

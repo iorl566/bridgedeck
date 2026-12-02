@@ -202,7 +202,7 @@ function utf8Bytes(text) {
 }
 
 function simpleHash(text) {
-  // 与 record-steps.stableHash 同算法的最小子集（避免本文件多 import 一个符号）。
+ // 与 record-steps.stableHash 同算法的最小子集（避免本文件多 import 一个符号）。
   let hash = 0x811c9dc5;
   const value = String(text || '');
   for (let index = 0; index < value.length; index += 1) {
@@ -222,7 +222,7 @@ export function validateNetworkReplay(facts) {
   const item = facts && typeof facts === 'object' ? facts : {};
   if (!item.url) {
     if (item.hasRecordedEntry) {
-      // 只给采集 id 是既有命令的正常用法：URL 由 network.start 的采集记录在运行期解析。
+ // 只给采集 id 是既有命令的正常用法：URL 由 network.start 的采集记录在运行期解析。
       warnings.push({ code: 'NETWORK_REPLAY_MISSING_ENTRY', index: -1, source: 'network', message: '只给了采集 id：URL 需由 network.start 采集记录提供，计划里不含 URL' });
     } else {
       blockers.push({
@@ -302,7 +302,7 @@ function networkNodeOf(facts) {
  * 规划一次 network.replay（纯函数，不发请求）。
  * @param {unknown} params 既有 network.replay 入参
  * @param {{current?:object, frames?:Array<object>, overrides?:object, salt?:string,
- *          snapshots?:unknown, requireSnapshot?:boolean, limits?:object}} [options]
+ * snapshots?:unknown, requireSnapshot?:boolean, limits?:object}} [options]
  * @returns {object} 计划（含 network 事实字段）
  */
 export function planNetworkReplay(params, options = {}) {
@@ -312,7 +312,7 @@ export function planNetworkReplay(params, options = {}) {
   const plan = buildReplayPlan([node], {
     ...options,
     source: REPLAY_SOURCES.NETWORK,
-    // 回放本身就是显式副作用请求：不因“非幂等”阻断，但仍把它标记在 network 字段里。
+ // 回放本身就是显式副作用请求：不因“非幂等”阻断，但仍把它标记在 network 字段里。
     allowNonIdempotent: true,
     requireHumanValues: false,
     dedupeIdempotent: false,
@@ -385,8 +385,8 @@ export function extractRecordReplaySteps(recording) {
  * 规划一次 record export 回放：预检 → 计划（与 preflightReplay 的 token 对齐）。
  * @param {unknown} recording events[] / {events|steps|nodes|program|replayPlan,token}
  * @param {{allowNonIdempotent?:boolean, requireHumanValues?:boolean, knownTokens?:string[],
- *          salt?:string, allowDuplicate?:boolean, current?:object, frames?:Array<object>,
- *          snapshots?:unknown, requireSnapshot?:boolean, limits?:object}} [options]
+ * salt?:string, allowDuplicate?:boolean, current?:object, frames?:Array<object>,
+ * snapshots?:unknown, requireSnapshot?:boolean, limits?:object}} [options]
  */
 export function planRecordReplay(recording, options = {}) {
   const explicitPreflight = isPlainObject(recording) && Array.isArray(recording.replayPlan) ? recording : null;
@@ -414,7 +414,7 @@ export function planRecordReplay(recording, options = {}) {
   const explanations = explainPlanBlockers(plan.blockers, plan).slice(0, 8);
   return {
     ...plan,
-    // planFromPreflight 会把 source 标成 'preflight'；接线层对外统一成 record.export。
+ // planFromPreflight 会把 source 标成 'preflight'；接线层对外统一成 record.export。
     source: REPLAY_SOURCES.RECORD,
     record: {
       steps: plan.steps.length,
@@ -442,7 +442,7 @@ export function prepareReplay(source, params, options = {}) {
   if (kind === 'network') return planNetworkReplay(params, options);
   if (kind === 'debug') return planDebugReplay(params, options);
   if (kind === 'record' || kind === 'export' || kind === 'record.export') return planRecordReplay(params, options);
-  // 未知来源不猜：返回空计划 + 明确 blocker。
+ // 未知来源不猜：返回空计划 + 明确 blocker。
   return buildReplayPlan([], {
     ...options,
     source: kind || 'unknown',
@@ -472,7 +472,7 @@ export function buildReplayField(plan, extra = {}) {
     executed: extra.executed === true,
     verify: extra.verify ? summarizeVerify(extra.verify) : null,
   };
-  // 第二轮字段（只在调用方显式提供时出现；默认路径逐字节不变）。
+ // 第二轮字段（只在调用方显式提供时出现；默认路径逐字节不变）。
   if (extra.execution) {
     field.execution = summarizeExecution(extra.execution);
     field.executionFingerprint = executionFingerprint(extra.execution);
@@ -555,7 +555,7 @@ export function attachReplayFailure(error, explanation) {
       writable: true,
     });
   } catch {
-    // 冻结对象/宿主异常：保留主错误优先。
+ // 冻结对象/宿主异常：保留主错误优先。
   }
   return error;
 }

@@ -264,8 +264,8 @@ export function parseSegmentIndex(input) {
   const sidx = scanBoxes(view).find((box) => box.type === 'sidx');
   if (!sidx) return null;
   const version = view.getUint8(sidx.data);
-  // payload 头：version/flags(4) + refID(4) + timescale(4) + earliest + first_offset + reserved(2) + count(2)
-  // v0 earliest/first_offset 各 32 位 → 24 字节；v1 各 64 位 → 32 字节。box 总大小还要加 8 字节 size/type。
+ // payload 头：version/flags(4) + refID(4) + timescale(4) + earliest + first_offset + reserved(2) + count(2)
+ // v0 earliest/first_offset 各 32 位 → 24 字节；v1 各 64 位 → 32 字节。box 总大小还要加 8 字节 size/type。
   const header = version === 1 ? 32 : 24;
   if (sidx.size < 8 + header || sidx.data + header > view.byteLength) return null;
   const trackId = view.getUint32(sidx.data + 4);

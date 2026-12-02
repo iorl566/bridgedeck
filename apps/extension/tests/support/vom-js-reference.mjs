@@ -3,8 +3,8 @@
 // 目的：把「同一组页面事实（facts JSON）」投影成 JS 版 `extension/src/lib/vom-*.js`
 // 期望的输入形状（entries + 页面图 + frames + limits），然后由 JS 实现自己算
 // affordance / relations / context。这样差分覆盖的是：
-//   1) TS 投影（vom-facts.projectVomFacts）↔ JS 参考投影；
-//   2) TS packages/vom 的判定 ↔ JS lib 的判定（同一投影下逐字段相等）。
+// 1) TS 投影（vom-facts.projectVomFacts）↔ JS 参考投影；
+// 2) TS packages/vom 的判定 ↔ JS lib 的判定（同一投影下逐字段相等）。
 //
 // 这个文件刻意独立实现（不 import TS 代码），否则差分就变成自己和自己比。
 // 语义依据：extension/src/lib/vom-payload.js 的 relationsOf/legacyEdges 约定，

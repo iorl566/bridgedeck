@@ -1,0 +1,11 @@
+# Rust 工具链固定（Phase 0）
+#
+# 本机实测（docs/RUST-MIGRATION-PHASE0-PLAN.md §1.4）：
+#   toolchain = stable-x86_64-pc-windows-gnu（rustc 1.100.1 / cargo 1.100.1）
+#   host      = x86_64-pc-windows-gnu
+# 本机没有 MSVC，也没有独立 MinGW；cargo check / fmt / clippy 不依赖系统链接器。
+# 工具链装在仓库内 `.toolchains/`（RUSTUP_HOME / CARGO_HOME 指向该目录），不污染用户 profile。
+[toolchain]
+channel = "stable"
+components = ["rustfmt", "clippy"]
+# 说明：不设置 targets，也不在此处指定 linker（链接策略留给 CI/Phase 1，见 Phase0 计划 R2）。

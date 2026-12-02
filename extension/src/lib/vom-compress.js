@@ -3,8 +3,8 @@
 // 目的：大页面里同一组（landmark/form/table）或同一 "owner → 多个 option" 关系会重复出现
 // 几十条同形条目。Agent 需要的是“这个组里有 18 个选项，样例是 A/B/C”，而不是 18 行。
 // 本模块做两件事：
-//   1) 组折叠：把一个组里的成员节点合并成一条 summary 条目（计数 + 样例 + 角色直方图 + token 节省）；
-//   2) 关系折叠：同一 (type, from) 下重复的目标合并成一条带 count 的折叠关系。
+// 1) 组折叠：把一个组里的成员节点合并成一条 summary 条目（计数 + 样例 + 角色直方图 + token 节省）；
+// 2) 关系折叠：同一 (type, from) 下重复的目标合并成一条带 count 的折叠关系。
 // 输出带 report（before/after nodes/tokens、ratio、folds、byKind），供 observe 与诊断直接读。
 //
 // 计费口径与 vom-weights.estimateVomTokens 完全一致（只按 name+role），压缩不会改变计费模型：
@@ -145,7 +145,7 @@ function foldRelations(relations, options) {
 /**
  * @param {{nodes?:Array, relations?:object|Array, context?:object, groups?:object, semantic?:object}} input
  * @param {{maxFolds?:number, sampleNames?:number, minMembers?:number, includeRelationFolds?:boolean,
- *          relationFoldMin?:number, relationFolds?:number, relationTos?:number}} [options]
+ * relationFoldMin?:number, relationFolds?:number, relationTos?:number}} [options]
  * @returns {{version:number, nodes:object[], folded:object[], relationFolds:object[], report:object}}
  */
 export function compressVomByRelations(input = {}, options = {}) {

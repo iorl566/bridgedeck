@@ -225,7 +225,7 @@ const observationCache = new Map();
 async function observeAfterAction(tabId) {
   if (!Number.isInteger(tabId)) return null;
   try {
-    // plan/step 的同步观察要全文，不走 unchanged（否则返回空文本）。
+ // plan/step 的同步观察要全文，不走 unchanged（否则返回空文本）。
     const observation = await execPage(tabId, 'observe', { probeHover: false, force: true });
     const lines = String(observation.observation || '').split('\n');
     const current = new Set(lines);
@@ -258,8 +258,8 @@ async function plan(params = {}) {
   let failedAt = null;
   for (let index = 0; index < steps.length; index += 1) {
     const step = steps[index] && typeof steps[index] === 'object' ? steps[index] : {};
-    // 三种写法都接受：{method,params}；{action:"fill",ref,value}（技能文档旧写法）；
-    // {action:{method,params}}。统一整理后再执行，避免"照文档写就报错"。
+ // 三种写法都接受：{method,params}；{action:"fill",ref,value}（技能文档旧写法）；
+ // {action:{method,params}}。统一整理后再执行，避免"照文档写就报错"。
     let method = typeof step.method === 'string' ? step.method : '';
     let stepParams = step.params && typeof step.params === 'object' ? { ...step.params } : {};
     if (typeof step.action === 'string' && step.action) {
@@ -290,8 +290,8 @@ async function plan(params = {}) {
       }
     }
   }
-  // 一次调用就返回同步状态：省掉调用方"plan 完再 observe"的一次往返。
-  // --fast：跳过收尾的同步观察（省一次 observe 往返；调用方自己需要时再 observe）。
+ // 一次调用就返回同步状态：省掉调用方"plan 完再 observe"的一次往返。
+ // --fast：跳过收尾的同步观察（省一次 observe 往返；调用方自己需要时再 observe）。
   const observation = params.observeAfter === false ? null : await observeAfterAction(Number.isInteger(params.tabId) ? params.tabId : null);
   return {
     steps: results,
@@ -389,8 +389,8 @@ async function dispatchCommand(method, params) {
       }
     }
   }
-  // 读取类方法默认不做观察代际校验；显式 --node-scope 时按节点级签名校验目标
-  // （target_detached / 节点级 observed_changes），整页其他位置变化不拦读取。
+ // 读取类方法默认不做观察代际校验；显式 --node-scope 时按节点级签名校验目标
+ // （target_detached / 节点级 observed_changes），整页其他位置变化不拦读取。
   if (!TAB_METHODS.has(method) && input.nodeScope === true && (method === 'read' || method === 'get-html')) {
     checkControl({ ...input, method });
     await checkControlRevision({ ...input, method });
@@ -401,7 +401,7 @@ async function dispatchCommand(method, params) {
       input.backendNodeId = entry.key.backendNodeId;
       input.refKey = entry.key;
     } else if (entry && method === 'click' && !input.synthetic && Number(input.frameId || 0) === 0) {
-      // 自动补 backend：先用页面侧生成稳定 selector，再由 CDP 解析真实 backendNodeId。
+ // 自动补 backend：先用页面侧生成稳定 selector，再由 CDP 解析真实 backendNodeId。
       try {
         const meta = await execPage(input.tabId, 'ref-selector', { ref: input.ref }, 0);
         if (meta && meta.selector) {
@@ -429,8 +429,8 @@ async function dispatchCommand(method, params) {
     result = await handler(input);
   } catch (error) {
     if (error && typeof error === 'object' && needsReceipt(method)) {
-      // 事务一旦开始（有 tx/journal），即使错误里标的是 effect_state:none，
-      // 浏览器侧是否已产生副作用也无法证明 —— 回执必须按 unknown 记，禁止谎报 clean。
+ // 事务一旦开始（有 tx/journal），即使错误里标的是 effect_state:none，
+ // 浏览器侧是否已产生副作用也无法证明 —— 回执必须按 unknown 记，禁止谎报 clean。
       const rawState = error.data && error.data.effect_state;
       const began = Boolean(error.data && (error.data.tx_id || error.data.journal_id));
       const effectState = began && (!rawState || rawState === 'none') ? 'unknown' : (rawState || 'unknown');
@@ -471,9 +471,9 @@ export function isAgentInputWindow(tabId, at) {
   if (!window) return false;
   const timestamp = Number(at) || Date.now();
   const end = window.end === Infinity ? Date.now() : window.end;
-  // 页面侧 human.input 的上报可能晚于命令完成（长任务/主线程繁忙时实测可到秒级），
-  // 500ms 会把 Agent 自产的 trusted 事件误判成人工接管并自动暂停会话（E2E 长跑级联）。
-  // 这里放宽到 2s 有界宽限：仍远小于“人真的接手后继续操作”的间隔，但能吸收事件延迟。
+ // 页面侧 human.input 的上报可能晚于命令完成（长任务/主线程繁忙时实测可到秒级），
+ // 500ms 会把 Agent 自产的 trusted 事件误判成人工接管并自动暂停会话（E2E 长跑级联）。
+ // 这里放宽到 2s 有界宽限：仍远小于“人真的接手后继续操作”的间隔，但能吸收事件延迟。
   return timestamp >= window.start - 50 && timestamp <= end + 2000;
 }
 
@@ -556,8 +556,8 @@ export function runSerialized(method, params) {
   let suppressionScopeRef = null; // 本次动作的 capture 抑制引用（finally 里 release）
   const track = async () => {
     if (tabId == null) return;
-    // 【接线】截图/原生输入开始时 acquire capture 抑制：整段动作（包括后续的
-    // withOverlaysHidden / CDP 截图 / 原生输入派发）都处在抑制窗口内。
+ // 【接线】截图/原生输入开始时 acquire capture 抑制：整段动作（包括后续的
+ // withOverlaysHidden / CDP 截图 / 原生输入派发）都处在抑制窗口内。
     const suppressKind = SUPPRESS_METHOD_KINDS.get(method);
     if (suppressKind) {
       suppressionScopeRef = suppressionScope.begin(tabId, { kind: suppressKind, method, owner: 'dispatch' });
@@ -567,25 +567,25 @@ export function runSerialized(method, params) {
     }
     if (!AGENT_INPUT_METHODS.has(method)) return;
     agentInputWindows.set(tabId, { start: Date.now(), end: Infinity });
-    // 在页面上标记“接下来是 Agent 输入”：trusted 路径由扩展直接发 CDP 事件，不经过 page-lib 的
-    // actionClick/actionPress，必须在这里先写标记，否则页面会把自己的 trusted 事件当成人工接管。
+ // 在页面上标记“接下来是 Agent 输入”：trusted 路径由扩展直接发 CDP 事件，不经过 page-lib 的
+ // actionClick/actionPress，必须在这里先写标记，否则页面会把自己的 trusted 事件当成人工接管。
     await execPage(tabId, 'mark-agent-input', {}).catch(() => {});
     try {
       const lease = await beginCooperationPassthrough(tabId, controlGeneration(tabId), expectationForMethod(method));
       if (lease) passthroughTokens.set(tabId, lease);
     } catch (error) {
-      // authority 无法对齐时 fail closed：继续动作会在输入锁下静默失败/误点。
+ // authority 无法对齐时 fail closed：继续动作会在输入锁下静默失败/误点。
       if (error && error.code === 'E_COOPERATION_STALE') throw error;
     }
-    // 归因时钟：贴近派发时刻再登记一次 expectation（±1.5ms 时间戳归因的基准时间）。
-    // 指针类动作随后会带坐标再登记一次，以后者为准。
+ // 归因时钟：贴近派发时刻再登记一次 expectation（±1.5ms 时间戳归因的基准时间）。
+ // 指针类动作随后会带坐标再登记一次，以后者为准。
     const expectation = expectationForMethod(method);
     if (expectation) await armCooperationExpectation(tabId, expectation).catch(() => {});
     controllerState.noteAction(tabId, method);
   };
   const untrack = (outcome = 'ok') => {
     if (tabId != null && suppressionScopeRef) {
-      // 【接线】finally 释放；失败/超时也走这里，证据（outcome/heldMs/expired）留在作用域历史里。
+ // 【接线】finally 释放；失败/超时也走这里，证据（outcome/heldMs/expired）留在作用域历史里。
       const ended = suppressionScope.end(tabId, { scopeId: suppressionScopeRef.scopeId, outcome });
       if (ended && ended.evidence && ended.evidence.expired) {
         log('dispatch capture 抑制看门狗超时释放：tab=' + tabId + ' method=' + method);
@@ -610,7 +610,7 @@ export function runSerialized(method, params) {
         untrack('ok');
         return result;
       } catch (error) {
-        // track 里失败（authority 无法对齐）或 handler 抛错：抑制/租约/输入窗口都必须释放。
+ // track 里失败（authority 无法对齐）或 handler 抛错：抑制/租约/输入窗口都必须释放。
         untrack('error');
         throw error;
       }

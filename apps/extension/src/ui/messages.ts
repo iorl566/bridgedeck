@@ -6,10 +6,10 @@
 //
 // - 单一入口 `{type:'bb.ui', op, params}`；op 白名单硬校验（未知 op → E_BAD_ARG）；
 // - 每个 op 都在 background 侧映射到**已有的**服务（ScreenshotService/DebugService/RuleService/
-//   RpcRegistry），页面侧不重复实现业务逻辑，也不直接碰 chrome.* 敏感 API；
+//    RpcRegistry），页面侧不重复实现业务逻辑，也不直接碰 chrome.* 敏感 API；
 // - 返回统一信封 `{ok:true,result}` / `{ok:false,code,message,data}`，页面据此渲染错误；
 // - 人工设置写入（settings.write）单独放行 HUMAN_ONLY_KEYS：安全边界是"daemon/CLI 不可改"，
-//   扩展设置页就是用户本人，这是它与 `settings.set` 的关键差别。
+//    扩展设置页就是用户本人，这是它与 `settings.set` 的关键差别。
 
 export const UI_MESSAGE_TYPE = 'bb.ui';
 
@@ -43,12 +43,12 @@ export const UI_OPS: readonly string[] = Object.freeze([
   'audit.list',
   'preview.store',
   'preview.load',
-  // M-C 第八批：视频录制页（record.html selftest / 手动操作）
+ // M-C 第八批：视频录制页（record.html selftest / 手动操作）
   'video.start',
   'video.stop',
   'video.status',
   'video.discard',
-  // M-C 第八批：调试页重放面板（debug.html selftest=replay）
+ // M-C 第八批：调试页重放面板（debug.html selftest=replay）
   'network.replay',
 ]);
 
@@ -114,7 +114,7 @@ export interface UiHandlerDeps {
   debugRuleAdd(params: Record<string, unknown>): Promise<Record<string, unknown>>;
   debugRuleList(): Promise<Record<string, unknown>>;
   debugRuleClear(): Promise<Record<string, unknown>>;
-  // 视频录制页（M-C 第八批）：页面只经 background 服务，不直接碰 chrome.tabCapture/离屏文档。
+ // 视频录制页（M-C 第八批）：页面只经 background 服务，不直接碰 chrome.tabCapture/离屏文档。
   videoStart(params: Record<string, unknown>): Promise<unknown>;
   videoStop(params: Record<string, unknown>): Promise<unknown>;
   videoStatus(params: Record<string, unknown>): Promise<unknown>;
@@ -162,7 +162,7 @@ export class UiMessageHandler {
     this.now = options.now ?? Date.now;
   }
 
-  /** 最近预览（诊断/测试用）。 */
+ /** 最近预览（诊断/测试用）。 */
   previewCount(): number {
     return this.previews.size;
   }
@@ -284,7 +284,7 @@ export class UiMessageHandler {
       height: Number.isInteger(Number(params.height)) ? Number(params.height) : null,
       at: this.now(),
     });
-    // 只保留最近 4 张：预览是瞬时数据，不做长期缓存。
+ // 只保留最近 4 张：预览是瞬时数据，不做长期缓存。
     if (this.previews.size > 4) {
       const oldest = [...this.previews.entries()].sort((a, b) => a[1].at - b[1].at)[0];
       if (oldest) this.previews.delete(oldest[0]);

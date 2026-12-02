@@ -1,9 +1,9 @@
 // src/record/chrome-deps.ts —— record 服务的 chrome.* 依赖实现（background 接线唯一入口）。
 //
 // background 只需要三行：
-//   const record = createChromeRecordService(browser, { extensionOrigin: browser.runtime.getURL('') });
-//   router.register('record.start', (ctx) => record.start(ctx.params), ...); // stop/list/export/status 同理
-//   runtime.onMessage 里先跑 recordMessages.handle(raw, sender)
+// const record = createChromeRecordService(browser, { extensionOrigin: browser.runtime.getURL('') });
+// router.register('record.start', (ctx) => record.start(ctx.params), ...); // stop/list/export/status 同理
+// runtime.onMessage 里先跑 recordMessages.handle(raw, sender)
 //
 // 这里把“注入页面录制器 / 显示浮层 / 读 tabs / 读 storage / 导出截图”都封成 RecordServiceDeps，
 // 单测可以完全不碰 chrome.*（直接用 fake deps）；此文件只在 background 产物里引用。
@@ -44,13 +44,13 @@ export interface ChromeRecordApi {
 }
 
 export interface ChromeRecordOptions {
-  /** 浮层语言（缺省从 storage.local 的 bb.uiLang 读，再回落 zh）。 */
+ /** 浮层语言（缺省从 storage.local 的 bb.uiLang 读，再回落 zh）。 */
   lang?: string | (() => string | Promise<string>);
-  /** 失败路径日志（background 的 log）。 */
+ /** 失败路径日志（background 的 log）。 */
   log?: (message: string) => void;
   now?: () => number;
   agentInputAt?: (tabId: number) => number;
-  /** 最终观察（background 可给 observe 命令的薄包装；缺省没有最终状态）。 */
+ /** 最终观察（background 可给 observe 命令的薄包装；缺省没有最终状态）。 */
   observe?: (tabId: number) => Promise<{ text: string; url?: string; title?: string; refs?: number; at?: number } | null> | null;
 }
 
@@ -66,7 +66,7 @@ async function readUiLang(api: ChromeRecordApi, options: ChromeRecordOptions): P
       const value = await options.lang();
       if (typeof value === 'string' && value) return value;
     } catch {
-      // 回落 storage/navigator
+ // 回落 storage/navigator
     }
   }
   try {
@@ -74,7 +74,7 @@ async function readUiLang(api: ChromeRecordApi, options: ChromeRecordOptions): P
     const value = stored ? stored['bb.uiLang'] : null;
     if (typeof value === 'string' && value) return value;
   } catch {
-    // 忽略
+ // 忽略
   }
   return 'zh';
 }
@@ -108,11 +108,11 @@ export function createChromeRecordDeps(api: ChromeRecordApi, options: ChromeReco
     };
     let results = await attempt({ target: { tabId, allFrames: true } });
     if (!results || usable(results) === 0) {
-      // 某些 frame（受限/跨源/尚未有 documentElement）会整批失败：退化为只注入主文档。
+ // 某些 frame（受限/跨源/尚未有 documentElement）会整批失败：退化为只注入主文档。
       results = await attempt({ target: { tabId, frameIds: [0] } });
     }
     if (!results || usable(results) === 0) {
-      // webNavigation.onCommitted 时文档可能还没 documentElement：稍后重试一次。
+ // webNavigation.onCommitted 时文档可能还没 documentElement：稍后重试一次。
       await new Promise((resolve) => setTimeout(resolve, 250));
       results = await attempt({ target: { tabId, frameIds: [0] } });
     }
@@ -153,11 +153,11 @@ export function createChromeRecordDeps(api: ChromeRecordApi, options: ChromeReco
         } catch {
           replied = 0;
         }
-        // 内容脚本 deactivate 会先 flush 消息队列；留一拍让事件消息落库，避免 stop 落库
-        // 早于最后一条 hover/click 事件（20d9 的 dwell 事件尤其依赖这一点）。
+ // 内容脚本 deactivate 会先 flush 消息队列；留一拍让事件消息落库，避免 stop 落库
+ // 早于最后一条 hover/click 事件（20d9 的 dwell 事件尤其依赖这一点）。
         await new Promise((resolve) => setTimeout(resolve, 150));
         if (!scripting) return replied;
-        // 兜底：直接注入 stop（tabs.sendMessage 在 frame 没有监听/页面刚导航时可能不可达）。
+ // 兜底：直接注入 stop（tabs.sendMessage 在 frame 没有监听/页面刚导航时可能不可达）。
         try {
           await scripting.executeScript({
             target: { tabId, allFrames: true },
@@ -166,7 +166,7 @@ export function createChromeRecordDeps(api: ChromeRecordApi, options: ChromeReco
             args: [],
           });
         } catch {
-          // 页面可能已关闭
+ // 页面可能已关闭
         }
         return replied;
       },

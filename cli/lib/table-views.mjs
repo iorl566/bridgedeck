@@ -3,7 +3,7 @@
 // 与 cli/lib/format.mjs 的关系：
 // - format.mjs 只有最底层的宽度/对齐/`renderTable` 原语；
 // - 本模块在其上补"列模型"（列定义/排序/截断/空值/右对齐数字/页脚），
-//   并为第十一批 G 的 batch / quota / arbitration 结果提供稳定的表格/摘要渲染。
+//    并为第十一批 G 的 batch / quota / arbitration 结果提供稳定的表格/摘要渲染。
 //
 // 设计目标：
 // 1) 命令层保持"取数 → 渲染"两段式：命令只负责 RPC 与退出码，渲染全在这里，便于单测；

@@ -10,8 +10,8 @@ export class InputTransactions {
   constructor({ ttlMs = 15000, now = Date.now, clock, clockNow } = {}) {
     this.ttlMs = ttlMs;
     this.now = now;
-    // 原生输入时钟：per-transaction epoch + 单调序号，供 CDP 事件 timestamp 与账本记录。
-    // 默认用 performance.now（单调）；clockNow 可注入，注入 clock 时整个时钟由调用方控制。
+ // 原生输入时钟：per-transaction epoch + 单调序号，供 CDP 事件 timestamp 与账本记录。
+ // 默认用 performance.now（单调）；clockNow 可注入，注入 clock 时整个时钟由调用方控制。
     this.clock = clock || createInputClock(typeof clockNow === 'function' ? { now: clockNow } : {});
     this.byTab = new Map();
     this.counters = { begins: 0, ends: 0, expired: 0, stamps: 0, busy: 0 };
@@ -24,7 +24,7 @@ export class InputTransactions {
         this.counters.busy += 1;
         return { ok: false, code: 'E_INPUT_BUSY', active: { ...current } };
       }
-      // 过期的输入事务：视为释放，避免一次异常永久锁死标签页。
+ // 过期的输入事务：视为释放，避免一次异常永久锁死标签页。
       this.clock.end(current.epoch, 'expired');
       this.byTab.delete(tabId);
       this.counters.expired += 1;
@@ -48,11 +48,11 @@ export class InputTransactions {
     return { ok: true, active: { ...tx } };
   }
 
-  /**
-   * 给当前事务取一个只增时间戳（timestamp 单位秒，CDP 口径）。
-   * 时钟回退/事务乱序返回结构化错误，调用方应在派发前中止。
-   * 返回值额外带 globalSeq / equal / woke，便于调用方把“时钟余项”写进动作结果。
-   */
+ /**
+ * 给当前事务取一个只增时间戳（timestamp 单位秒，CDP 口径）。
+ * 时钟回退/事务乱序返回结构化错误，调用方应在派发前中止。
+ * 返回值额外带 globalSeq / equal / woke，便于调用方把“时钟余项”写进动作结果。
+ */
   stamp(tabId) {
     const current = this.byTab.get(tabId);
     if (!current) {
@@ -100,12 +100,12 @@ export class InputTransactions {
     return this.byTab.get(tabId) || null;
   }
 
-  /** 跨事务顺序报告：同一 tab 的并发/交错判 violation；不同 tab 并行合法。 */
+ /** 跨事务顺序报告：同一 tab 的并发/交错判 violation；不同 tab 并行合法。 */
   order(options = {}) {
     return this.clock.transactionOrder(options);
   }
 
-  /** 时钟快照 + 活动事务：把“相等读数/唤醒/跨事务顺序”一次性暴露给调用方。 */
+ /** 时钟快照 + 活动事务：把“相等读数/唤醒/跨事务顺序”一次性暴露给调用方。 */
   snapshot() {
     const active = [...this.byTab.entries()].map(([tabId, tx]) => ({
       tabId: Number(tabId),

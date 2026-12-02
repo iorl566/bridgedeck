@@ -20,6 +20,7 @@ export function createDebugBTools({ rpc, ensureSession, withSession, parseDurati
         if (args.filter_text) params.filter = { ...(params.filter || {}), urlContains: String(args.filter_text) };
         if (args.since != null) params.since = args.since;
         if (args.limit != null) params.limit = args.limit;
+        if (args.max_text_chars != null) params.maxTextChars = Math.max(1, Number(args.max_text_chars));
         return rpc('network.list', params);
       },
     },
@@ -211,6 +212,8 @@ export function createDebugBTools({ rpc, ensureSession, withSession, parseDurati
           context_lines: { type: 'integer', minimum: 0, maximum: 20 },
           wait_for: { type: 'string' }, wait_not: { type: 'string' },
           timeout_ms: { type: 'integer', minimum: 1, maximum: 120000 },
+ // cooperate.max_tokens：返回体 token 预算（近似 4 字符≈1 token）
+          max_tokens: { type: 'integer', minimum: 1 },
           settle: { type: 'boolean' },
         },
         additionalProperties: false,
@@ -221,6 +224,7 @@ export function createDebugBTools({ rpc, ensureSession, withSession, parseDurati
         if (args.policy) params.policy = String(args.policy);
         if (args.match_text) params.matchText = String(args.match_text);
         if (Number.isInteger(args.context_lines)) params.contextLines = Math.max(0, Math.min(20, args.context_lines));
+        if (Number.isInteger(args.max_tokens)) params.maxTokens = Math.max(1, args.max_tokens);
         const deadline = Date.now() + (Number.isInteger(args.timeout_ms) ? Math.max(1, Math.min(120000, args.timeout_ms)) : 5000);
         let last = null;
         for (let attempt = 0; attempt < 3; attempt += 1) {

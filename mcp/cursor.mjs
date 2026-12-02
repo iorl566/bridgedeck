@@ -5,12 +5,12 @@
 // resources/templates/list）都声明支持 `cursor` 参数，服务端返回 `nextCursor`。此前
 // BridgeDeck 的列表是小集合，一次全量返回；现在资源行集合会随会话快照增长（LRU 32/16/16），
 // 且客户端可能接多个 server 实例，需要：
-//   1. 明确的单页上限（默认 50、最大 200）：不把几百行一次塞进上下文；
-//   2. 不透明游标（`bb1.<label>.<offset-base36>`）：客户端不能拿它做偏移注入；
-//      标签不符（把 resources/list 的游标喂给 prompts/list）→ E_BAD_ARG，而不是错位一页；
-//   3. 显式 `hasMore` / `nextCursor` / `total`：调用方不需要猜“还有没有下一页”；
-//   4. 越界/畸形/超长游标一律 E_BAD_ARG（server 映射 -32602），不静默从头开始；
-//   5. 过滤（query/kind/tag/mimeType）先做后分页，过滤后的 total 反映真实集合大小。
+// 1. 明确的单页上限（默认 50、最大 200）：不把几百行一次塞进上下文；
+// 2. 不透明游标（`bb1.<label>.<offset-base36>`）：客户端不能拿它做偏移注入；
+//    标签不符（把 resources/list 的游标喂给 prompts/list）→ E_BAD_ARG，而不是错位一页；
+// 3. 显式 `hasMore` / `nextCursor` / `total`：调用方不需要猜“还有没有下一页”；
+// 4. 越界/畸形/超长游标一律 E_BAD_ARG（server 映射 -32602），不静默从头开始；
+// 5. 过滤（query/kind/tag/mimeType）先做后分页，过滤后的 total 反映真实集合大小。
 //
 // 纯函数、无 IO、无状态：同一输入永远得到同一游标与同一页。调用点：mcp/server.mjs 的
 // resources/list、prompts/list、resources/templates/list；单测 tests/unit/mcp-cursor.test.mjs。
@@ -91,12 +91,12 @@ export function decodeCursor(cursor, { label = 'list' } = {}) {
 /**
  * 对一批行做游标分页。
  * 分页语义：
- *   - 无 cursor：从 0 开始；
- *   - offset 超过 total：返回空页且 hasMore=false（不报错——客户端可能在上次取页后
- *     集合缩小，这是正常竞态；报错会让客户端无从恢复）；
- *   - nextCursor 只有在 hasMore 时才给出。
+ * - 无 cursor：从 0 开始；
+ * - offset 超过 total：返回空页且 hasMore=false（不报错——客户端可能在上次取页后
+ * 集合缩小，这是正常竞态；报错会让客户端无从恢复）；
+ * - nextCursor 只有在 hasMore 时才给出。
  * @returns {{ page:Array<any>, total:number, returned:number, offset:number, limit:number,
- *            hasMore:boolean, nextCursor:(string|null), cursor:(string|null), label:string }}
+ * hasMore:boolean, nextCursor:(string|null), cursor:(string|null), label:string }}
  */
 export function paginateList(items, { cursor = null, limit = null, label = 'list', defaultLimit = CURSOR_LIMITS.defaultLimit, maxLimit = CURSOR_LIMITS.maxLimit } = {}) {
   const tag = assertCursorLabel(label);
@@ -145,9 +145,9 @@ export function matchQuery(row, query, fields = ['uri', 'name', 'title', 'descri
 
 /**
  * 过滤行集合。
- * options.query   —— 子串（默认查 uri/name/title/description）；
- * options.fields  —— 自定义查询字段；
- * options.kind    —— 精确匹配（resources 的 kind / 模板类型等）；
+ * options.query —— 子串（默认查 uri/name/title/description）；
+ * options.fields —— 自定义查询字段；
+ * options.kind —— 精确匹配（resources 的 kind / 模板类型等）；
  * options.mimeType—— 精确匹配 mimeType（忽略大小写）。
  */
 export function filterRows(rows, { query = null, fields = null, kind = null, mimeType = null } = {}) {

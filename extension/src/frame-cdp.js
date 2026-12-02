@@ -59,7 +59,7 @@ export async function collectCdpFrames(tabId, options = {}) {
       await withTimeout(call, AX_READ_TIMEOUT_MS, 'Accessibility.enable');
       axTargets.add(key);
     } catch {
-      // 该 target 不可用就不采集 AX
+ // 该 target 不可用就不采集 AX
     }
   };
   const readAx = (sessionId, params) => {
@@ -81,7 +81,7 @@ export async function collectCdpFrames(tabId, options = {}) {
     const sessionId = params && params.sessionId ? String(params.sessionId) : '';
     if (!sessionId || sessions.has(sessionId)) return;
     sessions.set(sessionId, targetInfo);
-    // 递归开启，保证嵌套 OOPIF 也被发现。
+ // 递归开启，保证嵌套 OOPIF 也被发现。
     sendToTarget(tabId, sessionId, 'Target.setAutoAttach', AUTO_ATTACH).catch(() => {});
   });
   const offDetach = onEvent(state, 'Target.detachedFromTarget', (params) => {
@@ -90,7 +90,7 @@ export async function collectCdpFrames(tabId, options = {}) {
   });
   try {
     await withTimeout(send(tabId, 'Target.setAutoAttach', AUTO_ATTACH), FRAME_READ_TIMEOUT_MS, 'Target.setAutoAttach').catch(() => {});
-    // 等 attachedToTarget 事件到达；不阻塞太久。
+ // 等 attachedToTarget 事件到达；不阻塞太久。
     await sleep(350);
     const sources = [];
     const root = await withTimeout(send(tabId, 'Page.getFrameTree', {}), FRAME_READ_TIMEOUT_MS, 'Page.getFrameTree').catch(() => null);
@@ -100,7 +100,7 @@ export async function collectCdpFrames(tabId, options = {}) {
       if (reply && reply.frameTree) sources.push({ sessionId, tree: reply.frameTree });
     }
     if (!sources.length) return [];
-    // 子 session 的树覆盖同名 frame（OOPIF 归属子 target）。
+ // 子 session 的树覆盖同名 frame（OOPIF 归属子 target）。
     const byId = new Map();
     for (const source of sources) {
       for (const frame of walkTree(source.tree, source.sessionId)) {
@@ -125,7 +125,7 @@ export async function collectCdpFrames(tabId, options = {}) {
   } finally {
     offAttach();
     offDetach();
-    // 关闭自动附加，避免后续 iframe 继续建立 session；再关 AX 域。
+ // 关闭自动附加，避免后续 iframe 继续建立 session；再关 AX 域。
     await withTimeout(send(tabId, 'Target.setAutoAttach', AUTO_DETACH), 2000, 'Target.setAutoAttach off').catch(() => {});
     for (const sessionId of [...sessions.keys()]) {
       await withTimeout(sendToTarget(tabId, sessionId, 'Target.setAutoAttach', AUTO_DETACH), 2000, 'Target.setAutoAttach off').catch(() => {});

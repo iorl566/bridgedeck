@@ -5,7 +5,7 @@
 //! - `/health` 不需要 token；`/rpc` 必须带 `x-bridge-token`，否则 401 `E_AUTH`；
 //! - 业务失败仍是 HTTP 200 + `{ok:false,error}`，只有鉴权/未知方法用 401/404；
 //! - daemon 明确 `tls:true` 时本客户端**不会**假装能连：std-only 没有 TLS 实现，
-//!   返回 `E_UNSUPPORTED_CAPABILITY` 并说明改用 Node CLI，而不是产生握手噪声。
+//!    返回 `E_UNSUPPORTED_CAPABILITY` 并说明改用 Node CLI，而不是产生握手噪声。
 //!
 //! 所有网络路径都返回 `RpcError`（单源错误码 + 可选 `data`），CLI 只负责渲染与退出码。
 
@@ -42,7 +42,7 @@ pub struct HealthReport {
 }
 
 impl HealthReport {
-    /// 解析 `/health` JSON；服务名不符视为"不是 BridgeDeck daemon"（`E_RPC`）。
+ /// 解析 `/health` JSON；服务名不符视为"不是 BridgeDeck daemon"（`E_RPC`）。
     pub fn from_json(value: &Json) -> Result<Self, RpcError> {
         if !matches!(value, Json::Object(_)) {
             return Err(RpcError::new(
@@ -116,7 +116,7 @@ impl DaemonClient {
         Self { metadata, http: HttpClient::new(connect, io) }
     }
 
-    /// 发现 + 构造客户端（不发起网络请求）。
+ /// 发现 + 构造客户端（不发起网络请求）。
     pub fn discover() -> Result<(DaemonHome, Self), RpcError> {
         let home = DaemonHome::from_env()?;
         let metadata = home.read_metadata()?;
@@ -141,15 +141,15 @@ impl DaemonClient {
         crate::discovery::WS_PATH
     }
 
-    /// TLS 守卫：std-only 客户端没有 TLS 栈，`daemon.json` 声明 tls 时明确拒绝。
-    ///
-    /// 具体策略与替代方案在 [`crate::tls_policy`]（README 有同一份说明）；
-    /// 这里只是运行时入口，保证 `/health`、`/rpc` 与所有命令在任何网络请求之前就被拦下。
+ /// TLS 守卫：std-only 客户端没有 TLS 栈，`daemon.json` 声明 tls 时明确拒绝。
+ ///
+ /// 具体策略与替代方案在 [`crate::tls_policy`]（README 有同一份说明）；
+ /// 这里只是运行时入口，保证 `/health`、`/rpc` 与所有命令在任何网络请求之前就被拦下。
     pub fn ensure_plaintext(&self) -> Result<(), RpcError> {
         crate::tls_policy::guard(&self.metadata)
     }
 
-    /// `GET /health`（无需 token）。
+ /// `GET /health`（无需 token）。
     pub fn health(&self) -> Result<HealthReport, RpcError> {
         self.ensure_plaintext()?;
         let request = HttpRequest::get(self.host_header(), self.health_path());
@@ -157,25 +157,25 @@ impl DaemonClient {
         health_from_response(&response)
     }
 
-    /// `POST /rpc`：成功返回 `result`，失败返回 daemon 的错误码（未知码归一 `E_INTERNAL`）。
+ /// `POST /rpc`：成功返回 `result`，失败返回 daemon 的错误码（未知码归一 `E_INTERNAL`）。
     pub fn call(&self, method: &str, params: Json, timeout_ms: u64) -> Result<Json, RpcError> {
         self.ensure_plaintext()?;
         let body = RpcRequest::new(method, params).with_timeout_ms(timeout_ms).to_http_json();
         let request = HttpRequest::post_json(self.host_header(), self.rpc_path(), body.to_compact_string())
             .header(crate::discovery::TOKEN_HEADER, self.metadata.token.clone());
-        // HTTP 读超时 = RPC 超时 + 5s 余量（daemon 可能在回包前做完工作）。
+ // HTTP 读超时 = RPC 超时 + 5s 余量（daemon 可能在回包前做完工作）。
         let mut http = self.http.clone();
         http.io_timeout = Duration::from_millis(timeout_ms.saturating_add(5_000).min(MAX_RPC_TIMEOUT_MS + 5_000));
         let response = http.execute_port(self.metadata.port, &request)?;
         rpc_from_response(method, &response)
     }
 
-    /// `status` 只读方法（daemon 的 `buildStatus`）。
+ /// `status` 只读方法（daemon 的 `buildStatus`）。
     pub fn status(&self, timeout_ms: u64) -> Result<Json, RpcError> {
         self.call("status", Json::Object(Vec::new()), timeout_ms)
     }
 
-    /// 未鉴权探测：能连上 `/health` 即视为 daemon 可达。
+ /// 未鉴权探测：能连上 `/health` 即视为 daemon 可达。
     pub fn probe(&self) -> Result<HealthReport, RpcError> {
         self.health()
     }
@@ -200,7 +200,7 @@ pub fn health_from_response(response: &HttpResponse) -> Result<HealthReport, Rpc
 pub fn rpc_from_response(method: &str, response: &HttpResponse) -> Result<Json, RpcError> {
     let context = format!("POST /rpc {method}");
     if !response.is_success() {
-        // daemon 的 401/404 也带 `{ok:false,error}`：优先透传它的错误码与消息。
+ // daemon 的 401/404 也带 `{ok:false,error}`：优先透传它的错误码与消息。
         let rpc_error = response.json().ok().and_then(|json| RpcResponse::from_json(&json).ok()).and_then(|resp| resp.error);
         if let Some(error) = rpc_error {
             return Err(actionable_error(error, Some(response)));
@@ -215,7 +215,7 @@ pub fn rpc_from_response(method: &str, response: &HttpResponse) -> Result<Json, 
     let response = match decoded {
         Ok(response) => response,
         Err(error) => {
-            // 200 但不是合法 RPC 信封：结构化 E_RPC，保留原始错误说明。
+ // 200 但不是合法 RPC 信封：结构化 E_RPC，保留原始错误说明。
             return Err(RpcError::new(
                 ErrorCode::Rpc,
                 format!("{context} 响应不是合法 RPC 信封：{error}"),
@@ -224,7 +224,7 @@ pub fn rpc_from_response(method: &str, response: &HttpResponse) -> Result<Json, 
     };
     match response.into_result() {
         Ok(result) => Ok(result),
-        // 业务失败仍是 HTTP 200：错误码原样透传，但补上单源恢复建议/下一步。
+ // 业务失败仍是 HTTP 200：错误码原样透传，但补上单源恢复建议/下一步。
         Err(error) => Err(actionable_error(error, None)),
     }
 }
@@ -263,7 +263,7 @@ fn actionable_error(mut error: RpcError, response: Option<&HttpResponse>) -> Rpc
     }
     if let Some(response) = response {
         let status = response.status();
-        // 鉴权类保留旧契约（消息里带可执行提示 + HTTP 状态），其余只补状态，不篡改 daemon 原话。
+ // 鉴权类保留旧契约（消息里带可执行提示 + HTTP 状态），其余只补状态，不篡改 daemon 原话。
         if matches!(error.code, ErrorCode::Auth | ErrorCode::Forbidden) {
             let hint = next_step(error.code).unwrap_or("");
             error.message = format!("{}；{hint}（HTTP {status}）", error.message);
@@ -354,7 +354,7 @@ mod tests {
         }
     }
 
-    /// 起一个只服务一次的假 daemon（读请求 → 回固定响应）。
+ /// 起一个只服务一次的假 daemon（读请求 → 回固定响应）。
     fn serve_daemon(response: Vec<u8>) -> (u16, thread::JoinHandle<String>) {
         let listener = TcpListener::bind("127.0.0.1:0").expect("绑定");
         let port = listener.local_addr().expect("地址").port();
@@ -498,7 +498,7 @@ mod tests {
         let error = client.call("nope", Json::Object(Vec::new()), 1000).expect_err("未知方法");
         assert_eq!(error.code, ErrorCode::UnknownMethod);
         assert!(error.message.contains("unknown method"), "{}", error.message);
-        // 404 也要给出"版本/目录"下一步，而不是只透传 daemon 原话。
+ // 404 也要给出"版本/目录"下一步，而不是只透传 daemon 原话。
         let data = error.data.expect("data");
         assert_eq!(data.get("httpStatus").and_then(Json::as_u64), Some(404));
         assert!(data.get("nextStep").and_then(Json::as_str).unwrap_or("").contains("protocol"));
@@ -539,7 +539,7 @@ mod tests {
         let next_step = data.get("nextStep").and_then(Json::as_str).unwrap_or("");
         assert!(next_step.contains("session list"), "下一步：{next_step}");
         assert!(next_step.contains("session start"), "下一步：{next_step}");
-        // 业务失败（HTTP 200）不应伪造 HTTP 状态字段。
+ // 业务失败（HTTP 200）不应伪造 HTTP 状态字段。
         assert!(data.get("httpStatus").is_none());
         assert_eq!(data.get("reason"), None);
     }

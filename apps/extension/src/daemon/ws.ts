@@ -3,7 +3,7 @@
 // 与 0.3.0 JS 的 BridgeSocket 对齐的是**语义**，不是实现：
 // - 连上后立刻发 hello（protocol/extVersion/browser/capabilities），等 hello-ack 才算连上；
 // - daemon 每 15s 发 ping，客户端必须回 pong；客户端另有“长时间没有任何帧”的心跳看门狗，
-//   超时主动断开并按退避重连（防止半开连接一直挂着）；
+//    超时主动断开并按退避重连（防止半开连接一直挂着）；
 // - 断线后指数退避 + 抖动重连，成功后重置尝试计数；主动 stop() 不再重连；
 // - 扩展发起只读调用走 { type:'call', id, method, params } → { type:'call-res', ... }；
 // - 事件（tab-removed/help-resolved…）按名字分发，命令（cmd）交给注入的 handler。
@@ -274,9 +274,9 @@ export interface DaemonReconnectPolicy {
   initialDelayMs: number;
   maxDelayMs: number;
   factor: number;
-  /** 0–1：每轮延迟上下浮动 ±jitter。 */
+ /** 0–1：每轮延迟上下浮动 ±jitter。 */
   jitter: number;
-  /** 0 = 不限次数。 */
+ /** 0 = 不限次数。 */
   maxAttempts: number;
 }
 
@@ -284,25 +284,25 @@ export interface DaemonSocketOptions {
   port?: number;
   host?: string;
   secure?: boolean;
-  /** 完整 ws(s) 地址（远程配对场景）；给了就不再按 host/port 拼。 */
+ /** 完整 ws(s) 地址（远程配对场景）；给了就不再按 host/port 拼。 */
   url?: string;
   extVersion?: string;
   browser?: string;
   browserVersion?: string;
   userAgent?: string;
   label?: string;
-  /** 重连时提示 daemon 复用实例（daemon 以自己生成的为准）。 */
+ /** 重连时提示 daemon 复用实例（daemon 以自己生成的为准）。 */
   instanceId?: string;
   capabilities?: readonly string[];
-  /** 追加到 hello 首帧的字段（例如将来的 pairToken/browserId）。 */
+ /** 追加到 hello 首帧的字段（例如将来的 pairToken/browserId）。 */
   hello?: Readonly<Record<string, unknown>>;
   webSocketFactory?: WebSocketFactory;
   clock?: DaemonSocketClock;
   random?: () => number;
   handshakeTimeoutMs?: number;
-  /** 心跳看门狗检查间隔。 */
+ /** 心跳看门狗检查间隔。 */
   heartbeatIntervalMs?: number;
-  /** 超过该时长没有任何帧 → 判定半开连接并重连。 */
+ /** 超过该时长没有任何帧 → 判定半开连接并重连。 */
   heartbeatTimeoutMs?: number;
   callTimeoutMs?: number;
   reconnect?: Partial<DaemonReconnectPolicy>;
@@ -455,9 +455,9 @@ export class DaemonSocket implements DaemonRpcTransport {
     });
   }
 
-  // -------------------------------------------------------------------------
-  // 只读状态
-  // -------------------------------------------------------------------------
+ // -------------------------------------------------------------------------
+ // 只读状态
+ // -------------------------------------------------------------------------
 
   get state(): DaemonSocketState {
     return this.stateValue;
@@ -503,7 +503,7 @@ export class DaemonSocket implements DaemonRpcTransport {
     };
   }
 
-  /** 握手次数等诊断统计。 */
+ /** 握手次数等诊断统计。 */
   stats(): { pingsReceived: number; commitAcks: number; commitErrors: number; reconnectAttempts: number } {
     return {
       pingsReceived: this.pingsReceived,
@@ -513,11 +513,11 @@ export class DaemonSocket implements DaemonRpcTransport {
     };
   }
 
-  // -------------------------------------------------------------------------
-  // 订阅
-  // -------------------------------------------------------------------------
+ // -------------------------------------------------------------------------
+ // 订阅
+ // -------------------------------------------------------------------------
 
-  /** 订阅具名 daemon 事件；返回取消订阅函数。 */
+ /** 订阅具名 daemon 事件；返回取消订阅函数。 */
   onDaemonEvent(event: string, handler: (frame: DaemonEventFrame) => void): () => void {
     const name = String(event || '');
     if (!name) throw new TypeError('onDaemonEvent: 事件名不能为空');
@@ -535,29 +535,29 @@ export class DaemonSocket implements DaemonRpcTransport {
     };
   }
 
-  /** 订阅所有 daemon 事件（事件总线/审计用）。 */
+ /** 订阅所有 daemon 事件（事件总线/审计用）。 */
   onAnyDaemonEvent(handler: (frame: DaemonEventFrame) => void): () => void {
     this.anyEventHandlers.add(handler);
     return () => this.anyEventHandlers.delete(handler);
   }
 
-  /** 订阅连接状态变化；立即回调一次当前快照，便于 UI 首帧有一致状态。 */
+ /** 订阅连接状态变化；立即回调一次当前快照，便于 UI 首帧有一致状态。 */
   onStateChange(handler: (snapshot: DaemonSocketSnapshot) => void): () => void {
     this.stateHandlers.add(handler);
     handler(this.snapshot());
     return () => this.stateHandlers.delete(handler);
   }
 
-  /** 注入 cmd 处理器（本批只分发，不实现页面动作）。 */
+ /** 注入 cmd 处理器（本批只分发，不实现页面动作）。 */
   setCommandHandler(handler: ((frame: DaemonCommandFrame) => void) | null): void {
     this.commandHandler = handler;
   }
 
-  // -------------------------------------------------------------------------
-  // 连接生命周期
-  // -------------------------------------------------------------------------
+ // -------------------------------------------------------------------------
+ // 连接生命周期
+ // -------------------------------------------------------------------------
 
-  /** 开始连接；已连接/正在连接时幂等。 */
+ /** 开始连接；已连接/正在连接时幂等。 */
   start(): void {
     if (!this.stopped && this.started) return;
     this.stopped = false;
@@ -566,7 +566,7 @@ export class DaemonSocket implements DaemonRpcTransport {
     this.open();
   }
 
-  /** 主动断开：不再重连，未完成调用与等待者以 E_SOCKET_CLOSED 拒绝。 */
+ /** 主动断开：不再重连，未完成调用与等待者以 E_SOCKET_CLOSED 拒绝。 */
   stop(code = 1000, reason = 'client stop'): void {
     this.started = false;
     this.stopped = true;
@@ -583,7 +583,7 @@ export class DaemonSocket implements DaemonRpcTransport {
       try {
         socket.close(code, reason);
       } catch {
-        // 关闭竞态/已关闭都可以忽略
+ // 关闭竞态/已关闭都可以忽略
       }
     }
     this.helloAck = null;
@@ -594,7 +594,7 @@ export class DaemonSocket implements DaemonRpcTransport {
     this.setState('closed', 'client stop');
   }
 
-  /** 立即重连（跳过当前退避等待）。 */
+ /** 立即重连（跳过当前退避等待）。 */
   connectNow(): void {
     const socket = this.socket;
     this.socket = null;
@@ -611,7 +611,7 @@ export class DaemonSocket implements DaemonRpcTransport {
       try {
         socket.close(1000, 'manual reconnect');
       } catch {
-        // 忽略
+ // 忽略
       }
     }
     const closedError = transportError('E_SOCKET_CLOSED', 'daemon 连接被手动重建', { retryable: true });
@@ -623,7 +623,7 @@ export class DaemonSocket implements DaemonRpcTransport {
     this.start();
   }
 
-  /** 等待连接可用；已连接立即 resolve，超时/拒绝则 reject。 */
+ /** 等待连接可用；已连接立即 resolve，超时/拒绝则 reject。 */
   ensureConnected(timeoutMs = 5_000): Promise<void> {
     if (this.isConnected()) return Promise.resolve();
     return new Promise<void>((resolve, reject) => {
@@ -638,14 +638,14 @@ export class DaemonSocket implements DaemonRpcTransport {
     });
   }
 
-  // -------------------------------------------------------------------------
-  // 调用与回包
-  // -------------------------------------------------------------------------
+ // -------------------------------------------------------------------------
+ // 调用与回包
+ // -------------------------------------------------------------------------
 
-  /**
-   * 扩展发起的只读调用（daemon 端只放行 WS_CALL_METHODS）。
-   * @throws DaemonRpcError E_NO_DAEMON（未连接）/E_TIMEOUT/E_CANCELLED/daemon 业务错误
-   */
+ /**
+ * 扩展发起的只读调用（daemon 端只放行 WS_CALL_METHODS）。
+ * @throws DaemonRpcError E_NO_DAEMON（未连接）/E_TIMEOUT/E_CANCELLED/daemon 业务错误
+ */
   call<T = unknown>(
     method: string,
     params?: Record<string, unknown>,
@@ -703,12 +703,12 @@ export class DaemonSocket implements DaemonRpcTransport {
     });
   }
 
-  /** 回包：成功。 */
+ /** 回包：成功。 */
   sendCommandResult(id: string, result: unknown): boolean {
     return this.sendJson({ type: 'res', id, ok: true, result });
   }
 
-  /** 回包：失败（结构化 code/data 原样回给 daemon）。 */
+ /** 回包：失败（结构化 code/data 原样回给 daemon）。 */
   sendCommandError(id: string, error: DaemonErrorPayload): boolean {
     if (!error || typeof error.code !== 'string' || !error.code) {
       return this.sendJson({ type: 'res', id, ok: false, error: { code: 'E_INTERNAL', message: '未提供错误码' } });
@@ -716,14 +716,14 @@ export class DaemonSocket implements DaemonRpcTransport {
     return this.sendJson({ type: 'res', id, ok: false, error });
   }
 
-  /** 主动上报事件（tab-removed/help-resolved…）。 */
+ /** 主动上报事件（tab-removed/help-resolved…）。 */
   sendEvent(event: string, params: Record<string, unknown> = {}): boolean {
     const name = typeof event === 'string' ? event.trim() : '';
     if (!name) return false;
     return this.sendJson({ type: 'event', event: name, params });
   }
 
-  /** 发送任意 JSON 帧；未连接或序列化失败返回 false。 */
+ /** 发送任意 JSON 帧；未连接或序列化失败返回 false。 */
   sendJson(payload: unknown): boolean {
     const socket = this.socket;
     if (!socket || socket.readyState !== 1 || !this.isConnected()) return false;
@@ -735,9 +735,9 @@ export class DaemonSocket implements DaemonRpcTransport {
     }
   }
 
-  // -------------------------------------------------------------------------
-  // 内部：打开连接与帧处理
-  // -------------------------------------------------------------------------
+ // -------------------------------------------------------------------------
+ // 内部：打开连接与帧处理
+ // -------------------------------------------------------------------------
 
   private open(): void {
     if (!this.started || this.stopped || this.socket) return;
@@ -872,7 +872,7 @@ export class DaemonSocket implements DaemonRpcTransport {
   }
 
   private onAuthChallenge(frame: DaemonAuthChallengeFrame): void {
-    // 本批不实现配对 HMAC（见报告 D）：明确拒绝而不是静默挂起。
+ // 本批不实现配对 HMAC（见报告 D）：明确拒绝而不是静默挂起。
     const error = daemonError(
       'E_WS_REJECTED',
       `daemon 要求认证握手（challenge=${frame.challenge.slice(0, 8)}…），TS 运行时尚未实现配对证明`,
@@ -881,7 +881,7 @@ export class DaemonSocket implements DaemonRpcTransport {
     this.rejectConnection(error);
   }
 
-  /** 握手被 daemon 拒绝：不自动重连，等人处理（重新配对/升级）。 */
+ /** 握手被 daemon 拒绝：不自动重连，等人处理（重新配对/升级）。 */
   private rejectConnection(error: DaemonRpcError): void {
     this.started = false;
     this.stopped = true;
@@ -898,7 +898,7 @@ export class DaemonSocket implements DaemonRpcTransport {
       try {
         socket.close(4003, error.code);
       } catch {
-        // 忽略
+ // 忽略
       }
     }
     this.helloAck = null;
@@ -913,7 +913,7 @@ export class DaemonSocket implements DaemonRpcTransport {
     if (socket !== this.socket) return;
     const message = isRecord(event) && typeof event.message === 'string' ? event.message : 'WebSocket 错误';
     if (this.stateValue === 'connected') {
-      // 连接期错误通常紧跟 close；这里只记录，避免重复调度重连。
+ // 连接期错误通常紧跟 close；这里只记录，避免重复调度重连。
       this.lastErrorValue = transportError('E_SOCKET_CLOSED', message, { reason: event });
       return;
     }
@@ -959,7 +959,7 @@ export class DaemonSocket implements DaemonRpcTransport {
       try {
         socket.close(1000, error.code);
       } catch {
-        // 忽略
+ // 忽略
       }
     }
     this.helloAck = null;
@@ -1068,7 +1068,7 @@ export class DaemonSocket implements DaemonRpcTransport {
         try {
           handler(frame);
         } catch {
-          // 单个订阅者异常不影响其它订阅者/连接
+ // 单个订阅者异常不影响其它订阅者/连接
         }
       }
     }
@@ -1076,7 +1076,7 @@ export class DaemonSocket implements DaemonRpcTransport {
       try {
         handler(frame);
       } catch {
-        // 同上
+ // 同上
       }
     }
   }
@@ -1084,7 +1084,7 @@ export class DaemonSocket implements DaemonRpcTransport {
   private handleCommand(frame: DaemonCommandFrame): void {
     const handler = this.commandHandler;
     if (!handler) {
-      // 没有处理器时立即回 E_UNKNOWN_METHOD，避免 daemon 等到超时。
+ // 没有处理器时立即回 E_UNKNOWN_METHOD，避免 daemon 等到超时。
       this.sendCommandError(frame.id, {
         code: 'E_UNKNOWN_METHOD',
         message: `扩展尚未注册命令处理器：${frame.method}`,
@@ -1110,7 +1110,7 @@ export class DaemonSocket implements DaemonRpcTransport {
       try {
         handler(snapshot);
       } catch {
-        // 订阅者异常不影响连接状态机
+ // 订阅者异常不影响连接状态机
       }
     }
   }

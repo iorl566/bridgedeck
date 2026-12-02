@@ -3,12 +3,12 @@
 // 目标不是「采样到了多少」，而是**诚实说明这次采集缺了什么、为什么缺**。调用方
 // （debug.coverage / debug.stop / 归档索引）拿到的必须是显式的 { coverage, gaps[] }：
 //
-//   - coverage：每个阶段（session/network/console/frames/websockets/trace/screenshots/
-//     journal）是否订阅、是否观测到、条数与截断情况，以及综合覆盖率分数；
-//   - gaps[]：缺口条目。reason 使用固定词表，category 归一到四类根因：
-//       not-subscribed（未订阅）/ limit（超限截断）/ dropped（被环形缓冲丢弃）/
-//               failed（失败）/ incomplete（未完成，如请求仍 pending）/ unsupported；
-//     count 能数清就给数字（例如被 buffer 挤掉 37 条），数不清给 null 并在 detail 说明。
+// - coverage：每个阶段（session/network/console/frames/websockets/trace/screenshots/
+//    journal）是否订阅、是否观测到、条数与截断情况，以及综合覆盖率分数；
+// - gaps[]：缺口条目。reason 使用固定词表，category 归一到四类根因：
+//    not-subscribed（未订阅）/ limit（超限截断）/ dropped（被环形缓冲丢弃）/
+//    failed（失败）/ incomplete（未完成，如请求仍 pending）/ unsupported；
+//    count 能数清就给数字（例如被 buffer 挤掉 37 条），数不清给 null 并在 detail 说明。
 //
 // 模块是纯函数（clock 可注入），不依赖 chrome/DOM，单测直接构造输入。
 export const COVERAGE_VERSION = 1;
@@ -174,20 +174,20 @@ function phaseEntry({ observed, subscribed, count, total = null, truncated = fal
  * 构建覆盖率与缺口报告。
  *
  * @param {{
- *   session?: object,            // { id, tabId, active, bodies, startedAt, endedAt }
- *   requests?: object[],         // network 列表（requestId/method/url/status/…）
- *   requestsTotal?: number,      // 采集侧总数（可能大于本次取回的条数）
- *   console?: object[],          // console 条目
- *   consoleTotal?: number,
- *   consoleError?: string|null,  // console 采集失败原因
- *   frames?: object[]|null,      // webNavigation.getAllFrames 结果；null = 未订阅
- *   frameTotal?: number,
- *   websockets?: object|object[]|null,
- *   trace?: object|object[]|null,
- *   screenshots?: object[]|null,
- *   journal?: object|object[]|null,
- *   limits?: { requests?: number, console?: number },
- *   now?: number,
+ * session?: object, // { id, tabId, active, bodies, startedAt, endedAt }
+ * requests?: object[], // network 列表（requestId/method/url/status/…）
+ * requestsTotal?: number, // 采集侧总数（可能大于本次取回的条数）
+ * console?: object[], // console 条目
+ * consoleTotal?: number,
+ * consoleError?: string|null, // console 采集失败原因
+ * frames?: object[]|null, // webNavigation.getAllFrames 结果；null = 未订阅
+ * frameTotal?: number,
+ * websockets?: object|object[]|null,
+ * trace?: object|object[]|null,
+ * screenshots?: object[]|null,
+ * journal?: object|object[]|null,
+ * limits?: { requests?: number, console?: number },
+ * now?: number,
  * }} [input]
  */
 export function buildDebugCoverage(input = {}) {
@@ -277,7 +277,7 @@ export function buildDebugCoverage(input = {}) {
   if (!active) {
     gaps.push(makeGap({ kind: 'session-inactive', phase: 'session', reason: 'not-subscribed', detail: { hint: '先 debug.start 再采集' } }));
   }
-  // ---- network ----
+ // ---- network ----
   if (requestsTotal > requests.length) {
     gaps.push(makeGap({
       kind: 'network-buffer',
@@ -299,14 +299,14 @@ export function buildDebugCoverage(input = {}) {
   if (active && requestsTotal === 0) {
     gaps.push(makeGap({ kind: 'network-empty', phase: 'network', reason: 'no-data', detail: { hint: '采集窗口内没有任何网络请求' } }));
   }
-  // ---- console ----
+ // ---- console ----
   if (consoleTotal > consoleEntries.length) {
     gaps.push(makeGap({ kind: 'console-buffer', phase: 'console', reason: 'limit', count: consoleTotal - consoleEntries.length, detail: { kept: consoleEntries.length, total: consoleTotal } }));
   }
   if (source.consoleError) {
     gaps.push(makeGap({ kind: 'console-collect', phase: 'console', reason: 'collect-failed', detail: { error: String(source.consoleError) } }));
   }
-  // ---- frames / websockets / trace / screenshots ----
+ // ---- frames / websockets / trace / screenshots ----
   if (frames == null) {
     gaps.push(makeGap({ kind: 'frames-subscription', phase: 'frames', reason: 'frames-not-observed', detail: { hint: '未提供 webNavigation 帧列表，跨帧缺口无法判断' } }));
   } else if (frames.length === 0) {
@@ -334,7 +334,7 @@ export function buildDebugCoverage(input = {}) {
   if (screenshots == null) {
     gaps.push(makeGap({ kind: 'screenshots-subscription', phase: 'screenshots', reason: 'screenshots-not-observed', detail: { hint: '未传截图时间线，截图↔请求关联为空' } }));
   }
-  // ---- journal ----
+ // ---- journal ----
   if (!journal.available) {
     gaps.push(makeGap({ kind: 'journal-subscription', phase: 'journal', reason: 'journal-not-attached' }));
   } else if (journal.evictions.total > 0) {

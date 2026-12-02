@@ -2,31 +2,31 @@
 //
 // 背景：分块长截图同时吃三份内存：OffscreenCanvas 画布（RGBA）、每个 PNG Blob、以及
 // IndexedDB 里的分片副本。0.3.0 之前只有 MAX_TILED_HEIGHT=40000 这一条硬上限：
-//   * 超宽页面（例如 40000px 宽 × 40000px 高）仍会申请 1.6G 像素的段画布，直接失败；
-//   * 超高页面被静默截断到 160000 设备像素，调用方拿不到“内容为什么少了”的证据。
+// * 超宽页面（例如 40000px 宽 × 40000px 高）仍会申请 1.6G 像素的段画布，直接失败；
+// * 超高页面被静默截断到 160000 设备像素，调用方拿不到“内容为什么少了”的证据。
 //
 // 本模块把预算收敛成纯函数，让 tiled-capture 在真正申请画布之前就能：
-//   1) 按“单段像素上限”切段（段高 = min(maxSegmentHeight, maxSegmentPixels / 段宽)）；
-//   2) 按“总像素上限”降级 DPR（分数 DPR 档位 3 → 2.5 → 2 → 1.75 → 1.5 → 1.25 → 1），
-//      而不是直接把画面砍掉；
-//   3) 仍超限时显式截断并把原因写进 {budget, used, degraded, reason} 证据；
-//   4) 给出并发上限与有界并发执行器（同一 CDP session 默认串行，见 chooseTileConcurrency）。
+// 1) 按“单段像素上限”切段（段高 = min(maxSegmentHeight, maxSegmentPixels / 段宽)）；
+// 2) 按“总像素上限”降级 DPR（分数 DPR 档位 3 → 2.5 → 2 → 1.75 → 1.5 → 1.25 → 1），
+// 而不是直接把画面砍掉；
+// 3) 仍超限时显式截断并把原因写进 {budget, used, degraded, reason} 证据；
+// 4) 给出并发上限与有界并发执行器（同一 CDP session 默认串行，见 chooseTileConcurrency）。
 //
 // 设计约束：不依赖 DOM/Canvas/IDB，纯数值规划；可在 Node 里逐条断言边界。
 
 export const LONGSHOT_BUDGET_DEFAULTS = Object.freeze({
-  // 单段画布像素上限；64M px ≈ 256MB RGBA，低于 Chrome 单画布面积上限（约 268M px）。
+ // 单段画布像素上限；64M px ≈ 256MB RGBA，低于 Chrome 单画布面积上限（约 268M px）。
   maxSegmentPixels: 64 * 1024 * 1024,
-  // 整张长截图累计像素上限（按 RGBA 估算约 1.6GB）。
+ // 整张长截图累计像素上限（按 RGBA 估算约 1.6GB）。
   maxTotalPixels: 400 * 1024 * 1024,
-  // 并发上限：同一 debugger session 的 Page.captureScreenshot 会被浏览器串行化，
-  // 所以默认请求并发是 1；预算只负责给出“允许的上限”，由调用方决定是否提高。
+ // 并发上限：同一 debugger session 的 Page.captureScreenshot 会被浏览器串行化，
+ // 所以默认请求并发是 1；预算只负责给出“允许的上限”，由调用方决定是否提高。
   maxConcurrent: 2,
   maxSegments: 16,
   maxSegmentHeight: 40000,
   minSegmentHeight: 256,
   maxDeviceDimension: 40000,
-  // 与 0.3.0 的“总高 4 × 40000 设备像素”截断行为对齐；区别是现在会标记 degraded。
+ // 与 0.3.0 的“总高 4 × 40000 设备像素”截断行为对齐；区别是现在会标记 degraded。
   maxTotalDeviceHeight: 160000,
   minDpr: 1,
   maxDpr: 3,
@@ -86,7 +86,7 @@ function shapeAt(cssWidth, cssHeight, dpr, budget) {
   const deviceWidth = Math.min(requestedWidth, budget.maxDeviceDimension);
   const requestedHeight = Math.max(1, Math.ceil(cssHeight * dpr));
   const deviceHeight = requestedHeight;
-  // 段高同时受“单段像素”和“单段最大高度”约束；段宽越大，段越矮。
+ // 段高同时受“单段像素”和“单段最大高度”约束；段宽越大，段越矮。
   const pixelLimitedHeight = Math.floor(budget.maxSegmentPixels / Math.max(1, deviceWidth));
   const segmentHeight = Math.max(
     budget.minSegmentHeight,
@@ -110,21 +110,21 @@ function shapeAt(cssWidth, cssHeight, dpr, budget) {
  * 规划一次长截图的像素预算。
  *
  * @param {{
- *   scrollWidth?: number, width?: number,
- *   scrollHeight?: number, height?: number,
- *   dpr?: number,
- *   maxSegmentPixels?: number, maxTotalPixels?: number, maxConcurrent?: number,
- *   maxSegments?: number, maxSegmentHeight?: number, minSegmentHeight?: number,
- *   maxDeviceDimension?: number, maxTotalDeviceHeight?: number,
- *   minDpr?: number, maxDpr?: number, bytesPerPixel?: number,
- *   concurrency?: number,
+ * scrollWidth?: number, width?: number,
+ * scrollHeight?: number, height?: number,
+ * dpr?: number,
+ * maxSegmentPixels?: number, maxTotalPixels?: number, maxConcurrent?: number,
+ * maxSegments?: number, maxSegmentHeight?: number, minSegmentHeight?: number,
+ * maxDeviceDimension?: number, maxTotalDeviceHeight?: number,
+ * minDpr?: number, maxDpr?: number, bytesPerPixel?: number,
+ * concurrency?: number,
  * }} [params]
  * @returns {{
- *   ok: true, requestedDpr: number, dpr: number, fractional: boolean,
- *   cssWidth: number, cssHeight: number, deviceWidth: number, deviceHeight: number,
- *   totalPixels: number, memoryBytes: number, segmentHeight: number, totalSegments: number,
- *   truncated: boolean, degraded: boolean, reason: string|null, notes: string[],
- *   concurrency: number, concurrencyEvidence: object, budget: object,
+ * ok: true, requestedDpr: number, dpr: number, fractional: boolean,
+ * cssWidth: number, cssHeight: number, deviceWidth: number, deviceHeight: number,
+ * totalPixels: number, memoryBytes: number, segmentHeight: number, totalSegments: number,
+ * truncated: boolean, degraded: boolean, reason: string|null, notes: string[],
+ * concurrency: number, concurrencyEvidence: object, budget: object,
  * }}
  */
 export function estimateLongshotBudget(params = {}) {
@@ -142,7 +142,7 @@ export function estimateLongshotBudget(params = {}) {
     reason = reason || 'device-width';
   }
 
-  // 总像素超预算、或总高超过设备像素上限时，按 DPR 档位下探；只有命中可行档位才真正降级。
+ // 总像素超预算、或总高超过设备像素上限时，按 DPR 档位下探；只有命中可行档位才真正降级。
   if (shape.totalPixels > budget.maxTotalPixels || shape.requestedHeight > budget.maxTotalDeviceHeight) {
     const candidates = [requestedDpr]
       .concat(DPR_STEPS.filter((step) => step < requestedDpr))

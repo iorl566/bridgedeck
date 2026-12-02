@@ -2,19 +2,19 @@
 //
 // 为什么这里全是“可注入的自包含函数”：
 // - human-watch 需要**常驻**监听（document_start 起就要能看见人工点击），由
-//   entrypoints/content.ts 的 main() 调 installHumanWatch()（与 0.3.0 的
-//   content/human-watch.js 同义：隔离世界常驻 + runtime 消息回传）；
+//    entrypoints/content.ts 的 main() 调 installHumanWatch()（与 0.3.0 的
+//    content/human-watch.js 同义：隔离世界常驻 + runtime 消息回传）；
 // - 人工协助卡片/完成条件只在 request-help 期间存在，由 background 用
-//   `chrome.scripting.executeScript({ func })` 注入 —— executeScript 会序列化函数体，
-//   **闭包变量不会跟过去**，所以每个可注入函数必须自包含（只用参数与 document/window/
-//   chrome/performance 全局，不引用模块级常量/辅助函数；常量在本文件里各自内联一份）。
+//    `chrome.scripting.executeScript({ func })` 注入 —— executeScript 会序列化函数体，
+//    **闭包变量不会跟过去**，所以每个可注入函数必须自包含（只用参数与 document/window/
+//    chrome/performance 全局，不引用模块级常量/辅助函数；常量在本文件里各自内联一份）。
 // - 页面事件只认真实输入（isTrusted === true），并跳过 Agent 自己派发的**可信**输入窗口
-//   （data-bb-agent-input 标记，见 markAgentInput）；这样 CDP Input 派发的 click/type
-//   不会被误判成人工接管（23k/23h3 这类用例依赖这一点）。
+//    （data-bb-agent-input 标记，见 markAgentInput）；这样 CDP Input 派发的 click/type
+//    不会被误判成人工接管（23k/23h3 这类用例依赖这一点）。
 //
 // 明确边界（与 0.3.0 近似语义一致，不谎报能力）：
 // - 没有 UIA/OS 输入队列级监听：只看到页面 DOM 收到的可信事件。窗口被遮挡、输入法候选框
-//   里的按键、浏览器 chrome UI 上的操作都不会计数；
+//    里的按键、浏览器 chrome UI 上的操作都不会计数；
 // - “人工是否仍在操作”用**静默窗口**近似（HUMAN_ACTIVE_WINDOW_MS），不是精确实时状态；
 // - 不读表单值：human-watch 只回传事件类型/目标标签（敏感字段只标 sensitive，不取值）。
 
@@ -106,6 +106,10 @@ export interface HelpOverlayOptions {
   title?: string;
   targetRect?: TargetRect | null;
   lang?: 'zh' | 'en';
+ /** 需要用户处理的元素（selector/描述），在卡片里列出来。 */
+  targets?: string[];
+ /** 完成条件的可读文案，列出即可。 */
+  criteria?: string[];
 }
 
 export interface HelpOverlayResult {
@@ -160,7 +164,7 @@ export function installHumanWatch(): boolean {
       const maybe = pending as { catch?: unknown } | null;
       if (maybe && typeof maybe.catch === 'function') (maybe as { catch(fn: () => void): void }).catch(() => undefined);
     } catch {
-      // 扩展上下文失效（重载/升级）时忽略：页面上的 watcher 不应把页面拖挂。
+ // 扩展上下文失效（重载/升级）时忽略：页面上的 watcher 不应把页面拖挂。
     }
   };
   const attrOf = (element: unknown, name: string): string => {
@@ -171,7 +175,7 @@ export function installHumanWatch(): boolean {
         return value === null || value === undefined ? '' : String(value);
       }
     } catch {
-      // 忽略
+ // 忽略
     }
     return '';
   };
@@ -206,7 +210,7 @@ export function installHumanWatch(): boolean {
         return (el.matches as (selector: string) => boolean)('input,textarea,select,[contenteditable="true"]');
       }
     } catch {
-      // 忽略
+ // 忽略
     }
     const tag = typeof el.tagName === 'string' ? el.tagName.toLowerCase() : '';
     return tag === 'input' || tag === 'textarea' || tag === 'select';
@@ -241,7 +245,7 @@ export function installHumanWatch(): boolean {
     const marker = Number(root ? attrOf(root, 'data-bb-agent-input') : 0);
     if (!Number.isFinite(marker) || marker <= 0) return { recent: false };
     const mono = typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now();
-    // 兼容两种标记：epoch 毫秒（旧）与 performance.now 单调毫秒（新）。
+ // 兼容两种标记：epoch 毫秒（旧）与 performance.now 单调毫秒（新）。
     const recent = marker > 1e11
       ? Date.now() - marker < 10000
       : (mono >= marker && mono - marker < 10000);
@@ -265,7 +269,7 @@ export function installHumanWatch(): boolean {
     try {
       document.addEventListener(type, onTrustedInput, true);
     } catch {
-      // 老环境/受限文档：忽略单个事件类型
+ // 老环境/受限文档：忽略单个事件类型
     }
   }
   const onBlur = (): void => {
@@ -277,7 +281,7 @@ export function installHumanWatch(): boolean {
       window.addEventListener('blur', onBlur, true);
     }
   } catch {
-    // 忽略
+ // 忽略
   }
   return true;
 }
@@ -384,7 +388,7 @@ export function showHelpOverlay(options: HelpOverlayOptions): HelpOverlayResult 
       const maybe = pending as { catch?: unknown } | null;
       if (maybe && typeof maybe.catch === 'function') (maybe as { catch(fn: () => void): void }).catch(() => undefined);
     } catch {
-      // 忽略
+ // 忽略
     }
   };
   const removeById = (id: string): void => {
@@ -394,12 +398,12 @@ export function showHelpOverlay(options: HelpOverlayOptions): HelpOverlayResult 
         (old as unknown as { remove(): void }).remove();
       }
     } catch {
-      // 忽略
+ // 忽略
     }
   };
   removeById('__bb_help_host');
   removeById('__bb_help_highlight');
-  // 目标高亮层（定位用，不参与像素结果；目标不存在时不显示）。
+ // 目标高亮层（定位用，不参与像素结果；目标不存在时不显示）。
   const targetRect = options && options.targetRect ? options.targetRect : null;
   if (targetRect) {
     const highlight = document.createElement('div');
@@ -415,7 +419,7 @@ export function showHelpOverlay(options: HelpOverlayOptions): HelpOverlayResult 
       root.appendChild(highlight);
       result.highlight = true;
     } catch {
-      // 忽略
+ // 忽略
     }
   }
   const host = document.createElement('div');
@@ -431,7 +435,7 @@ export function showHelpOverlay(options: HelpOverlayOptions): HelpOverlayResult 
     shadow = null;
   }
   if (!shadow) {
-    // 极端环境（已经 attach 过/被页面改写）不硬塞：清掉刚加的高亮并如实回 ok:false。
+ // 极端环境（已经 attach 过/被页面改写）不硬塞：清掉刚加的高亮并如实回 ok:false。
     removeById('__bb_help_highlight');
     return result;
   }
@@ -444,6 +448,10 @@ export function showHelpOverlay(options: HelpOverlayOptions): HelpOverlayResult 
       + 'font:12.5px/1.5 var(--bb-font);pointer-events:auto;padding:14px}',
     '.title{margin:0 0 6px;font-size:13px;font-weight:650}',
     '.msg{margin:0 0 10px;font-size:12.5px;line-height:1.55}',
+    '.hints{margin:0 0 10px}',
+    '.hint-label{margin:0 0 4px;font-size:11.5px;font-weight:600;color:#475467}',
+    '.hint-list{margin:0;padding-left:18px;font-size:11.5px;line-height:1.5}',
+    '.hint-list li{margin:0 0 2px}',
     '.note{width:100%;box-sizing:border-box;min-height:38px;max-height:90px;resize:vertical;border:1px solid #dbe4f5;'
       + 'border-radius:9px;background:#fff;color:#1c2230;font:12px/1.5 var(--bb-font);padding:8px 10px}',
     '.note::placeholder{color:#667085}',
@@ -483,6 +491,28 @@ export function showHelpOverlay(options: HelpOverlayOptions): HelpOverlayResult 
   actions.appendChild(doneBtn);
   card.appendChild(titleNode);
   card.appendChild(msgNode);
+  const hintsBlock = (items: string[] | undefined, label: string): HTMLDivElement | null => {
+    if (!Array.isArray(items) || items.length === 0) return null;
+    const box = document.createElement('div');
+    box.setAttribute('class', 'hints');
+    const head = document.createElement('p');
+    head.setAttribute('class', 'hint-label');
+    head.textContent = label;
+    const list = document.createElement('ul');
+    list.setAttribute('class', 'hint-list');
+    for (const item of items.slice(0, 8)) {
+      const li = document.createElement('li');
+      li.textContent = String(item);
+      list.appendChild(li);
+    }
+    box.appendChild(head);
+    box.appendChild(list);
+    return box;
+  };
+  const targetBlock = hintsBlock(options && options.targets, lang === 'en' ? 'Elements to handle' : '需要处理的元素');
+  if (targetBlock) card.appendChild(targetBlock);
+  const criteriaBlock = hintsBlock(options && options.criteria, lang === 'en' ? 'Done when' : '完成条件');
+  if (criteriaBlock) card.appendChild(criteriaBlock);
   card.appendChild(noteNode);
   card.appendChild(actions);
   shadow.appendChild(style);
@@ -492,7 +522,7 @@ export function showHelpOverlay(options: HelpOverlayOptions): HelpOverlayResult 
   try {
     roots.set(host, shadow);
   } catch {
-    // 忽略
+ // 忽略
   }
   const decision = (action: 'done' | 'skip'): void => {
     let note = '';
@@ -503,11 +533,11 @@ export function showHelpOverlay(options: HelpOverlayOptions): HelpOverlayResult 
     }
     const at = Date.now();
     g['__bbTsHelpState'] = { requestId, action, note, at };
-    // 先移除卡片再回传：调用方（CLI/E2E）看到 action 时卡片已经不在页面上。
+ // 先移除卡片再回传：调用方（CLI/E2E）看到 action 时卡片已经不在页面上。
     try {
       host.remove();
     } catch {
-      // 忽略
+ // 忽略
     }
     removeById('__bb_help_highlight');
     send({ type: 'bb.help.resolved', requestId, action, note });
@@ -518,7 +548,7 @@ export function showHelpOverlay(options: HelpOverlayOptions): HelpOverlayResult 
     cancelBtn.addEventListener('click', onCancel);
     doneBtn.addEventListener('click', onDone);
   } catch {
-    // 忽略：没有事件系统时仍然能通过 readHelpState 轮询到状态
+ // 忽略：没有事件系统时仍然能通过 readHelpState 轮询到状态
   }
   try {
     root.appendChild(host);
@@ -544,10 +574,10 @@ export function hideHelpOverlay(): boolean {
         removed = true;
       }
     } catch {
-      // 忽略
+ // 忽略
     }
   }
-  // 决定已被调用方读取：清掉页面侧状态，避免下一次 request-help 误读旧 requestId。
+ // 决定已被调用方读取：清掉页面侧状态，避免下一次 request-help 误读旧 requestId。
   if (g['__bbTsHelpState']) delete g['__bbTsHelpState'];
   return removed;
 }

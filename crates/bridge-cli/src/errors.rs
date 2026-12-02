@@ -72,8 +72,8 @@ mod tests {
 
     #[test]
     fn frozen_counts_match_canonical_js_source() {
-        // 冻结口径：lib/error-codes.mjs 当前 158 码 / 48 条恢复建议。
-        // 单源新增错误码时，生成器重跑后本断言需要同步更新（有意为之的漂移门禁）。
+ // 冻结口径：lib/error-codes.mjs 当前 158 码 / 48 条恢复建议。
+ // 单源新增错误码时，生成器重跑后本断言需要同步更新（有意为之的漂移门禁）。
         assert_eq!(ERROR_CODE_COUNT, 158);
         assert_eq!(ERROR_RECOVERY_COUNT, 48);
         assert_eq!(ErrorCode::ALL.len(), ERROR_CODE_COUNT);
@@ -103,8 +103,8 @@ mod tests {
 
     #[test]
     fn legacy_cli_code_is_not_in_single_source() {
-        // 0.3.0 Rust 骨架曾自造 E_NOT_IMPLEMENTED；生成化后统一改用单源里的
-        // E_UNSUPPORTED_CAPABILITY（语义：当前版本不支持该能力 / 未接线）。
+ // 0.3.0 Rust 骨架曾自造 E_NOT_IMPLEMENTED；生成化后统一改用单源里的
+ // E_UNSUPPORTED_CAPABILITY（语义：当前版本不支持该能力 / 未接线）。
         assert!(!is_known("E_NOT_IMPLEMENTED"));
         assert!(is_known("E_UNSUPPORTED_CAPABILITY"));
         assert!(is_known("E_SESSION_TRANSITION"));

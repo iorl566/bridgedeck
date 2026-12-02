@@ -22,7 +22,7 @@ class FakeChannel implements CdpChannel {
   }
 
   async acquire(): Promise<void> {
-    // no-op
+ // no-op
   }
 
   release(): void {

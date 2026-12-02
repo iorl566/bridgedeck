@@ -4,12 +4,12 @@
 // 绝不补造 ok / durationMs / sessionId / url，也不把“没记录”解释成“成功”。
 //
 // 校验分三层：
-//   1) 条目级：必填字段（ts/method）、命令 id、结果/耗时/会话/URL 证据覆盖，
-//      以及条目结构损坏；
-//   2) 序列级：seq 重复/断层（环形缓冲淘汰会造成断层，标 warn 而不是 error）、
-//      时间戳非法/未来时间、commandId 重复；
-//   3) 快照级：重算快照 digest 与存储值比对（verifyAuditSnapshot），不一致即 error；
-//   4) 关联级：有 journal 事件时统计“能关联 / 关联不上”，关联不上只算 info。
+// 1) 条目级：必填字段（ts/method）、命令 id、结果/耗时/会话/URL 证据覆盖，
+// 以及条目结构损坏；
+// 2) 序列级：seq 重复/断层（环形缓冲淘汰会造成断层，标 warn 而不是 error）、
+// 时间戳非法/未来时间、commandId 重复；
+// 3) 快照级：重算快照 digest 与存储值比对（verifyAuditSnapshot），不一致即 error；
+// 4) 关联级：有 journal 事件时统计“能关联 / 关联不上”，关联不上只算 info。
 //
 // 输出 { verified, ok, checks, issues, counts, coverage, text }，可直接进诊断/审计页。
 
@@ -92,11 +92,11 @@ export function verifyAuditEntries(entries, options = {}) {
     });
   };
 
-  // 1) 结构损坏：非对象条目（数组里出现字符串/数字说明存储被污染）。
+ // 1) 结构损坏：非对象条目（数组里出现字符串/数字说明存储被污染）。
   const corrupt = normalized.filter((record) => !isPlainObject(record.raw));
   for (const record of corrupt) pushIssue('corrupt-entry', 'error', record, typeof record.raw);
 
-  // 2) 必填字段。
+ // 2) 必填字段。
   const missingRequired = { ts: [], method: [] };
   for (const record of normalized) {
     if (!isPlainObject(record.raw)) continue;
@@ -108,7 +108,7 @@ export function verifyAuditEntries(entries, options = {}) {
     }
   }
 
-  // 3) seq 重复 / 断层。
+ // 3) seq 重复 / 断层。
   const seqRecords = normalized.filter((record) => Number.isInteger(record.entry.seq) && record.entry.seq >= 0);
   const seqSeen = new Map();
   const seqDuplicates = [];
@@ -137,7 +137,7 @@ export function verifyAuditEntries(entries, options = {}) {
     issues.push({ code: 'sequence-gap', severity: 'warn', index: null, commandId: null, method: null, detail: 'seq ' + gap.after + '→' + gap.before + ' 缺 ' + gap.missing, missing: [] });
   }
 
-  // 4) 时间戳：非法/未来。
+ // 4) 时间戳：非法/未来。
   const futureTimestamps = normalized.filter((record) => record.entry.ts !== null && record.entry.ts > now + 60_000);
   for (const record of futureTimestamps) pushIssue('timestamp-future', 'warn', record, 'ts=' + record.entry.ts + ' now=' + now);
   const duplicateTimestamps = new Map();
@@ -147,7 +147,7 @@ export function verifyAuditEntries(entries, options = {}) {
     duplicateTimestamps.set(key, (duplicateTimestamps.get(key) || 0) + 1);
   }
 
-  // 5) commandId 重复/缺失。
+ // 5) commandId 重复/缺失。
   const commandIds = new Map();
   let missingCommandIds = 0;
   for (const record of normalized) {
@@ -164,7 +164,7 @@ export function verifyAuditEntries(entries, options = {}) {
   }
   if (missingCommandIds) pushIssue('command-id-missing', 'warn', null, missingCommandIds + ' entries without commandId', ['commandId']);
 
-  // 6) 证据覆盖（ok / durationMs / session / tab / url）。
+ // 6) 证据覆盖（ok / durationMs / session / tab / url）。
   const coverage = {};
   for (const field of EVIDENCE_FIELDS) coverage[field] = 0;
   let outcomeMissing = 0;
@@ -185,10 +185,10 @@ export function verifyAuditEntries(entries, options = {}) {
   }
   if (urlMissing) pushIssue('url-missing', 'info', null, urlMissing + ' entries without url', ['url']);
 
-  // 7) 环形缓冲容量：满了意味着最早条目可能已被淘汰（快照不再代表全量）。
+ // 7) 环形缓冲容量：满了意味着最早条目可能已被淘汰（快照不再代表全量）。
   const capacityHit = normalized.length >= capacity;
 
-  // 8) journal 关联覆盖（只统计，不判失败）。
+ // 8) journal 关联覆盖（只统计，不判失败）。
   let journalLinked = null;
   let journalUnlinked = null;
   if (options.journal) {
@@ -208,7 +208,7 @@ export function verifyAuditEntries(entries, options = {}) {
     }
   }
 
-  // 9) 快照 digest 校验。
+ // 9) 快照 digest 校验。
   let snapshotCheck = null;
   if (options.snapshot && typeof options.snapshot === 'object') {
     snapshotCheck = verifyAuditSnapshot(options.snapshot);
@@ -267,7 +267,7 @@ export function verifyAuditSnapshot(snapshot) {
     reason: expected === null ? 'digest-missing' : expected === rebuilt.digest ? null : 'digest-mismatch',
     expected,
     actual: rebuilt.digest,
-    // 快照内容本身也回带（供 diff 复核），但不写入 storage。
+ // 快照内容本身也回带（供 diff 复核），但不写入 storage。
     snapshot: rebuilt,
     digestInput: buildDigestInput(rebuilt),
   };

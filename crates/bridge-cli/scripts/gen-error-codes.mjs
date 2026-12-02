@@ -2,18 +2,18 @@
 // crates/bridge-cli/scripts/gen-error-codes.mjs —— Rust 侧协议常量的唯一生成器。
 //
 // 单源（只读）：
-//   - lib/error-codes.mjs      → ERROR_CODES（154 码）+ ERROR_RECOVERY（恢复建议）
-//   - lib/method-catalog.mjs   → FEATURE_FLOORS / FEATURE_META / METHOD_CATALOG /
-//                                PROTOCOL_BASELINE / PROTOCOL_CURRENT
-//   - package.json             → PRODUCT_VERSION
+// - lib/error-codes.mjs → ERROR_CODES（154 码）+ ERROR_RECOVERY（恢复建议）
+// - lib/method-catalog.mjs → FEATURE_FLOORS / FEATURE_META / METHOD_CATALOG /
+//    PROTOCOL_BASELINE / PROTOCOL_CURRENT
+// - package.json → PRODUCT_VERSION
 //
 // 产出（禁止手改）：
-//   - crates/bridge-cli/src/generated/error_codes.rs
-//   - crates/bridge-cli/src/generated/protocol_catalog.rs
+// - crates/bridge-cli/src/generated/error_codes.rs
+// - crates/bridge-cli/src/generated/protocol_catalog.rs
 //
 // 用法：
-//   node crates/bridge-cli/scripts/gen-error-codes.mjs          # 重新生成
-//   node crates/bridge-cli/scripts/gen-error-codes.mjs --check  # 漂移校验（不写文件；漂移 exit 1）
+// node crates/bridge-cli/scripts/gen-error-codes.mjs # 重新生成
+// node crates/bridge-cli/scripts/gen-error-codes.mjs --check # 漂移校验（不写文件；漂移 exit 1）
 //
 // 约束：本脚本只读取 JS 单源并写 crates/bridge-cli/src/generated/**，不引入任何第三方包。
 
@@ -95,7 +95,7 @@ function renderErrorCodes({ errorCodes, errorSourceHash }) {
   const recovery = errorCodes.ERROR_RECOVERY || {};
   const variants = codes.map((code) => ({ code, variant: variantName(code) }));
   ensureUnique(variants.map((item) => item.variant), 'Rust 错误码变体');
-  // 恢复建议只能引用已登记的错误码，否则生成物会出现不可达分支。
+ // 恢复建议只能引用已登记的错误码，否则生成物会出现不可达分支。
   for (const code of Object.keys(recovery)) {
     if (!errorCodes.ERROR_CODES[code]) throw new Error(`ERROR_RECOVERY 引用了未登记的错误码：${code}`);
   }

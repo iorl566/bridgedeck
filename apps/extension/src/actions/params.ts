@@ -2,11 +2,11 @@
 //
 // 为什么要单独一层：
 // - daemon 只做 JSON schema 级校验（lib/schemas.mjs），扩展侧还要做“本运行时支持面”
-//   的判定：哪些 observe 参数已迁移、哪些仍需要 CDP/VOM（明确 E_NOT_IMPLEMENTED，
-//   而不是静默丢参数后假装成功）；
+//    的判定：哪些 observe 参数已迁移、哪些仍需要 CDP/VOM（明确 E_NOT_IMPLEMENTED，
+//    而不是静默丢参数后假装成功）；
 // - CLI/daemon 历史上用 snake_case（`tab_id`/`stable_ref`/`no_clear`），JS 扩展用
-//   PARAM_ALIASES 归一。TS 侧把同一张表里本批用到的方法抄过来（只抄用到的键，
-//   并在测试里与 JS 生成表对拍关键别名），避免两套命名长期漂移；
+//    PARAM_ALIASES 归一。TS 侧把同一张表里本批用到的方法抄过来（只抄用到的键，
+//    并在测试里与 JS 生成表对拍关键别名），避免两套命名长期漂移；
 // - 目标必须“恰好一个”（ref / selector / stableRef / text），与 CLI resolveTarget 同义。
 //
 // 错误统一用 RpcMethodError：background 的 rpcErrorPayloadOf 已经能把 code/data/message
@@ -182,11 +182,11 @@ export interface NormalizedPageAction {
   method: string;
   tabId: number;
   target: NormalizedTarget;
-  /** 归一后的参数（别名已展开；handler 取自己需要的字段）。 */
+ /** 归一后的参数（别名已展开；handler 取自己需要的字段）。 */
   params: Record<string, unknown>;
-  /** 别名展开后的原始参数（保留 expect/unverified 等未被本批消费的键，供 feature gate 判定）。 */
+ /** 别名展开后的原始参数（保留 expect/unverified 等未被本批消费的键，供 feature gate 判定）。 */
   source: Record<string, unknown>;
-  /** 已应用的别名，便于日志/证据。 */
+ /** 已应用的别名，便于日志/证据。 */
   appliedAliases: string[];
 }
 
@@ -320,13 +320,13 @@ export function normalizePageAction(method: string, raw: unknown): NormalizedPag
       const normalized: Record<string, unknown> = { tabId };
       if (maxTokens !== undefined) {
         normalized.maxTokens = maxTokens;
-        // 近似换算：1 token ≈ 4 字符（TS 侧只做字符/行预算，不做分词）。
+ // 近似换算：1 token ≈ 4 字符（TS 侧只做字符/行预算，不做分词）。
         normalized.maxChars = Math.min(Math.max(maxTokens * 4, 400), 200_000);
         normalized.maxNodes = Math.min(Math.max(Math.floor(maxTokens / 2), 40), 4000);
       }
       const maxDepth = optionalInteger(params, 'maxDepth', 0);
       if (maxDepth !== undefined) normalized.maxDepth = maxDepth;
-      // --cursor：只支持本运行时产生的 o1.<行号> 分页游标；其它游标格式明确未实现。
+ // --cursor：只支持本运行时产生的 o1.<行号> 分页游标；其它游标格式明确未实现。
       if (typeof params.cursor === 'string' && params.cursor) {
         const match = /^o1\.(\d+)$/.exec(params.cursor);
         if (!match) {
@@ -338,8 +338,8 @@ export function normalizePageAction(method: string, raw: unknown): NormalizedPag
         }
         normalized.offset = Number(match[1]);
       }
-      // 第四批 observe 高级面：VOM/AX/facts/fallback-ax/compare-ax/pipeline/debug-surfaces。
-      // 这些能力全部由内容脚本从 DOM/ARIA 计算（无 debugger），结果字段由 rich.ts 提供。
+ // 第四批 observe 高级面：VOM/AX/facts/fallback-ax/compare-ax/pipeline/debug-surfaces。
+ // 这些能力全部由内容脚本从 DOM/ARIA 计算（无 debugger），结果字段由 rich.ts 提供。
       for (const key of ['vom', 'vomDeep', 'vomTree', 'vomRank', 'vomExplain', 'vomExcludeHidden',
         'vomGroupContext', 'ax', 'facts', 'fallbackAx', 'compareAx', 'debugSurfaces', 'closedShadow', 'probeHover']) {
         if (params[key] === true) normalized[key] = true;
@@ -357,9 +357,9 @@ export function normalizePageAction(method: string, raw: unknown): NormalizedPag
       }
       if (params.vomBillingModel !== undefined) normalized.vomBillingModel = params.vomBillingModel;
       if (params.vomWeights !== undefined) normalized.vomWeights = params.vomWeights;
-      // M-C 第七批 R2b 跨路接线：background 的 CDP 侧候选（closed shadow / unmapped AX）
-      // 与 cdpSessionId（`tabId:frameId`，主文档 :0）原样透传给内容脚本合并；
-      // 未提供时保持旧行为（不伪造会话标识）。
+ // M-C 第七批 R2b 跨路接线：background 的 CDP 侧候选（closed shadow / unmapped AX）
+ // 与 cdpSessionId（`tabId:frameId`，主文档 :0）原样透传给内容脚本合并；
+ // 未提供时保持旧行为（不伪造会话标识）。
       if (Array.isArray(params.closedShadowNodes)) normalized.closedShadowNodes = sanitizeShadowCandidates(params.closedShadowNodes);
       if (Array.isArray(params.unmappedAx)) normalized.unmappedAx = sanitizeShadowCandidates(params.unmappedAx);
       if (typeof params.cdpSessionId === 'string' && params.cdpSessionId.trim()) {
@@ -377,7 +377,11 @@ export function normalizePageAction(method: string, raw: unknown): NormalizedPag
       const force = optionalBoolean(params, 'force');
       if (force !== undefined) normalized.force = force;
       if (params.human === true) normalized.human = true;
-      // 合成输入模式：本批没有任何原生输入通道，如实记录而不是谎报 trusted。
+ // click.modifiers：修饰键（数组）随点击下传；可信路径转 CDP 位掩码，内容脚本走事件 init。
+      if (Array.isArray(params.modifiers) && params.modifiers.length > 0) {
+        normalized.modifiers = params.modifiers.map((item) => String(item).toLowerCase());
+      }
+ // 合成输入模式：本批没有任何原生输入通道，如实记录而不是谎报 trusted。
       normalized.trusted = false;
       normalized.synthetic = true;
       if (params.trusted === true) normalized.trustedRequested = true;
@@ -414,8 +418,8 @@ export function normalizePageAction(method: string, raw: unknown): NormalizedPag
       if (key !== undefined) normalized.key = key;
       const attribute = optionalString(params, 'attribute');
       if (attribute !== undefined) normalized.attribute = attribute;
-      // 旧 observation 收据：调用方显式给了 observation 的 document/revision 时，
-      // 动作层在派发前做整页校验（失败回 E_OBSERVATION_STALE）。
+ // 旧 observation 收据：调用方显式给了 observation 的 document/revision 时，
+ // 动作层在派发前做整页校验（失败回 E_OBSERVATION_STALE）。
       const observationDocumentId = optionalString(params, 'observationDocumentId');
       if (observationDocumentId !== undefined) normalized.observationDocumentId = observationDocumentId;
       const observationRevision = optionalInteger(params, 'observationRevision', 0);
@@ -427,9 +431,9 @@ export function normalizePageAction(method: string, raw: unknown): NormalizedPag
       if (!target.ref && !target.selector && !target.stableRef && !target.text) {
         throw badArg('select 需要 ref / selector / stableRef / text 之一');
       }
-      // 选择值：`value` 优先（按 option value 精确匹配），其次 `label`（可见文本/label）。
-      // 内容脚本的 select 语义是「先 value、再文本」，所以 label 作为 value 的兜底输入；
-      // 两者都给时 value 优先、label 只作为证据/回退建议（不静默改语义）。
+ // 选择值：`value` 优先（按 option value 精确匹配），其次 `label`（可见文本/label）。
+ // 内容脚本的 select 语义是「先 value、再文本」，所以 label 作为 value 的兜底输入；
+ // 两者都给时 value 优先、label 只作为证据/回退建议（不静默改语义）。
       const hasValue = params.value !== undefined && params.value !== null;
       const hasLabel = params.label !== undefined && params.label !== null;
       if (!hasValue && !hasLabel) throw badArg('select 需要 value 或 label');
@@ -451,7 +455,10 @@ export function normalizePageAction(method: string, raw: unknown): NormalizedPag
       if (outer !== undefined) normalized.outer = outer;
       const maxChars = optionalInteger(params, 'maxChars', 1);
       if (maxChars !== undefined) normalized.maxChars = maxChars;
-      // 无目标时返回整页 outerHTML（CLI `get-html` 不带目标即整页）。
+ // get_html.max_bytes：按字节上限截断
+      const maxBytes = optionalInteger(params, 'maxBytes', 1);
+      if (maxBytes !== undefined) normalized.maxBytes = maxBytes;
+ // 无目标时返回整页 outerHTML（CLI `get-html` 不带目标即整页）。
       return { method, tabId, target, params: normalized, source: params, appliedAliases: aliased.applied };
     }
     case 'evaluate': {

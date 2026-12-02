@@ -2,10 +2,10 @@
 //
 // 背景：页面内 page-lib 只能读同源 contentDocument；跨源（OOPIF）或 owner 带 3D/perspective
 // 变换时，页面侧拿不到准确的 owner 几何。这里用 CDP：
-//   Page.getFrameTree（见 frame-tree.ts）拿到 frame id 链
-//   → 对每一段在“父文档所在 session”上调用 DOM.getFrameOwner
-//   → DOM.resolveNode + Runtime.callFunctionOn 读 owner 边框盒四角（含 matrix/perspective 修正）
-//   → projectQuadPoint 逐层把 frame-local 点投影到顶层视口。
+// Page.getFrameTree（见 frame-tree.ts）拿到 frame id 链
+// → 对每一段在“父文档所在 session”上调用 DOM.getFrameOwner
+// → DOM.resolveNode + Runtime.callFunctionOn 读 owner 边框盒四角（含 matrix/perspective 修正）
+// → projectQuadPoint 逐层把 frame-local 点投影到顶层视口。
 //
 // 与 JS 兼容目标（extension/src/cross-frame-geometry.js + lib/frame-matrix.js）的关系：
 // 语义同口径；TS 版按 owner 链逐段选择正确的 session（嵌套 OOPIF 必须走子 session），
@@ -21,52 +21,52 @@ import { frameChainByUrl, normalizeUrl, sessionOfFrame } from './frame-tree.ts';
 import type { CdpClient } from './client.ts';
 
 export interface FrameOwnerLink {
-  /** 该段 owner 对应的子帧 URL（从目标帧往外）。 */
+ /** 该段 owner 对应的子帧 URL（从目标帧往外）。 */
   url: string;
   cdpFrameId: string;
   parentCdpFrameId: string | null;
-  /** 子帧文档所在 session（'' = root target；非空 = OOPIF）。 */
+ /** 子帧文档所在 session（'' = root target；非空 = OOPIF）。 */
   sessionId: string;
-  /** owner 元素实际被解析到的 session（父文档所在 target）。 */
+ /** owner 元素实际被解析到的 session（父文档所在 target）。 */
   ownerSessionId: string;
-  /** 该段是否跨进程。 */
+ /** 该段是否跨进程。 */
   oopif: boolean;
-  /**
-   * 该段是否跨源（child 文档 origin ≠ parent 文档 origin）。
-   * 跨源时页面侧 contentDocument 不可读，只能走 CDP owner 投影（即使同进程）。
-   */
+ /**
+ * 该段是否跨源（child 文档 origin ≠ parent 文档 origin）。
+ * 跨源时页面侧 contentDocument 不可读，只能走 CDP owner 投影（即使同进程）。
+ */
   crossOrigin: boolean;
-  /** owner 元素自身/祖先是否有 transform/rotate/scale。 */
+ /** owner 元素自身/祖先是否有 transform/rotate/scale。 */
   transformed: boolean;
-  /** owner 祖先是否有 perspective。 */
+ /** owner 祖先是否有 perspective。 */
   perspective: boolean;
-  /** owner 边框盒在父视口里的矩形（未反变换的左上角 + CSS 尺寸）。 */
+ /** owner 边框盒在父视口里的矩形（未反变换的左上角 + CSS 尺寸）。 */
   rect: { x: number; y: number; width: number; height: number } | null;
-  /** owner 的 scale（诊断用；有变换时不再代表视觉缩放）。 */
+ /** owner 的 scale（诊断用；有变换时不再代表视觉缩放）。 */
   scale: { x: number; y: number } | null;
-  /** owner 边框盒四角（含透视时的 p3）。 */
+ /** owner 边框盒四角（含透视时的 p3）。 */
   quad: OwnerQuad | null;
 }
 
 export interface FrameOwnerProjection {
   via: 'cdp-frame-owner';
-  /** 输入的 frame-local 点投影到顶层视口后的坐标。 */
+ /** 输入的 frame-local 点投影到顶层视口后的坐标。 */
   x: number;
   y: number;
   tabId: number;
-  /** 目标帧 URL（归一化）。 */
+ /** 目标帧 URL（归一化）。 */
   frameUrl: string;
-  /** 目标帧的 CDP frame id。 */
+ /** 目标帧的 CDP frame id。 */
   cdpFrameId: string;
-  /** 目标帧文档所在 session（'' = root target）。 */
+ /** 目标帧文档所在 session（'' = root target）。 */
   sessionId: string;
-  /** owner 链上是否有跨进程段（OOPIF）。 */
+ /** owner 链上是否有跨进程段（OOPIF）。 */
   oopif: boolean;
-  /** owner 链上是否有跨源段（页面侧读不到 contentDocument）。 */
+ /** owner 链上是否有跨源段（页面侧读不到 contentDocument）。 */
   crossOrigin: boolean;
-  /** owner 链上是否有 transform/rotate/scale/perspective。 */
+ /** owner 链上是否有 transform/rotate/scale/perspective。 */
   transformed: boolean;
-  /** owner 链（从目标帧往外，[0] 是紧邻的 owner）。 */
+ /** owner 链（从目标帧往外，[0] 是紧邻的 owner）。 */
   owners: FrameOwnerLink[];
   at: number;
 }
@@ -79,17 +79,17 @@ export interface FrameOwnerGeometry {
   oopif: boolean;
   crossOrigin: boolean;
   transformed: boolean;
-  /** 帧内容原点在顶层视口的投影（owner 链 0,0）。 */
+ /** 帧内容原点在顶层视口的投影（owner 链 0,0）。 */
   origin: CdpPoint;
-  /** 紧邻父文档视口里的 owner 矩形。 */
+ /** 紧邻父文档视口里的 owner 矩形。 */
   rect: { x: number; y: number; width: number; height: number } | null;
   chain: FrameOwnerLink[];
 }
 
 export interface ProjectFrameOwnerOptions {
-  /** 目标帧 URL（与 alias.url 同口径）。 */
+ /** 目标帧 URL（与 alias.url 同口径）。 */
   url: string;
-  /** frame-local 视口坐标（默认 0,0 = 内容原点）。 */
+ /** frame-local 视口坐标（默认 0,0 = 内容原点）。 */
   point?: CdpPoint;
   timeoutMs?: number;
 }
@@ -210,7 +210,7 @@ export function isCrossOriginSegment(child: CdpFrameNode, parent: CdpFrameNode):
   const childSecurity = String(child.securityOrigin ?? '');
   const parentSecurity = String(parent.securityOrigin ?? '');
   if (childSecurity && parentSecurity) {
-    // 两个 opaque origin（'null'）互不同源：sandbox iframe 必须走 CDP。
+ // 两个 opaque origin（'null'）互不同源：sandbox iframe 必须走 CDP。
     if (childSecurity === 'null' || parentSecurity === 'null') return true;
     return childSecurity !== parentSecurity;
   }
@@ -261,7 +261,7 @@ async function ensureDomEnabled(
   try {
     await client.send(tabId, 'DOM.enable', {}, { timeoutMs, ...(sessionId ? { sessionId } : {}) });
   } catch {
-    // DOM.enable 失败不致命（部分 target 上 getFrameOwner 仍可用）。
+ // DOM.enable 失败不致命（部分 target 上 getFrameOwner 仍可用）。
   }
 }
 
@@ -314,7 +314,7 @@ async function readOwnerQuad(
       const parsed = parseOwnerQuad(reply?.result?.value);
       if (parsed) return parsed;
     } catch {
-      // 该 session 解析不到 owner：换下一个候选
+ // 该 session 解析不到 owner：换下一个候选
     }
   }
   return null;

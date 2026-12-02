@@ -215,13 +215,13 @@ test('recordTabSwitch：跨窗口 → window-switch，带 from/to windowId（20d
   assert.equal(switchEvent?.toTabId, 13);
   assert.ok(switchEvent?.recordStep?.branch, '切换事件应归类成 branch step');
 
-  // 同窗口切换（13 是另一个窗口，这里补一个同窗口 tab 验证 tab-switch）。
+ // 同窗口切换（13 是另一个窗口，这里补一个同窗口 tab 验证 tab-switch）。
   h.tabs.set(15, { tabId: 15, windowId: 1, url: 'https://example.test/same', title: '同窗' });
   await h.service.start({ tabId: 15, includeAgent: true });
   await h.service.recordTabSwitch(15);
   const session15 = h.service.sessionOf(15);
   assert.ok(session15);
-  // recordTabSwitch 给除 15 之外的会话注入；15 自己的事件来自会话 12/13 的切换
+ // recordTabSwitch 给除 15 之外的会话注入；15 自己的事件来自会话 12/13 的切换
   const eventsIn12 = h.service.sessionOf(12)?.events ?? [];
   assert.ok(eventsIn12.some((event) => event.kind === 'tab-switch' && event.toTabId === 15));
 });
@@ -229,7 +229,7 @@ test('recordTabSwitch：跨窗口 → window-switch，带 from/to windowId（20d
 test('recordTabSwitch：同一次切换被两条钩子各调一次只记一条（去重，20d5）', async () => {
   const h = harness();
   await h.service.start({ tabId: 12, includeAgent: true });
-  // tabs.onActivated 与 windows.onFocusChanged 会对同一次切换各调一次。
+ // tabs.onActivated 与 windows.onFocusChanged 会对同一次切换各调一次。
   assert.equal(await h.service.recordTabSwitch(13), 1);
   assert.equal(await h.service.recordTabSwitch(13), 0, '同一次切换的第二次钩子不应再记一步');
   assert.equal(h.service.sessionOf(12)?.events.length, 1);
@@ -239,7 +239,7 @@ test('recordTabSwitch：切走 + 切回录制 tab 各记一条（往返两步，
   const h = harness();
   await h.service.start({ tabId: 12, includeAgent: true });
   assert.equal(await h.service.recordTabSwitch(13), 1);
-  // 用户切回录制 tab：from 用最近一次切走的目标（13/窗口 2），to 是录制 tab（12/窗口 1）。
+ // 用户切回录制 tab：from 用最近一次切走的目标（13/窗口 2），to 是录制 tab（12/窗口 1）。
   assert.equal(await h.service.recordTabSwitch(12), 1, '切回录制 tab 也要记一条边界');
   const events = h.service.sessionOf(12)?.events ?? [];
   assert.equal(events.length, 2);
@@ -250,7 +250,7 @@ test('recordTabSwitch：切走 + 切回录制 tab 各记一条（往返两步，
       ['window-switch', 13, 12, 2, 1],
     ],
   );
-  // 重复的聚焦钩子不应把“切回”记两遍。
+ // 重复的聚焦钩子不应把“切回”记两遍。
   assert.equal(await h.service.recordTabSwitch(12), 0);
 });
 
@@ -318,10 +318,10 @@ test('export：Trace v3 + states + 导出截图（20d2 服务侧）', async () =
   assert.ok(Array.isArray(parsedTrace.states) && parsedTrace.states.length >= 1);
   assert.deepEqual(exported.stateFiles.map((file) => file.id), exported.trace.states.map((state) => state.id));
 
-  // 不带截图参数时不补拍
+ // 不带截图参数时不补拍
   const plain = await h.service.export({});
   assert.equal(plain.screenshots, 0);
-  // 指定不存在的 id
+ // 指定不存在的 id
   await assert.rejects(() => h.service.export({ id: 'missing' }), (error: unknown) => {
     assert.ok(error instanceof RecordServiceError);
     assert.equal(error.code, 'E_NOT_FOUND');

@@ -3,7 +3,7 @@
 // 使用建议：
 // - 只想用 frame owner 投影 → `new FrameCdpService()`（或 createFrameCdpService）；
 // - 需要更底层的 CDP（未来 debug 域：record/video/trace/pdf/Fetch…）→ `new CdpClient()`，
-//   FrameCdpService 可以复用同一个 client（`new FrameCdpService({ client })`）。
+//    FrameCdpService 可以复用同一个 client（`new FrameCdpService({ client })`）。
 //
 // 单测：CdpClient / FrameCdpService 都接受注入的假 chrome.debugger（见 types.ts 的
 // ChromeDebuggerApi），Node 环境不会读取真实 chrome。

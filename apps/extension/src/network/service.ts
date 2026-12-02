@@ -2,10 +2,10 @@
 //
 // 关键取舍：**不接 chrome.debugger**，因此没有 Network 域的 requestWillBeSent /
 // responseReceived / getResponseBody。能拿到的只有 PerformanceResourceTiming：
-//   URL、发起类型、开始时间、耗时、HTTP 状态（Chrome/Edge 109+ 的 responseStatus）、
-//   传输/解码字节、各阶段计时。
+// URL、发起类型、开始时间、耗时、HTTP 状态（Chrome/Edge 109+ 的 responseStatus）、
+// 传输/解码字节、各阶段计时。
 // 拿不到（字段一律 null 并在 limitations 里写清楚，不编造）：
-//   HTTP 方法、请求/响应头、请求体/响应体、WebSocket 帧、CDP 的 requestId/commandId。
+// HTTP 方法、请求/响应头、请求体/响应体、WebSocket 帧、CDP 的 requestId/commandId。
 //
 // 这样做的好处是零权限、零 attach：不与 JS 扩展争 debugger，也不会因为挂调试器触发反爬。
 // 采集语义是“时间线过滤”：start 记录起始时间，list 只返回起始时间之后的资源条目。
@@ -31,11 +31,13 @@ export interface NetworkCaptureState {
   tabId: number;
   startedAt: number;
   bodies: boolean;
-  /** 开始时的已见条目数（PerformanceResourceTiming 是累计时间线）。 */
+ /** bodies=true 时是否成功挂上调试器采集（否则如实 false）。 */
+  debuggerActive: boolean;
+ /** 开始时的已见条目数（PerformanceResourceTiming 是累计时间线）。 */
   baselineSeen: number;
   lastSeen: number;
   active: boolean;
-  mode: 'resource-timing';
+  mode: 'resource-timing' | 'cdp-network';
 }
 
 export interface NetworkServiceOptions {
@@ -43,10 +45,20 @@ export interface NetworkServiceOptions {
   peer?: ProtocolPeer;
   now?: () => number;
   defaultTimeoutMs?: number;
-  /** 资源计时的 commandId 时间窗归因（没有 CDP requestId 的近似；返回 null 表示无归属）。 */
+ /** 资源计时的 commandId 时间窗归因（没有 CDP requestId 的近似；返回 null 表示无归属）。 */
   commandResolver?: ((startedAt: number) => string | null) | null;
-  /** MAIN world 执行器：network.replay 在页面上下文里重放请求（可选）。 */
+ /** MAIN world 执行器：network.replay 在页面上下文里重放请求（可选）。 */
   scripting?: ScriptingApi | null;
+ /** 调试器桥（debug.start/stop/requests/request）：bodies=true 时用于抓正文。 */
+  debug?: NetworkDebugBridge | null;
+}
+
+/** 调试器桥的最小面（由 background 用 DebugService 接线；避免 NetworkService 直接依赖 debug 模块）。 */
+export interface NetworkDebugBridge {
+  start(params: Record<string, unknown>): Promise<Record<string, unknown>>;
+  stop(params: Record<string, unknown>): Promise<Record<string, unknown>>;
+  requests(params: Record<string, unknown>): Promise<Record<string, unknown>>;
+  request(params: Record<string, unknown>): Promise<Record<string, unknown>>;
 }
 
 export interface NetworkPublicEntry {
@@ -82,6 +94,42 @@ const LIMITATIONS: readonly string[] = Object.freeze([
   'timeline: 资源计时只包含浏览器写入 performance timeline 的条目（跨源可能被 Timing-Allow-Origin 限制）',
   'no-command-id: 没有 CDP 的 requestId/commandId，无法把请求精确归因到某条命令',
 ]);
+
+const CDP_LIMITATIONS: readonly string[] = Object.freeze([
+  'cdp-bodies: 正文来自 chrome.debugger（Network.getResponseBody）；被缓冲区淘汰的大响应取不到（unavailable:"not-available"）',
+  'cdp-buffer: 请求列表受调试器缓冲限制（已淘汰的早期请求可能缺失）',
+  'cdp-attach: 调试器 attach 期间 DevTools 不能同时 attach 同一 tab',
+]);
+
+/**
+ * 按 `maxTextChars` 递归裁剪响应里的长字符串。
+ *
+ * 只裁字符串；裁剪过的字符串末尾加 '…'，并在对象上标 `textTruncated:true`（顶层）。
+ */
+function clipTextDeep<T>(value: T, maxChars: number): T {
+  if (!(maxChars > 0) || value === null || value === undefined) return value;
+  const limit = Math.floor(maxChars);
+  let truncated = false;
+  const walk = (input: unknown): unknown => {
+    if (typeof input === 'string') {
+      if (input.length <= limit) return input;
+      truncated = true;
+      return input.slice(0, limit) + '…';
+    }
+    if (Array.isArray(input)) return input.map(walk);
+    if (isRecord(input)) {
+      const out: Record<string, unknown> = {};
+      for (const [key, item] of Object.entries(input)) out[key] = walk(item);
+      return out;
+    }
+    return input;
+  };
+  const clipped = walk(value) as T;
+  if (truncated && isRecord(clipped)) {
+    (clipped as Record<string, unknown>).textTruncated = true;
+  }
+  return clipped;
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
@@ -170,6 +218,7 @@ export class NetworkService {
   private readonly captures = new Map<number, NetworkCaptureState>();
   private readonly commandResolver: ((startedAt: number) => string | null) | null;
   private readonly scripting: ScriptingApi | null;
+  private debug: NetworkDebugBridge | null;
 
   constructor(options: NetworkServiceOptions) {
     if (!options || typeof options.content?.request !== 'function') {
@@ -181,13 +230,19 @@ export class NetworkService {
     this.peerValue = options.peer ?? { protocol: PROTOCOL_VERSION };
     this.commandResolver = options.commandResolver ?? null;
     this.scripting = options.scripting ?? null;
+    this.debug = options.debug ?? null;
+  }
+
+ /** 延迟接线调试器桥（background 里 DebugService 在 NetworkService 之后构造）。 */
+  attachDebug(bridge: NetworkDebugBridge | null): void {
+    this.debug = bridge;
   }
 
   setPeer(peer: ProtocolPeer | null | undefined): void {
     this.peerValue = peer ?? {};
   }
 
-  /** 当前活跃采集（诊断用）。 */
+ /** 当前活跃采集（诊断用）。 */
   activeCaptures(): NetworkCaptureState[] {
     return [...this.captures.values()].filter((state) => state.active);
   }
@@ -217,41 +272,62 @@ export class NetworkService {
     return tabId;
   }
 
-  /** network.start：记录时间线基线（不挂调试器）。 */
+ /** network.start：记录时间线基线（不挂调试器）。 */
   async start(rawParams: unknown): Promise<Record<string, unknown>> {
     const params = isRecord(rawParams) ? rawParams : {};
     const tabId = this.requireTabId(params);
     assertProtocolCompatible(this.peerValue, 'network.start', params);
     const timeline = await this.entriesOf(tabId);
+    const wantsBodies = params.bodies === true;
+    let debuggerActive = false;
+    let debuggerError: string | null = null;
+    if (wantsBodies) {
+      if (!this.debug) {
+        debuggerError = 'no-debugger';
+      } else {
+        try {
+          await this.debug.start({ tabId, bodies: true, name: 'network-' + String(tabId) });
+          debuggerActive = true;
+        } catch (error) {
+          debuggerError = errorMessageOf(error);
+        }
+      }
+    }
     const state: NetworkCaptureState = {
       tabId,
       startedAt: this.now(),
-      bodies: params.bodies === true,
+      bodies: wantsBodies,
+      debuggerActive,
       baselineSeen: timeline.entries.length,
       lastSeen: timeline.entries.length,
       active: true,
-      mode: 'resource-timing',
+      mode: debuggerActive ? 'cdp-network' : 'resource-timing',
     };
     this.captures.set(tabId, state);
     return {
       ok: true,
       captureId: String(tabId) + '-' + String(state.startedAt),
       active: true,
-      mode: 'resource-timing',
-      // bodies 需要 debugger；如实回复 false，而不是假装能取正文。
-      bodies: false,
-      bodiesRequested: state.bodies,
+      mode: state.mode,
+ // 只有真正挂上调试器才回 bodies:true；失败带原因（不假装能取正文）。
+      bodies: debuggerActive,
+      bodiesRequested: wantsBodies,
+      ...(debuggerError ? { bodiesUnavailable: debuggerError } : {}),
       baseline: timeline.entries.length,
-      limitations: [...LIMITATIONS],
+      limitations: debuggerActive ? [...CDP_LIMITATIONS] : [...LIMITATIONS],
     };
   }
 
-  /** network.stop：结束采集并返回条目数。 */
+ /** network.stop：结束采集并返回条目数。 */
   async stop(rawParams: unknown): Promise<Record<string, unknown>> {
     const params = isRecord(rawParams) ? rawParams : {};
     const tabId = this.requireTabId(params);
     const state = this.captures.get(tabId);
     if (!state) return { ok: true, entries: 0, active: false, mode: 'resource-timing' };
+
+    if (state.debuggerActive && this.debug) {
+      await this.debug.stop({ tabId }).catch(() => null);
+    }
     const timeline = await this.entriesOf(tabId).catch(() => null);
     state.active = false;
     state.lastSeen = timeline ? timeline.entries.length : state.lastSeen;
@@ -259,12 +335,35 @@ export class NetworkService {
     return { ok: true, entries: count, active: false, mode: 'resource-timing' };
   }
 
-  /** network.list：按捕获起始 + filter 过滤时间线条目。 */
+ /** network.list：按捕获起始 + filter 过滤时间线条目。 */
   async list(rawParams: unknown): Promise<Record<string, unknown>> {
     const params = isRecord(rawParams) ? rawParams : {};
     const tabId = this.requireTabId(params);
     assertProtocolCompatible(this.peerValue, 'network.list', params);
     const state = this.captures.get(tabId) ?? null;
+    const maxTextChars = positiveInt(params.maxTextChars) ?? 0;
+    if (state?.debuggerActive && this.debug) {
+      const captured = await this.debug.requests({ tabId, since: Number(params.since) || 0, limit: Number(params.limit) || 200 });
+      const rawEntries = Array.isArray(captured.entries) ? (captured.entries as Array<Record<string, unknown>>) : [];
+      const filter = isRecord(params.filter) ? params.filter : {};
+      const filtered = rawEntries.filter((entry) => {
+        if (typeof filter.urlContains === 'string' && filter.urlContains && !String(entry.url ?? '').includes(filter.urlContains)) return false;
+        if (filter.method !== undefined && filter.method !== null && String(entry.method ?? '') !== String(filter.method)) return false;
+        if (filter.status !== undefined && filter.status !== null && Number(entry.status) !== Number(filter.status)) return false;
+        return true;
+      });
+      const entries = filtered.slice(-(Number(params.limit) || 200)).map((entry) => clipTextDeep(entry, maxTextChars));
+      return {
+        ok: true,
+        entries,
+        active: true,
+        bodies: true,
+        total: entries.length,
+        mode: 'cdp-network',
+        ...(maxTextChars > 0 ? { maxTextChars } : {}),
+        limitations: [...CDP_LIMITATIONS],
+      };
+    }
     const timeline = await this.entriesOf(tabId);
     const since = Number(params.since);
     const effectiveSince = Number.isFinite(since) && since > 0 ? since : (state ? state.startedAt : 0);
@@ -275,7 +374,7 @@ export class NetworkService {
       if (effectiveSince > 0 && entry.startedAt < effectiveSince) return false;
       if (typeof filter.urlContains === 'string' && filter.urlContains && !entry.url.includes(filter.urlContains)) return false;
       if (filter.method !== undefined && filter.method !== null) {
-        // 资源计时没有 HTTP 方法：请求方法过滤时如实返回空集（不猜成 GET）。
+ // 资源计时没有 HTTP 方法：请求方法过滤时如实返回空集（不猜成 GET）。
         return false;
       }
       if (filter.status !== undefined && filter.status !== null && Number(entry.status) !== Number(filter.status)) return false;
@@ -298,16 +397,22 @@ export class NetworkService {
     };
   }
 
-  /** network.detail：单条条目的阶段计时 + 明确的能力缺口。 */
+ /** network.detail：单条条目的阶段计时 + 明确的能力缺口。 */
   async detail(rawParams: unknown): Promise<Record<string, unknown>> {
     const params = isRecord(rawParams) ? rawParams : {};
     const tabId = this.requireTabId(params);
     const id = Number(params.id);
     if (!Number.isInteger(id) || id <= 0) throw new RpcMethodError('E_BAD_ARG', 'network.detail 需要正整数 id', { id: params.id ?? null });
+    const state = this.captures.get(tabId) ?? null;
+    const maxTextChars = positiveInt(params.maxTextChars) ?? 0;
+    if (state?.debuggerActive && this.debug) {
+      const detail = await this.debug.request({ tabId, id, bodies: true });
+      const clipped = clipTextDeep(detail, maxTextChars);
+      return { ...clipped, ...(maxTextChars > 0 ? { maxTextChars } : {}), mode: 'cdp-network' };
+    }
     const timeline = await this.entriesOf(tabId);
     const entry = timeline.entries.find((item) => item.id === id);
     if (!entry) throw new RpcMethodError('E_NOT_FOUND', '找不到网络记录 id=' + String(id) + '（先 network list）', { id });
-    const state = this.captures.get(tabId) ?? null;
     return {
       ok: true,
       entry: this.publicEntry(entry, timeline.url, timeline.timeOrigin),
@@ -330,10 +435,10 @@ export class NetworkService {
     };
   }
 
-  /**
-   * network.waterfall：相对时间轴 / 慢请求 / 分类 / 错误统计。
-   * 数据来自当前采集（没有采集时返回空 rows，不抛错——CLI/MCP 都按 rows 判空）。
-   */
+ /**
+ * network.waterfall：相对时间轴 / 慢请求 / 分类 / 错误统计。
+ * 数据来自当前采集（没有采集时返回空 rows，不抛错——CLI/MCP 都按 rows 判空）。
+ */
   async waterfall(rawParams: unknown): Promise<Record<string, unknown>> {
     const params = isRecord(rawParams) ? rawParams : {};
     const tabId = this.requireTabId(params);
@@ -360,10 +465,10 @@ export class NetworkService {
     };
   }
 
-  /**
-   * network.replay：在页面主世界重放一个请求（network start 采到的 id，或显式 request 对象）。
-   * 需要注入的 chrome.scripting（MAIN world），否则明确 E_NOT_IMPLEMENTED。
-   */
+ /**
+ * network.replay：在页面主世界重放一个请求（network start 采到的 id，或显式 request 对象）。
+ * 需要注入的 chrome.scripting（MAIN world），否则明确 E_NOT_IMPLEMENTED。
+ */
   async replay(rawParams: unknown): Promise<Record<string, unknown>> {
     const params = isRecord(rawParams) ? rawParams : {};
     const tabId = this.requireTabId(params);
@@ -430,7 +535,7 @@ export class NetworkService {
     };
   }
 
-  /** tab 关闭/会话结束时的清理。 */
+ /** tab 关闭/会话结束时的清理。 */
   forgetTab(tabId: number): void {
     this.captures.delete(Number(tabId));
   }

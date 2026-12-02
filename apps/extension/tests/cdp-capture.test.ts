@@ -53,8 +53,8 @@ function createHarness(options: { frames: FakeFrame[]; innerHeight?: number; scr
         const frame = options.frames[index] ?? options.frames[options.frames.length - 1];
         state.captures += 1;
         if (!frame) return fakePngDataUrl(100, 100);
-        // pngSize 只读 IHDR；追加一个唯一字节让「同尺寸但不同帧」拥有不同 dataUrl，
-        // 否则假 codec 的 setPixels 会按 dataUrl 互相覆盖。
+ // pngSize 只读 IHDR；追加一个唯一字节让「同尺寸但不同帧」拥有不同 dataUrl，
+ // 否则假 codec 的 setPixels 会按 dataUrl 互相覆盖。
         const header = Buffer.from(fakePngDataUrl(frame.width, frame.height).split(',')[1] ?? '', 'base64');
         const unique = Buffer.from([index & 0xff]);
         const dataUrl = 'data:image/png;base64,' + Buffer.concat([header, unique]).toString('base64');

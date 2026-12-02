@@ -6,18 +6,18 @@
 // pending、租约栈却是空）只能靠人读日志。
 //
 // 第二轮补的是“证据包”：
-//   - normalizeLeaseEvidence / leaseStackEvidence：租约栈归一化（token 打码、窗口、kind 分布、
-//     栈摘要）；leaseOverlap 判断某时刻是否与租约窗口重叠；
-//   - borrowGateEvidence / controllerGateEvidence / humanGateEvidence：三类外部闸门的归一化摘要；
-//   - mayActEvidence：把四类事实封成一个证据包，带 flags（humanActive/cooling/borrowPending/
-//     leaseAmbient…）与 digest；不同来源互相矛盾时给出 anomalies（只报告不处决）；
-//   - chainMayActEvidence：证据包的哈希链（prevDigest+digest），同 tab 连续判定可对账；
-//   - verifyMayActEvidence / summarizeMayActEvidence / describeMayActEvidence：校验/紧凑/文本。
+// - normalizeLeaseEvidence / leaseStackEvidence：租约栈归一化（token 打码、窗口、kind 分布、
+//    栈摘要）；leaseOverlap 判断某时刻是否与租约窗口重叠；
+// - borrowGateEvidence / controllerGateEvidence / humanGateEvidence：三类外部闸门的归一化摘要；
+// - mayActEvidence：把四类事实封成一个证据包，带 flags（humanActive/cooling/borrowPending/
+//    leaseAmbient…）与 digest；不同来源互相矛盾时给出 anomalies（只报告不处决）；
+// - chainMayActEvidence：证据包的哈希链（prevDigest+digest），同 tab 连续判定可对账；
+// - verifyMayActEvidence / summarizeMayActEvidence / describeMayActEvidence：校验/紧凑/文本。
 //
 // 接入点（file:line）：
-//   human-gate.js 的 exclusive() 对 cooperate.js:635 的调用返回 evidence.cooperation
-//   （新增字段，allowed/code/state 判定与之前完全一致）；cooperate.js:650-657 把
-//   decided.evidence 原样并进自己的 evidence，因此 CLI/诊断无需改 cooperate.js 就能读到。
+// human-gate.js 的 exclusive() 对 cooperate.js:635 的调用返回 evidence.cooperation
+// （新增字段，allowed/code/state 判定与之前完全一致）；cooperate.js:650-657 把
+// decided.evidence 原样并进自己的 evidence，因此 CLI/诊断无需改 cooperate.js 就能读到。
 //
 // 只依赖 input-lease-kinds.evidenceDigest；不 import cooperate.js/human-gate.js（无环）。
 
@@ -205,7 +205,7 @@ export function humanGateEvidence(human) {
 /**
  * 组装 mayAct 证据包：四类来源 + 冲突标记 + digest。
  * @param {{method?:string, at?:number, leases?:Array, controllerGate?:object,
- *          borrowGate?:object, human?:object, allowCooling?:boolean, decision?:object}} input
+ * borrowGate?:object, human?:object, allowCooling?:boolean, decision?:object}} input
  */
 export function mayActEvidence(input = {}) {
   const source = isPlainObject(input) ? input : {};
@@ -217,7 +217,7 @@ export function mayActEvidence(input = {}) {
   const human = humanGateEvidence(source.human);
   const anomalyList = [];
   const addAnomaly = (code, detail = {}) => anomalyList.push({ code, ...detail });
-  // 语义冲突只报告：真正拦截仍由 human.exclusive 的既有优先级决定。
+ // 语义冲突只报告：真正拦截仍由 human.exclusive 的既有优先级决定。
   if (borrow.pending && leaseStack.active > 0 && controller.allowed !== false) {
     addAnomaly(COOPERATION_EVIDENCE_CODES.LEASE_PENDING_CONFLICT, { activeLeases: leaseStack.active, borrowStatus: borrow.status });
   }

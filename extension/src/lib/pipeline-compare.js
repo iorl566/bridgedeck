@@ -14,10 +14,10 @@ function lineCount(text) {
 
 /**
  * @param {{
- *   pageLib?: {ms?: number, refs?: number, text?: string},
- *   ax?: {ms?: number, nodes?: number, text?: string},
- *   interactiveTotal?: number,
- *   matched?: number,
+ * pageLib?: {ms?: number, refs?: number, text?: string},
+ * ax?: {ms?: number, nodes?: number, text?: string},
+ * interactiveTotal?: number,
+ * matched?: number,
  * }} input
  */
 export function summarizePipeline(input = {}) {

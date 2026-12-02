@@ -11,9 +11,14 @@
 | JSON 编解码 | `src/json.rs` | RFC 8259 解析/紧凑序列化、保留键顺序、`\uXXXX` 代理对、深度上限、数字按 JS 习惯输出 |
 | RPC 信封 | `src/envelope.rs` | HTTP `/rpc` 请求/响应、WS `cmd`/`res`/`event`、错误对象（未知码归一 `E_INTERNAL`）、`session/sessionId/tabId` 作用域、HTTP 401/404 映射 |
 | WS 帧分发 | `src/wire.rs` | `hello`/`hello-ack`/`hello-error`/`cmd`/`res`/`event`/`ping`/`pong`/`auth-commit`/`commit-ack` 统一编解码 |
-| 错误码 | `src/errors.rs` + `src/generated/error_codes.rs` | **158 码 + 48 条恢复建议**，由脚本从 `lib/error-codes.mjs` 生成（不是手写清单） |
+| 错误码 | `src/errors.rs` + `src/generated/error_codes.rs` | **上游单源实测 161 码 + 27 alias + 51 条恢复建议**；本 crate 的 `src/generated/error_codes.rs` 仍是 **158 码旧快照**，重新生成前其数值不可作为口径。由脚本从 `lib/error-codes.mjs` 生成（不是手写清单） |
 | 会话状态机 | `src/session.rs` | 8 状态迁移表、幂等同状态、非法迁移 `E_SESSION_TRANSITION`（data 带 allowed/history）、可注入时钟 |
-| hello 握手 | `src/handshake.rs` | 客户端 hello / 服务端 hello-ack / hello-error 编解码（对齐 `normalizeHello`）、1.8/1.9/2.0 协商、9 个 feature floor 与 preflight 门 |
+| hello 握手 | `src/handshake.rs` | 客户端 hello / 服务端 hello-ack / hello-error 编解码（对齐 `normalizeHello`）、1.8/1.9/2.0 协商、15 个 feature floor 与 preflight 门 |
+
+> ⚠️ **计数口径更正（Phase 0 实测，2026-12-01）**：上游单一源现为 **161 码 / 27 alias / 51 条恢复建议 / 15 个 feature floor**。
+> 本 crate 的 `src/generated/error_codes.rs` 仍是 **158 码 / 9 floors** 的旧快照，因此 `bridge-rs protocol*` 的实际输出
+> 在重新生成前仍显示旧数字——这是快照滞后，不是协议变更。以 `protocol/` 与 `lib/*.mjs` 为准。
+> 详见 `docs/PHASE0-REPORT.md` §6。
 | 协议视图 | `src/protocol.rs` | 165 方法目录、兼容矩阵、握手示例、人类可读/JSON 输出 |
 | **daemon 发现** | **`src/discovery.rs`** | `BB_HOME` → `%USERPROFILE%\.browser-bridge\daemon.json`；校验 port/token/pid/version/startedAt/tls；缺失 `E_NO_DAEMON`、坏内容 `E_CONFIG_INVALID`（带路径/字段/JSON 偏移）；**token 永不输出**（只给 `tokenPresent`/`tokenLength`） |
 | **HTTP/1.1 客户端** | **`src/http.rs`** | std `TcpStream` 手写请求/响应；`Content-Length` 严格读取、连接关闭时读至 EOF、**chunked 明确拒绝**（`E_UNSUPPORTED_CAPABILITY` 并说明）；连接/读写超时 → `E_NO_DAEMON`/`E_DAEMON_TIMEOUT`；状态码 → 单源错误码映射 |
@@ -74,7 +79,7 @@ node crates/bridge-cli/scripts/gen-error-codes.mjs          # 重新生成
 node crates/bridge-cli/scripts/gen-error-codes.mjs --check  # 漂移门禁（漂移 exit 1）
 ```
 
-单源（只读）：`lib/error-codes.mjs`（158 码 + 恢复建议）、`lib/method-catalog.mjs`
+单源（只读）：`lib/error-codes.mjs`（161 码 + 27 alias + 51 条恢复建议）、`lib/method-catalog.mjs`
 （165 方法 / 9 feature floor / 协议 1.8→1.9 基线）、根 `package.json`（产品版本）。
 
 ## 工具链

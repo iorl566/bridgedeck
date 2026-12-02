@@ -1,18 +1,18 @@
 // extension/src/record-merge.js —— 录制事件的去重与多源合并（纯函数）。
 //
 // 录制链路里同一次用户动作可能被多处上报：
-//   - 内容脚本 record-capture 与注入式 recorder（回退路径 / 导航后重挂）可能重叠；
-//   - 同一帧里父文档与子 frame 的观察器都可能投递 state/text 事件；
-//   - 页面导航后旧 document 的尾队列可能晚到。
-// 如果照单全收，导出的 trace/recipe 会出现重复步骤、重复状态和互相覆盖的观察值。
+// - 内容脚本 record-capture 与注入式 recorder（回退路径 / 导航后重挂）可能重叠；
+// - 同一帧里父文档与子 frame 的观察器都可能投递 state/text 事件；
+// - 页面导航后旧 document 的尾队列可能晚到。
+//    如果照单全收，导出的 trace/recipe 会出现重复步骤、重复状态和互相覆盖的观察值。
 //
 // 本模块给两条明确的判据：
-//   1) 严格重复（strict duplicate）：documentId + seq + kind + 步骤签名 完全相同。
-//      这是可证明的重传（同一次事件被投递两次），运行时可以直接丢弃，并把“来源”合并回
-//      第一次那条事件（保留 observation/screenshot 等增量字段）。
-//   2) 同动作多源（multi-source same action）：不同 source、时间差 <= windowMs、步骤签名相同。
-//      不丢弃（可能是用户快速两次操作，也可能是两路采集），而是标注 merged，并把两边的
-//      观察/截图等增量字段合并到先到的那条上；导出/回放预检按 merged 计数去重。
+// 1) 严格重复（strict duplicate）：documentId + seq + kind + 步骤签名 完全相同。
+// 这是可证明的重传（同一次事件被投递两次），运行时可以直接丢弃，并把“来源”合并回
+// 第一次那条事件（保留 observation/screenshot 等增量字段）。
+// 2) 同动作多源（multi-source same action）：不同 source、时间差 <= windowMs、步骤签名相同。
+// 不丢弃（可能是用户快速两次操作，也可能是两路采集），而是标注 merged，并把两边的
+// 观察/截图等增量字段合并到先到的那条上；导出/回放预检按 merged 计数去重。
 //
 // 所有函数都是纯函数，可注入 now/window；运行时消费点：src/record-events.js 的
 // handleRecordEvent（每条录制事件都会走一遍去重/合并判定，结果只以新增字段挂回事件）。
@@ -44,7 +44,7 @@ function stepOf(event) {
   if (!event || typeof event !== 'object') return null;
   const step = event.recordStep;
   if (step && typeof step === 'object') return step;
-  // 允许直接传 step（测试/导出路径）
+ // 允许直接传 step（测试/导出路径）
   return typeof event.kind === 'string' && typeof event.params === 'object' ? event : null;
 }
 
@@ -231,7 +231,7 @@ export function dedupeEventList(events, options = {}) {
       });
       continue;
     }
-    // 多源同动作：时间接近 + 签名相同 + 来源不同 → 标注合并（默认仍保留事件，避免误删真实双击）。
+ // 多源同动作：时间接近 + 签名相同 + 来源不同 → 标注合并（默认仍保留事件，避免误删真实双击）。
     const action = eventActionFingerprint(event);
     const at = timeOf(event);
     const source = eventSourceOf(event);
@@ -364,11 +364,11 @@ export function createMergeIndex(options = {}) {
   const order = [];
   return {
     windowMs,
-    /**
-     * 判定 incoming 与已见事件的关系。
-     * @returns {{kind:'duplicate'|'merged'|'new', canonicalIndex?:number, canonical?:object,
-     *   sources:string[], conflicts:Array, gapMs?:number, action?:string, identity:string}}
-     */
+ /**
+ * 判定 incoming 与已见事件的关系。
+ * @returns {{kind:'duplicate'|'merged'|'new', canonicalIndex?:number, canonical?:object,
+ * sources:string[], conflicts:Array, gapMs?:number, action?:string, identity:string}}
+ */
     classify(event, context = {}) {
       const identity = eventIdentity(event, context);
       if (identities.has(identity)) {
@@ -398,7 +398,7 @@ export function createMergeIndex(options = {}) {
       }
       return { kind: 'new', identity, sources: [source], conflicts: [], action, at };
     },
-    /** 登记已保留的事件（返回新的 canonical index）。 */
+ /** 登记已保留的事件（返回新的 canonical index）。 */
     remember(event, index) {
       const identity = eventIdentity(event);
       identities.set(identity, index);
@@ -415,7 +415,7 @@ export function createMergeIndex(options = {}) {
       }
       return index;
     },
-    /** 更新已保留事件（合并后 URL/observation 会变，索引里的引用保持同一对象即可）。 */
+ /** 更新已保留事件（合并后 URL/observation 会变，索引里的引用保持同一对象即可）。 */
     touch(index, event) {
       if (!event) return;
       for (const item of order) if (item.index === index) item.event = event;

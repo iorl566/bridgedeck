@@ -6,10 +6,10 @@
 // **不得自动重放**，必须由人或 Agent 检查页面后显式 resolve。
 //
 // 三种落地形态（同一套记录格式，均为 JSONL 行）：
-//   - memory  ：无持久化环境（node 单测/没有 storage 的宿主），只留内存；
-//   - file    ：node/daemon 场景，append 后 fsync，验证 <3ms 预算（见单测计时）；
-//   - storage ：扩展 service worker，写 chrome.storage.session（同一浏览器会话内
-//               跨 SW 重启存活，正好覆盖“SW 被杀”的崩溃面）。
+// - memory ：无持久化环境（node 单测/没有 storage 的宿主），只留内存；
+// - file ：node/daemon 场景，append 后 fsync，验证 <3ms 预算（见单测计时）；
+// - storage ：扩展 service worker，写 chrome.storage.session（同一浏览器会话内
+//    跨 SW 重启存活，正好覆盖“SW 被杀”的崩溃面）。
 //
 // 隐私：只记录方法名、参数**键名**、目标定位（ref/selector/数字坐标）、行锚点摘要
 // （索引 + 文本/键的哈希），绝不落输入值、密码、剪贴板文本、页面正文。
@@ -33,7 +33,7 @@ function defaultMonotonic() {
       return () => globalThis.performance.now();
     }
   } catch {
-    // 忽略：回退到 Date.now
+ // 忽略：回退到 Date.now
   }
   return () => Date.now();
 }
@@ -123,7 +123,7 @@ function parseRecords(text) {
       if (record && typeof record === 'object' && typeof record.id === 'string') records.push(record);
       else invalid += 1;
     } catch {
-      // 崩溃时最后一行可能只写了一半：忽略残行，不阻断恢复。
+ // 崩溃时最后一行可能只写了一半：忽略残行，不阻断恢复。
       invalid += 1;
     }
   }
@@ -161,7 +161,7 @@ export function createMemorySink({ maxEntries = DEFAULT_MAX_ENTRIES, now = Date.
  * JSONL 文件 sink：每次 append 用 O_APPEND + fsync 落盘，再返回。
  * fs、fsync 均可注入，方便单测证明“写前日志已持久化”和 <3ms 预算。
  * fd 常驻复用（每次 open/close 会多一次元数据开销）；fsyncMode:
- *   'fsync'（默认，fsync 存在时）/ 'fdatasync' / false（只 append，不保证介质落盘）。
+ * 'fsync'（默认，fsync 存在时）/ 'fdatasync' / false（只 append，不保证介质落盘）。
  */
 export function createFileSink({ file, fs, fsync = true, fsyncMode = null, mode = 0o600, now = Date.now } = {}) {
   if (!file) throw new Error('createFileSink 需要 file 路径');
@@ -192,7 +192,7 @@ export function createFileSink({ file, fs, fsync = true, fsyncMode = null, mode 
     try {
       nodeFs.closeSync(fd);
     } catch {
-      // 已关闭/进程退出竞态：忽略
+ // 已关闭/进程退出竞态：忽略
     }
     fd = null;
   }
@@ -237,7 +237,7 @@ export function createFileSink({ file, fs, fsync = true, fsyncMode = null, mode 
       return { ...parsed, source: 'file', bytes: text.length };
     },
     async truncate(next) {
-      // 换文件前必须先关旧 fd，否则新 fd 会写到被 rename 掉的旧 inode。
+ // 换文件前必须先关旧 fd，否则新 fd 会写到被 rename 掉的旧 inode。
       closeFd();
       ensureDir();
       const temp = file + '.tmp';
@@ -275,7 +275,7 @@ export function createStorageSink({ storage, key = STORAGE_KEY, area = 'session'
         records = parsed.records;
       }
     } catch {
-      // 读失败保持空账本：预写日志是可降级能力，但不能阻断动作。
+ // 读失败保持空账本：预写日志是可降级能力，但不能阻断动作。
     }
   }
   async function flush() {
@@ -358,7 +358,7 @@ export function createActionJournal(options = {}) {
       try {
         onError(error);
       } catch {
-        // 日志回调本身失败也不能影响主流程。
+ // 日志回调本身失败也不能影响主流程。
       }
     }
   }
@@ -366,7 +366,7 @@ export function createActionJournal(options = {}) {
   function nextId() {
     if (idFactory) return String(idFactory(++idSeq));
     idSeq += 1;
-    // 随机后缀：多个 journal 实例/进程在同一毫秒写同一账本时 id 不能撞。
+ // 随机后缀：多个 journal 实例/进程在同一毫秒写同一账本时 id 不能撞。
     const randomPart = Math.random().toString(36).slice(2, 6).padEnd(4, '0');
     return idPrefix + '_' + Number(now()).toString(36) + '_' + randomPart + '_' + idSeq.toString(36).padStart(3, '0');
   }
@@ -375,8 +375,8 @@ export function createActionJournal(options = {}) {
     if (!record || typeof record.id !== 'string') return;
     const kind = String(record.kind || '');
     let state = states.get(record.id);
-    // 只有 begin 能开一条账目；孤立终态（begin 已被压缩丢弃）直接忽略，
-    // 否则会凭空造出 UNKNOWN 把正常动作误判成“结果未知”。
+ // 只有 begin 能开一条账目；孤立终态（begin 已被压缩丢弃）直接忽略，
+ // 否则会凭空造出 UNKNOWN 把正常动作误判成“结果未知”。
     if (!state && kind !== 'begin') return;
     if (kind === 'begin') {
       states.set(record.id, {
@@ -460,7 +460,7 @@ export function createActionJournal(options = {}) {
     try {
       await sink.append(record);
     } catch (error) {
-      // 持久化失败降级为内存账本：动作可用性优先，但在 stats/结果里标 degraded。
+ // 持久化失败降级为内存账本：动作可用性优先，但在 stats/结果里标 degraded。
       durable = false;
       appendFailures += 1;
       counters.writeErrors += 1;
@@ -469,7 +469,7 @@ export function createActionJournal(options = {}) {
     const elapsed = measure ? Math.max(0, monotonic() - started) : 0;
     records.push(record);
     if (records.length > maxEntries * 4) {
-      // 压缩时保留“已存在 UNKNOWN/未确认”的账目，避免丢掉仍需 resolve 的预写记录。
+ // 压缩时保留“已存在 UNKNOWN/未确认”的账目，避免丢掉仍需 resolve 的预写记录。
       const unresolvedIds = new Set();
       for (const state of states.values()) {
         if (state.state === 'unknown' || state.state === 'pending') unresolvedIds.add(state.id);
@@ -506,7 +506,7 @@ export function createActionJournal(options = {}) {
     };
   }
 
-  /** 崩溃恢复：把“有 begin、没终态”的账目一律标 UNKNOWN，返回 reconcile 结果。 */
+ /** 崩溃恢复：把“有 begin、没终态”的账目一律标 UNKNOWN，返回 reconcile 结果。 */
   async function recover(options = {}) {
     await ensureLoaded();
     const startedAt = monotonic();
@@ -564,18 +564,18 @@ export function createActionJournal(options = {}) {
         id: state.id,
         method: state.method,
         phase: state.phase,
-        // 明确给出“下一步”：先观察页面，再显式 resolve；不允许自动重放。
+ // 明确给出“下一步”：先观察页面，再显式 resolve；不允许自动重放。
         action: 'observe-then-resolve',
         outcomes: ['confirmed', 'not-applied'],
         hint: '页面可能已被修改：先 observe/截图核对，再调用 resolve 标 confirmed 或 not-applied',
       });
     }
-    // counters.recovered 已由 applyRecord 在 append 时累加，这里不再重复。
+ // counters.recovered 已由 applyRecord 在 append 时累加，这里不再重复。
     report.durationMs = round(Math.max(0, monotonic() - startedAt));
     report.cleanupState = report.unknown.length ? 'needs-resolve' : 'ok';
     recoveryReport = report;
     if (report.unknown.length) {
-      // 恢复后压缩一次：保留未确认 + 最近终态记录，避免日志无限增长。
+ // 恢复后压缩一次：保留未确认 + 最近终态记录，避免日志无限增长。
       await compact({ keepTerminal: 40 });
     }
     return report;
@@ -586,7 +586,7 @@ export function createActionJournal(options = {}) {
     return recoverPromise;
   }
 
-  /** 动作派发前的预写：调用方 await 它完成后再派发。 */
+ /** 动作派发前的预写：调用方 await 它完成后再派发。 */
   async function begin(entry = {}) {
     await ensureRecovered();
     const id = nextId();
@@ -658,9 +658,9 @@ export function createActionJournal(options = {}) {
     return finish(id, 'unknown', { reason, evidence });
   }
 
-  /**
-   * 清理结果单独记账：清理发生在 commit/unknown 之后，不能再走 finish 的 pending 闸门。
-   */
+ /**
+ * 清理结果单独记账：清理发生在 commit/unknown 之后，不能再走 finish 的 pending 闸门。
+ */
   async function cleanup(id, ok, evidence = null) {
     await ensureLoaded();
     const state = states.get(String(id));
@@ -680,7 +680,7 @@ export function createActionJournal(options = {}) {
     return { ok: true, id: state.id, cleanupState: ok ? 'ok' : 'failed', durable: written.durable };
   }
 
-  /** 显式 resolve：只有 UNKNOWN 账目需要，且必须由调用方给出结论。 */
+ /** 显式 resolve：只有 UNKNOWN 账目需要，且必须由调用方给出结论。 */
   async function resolve(id, options = {}) {
     await ensureLoaded();
     const state = states.get(String(id));
@@ -703,7 +703,7 @@ export function createActionJournal(options = {}) {
     return { ok: true, id: state.id, state: 'resolved', outcome, durable: written.durable };
   }
 
-  /** tab 上是否有未确认的 UNKNOWN：动作层据此提示，但不自动重放。 */
+ /** tab 上是否有未确认的 UNKNOWN：动作层据此提示，但不自动重放。 */
   function blocksTab(tabId) {
     const id = Number(tabId);
     if (!Number.isInteger(id)) return null;
@@ -873,11 +873,11 @@ export async function beginJournaledTransaction({ method = '', params = null, ph
       journal: instance,
       begun,
       degraded: false,
-      // 重启后恢复出的 UNKNOWN 记录（reconcile 建议随动作结果返回，提示先核对再 resolve）。
+ // 重启后恢复出的 UNKNOWN 记录（reconcile 建议随动作结果返回，提示先核对再 resolve）。
       recovered: begun && Array.isArray(begun.recovered) ? begun.recovered : [],
     };
   } catch (error) {
-    // 预写失败（存储不可用/被禁用）：降级成不落盘的事务，动作仍可执行，但结果里带 degraded。
+ // 预写失败（存储不可用/被禁用）：降级成不落盘的事务，动作仍可执行，但结果里带 degraded。
     const transaction = createActionTransaction({ phase, journal: null, method, tabId, params: source, rowAnchor });
     const begun = await transaction.begin();
     return { tx: transaction, journal: null, begun, degraded: true, recovered: [], error: String((error && error.message) || error) };

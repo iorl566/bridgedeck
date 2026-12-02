@@ -106,7 +106,7 @@ try {
     void removeAgentWindow(windowId);
   });
 } catch {
-  // 运行时不提供该事件时忽略
+ // 运行时不提供该事件时忽略
 }
 
 /** 等待 tab 加载完成；超时返回 null（不抛错）。 */
@@ -176,7 +176,7 @@ export function waitForNavigation(tabId, timeoutMs = 30000) {
     };
     const onUpdated = (id, info, tab) => {
       if (id !== tabId) return;
-      // 导航已经开始（loading 或 pendingUrl）：旧页面即使还是 complete 也不能算到达。
+ // 导航已经开始（loading 或 pendingUrl）：旧页面即使还是 complete 也不能算到达。
       if (info.status === 'loading' || (tab && tab.pendingUrl)) sawStart = true;
       if (info.url) {
         if (sawStart || info.url !== startUrl) finish(info.url);
@@ -190,8 +190,8 @@ export function waitForNavigation(tabId, timeoutMs = 30000) {
     timer = setTimeout(() => fail(bridgeError('E_TIMEOUT', `等待导航超时（${timeoutMs}ms）`)), timeoutMs);
     chrome.tabs.onUpdated.addListener(onUpdated);
     chrome.tabs.onRemoved.addListener(onRemoved);
-    // 命令到达前页面可能已经完成导航：先读一次状态。只有"没有在途导航"时，
-    // 才在短暂宽限后按当前 URL 结束；pendingUrl/loading 说明导航还在路上，必须等后继文档。
+ // 命令到达前页面可能已经完成导航：先读一次状态。只有"没有在途导航"时，
+ // 才在短暂宽限后按当前 URL 结束；pendingUrl/loading 说明导航还在路上，必须等后继文档。
     chrome.tabs
       .get(tabId)
       .then((tab) => {
@@ -284,9 +284,9 @@ export async function ensureAgent(params = {}) {
     log(`新建 agent 窗口 windowId=${windowId} tabId=${tabs[0] && tabs[0].id}`);
   }
 
-  // 一个 session 一个自己的标签页：session.start 传 newTab，避免两个会话共用同一 tab
-  //（否则停掉其中一个会把另一个的页面也关掉）。刚建好的窗口直接用它自带的空 tab，
-  // 不再额外新开一个，避免每建一次窗口就留下一个永久 about:blank。
+ // 一个 session 一个自己的标签页：session.start 传 newTab，避免两个会话共用同一 tab
+ //（否则停掉其中一个会把另一个的页面也关掉）。刚建好的窗口直接用它自带的空 tab，
+ // 不再额外新开一个，避免每建一次窗口就留下一个永久 about:blank。
   let sessionTab = null;
   if (params.newTab === true && !windowWasCreated) {
     try {
@@ -308,7 +308,7 @@ export async function ensureAgent(params = {}) {
       await chrome.windows.update(windowId, { focused: true });
       await chrome.tabs.update(tab.id, { active: true });
     } catch {
-      // 忽略置前失败，不影响后续命令
+ // 忽略置前失败，不影响后续命令
     }
   }
   groupAgentWindowTabs(windowId).catch(() => {});
@@ -373,10 +373,10 @@ export async function newAgentWindow(params = {}) {
   }
   if (!tab || !Number.isInteger(tab.id)) throw bridgeError('E_INTERNAL', 'Agent 窗口里没有标签页');
   markSelfCreated(tab.id);
-  // 会话标签页预挂 CDP + 焦点仿真：后续 evaluate 走 Runtime.evaluate、可信输入不用切前台。
-  // 不阻塞 session.start；预挂失败时动作路径自动回退到注入式/切前台。
+ // 会话标签页预挂 CDP + 焦点仿真：后续 evaluate 走 Runtime.evaluate、可信输入不用切前台。
+ // 不阻塞 session.start；预挂失败时动作路径自动回退到注入式/切前台。
   armTab(tab.id).catch((error) => log('会话 CDP 预挂载失败：' + ((error && error.message) || error)));
-  // 浮层是可见性提示，不阻塞会话返回；注入失败不影响后续动作。
+ // 浮层是可见性提示，不阻塞会话返回；注入失败不影响后续动作。
   showTakeover(tab.id, { name: 'BridgeDeck' }).catch(() => {});
   groupAgentWindowTabs(windowId).catch(() => {});
   return { tabId: tab.id, windowId, incognito: created.incognito === true };
@@ -404,7 +404,7 @@ export async function refreshTakeoverForTab(tabId) {
     if (!controlled.includes(tabId) && !agentWindows.includes(tab.windowId)) return;
     await showTakeover(tabId, { name: 'BridgeDeck' });
   } catch {
-    // 忽略
+ // 忽略
   }
 }
 
@@ -471,7 +471,7 @@ async function applyTabGroup(tab, params = {}) {
     for (let index = 0; index < title.length; index += 1) hash = (hash * 31 + title.charCodeAt(index)) >>> 0;
     const color = colors[hash % colors.length];
     if (groupId == null) {
-      // tab 可能已被默认的 BridgeDeck 组分走；先移出再建命名组。
+ // tab 可能已被默认的 BridgeDeck 组分走；先移出再建命名组。
       if (Number.isInteger(tab.groupId) && tab.groupId >= 0 && chrome.tabs.ungroup) {
         await chrome.tabs.ungroup(tab.id).catch(() => {});
       }

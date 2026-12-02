@@ -64,7 +64,7 @@ function protocolUnsupportedData(overrides: Partial<ProtocolErrorData> = {}): Pr
     missing: [{ feature: 'read', required: '1.9', actual: '1.8' }],
     required: '1.9',
     actual: '1.8',
-    // packages/protocol 的 ProtocolErrorData 带历史兼容码（W4-C 起为必填字段）。
+ // packages/protocol 的 ProtocolErrorData 带历史兼容码（W4-C 起为必填字段）。
     legacyCode: 'E_UNSUPPORTED_CAPABILITY',
     aliasCodes: ['E_PROTOCOL_UNSUPPORTED', 'E_UNSUPPORTED_CAPABILITY'],
     ...overrides,
@@ -191,7 +191,7 @@ test('协议目录只读方法按 effect 派生（与 165 方法目录同源）'
   assert.ok(readonly.includes('observe'));
   assert.ok(readonly.includes('read'));
   assert.ok(readonly.includes('network.list'));
-  // status 是 control_plane 不是 passive_read：它靠显式 WS 白名单放行，而不是目录 effect。
+ // status 是 control_plane 不是 passive_read：它靠显式 WS 白名单放行，而不是目录 effect。
   assert.ok(!readonly.includes('status'));
   assert.ok(!readonly.includes('navigate'));
   assert.ok(!readonly.includes('click'));
@@ -201,7 +201,7 @@ test('协议目录只读方法按 effect 派生（与 165 方法目录同源）'
   assert.equal(isCatalogReadonlyMethod('hardly-known-method'), false);
   assert.equal(isCatalogMethod('status'), true);
   assert.equal(isCatalogMethod('not.a.method'), false);
-  // 目录行本身可被断言（防止把不存在的名字加入白名单）。
+ // 目录行本身可被断言（防止把不存在的名字加入白名单）。
   assert.equal(assertCatalogRow('status').method, 'status');
   assert.ok(METHOD_COUNT >= 165);
   assert.equal(PROTOCOL_BASELINE, '1.8');
@@ -226,7 +226,7 @@ test('注册表：注册/查询/注销/重复注册', () => {
   assert.deepEqual(registry.methodsList(), ['status']);
   const entry = registry.get('status');
   assert.ok(entry);
-  // 目录行给了 effect/owner；白名单给了 readonly。
+ // 目录行给了 effect/owner；白名单给了 readonly。
   assert.equal(entry.spec.effect, 'control_plane');
   assert.equal(entry.spec.owner, 'local');
   assert.equal(entry.spec.readonly, true);
@@ -523,7 +523,7 @@ test('RpcEventDispatcher：坏帧返回 null 且不分发；订阅者异常被�
   const ok = dispatcher.dispatch({ event: 'ok', params: null });
   assert.ok(ok);
   assert.deepEqual(ok?.params, {});
-  // 具名订阅先于通配订阅执行（dispatch 实现顺序），订阅者异常不中断其它订阅者。
+ // 具名订阅先于通配订阅执行（dispatch 实现顺序），订阅者异常不中断其它订阅者。
   assert.deepEqual(seen, ['boom', 'ok-handler', 'ok']);
 });
 

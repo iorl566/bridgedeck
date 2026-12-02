@@ -1,0 +1,141 @@
+{
+  "schema": "bridge.wal-crash-matrix/1",
+  "generatedAt": "2026-12-02T06:10:09.297Z",
+  "binary": {
+    "path": "target\\release\\bb-daemon.exe",
+    "bytes": 1827840,
+    "sha256": "c9248a39c91c24d4ac43dd65d47c3ec8b0ccd731f1254ae9f3c4d55e4b0cd157"
+  },
+  "note": "每个场景用真实 release daemon 启动同一 home；四态分类由 ledger.request status 观测",
+  "scenarios": [
+    {
+      "id": "crash-before-dispatch",
+      "description": "意图已写、结果未写（转发前崩溃）",
+      "expect": {
+        "unknown": 1,
+        "pending": 0
+      },
+      "observed": {
+        "unknown": 1,
+        "pending": 0,
+        "terminal": 0,
+        "walSeen": true
+      },
+      "ok": true,
+      "error": null
+    },
+    {
+      "id": "crash-after-settled",
+      "description": "意图已写、结果 committed（成功后崩溃）",
+      "expect": {
+        "unknown": 0,
+        "pending": 0
+      },
+      "observed": {
+        "unknown": 0,
+        "pending": 0,
+        "terminal": 0,
+        "walSeen": true
+      },
+      "ok": true,
+      "error": null
+    },
+    {
+      "id": "crash-after-failed",
+      "description": "意图已写、结果 failed（失败后崩溃）",
+      "expect": {
+        "unknown": 0,
+        "pending": 0
+      },
+      "observed": {
+        "unknown": 0,
+        "pending": 0,
+        "terminal": 0,
+        "walSeen": true
+      },
+      "ok": true,
+      "error": null
+    },
+    {
+      "id": "crash-after-resolve",
+      "description": "意图已写、人工 resolve（对账后崩溃）",
+      "expect": {
+        "unknown": 0,
+        "pending": 0
+      },
+      "observed": {
+        "unknown": 0,
+        "pending": 0,
+        "terminal": 0,
+        "walSeen": true
+      },
+      "ok": true,
+      "error": null
+    },
+    {
+      "id": "crash-with-corrupt-line",
+      "description": "WAL 含损坏行 + 一个未终结意图",
+      "expect": {
+        "unknown": 1,
+        "pending": 0
+      },
+      "observed": {
+        "unknown": 1,
+        "pending": 0,
+        "terminal": 0,
+        "walSeen": true
+      },
+      "ok": true,
+      "error": null
+    },
+    {
+      "id": "crash-two-unknown-same-tab",
+      "description": "同一 tab 两个未终结意图（连续动作）",
+      "expect": {
+        "unknown": 2,
+        "pending": 0
+      },
+      "observed": {
+        "unknown": 2,
+        "pending": 0,
+        "terminal": 0,
+        "walSeen": true
+      },
+      "ok": true,
+      "error": null
+    },
+    {
+      "id": "crash-mixed-tabs",
+      "description": "不同 tab 各一个未终结意图",
+      "expect": {
+        "unknown": 2,
+        "pending": 0
+      },
+      "observed": {
+        "unknown": 2,
+        "pending": 0,
+        "terminal": 0,
+        "walSeen": true
+      },
+      "ok": true,
+      "error": null
+    },
+    {
+      "id": "crash-resolved-other",
+      "description": "一个未终结 + 另一个已 resolve",
+      "expect": {
+        "unknown": 1,
+        "pending": 0
+      },
+      "observed": {
+        "unknown": 1,
+        "pending": 0,
+        "terminal": 0,
+        "walSeen": true
+      },
+      "ok": true,
+      "error": null
+    }
+  ],
+  "allOk": true
+}

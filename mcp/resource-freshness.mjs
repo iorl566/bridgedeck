@@ -3,12 +3,12 @@
 // 目标（第十批-B ①：resources 新鲜度）：resources/read 之前只给一个布尔 `stale`
 // （mcp/resources.mjs 的 snapshotFreshness）。客户端真正需要的是“这个快照处于哪个阶段、
 // 还能不能用、该不该重新采集”：
-//   - fresh     ：窗口内（默认 5 分钟内）——直接用；
-//   - recent    ：可选复核窗口内（默认 30 分钟内）——可用，建议动作前复核；
-//   - stale     ：超过复核窗口但数据仍在——先重读/重新 observe 再决策；
-//   - expired   ：超过 TTL / 时间戳非法——视为无数据，必须重新采集；
-//   - static    ：静态资源（技能文档/协议摘要/更新状态）——不参与新鲜度分级；
-//   - unknown   ：拿不到 capturedAt（例如订阅前刚发生淘汰）。
+// - fresh ：窗口内（默认 5 分钟内）——直接用；
+// - recent ：可选复核窗口内（默认 30 分钟内）——可用，建议动作前复核；
+// - stale ：超过复核窗口但数据仍在——先重读/重新 observe 再决策；
+// - expired ：超过 TTL / 时间戳非法——视为无数据，必须重新采集；
+// - static ：静态资源（技能文档/协议摘要/更新状态）——不参与新鲜度分级；
+// - unknown ：拿不到 capturedAt（例如订阅前刚发生淘汰）。
 //
 // 本模块从 RESOURCES 的三个 SnapshotStore 派生条目表（不复制快照内容），给
 // resources/list 汇总、resources/read 的 _meta 扩展、initialize 的 experimental 声明用。
@@ -80,8 +80,8 @@ export function parseCapturedAt(capturedAt) {
 /**
  * 单个快照的新鲜度分级。
  * @returns {{ state:string, action:string, capturedAt:(string|null), ageMs:(number|null),
- *             ageSeconds:(number|null), freshMs:number, recentMs:number, expiredMs:number,
- *             fresh:boolean, stale:boolean, expired:boolean, hint:string }}
+ * ageSeconds:(number|null), freshMs:number, recentMs:number, expiredMs:number,
+ * fresh:boolean, stale:boolean, expired:boolean, hint:string }}
  */
 export function classifyFreshness(capturedAt, { now = Date.now(), windows = null, kind = null } = {}) {
   const resolved = windows || resolveFreshnessWindows({});
@@ -200,8 +200,8 @@ export function buildFreshnessEntries(registry, { now = Date.now(), windows = nu
 /**
  * 汇总新鲜度（resources/list 的 _meta 用）。
  * @returns {{ windows:object, total:number, byState:object, stale:Array<string>,
- *             expired:Array<string>, oldestAgeMs:(number|null), newestCapturedAt:(string|null),
- *             dynamicResources:number }}
+ * expired:Array<string>, oldestAgeMs:(number|null), newestCapturedAt:(string|null),
+ * dynamicResources:number }}
  */
 export function summarizeFreshness(items, { now = Date.now(), windows = null } = {}) {
   const list = Array.isArray(items) ? items : [];

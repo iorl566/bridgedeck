@@ -32,9 +32,9 @@ pub enum WsMessage {
     Event(EventFrame),
     Ping,
     Pong,
-    /// 分阶段激活的 commit 证明（扩展 → daemon）。
+ /// 分阶段激活的 commit 证明（扩展 → daemon）。
     AuthCommit { txn: String, proof: String },
-    /// commit 确认（daemon → 扩展）。
+ /// commit 确认（daemon → 扩展）。
     CommitAck { txn: String },
 }
 
@@ -54,7 +54,7 @@ impl WsMessage {
         }
     }
 
-    /// 解码一帧 JSON；未知类型/缺 type 报 `E_BAD_REQUEST`。
+ /// 解码一帧 JSON；未知类型/缺 type 报 `E_BAD_REQUEST`。
     pub fn decode(value: &Json) -> Result<Self, RpcError> {
         let kind = value
             .get("type")
@@ -78,13 +78,13 @@ impl WsMessage {
         }
     }
 
-    /// 文本帧入口（解析失败 → `E_BAD_JSON`）。
+ /// 文本帧入口（解析失败 → `E_BAD_JSON`）。
     pub fn decode_text(text: &str) -> Result<Self, RpcError> {
         let value = Json::parse(text).map_err(|error| RpcError::bad_json(&error))?;
         Self::decode(&value)
     }
 
-    /// 编码回 JSON；`cmd`/`res` 缺 id 时返回 `E_BAD_REQUEST`。
+ /// 编码回 JSON；`cmd`/`res` 缺 id 时返回 `E_BAD_REQUEST`。
     pub fn encode(&self) -> Result<Json, RpcError> {
         match self {
             WsMessage::Hello(hello) => Ok(hello.to_json()),

@@ -28,7 +28,7 @@ function errorCodes(report) {
 test('真实 92 工具集审计 clean，且统计非空', () => {
   const report = auditToolContracts({ tools: TOOLS, toolMethods: TOOL_METHODS });
   assert.equal(report.ok, true, report.errors.map((error) => error.code + ':' + error.tool + ':' + error.message).join('\n'));
-  assert.equal(report.stats.tools, 95);
+  assert.equal(report.stats.tools, 100);
   // 统计值从当前协议目录派生（schema/特性门会随协议演进变化，不把数字写死在测试里）。
   const mapped = TOOLS.flatMap((tool) => TOOL_METHODS[tool.name] || []);
   assert.equal(report.stats.schemaLessMethods, mapped.filter((method) => !METHOD_SCHEMAS[method]).length);

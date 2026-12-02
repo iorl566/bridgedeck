@@ -2,7 +2,7 @@
  * RefKey：跨观察、跨帧可核验的引用身份。
  *
  * 页面内 `@eN` 是短期句柄；RefKey 才是文档/帧/节点/代数的复合身份：
- *   backendNodeId + frameId + cdpSessionId + documentId + revision (+ generation)
+ * backendNodeId + frameId + cdpSessionId + documentId + revision (+ generation)
  *
  * 这里只做纯注册/失效，不读页面、不碰 CDP。动作层拿到 RefKey 后再走
  * DOM.resolveNode / Runtime.callFunctionOn 或页面内回退。
@@ -126,7 +126,7 @@ export class RefRegistry {
     return next;
   }
 
-  /** 记录当前文档；documentId 与上次不同则推进 generation（旧引用自然过期）。 */
+ /** 记录当前文档；documentId 与上次不同则推进 generation（旧引用自然过期）。 */
   noteDocument(tabId, documentId) {
     const id = Number(tabId);
     const doc = nonEmpty(documentId);
@@ -141,7 +141,7 @@ export class RefRegistry {
     const id = Number(tabId);
     if (!Number.isInteger(id)) throw new Error('RefRegistry 需要 tabId');
     if (typeof ref !== 'string' || !ref.startsWith('@e')) throw new Error('ref 必须是 @eN');
-    // 登记新文档的引用时自动推进 generation：上一份文档的 stableRef 全部判旧。
+ // 登记新文档的引用时自动推进 generation：上一份文档的 stableRef 全部判旧。
     const noted = this.noteDocument(id, parts && parts.documentId);
     const key = makeFenceKey({
       ...(parts || {}),
@@ -172,7 +172,7 @@ export class RefRegistry {
     return null;
   }
 
-  /** 按稳定性签名查找（同文档同节点，跨 revision 命中）。 */
+ /** 按稳定性签名查找（同文档同节点，跨 revision 命中）。 */
   getBySignature(tabId, signature) {
     if (!signature) return null;
     const map = this.byTab.get(Number(tabId));
@@ -188,9 +188,9 @@ export class RefRegistry {
     return (map && map.get(ref)) || null;
   }
 
-  /**
-   * @returns {{ok:true,key:object,meta:object}|{ok:false,code:string,message:string}}
-   */
+ /**
+ * @returns {{ok:true,key:object,meta:object}|{ok:false,code:string,message:string}}
+ */
   resolve(tabId, ref, expected = {}) {
     const entry = this.get(tabId, ref);
     if (!entry) return { ok: false, code: REF_CODE, message: 'ref 不在当前注册表里，请重新 observe' };
@@ -215,11 +215,11 @@ export class RefRegistry {
     return { ok: true, key: entry.key, meta: entry };
   }
 
-  /**
-   * stableRef 协商：按当前文档/revision/generation 判断每个 stableRef 是否仍可用。
-   * 文档变化 → stale_document；登记代际变化 → stale_generation；内容变化 → stale_revision。
-   * 任何 stale 都带 renegotiate:true（调用方必须重新 observe 后再动作）。
-   */
+ /**
+ * stableRef 协商：按当前文档/revision/generation 判断每个 stableRef 是否仍可用。
+ * 文档变化 → stale_document；登记代际变化 → stale_generation；内容变化 → stale_revision。
+ * 任何 stale 都带 renegotiate:true（调用方必须重新 observe 后再动作）。
+ */
   negotiate(tabId, stableRefs, current = {}) {
     const id = Number(tabId);
     const list = (Array.isArray(stableRefs) ? stableRefs : []).map((item) => String(item || '')).filter(Boolean);

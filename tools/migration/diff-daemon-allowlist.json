@@ -1,0 +1,21 @@
+{
+  "schema": "bridge.diff-daemon-allowlist/1",
+  "note": "daemon 影子差分的显式 allowlist。与 CLI/MCP 同一纪律：差异必须声明，未声明即失败。case='audit' 表示审计事件序列（伪用例）。（audit 已于 2026-12-01 通过 bb-audit 实现并移除对应条目）（status 的 auth/recovery/compatibility 已于 2026-12-01 通过 status-template 实现并移除）",
+  "updatedAt": "2026-12-01",
+  "entries": [
+    {
+      "case": "health",
+      "pointer": "/version",
+      "status": "accepted",
+      "reason": "/health 的 version 上报的是各自构建版本：Node 读 package.json 得 0.4.5，Rust 用 CARGO_PKG_VERSION 得 0.1.0。Rust daemon 不是默认二进制，谎报产品版本会让客户端误判能力，因此保留真实版本。切换默认（Phase 5）时统一。",
+      "owner": "lead"
+    },
+    {
+      "case": "status",
+      "pointer": "/result/version",
+      "status": "accepted",
+      "reason": "同上：status.result.version 为各自构建版本。",
+      "owner": "lead"
+    }
+  ]
+}

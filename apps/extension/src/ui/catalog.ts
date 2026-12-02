@@ -20,27 +20,27 @@ export type UiPageName =
 
 export interface UiPageDefinition {
   name: UiPageName;
-  /** 产物内的路径（相对扩展根）。 */
+ /** 产物内的路径（相对扩展根）。 */
   path: string;
-  /** `--page` 接受的其他写法。 */
+ /** `--page` 接受的其他写法。 */
   aliases: readonly string[];
-  /** 中文标题（与页面 document.title 的默认语言一致）。 */
+ /** 中文标题（与页面 document.title 的默认语言一致）。 */
   title: string;
-  /** 一句话说明。 */
+ /** 一句话说明。 */
   description: string;
-  /** 该页面依赖的运行时能力（技能名；诊断时逐项检查）。 */
+ /** 该页面依赖的运行时能力（技能名；诊断时逐项检查）。 */
   requires: readonly string[];
-  /** 能力是否已在本运行时迁移（false = 页面存在但会显式显示"未迁移"）。 */
+ /** 能力是否已在本运行时迁移（false = 页面存在但会显式显示"未迁移"）。 */
   available: boolean;
 }
 
 export const UI_PAGES: readonly UiPageDefinition[] = Object.freeze([
   {
     name: 'popup',
-    // 与 0.3.0 JS 产物布局对齐（JS: action.default_popup = ui/popup.html）。
-    // WXT 把 entrypoints/popup/index.html 输出到根 popup.html；wxt.config.ts 的
-    // ui-html 插件额外产出 ui/popup.html 别名页（同一份 HTML/chunk），因此根路径与
-    // ui/ 路径都可用，E2E 与 JS parity 期望的 ui/popup.html 同时成立。
+ // 与 0.3.0 JS 产物布局对齐（JS: action.default_popup = ui/popup.html）。
+ // WXT 把 entrypoints/popup/index.html 输出到根 popup.html；wxt.config.ts 的
+ // ui-html 插件额外产出 ui/popup.html 别名页（同一份 HTML/chunk），因此根路径与
+ // ui/ 路径都可用，E2E 与 JS parity 期望的 ui/popup.html 同时成立。
     path: 'ui/popup.html',
     aliases: ['action', 'toolbar'],
     title: 'BridgeDeck',
@@ -167,8 +167,8 @@ export function uiDiagnostics(resolveUrl: (path: string) => string, version: str
   }
   const unavailablePages = UI_PAGES.filter((page) => !page.available).map((page) => page.name);
   return {
-    // ok 的语义是"页面产物齐全、能打开"；能力缺口单独放在 gaps 里（doctor 的 extension-ui
-    // 检查的是自检可用性，不该因为某个页面依赖未迁移能力就判失败）。
+ // ok 的语义是"页面产物齐全、能打开"；能力缺口单独放在 gaps 里（doctor 的 extension-ui
+ // 检查的是自检可用性，不该因为某个页面依赖未迁移能力就判失败）。
     ok: true,
     runtime: 'ts',
     packageVersion: version,

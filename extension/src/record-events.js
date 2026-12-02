@@ -1,19 +1,19 @@
 // src/record-events.js —— 录制事件的规范化 + 去重/合并 + step 程序摘要（运行时热路径）。
 //
 // 进程内职责：
-//   - 把 content script 投递的原始录制事件归一化（document/frame/actor 边界），
-//   - 用 record-steps.buildRecordStep 生成 step v2，并补 wait/loop 提示，
-//   - 用 record-program.validateRecordStep 做单步合法性检查（branch/loop/human-gate/retry），
-//   - 用 record-merge.createMergeIndex 做“同一次动作多源上报”的去重与合并，
-//   - 每 40 步或遇到 branch 边界时用 record-program.buildRecordProgram 生成紧凑程序摘要。
+// - 把 content script 投递的原始录制事件归一化（document/frame/actor 边界），
+// - 用 record-steps.buildRecordStep 生成 step v2，并补 wait/loop 提示，
+// - 用 record-program.validateRecordStep 做单步合法性检查（branch/loop/human-gate/retry），
+// - 用 record-merge.createMergeIndex 做“同一次动作多源上报”的去重与合并，
+// - 每 40 步或遇到 branch 边界时用 record-program.buildRecordProgram 生成紧凑程序摘要。
 //
 // 只新增字段、不改变既有字段与既有计数语义：
-//   recordStep        —— 既有字段（形状不变）
-//   recordStepVersion —— 既有字段
-//   recordStepIssues  —— 仅在发现问题时出现（<=6 条）
-//   recordDedupe      —— 仅在发生重复/合并时出现
-//   recordMerge       —— 仅在多源同动作合并时出现在后到的那条上
-//   recordProgram     —— 仅在边界/周期采样时出现（紧凑摘要）
+// recordStep —— 既有字段（形状不变）
+// recordStepVersion —— 既有字段
+// recordStepIssues —— 仅在发现问题时出现（<=6 条）
+// recordDedupe —— 仅在发生重复/合并时出现
+// recordMerge —— 仅在多源同动作合并时出现在后到的那条上
+// recordProgram —— 仅在边界/周期采样时出现（紧凑摘要）
 // 正常录制（无重复/无问题）的事件形状与之前完全一致。
 
 import { isAgentInputWindow } from './dispatch.js';
@@ -154,7 +154,7 @@ export function handleRecordEvent(message, sender) {
   });
   if (step) {
     event.recordStep = step;
-    // 1) 去重/多源合并：同一 document+seq+kind+签名 = 可证明的重传，丢弃后到者并把增量字段合并回先到者。
+ // 1) 去重/多源合并：同一 document+seq+kind+签名 = 可证明的重传，丢弃后到者并把增量字段合并回先到者。
     const decision = state.mergeIndex.classify(event, { seq, documentId: event.documentId });
     if (decision.kind === 'duplicate' && decision.canonical) {
       const merged = mergeEventPair(decision.canonical, event, {
@@ -168,7 +168,7 @@ export function handleRecordEvent(message, sender) {
       return true;
     }
     if (decision.kind === 'merged' && decision.canonical) {
-      // 同动作多源（不同 source、时间窗内、签名相同）：不丢弃，标注合并并补空缺观察字段。
+ // 同动作多源（不同 source、时间窗内、签名相同）：不丢弃，标注合并并补空缺观察字段。
       const merged = mergeEventPair(decision.canonical, event, {
         now: Number.isFinite(Number(event.ts)) ? Number(event.ts) : Date.now(),
         windowMs: state.mergeIndex.windowMs,
@@ -185,13 +185,13 @@ export function handleRecordEvent(message, sender) {
       };
       state.merged += 1;
     }
-    // 2) step 级合法性校验（branch/loop/human-gate/retry/seq/ref），仅在有问题时附证据。
+ // 2) step 级合法性校验（branch/loop/human-gate/retry/seq/ref），仅在有问题时附证据。
     const check = validateRecordStep(step, { previous: state.recentStep, options: { maxLoopIterations: 200 } });
     if (check.issues.length) {
       step.recordStepIssues = check.issues.slice(0, 6);
       state.issues += check.issues.length;
     }
-    // 3) 既有行为：事件间隔 → wait 提示；连续同签名动作 → loop 建议计数。
+ // 3) 既有行为：事件间隔 → wait 提示；连续同签名动作 → loop 建议计数。
     const at = Number.isFinite(Number(event.ts)) ? Number(event.ts) : Date.now();
     const gap = state.lastTs > 0 ? at - state.lastTs : 0;
     if (gap > 1200) {
@@ -207,7 +207,7 @@ export function handleRecordEvent(message, sender) {
     }
     state.lastSignature = signature;
     state.lastTs = at;
-    // 4) 程序摘要：最近步骤滚动采样，遇到 branch 边界或每 40 步生成一次紧凑摘要。
+ // 4) 程序摘要：最近步骤滚动采样，遇到 branch 边界或每 40 步生成一次紧凑摘要。
     state.programSteps.push(compactStep(step, seq, index));
     if (state.programSteps.length > TRACKED_PROGRAM_STEPS) state.programSteps.shift();
     state.stepsSinceProgram += 1;
@@ -217,7 +217,7 @@ export function handleRecordEvent(message, sender) {
         state.lastProgram = summarizeRecordProgram(program);
         state.stepsSinceProgram = 0;
         if (state.lastProgram) event.recordProgram = state.lastProgram;
-        // 第三轮：同一批步骤的执行图 + 内存 dry-run 摘要（只加字段；失败不影响录制）。
+ // 第三轮：同一批步骤的执行图 + 内存 dry-run 摘要（只加字段；失败不影响录制）。
         const graph = buildStepGraph(state.programSteps);
         state.lastGraph = summarizeStepGraph(graph);
         if (state.lastGraph) event.recordGraph = state.lastGraph;
@@ -231,7 +231,7 @@ export function handleRecordEvent(message, sender) {
         state.lastExec = summarizeExecReport(executed);
         if (state.lastExec) event.recordExec = state.lastExec;
       } catch {
-        // 摘要失败不影响录制
+ // 摘要失败不影响录制
       }
     }
     event.recordStepVersion = RECORD_STEP_VERSION;
@@ -296,10 +296,10 @@ export function summarizeRecording(events) {
   try {
     const built = buildRecordProgram(steps);
     program = summarizeRecordProgram(built);
-    // 第三轮：导出/草拟质量检查同时给出图与 dry-run 摘要（都只是新增字段）。
+ // 第三轮：导出/草拟质量检查同时给出图与 dry-run 摘要（都只是新增字段）。
     graph = summarizeStepGraph(buildStepGraph(steps));
     exec = summarizeExecReport(dryRunProgram(steps, { program: built, allowNonIdempotent: true, humanPolicy: 'allow', tag: 'recording-export' }));
-    // 回放前置：把同一份 program 变成可恢复回放会话（导出后可直接按 replay.token 去重启动）。
+ // 回放前置：把同一份 program 变成可恢复回放会话（导出后可直接按 replay.token 去重启动）。
     const begun = beginReplay(built, { allowNonIdempotent: true, requireHumanValues: false, tag: 'recording-export' });
     replay = begun && begun.session
       ? { ok: begun.ok === true, ...summarizeReplaySession(begun.session), ...(begun.token ? { token: begun.token } : {}) }

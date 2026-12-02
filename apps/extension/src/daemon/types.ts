@@ -15,7 +15,7 @@ import { DEFAULT_DAEMON_PORT, PROTOCOL_VERSION } from '../../shared/constants.ts
 export interface DaemonErrorPayload {
   code: string;
   message: string;
-  /** daemon 可选下发的结构化数据（例如 E_PROTOCOL_UNSUPPORTED 的 missing/required）。 */
+ /** daemon 可选下发的结构化数据（例如 E_PROTOCOL_UNSUPPORTED 的 missing/required）。 */
   data?: unknown;
 }
 
@@ -23,7 +23,7 @@ export interface DaemonErrorPayload {
 export interface DaemonRpcRequest {
   method: string;
   params?: Record<string, unknown>;
-  /** 给 daemon 的命令超时（毫秒）；daemon 默认 60000。 */
+ /** 给 daemon 的命令超时（毫秒）；daemon 默认 60000。 */
   timeoutMs?: number;
 }
 
@@ -43,9 +43,9 @@ export type DaemonRpcResponse<T = unknown> = DaemonRpcSuccess<T> | DaemonRpcFail
 
 /** 单次调用的可选项：取消信号与超时覆盖。 */
 export interface DaemonCallOptions {
-  /** 调用方取消；中止后 Promise 以 E_CANCELLED 拒绝。 */
+ /** 调用方取消；中止后 Promise 以 E_CANCELLED 拒绝。 */
   signal?: AbortSignal;
-  /** 本次调用的客户端超时（毫秒），覆盖客户端默认值。 */
+ /** 本次调用的客户端超时（毫秒），覆盖客户端默认值。 */
   timeoutMs?: number;
 }
 
@@ -147,7 +147,7 @@ export function daemonHttpBaseUrl(options: {
     if (url.protocol !== 'http:' && url.protocol !== 'https:') {
       throw new TypeError('daemonHttpBaseUrl: baseUrl 必须使用 http: 或 https:');
     }
-    // 保留 baseUrl 里的路径前缀（反向代理场景），只去掉尾部斜杠。
+ // 保留 baseUrl 里的路径前缀（反向代理场景），只去掉尾部斜杠。
     return url.toString().replace(/\/+$/, '');
   }
   const host = normalizeDaemonHost(options.host);
@@ -158,7 +158,7 @@ export function daemonHttpBaseUrl(options: {
 
 /**
  * WebSocket 地址（PROTOCOL.md §3）：
- *   ws://host:port/ws?role=extension&v=<extVersion>
+ * ws://host:port/ws?role=extension&v=<extVersion>
  * 查询参数必须带 role，daemon 对非 extension 的 role 直接 1008 关闭。
  */
 export function daemonWsUrl(options: {
@@ -167,7 +167,7 @@ export function daemonWsUrl(options: {
   secure?: boolean;
   extVersion: string;
   role?: string;
-  /** 远程配对地址（含 token 或自定义路径）直接使用。 */
+ /** 远程配对地址（含 token 或自定义路径）直接使用。 */
   url?: string | null;
 }): string {
   const rawUrl = typeof options.url === 'string' ? options.url.trim() : '';

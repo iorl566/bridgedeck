@@ -3,8 +3,8 @@
 // 只留执行编排：navigate / frame-switch / tab-switch 通过注入 providers 真正执行，
 // 执行后用 sampleIdentity() 采样真实身份证明“确实进入录制目标”，证不出就带 before/after
 // 证据阻断；另含失败解释/摘要/自检。判定与轨迹模型已拆分（经本模块 re-export，公开 API 不变）：
-//   - replay-boundary-trace.js：轨迹归一化/身份序列/身份匹配/providers 归一；
-//   - replay-boundary-judge.js：epoch 判定（matched/needs-action/blocked）与 resume 起点。
+// - replay-boundary-trace.js：轨迹归一化/身份序列/身份匹配/providers 归一；
+// - replay-boundary-judge.js：epoch 判定（matched/needs-action/blocked）与 resume 起点。
 //
 // 运行时消费者：extension/src/replay.js（replayBoundaryCommand / replayNetworkCommand 的
 // boundaryExecution 字段）与 replay-executor.js 的 restoreBoundary provider 契约。
@@ -63,16 +63,16 @@ const UNPROVEN_CODE_OF_ACTION = Object.freeze({
  * 执行边界还原动作，并在每个动作后用真实身份采样证明“确实进入了录制目标”。
  *
  * providers：
- *   - navigate({url, expected, epoch}) → 执行导航；
- *   - switchFrame({frameId, frameUrl, epoch}) → 切换帧；
- *   - switchTab({tabId, epoch}) → 切换 tab；
- *   - sampleIdentity() → 采样当前身份 {documentId?, frameId?, url?, tabId?}；
- *   - resumeAt({fromIndex, epoch}) → 跳到恢复点（可选，只做记录）。
+ * - navigate({url, expected, epoch}) → 执行导航；
+ * - switchFrame({frameId, frameUrl, epoch}) → 切换帧；
+ * - switchTab({tabId, epoch}) → 切换 tab；
+ * - sampleIdentity() → 采样当前身份 {documentId?, frameId?, url?, tabId?}；
+ * - resumeAt({fromIndex, epoch}) → 跳到恢复点（可选，只做记录）。
  *
  * 证明规则（fail-closed）：
- *   - navigate：执行后 URL 键必须等于录制 URL 键；且身份必须发生变化（否则视为“没真的导航”）；
- *   - frame-switch：执行后 frameId 必须等于录制帧；帧 URL 已知时必须匹配；
- *   - tab-switch：执行后 tabId 必须等于录制 tabId。
+ * - navigate：执行后 URL 键必须等于录制 URL 键；且身份必须发生变化（否则视为“没真的导航”）；
+ * - frame-switch：执行后 frameId 必须等于录制帧；帧 URL 已知时必须匹配；
+ * - tab-switch：执行后 tabId 必须等于录制 tabId。
  * 任何一步证不出来 → 带 before/after 证据阻断，绝不继续往下跑。
  *
  * @param {object} boundaryPlanInput
@@ -286,7 +286,7 @@ function proveBoundaryAction(action, row, before, after) {
       };
     }
     if (row.target.frameUrl && after.url) {
-      // 帧还原证明要求 URL 键精确匹配（同源不同路径不算“回到录制帧”）。
+ // 帧还原证明要求 URL 键精确匹配（同源不同路径不算“回到录制帧”）。
       const comparison = frameUrlMatches(row.target.frameUrl, after.url);
       if (!comparison.ok) {
         return {
@@ -364,8 +364,8 @@ export function explainBoundaryExecution(result) {
 /** 边界执行摘要（RPC 字段：有界、稳定）。 */
 export function summarizeBoundaryExecution(result) {
   if (!isObject(result)) return null;
-  // 兼容两种输入：executeBoundaryRestoration 的输出（含 evaluation 子对象）与
-  // evaluateBoundaryExecution 的判定输出（本身就有 matched/needsAction/blocked）。
+ // 兼容两种输入：executeBoundaryRestoration 的输出（含 evaluation 子对象）与
+ // evaluateBoundaryExecution 的判定输出（本身就有 matched/needsAction/blocked）。
   const evaluation = isObject(result.evaluation)
     ? result.evaluation
     : (Array.isArray(result.epochs) && (result.matched !== undefined || result.needsAction !== undefined || result.blocked !== undefined)

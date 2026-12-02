@@ -1,10 +1,10 @@
 /** 长截图期间页面是否“过期”：关键布局指标变化超过容差即视为 stale。
- *  超大页分块/滚动截图可能持续数百毫秒，页面自行增长或重排时需要重拍一次。
+ * 超大页分块/滚动截图可能持续数百毫秒，页面自行增长或重排时需要重拍一次。
  *
- *  第十批-D：在既有 stale 判定之上接 lib/longshot-stale 的归因（growth/width/revision/
- *  bands/dpr/viewport）与重试阶梯。既有字段 stale/changed 的判定逐字不变（判定仍只看原来
- *  那 5 个字段），只新增签名/归因/严重度等字段；新增的 planStaleRecoveryDetailed() 与
- *  staleRetryPlan() 是可选入口，既有调用方（screenshot/tiled-capture）不传新选项时行为不变。
+ * 第十批-D：在既有 stale 判定之上接 lib/longshot-stale 的归因（growth/width/revision/
+ * bands/dpr/viewport）与重试阶梯。既有字段 stale/changed 的判定逐字不变（判定仍只看原来
+ * 那 5 个字段），只新增签名/归因/严重度等字段；新增的 planStaleRecoveryDetailed() 与
+ * staleRetryPlan() 是可选入口，既有调用方（screenshot/tiled-capture）不传新选项时行为不变。
  */
 import { classifyStale, planStaleRetry, staleSignature, summarizeStaleRetries } from './longshot-stale.js';
 
@@ -19,12 +19,12 @@ export function staleMetrics(before, after, options = {}) {
     if (!Number.isFinite(a) || !Number.isFinite(b)) continue;
     if (Math.abs(b - a) > tolerance) changed.push({ field, before: a, after: b });
   }
-  // 归因只加字段：stale 仍是“原来 5 个字段里有没有变化”，归因不会把 stale 翻成 true。
+ // 归因只加字段：stale 仍是“原来 5 个字段里有没有变化”，归因不会把 stale 翻成 true。
   const classification = classifyStale(changed);
   return {
     stale: changed.length > 0,
     changed,
-    // 更宽的页面签名（含 dpr/固定带/文档尺寸），用于日志去重与两次 capture 的对照。
+ // 更宽的页面签名（含 dpr/固定带/文档尺寸），用于日志去重与两次 capture 的对照。
     signature: { before: staleSignature(before), after: staleSignature(after) },
     kinds: classification.kinds,
     dominant: classification.dominant,

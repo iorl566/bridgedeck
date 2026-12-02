@@ -35,7 +35,7 @@ export function createVideoCommand({
   return async function cmdVideo(flags, pos) {
     const sub = pos[1];
     const session = withControl(flags, {});
-    // --dry-run：只构造并打印“将要发出的 RPC / 本机文件操作”，不发任何请求。
+ // --dry-run：只构造并打印“将要发出的 RPC / 本机文件操作”，不发任何请求。
     if (isDryRun(flags)) {
       return preflight('video', sub, { flags, pos, session }, dryRunIo({ isJson, emitJson, print }));
     }
@@ -58,8 +58,8 @@ export function createVideoCommand({
     if (sub === 'recover') {
       const body = await callRpc('video.recover', session, Math.max(timeoutOf(flags), 30000));
       if (!body.ok) {
-        // 失败时扩展会在错误对象上挂一次扫描证据，但 daemon 的错误链只保留 code/message；
-        // CLI 只按错误码/文本给“下一步”，不假装拿到了缺失的扫描明细。
+ // 失败时扩展会在错误对象上挂一次扫描证据，但 daemon 的错误链只保留 code/message；
+ // CLI 只按错误码/文本给“下一步”，不假装拿到了缺失的扫描明细。
         if (!isJson()) {
           const hint = recoveryFailureHint(body.error || {});
           print('恢复摘要：' + hint.classification.code + '（' + hint.classification.label + '）');
@@ -71,7 +71,7 @@ export function createVideoCommand({
       const result = body.result || {};
       const summary = summarizeVideoRecovery(result);
       if (isJson()) {
-        // 只做加法：既有 result 字段一个不动，新增 result.summary（稳定词表 + 下一步）。
+ // 只做加法：既有 result 字段一个不动，新增 result.summary（稳定词表 + 下一步）。
         emitJson({ ...body, result: { ...result, summary } });
         return 0;
       }
@@ -96,7 +96,7 @@ export function createVideoCommand({
         listed = expectOkBody(await callRpc('video.list', session, timeoutOf(flags)), 'video list');
         record = (listed.recordings || []).find((item) => !id || item.id === id);
         if (record) break;
-        // 录制刚结束、封装尚未完成时 list 可能短暂为空：给约 3s 宽限，避免把“收尾中”误报成 E_NOT_FOUND。
+ // 录制刚结束、封装尚未完成时 list 可能短暂为空：给约 3s 宽限，避免把“收尾中”误报成 E_NOT_FOUND。
         if (attempt < 5) await new Promise((resolve) => setTimeout(resolve, 500));
       }
       if (!record) {
@@ -168,16 +168,16 @@ export function createVideoCommand({
       assertUsableOut(flags.out);
       let body = await callRpc('video.fetch', { ...session, recording: String(id) }, Math.max(timeoutOf(flags), 120000));
       for (let attempt = 0; attempt < 6 && !body.ok && /找不到录制|E_NOT_FOUND/i.test(String((body.error && body.error.code) || '') + ' ' + String((body.error && body.error.message) || '')); attempt += 1) {
-        // 刚 stop 的录制可能还在收尾：save 先宽限等待，再判定不存在。
+ // 刚 stop 的录制可能还在收尾：save 先宽限等待，再判定不存在。
         await new Promise((resolve) => setTimeout(resolve, 500));
         body = await callRpc('video.fetch', { ...session, recording: String(id) }, Math.max(timeoutOf(flags), 120000));
       }
       if (!body.ok) return outputFailure(body);
       const result = body.result || {};
       const journal = result.journal || null;
-      // 已带 sidx 的可 seek 文件由 worker 截好，CLI 不再按 raw complete_bytes 裁剪（偏移已变）。
+ // 已带 sidx 的可 seek 文件由 worker 截好，CLI 不再按 raw complete_bytes 裁剪（偏移已变）。
       const completeBytes = !result.indexed && journal && Number(journal.trailing_bytes) > 0 ? Number(journal.complete_bytes) : undefined;
-      // fMP4 → faststart（moov 前置）：packet 级 remux，不解码；失败回退原始字节。
+ // fMP4 → faststart（moov 前置）：packet 级 remux，不解码；失败回退原始字节。
       let remux = null;
       let remuxError = null;
       const alreadyFaststart = result.faststart === true;

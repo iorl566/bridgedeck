@@ -1,0 +1,85 @@
+{
+  "schema": "bridge.rust-real-extension/1",
+  "verdict": "PASS",
+  "browser": "edge",
+  "rustDaemon": {
+    "version": "0.1.0",
+    "port": 53952
+  },
+  "fixture": "http://127.0.0.1:53930/test.html",
+  "steps": [
+    {
+      "step": "扩展连接 Rust daemon",
+      "ok": true,
+      "exit": 0,
+      "detail": "browsers>=1"
+    },
+    {
+      "step": "status",
+      "ok": true,
+      "exit": 0,
+      "detail": "{\"ok\":true,\"result\":{\"auth\":{\"blocked\":[],\"tracked\":0},\"browsers\":[{\"browser\":\"edge\",\"connectedAt\":1796191780654,\"extensionVersion\":\"0.4.5\",\"instanceId\":\"24706c7b-5735-44c7-bdba-a7525b926587\",\"version\":\"158.0.0.0\"}],\"com"
+    },
+    {
+      "step": "session start",
+      "ok": true,
+      "exit": 0,
+      "detail": "{\"ok\":true,\"result\":{\"at\":1796191781836,\"borrowed\":false,\"controlMode\":\"auto\",\"instanceId\":\"24706c7b-5735-44c7-bdba-a7525b926587\",\"sessionId\":\"s4821f0154d30\",\"shared\":false,\"state\":\"ready\",\"tabId\":1369855473,\"title\":\"\",\""
+    },
+    {
+      "step": "navigate",
+      "ok": true,
+      "exit": 0,
+      "detail": "{\"ok\":true,\"result\":{\"receipt\":{\"effectState\":\"committed\",\"frameId\":0,\"method\":\"navigate\",\"recovery\":null,\"ref\":null,\"revision\":0},\"title\":\"RustE2E\",\"url\":\"http://127.0.0.1:53930/test.html\"},\"schema\":\"bb.cli/1\",\"command\""
+    },
+    {
+      "step": "observe",
+      "ok": true,
+      "exit": 0,
+      "detail": "{\"ok\":true,\"result\":{\"observation\":\"- document \\\"RustE2E\\\"\\n  - heading \\\"Rust daemon E2E\\\" [level=1]\\n  - textbox \\\"姓名\\\" [@e1]\\n  - button \\\"提交\\\" [@e2]\",\"observationId\":\"ob_1369_7a563ed61a92\",\"refs\":2,\"revision\":1,\"titl"
+    },
+    {
+      "step": "get-html",
+      "ok": true,
+      "exit": 0,
+      "detail": "{\"ok\":true,\"result\":{\"html\":\"<html lang=\\\"zh\\\"><head><meta charset=\\\"utf-8\\\"><title>RustE2E</title></head><body><h1 id=\\\"title\\\">Rust daemon E2E</h1><input id=\\\"name\\\" placeholder=\\\"姓名\\\"><button id=\\\"go\\\" onclick=\\\"docum"
+    },
+    {
+      "step": "fill",
+      "ok": true,
+      "exit": 0,
+      "detail": "{\"ok\":true,\"result\":{\"actual_value\":\"RustE2E\",\"cleanupState\":\"ok\",\"effectState\":\"committed\",\"expected_value\":\"RustE2E\",\"formatted\":false,\"journal_id\":\"aj_mx5q7m4b_fj1h_001\",\"matches\":true,\"ok\":true,\"phase\":\"pointer\",\"rec"
+    },
+    {
+      "step": "click",
+      "ok": true,
+      "exit": 0,
+      "detail": "{\"ok\":true,\"result\":{\"cleanupState\":\"ok\",\"effectState\":\"committed\",\"journal_id\":\"aj_mx5q7m7y_35ar_002\",\"ok\":true,\"phase\":\"pointer\",\"pointer_moves\":{\"dropped\":0,\"dropped_reasons\":{},\"kept\":3,\"last\":{\"x\":206.3359375,\"y\":10"
+    },
+    {
+      "step": "read #out",
+      "ok": true,
+      "exit": 0,
+      "detail": "{\"ok\":true,\"result\":{\"fields\":[{\"contentEditable\":false,\"disabled\":false,\"name\":\"\",\"readonly\":false,\"required\":false,\"tag\":\"div\",\"type\":\"div\",\"value\":\"RustE2E\"}],\"revision\":7},\"schema\":\"bb.cli/1\",\"command\":\"read\"}"
+    },
+    {
+      "step": "screenshot",
+      "ok": true,
+      "exit": 0,
+      "detail": "{\"ok\":true,\"result\":{\"dataUrl\":\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABDQAAAKUCAIAAAB0QP/5AAAQAElEQVR4nOzdDXRV5YHo/X2SAMHP0KpNZrQljFiTwoyhcqdQ7dRQZ15DcdUweq9k7BoNdZaF+k4l6lulzjsdsFdNnLkW7LQS27cWnNsuwh0p4c44xtXaAe"
+    },
+    {
+      "step": "session stop",
+      "ok": true,
+      "exit": 0,
+      "detail": "{\"ok\":true,\"result\":{\"count\":1,\"failed\":[],\"ok\":true,\"stopped\":1},\"schema\":\"bb.cli/1\",\"command\":\"session\"}"
+    }
+  ],
+  "passed": 11,
+  "total": 11,
+  "capturedAt": "2026-12-02T06:09:44.535Z",
+  "extensionKind": "product-0.4.5",
+  "extDir": "extension",
+  "command": "node tools/migration/rust-real-extension-e2e.mjs",
+  "log": "reports/phase3/rust-real-extension-e2e.log"
+}

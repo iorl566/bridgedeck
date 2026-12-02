@@ -28,7 +28,7 @@ function chromeSessionStorage() {
       return createChromeStorageAdapter(chrome.storage.session);
     }
   } catch {
-    // 无 chrome.storage 时降级到内存（单测 / 非扩展环境）
+ // 无 chrome.storage 时降级到内存（单测 / 非扩展环境）
   }
   return null;
 }

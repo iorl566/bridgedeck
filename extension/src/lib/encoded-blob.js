@@ -8,7 +8,7 @@ import { ENCODED_STORE_CODES } from './video-codes.js';
 
 export async function readEncodedChunks(recordingId) {
   const id = String(recordingId || '');
-  // indexedDB 不可用（node 单测/受限环境）时视为没有 IDB 分块，由调用方判定 none。
+ // indexedDB 不可用（node 单测/受限环境）时视为没有 IDB 分块，由调用方判定 none。
   const all = await readChunks().catch(() => []);
   return (all || [])
     .filter((item) => item && String(item.key || '').startsWith('enc:' + id + ':'))
@@ -18,7 +18,7 @@ export async function readEncodedChunks(recordingId) {
 /**
  * 组装编码录制，返回 { blob, plan, manifest, evidence, assembly }。
  * assembly：manifest（按 manifest 恢复）/ raw-fallback（manifest 不可恢复时全量拼）/
- *           raw（无 manifest）/ idb（IndexedDB 兜底）/ none。
+ * raw（无 manifest）/ idb（IndexedDB 兜底）/ none。
  */
 export async function assembleEncodedRecording(recordingId, options = {}) {
   const id = String(recordingId || '');
@@ -87,7 +87,7 @@ export async function assembleEncodedBlob(recordingId, options = {}) {
   const result = await assembleEncodedRecording(recordingId, options);
   if (result.blob) {
     try {
-      // 把组装来源/恢复计划附在 Blob 上（offscreen-recovery 忽略，SW 侧恢复审计可读）。
+ // 把组装来源/恢复计划附在 Blob 上（offscreen-recovery 忽略，SW 侧恢复审计可读）。
       result.blob.recovery = {
         assembly: result.assembly,
         plan: result.plan
@@ -104,7 +104,7 @@ export async function assembleEncodedBlob(recordingId, options = {}) {
         evidence: result.evidence,
       };
     } catch {
-      // Blob 不可扩展时忽略（只影响证据，不影响恢复本身）
+ // Blob 不可扩展时忽略（只影响证据，不影响恢复本身）
     }
   }
   return result.blob;

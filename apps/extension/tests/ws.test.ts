@@ -49,7 +49,7 @@ function openAndAck(harness: Harness, ack: Record<string, unknown> = {}): void {
     type: 'hello-ack',
     instanceId: 'abcd1234',
     daemonVersion: '0.3.0',
-    protocol: '1.9',
+    protocol: '2.0',
     capabilities: ['observe', 'screenshot'],
     ...ack,
   });
@@ -79,7 +79,7 @@ test('连接 URL 带 role/v；hello 首帧字段完整；hello-ack 后进入 con
   assert.ok(hello);
   assert.equal(hello.type, 'hello');
   assert.equal(hello.role, 'extension');
-  assert.equal(hello.protocol, '1.9');
+  assert.equal(hello.protocol, '2.0');
   assert.equal(hello.extVersion, '0.3.0');
   assert.equal(hello.browser, 'edge');
   assert.equal(hello.browserVersion, '150.0.0.0');
@@ -103,7 +103,7 @@ test('连接 URL 带 role/v；hello 首帧字段完整；hello-ack 后进入 con
     type: 'hello-ack',
     instanceId: 'abcd1234',
     daemonVersion: '0.3.0',
-    protocol: '1.9',
+    protocol: '2.0',
     capabilities: ['observe'],
   });
   assert.equal(harness.socket.state, 'connected');
@@ -111,7 +111,7 @@ test('连接 URL 带 role/v；hello 首帧字段完整；hello-ack 后进入 con
   const snapshot = harness.socket.snapshot();
   assert.equal(snapshot.instanceId, 'abcd1234');
   assert.equal(snapshot.daemonVersion, '0.3.0');
-  assert.equal(snapshot.daemonProtocol, '1.9');
+  assert.equal(snapshot.daemonProtocol, '2.0');
   assert.deepEqual(snapshot.capabilities.length, 12);
   assert.ok(snapshot.connectedAt !== null);
   assert.deepEqual(harness.states, ['idle', 'connecting', 'handshaking', 'connected']);
@@ -208,7 +208,7 @@ test('call 超时 → E_TIMEOUT；迟到 call-res 被忽略', async () => {
     return true;
   });
   assert.equal(harness.socket.snapshot().pendingCalls, 0);
-  // 迟到的回包不应抛未处理异常，也不应复活调用。
+ // 迟到的回包不应抛未处理异常，也不应复活调用。
   harness.transport.latest().receive({ type: 'call-res', id: 'ws-1', ok: true, result: { late: true } });
   assert.equal(harness.socket.snapshot().pendingCalls, 0);
 });
@@ -240,7 +240,7 @@ test('ensureConnected 等待握手成功；无 daemon 时超时', async () => {
   const harness = createHarness();
   const waiting = harness.socket.ensureConnected(500);
   harness.transport.latest().driveOpen();
-  harness.transport.latest().receive({ type: 'hello-ack', instanceId: 'abcd1234', protocol: '1.9' });
+  harness.transport.latest().receive({ type: 'hello-ack', instanceId: 'abcd1234', protocol: '2.0' });
   await waiting;
   assert.equal(harness.socket.isConnected(), true);
 
@@ -326,7 +326,7 @@ test('断线按指数退避重连，成功后重置尝试计数；hello 带上�
   assert.equal(harness.transport.sockets.length, 2);
   assert.equal(harness.transport.latest().url, harness.transport.sockets[0]?.url);
 
-  // 第二次握手也失败：退避翻倍（100 → 200）。
+ // 第二次握手也失败：退避翻倍（100 → 200）。
   harness.transport.latest().driveOpen();
   harness.transport.latest().driveServerClose(1006, 'still down');
   assert.equal(harness.socket.snapshot().reconnectAttempts, 2);
@@ -335,11 +335,11 @@ test('断线按指数退避重连，成功后重置尝试计数；hello 带上�
   harness.transport.clock.advance(1);
   assert.equal(harness.transport.sockets.length, 3);
 
-  // 第三次成功：实例 id 复用 + 尝试计数清零。
+ // 第三次成功：实例 id 复用 + 尝试计数清零。
   harness.transport.latest().driveOpen();
   const hello = harness.transport.latest().lastFrame();
   assert.equal(hello?.instanceId, 'abcd1234');
-  harness.transport.latest().receive({ type: 'hello-ack', instanceId: 'abcd1234', protocol: '1.9' });
+  harness.transport.latest().receive({ type: 'hello-ack', instanceId: 'abcd1234', protocol: '2.0' });
   assert.equal(harness.socket.state, 'connected');
   assert.equal(harness.socket.snapshot().reconnectAttempts, 0);
 });
@@ -362,14 +362,14 @@ test('心跳看门狗：长时间没有帧则断线重连；收到帧则保活',
   harness.socket.start();
   openAndAck(harness);
 
-  // 先证明有帧时不会被误杀：每 200ms 收到一个 ping。
+ // 先证明有帧时不会被误杀：每 200ms 收到一个 ping。
   for (let index = 0; index < 3; index += 1) {
     harness.transport.clock.advance(200);
     harness.transport.latest().receive({ type: 'ping' });
     assert.equal(harness.socket.state, 'connected');
   }
 
-  // 然后完全静默：500ms 后看门狗触发。
+ // 然后完全静默：500ms 后看门狗触发。
   harness.transport.clock.advance(500);
   assert.equal(harness.socket.state, 'reconnecting');
   assert.equal(harness.socket.lastError?.code, 'E_HEARTBEAT_TIMEOUT');

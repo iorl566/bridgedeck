@@ -51,7 +51,7 @@ export function redactBody(text) {
       };
       return JSON.stringify(walk(JSON.parse(trimmed)));
     } catch {
-      // 不是合法 JSON，退回文本规则
+ // 不是合法 JSON，退回文本规则
     }
   }
   return value.replace(/(["']?(?:password|passwd|pwd|token|access_token|refresh_token|secret|api_key|apikey|authorization|cookie|session|otp)["']?\s*[:=]\s*)("[^"]*"|'[^']*'|[^&\s,}]+)/gi, '$1' + REDACTED);

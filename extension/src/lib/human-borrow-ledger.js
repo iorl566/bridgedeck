@@ -2,9 +2,9 @@
 //
 // 从 borrow.js 拆出的“叶子”部分：旅程状态、事件、迁移表、异常/错误码、哈希链工具。
 // 拆出原因：
-//   1. extension/src 单文件 ≤1100 行（architecture-guards.test.mjs），账本实现 + 对账逻辑
-//      放在同一文件会超预算；
-//   2. 这些是“证据格式契约”，CLI/诊断/单测只依赖它们，不应被实现细节牵动。
+// 1. extension/src 单文件 ≤1100 行（architecture-guards.test.mjs），账本实现 + 对账逻辑
+//    放在同一文件会超预算；
+// 2. 这些是“证据格式契约”，CLI/诊断/单测只依赖它们，不应被实现细节牵动。
 //
 // 哈希链：entry.digest = FNV-1a(prevDigest + {seq,kind,at,data})，用于事后发现证据被改动，
 // 不是密码学签名。链为空时 digest 由 extra 计算，保证“空链封存也能校验”。
@@ -127,8 +127,8 @@ export function chainEntry(previous, payload) {
 export function sealChain(entries, extra = {}) {
   const list = (Array.isArray(entries) ? entries : []).map((entry) => ({ ...entry }));
   const digest = list.length ? list[list.length - 1].digest : evidenceDigest({ empty: true, extra });
-  // 第二轮：封存时附带来源摘要（事件种类/offered surface/决策序列），只加字段不改既有 digest 语义；
-  // verifyChain 会在字段存在时一起复算，用于发现“条目没改但摘要被替换”的伪造。
+ // 第二轮：封存时附带来源摘要（事件种类/offered surface/决策序列），只加字段不改既有 digest 语义；
+ // verifyChain 会在字段存在时一起复算，用于发现“条目没改但摘要被替换”的伪造。
   const sourceSummary = summarizeChainSources(list);
   return {
     version: 1,
@@ -150,7 +150,7 @@ export function sealChain(entries, extra = {}) {
  * 链条目来源摘要：把 entries 里的事件种类/决策/surface 聚合成可复算摘要。
  * @param {Array} entriesInput
  * @returns {{entries:number, kinds:object, firstAt:number, lastAt:number, decisions:Array,
- *            surfaces:Array, sourceDigest:string}}
+ * surfaces:Array, sourceDigest:string}}
  */
 export function summarizeChainSources(entriesInput) {
   const entries = (Array.isArray(entriesInput) ? entriesInput : []).filter((entry) => entry && typeof entry === 'object');
@@ -216,7 +216,7 @@ export function verifyChain(sealed) {
     previous = entry;
   }
   const digest = previous ? previous.digest : evidenceDigest({ empty: true, extra: sealed.extra || null });
-  // 第二轮：sourceDigest 存在时一起复算（空链/旧证书没有该字段时行为与之前完全一致）。
+ // 第二轮：sourceDigest 存在时一起复算（空链/旧证书没有该字段时行为与之前完全一致）。
   let sourcesOk = true;
   if (sealed.sourceDigest !== undefined) {
     sourcesOk = summarizeChainSources(sealed.entries).sourceDigest === sealed.sourceDigest;

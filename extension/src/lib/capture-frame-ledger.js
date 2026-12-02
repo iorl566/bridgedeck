@@ -5,20 +5,20 @@
 // 只能看到“尺寸/字节数不对”，拿不到“哪一帧、为什么、要不要重绘”的证据。
 //
 // 本模块把“帧”收敛成统一台账对象，并把帧级对账做成可单测的纯函数：
-//   * frameSignature()/frameDigest()  —— 帧身份的确定性签名（几何 + 角色 + 哈希链）；
-//   * normalizeFrame()/buildFrameIndex() —— 非法帧剔除、重复帧折叠、乱序检测；
-//   * reconcileFrames()               —— 期望帧（计划）↔ 实采帧的逐帧对账：
-//                                        missing / extra / duplicate / misaligned /
-//                                        reordered / hash-mismatch / 覆盖缺口；
-//   * frameCoverage()                 —— 帧区间合并后的覆盖比例与缺口（长截图拼接/视频时间轴共用）；
-//   * createFrameLedger()/appendFrame()/diffFrameLedger() —— 运行时增量台账（不可变更新）；
-//   * frameReportWire()/describeFrameReport() —— 协议字段与一行日志。
+// * frameSignature()/frameDigest() —— 帧身份的确定性签名（几何 + 角色 + 哈希链）；
+// * normalizeFrame()/buildFrameIndex() —— 非法帧剔除、重复帧折叠、乱序检测；
+// * reconcileFrames() —— 期望帧（计划）↔ 实采帧的逐帧对账：
+//    missing / extra / duplicate / misaligned /
+//    reordered / hash-mismatch / 覆盖缺口；
+// * frameCoverage() —— 帧区间合并后的覆盖比例与缺口（长截图拼接/视频时间轴共用）；
+// * createFrameLedger()/appendFrame()/diffFrameLedger() —— 运行时增量台账（不可变更新）；
+// * frameReportWire()/describeFrameReport() —— 协议字段与一行日志。
 //
 // 设计约束：
-//   1) 纯计算，不依赖 DOM/Canvas/IDB/chrome.*，Service Worker 与 Node 单测共用；
-//   2) 所有导出函数对 null/NaN/字符串输入都给“可解释的降级结果”，不抛异常（除非显式要求）；
-//   3) 对账只回答“发生了什么”，重绘策略在 lib/longshot-repaint.js / lib/video-*.js；
-//   4) 帧字段只增不改：既有采集路径不引用本模块时行为完全不变（接线方按需读取新字段）。
+// 1) 纯计算，不依赖 DOM/Canvas/IDB/chrome.*，Service Worker 与 Node 单测共用；
+// 2) 所有导出函数对 null/NaN/字符串输入都给“可解释的降级结果”，不抛异常（除非显式要求）；
+// 3) 对账只回答“发生了什么”，重绘策略在 lib/longshot-repaint.js / lib/video-*.js；
+// 4) 帧字段只增不改：既有采集路径不引用本模块时行为完全不变（接线方按需读取新字段）。
 
 export const CAPTURE_FRAME_VERSION = 1;
 
@@ -157,9 +157,9 @@ export function normalizeFrameKind(value) {
  */
 export function frameIdentity(frame) {
   const source = isPlainObject(frame) ? frame : {};
-  // 高度口径：drawHeight（绘制高）优先，其次 height，最后 pageHeight 兜底；
-  // pageHeight（页面覆盖高）优先，其次 drawHeight，最后 height 兜底。两条路径互相兜底，
-  // 这样 tiled-capture 的段（有 pageHeight/drawHeight）和恢复侧 tile（只有 height）都能对账。
+ // 高度口径：drawHeight（绘制高）优先，其次 height，最后 pageHeight 兜底；
+ // pageHeight（页面覆盖高）优先，其次 drawHeight，最后 height 兜底。两条路径互相兜底，
+ // 这样 tiled-capture 的段（有 pageHeight/drawHeight）和恢复侧 tile（只有 height）都能对账。
   const height = intOr(source.drawHeight != null ? source.drawHeight : (source.height != null ? source.height : source.pageHeight), 0);
   const pageHeight = intOr(source.pageHeight != null ? source.pageHeight : (source.drawHeight != null ? source.drawHeight : source.height), 0);
   const [pageY, drawY, width, dpr, index] = intTuple(
@@ -276,7 +276,7 @@ export function buildFrameIndex(frames) {
       continue;
     }
     const frame = normalized.frame;
-    // 只在同一 kind 内比较序号，避免视频分片与长截图段混排时误报乱序。
+ // 只在同一 kind 内比较序号，避免视频分片与长截图段混排时误报乱序。
     const order = frame.index;
     if (order < lastKey) reordered = true;
     lastKey = Math.max(lastKey, order);
@@ -380,8 +380,8 @@ export function frameCoverage(frames, options = {}) {
     }
     if (cursor < total) gaps.push({ start: cursor, end: total, length: total - cursor });
   }
-  // 有总长时“覆盖”= 落在 [0,total) 内的合并长度（不能把越界部分算成覆盖）；
-  // 没有总长时退回调用的合并长度（用于“有多少帧、总覆盖多大”的估计）。
+ // 有总长时“覆盖”= 落在 [0,total) 内的合并长度（不能把越界部分算成覆盖）；
+ // 没有总长时退回调用的合并长度（用于“有多少帧、总覆盖多大”的估计）。
   const covered = total > 0 ? Math.min(total, coveredWithin) : merged.total;
   const ratio = total > 0 ? covered / total : (merged.merged.length ? 1 : 0);
   return {
@@ -409,10 +409,10 @@ function stateCounts(frames) {
  * 帧级对账：期望帧（计划）↔ 实采帧。
  *
  * @param {{
- *   expected?: object[], captured?: object[],
- *   tolerance?: number, dprTolerance?: number,
- *   totalHeight?: number, totalMs?: number, mode?: 'page'|'time',
- *   requireHash?: boolean, now?: number,
+ * expected?: object[], captured?: object[],
+ * tolerance?: number, dprTolerance?: number,
+ * totalHeight?: number, totalMs?: number, mode?: 'page'|'time',
+ * requireHash?: boolean, now?: number,
  * }} [params]
  * @returns {object} 对账报告（ok/action/counts/missing/extra/duplicates/mismatched/coverage/evidence）
  */
@@ -479,7 +479,7 @@ export function reconcileFrames(params = {}) {
     mismatched: mismatched.length,
     hashMismatched: hashMismatched.length,
     reordered: capturedIndex.reordered === true,
-    // 帧生命周期状态计数放在子对象里，避免和 missing/duplicate 这类对账计数撞名。
+ // 帧生命周期状态计数放在子对象里，避免和 missing/duplicate 这类对账计数撞名。
     states: stateCounts(capturedList),
   };
   const issues = [];

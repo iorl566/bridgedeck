@@ -49,7 +49,7 @@ function numbersIn(text) {
 export function parseRowTransform(value) {
   const raw = value === undefined || value === null ? '' : String(value).trim();
   if (raw === '' || raw.toLowerCase() === 'none') return { x: 0, y: 0, raw };
-  // 只取括号内的数字，避免把 translate3d 里的 3 当成平移量。
+ // 只取括号内的数字，避免把 translate3d 里的 3 当成平移量。
   const inner = /\(([^)]*)\)/.exec(raw);
   const numbers = inner ? numbersIn(inner[1]) : [];
   if (/^matrix3d\(/i.test(raw)) {
@@ -61,7 +61,7 @@ export function parseRowTransform(value) {
   if (/translatey\(/i.test(raw)) return { x: 0, y: Number(numbers[0]) || 0, raw };
   if (/translate3d\(/i.test(raw)) return { x: Number(numbers[0]) || 0, y: Number(numbers[1]) || 0, raw };
   if (/translate\(/i.test(raw)) return { x: Number(numbers[0]) || 0, y: Number(numbers[1]) || 0, raw };
-  // rotate/scale 等不含平移：按 0 处理，稳定性交给其它检查。
+ // rotate/scale 等不含平移：按 0 处理，稳定性交给其它检查。
   return { x: 0, y: 0, raw };
 }
 
@@ -106,18 +106,18 @@ export function classifyVirtualRow(facts = {}) {
 
   checks.push(check('role', kind !== 'unknown', { role: role || null, tag: tag || null, kind }));
 
-  // aria-rowindex 与 data-index 是两条独立来源；回收/重排时经常只更新其中一条。
+ // aria-rowindex 与 data-index 是两条独立来源；回收/重排时经常只更新其中一条。
   const indexMismatch = ariaRowIndex !== null && dataIndex !== null && ariaRowIndex !== dataIndex;
   checks.push(check('index', !indexMismatch, { ariaRowIndex, dataIndex }));
 
-  // 与上次观测相比行号变了：同一 DOM 位置被复用成了另一行。
+ // 与上次观测相比行号变了：同一 DOM 位置被复用成了另一行。
   const indexShifted = previousRowIndex !== null && rowIndex !== null && previousRowIndex !== rowIndex;
   checks.push(check('index-shift', !indexShifted, { previousRowIndex, rowIndex }));
 
   const keyChanged = previousRowKey !== null && rowKey !== null && previousRowKey !== rowKey;
   checks.push(check('row-key', !keyChanged, { rowKey, previousRowKey }));
 
-  // 虚拟列表用 transform 把行平移到可视区；非零平移 = 行位置不可信。
+ // 虚拟列表用 transform 把行平移到可视区；非零平移 = 行位置不可信。
   const translated = Math.abs(transform.y) > TRANSLATE_TOLERANCE_PX || Math.abs(transform.x) > TRANSLATE_TOLERANCE_PX;
   checks.push(check('transform', !translated, { translateX: transform.x, translateY: transform.y, raw: transform.raw || null }));
 
@@ -154,8 +154,8 @@ export function classifyVirtualRow(facts = {}) {
 
 // ---------------------------------------------------------------------------
 // 行锚点契约（camelCase）：observe payload 的 node.anchor = {
-//   ariaRowIndex, dataIndex, transform, rowKey, rowText, containerScrollTop,
-//   recycled, role, tag
+// ariaRowIndex, dataIndex, transform, rowKey, rowText, containerScrollTop,
+// recycled, role, tag
 // }
 // 动作层（fill/click）在派发前拿“当前 anchor”和期望 anchor 逐字段比对；
 // 这里的函数全部是纯函数，扩展运行时与真实 DOM 夹具共用。
@@ -183,7 +183,7 @@ function normalizeText(value) {
 
 function digestText(value) {
   const text = normalizeText(value);
-  // 只用于证据比对：长度 + 首尾采样哈希，不保存页面正文。
+ // 只用于证据比对：长度 + 首尾采样哈希，不保存页面正文。
   let hash = 5381;
   const sample = text.slice(0, 24) + '|' + text.slice(-24);
   for (let index = 0; index < sample.length; index += 1) {
@@ -202,7 +202,7 @@ export function normalizeRowAnchor(anchor) {
   const dataIndex = pickNumber(anchor, ['dataIndex', 'data_index', 'data-index']);
   const rowKey = pickString(anchor, ['rowKey', 'row_key', 'dataRowKey', 'data-row-key', 'key']);
   const rowText = pickString(anchor, ['rowText', 'row_text', 'text']);
-  // transform 可能是原始 computed string，也可能是已经解析过的 { x, y, raw }：两者都要兼容。
+ // transform 可能是原始 computed string，也可能是已经解析过的 { x, y, raw }：两者都要兼容。
   const rawTransform = anchor.transform;
   let transform;
   if (rawTransform && typeof rawTransform === 'object') {
@@ -361,8 +361,8 @@ function checkItem(name, ok, detail) {
 /**
  * 期望 anchor（observe 时）与当前 anchor（动作前）的逐字段比对。
  * 返回结构：
- *   稳定：{ ok:true, stable:true, guard:'virtual-row', reason:'stable', checks, rowIndex, kind, evidence }
- *   不稳定：{ ok:false, stable:false, code:'E_TARGET_MISMATCH', guard:'virtual-row', reason, message, evidence, checks }
+ * 稳定：{ ok:true, stable:true, guard:'virtual-row', reason:'stable', checks, rowIndex, kind, evidence }
+ * 不稳定：{ ok:false, stable:false, code:'E_TARGET_MISMATCH', guard:'virtual-row', reason, message, evidence, checks }
  */
 export function compareRowAnchor(expectedAnchor, currentAnchor, options = {}) {
   const expected = normalizeRowAnchor(expectedAnchor);
@@ -399,7 +399,7 @@ export function compareRowAnchor(expectedAnchor, currentAnchor, options = {}) {
     checks.push(checkItem('current-anchor', false, { cause }));
   } else {
     checks.push(checkItem('current-anchor', true, { cause: options.cause || 'anchor' }));
-    // 当前行事实自己带“已回收”标记：页面/页面库已经证明这一行被复用过。
+ // 当前行事实自己带“已回收”标记：页面/页面库已经证明这一行被复用过。
     checks.push(checkItem('current-recycled', current.recycled !== true, { recycled: current.recycled }));
     checks.push(checkItem('row-index', !(expectIndex !== null && currentIndex !== null && expectIndex !== currentIndex), {
       expected: expectIndex,

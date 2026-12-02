@@ -4,7 +4,7 @@
 // * 每个 tab 只 attach 一次；动作结束不立即 detach，而是进入 75s 空闲软分离窗口。
 // * 长生命周期 feature（dialog/network/video/emulate/session 等）持有期间不分离。
 // * 会话标签页 attach 后启用 Emulation.setFocusEmulationEnabled，让后台 Agent Window
-//   可以直接接收原生输入，不需要切 tab / 抢窗口焦点。
+//    可以直接接收原生输入，不需要切 tab / 抢窗口焦点。
 // * session 停止或 tab 关闭时强制 detach，并关闭焦点仿真。
 import { bridgeError, mapChromeError } from './errors.js';
 import { log } from './log.js';
@@ -87,11 +87,11 @@ if (debuggerApi && debuggerApi.onDetach) {
     if (intentionalDetach.has(source.tabId)) {
       intentionalDetach.delete(source.tabId);
     } else {
-      // 外部分离（DevTools 接管、渲染进程重建、浏览器侧回收）：保存持有者，重挂时恢复。
+ // 外部分离（DevTools 接管、渲染进程重建、浏览器侧回收）：保存持有者，重挂时恢复。
       const held = users.get(source.tabId);
       if (held && held.size) pendingUsers.set(source.tabId, new Set(held));
       if (emulatedTabs.has(source.tabId)) pendingEmulated.add(source.tabId);
-      // 记录分离时页面签名：重挂时若 URL/title 已变，不再恢复旧持有者。
+ // 记录分离时页面签名：重挂时若 URL/title 已变，不再恢复旧持有者。
       try {
         chrome.tabs.get(source.tabId).then((tab) => {
           const signature = signatureOfTab(tab);
@@ -137,7 +137,7 @@ export async function attach(tabId) {
     const state = { tabId, handlers: new Map(), onDetach: null };
     states.set(tabId, state);
     touch(tabId);
-    // 对账：上次软分离/外部分离时保存的持有者与焦点仿真，在重挂后恢复。
+ // 对账：上次软分离/外部分离时保存的持有者与焦点仿真，在重挂后恢复。
     let signatureChanged = false;
     const pendingSignature = pendingSignatures.get(tabId);
     if (pendingSignature) {
@@ -234,8 +234,8 @@ export async function send(tabId, method, params) {
     return await call();
   } catch (error) {
     if (!NOT_ATTACHED_RE.test(String((error && error.message) || error))) throw error;
-    // 本地还记着"已挂载"，浏览器侧却已经分离（service worker 休眠后状态丢失、
-    // 渲染进程重建、错误页接管等）。丢掉陈旧状态、重新 attach，再试一次。
+ // 本地还记着"已挂载"，浏览器侧却已经分离（service worker 休眠后状态丢失、
+ // 渲染进程重建、错误页接管等）。丢掉陈旧状态、重新 attach，再试一次。
     log('debugger 状态陈旧（' + method + '），重新挂载 tab=' + tabId);
     const held = users.get(tabId);
     if (held && held.size) pendingUsers.set(tabId, new Set(held));
@@ -265,7 +265,7 @@ export async function armTab(tabId) {
   const epoch = detachEpoch.get(tabId) || 0;
   await acquire(tabId, 'session');
   if ((detachEpoch.get(tabId) || 0) !== epoch) {
-    // 预挂期间 session 已停止：撤销这次迟到的 attach。
+ // 预挂期间 session 已停止：撤销这次迟到的 attach。
     await detach(tabId).catch(() => {});
     return false;
   }
@@ -302,7 +302,7 @@ export async function simulateExternalDetach(tabId) {
 
 export async function detach(tabId) {
   bumpEpoch(tabId);
-  // 显式分离不参与"重挂恢复"：清掉待恢复项，并标记本次 onDetach 是预期的。
+ // 显式分离不参与"重挂恢复"：清掉待恢复项，并标记本次 onDetach 是预期的。
   intentionalDetach.add(tabId);
   pendingUsers.delete(tabId);
   pendingEmulated.delete(tabId);
@@ -324,7 +324,7 @@ export async function detach(tabId) {
     try {
       await send(tabId, 'Emulation.setFocusEmulationEnabled', { enabled: false });
     } catch {
-      // 页面可能已关闭；继续 detach
+ // 页面可能已关闭；继续 detach
     }
   }
   try {
@@ -379,7 +379,7 @@ async function sweepIdleDebuggers() {
 const IDLE_ALARM = 'bb-debugger-idle';
 try {
   if (chrome.alarms && typeof chrome.alarms.create === 'function' && chrome.alarms.onAlarm) {
-    // MV3 service worker 会被挂起，用 alarms 而不是 setInterval 保证 sweeper 能醒来。
+ // MV3 service worker 会被挂起，用 alarms 而不是 setInterval 保证 sweeper 能醒来。
     chrome.alarms.create(IDLE_ALARM, { periodInMinutes: 0.5 });
     chrome.alarms.onAlarm.addListener((alarm) => {
       if (alarm && alarm.name === IDLE_ALARM) void sweepIdleDebuggers();

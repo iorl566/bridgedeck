@@ -11,9 +11,9 @@
  * no-op projection.
  * @param {import('./chromium-cdp.js').CdpFrameGraph} graph Discovered frames.
  * @param {ReadonlyMap<string, import('./chromium-cdp.js').CdpTarget>} unavailable
- *   Frame ids that cannot be queried, mapped to the target that failed.
+ * Frame ids that cannot be queried, mapped to the target that failed.
  * @returns {import('./chromium-cdp.js').CdpFrameGraph} Projected graph whose
- *   `frames` excludes the unavailable subtrees.
+ * `frames` excludes the unavailable subtrees.
  */
 export function omitFrameSubtrees(graph, unavailable) {
   if (!unavailable.size) return graph;
@@ -92,7 +92,7 @@ function mergeFrame(frames, order, node, target) {
  *
  * @param {import('./chromium-cdp.js').CdpFrameTreeSource} source Root tree.
  * @param {ReadonlyMap<string, import('./chromium-cdp.js').CdpTarget>} targetByRootFrameId
- *   Target to use for each session's root frame.
+ * Target to use for each session's root frame.
  * @param {Map<string, import('./chromium-cdp.js').CdpFrame>} frames Accumulator.
  * @param {string[]} order Discovery order of frame ids.
  * @returns {void}
@@ -122,9 +122,9 @@ function walkFrameTree(source, targetByRootFrameId, frames, order) {
  * appear once.
  *
  * @param {import('./chromium-cdp.js').CdpFrameTreeSource[]} sources Frame trees
- *   of one tab, in discovery order.
+ * of one tab, in discovery order.
  * @returns {import('./chromium-cdp.js').CdpFrameGraph | null} Graph, or null
- *   when no source was supplied.
+ * when no source was supplied.
  */
 export function buildFrameGraph(sources) {
   const rootSource = sources.find((source) => source.target.sessionId === undefined) ?? sources[0];

@@ -1,22 +1,22 @@
 // mcp/prompt-completion.mjs —— prompt 参数的“目录感知补全”（枚举之外的动态候选来源）。
 //
 // 目标（第十一批-C ②：参数补全深化）：
-//   mcp/completion.mjs 已支持枚举参数（har_analysis.focus 等）与资源模板变量补全，但 prompt 里
-//   还有一批参数天然有动态候选、此前却被当成自由文本：
-//     - cooperation_handoff.session / recipe_from_session.session：其实可以补出已知会话 id；
-//     - har_analysis.source：可选择 latest（当前会话导出）或既有 HAR 文件；
-//     - cooperation_handoff.reason / debug_investigation.symptom 等：确实没有固定候选。
-//   本模块声明“参数名 → 候选来源”，把目录（会话 id / 资源模板 / HAR 文件）注入后产出补全候选，
-//   并区分三种语义：
-//     - enum：声明里的固定枚举（仍由 completion.mjs 负责，避免两处重复）；
-//     - source：有动态来源但当前没有候选（freeForm=true + hint，告诉客户端“没有候选不是错误”）；
-//     - free-form：没有来源，客户端自由输入（freeForm=true + hint）。
+// mcp/completion.mjs 已支持枚举参数（har_analysis.focus 等）与资源模板变量补全，但 prompt 里
+// 还有一批参数天然有动态候选、此前却被当成自由文本：
+// - cooperation_handoff.session / recipe_from_session.session：其实可以补出已知会话 id；
+// - har_analysis.source：可选择 latest（当前会话导出）或既有 HAR 文件；
+// - cooperation_handoff.reason / debug_investigation.symptom 等：确实没有固定候选。
+//    本模块声明“参数名 → 候选来源”，把目录（会话 id / 资源模板 / HAR 文件）注入后产出补全候选，
+//    并区分三种语义：
+// - enum：声明里的固定枚举（仍由 completion.mjs 负责，避免两处重复）；
+// - source：有动态来源但当前没有候选（freeForm=true + hint，告诉客户端“没有候选不是错误”）；
+// - free-form：没有来源，客户端自由输入（freeForm=true + hint）。
 //
 // 设计约束：
-//   1. 纯函数、无 IO：候选来自调用方注入的 catalog（server 从资源快照/技能目录派生）；
-//   2. 不改变既有输出：没有注入 catalog 或 catalog 为空时，行为与旧版补全一致（空候选 + freeForm）；
-//   3. 大小写不敏感前缀优先、完全匹配最前、子串次之（与 completion.mjs 的匹配排序一致）；
-//   4. 候选去重、去空白、长度上限 256（MCP completion 单值上限），超出丢弃而不是截断。
+// 1. 纯函数、无 IO：候选来自调用方注入的 catalog（server 从资源快照/技能目录派生）；
+// 2. 不改变既有输出：没有注入 catalog 或 catalog 为空时，行为与旧版补全一致（空候选 + freeForm）；
+// 3. 大小写不敏感前缀优先、完全匹配最前、子串次之（与 completion.mjs 的匹配排序一致）；
+// 4. 候选去重、去空白、长度上限 256（MCP completion 单值上限），超出丢弃而不是截断。
 //
 // 调用点：mcp/completion.mjs 的 completePromptArgument（prompt 参数补全主路径）；
 // initialize experimental['browser-bridge/completions'] 的 promptSources 声明；
@@ -135,9 +135,9 @@ export function promptArgumentPlan(prompt, argumentName) {
  * 目录感知的 prompt 参数补全。
  *
  * @param {{ prompt?:object, argument?:string, value?:string,
- *           catalog?:{sessions?:string[], harFiles?:string[], skillReferences?:string[]} }} input
+ * catalog?:{sessions?:string[], harFiles?:string[], skillReferences?:string[]} }} input
  * @returns {{ values:ReadonlyArray<string>, total:number, kind:string, source:string|null,
- *             matchKind:string, freeForm:boolean, hint:(string|null) }}
+ * matchKind:string, freeForm:boolean, hint:(string|null) }}
  */
 export function completePromptArgumentFromCatalog({ prompt = null, argument = '', value = '', catalog = {} } = {}) {
   const plan = promptArgumentPlan(prompt, argument);
@@ -230,7 +230,7 @@ export function auditPromptCompletion({ prompts = [] } = {}) {
         push('prompt-completion-hint', name + '.' + argument.name, '自由文本参数需要 hint（告诉客户端没有候选不是错误）');
       }
     }
-    // 每个 prompt 至少要能完成一次“无 catalog”渲染（不允许补全路径抛错）。
+ // 每个 prompt 至少要能完成一次“无 catalog”渲染（不允许补全路径抛错）。
     try {
       for (const argument of (prompt && prompt.arguments) || []) {
         const result = completePromptArgumentFromCatalog({ prompt, argument: argument.name, value: '' });

@@ -3,20 +3,20 @@
 // 背景：MCP 客户端只知道“请求发出去了”，长任务（截图/长截图/视频/观察/导出/计划）在完成前
 // 完全静默；客户端无法区分“慢”和“挂了”。本模块按工具的预期耗时分成几档，用请求里携带的
 // `params._meta.progressToken` 回推进度通知，并做两件事：
-//   1. 节流：同一工具每档有最小间隔与首次延迟，短任务根本不会产生通知；
-//   2. 有界：单次调用最多发 maxNotifications 条，避免把 stdio 通道刷满。
+// 1. 节流：同一工具每档有最小间隔与首次延迟，短任务根本不会产生通知；
+// 2. 有界：单次调用最多发 maxNotifications 条，避免把 stdio 通道刷满。
 //
 // 协议事实：
-//   - 只有客户端在请求 _meta 里给了 progressToken 才允许回 notifications/progress；
-//   - 进度值是“单调递增的数字”；总时长未知时省略 total（规范允许）；
-//   - 通知不占请求 id、不产生响应，客户端忽略也不影响工具结果。
+// - 只有客户端在请求 _meta 里给了 progressToken 才允许回 notifications/progress；
+// - 进度值是“单调递增的数字”；总时长未知时省略 total（规范允许）；
+// - 通知不占请求 id、不产生响应，客户端忽略也不影响工具结果。
 //
 // 调用点：mcp/server.mjs 的 tools/call 执行前后（start/finish/fail/cancel）。
 // 单测可用注入的时钟与定时器精确断言节流行为，不需要真实等待。
 
 /** 进度档位：首次延迟、最小间隔、客户端可读的阶段文案。 */
 export const PROGRESS_CLASSES = Object.freeze({
-  /** 秒级以上的重活：截图/长截图/视频/PDF/上传/计划/回放。 */
+ /** 秒级以上的重活：截图/长截图/视频/PDF/上传/计划/回放。 */
   stream: Object.freeze({
     class: 'stream',
     firstDelayMs: 300,
@@ -24,7 +24,7 @@ export const PROGRESS_CLASSES = Object.freeze({
     maxNotifications: 240,
     label: '大任务',
   }),
-  /** 观察/读取/证据/网络导出：通常 0.5–5s。 */
+ /** 观察/读取/证据/网络导出：通常 0.5–5s。 */
   observe: Object.freeze({
     class: 'observe',
     firstDelayMs: 400,
@@ -32,7 +32,7 @@ export const PROGRESS_CLASSES = Object.freeze({
     maxNotifications: 64,
     label: '观察/读取',
   }),
-  /** 普通交互动作：多数几十毫秒，只在异常慢时才提示。 */
+ /** 普通交互动作：多数几十毫秒，只在异常慢时才提示。 */
   interactive: Object.freeze({
     class: 'interactive',
     firstDelayMs: 1_200,
@@ -40,7 +40,7 @@ export const PROGRESS_CLASSES = Object.freeze({
     maxNotifications: 24,
     label: '交互动作',
   }),
-  /** 快查询（status/state 等）：默认不主动发进度。 */
+ /** 快查询（status/state 等）：默认不主动发进度。 */
   fast: Object.freeze({
     class: 'fast',
     firstDelayMs: 2_500,
@@ -112,7 +112,7 @@ export const PROGRESS_CLASS_BY_TOOL = Object.freeze({
   browser_video_list: 'fast',
   browser_refs_negotiate: 'interactive',
   browser_update: 'interactive',
-  // M6-P0①：console 是读日志（可能较大）；request_status 是本地快查询。
+ // M6-P0①：console 是读日志（可能较大）；request_status 是本地快查询。
   browser_console: 'observe',
   browser_session_request_status: 'fast',
 });
@@ -137,9 +137,9 @@ export function progressDisabled(env = process.env) {
 
 /**
  * 单个工具的进度档位：
- *   1. 显式映射优先；
- *   2. 否则按策略超时 ≥120s 视为 stream、≥90s 视为 observe、其余 interactive；
- *   3. 未知工具（没有 policy）退化为 fast。
+ * 1. 显式映射优先；
+ * 2. 否则按策略超时 ≥120s 视为 stream、≥90s 视为 observe、其余 interactive；
+ * 3. 未知工具（没有 policy）退化为 fast。
  */
 export function progressClassFor(name, policy = null) {
   const explicit = PROGRESS_CLASS_BY_TOOL[name];
@@ -222,16 +222,16 @@ function percent(progress, total) {
  * 创建一次 tools/call 的进度会话。
  *
  * 设计要点：
- *   - token 缺失/非法 → 返回 inert 会话（所有方法 no-op），server 不需要写条件分支；
- *   - start 立即发一条 progress=0 的通知（客户端能确认“工具已开始”）；
- *   - 之后按 firstDelayMs/intervalMs 心跳，最多 maxNotifications 条；
- *   - finish/fail/cancel 强制发最后一条（不受间隔限制），然后清定时器；
- *   - 定时器 unref，不让 MCP server 因为心跳而无法退出。
+ * - token 缺失/非法 → 返回 inert 会话（所有方法 no-op），server 不需要写条件分支；
+ * - start 立即发一条 progress=0 的通知（客户端能确认“工具已开始”）；
+ * - 之后按 firstDelayMs/intervalMs 心跳，最多 maxNotifications 条；
+ * - finish/fail/cancel 强制发最后一条（不受间隔限制），然后清定时器；
+ * - 定时器 unref，不让 MCP server 因为心跳而无法退出。
  *
  * @param {{
- *   tool:string, token:string|number|null, policy:object,
- *   notify:(params:object)=>void, now?:()=>number,
- *   setTimer?:Function, clearTimer?:Function, env?:object,
+ * tool:string, token:string|number|null, policy:object,
+ * notify:(params:object)=>void, now?:()=>number,
+ * setTimer?:Function, clearTimer?:Function, env?:object,
  * }} options
  */
 export function createProgressSession({
@@ -279,7 +279,7 @@ export function createProgressSession({
     try {
       notify(params);
     } catch {
-      // 通知写失败（客户端断开）不影响工具执行。
+ // 通知写失败（客户端断开）不影响工具执行。
     }
     state.emitted += 1;
     state.events.push(Object.freeze({ phase, progress: params.progress, message: params.message, at: now() }));
@@ -298,7 +298,7 @@ export function createProgressSession({
     const elapsed = Math.max(0, now() - startedAt);
     emit('heartbeat', elapsed, resolved.name + ' 运行中（' + Math.round(elapsed) + 'ms，' + resolved.label + '）');
     if (state.emitted >= resolved.maxNotifications) {
-      // 达到单次上限：不再续排心跳（记一次 skipped 便于自测核对节流确实生效）。
+ // 达到单次上限：不再续排心跳（记一次 skipped 便于自测核对节流确实生效）。
       state.skipped += 1;
       return;
     }

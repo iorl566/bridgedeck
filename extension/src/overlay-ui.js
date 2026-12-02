@@ -4,7 +4,7 @@
 // 1. 不能 import 任何模块，也不能引用模块作用域变量；
 // 2. 主题 token 由调用方（tabs.js / takeover.js）作为参数传入；
 // 3. 所有颜色/边框/阴影走 overlay-theme.js 的 --bb-* 变量，并带浅色兜底值。
-// 本文件也是 tests/browser/overlay-dom.js 直接调用的真实 DOM 组件实现。
+//    本文件也是 tests/browser/overlay-dom.js 直接调用的真实 DOM 组件实现。
 
 /** 注入函数：借用确认模态。必须自包含（序列化后在页面里执行）。 */
 export function borrowBanner(requestId, tabTitle, timeoutMs, lang, theme, texts, a11y) {
@@ -26,12 +26,12 @@ export function borrowBanner(requestId, tabTitle, timeoutMs, lang, theme, texts,
     autoDeny: ' 秒后自动拒绝',
   };
   const T = { ...BASE, ...(texts?.borrow || {}) };
-  // 可访问性文案（12 语言动态文案由 SW 侧查表传入；缺省回退到语言包/固定写法）。
+ // 可访问性文案（12 语言动态文案由 SW 侧查表传入；缺省回退到语言包/固定写法）。
   const A = (a11y && typeof a11y === 'object' && a11y.borrow && typeof a11y.borrow === 'object') ? a11y.borrow : {};
-  // RTL：显式 RTL 语言包，或宿主页面本身就是 RTL 文档。
+ // RTL：显式 RTL 语言包，或宿主页面本身就是 RTL 文档。
   const RTL_LANGS = /^(ar|he|fa|ur|yi|dv|ps|sd|ug|ckb)\b/i;
   const rtl = RTL_LANGS.test(String(lang || '')) || document.documentElement.dir === 'rtl';
-  // 浮层函数会被序列化到页面执行，主题 helper 必须写在函数体内。
+ // 浮层函数会被序列化到页面执行，主题 helper 必须写在函数体内。
   const themeQuery = typeof globalThis.matchMedia === 'function' ? globalThis.matchMedia('(prefers-color-scheme: dark)') : null;
   const paintTheme = (target) => {
     const forced = document.documentElement.getAttribute('data-bb-theme');
@@ -55,7 +55,7 @@ export function borrowBanner(requestId, tabTitle, timeoutMs, lang, theme, texts,
   host.setAttribute('aria-label', T.title);
   host.setAttribute('aria-keyshortcuts', 'Escape');
   host.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:var(--bb-backdrop,rgba(15,23,42,.42));backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;pointer-events:auto';
-  // 屏幕阅读器提示：Esc = 拒绝（不占视觉空间，因此不改变既有卡片样式）。
+ // 屏幕阅读器提示：Esc = 拒绝（不占视觉空间，因此不改变既有卡片样式）。
   const sr = document.createElement('span');
   sr.setAttribute('data-a11y-hint', 'esc');
   sr.setAttribute('role', 'status');
@@ -134,7 +134,7 @@ export function borrowBanner(requestId, tabTitle, timeoutMs, lang, theme, texts,
       return;
     }
     paint();
-    // 只在剩余 5 秒时播报一次，避免每秒刷屏（视觉倒计时仍是 aria-live=off）。
+ // 只在剩余 5 秒时播报一次，避免每秒刷屏（视觉倒计时仍是 aria-live=off）。
     if (!announcedCountdown && left === 5) {
       announcedCountdown = true;
       sr.textContent = A.countdown
@@ -166,7 +166,7 @@ export function borrowBanner(requestId, tabTitle, timeoutMs, lang, theme, texts,
 /** 非活动标签页的借用确认 Toast：不抢前台，不遮目标页面。 */
 export function borrowToast(requestId, tabTitle, timeoutMs, lang, theme, texts, a11y) {
   const __BB_TOAST_MARK = '<svg viewBox="0 0 32 32" width="22" height="22" fill="none" aria-hidden="true"><path d="M4.6 24.5h22.8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M8.9 24.5V13.2" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M23.1 24.5V13.2" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M8.9 13.2c2.1-3.7 4.9-5.5 7.1-5.5s5 1.8 7.1 5.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M12.6 24.5v-3.9M19.4 24.5v-3.9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-  // 浮层函数会被序列化到页面执行，主题 helper 必须写在函数体内。
+ // 浮层函数会被序列化到页面执行，主题 helper 必须写在函数体内。
   const themeQuery = typeof globalThis.matchMedia === 'function' ? globalThis.matchMedia('(prefers-color-scheme: dark)') : null;
   const paintTheme = (target) => {
     const forced = document.documentElement.getAttribute('data-bb-theme');
@@ -233,7 +233,7 @@ export function borrowToast(requestId, tabTitle, timeoutMs, lang, theme, texts, 
   item.querySelector('[data-allow]').textContent = T.allow;
   item.querySelector('[data-deny]').textContent = T.deny;
   item.setAttribute('aria-label', T.title);
-  // 屏幕阅读器提示：Esc 关闭该条借用请求（不占视觉空间）。
+ // 屏幕阅读器提示：Esc 关闭该条借用请求（不占视觉空间）。
   const hint = document.createElement('span');
   hint.setAttribute('data-a11y-hint', 'esc');
   hint.setAttribute('role', 'status');
@@ -279,7 +279,7 @@ export function borrowToast(requestId, tabTitle, timeoutMs, lang, theme, texts, 
   denyBtn.addEventListener('click', () => finish(false, false));
   allowBtn.addEventListener('click', () => finish(true, false));
   closeBtn.addEventListener('click', () => finish(false, false));
-  // Esc 关闭这条借用请求（与点 × 等价，按拒绝结算；不影响其它排队中的 Toast）。
+ // Esc 关闭这条借用请求（与点 × 等价，按拒绝结算；不影响其它排队中的 Toast）。
   item.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
     event.preventDefault();
@@ -311,7 +311,7 @@ export function helpOverlayFunc(requestId, reason, targetSelector, targetRect, t
   const T = { ...BASE, ...(texts?.help || {}) };
   const RTL_LANGS = /^(ar|he|fa|ur|yi|dv|ps|sd|ug|ckb)\b/i;
   const rtl = RTL_LANGS.test(String(lang || '')) || document.documentElement.dir === 'rtl';
-  // 浮层函数会被序列化到页面执行，主题 helper 必须写在函数体内。
+ // 浮层函数会被序列化到页面执行，主题 helper 必须写在函数体内。
   const themeQuery = typeof globalThis.matchMedia === 'function' ? globalThis.matchMedia('(prefers-color-scheme: dark)') : null;
   const paintTheme = (target) => {
     const forced = document.documentElement.getAttribute('data-bb-theme');
@@ -398,7 +398,7 @@ export function helpOverlayFunc(requestId, reason, targetSelector, targetRect, t
   shadow.appendChild(wrap);
   
   document.documentElement.appendChild(host);
-  // 测试/诊断钩子：closed shadow 仍由隔离世界内的 WeakMap 持有，页面主世界拿不到。
+ // 测试/诊断钩子：closed shadow 仍由隔离世界内的 WeakMap 持有，页面主世界拿不到。
   const roots = globalThis.__bbHelpRoots || (globalThis.__bbHelpRoots = new WeakMap());
   roots.set(host, shadow);
 
@@ -407,7 +407,7 @@ export function helpOverlayFunc(requestId, reason, targetSelector, targetRect, t
   shadow.querySelector('.title').textContent = titleText || T.defaultTitle;
   shadow.querySelector('.msg').textContent = reason || T.defaultReason;
 
-  // RTL 下卡片放到目标的内联起始侧（镜像 LTR 的左对齐位置）。
+ // RTL 下卡片放到目标的内联起始侧（镜像 LTR 的左对齐位置）。
   const mirrorX = (x) => {
     const clamped = Math.max(12, Math.min(window.innerWidth - 392, x));
     return rtl ? Math.max(12, window.innerWidth - clamped - 384) : clamped;
@@ -473,11 +473,11 @@ export function helpOverlayFunc(requestId, reason, targetSelector, targetRect, t
   window.addEventListener('scroll', place, true);
   window.addEventListener('resize', place);
 
-  // ── 可访问性：模态语义已写在 DOM 上，这里补焦点陷阱 / Esc / 焦点归还 ──
+ // ── 可访问性：模态语义已写在 DOM 上，这里补焦点陷阱 / Esc / 焦点归还 ──
   const previousFocus = document.activeElement;
   const live = shadow.querySelector('[data-a11y-live]');
   const hintNode = shadow.querySelector('[data-a11y-hint]');
-  // 用语言包里已有的动作名组合 Esc 提示：12 语言都不需要新增翻译。
+ // 用语言包里已有的动作名组合 Esc 提示：12 语言都不需要新增翻译。
   hintNode.textContent = 'Esc · ' + T.cancel;
   if (live) live.textContent = (titleText || T.defaultTitle) + ' · ' + T.done;
   const focusables = () => [...shadow.querySelectorAll('button, textarea, input, select, [href], [tabindex]:not([tabindex="-1"])')]
@@ -506,8 +506,8 @@ export function helpOverlayFunc(requestId, reason, targetSelector, targetRect, t
     if (action === null) return;
     try { chrome.runtime.sendMessage({ type: 'bb.help.resolved', requestId, action, note }); } catch { /* 忽略 */ }
   };
-  // Tab 在卡片内循环：closed shadow 里 document.activeElement 会被重定向到宿主，
-  // 因此必须用 shadow.activeElement 判断当前焦点。
+ // Tab 在卡片内循环：closed shadow 里 document.activeElement 会被重定向到宿主，
+ // 因此必须用 shadow.activeElement 判断当前焦点。
   onKeydown = (event) => {
     if (event.key === 'Escape') {
       event.preventDefault();
@@ -529,12 +529,12 @@ export function helpOverlayFunc(requestId, reason, targetSelector, targetRect, t
     }
   };
   host.addEventListener('keydown', onKeydown);
-  // 外部（SW 超时/取消）直接移除宿主时也要归还焦点、摘掉监听。
+ // 外部（SW 超时/取消）直接移除宿主时也要归还焦点、摘掉监听。
   observer = new MutationObserver(() => {
     if (!host.isConnected && !closed) close(null, '');
   });
   observer.observe(document.documentElement, { childList: true });
-  // 初始焦点：留言框（用户最可能的下一步操作），并在收到焦点时给出 Esc 提示。
+ // 初始焦点：留言框（用户最可能的下一步操作），并在收到焦点时给出 Esc 提示。
   try { shadow.querySelector('.note').focus({ preventScroll: true }); } catch { /* 忽略焦点失败 */ }
 
   const send = (action) => {
@@ -555,7 +555,7 @@ export function helpOverlayFunc(requestId, reason, targetSelector, targetRect, t
     chev.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
     chev.setAttribute('aria-label', collapsed ? T.expand : T.collapse);
     chev.title = collapsed ? T.expand : T.collapse;
-    // 折叠后焦点不能留在 display:none 的留言框里。
+ // 折叠后焦点不能留在 display:none 的留言框里。
     if (collapsed) {
       try { chev.focus({ preventScroll: true }); } catch { /* 忽略焦点失败 */ }
     }
@@ -638,10 +638,10 @@ export function installTakeover(info, lang, version, theme, texts, a11y) {
     reading: '正在读取最新页面状态',
   };
   const T = { ...BASE, ...(texts?.takeover || {}) };
-  // 浮层播报/标签的动态文案由 SW 侧按当前界面语言查表后传入；缺省回退到语言包。
+ // 浮层播报/标签的动态文案由 SW 侧按当前界面语言查表后传入；缺省回退到语言包。
   const A = (a11y && typeof a11y === 'object' && a11y.takeover && typeof a11y.takeover === 'object') ? a11y.takeover : {};
   const a11yText = (field, fallback) => (typeof A[field] === 'string' && A[field] ? A[field] : fallback);
-  // 浮层函数会被序列化到页面执行，主题 helper 必须写在函数体内。
+ // 浮层函数会被序列化到页面执行，主题 helper 必须写在函数体内。
   const themeQuery = typeof globalThis.matchMedia === 'function' ? globalThis.matchMedia('(prefers-color-scheme: dark)') : null;
   const paintTheme = (target) => {
     const forced = document.documentElement.getAttribute('data-bb-theme');
@@ -654,7 +654,7 @@ export function installTakeover(info, lang, version, theme, texts, a11y) {
   const UI_SELECTOR = '[data-bb-ui="takeover"]';
   const LEGACY_ID = '__bb_takeover_host';
   const roots = globalThis.__bbTakeoverRoots || (globalThis.__bbTakeoverRoots = new WeakMap());
-  // 页面内监听「控制提示」开关：关闭瞬间摘掉浮层（不依赖 service worker 的消息时序）。
+ // 页面内监听「控制提示」开关：关闭瞬间摘掉浮层（不依赖 service worker 的消息时序）。
   try {
     if (!window.__bbControlHintWatch) {
       window.__bbControlHintWatch = true;
@@ -665,13 +665,13 @@ export function installTakeover(info, lang, version, theme, texts, a11y) {
           const node = document.querySelector(UI_SELECTOR) || document.getElementById(LEGACY_ID);
           if (node) node.remove();
         } else if (!(document.querySelector(UI_SELECTOR) || document.getElementById(LEGACY_ID))) {
-          // 重新打开：用同一份信息把浮层补回来
+ // 重新打开：用同一份信息把浮层补回来
           try { installTakeover(info, lang, version, theme, texts, a11y); } catch { /* 忽略 */ }
         }
       });
     }
   } catch {
-    // 页面环境拿不到 storage 时忽略，回退到 SW 侧同步
+ // 页面环境拿不到 storage 时忽略，回退到 SW 侧同步
   }
   const existing = document.querySelector(UI_SELECTOR) || document.getElementById(LEGACY_ID);
   const apply = (root) => {
@@ -730,7 +730,7 @@ export function installTakeover(info, lang, version, theme, texts, a11y) {
     if (statusIcon) statusIcon.classList.toggle('paused', paused);
     const glow = root.querySelector('.glow');
     if (glow) glow.classList.toggle('paused', paused);
-    // 最小化状态按会话保存在 background；重渲染/导航后仍然生效（不再依赖 sessionStorage）。
+ // 最小化状态按会话保存在 background；重渲染/导航后仍然生效（不再依赖 sessionStorage）。
     const minimized = info.minimized === true;
     const card = root.querySelector('.card');
     const miniButton = root.querySelector('[data-mini]');
@@ -744,7 +744,7 @@ export function installTakeover(info, lang, version, theme, texts, a11y) {
     apply(existingRoot);
     return;
   }
-  // 旧宿主没有 root 记录（isolated world 被重置/旧 open shadow）：先移除，避免叠出两个浮层。
+ // 旧宿主没有 root 记录（isolated world 被重置/旧 open shadow）：先移除，避免叠出两个浮层。
   if (existing) existing.remove();
   const host = document.createElement('div');
   host.setAttribute('data-bb-ui', 'takeover');
@@ -835,8 +835,8 @@ export function installTakeover(info, lang, version, theme, texts, a11y) {
   const card = shadow.querySelector('.card');
   const mini = shadow.querySelector('[data-mini]');
   const minButton = shadow.querySelector('[data-act="min"]');
-  // 播报区：动作结果（暂停/恢复/收起/停止）通过 aria-live 报给屏幕阅读器；
-  // 文案由 SW 侧按界面语言从动态文案 catalog 查表后传入。
+ // 播报区：动作结果（暂停/恢复/收起/停止）通过 aria-live 报给屏幕阅读器；
+ // 文案由 SW 侧按界面语言从动态文案 catalog 查表后传入。
   const live = shadow.querySelector('[data-a11y-live]');
   const hintNode = shadow.querySelector('[data-a11y-hint]');
   if (hintNode) hintNode.textContent = a11yText('escHint', 'Esc · ' + T.mini);
@@ -850,13 +850,13 @@ export function installTakeover(info, lang, version, theme, texts, a11y) {
     mini.style.display = on ? 'inline-flex' : 'none';
     minButton.setAttribute('aria-expanded', on ? 'false' : 'true');
     mini.setAttribute('aria-expanded', on ? 'false' : 'true');
-    // 交给 background 按标签页/会话保存：跨状态刷新与导航保留。
+ // 交给 background 按标签页/会话保存：跨状态刷新与导航保留。
     try { chrome.runtime.sendMessage({ type: 'bb.takeover.minimized', minimized: on }); } catch { /* 忽略 */ }
-    // 最小化后焦点必须跟着可见控件走，不能留在 display:none 的卡片里。
+ // 最小化后焦点必须跟着可见控件走，不能留在 display:none 的卡片里。
     try { (on ? mini : minButton).focus({ preventScroll: true }); } catch { /* 忽略 */ }
     announce(on ? a11yText('collapsed', '') : a11yText('expanded', ''));
   };
-  // Esc：焦点在浮层内时收起/展开（非破坏性、可逆），不劫持页面自身的 Esc。
+ // Esc：焦点在浮层内时收起/展开（非破坏性、可逆），不劫持页面自身的 Esc。
   host.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
     const path = event.composedPath ? event.composedPath() : [];
@@ -904,7 +904,7 @@ export function installTakeover(info, lang, version, theme, texts, a11y) {
     try { chrome.runtime.sendMessage({ type: 'bb.takeover.stop' }); } catch { /* 忽略 */ }
   });
 
-  // 拖动卡片，位置按标签页记忆
+ // 拖动卡片，位置按标签页记忆
   try {
     const saved = sessionStorage.getItem('__bb_takeover_state.pos');
     if (saved) {
@@ -946,10 +946,10 @@ export function installTakeover(info, lang, version, theme, texts, a11y) {
 
   apply(shadow);
 
-  // 人操作检测：页面交互时切到“现在由你操作”，空闲后回到 Agent 状态
+ // 人操作检测：页面交互时切到“现在由你操作”，空闲后回到 Agent 状态
   let idleTimer = null;
-  // Agent 自己的 CDP 输入也会触发 isTrusted 事件；collaboration passthrough
-  // 期间 __bbCooperation.pending>0，此时不要把人机状态误切成“现在由你操作”。
+ // Agent 自己的 CDP 输入也会触发 isTrusted 事件；collaboration passthrough
+ // 期间 __bbCooperation.pending>0，此时不要把人机状态误切成“现在由你操作”。
   const agentInputActive = () => {
     try {
       const coop = globalThis.__bbCooperation;

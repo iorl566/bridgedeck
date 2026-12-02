@@ -3,7 +3,7 @@
 // 每个用例断言真实行为，不是形状占位：
 // - 35d：focus 后目标被替换 → E_NOT_ACTIONABLE + receipt.effectState='unknown'，且不重放点击；
 // - 35e：页面在 Agent 窗口打开的新 tab 走 follow/rebind 语义（tab.borrow 成功），
-//        无归属证据的 Agent 窗口 tab 仍 E_FORBIDDEN；
+//    无归属证据的 Agent 窗口 tab 仍 E_FORBIDDEN；
 // - 23j4：目标节点脱离文档 → E_TARGET_DETACHED（而不是内容脚本的 E_STALE_REF）；
 // - 29：popup 产物/目录路径 = ui/popup.html（WXT 别名页），且 ui.open 登记归属；
 // - 29d：RTL 语言判定 + title 固定到 head（游离 BOM 解析异常的防线）。
@@ -49,7 +49,7 @@ test('35d：focus 后目标脱离文档 → E_NOT_ACTIONABLE(receipt.effectState
   assert.ok(target);
   const resolved = resolveTarget(fake.env.document, new Map(), { selector: '#focus-swap' });
   assert.equal(resolved.element, target);
-  // 模拟页面 focus 处理器把目标 replaceWith 掉：旧节点脱离文档。
+ // 模拟页面 focus 处理器把目标 replaceWith 掉：旧节点脱离文档。
   target.isConnected = false;
   await assert.rejects(
     async () => clickElement(fake.env, resolved, {}),
@@ -83,7 +83,7 @@ test('35d：focus 后 selector 指向新节点 → E_NOT_ACTIONABLE(selector-rep
   assert.ok(target);
   const resolved = resolveTarget(fake.env.document, new Map(), { selector: '#focus-swap' });
   const replacement = new FakeElement({ tag: 'button', id: 'focus-swap' });
-  // focus 时页面 replaceWith 了新节点：再次查询 selector 命中新节点。
+ // focus 时页面 replaceWith 了新节点：再次查询 selector 命中新节点。
   (fake.document as unknown as { querySelector(selector: string): FakeElement | null }).querySelector = () => replacement;
   await assert.rejects(
     async () => clickElement(fake.env, resolved, {}),
@@ -107,7 +107,7 @@ test('35d：focus 处理器里 setTimeout 异步替换 → 有界复核在 ≤50
   assert.ok(target);
   const resolved = resolveTarget(fake.env.document, new Map(), { selector: '#focus-swap' });
   const waits: number[] = [];
-  // 注入有界等待：记录请求的毫秒数，并让出一个真实宏任务（让 setTimeout(0) 的替换先跑）。
+ // 注入有界等待：记录请求的毫秒数，并让出一个真实宏任务（让 setTimeout(0) 的替换先跑）。
   fake.env.wait = (ms: number): Promise<void> => {
     waits.push(ms);
     return new Promise<void>((resolve) => setTimeout(resolve, 5));
@@ -143,7 +143,7 @@ test('35d：未聚焦文档里 focus() 不派发 focus 事件 → 补发合成 f
   target.dispatchEvent = (event: unknown): boolean => {
     const type = String((event as { type?: unknown } | null)?.type ?? '');
     synthetic.push(type);
-    // 模拟夹具页面：focus 处理器里 replaceWith 新节点（旧节点脱离文档）。
+ // 模拟夹具页面：focus 处理器里 replaceWith 新节点（旧节点脱离文档）。
     if (type === 'focus') target.isConnected = false;
     return true;
   };
@@ -208,7 +208,7 @@ test('35d：content bridge 对异步 click 回包保持消息通道（sendRespon
       { frameId: 0 },
       (value: unknown) => { response = value; },
     );
-    // click 走异步复核：监听器必须返回 true 保持通道，回包尚未产生。
+ // click 走异步复核：监听器必须返回 true 保持通道，回包尚未产生。
     assert.equal(returned, true);
     assert.equal(response, null);
     await new Promise<void>((resolve) => setTimeout(resolve, 60));
@@ -259,7 +259,7 @@ function registryHarness(target: Record<string, unknown>) {
 }
 
 test('23j4：节点脱离文档但签名未变 → E_TARGET_DETACHED（不是 E_STALE_REF）', async () => {
-  // 关键：脱离文档的节点仍保留 tag/id/text，签名与观察时一致 —— 只看签名会漏判。
+ // 关键：脱离文档的节点仍保留 tag/id/text，签名与观察时一致 —— 只看签名会漏判。
   const { actions, calls } = registryHarness({
     attached: false,
     tag: 'button',
@@ -398,7 +398,7 @@ test('35e：Agent 窗口 tab 的 borrow —— 页面 opener 证据放行，普�
   const borrow = commands.find((command) => command.method === 'tab.borrow');
   assert.ok(borrow);
 
-  // 无归属证据（例如会话自己的 tab）：保持借用策略拒绝（E2E 26/20q 的断言）。
+ // 无归属证据（例如会话自己的 tab）：保持借用策略拒绝（E2E 26/20q 的断言）。
   await assert.rejects(
     async () => { await borrow.handler(commandContext({ tabId: 66 })); },
     (error: unknown) => {
@@ -409,17 +409,18 @@ test('35e：Agent 窗口 tab 的 borrow —— 页面 opener 证据放行，普�
     },
   );
 
-  // 用户窗口里的 tab：借用路径仍未迁移，必须明确 E_NOT_IMPLEMENTED（不能静默成功）。
+ // 用户窗口里的 tab：要求确认条但没有注入能力时必须明确 E_BORROW_UNAVAILABLE（不能静默成功）。
   await assert.rejects(
     async () => { await borrow.handler(commandContext({ tabId: 99 })); },
     (error: unknown) => {
       assert.ok(error instanceof RpcMethodError);
-      assert.equal(error.code, 'E_NOT_IMPLEMENTED');
+      assert.equal(error.code, 'E_BORROW_UNAVAILABLE');
+      assert.equal((error.data as { reason?: string }).reason, 'no-inject');
       return true;
     },
   );
 
-  // 页面在 Agent 窗口里打开的 tab（openerTabId 指向 Agent 窗口内的 tab）：follow/rebind 放行。
+ // 页面在 Agent 窗口里打开的 tab（openerTabId 指向 Agent 窗口内的 tab）：follow/rebind 放行。
   const followed = await borrow.handler(commandContext({ tabId: 55 })) as Record<string, unknown>;
   assert.equal(followed.tabId, 55);
   assert.equal(followed.windowId, 10);
@@ -427,6 +428,63 @@ test('35e：Agent 窗口 tab 的 borrow —— 页面 opener 证据放行，普�
   assert.equal(followed.borrowed, false);
   assert.equal(followed.ownership, 'opener-in-agent-window');
   assert.equal(ownedTabs.get(55)?.reason, 'page-opened', 'opener 复核通过后落归属表');
+});
+
+test('borrow 确认条：allow → 借用登记；tab.return 释放；deny/timeout 明确失败', async () => {
+  const { api } = runtimeHarness();
+  const ownedTabs = new AgentOwnedTabRegistry({ now: () => 1 });
+  const borrowedTabs = new Set<number>();
+  const injections: Array<{ tabId: number; args: unknown[] }> = [];
+  let decision: 'allow' | 'deny' | 'timeout' = 'allow';
+  const commands = createRuntimeCommands({
+    api,
+    ownedTabs,
+    borrowedTabs,
+    now: () => 1,
+    inject: async (tabId, _func, fnArgs) => {
+      injections.push({ tabId, args: fnArgs ?? [] });
+      return decision;
+    },
+  });
+  const borrow = commands.find((command) => command.method === 'tab.borrow');
+  const giveBack = commands.find((command) => command.method === 'tab.return');
+  assert.ok(borrow && giveBack);
+
+ // allow：用户 tab 借用成功（确认条参数带 tabId/timeout），登记到 borrowedTabs
+  const borrowed = await borrow.handler(commandContext({ tabId: 99, confirmationTimeoutMs: 5000 })) as Record<string, unknown>;
+  assert.equal(borrowed.borrowed, true);
+  assert.equal(borrowed.ownership, 'borrowed');
+  assert.equal(borrowed.confirmRequired, true);
+  assert.equal(injections[0]?.tabId, 99);
+  assert.equal((injections[0]?.args[0] as { timeoutMs?: number }).timeoutMs, 5000);
+  assert.equal(borrowedTabs.has(99), true);
+
+ // tab.return 释放（幂等）
+  const returned = await giveBack.handler({ method: 'tab.return', params: { tabId: 99 }, timeoutMs: 5000, requestId: 'r', now: 1 }) as Record<string, unknown>;
+  assert.equal(returned.returned, true);
+  assert.equal(borrowedTabs.has(99), false);
+  const again = await giveBack.handler({ method: 'tab.return', params: { tabId: 99 }, timeoutMs: 5000, requestId: 'r2', now: 1 }) as Record<string, unknown>;
+  assert.equal(again.returned, false);
+
+ // confirm:false 单次覆盖：不需要注入
+  const noConfirm = await borrow.handler(commandContext({ tabId: 99, confirm: false })) as Record<string, unknown>;
+  assert.equal(noConfirm.borrowed, true);
+  assert.equal(noConfirm.confirmRequired, false);
+  borrowedTabs.delete(99);
+
+ // deny → E_BORROW_DENIED
+  decision = 'deny';
+  await assert.rejects(
+    async () => { await borrow.handler(commandContext({ tabId: 99 })); },
+    (error: unknown) => (error as { code?: string }).code === 'E_BORROW_DENIED',
+  );
+
+ // timeout → E_BORROW_TIMEOUT
+  decision = 'timeout';
+  await assert.rejects(
+    async () => { await borrow.handler(commandContext({ tabId: 99, confirmationTimeoutMs: 1000 })); },
+    (error: unknown) => (error as { code?: string }).code === 'E_BORROW_TIMEOUT',
+  );
 });
 
 test('35e：onCreated 先登记归属；扩展 UI 页由 ui.open 登记后可直接改绑', async () => {
@@ -437,7 +495,7 @@ test('35e：onCreated 先登记归属；扩展 UI 页由 ui.open 登记后可直
   assert.ok(borrow);
   assert.equal(createdListeners.length, 1, '工厂注册了 tabs.onCreated（页面在 Agent 窗口开 tab 时登记）');
 
-  // onCreated：新 tab 的 opener 在 Agent 窗口内 → 落归属表。
+ // onCreated：新 tab 的 opener 在 Agent 窗口内 → 落归属表。
   tabsMap.set(77, { id: 77, windowId: 10, openerTabId: 55, url: 'https://example.test/frame.html', title: 'frame' });
   createdListeners[0]?.({ id: 77, windowId: 10, openerTabId: 55 });
   await new Promise<void>((resolve) => setTimeout(resolve, 0));
@@ -445,13 +503,13 @@ test('35e：onCreated 先登记归属；扩展 UI 页由 ui.open 登记后可直
   const fromCreated = await borrow.handler(commandContext({ tabId: 77 })) as Record<string, unknown>;
   assert.equal(fromCreated.ownership, 'page-opened');
 
-  // ui.open 打开的扩展 UI 页：extension-ui 归属 → session start/rebind 不被借用流程误挡。
+ // ui.open 打开的扩展 UI 页：extension-ui 归属 → session start/rebind 不被借用流程误挡。
   ownedTabs.mark(88, 'extension-ui');
   const uiTab = await borrow.handler(commandContext({ tabId: 88 })) as Record<string, unknown>;
   assert.equal(uiTab.ownership, 'agent-owned');
   assert.equal(uiTab.borrowed, false);
 
-  // 归属与窗口位置无关：扩展 UI 页即使落在用户窗口，也按 Agent 控制面直接改绑。
+ // 归属与窗口位置无关：扩展 UI 页即使落在用户窗口，也按 Agent 控制面直接改绑。
   ownedTabs.mark(99, 'extension-ui');
   const uiTabInUserWindow = await borrow.handler(commandContext({ tabId: 99 })) as Record<string, unknown>;
   assert.equal(uiTabInUserWindow.ownership, 'agent-owned');
@@ -539,7 +597,7 @@ test('29/29d：真实 Vite MPA 构建（临时 root）→ 产物 HTML 无游离 
   try {
     mkdirSync(join(root, 'entrypoints', 'popup'), { recursive: true });
     mkdirSync(join(root, 'src'), { recursive: true });
-    // 源码带 UTF-8 BOM，复现 WXT 实际输入（Vite 输出会把 BOM 留在 HTML 里）。
+ // 源码带 UTF-8 BOM，复现 WXT 实际输入（Vite 输出会把 BOM 留在 HTML 里）。
     writeFileSync(
       join(root, 'entrypoints', 'popup', 'index.html'),
       '\uFEFF<!doctype html>\n<html lang="zh-CN"><head><title>BridgeDeck</title><script type="module" src="./main.js"></script></head><body><div id="root"></div></body></html>',
@@ -619,7 +677,7 @@ test('29/35e：ui.open 打开的扩展 UI 页登记 extension-ui 归属（可被
 });
 
 test('29d：setDocumentTitle 把 title 固定到 head（body 重绘不会连 title 一起清掉）', () => {
-  // 模仿“title 被解析进 body”的坏文档：head 里没有 title，body 里有一个。
+ // 模仿“title 被解析进 body”的坏文档：head 里没有 title，body 里有一个。
   const head: Record<string, unknown> = {};
   const bodyTitle: Record<string, unknown> = { tagName: 'TITLE', textContent: '设置', parentNode: null };
   const headQueryTitle: Record<string, unknown>[] = [];
@@ -640,7 +698,7 @@ test('29d：setDocumentTitle 把 title 固定到 head（body 重绘不会连 tit
   assert.ok(title, 'title 被移进 head');
   assert.equal(title.textContent, 'الإعدادات');
   assert.equal(title.parentNode, head);
-  // 再次设置（切换语言）复用同一个 title，不重复创建。
+ // 再次设置（切换语言）复用同一个 title，不重复创建。
   setDocumentTitle(doc as unknown as Document, 'הגדרות');
   assert.equal(headQueryTitle.length, 1);
   assert.equal((headQueryTitle[0] as { textContent: string }).textContent, 'הגדרות');

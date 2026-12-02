@@ -1,11 +1,11 @@
 // src/cooperation.js —— 协作输入层的后台侧：输入锁、passthrough、controller 快照与 authority 对齐。
 //
 // 0.3.0 之后本模块承担四件事：
-//   1. 输入锁（bb.cooperation.block）与一次性 passthrough 租约的签发/消费；
-//   2. authority 对齐：内容脚本拒绝旧 generation 时抬到内容权威代 +1 再重试一次；
-//   3. 四项 revision/epoch 的推进与 stale 证据（委托 control-generation/revision-chain）；
-//   4. controller/toolbar 只读快照：把 takeove/borrow/浮层/capture 抑制/归因证据
-//      聚合给 UI 与 CLI（cooperate sync / 状态查询）读。
+// 1. 输入锁（bb.cooperation.block）与一次性 passthrough 租约的签发/消费；
+// 2. authority 对齐：内容脚本拒绝旧 generation 时抬到内容权威代 +1 再重试一次；
+// 3. 四项 revision/epoch 的推进与 stale 证据（委托 control-generation/revision-chain）；
+// 4. controller/toolbar 只读快照：把 takeove/borrow/浮层/capture 抑制/归因证据
+//    聚合给 UI 与 CLI（cooperate sync / 状态查询）读。
 import { withTimeout } from './timeout.js';
 import { bridgeError } from './errors.js';
 import { log } from './log.js';
@@ -53,7 +53,7 @@ async function send(tabId, message) {
       'cooperation message',
     );
   } catch {
-    // 受限页面/标签已关闭/内容脚本未就绪：调用方按"无锁"继续。
+ // 受限页面/标签已关闭/内容脚本未就绪：调用方按"无锁"继续。
     return null;
   }
 }
@@ -78,7 +78,7 @@ function rememberCooperationRead(tabId, merged, frames) {
     const aggregate = merged.aggregateFrameState || merged.frameState || {};
     const revision = Number.isInteger(merged.revision) ? merged.revision : aggregate.revision;
     if (Number.isInteger(revision)) {
-      // 同文档取 max、换文档重置并推进 frameEpoch（revision-chain 的 observe 语义）。
+ // 同文档取 max、换文档重置并推进 frameEpoch（revision-chain 的 observe 语义）。
       observeControlRevisions(id, { revision, document: aggregate.document || '' });
     }
   }
@@ -171,7 +171,7 @@ export async function setCooperationBlocked(tabId, blocked, generation) {
     );
     return reply && reply.ok === true ? reply.blocked === true : false;
   } catch (error) {
-    // 输入锁本身是"提示/保护"而非动作，无法对齐时记录并保持无锁，不阻断调用方。
+ // 输入锁本身是"提示/保护"而非动作，无法对齐时记录并保持无锁，不阻断调用方。
     log('cooperation block 失败：' + ((error && error.message) || error));
     return false;
   }
@@ -183,7 +183,7 @@ function noteAgentActivity(tabId, source) {
   if (!Number.isInteger(id)) return null;
   const current = controllerState.get(id);
   if (current === 'held') {
-    // 暂停中不应该有 passthrough；保留 held 状态并留拒绝证据，避免被动作偷偷解除。
+ // 暂停中不应该有 passthrough；保留 held 状态并留拒绝证据，避免被动作偷偷解除。
     const gate = controllerState.actionGate(id, source);
     log('cooperation passthrough 在 held 状态下开始：tab=' + id + '（保持暂停）');
     return gate;
@@ -199,7 +199,7 @@ export async function beginCooperationPassthrough(tabId, generation, expectation
   const ttlMs = Number(options.ttlMs) > 0 ? Number(options.ttlMs) : PASSTHROUGH_TTL_MS;
   const minted = passthroughTokens.mint({ grantee, ttlMs });
   if (!minted.ok) {
-    // 令牌存储异常（grantee 缺失/超上限）：按“无租约”降级，不阻断调用方。
+ // 令牌存储异常（grantee 缺失/超上限）：按“无租约”降级，不阻断调用方。
     log('cooperation passthrough 令牌签发失败：' + minted.code);
     return null;
   }
@@ -211,7 +211,7 @@ export async function beginCooperationPassthrough(tabId, generation, expectation
       generation,
     );
     if (!(reply && reply.ok === true)) {
-      // 内容脚本没接受：撤销令牌，避免悬挂的一次性租约。
+ // 内容脚本没接受：撤销令牌，避免悬挂的一次性租约。
       passthroughTokens.revoke(lease);
       return null;
     }
@@ -227,7 +227,7 @@ export async function beginCooperationPassthrough(tabId, generation, expectation
 export async function endCooperationPassthrough(tabId, lease) {
   if (!lease) return { ok: false, code: TOKEN_ERROR.UNKNOWN, error: '没有租约' };
   const consumed = passthroughTokens.consume(lease, passthroughGrantee(tabId));
-  // 即使令牌已过期/已用/越权，也照旧通知内容脚本清理，保证输入锁一定恢复。
+ // 即使令牌已过期/已用/越权，也照旧通知内容脚本清理，保证输入锁一定恢复。
   await send(tabId, { type: 'bb.cooperation.passthrough', token: lease, active: false });
   return consumed;
 }

@@ -30,7 +30,7 @@ export function createRepairTracker(options = {}) {
     summary() {
       return { ...stats, tracked: attempts.size };
     },
-    /** 与当前文档清单对账：清掉已消失/被替换 document 的预算，返回清理条数。 */
+ /** 与当前文档清单对账：清掉已消失/被替换 document 的预算，返回清理条数。 */
     reconcile(tabId, liveKeys = new Set()) {
       const prefix = String(tabId) + ':';
       let pruned = 0;

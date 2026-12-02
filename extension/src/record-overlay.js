@@ -12,7 +12,7 @@ export function installRecordOverlay(startedAt, lang, theme, texts, a11y) {
     ? { label: 'Recording your actions', finish: 'Finish' }
     : { label: '正在录制你的操作', finish: '结束' };
   const T = { ...BASE, ...(texts?.record || {}) };
-  // 播报/标签动态文案：SW 侧按界面语言查动态文案 catalog 后传入（缺省回退语言包）。
+ // 播报/标签动态文案：SW 侧按界面语言查动态文案 catalog 后传入（缺省回退语言包）。
   const A = (a11y && typeof a11y === 'object' && a11y.record && typeof a11y.record === 'object') ? a11y.record : {};
   const ID = '__bb_record_host';
   const old = document.getElementById(ID);
@@ -21,8 +21,8 @@ export function installRecordOverlay(startedAt, lang, theme, texts, a11y) {
   const host = document.createElement('div');
   host.id = ID;
   host.setAttribute('dir', /^(ar|he|fa|ur|yi|dv|ps|sd|ug|ckb)\b/i.test(String(lang || '')) || document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr');
-  // 录制提示是“页面状态”：role=status + aria-live 让屏幕阅读器在开始/结束时播报，
-  // 不抢页面焦点（aria-modal 不适用，用户仍可操作页面）。
+ // 录制提示是“页面状态”：role=status + aria-live 让屏幕阅读器在开始/结束时播报，
+ // 不抢页面焦点（aria-modal 不适用，用户仍可操作页面）。
   host.setAttribute('role', 'status');
   host.setAttribute('aria-live', 'polite');
   host.setAttribute('aria-label', A.label || T.label);
@@ -85,7 +85,7 @@ export function installRecordOverlay(startedAt, lang, theme, texts, a11y) {
     try { chrome.runtime.sendMessage({ type: 'bb.record.finish' }); } catch { /* 忽略 */ }
   };
   shadow.querySelector('.finish').addEventListener('click', finishRecording);
-  // Esc 结束录制（焦点在胶囊内时生效，不劫持页面自身的 Esc）。
+ // Esc 结束录制（焦点在胶囊内时生效，不劫持页面自身的 Esc）。
   pill.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
     event.preventDefault();
@@ -136,6 +136,6 @@ export async function hideRecordOverlay(tabId) {
   try {
     await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, func: () => { const n = document.getElementById('__bb_record_host'); if (n) n.remove(); } });
   } catch {
-    // 页面可能已关闭
+ // 页面可能已关闭
   }
 }

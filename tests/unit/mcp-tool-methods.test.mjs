@@ -13,8 +13,8 @@ const tools = createBrowserTools({
 });
 
 test('每个 MCP 工具都有协议方法映射', () => {
-  assert.equal(tools.length, 95);
-  assert.equal(Object.keys(TOOL_METHODS).length, 95);
+  assert.equal(tools.length, 100);
+  assert.equal(Object.keys(TOOL_METHODS).length, 100);
   for (const tool of tools) {
     assert.ok(Array.isArray(TOOL_METHODS[tool.name]), '缺少映射：' + tool.name);
   }

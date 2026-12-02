@@ -6,8 +6,8 @@
 // - click：ref/selector 解析 → elementFromPoint 命中校验 → el.click() 合成事件；
 // - fill：原生 value setter（浏览器侧注入）+ input/change 事件 + 读回校验；
 // - read/select/get-html：只读/薄动作，供动作面闭环。
-// 所有证据字段如实标注 `trusted:false` / `synthetic:true` / `via:'content-script'`，
-// 不把合成事件伪装成原生输入。
+//    所有证据字段如实标注 `trusted:false` / `synthetic:true` / `via:'content-script'`，
+//    不把合成事件伪装成原生输入。
 //
 // 为了让这套逻辑在 Node（无 jsdom）里可单测，DOM 访问收窄成下面几个结构接口；
 // 生产入口把真实 document/window 强制转型传进来，单测传最小 fake DOM。
@@ -31,7 +31,7 @@ export interface DomRectLike {
   readonly top: number;
   readonly width: number;
   readonly height: number;
-  /** 下沿（longshot 固定底带识别用；fake DOM 可不给，按 top+height 推导）。 */
+ /** 下沿（longshot 固定底带识别用；fake DOM 可不给，按 top+height 推导）。 */
   readonly bottom?: number;
 }
 
@@ -40,9 +40,9 @@ export interface StyleLike {
   readonly visibility?: string;
   readonly opacity?: string;
   readonly pointerEvents?: string;
-  /** 定位方式（长截图固定顶/底带识别用）。 */
+ /** 定位方式（长截图固定顶/底带识别用）。 */
   readonly position?: string;
-  /** 以下字段供 VOM facts 抽取使用（滚动容器/cursor/层叠）；fake DOM 可选。 */
+ /** 以下字段供 VOM facts 抽取使用（滚动容器/cursor/层叠）；fake DOM 可选。 */
   readonly overflow?: string;
   readonly overflowX?: string;
   readonly overflowY?: string;
@@ -62,9 +62,9 @@ export interface ElementLike {
   readonly disabled?: boolean;
   readonly type?: string;
   readonly id?: string;
-  /** 父元素（深度计算/提取路径用；fake DOM 可选）。 */
+ /** 父元素（深度计算/提取路径用；fake DOM 可选）。 */
   readonly parentElement?: ElementLike | null;
-  /** 滚动尺寸（metrics/full-page 截图用；fake DOM 可选）。 */
+ /** 滚动尺寸（metrics/full-page 截图用；fake DOM 可选）。 */
   readonly scrollWidth?: number;
   readonly scrollHeight?: number;
   getAttribute(name: string): string | null;
@@ -74,7 +74,7 @@ export interface ElementLike {
   contains?(other: ElementLike | null): boolean;
   querySelector?(selector: string): ElementLike | null;
   querySelectorAll?(selector: string): ArrayLike<ElementLike>;
-  /** open shadow root（closed 读不到）；第四批 observe 会把 open shadow 内容并入语义树。 */
+ /** open shadow root（closed 读不到）；第四批 observe 会把 open shadow 内容并入语义树。 */
   readonly shadowRoot?: {
     querySelectorAll?(selector: string): ArrayLike<ElementLike>;
     host?: ElementLike | null;
@@ -94,7 +94,7 @@ export interface DocumentLike {
   readonly documentElement?: ElementLike | null;
   readonly body?: ElementLike | null;
   readonly activeElement?: ElementLike | null;
-  /** 文档是否真的有焦点（后台标签页/未聚焦窗口为 false；缺失视为 true）。 */
+ /** 文档是否真的有焦点（后台标签页/未聚焦窗口为 false；缺失视为 true）。 */
   hasFocus?(): boolean;
   createElement?(tag: string): ElementLike;
   elementFromPoint?(x: number, y: number): ElementLike | null;
@@ -111,7 +111,7 @@ export interface WindowLike {
   readonly scrollY?: number;
   readonly devicePixelRatio?: number;
   scrollTo?(x: number, y: number): void;
-  /** 资源计时入口（网络只读面用；fake DOM 可注入）。 */
+ /** 资源计时入口（网络只读面用；fake DOM 可注入）。 */
   readonly performance?: {
     readonly timeOrigin?: number;
     now?(): number;
@@ -123,11 +123,11 @@ export interface WindowLike {
 export interface DomEnvironment {
   document: DocumentLike;
   window: WindowLike;
-  /** 写表单值：浏览器侧用原生 setter（React 受控组件才会收到 input）；测试注入 spy。 */
+ /** 写表单值：浏览器侧用原生 setter（React 受控组件才会收到 input）；测试注入 spy。 */
   setValue?: (el: ElementLike, value: string) => void;
-  /** 造事件：浏览器侧 new Event/new InputEvent；测试注入记录器。 */
+ /** 造事件：浏览器侧 new Event/new InputEvent；测试注入记录器。 */
   createEvent?: (type: string, init: Record<string, unknown>) => unknown;
-  /** 有界等待（focus 后复核窗口；浏览器侧 setTimeout，测试可注入）。 */
+ /** 有界等待（focus 后复核窗口；浏览器侧 setTimeout，测试可注入）。 */
   wait?: (ms: number) => Promise<void>;
   now?: () => number;
 }
@@ -186,7 +186,7 @@ export function setNativeValue(el: ElementLike, value: string): void {
       return;
     }
   } catch {
-    // 原型/描述符不可用（非浏览器或跨 realm）时退回普通赋值
+ // 原型/描述符不可用（非浏览器或跨 realm）时退回普通赋值
   }
   target.value = value;
 }
@@ -296,7 +296,7 @@ const SKIPPED_TAGS: ReadonlySet<string> = new Set([
 const ACTIONABLE_ROLES: ReadonlySet<string> = new Set([
   'button', 'textbox', 'searchbox', 'spinbutton', 'combobox', 'checkbox', 'radio',
   'slider', 'file', 'link', 'menuitem', 'tab', 'switch', 'option', 'treeitem',
-  // 表格/网格的行与单元格是可读语义单元（E2E 的 row 级 ref / grid 单元格读取依赖）。
+ // 表格/网格的行与单元格是可读语义单元（E2E 的 row 级 ref / grid 单元格读取依赖）。
   'row', 'gridcell',
 ]);
 
@@ -351,7 +351,7 @@ export function classifyHit(target: ElementLike, hit: ElementLike | null | undef
     if (target.contains?.(hit)) return 'descendant';
     if (hit.contains?.(target)) return 'host';
   } catch {
-    // contains 不可用时按遮挡处理
+ // contains 不可用时按遮挡处理
   }
   return 'obstructed';
 }
@@ -386,15 +386,15 @@ export function isVisible(env: DomEnvironment, el: ElementLike): boolean {
 // ---------------------------------------------------------------------------
 
 export interface ObservationOptions {
-  /** 最多输出多少行（防超长页面拖垮 runtime 消息）。 */
+ /** 最多输出多少行（防超长页面拖垮 runtime 消息）。 */
   maxNodes?: number;
-  /** 最多分配多少个 ref。 */
+ /** 最多分配多少个 ref。 */
   maxRefs?: number;
-  /** 观察文本字符上限。 */
+ /** 观察文本字符上限。 */
   maxChars?: number;
-  /** 最大输出深度（0 = 只输出文档根的直接子元素；越深越省略）。 */
+ /** 最大输出深度（0 = 只输出文档根的直接子元素；越深越省略）。 */
   maxDepth?: number;
-  /** 分页游标：跳过前 N 行（--cursor 续取）。 */
+ /** 分页游标：跳过前 N 行（--cursor 续取）。 */
   offset?: number;
 }
 
@@ -412,11 +412,11 @@ export interface BuiltObservation {
   filtered: number;
   truncated: boolean;
   depthOmitted: number;
-  /** 本页实际起始行号（--cursor 分页）。 */
+ /** 本页实际起始行号（--cursor 分页）。 */
   offset: number;
-  /** 本页输出的字符数。 */
+ /** 本页输出的字符数。 */
   chars: number;
-  /** 因预算被省略的字符数（--max-tokens 的 omitted 证据）。 */
+ /** 因预算被省略的字符数（--max-tokens 的 omitted 证据）。 */
   omittedChars: number;
 }
 
@@ -539,8 +539,8 @@ export function buildObservation(
   } catch {
     all = [];
   }
-  // open shadow DOM：shadow 内元素不在 document.querySelectorAll('*') 里，单独并入观察
-  // （closed shadow 无法从页面读到，如实缺席；20v 的 closedShadow 能力仍未迁移）。
+ // open shadow DOM：shadow 内元素不在 document.querySelectorAll('*') 里，单独并入观察
+ // （closed shadow 无法从页面读到，如实缺席；20v 的 closedShadow 能力仍未迁移）。
   const shadowQueue = all.slice();
   while (shadowQueue.length) {
     const current = shadowQueue.shift();
@@ -556,7 +556,7 @@ export function buildObservation(
         }
       }
     } catch {
-      // 读 shadow 失败时跳过（不影响主文档观察）
+ // 读 shadow 失败时跳过（不影响主文档观察）
     }
   }
 
@@ -565,8 +565,8 @@ export function buildObservation(
 
   for (const el of all) {
     if (!counting && (emitted >= maxNodes || chars >= maxChars)) {
-      // 已经超出预算：后续只统计“被省略的字符数”（供 --max-tokens 的 omitted 证据），
-      // 不再分配 ref、不再输出行。
+ // 已经超出预算：后续只统计“被省略的字符数”（供 --max-tokens 的 omitted 证据），
+ // 不再分配 ref、不再输出行。
       truncated = true;
       counting = true;
     }
@@ -600,7 +600,7 @@ export function buildObservation(
       }
     }
     const line = observationLine(role, el, name, ref);
-    // 分页游标：只跳过输出行，不跳过 ref 分配（保持 ref 编号与整页一致）。
+ // 分页游标：只跳过输出行，不跳过 ref 分配（保持 ref 编号与整页一致）。
     if (skipLines > 0 && emitted < skipLines) {
       emitted += 1;
       continue;
@@ -613,7 +613,7 @@ export function buildObservation(
       truncated = true;
       counting = true;
       if (lines.length === 0) {
-        // 单行就超过预算：截断这一行也要输出（否则分页游标永远不会推进）。
+ // 单行就超过预算：截断这一行也要输出（否则分页游标永远不会推进）。
         const sliced = line.slice(0, Math.max(40, maxChars));
         lines.push(sliced);
         chars += sliced.length + 1;
@@ -700,13 +700,15 @@ export function resolveTarget(
 }
 
 export interface ClickOptions {
-  /** 命中测试失败时是否仍然点击（默认 false：宁可失败也不误点）。 */
+ /** 命中测试失败时是否仍然点击（默认 false：宁可失败也不误点）。 */
   force?: boolean;
-  /** 拟人输入：先派发多段 mousemove（--human；合成事件，证据 trusted:false）。 */
+ /** click.modifiers：修饰键；内容脚本通过鼠标事件 init 表达（ctrlKey/...），不走 el.click()。 */
+  modifiers?: readonly string[];
+ /** 拟人输入：先派发多段 mousemove（--human；合成事件，证据 trusted:false）。 */
   human?: boolean;
-  /** focus 后复核窗口（毫秒）：默认 20，上限 50；0 = 只做同步复核。 */
+ /** focus 后复核窗口（毫秒）：默认 20，上限 50；0 = 只做同步复核。 */
   settleAfterFocusMs?: number;
-  /** Agent 派发窗口回调（协作归因时钟）：派发前后各调用一次。 */
+ /** Agent 派发窗口回调（协作归因时钟）：派发前后各调用一次。 */
   onAgentDispatch?: (phase: 'begin' | 'end', kind: string) => void;
 }
 
@@ -742,7 +744,7 @@ function dispatchHumanTrack(env: DomEnvironment, el: ElementLike, x: number, y: 
     try {
       el.dispatchEvent?.(event);
     } catch {
-      // 页面监听器抛错不影响点击
+ // 页面监听器抛错不影响点击
     }
   }
 }
@@ -816,7 +818,7 @@ export function focusTarget(env: DomEnvironment, resolved: ResolvedTarget): void
   try {
     el.focus?.();
   } catch {
-    // focus 失败不阻塞后续复核
+ // focus 失败不阻塞后续复核
   }
   if (documentHasFocus(env)) return;
   for (const type of ['focusin', 'focus'] as const) {
@@ -830,7 +832,7 @@ export function focusTarget(env: DomEnvironment, resolved: ResolvedTarget): void
     try {
       el.dispatchEvent?.(event);
     } catch {
-      // 页面事件处理器抛错不影响后续复核（真实 focus 事件同样不会向外抛）
+ // 页面事件处理器抛错不影响后续复核（真实 focus 事件同样不会向外抛）
     }
   }
 }
@@ -882,7 +884,7 @@ async function clickElementInner(env: DomEnvironment, resolved: ResolvedTarget, 
   try {
     el.scrollIntoView?.({ block: 'center', inline: 'center' });
   } catch {
-    // 滚动失败不影响点击（元素可能已经在视口里）
+ // 滚动失败不影响点击（元素可能已经在视口里）
   }
   const rect = rectOf(el);
   if (rect.width <= 0 || rect.height <= 0) {
@@ -896,8 +898,8 @@ async function clickElementInner(env: DomEnvironment, resolved: ResolvedTarget, 
   } catch {
     hit = null;
   }
-  // shadow tree 内的目标：document.elementFromPoint 返回 host（retarget），不能据此判遮挡；
-  // 目标在 shadow 里时按命中 host/self 处理，不谎报为普通命中（证据里 via 仍是 content-script）。
+ // shadow tree 内的目标：document.elementFromPoint 返回 host（retarget），不能据此判遮挡；
+ // 目标在 shadow 里时按命中 host/self 处理，不谎报为普通命中（证据里 via 仍是 content-script）。
   const shadowTarget = isInShadowTree(el);
   const rawRelation = classifyHit(el, hit);
   const relation = shadowTarget && rawRelation === 'obstructed' ? 'host' : rawRelation;
@@ -910,20 +912,37 @@ async function clickElementInner(env: DomEnvironment, resolved: ResolvedTarget, 
       hitId: hit && hit.id ? String(hit.id) : null,
     });
   }
-  // 安全契约（35d）：动作前目标被替换就 fail closed，不把旧动作重放到新节点。
-  // 1) 同步复核：focus 处理器里同步 replaceWith/remove 立即被抓住（也覆盖后台文档补发的
-  //    合成 focus 事件）；
-  // 2) 有界异步复核：页面在 focus 处理器里用 setTimeout/微任务延迟替换时，等待
-  //    ≤50ms（默认 20ms，与 JS 参考 actionClick 的 sleep 同量级）再复核一次，绝不无界等待。
+ // 安全契约（35d）：动作前目标被替换就 fail closed，不把旧动作重放到新节点。
+ // 1) 同步复核：focus 处理器里同步 replaceWith/remove 立即被抓住（也覆盖后台文档补发的
+ // 合成 focus 事件）；
+ // 2) 有界异步复核：页面在 focus 处理器里用 setTimeout/微任务延迟替换时，等待
+ // ≤50ms（默认 20ms，与 JS 参考 actionClick 的 sleep 同量级）再复核一次，绝不无界等待。
   focusTarget(env, resolved);
   assertTargetStillCurrent(env, resolved, 'click');
   await settleAfterFocus(env, resolveSettleMs(options.settleAfterFocusMs));
   assertTargetStillCurrent(env, resolved, 'click');
   if (options.human === true) dispatchHumanTrack(env, el, x, y);
-  if (typeof el.click !== 'function') {
-    throw new PageError('E_NOT_ACTIONABLE', '目标元素不支持 click()', { tag: tagOf(el).toLowerCase() });
+  const clickModifiers = (options.modifiers ?? []).map((item) => String(item).toLowerCase());
+  const modifierInit = {
+    ctrlKey: clickModifiers.includes('ctrl') || clickModifiers.includes('control'),
+    altKey: clickModifiers.includes('alt') || clickModifiers.includes('option'),
+    shiftKey: clickModifiers.includes('shift'),
+    metaKey: clickModifiers.includes('meta') || clickModifiers.includes('cmd') || clickModifiers.includes('win'),
+  };
+  if (clickModifiers.length > 0) {
+ // 带修饰键：el.click() 无法携带 init，改派发完整鼠标事件序列（页面能读到 ctrlKey/...）。
+    const pointInit = { ...modifierInit, bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, button: 0 };
+    dispatchPageEvent(env, el, 'pointerdown', pointInit);
+    dispatchPageEvent(env, el, 'mousedown', pointInit);
+    dispatchPageEvent(env, el, 'pointerup', pointInit);
+    dispatchPageEvent(env, el, 'mouseup', pointInit);
+    dispatchPageEvent(env, el, 'click', pointInit);
+  } else {
+    if (typeof el.click !== 'function') {
+      throw new PageError('E_NOT_ACTIONABLE', '目标元素不支持 click()', { tag: tagOf(el).toLowerCase() });
+    }
+    el.click();
   }
-  el.click();
   return {
     ok: true,
     ref: resolved.ref,
@@ -936,6 +955,7 @@ async function clickElementInner(env: DomEnvironment, resolved: ResolvedTarget, 
     isConnected: el.isConnected !== false,
     trusted: false,
     synthetic: true,
+    ...(clickModifiers.length ? { modifiers: clickModifiers } : {}),
   };
 }
 
@@ -976,7 +996,7 @@ function dispatchPageEvent(env: DomEnvironment, el: ElementLike, type: string, i
     try {
       el.dispatchEvent(event);
     } catch {
-      // 页面事件处理器抛错不应把动作变成失败（浏览器里事件派发不会向外抛）
+ // 页面事件处理器抛错不应把动作变成失败（浏览器里事件派发不会向外抛）
     }
   }
 }
@@ -1062,8 +1082,8 @@ function readOneField(el: ElementLike, key: string, attribute: string | null): C
     tag,
     type,
     text,
-    // 非表单元素没有 value 属性：退化为文本（E2E 会 read 行/链接/单元格的 ref，
-    // 期望拿到可读内容而不是 null；与 JS read 的口径一致）。
+ // 非表单元素没有 value 属性：退化为文本（E2E 会 read 行/链接/单元格的 ref，
+ // 期望拿到可读内容而不是 null；与 JS read 的口径一致）。
     value: typeof rawValue === 'string' ? rawValue : text,
     checked: typeof (el as { checked?: boolean }).checked === 'boolean' ? Boolean((el as { checked?: boolean }).checked) : null,
     ...(attribute ? { attributes } : {}),
@@ -1071,7 +1091,7 @@ function readOneField(el: ElementLike, key: string, attribute: string | null): C
 }
 
 export interface ReadOptions {
-  /** true 时枚举主文档全部可读字段（read --all）。 */
+ /** true 时枚举主文档全部可读字段（read --all）。 */
   all?: boolean;
   key?: string;
   attribute?: string | null;
@@ -1110,10 +1130,20 @@ export function readFields(env: DomEnvironment, resolved: ResolvedTarget | null,
 }
 
 /** select：按 option value 匹配（其次按文本），写值后派发 input/change。 */
-export function selectOption(env: DomEnvironment, resolved: ResolvedTarget, value: unknown): ContentSelectResult {
+export function selectOption(
+  env: DomEnvironment,
+  resolved: ResolvedTarget,
+  value: unknown,
+  valuesInput: unknown = undefined,
+): ContentSelectResult {
   const el = resolved.element;
   if (tagOf(el) !== 'SELECT') {
     throw new PageError('E_NOT_ACTIONABLE', '目标不是 select 元素', { tag: tagOf(el).toLowerCase() });
+  }
+ // select.values：多选（<select multiple>）时逐个选中；单选时等价于取最后一个值。
+  const requested = Array.isArray(valuesInput) && valuesInput.length > 0 ? valuesInput.map((item) => String(item)) : null;
+  if (requested) {
+    return selectMany(env, resolved, el, requested);
   }
   const expected = String(value ?? '');
   const options = (() => {
@@ -1152,12 +1182,74 @@ export function selectOption(env: DomEnvironment, resolved: ResolvedTarget, valu
   };
 }
 
+/** select.values：多选路径（<select multiple> 逐个选中；单选取最后一个值）。 */
+function selectMany(
+  env: DomEnvironment,
+  resolved: ResolvedTarget,
+  el: ElementLike,
+  requested: string[],
+): ContentSelectResult {
+  const isMultiple = (el as { multiple?: boolean }).multiple === true;
+  const options = (() => {
+    try {
+      return el.querySelectorAll?.('option') ? Array.from(el.querySelectorAll('option') as ArrayLike<ElementLike>) : [];
+    } catch {
+      return [];
+    }
+  })();
+  const optionValue = (option: ElementLike): string =>
+    String((option as { value?: string }).value ?? option.getAttribute('value') ?? '');
+  const known = options.map(optionValue);
+  const chosen: string[] = [];
+  for (const item of requested) {
+    let match = item;
+    if (!known.includes(match)) {
+      const byText = options.find((option) => normalizeText(option.textContent) === normalizeText(item));
+      if (!byText) {
+        throw new PageError('E_OPTION_NOT_FOUND', 'select 里没有 value/text 匹配的选项：' + item, {
+          available: known.slice(0, 12),
+        });
+      }
+      match = optionValue(byText);
+    }
+    chosen.push(match);
+  }
+  if (isMultiple) {
+ // 多选：先清空，再逐个 selected=true（页面会只收到一次 input/change）
+    for (const option of options) {
+      const target = option as { selected?: boolean };
+      target.selected = chosen.includes(optionValue(option));
+    }
+  } else {
+    const last = chosen[chosen.length - 1] ?? '';
+    if (env.setValue) env.setValue(el, last);
+    else (el as { value?: string }).value = last;
+  }
+  dispatchPageEvent(env, el, 'input', {});
+  dispatchPageEvent(env, el, 'change', {});
+  const actualSingle = String((el as { value?: string }).value ?? '');
+  return {
+    ok: true,
+    ref: resolved.ref,
+    selector: resolved.selector,
+    expected_value: chosen[chosen.length - 1] ?? '',
+    actual_value: actualSingle,
+    matches: isMultiple ? chosen.length > 0 : actualSingle === (chosen[chosen.length - 1] ?? ''),
+    expected_values: chosen,
+    actual_values: isMultiple ? chosen : [actualSingle],
+    multiple: isMultiple,
+    via: 'content-script',
+  };
+}
+
 /** get-html：返回目标内部 HTML（ref/selector 都可；无目标时返回整页 outerHTML）。 */
 export interface GetHtmlOptions {
-  /** 返回 outerHTML（整页/元素外部 HTML）而不是 innerHTML。 */
+ /** 返回 outerHTML（整页/元素外部 HTML）而不是 innerHTML。 */
   outer?: boolean;
-  /** 字符上限；超限截断并标记 truncated（默认 200k 字符）。 */
+ /** 字符上限；超限截断并标记 truncated（默认 200k 字符）。 */
   maxChars?: number;
+ /** 字节上限：按 UTF-8 字节截断，优先于 maxChars。 */
+  maxBytes?: number;
 }
 
 const DEFAULT_HTML_MAX_CHARS = 200_000;
@@ -1182,6 +1274,32 @@ function descendantCount(el: ElementLike): number {
   }
 }
 
+/** 按 UTF-8 字节上限截断；返回截断结果与是否截断。 */
+export function clipHtmlBytes(html: unknown, maxBytes: unknown): { html: string; truncated: boolean; fullLength: number; fullBytes: number } {
+  const text = String(html ?? '');
+  const encode = (value: string): number => {
+    try {
+      return new TextEncoder().encode(value).length;
+    } catch {
+      return value.length;
+    }
+  };
+  const fullBytes = encode(text);
+  const limit = Number.isFinite(Number(maxBytes)) && Number(maxBytes) > 0
+    ? Math.min(Math.floor(Number(maxBytes)), 64 * 1024 * 1024)
+    : fullBytes;
+  if (fullBytes <= limit) return { html: text, truncated: false, fullLength: text.length, fullBytes };
+ // 二分找最大可容纳的字符数（保证 UTF-8 字节 ≤ limit）
+  let low = 0;
+  let high = text.length;
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    if (encode(text.slice(0, mid)) <= limit) low = mid;
+    else high = mid - 1;
+  }
+  return { html: text.slice(0, low), truncated: true, fullLength: text.length, fullBytes };
+}
+
 export function getHtmlOf(resolved: ResolvedTarget | null, env?: DomEnvironment, options: GetHtmlOptions = {}): ContentGetHtmlResult {
   const doc = env?.document ?? null;
   const target = resolved?.element ?? (options.outer === true || !resolved ? doc?.documentElement ?? null : null);
@@ -1198,7 +1316,9 @@ export function getHtmlOf(resolved: ResolvedTarget | null, env?: DomEnvironment,
       return '';
     }
   })();
-  const clipped = clipHtml(html, options.maxChars);
+  const clipped = options.maxBytes !== undefined
+    ? clipHtmlBytes(html, options.maxBytes)
+    : { ...clipHtml(html, options.maxChars), fullBytes: undefined };
   const rect = rectOf(target);
   const facts = env ? {
     visible: isVisible(env, target),

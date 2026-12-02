@@ -156,7 +156,7 @@ test('buildRecordStep：ref 稳定、evidence 带文档/帧/actor、模型版本
   assert.equal(first.sourceKind, 'click');
   assert.match(first.ref, /^s[0-9a-f]{8}$/);
 
-  // 同一事件重复构造 → 同 ref；换文档 → ref 变。
+ // 同一事件重复构造 → 同 ref；换文档 → ref 变。
   const again = buildRecordStep(event, { seq: 3, frameId: 7, documentId: 'doc-1' });
   assert.equal(again?.ref, first.ref);
   const otherDoc = buildRecordStep({ ...event, documentId: 'doc-2', boundary: { documentId: 'doc-2', frameId: 7, revision: 3 } }, { seq: 3, frameId: 7, documentId: 'doc-2' });

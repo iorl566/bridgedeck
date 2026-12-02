@@ -86,7 +86,7 @@ export class TabPolicyStore {
         }
       }
     } catch {
-      // 存储不可用时退化为进程内记忆
+ // 存储不可用时退化为进程内记忆
     }
   }
 
@@ -97,7 +97,7 @@ export class TabPolicyStore {
     try {
       void this.storage.set({ [TAB_POLICY_KEY]: bag }).catch(() => undefined);
     } catch {
-      // 忽略持久化失败
+ // 忽略持久化失败
     }
   }
 
@@ -113,7 +113,7 @@ export class TabPolicyStore {
     return out;
   }
 
-  /** 局部更新；clear=true 时删除该 tab 的策略。 */
+ /** 局部更新；clear=true 时删除该 tab 的策略。 */
   async patch(tabId: number, patch: { readOnly?: unknown; keepOpen?: unknown; allowedOrigins?: unknown; clear?: unknown }): Promise<TabPolicy> {
     await this.load();
     const id = Number(tabId);
@@ -147,7 +147,7 @@ export class TabPolicyStore {
     return next;
   }
 
-  /** per-tab 授权：只读 tab 上的变更动作在这里被拒绝（页面收不到命令）。 */
+ /** per-tab 授权：只读 tab 上的变更动作在这里被拒绝（页面收不到命令）。 */
   authorize(tabId: number, method: string): { ok: true } | { ok: false; code: string; message: string; data?: unknown } {
     const policy = this.policies.get(Number(tabId));
     if (!policy || policy.readOnly !== true) return { ok: true };
@@ -160,7 +160,7 @@ export class TabPolicyStore {
     };
   }
 
-  /** 导航白名单：策略里列了 allowedOrigins 时，目标源必须在列表内。 */
+ /** 导航白名单：策略里列了 allowedOrigins 时，目标源必须在列表内。 */
   async checkNavigation(tabId: number, url: string): Promise<void> {
     await this.load();
     const policy = this.policies.get(Number(tabId));
@@ -243,7 +243,7 @@ export class TabAliasStore {
         }
       }
     } catch {
-      // 忽略
+ // 忽略
     }
   }
 
@@ -254,7 +254,7 @@ export class TabAliasStore {
     try {
       void this.storage.set({ [TAB_ALIAS_KEY]: bag }).catch(() => undefined);
     } catch {
-      // 忽略
+ // 忽略
     }
   }
 
@@ -269,7 +269,7 @@ export class TabAliasStore {
     const id = Number(tabId);
     if (!Number.isInteger(id) || id <= 0) throw new RpcMethodError('E_BAD_ARG', 'tab.alias 需要正整数 tabId', { tabId });
     await this.load();
-    // 一个 tab 只保留一个 alias：设置新 alias 时清掉旧映射。
+ // 一个 tab 只保留一个 alias：设置新 alias 时清掉旧映射。
     for (const [existing, value] of this.aliases) {
       if (value === id) this.aliases.delete(existing);
     }

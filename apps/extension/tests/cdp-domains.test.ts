@@ -197,7 +197,7 @@ test('PdfService.printPdf：Page.printToPDF 回包 base64 + 租约释放', async
   assert.equal(printed[0]?.['pageRanges'], '1');
   assert.deepEqual(channel.acquires.map((item) => item.feature), ['pdf']);
   assert.deepEqual(channel.releases.map((item) => item.feature), ['pdf']);
-  // 缺少 tabId → E_BAD_ARG
+ // 缺少 tabId → E_BAD_ARG
   await assert.rejects(() => pdf.printPdf({}), (error: unknown) => {
     assert.equal((error as { code?: string }).code, 'E_BAD_ARG');
     return true;
@@ -248,7 +248,7 @@ test('EmulateService：视口/DPR 覆盖 → innerWidth 生效；reset 真正清
   assert.equal(viewport.innerWidth, 1280);
   assert.equal(viewport.dpr, 1);
   assert.equal(channel.commandsOf('Emulation.clearDeviceMetricsOverride').length >= 1, true, 'reset 必须真的调 clearDeviceMetricsOverride');
-  // 正常 reset 路径不允许再发零尺寸覆盖（31g 回归根因：0 尺寸在部分 Edge 版本被当成新覆盖）。
+ // 正常 reset 路径不允许再发零尺寸覆盖（31g 回归根因：0 尺寸在部分 Edge 版本被当成新覆盖）。
   const overrides = channel.commandsOf('Emulation.setDeviceMetricsOverride');
   assert.equal(overrides.length, 1, '正常 reset 不应追加 setDeviceMetricsOverride：' + JSON.stringify(overrides));
   assert.deepEqual(channel.releases.map((item) => item.feature), ['emulate', 'emulate']);
@@ -279,7 +279,7 @@ test('EmulateService.reset：clear 卡住时用快照真实视口兜底恢复（
     }
     if (method === 'Emulation.clearDeviceMetricsOverride') {
       clears += 1;
-      // 模拟 Edge 卡住：clear 成功但视口不变；兜底覆盖（width>0）才恢复。
+ // 模拟 Edge 卡住：clear 成功但视口不变；兜底覆盖（width>0）才恢复。
       return {};
     }
     return {};
@@ -459,7 +459,7 @@ test('InputService.clickPoint/pressKey/insertText/clickBackendNode：可信事�
   assert.equal(channel.commandsOf('Input.dispatchMouseEvent').filter((item) => item['type'] === 'mousePressed').length, 1);
   assert.equal(channel.commandsOf('Input.dispatchMouseEvent').filter((item) => item['type'] === 'mouseReleased').length, 1);
   assert.equal(channel.has('Emulation.setFocusEmulationEnabled'), true);
-  // 时间戳单调递增
+ // 时间戳单调递增
   const stamps = channel.commandsOf('Input.dispatchMouseEvent').map((item) => Number(item['timestamp']));
   for (let index = 1; index < stamps.length; index += 1) {
     assert.equal(stamps[index]! > stamps[index - 1]!, true, '事件时间戳必须单调递增');

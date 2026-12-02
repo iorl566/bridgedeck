@@ -2,16 +2,16 @@
 //
 // 目标（第十批-B ①）：把 server.mjs 里散落的 `JSON.parse` + 手写 error 应答收拢成
 // 一层可单测的纯函数，明确边界语义：
-//   1. 请求 vs 通知 vs 响应：id 缺省即通知（不回响应）；带 result/error 的是响应
-//      （本 server 不发请求，收到就当噪声忽略，不能反过来再回一帧）；
-//   2. 批量数组：BridgeDeck 不声明 batch 能力，显式以 -32600 拒绝，而不是静默丢弃
-//      或按数组逐条执行（MCP 2024-11-05 客户端不做 batch，拒绝比误解安全）；
-//   3. 非法信封（jsonrpc 版本不符 / id 类型非法 / params 非对象）→ -32600；纯语法错误
-//      → -32700；未知 method → -32601；未知 resource → -32002（与既有行为一致）；
-//   4. 协议版本协商：客户端可请求 2024-11-05 / 2025-03-26 / 2025-06-18；不认识就回
-//      本 server 的默认版本并带 `supported=false`，绝不假装支持；
-//   5. 错误码映射：协议错误码（E_BAD_ARG / E_NOT_FOUND ...）→ JSON-RPC code 的单一
-//      来源，resources/prompts/tools 三条错误路径共用，避免各自硬编码 -32602。
+// 1. 请求 vs 通知 vs 响应：id 缺省即通知（不回响应）；带 result/error 的是响应
+//    （本 server 不发请求，收到就当噪声忽略，不能反过来再回一帧）；
+// 2. 批量数组：BridgeDeck 不声明 batch 能力，显式以 -32600 拒绝，而不是静默丢弃
+//    或按数组逐条执行（MCP 2024-11-05 客户端不做 batch，拒绝比误解安全）；
+// 3. 非法信封（jsonrpc 版本不符 / id 类型非法 / params 非对象）→ -32600；纯语法错误
+//    → -32700；未知 method → -32601；未知 resource → -32002（与既有行为一致）；
+// 4. 协议版本协商：客户端可请求 2024-11-05 / 2025-03-26 / 2025-06-18；不认识就回
+//    本 server 的默认版本并带 `supported=false`，绝不假装支持；
+// 5. 错误码映射：协议错误码（E_BAD_ARG / E_NOT_FOUND ...）→ JSON-RPC code 的单一
+//    来源，resources/prompts/tools 三条错误路径共用，避免各自硬编码 -32602。
 //
 // 调用点：mcp/server.mjs 的 stdio 读循环（parseWireLine）、initialize（版本协商）、
 // resources/prompts 错误映射、tools/call 的 -32603 兜底；tests/unit/mcp-wire.test.mjs 逐项断言。
@@ -194,10 +194,10 @@ export function parseWireLine(text) {
 /**
  * 分类一条已解析的 JSON 值。
  * @returns {{
- *   kind:'request'|'notification'|'response'|'invalid',
- *   id:(string|number|null), method:(string|null), params:object|undefined,
- *   error:(null|{ rpcCode:number, code:string, message:string, id:any }),
- *   note:string|null,
+ * kind:'request'|'notification'|'response'|'invalid',
+ * id:(string|number|null), method:(string|null), params:object|undefined,
+ * error:(null|{ rpcCode:number, code:string, message:string, id:any }),
+ * note:string|null,
  * }}
  */
 export function classifyMessage(value) {
@@ -257,7 +257,7 @@ function invalidClassify(id, rpcCode, code, message) {
 /**
  * 严格解析 + 分类（server 读循环的一站式入口）。
  * @returns {{ ok:true, kind:string, id:any, method:any, params:any, note:any }
- *          | { ok:false, error:{ rpcCode:number, code:string, message:string, id:any } }}
+ * | { ok:false, error:{ rpcCode:number, code:string, message:string, id:any } }}
  */
 export function decodeWireLine(text) {
   const parsed = parseWireLine(text);
@@ -305,10 +305,10 @@ export function negotiateProtocolVersion(requested) {
 /**
  * 协议错误码 → JSON-RPC 错误码（单一来源）。
  * 语义分工：
- *   - 参数/枚举/用法类 → -32602（Invalid params）；
- *   - 资源缺失/过期类 → -32002（MCP Resource not found）；
- *   - 未知方法/未实现能力 → -32601；
- *   - 其余（session/daemon/internal）→ -32603。
+ * - 参数/枚举/用法类 → -32602（Invalid params）；
+ * - 资源缺失/过期类 → -32002（MCP Resource not found）；
+ * - 未知方法/未实现能力 → -32601；
+ * - 其余（session/daemon/internal）→ -32603。
  */
 export const PROTOCOL_TO_JSONRPC = Object.freeze({
   E_BAD_ARG: JSONRPC_ERRORS.INVALID_PARAMS,
@@ -345,10 +345,10 @@ export function errorFromException(error, { fallbackCode = 'E_INTERNAL' } = {}) 
 
 /**
  * 应答分类：server 主循环用它决定“回一帧 / 静默”。
- *  - request → 必须回；
- *  - notification → 绝不回（即使处理失败）；
- *  - response → 忽略；
- *  - invalid → 回错误帧（id 尽量回填，便于客户端关联）。
+ * - request → 必须回；
+ * - notification → 绝不回（即使处理失败）；
+ * - response → 忽略；
+ * - invalid → 回错误帧（id 尽量回填，便于客户端关联）。
  */
 export function responseMode(classified) {
   if (!classified || typeof classified !== 'object') return 'error';

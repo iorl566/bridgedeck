@@ -2,24 +2,24 @@
 //
 // 0.3.0 的恢复能力只有 IndexedDB tile 列表（longshot-store.listLongshotTiles）：
 // 没有“这次截图本来该有多少段/每段偏移与 hash/是否 sealed”的权威索引，于是：
-//   * 崩溃后无法判断分片是“拍完了”还是“拍到一半”，只能把现有 tile 硬拼；
-//   * 分片内容被覆盖/写坏时没有 hash 可比对，恢复出静默的错图；
-//   * 过期分片没有清理依据（只能靠 capture-manifest 的 TTL 间接猜）。
+// * 崩溃后无法判断分片是“拍完了”还是“拍到一半”，只能把现有 tile 硬拼；
+// * 分片内容被覆盖/写坏时没有 hash 可比对，恢复出静默的错图；
+// * 过期分片没有清理依据（只能靠 capture-manifest 的 TTL 间接猜）。
 //
 // 本模块定义与兼容目标 index.json 等价的 manifest 结构，并给出纯函数：
-//   buildLongshotManifest()        —— 建索引 {version,total,dpr,segments[],sealed,createdAt}；
-//   appendSegment()/sealManifest() —— 追加/替换分片、封版（不可变返回新对象）；
-//   validateManifest()             —— 结构/连续性/hash 形状自检（sealed 必须完整）；
-//   resumeLongshotManifest()       —— 断点恢复计划：reuse / refetch(missing|hash-mismatch|bytes-mismatch) / expired；
-//   pruneLongshotManifests()       —— TTL + 数量上限清理（可保留在途 capture）；
-//   hashLongshotBytes()            —— 分片字节 hash（FNV-1a + djb2 双 32 位 → 16 hex，无依赖）。
+// buildLongshotManifest() —— 建索引 {version,total,dpr,segments[],sealed,createdAt}；
+// appendSegment()/sealManifest() —— 追加/替换分片、封版（不可变返回新对象）；
+// validateManifest() —— 结构/连续性/hash 形状自检（sealed 必须完整）；
+// resumeLongshotManifest() —— 断点恢复计划：reuse / refetch(missing|hash-mismatch|bytes-mismatch) / expired；
+// pruneLongshotManifests() —— TTL + 数量上限清理（可保留在途 capture）；
+// hashLongshotBytes() —— 分片字节 hash（FNV-1a + djb2 双 32 位 → 16 hex，无依赖）。
 //
 // hash 只用于“同一份字节是否被改写/覆盖”的完整性判断，不是密码学签名；16 hex 足够区分
 // 同一次 capture 内的分片。运行时在 tiled-capture 落盘分片后算、longshot-recover 读回时校验。
 //
 // 第十一批-E：manifestSummary 只加两个派生字段（不改 manifest 结构、不改既有键）：
-//   * frames  —— 索引自对账（缺号/重复/乱序/覆盖），来自 lib/longshot-frame-reconcile；
-//   * storage —— 按段字节做的压缩/预算估算，来自 lib/longshot-compress。
+// * frames —— 索引自对账（缺号/重复/乱序/覆盖），来自 lib/longshot-frame-reconcile；
+// * storage —— 按段字节做的压缩/预算估算，来自 lib/longshot-compress。
 
 import { reconcileManifestFrames } from './longshot-frame-reconcile.js';
 import { planLongshotCompression, compressionWire } from './longshot-compress.js';
@@ -465,7 +465,7 @@ export function parseLongshotManifest(input) {
 export function manifestSummary(manifest) {
   if (!manifest || typeof manifest !== 'object') return null;
   const segments = Array.isArray(manifest.segments) ? manifest.segments : [];
-  // 第十一批-E：只读派生证据（任一子分析失败也不影响既有摘要字段）。
+ // 第十一批-E：只读派生证据（任一子分析失败也不影响既有摘要字段）。
   let frames = null;
   let storage = null;
   try {

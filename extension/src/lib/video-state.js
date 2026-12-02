@@ -1,18 +1,18 @@
 // extension/src/lib/video-state.js —— 视频录制生命周期状态机（纯函数 + 可注入时钟）。
 //
 // 迁移表：
-//   idle ──start──▶ recording ⇄pause/resume⇄ paused ──stop──▶ finalizing ──seal──▶ sealed
-//                     │                        │                  │
-//                     ├──────────── fail ──────┴──────────────────┴──▶ failed
-//                     └──────────── recover（崩溃恢复 / 部分收尾）──▶ recovered
-//   sealed / recovered / failed 是终态；start 允许从终态开始新录制，reset 回到 idle。
+// idle ──start──▶ recording ⇄pause/resume⇄ paused ──stop──▶ finalizing ──seal──▶ sealed
+// │ │ │
+// ├──────────── fail ──────┴──────────────────┴──▶ failed
+// └──────────── recover（崩溃恢复 / 部分收尾）──▶ recovered
+// sealed / recovered / failed 是终态；start 允许从终态开始新录制，reset 回到 idle。
 //
 // 设计要点：
 // 1) 非法迁移不抛异常，返回 `{ok:false, code, allowed_events, evidence}`（code 见 video-codes.js），
-//    由调用方（video.start/stop/status/recover）决定如何呈报；被拒绝的迁移同样留证据。
+// 由调用方（video.start/stop/status/recover）决定如何呈报；被拒绝的迁移同样留证据。
 // 2) paused 期间不计入 duration_ms；resume 累计 paused_ms / resume_count，便于预算与报告。
 // 3) snapshot() 可持久化到 chrome.storage.local（`bb.video.state`）并在 Service Worker 重启后
-//    restoreVideoStateMachine() 还原；坏快照返回结构化证据并回退到全新 idle 机器。
+// restoreVideoStateMachine() 还原；坏快照返回结构化证据并回退到全新 idle 机器。
 // 4) 机器本身不触碰 chrome/DB/OPFS，全部由调用方注入，因此可在 node:test 里完整驱动。
 
 import { VIDEO_STATE_ERRORS, VIDEO_STATE_NOTES } from './video-codes.js';
@@ -319,7 +319,7 @@ export function createVideoStateMachine(options = {}) {
     }
   }
 
-  /** 发送事件。成功返回迁移证据；失败返回结构化拒绝（不抛异常）。 */
+ /** 发送事件。成功返回迁移证据；失败返回结构化拒绝（不抛异常）。 */
   function send(event, detail = {}) {
     const at = finiteInt(detail && detail.at, 0) || Math.max(0, Math.floor(now()));
     const key = String(event || '');
@@ -346,13 +346,13 @@ export function createVideoStateMachine(options = {}) {
       try {
         onTransition(entry, snapshot());
       } catch {
-        // 观察者异常不得影响状态机
+ // 观察者异常不得影响状态机
       }
     }
     return { ok: true, ...entry, state, snapshot: snapshot() };
   }
 
-  /** 记录一条失败证据但不迁移状态（用于捕获非状态机的内部错误）。 */
+ /** 记录一条失败证据但不迁移状态（用于捕获非状态机的内部错误）。 */
   function annotate(code, detail = {}) {
     const at = Math.max(0, Math.floor(now()));
     rejected.push({ revision, from: state, event: 'annotate', to: null, at, code: String(code || VIDEO_STATE_NOTES.NOTE), detail: plainDetail(detail) });

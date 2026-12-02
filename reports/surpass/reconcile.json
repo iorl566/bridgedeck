@@ -1,0 +1,68 @@
+{
+  "schema": "bridge.reconcile/1",
+  "generatedAt": "2026-12-02T06:10:13.113Z",
+  "binary": {
+    "path": "target\\release\\bb-daemon.exe",
+    "bytes": 1827840,
+    "sha256": "c9248a39c91c24d4ac43dd65d47c3ec8b0ccd731f1254ae9f3c4d55e4b0cd157"
+  },
+  "commands": [
+    {
+      "method": "click",
+      "ref": "@ok1",
+      "ok": true,
+      "code": null
+    },
+    {
+      "method": "click",
+      "ref": "@ok2",
+      "ok": true,
+      "code": null
+    },
+    {
+      "method": "click",
+      "ref": "@ok3",
+      "ok": true,
+      "code": null
+    },
+    {
+      "method": "click",
+      "ref": "@fail",
+      "ok": false,
+      "code": "E_TIMEOUT"
+    },
+    {
+      "method": "observe",
+      "ok": true
+    }
+  ],
+  "mockCalls": 6,
+  "report": {
+    "allOk": true,
+    "auditHash": "c4c1a8ad15b55863f9851c47c7ea4d3dc9afc1f2daa624f9b6fa36129c043d58",
+    "auditWithoutWal": [],
+    "counts": {
+      "auditRows": 6,
+      "runLogEntries": 5,
+      "unknown": 0,
+      "walIntents": 5,
+      "walMatched": 5
+    },
+    "matched": 5,
+    "note": "匹配口径：方法 + 审计 ts∈[at-100ms, at+120s] + ok/错误码一致；一行审计最多匹配一条意图",
+    "runLogWithoutAudit": [],
+    "unknown": [],
+    "walWithoutAudit": []
+  },
+  "checks": {
+    "responseOk": true,
+    "auditRows": true,
+    "walIntents": true,
+    "runLogEntries": true,
+    "noOrphans": true,
+    "noUnknown": true,
+    "auditHashPresent": true
+  },
+  "allOk": true,
+  "note": "审计行↔WAL 意图↔run_log 三链对账；孤儿为空 + unknown=0 才算通过"
+}

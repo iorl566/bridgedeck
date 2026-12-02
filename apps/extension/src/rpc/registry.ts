@@ -238,7 +238,7 @@ export interface RpcDaemonEvent {
 
 export interface RpcEventDispatcherOptions {
   now?: () => number;
-  /** 事件历史保留条数；0 表示不保留。默认 100。 */
+ /** 事件历史保留条数；0 表示不保留。默认 100。 */
   historyLimit?: number;
 }
 
@@ -259,7 +259,7 @@ export class RpcEventDispatcher {
     this.historyLimit = Number.isFinite(limit) && limit > 0 ? Math.floor(limit) : 0;
   }
 
-  /** 订阅具名事件；返回取消订阅函数。 */
+ /** 订阅具名事件；返回取消订阅函数。 */
   on(event: string, handler: (event: RpcDaemonEvent) => void): () => void {
     const name = String(event || '');
     if (!name) throw new TypeError('RpcEventDispatcher.on: 事件名不能为空');
@@ -277,16 +277,16 @@ export class RpcEventDispatcher {
     };
   }
 
-  /** 订阅全部事件；返回取消订阅函数。 */
+ /** 订阅全部事件；返回取消订阅函数。 */
   onAny(handler: (event: RpcDaemonEvent) => void): () => void {
     this.wildcard.add(handler);
     return () => this.wildcard.delete(handler);
   }
 
-  /**
-   * 分发一帧事件。接受 `{event, params}` 或 `{type:'event', event, params}`；
-   * 非法输入返回 null 且不分发（不抛异常，避免一条坏事件拖垮连接）。
-   */
+ /**
+ * 分发一帧事件。接受 `{event, params}` 或 `{type:'event', event, params}`；
+ * 非法输入返回 null 且不分发（不抛异常，避免一条坏事件拖垮连接）。
+ */
   dispatch(raw: unknown): RpcDaemonEvent | null {
     const frame = this.normalize(raw);
     if (!frame) return null;
@@ -297,7 +297,7 @@ export class RpcEventDispatcher {
         try {
           handler(frame);
         } catch {
-          // 单个订阅者异常不影响其它订阅者
+ // 单个订阅者异常不影响其它订阅者
         }
       }
     }
@@ -305,19 +305,19 @@ export class RpcEventDispatcher {
       try {
         handler(frame);
       } catch {
-        // 同上
+ // 同上
       }
     }
     return frame;
   }
 
-  /** 最近事件（新的在前），limit 默认全量。 */
+ /** 最近事件（新的在前），limit 默认全量。 */
   history(limit?: number): RpcDaemonEvent[] {
     const count = limit === undefined ? this.events.length : Math.max(0, Math.floor(limit));
     return this.events.slice(0, count);
   }
 
-  /** 当前订阅者数量（诊断用）。 */
+ /** 当前订阅者数量（诊断用）。 */
   subscriberCount(): { named: number; wildcard: number } {
     let named = 0;
     for (const bucket of this.named.values()) named += bucket.size;
@@ -350,14 +350,14 @@ export class RpcEventDispatcher {
 
 export interface RpcMethodSpec {
   method: string;
-  /** 缺省时从协议目录行读取。 */
+ /** 缺省时从协议目录行读取。 */
   effect?: MethodEffect;
-  /** 缺省时从协议目录行读取；扩展自实现方法用 'extension'。 */
+ /** 缺省时从协议目录行读取；扩展自实现方法用 'extension'。 */
   owner?: MethodOwner | 'extension';
-  /** 是否允许被 bb.rpc 转发；缺省按 allowlist 判定。 */
+ /** 是否允许被 bb.rpc 转发；缺省按 allowlist 判定。 */
   readonly?: boolean;
   description?: string;
-  /** 该方法的默认调用超时。 */
+ /** 该方法的默认调用超时。 */
   timeoutMs?: number;
 }
 
@@ -380,12 +380,12 @@ export interface RegisteredRpcMethod {
 }
 
 export interface RpcRegistryOptions {
-  /** 扩展自身协议版本投影（feature gate 的对端）；默认当前协议版本。 */
+ /** 扩展自身协议版本投影（feature gate 的对端）；默认当前协议版本。 */
   peer?: ProtocolPeer;
-  /** 转发白名单；默认 WS_READONLY_METHODS。 */
+ /** 转发白名单；默认 WS_READONLY_METHODS。 */
   allowlist?: readonly string[];
   now?: () => number;
-  /** 默认调用超时（毫秒），默认 60000。 */
+ /** 默认调用超时（毫秒），默认 60000。 */
   defaultTimeoutMs?: number;
 }
 
@@ -426,12 +426,12 @@ export class RpcRegistry {
     return this.allowlistValue;
   }
 
-  /** 更新对端协议投影（例如 hello-ack 之后拿到 daemon/浏览器版本）。 */
+ /** 更新对端协议投影（例如 hello-ack 之后拿到 daemon/浏览器版本）。 */
   setPeer(peer: ProtocolPeer | null | undefined): void {
     this.peerValue = peer ?? {};
   }
 
-  /** 注册方法；重复注册或方法名非法抛 RpcMethodError。 */
+ /** 注册方法；重复注册或方法名非法抛 RpcMethodError。 */
   register(spec: RpcMethodSpec, handler: RpcHandler): this {
     const normalized = this.normalizeSpec(spec);
     if (this.methods.has(normalized.method)) {
@@ -446,7 +446,7 @@ export class RpcRegistry {
     return this;
   }
 
-  /** 便捷注册：只给方法名与 handler。 */
+ /** 便捷注册：只给方法名与 handler。 */
   registerMethod(method: string, handler: RpcHandler, spec: Partial<RpcMethodSpec> = {}): this {
     return this.register({ ...spec, method }, handler);
   }
@@ -476,24 +476,24 @@ export class RpcRegistry {
     return this.methods.size;
   }
 
-  // -----------------------------------------------------------------------
-  // feature gate + 白名单
-  // -----------------------------------------------------------------------
+ // -----------------------------------------------------------------------
+ // feature gate + 白名单
+ // -----------------------------------------------------------------------
 
-  /** 纯查询版 feature gate（不抛异常）。 */
+ /** 纯查询版 feature gate（不抛异常）。 */
   checkCompatible(method: unknown, params: Readonly<Record<string, unknown>> | null | undefined = {}): ProtocolDecision {
     return protocolGate(this.peerValue, method, params);
   }
 
-  /**
-   * 派发前闸门：不兼容直接抛 ProtocolError（message/data 与 daemon/CLI 侧逐字段一致）。
-   * 这是“1.8 旧扩展不能静默忽略 1.9 参数”的硬保证。
-   */
+ /**
+ * 派发前闸门：不兼容直接抛 ProtocolError（message/data 与 daemon/CLI 侧逐字段一致）。
+ * 这是“1.8 旧扩展不能静默忽略 1.9 参数”的硬保证。
+ */
   assertCompatible(method: unknown, params: Readonly<Record<string, unknown>> | null | undefined = {}): ProtocolPass {
     return assertProtocolCompatible(this.peerValue, method, params);
   }
 
-  /** 当前 peer 下各特性的可用性快照（诊断/设置页展示）。 */
+ /** 当前 peer 下各特性的可用性快照（诊断/设置页展示）。 */
   allowedMethods(): string[] {
     return this.methodsList().filter((method) => this.isAllowed(method));
   }
@@ -508,15 +508,15 @@ export class RpcRegistry {
     throw new RpcMethodError(rejection.code, rejection.message, rejection.data);
   }
 
-  // -----------------------------------------------------------------------
-  // 派发（本地注册的方法）
-  // -----------------------------------------------------------------------
+ // -----------------------------------------------------------------------
+ // 派发（本地注册的方法）
+ // -----------------------------------------------------------------------
 
-  /**
-   * 分发一个外部请求到本地注册的 handler：
-   * 解码 → E_UNKNOWN_METHOD 校验 → feature gate → handler → 结构化回包。
-   * 与 `forward` 的区别：dispatch 执行**本扩展实现**的方法，forward 转发到 daemon。
-   */
+ /**
+ * 分发一个外部请求到本地注册的 handler：
+ * 解码 → E_UNKNOWN_METHOD 校验 → feature gate → handler → 结构化回包。
+ * 与 `forward` 的区别：dispatch 执行**本扩展实现**的方法，forward 转发到 daemon。
+ */
   async dispatch(
     raw: unknown,
     options: { signal?: AbortSignal; timeoutMs?: number } = {},
@@ -556,14 +556,14 @@ export class RpcRegistry {
     }
   }
 
-  // -----------------------------------------------------------------------
-  // 转发（daemon 只读通道）
-  // -----------------------------------------------------------------------
+ // -----------------------------------------------------------------------
+ // 转发（daemon 只读通道）
+ // -----------------------------------------------------------------------
 
-  /**
-   * 转发到 daemon：解码 → 只读白名单 → feature gate → transport.call → 结构化回包。
-   * 传输可以是 HTTP 客户端或 WS socket；错误统一映射成 RpcReply.error。
-   */
+ /**
+ * 转发到 daemon：解码 → 只读白名单 → feature gate → transport.call → 结构化回包。
+ * 传输可以是 HTTP 客户端或 WS socket；错误统一映射成 RpcReply.error。
+ */
   async forward(
     transport: DaemonRpcTransport,
     raw: unknown,
@@ -590,7 +590,7 @@ export class RpcRegistry {
     }
   }
 
-  // -----------------------------------------------------------------------
+ // -----------------------------------------------------------------------
 
   private normalizeSpec(spec: RpcMethodSpec): RegisteredRpcMethod['spec'] {
     const method = typeof spec.method === 'string' ? spec.method.trim() : '';

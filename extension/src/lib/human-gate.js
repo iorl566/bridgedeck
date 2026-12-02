@@ -1,37 +1,37 @@
 // src/lib/human-gate.js —— 人机互斥闸门：人工活动归因、冷却窗与冲突证据。
 //
 // 0.3.0 的“人机互斥”只有两个孤立的判断：
-//   - cooperate.wait / cooperate.sync 里用 human-state 的 at 时间戳近似判断“刚才有人动过”；
-//   - dispatch.js 用 agentInputWindows 排除 Agent 自己产生的 trusted 事件。
-// 这两处各自为政，导致三个真实问题：
-//   1. 归因口径不一致：内容脚本的 humanAttributed 计数、human-state 快照、Agent 输入窗口
-//      三套时间基准，跨 frame 时会出现“同一秒内既算人又算 Agent”；
-//   2. 冷却窗缺失：人工刚停手 100ms，Agent 的 passthrough 就开始了，用户的键盘焦点被抢；
-//   3. 冲突没有证据：人机同时操作时只有一个布尔，“谁先按的、差多少毫秒、在哪个 frame”
-//      在事后诊断里查不到。
+// - cooperate.wait / cooperate.sync 里用 human-state 的 at 时间戳近似判断“刚才有人动过”；
+// - dispatch.js 用 agentInputWindows 排除 Agent 自己产生的 trusted 事件。
+//    这两处各自为政，导致三个真实问题：
+// 1. 归因口径不一致：内容脚本的 humanAttributed 计数、human-state 快照、Agent 输入窗口
+//    三套时间基准，跨 frame 时会出现“同一秒内既算人又算 Agent”；
+// 2. 冷却窗缺失：人工刚停手 100ms，Agent 的 passthrough 就开始了，用户的键盘焦点被抢；
+// 3. 冲突没有证据：人机同时操作时只有一个布尔，“谁先按的、差多少毫秒、在哪个 frame”
+//    在事后诊断里查不到。
 //
 // 本模块把“现在能不能确认是人工在操作”收敛成一份可证据化的判定：
-//   noteHuman(tabId, facts)      登记一条人工信号（来自 human-state / 内容脚本 / 显式来源）
-//   noteAgentWindow(tabId, w)   登记 Agent 输入窗口（dispatch 的自产事件排除）
-//   noteAttributed(tabId, f)    登记内容脚本的 humanAttributed/agentAttributed 计数
-//   settle(tabId)               按时钟推进状态机：idle → human-active → cooling → idle / conflict
-//   exclusive(tabId, options)   给调用方一个“现在能不能动作”的判定（含拒绝证据）
+// noteHuman(tabId, facts) 登记一条人工信号（来自 human-state / 内容脚本 / 显式来源）
+// noteAgentWindow(tabId, w) 登记 Agent 输入窗口（dispatch 的自产事件排除）
+// noteAttributed(tabId, f) 登记内容脚本的 humanAttributed/agentAttributed 计数
+// settle(tabId) 按时钟推进状态机：idle → human-active → cooling → idle / conflict
+// exclusive(tabId, options) 给调用方一个“现在能不能动作”的判定（含拒绝证据）
 //
 // 约定：
-//   - 纯内存 + 可注入时钟，不碰 DOM/chrome，便于 Node 单测与 service worker 内复用；
-//   - 判定只报告、不处决：真正是否拦截由调用方（cooperate.js / dispatch.js）决定，
-//     本模块只保证“判定与证据一致”；
-//   - 时间容差默认 ±1.5ms，与 attribution-evidence.js 的归因容差保持一致；
-//   - 所有入口对非法 tabId/时间返回结构化失败，绝不抛异常（动作路径不能被观测代码打断）。
+// - 纯内存 + 可注入时钟，不碰 DOM/chrome，便于 Node 单测与 service worker 内复用；
+// - 判定只报告、不处决：真正是否拦截由调用方（cooperate.js / dispatch.js）决定，
+//    本模块只保证“判定与证据一致”；
+// - 时间容差默认 ±1.5ms，与 attribution-evidence.js 的归因容差保持一致；
+// - 所有入口对非法 tabId/时间返回结构化失败，绝不抛异常（动作路径不能被观测代码打断）。
 //
 // 第二轮（证据链）：
-//   - 每条人工/Agent 信号同时进 human-gate-chain 的哈希链（prevDigest+digest），
-//     state()/exclusive()/evidence() 只新增 chain 字段，判定结果完全不变；
-//   - exclusive() 额外产出 cooperation 证据包（cooperate-evidence.js），把“这次判定当时
-//     看到的 human/controller/borrow/租约栈”封成 digest + 链节；cooperate.js 的 mayAct
-//     会把 decided.evidence 原样并进自己的 evidence（cooperate.js:650-657），无需改它；
-//   - 人机冲突额外产出可校验的冲突证书（conflictCertificate）；
-//   - chainEvidence(tabId) 返回封存链 + 校验结论，供 CLI/诊断/借用证据链对账。
+// - 每条人工/Agent 信号同时进 human-gate-chain 的哈希链（prevDigest+digest），
+//    state()/exclusive()/evidence() 只新增 chain 字段，判定结果完全不变；
+// - exclusive() 额外产出 cooperation 证据包（cooperate-evidence.js），把“这次判定当时
+//    看到的 human/controller/borrow/租约栈”封成 digest + 链节；cooperate.js 的 mayAct
+//    会把 decided.evidence 原样并进自己的 evidence（cooperate.js:650-657），无需改它；
+// - 人机冲突额外产出可校验的冲突证书（conflictCertificate）；
+// - chainEvidence(tabId) 返回封存链 + 校验结论，供 CLI/诊断/借用证据链对账。
 
 import {
   humanConflictCertificate,
@@ -281,7 +281,7 @@ export function humanConflict(input = {}) {
   }
   const leaseStart = Number.isFinite(earliest) ? earliest : humanAt;
   const overlapMs = Math.abs(humanAt - leaseStart);
-  // 人工动作发生在租约窗口内（或与租约起点相差不到容差）才算冲突：先人后 Agent 不算。
+ // 人工动作发生在租约窗口内（或与租约起点相差不到容差）才算冲突：先人后 Agent 不算。
   const conflicting = humanAt + tolerance >= leaseStart;
   return {
     conflicting,
@@ -341,7 +341,7 @@ function emptyTabRecord(tabId, now) {
 /**
  * 创建一个人机互斥闸门实例（时钟/容量可注入，便于单测隔离）。
  * @param {{now?: () => number, activeMs?: number, coolingMs?: number, toleranceMs?: number,
- *          historyLimit?: number, maxTabs?: number, conflictLimit?: number}} [options]
+ * historyLimit?: number, maxTabs?: number, conflictLimit?: number}} [options]
  */
 export function createHumanGate(options = {}) {
   const now = typeof options.now === 'function' ? options.now : Date.now;
@@ -383,7 +383,7 @@ export function createHumanGate(options = {}) {
     record.updatedAt = now();
   }
 
-  /** 把一条信号追加进哈希链（第二轮证据）：只加字段，不影响判定。 */
+ /** 把一条信号追加进哈希链（第二轮证据）：只加字段，不影响判定。 */
   function appendChain(record, signal, attribution) {
     if (!record || !signal) return null;
     const normalized = normalizeHumanChainSignal(signal, attribution, { seq: record.chainSeq + 1, state: record.state });
@@ -395,15 +395,15 @@ export function createHumanGate(options = {}) {
     return entry;
   }
 
-  /** 链尾 digest（冲突证书里引用“判定时链长什么样”）。 */
+ /** 链尾 digest（冲突证书里引用“判定时链长什么样”）。 */
   function chainDigestOf(record) {
     return record && record.chain.length ? record.chain[record.chain.length - 1].digest : '';
   }
 
-  /**
-   * exclusive 的附加证据：把四类来源封成 cooperation 证据包 + 链节 + 冲突证书。
-   * 任何异常都回退到原 evidence（判定路径绝不被证据代码打断）。
-   */
+ /**
+ * exclusive 的附加证据：把四类来源封成 cooperation 证据包 + 链节 + 冲突证书。
+ * 任何异常都回退到原 evidence（判定路径绝不被证据代码打断）。
+ */
   function attachCooperation(id, evidence, context = {}) {
     const record = recordFor(id);
     if (!record) return evidence;
@@ -465,11 +465,11 @@ export function createHumanGate(options = {}) {
     pushBounded(record.history, { kind: 'conflict', at: now(), ...conflict }, historyLimit);
   }
 
-  /**
-   * 登记一条人工信号。返回规整后的信号；非法输入返回结构化失败。
-   * @param {number} tabId
-   * @param {object} facts
-   */
+ /**
+ * 登记一条人工信号。返回规整后的信号；非法输入返回结构化失败。
+ * @param {number} tabId
+ * @param {object} facts
+ */
   function noteHuman(tabId, facts = {}) {
     const record = recordFor(tabId);
     if (!record) {
@@ -508,7 +508,7 @@ export function createHumanGate(options = {}) {
     return { ok: true, tabId: record.tabId, signal, attribution: classified, state: record.state, evidence: { tabId: record.tabId, at, who: classified.who, basis: classified.basis } };
   }
 
-  /** 登记 Agent 自己的输入窗口：窗口内的人工信号会被归因为 Agent 自产事件。 */
+ /** 登记 Agent 自己的输入窗口：窗口内的人工信号会被归因为 Agent 自产事件。 */
   function noteAgentWindow(tabId, window) {
     const record = recordFor(tabId);
     if (!record) {
@@ -535,7 +535,7 @@ export function createHumanGate(options = {}) {
     return { ok: true, tabId: record.tabId, window: normalized, count: record.agentWindows.length };
   }
 
-  /** 关闭当前 Agent 输入窗口（动作结束时调用；未开窗口时幂等）。 */
+ /** 关闭当前 Agent 输入窗口（动作结束时调用；未开窗口时幂等）。 */
   function closeAgentWindow(tabId, atInput) {
     const record = recordFor(tabId);
     if (!record) return { ok: false, code: HUMAN_GATE_CODES.BAD_ARG };
@@ -560,7 +560,7 @@ export function createHumanGate(options = {}) {
     return hit;
   }
 
-  /** 登记内容脚本的归因计数增量（humanAttributed/agentAttributed）。 */
+ /** 登记内容脚本的归因计数增量（humanAttributed/agentAttributed）。 */
   function noteAttributed(tabId, facts = {}) {
     const record = recordFor(tabId);
     if (!record) {
@@ -595,7 +595,7 @@ export function createHumanGate(options = {}) {
     };
   }
 
-  /** 登记“内容脚本现在有活动”：不带计数，只按内容脚本回传的时间戳刷新。 */
+ /** 登记“内容脚本现在有活动”：不带计数，只按内容脚本回传的时间戳刷新。 */
   function noteActivity(tabId, facts = {}) {
     return noteHuman(tabId, {
       at: facts.at,
@@ -607,12 +607,12 @@ export function createHumanGate(options = {}) {
     });
   }
 
-  /**
-   * 按注入时钟推进状态机并返回当前判定。
-   *   idle ──人工信号──▶ human-active ──超过 activeMs──▶ cooling ──超过 coolingMs──▶ idle
-   *   任何阶段发现租约与人工时间重叠时，冲突由 humanConflict 单独报告，不改状态机
-   *   （状态机描述“人在不在动”，冲突描述“人机是否同时动”，两者不能混为一谈）。
-   */
+ /**
+ * 按注入时钟推进状态机并返回当前判定。
+ * idle ──人工信号──▶ human-active ──超过 activeMs──▶ cooling ──超过 coolingMs──▶ idle
+ * 任何阶段发现租约与人工时间重叠时，冲突由 humanConflict 单独报告，不改状态机
+ * （状态机描述“人在不在动”，冲突描述“人机是否同时动”，两者不能混为一谈）。
+ */
   function settle(tabId, settleOptions = {}) {
     const record = recordFor(tabId);
     if (!record) return { ok: false, code: HUMAN_GATE_CODES.BAD_ARG, tabId: null };
@@ -670,7 +670,7 @@ export function createHumanGate(options = {}) {
     };
   }
 
-  /** 只读当前状态（不推进状态机）。 */
+ /** 只读当前状态（不推进状态机）。 */
   function state(tabId) {
     const id = tabKey(tabId);
     const record = id == null ? null : tabs.get(id);
@@ -717,16 +717,16 @@ export function createHumanGate(options = {}) {
     return state(tabId).active;
   }
 
-  /**
-   * 互斥判定：给调用方一个“现在允许动作吗”的答案。
-   * options:
-   *   leases         当前活跃租约（与人工时间重叠 → 冲突）
-   *   controllerGate 外部 controller 动作闸门结果（held/handoff 时直接拒绝）
-   *   borrowGate     外部借用确认闸门结果（pending 时直接拒绝）
-   *   allowCooling   true 时冷却窗也放行（默认 false：冷却窗内仍拒绝）
-   *   method         动作方法名（仅作证据）
-   * @returns {{allowed:boolean, code:string|null, state:string, evidence:object}}
-   */
+ /**
+ * 互斥判定：给调用方一个“现在允许动作吗”的答案。
+ * options:
+ * leases 当前活跃租约（与人工时间重叠 → 冲突）
+ * controllerGate 外部 controller 动作闸门结果（held/handoff 时直接拒绝）
+ * borrowGate 外部借用确认闸门结果（pending 时直接拒绝）
+ * allowCooling true 时冷却窗也放行（默认 false：冷却窗内仍拒绝）
+ * method 动作方法名（仅作证据）
+ * @returns {{allowed:boolean, code:string|null, state:string, evidence:object}}
+ */
   function exclusive(tabId, exclusiveOptions = {}) {
     const id = tabKey(tabId);
     if (id == null) {
@@ -754,7 +754,7 @@ export function createHumanGate(options = {}) {
       allowCooling,
       conflict: settled.conflict.conflicting === true,
     };
-    // 1) 外部 controller 闸门优先：暂停/交接由 controller-state 说了算。
+ // 1) 外部 controller 闸门优先：暂停/交接由 controller-state 说了算。
     const controllerGate = exclusiveOptions.controllerGate || null;
     if (controllerGate && controllerGate.allowed === false) {
       const decision = { allowed: false, code: controllerGate.code || 'E_SESSION_STATE', source: 'controller', method };
@@ -770,7 +770,7 @@ export function createHumanGate(options = {}) {
         }, { ...context, decision }),
       };
     }
-    // 2) 外部借用确认闸门：pending 期间动作必须等用户决定。
+ // 2) 外部借用确认闸门：pending 期间动作必须等用户决定。
     const borrowGateResult = exclusiveOptions.borrowGate || null;
     if (borrowGateResult && borrowGateResult.allowed === false) {
       const decision = { allowed: false, code: borrowGateResult.code || 'E_BORROW_CONFLICT', source: 'borrow', method };
@@ -786,7 +786,7 @@ export function createHumanGate(options = {}) {
         }, { ...context, decision }),
       };
     }
-    // 3) 人机冲突：有活跃租约且人工时间落在租约窗口内（人机同时操作）。
+ // 3) 人机冲突：有活跃租约且人工时间落在租约窗口内（人机同时操作）。
     if (settled.conflict.conflicting) {
       const decision = { allowed: false, code: HUMAN_GATE_CODES.HUMAN_CONFLICT, source: 'human', method };
       return {
@@ -801,7 +801,7 @@ export function createHumanGate(options = {}) {
         }, { ...context, decision }),
       };
     }
-    // 4) 人类正在操作：冷却窗内也拒绝（避免抢焦点），显式 allowCooling 才放宽。
+ // 4) 人类正在操作：冷却窗内也拒绝（避免抢焦点），显式 allowCooling 才放宽。
     if (settled.state === HUMAN_GATE_STATES.HUMAN_ACTIVE) {
       const decision = { allowed: false, code: HUMAN_GATE_CODES.HUMAN_ACTIVE, source: 'human', method };
       return {
@@ -873,10 +873,10 @@ export function createHumanGate(options = {}) {
     };
   }
 
-  /**
-   * 证据链整体快照（CLI/诊断/借用证据链对账用）：
-   * 返回封存的人机信号链 + 校验结论 + mayAct 判定链摘要。
-   */
+ /**
+ * 证据链整体快照（CLI/诊断/借用证据链对账用）：
+ * 返回封存的人机信号链 + 校验结论 + mayAct 判定链摘要。
+ */
   function chainEvidence(tabId, chainOptions = {}) {
     const id = tabKey(tabId);
     if (id == null) return { ok: false, code: HUMAN_GATE_CODES.BAD_ARG, tabId: null };

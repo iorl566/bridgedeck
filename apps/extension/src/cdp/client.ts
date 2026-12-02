@@ -2,12 +2,12 @@
 //
 // 设计对照（只读参考）：extension/src/debugger.js
 // * 每个 tab 只 attach 一次；并发 attach 复用同一个进行中的 promise（避免
-//   "Another debugger is already attached"）；
+//    "Another debugger is already attached"）；
 // * 命令带超时；"debugger is not attached" 视为本地状态陈旧 → 丢掉状态、重挂、重试一次；
 // * 空闲软分离：release 后 idleDetachMs（默认 75s）内没有新活动才 detach，
-//   长任务用 feature 租约持有期间不分离（与 JS 的 users/feature 账本同义）；
+//    长任务用 feature 租约持有期间不分离（与 JS 的 users/feature 账本同义）；
 // * 子 session（OOPIF）：Target.setAutoAttach(flatten) + 递归对子 session 再开 autoAttach，
-//   Target.detachedFromTarget / onDetach 时清理；
+//    Target.detachedFromTarget / onDetach 时清理；
 // * teardown：detachAll/dispose 清理计时器、事件监听与 session 表。
 //
 // 本模块不做业务判断，也不读页面；frames / 未来 debug 域在它之上组合。
@@ -48,15 +48,15 @@ export const AUTO_DETACH_PARAMS: Record<string, unknown> = Object.freeze({
 });
 
 export interface CdpClientOptions {
-  /** 显式注入 chrome.debugger（测试用假实现）；省略/undefined = 从 globalThis 惰性解析；null = 禁用。 */
+ /** 显式注入 chrome.debugger（测试用假实现）；省略/undefined = 从 globalThis 惰性解析；null = 禁用。 */
   api?: ChromeDebuggerApi | null;
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
-  /** 普通命令默认超时（默认 5000ms）。 */
+ /** 普通命令默认超时（默认 5000ms）。 */
   defaultTimeoutMs?: number;
-  /** attach 默认超时（默认 5000ms）。 */
+ /** attach 默认超时（默认 5000ms）。 */
   attachTimeoutMs?: number;
-  /** 空闲软分离窗口（默认 75000ms；0/负数 = 不自动分离）。 */
+ /** 空闲软分离窗口（默认 75000ms；0/负数 = 不自动分离）。 */
   idleDetachMs?: number;
 }
 
@@ -64,10 +64,10 @@ interface CdpTabState {
   tabId: number;
   attachedAt: number;
   lastActivity: number;
-  /** feature 租约：持有期间不进入空闲分离。 */
+ /** feature 租约：持有期间不进入空闲分离。 */
   features: Set<string>;
   sessions: Map<string, CdpTargetSession>;
-  /** 是否已对 root 打开 Target.setAutoAttach。 */
+ /** 是否已对 root 打开 Target.setAutoAttach。 */
   autoAttach: boolean;
 }
 
@@ -126,7 +126,7 @@ export class CdpClient {
       : DEFAULT_IDLE_DETACH_MS;
   }
 
-  /** 解析后的 chrome.debugger（null = 当前运行时不可用）。首次调用才读全局。 */
+ /** 解析后的 chrome.debugger（null = 当前运行时不可用）。首次调用才读全局。 */
   api(): ChromeDebuggerApi | null {
     if (!this.apiResolved) {
       this.apiResolved = true;
@@ -136,7 +136,7 @@ export class CdpClient {
     return this.apiValue;
   }
 
-  /** chrome.debugger 是否可用（不 attach，不改变状态）。 */
+ /** chrome.debugger 是否可用（不 attach，不改变状态）。 */
   available(): boolean {
     return !this.disposed && this.api() !== null;
   }
@@ -169,10 +169,10 @@ export class CdpClient {
     };
   }
 
-  /**
-   * 挂载 debugger。并发调用复用同一个进行中的 promise（不会触发 busy）；
-   * 已挂载时直接返回现有状态。
-   */
+ /**
+ * 挂载 debugger。并发调用复用同一个进行中的 promise（不会触发 busy）；
+ * 已挂载时直接返回现有状态。
+ */
   async attach(tabId: number, options: CdpAttachOptions = {}): Promise<CdpTabState> {
     this.assertUsable();
     const id = Number(tabId);
@@ -196,7 +196,7 @@ export class CdpClient {
     }
   }
 
-  /** attach + 持有 feature 租约（长任务期间不进入空闲分离）。 */
+ /** attach + 持有 feature 租约（长任务期间不进入空闲分离）。 */
   async acquire(tabId: number, feature: string): Promise<void> {
     const state = await this.attach(tabId);
     const name = String(feature || 'anonymous');
@@ -204,7 +204,7 @@ export class CdpClient {
     this.touch(tabId);
   }
 
-  /** 释放 feature 租约；不立即 detach，交给空闲软分离窗口。 */
+ /** 释放 feature 租约；不立即 detach，交给空闲软分离窗口。 */
   release(tabId: number, feature: string): void {
     const id = Number(tabId);
     const state = this.states.get(id);
@@ -213,7 +213,7 @@ export class CdpClient {
     this.touch(id);
   }
 
-  /** 发送 CDP 命令（root target 或子 session）。本地状态陈旧时自动重挂并重试一次。 */
+ /** 发送 CDP 命令（root target 或子 session）。本地状态陈旧时自动重挂并重试一次。 */
   async send<T = unknown>(
     tabId: number,
     method: string,
@@ -231,15 +231,15 @@ export class CdpClient {
         ...(options.sessionId ? { sessionId: options.sessionId } : {}),
       });
       if (normalized.code !== 'E_CDP_DETACHED') throw normalized;
-      // 浏览器侧已分离（DevTools 接管 / 渲染进程重建 / service worker 状态丢失）：
-      // 丢掉陈旧状态，重新 attach 后重试一次（与 JS debugger.js 的 send 同口径）。
+ // 浏览器侧已分离（DevTools 接管 / 渲染进程重建 / service worker 状态丢失）：
+ // 丢掉陈旧状态，重新 attach 后重试一次（与 JS debugger.js 的 send 同口径）。
       this.forgetState(Number(tabId));
       await this.attach(Number(tabId));
       return await this.rawSend<T>(tabId, method, params, options);
     }
   }
 
-  /** 向子 session 发送命令（sessionId 为空时退化为 root send）。 */
+ /** 向子 session 发送命令（sessionId 为空时退化为 root send）。 */
   sendToSession<T = unknown>(
     tabId: number,
     sessionId: string,
@@ -251,10 +251,10 @@ export class CdpClient {
     return this.send<T>(tabId, method, params, { ...options, sessionId });
   }
 
-  /**
-   * 打开 Target.setAutoAttach（flatten, iframe）并递归附加子 session。
-   * 只发开关命令；session 事件由 onEvent 内部账本收集，可用 waitForSessions 等稳定。
-   */
+ /**
+ * 打开 Target.setAutoAttach（flatten, iframe）并递归附加子 session。
+ * 只发开关命令；session 事件由 onEvent 内部账本收集，可用 waitForSessions 等稳定。
+ */
   async ensureAutoAttach(tabId: number, options: CdpAutoAttachOptions = {}): Promise<void> {
     const id = Number(tabId);
     const state = await this.attach(id);
@@ -269,10 +269,10 @@ export class CdpClient {
     }
   }
 
-  /**
-   * 等子 session 数量稳定（连续 settleMs 没有新 session 或到 timeoutMs）。
-   * 返回稳定后的 session 列表拷贝。
-   */
+ /**
+ * 等子 session 数量稳定（连续 settleMs 没有新 session 或到 timeoutMs）。
+ * 返回稳定后的 session 列表拷贝。
+ */
   async waitForSessions(tabId: number, options: CdpWaitSessionsOptions = {}): Promise<CdpTargetSession[]> {
     const id = Number(tabId);
     const settleMs = clamp(options.settleMs, 0, 5_000, 250);
@@ -291,7 +291,7 @@ export class CdpClient {
     return this.sessions(id);
   }
 
-  /** 关闭自动附加（root + 所有子 session）。不主动 detach 子 target。 */
+ /** 关闭自动附加（root + 所有子 session）。不主动 detach 子 target。 */
   async disableAutoAttach(tabId: number, options: { timeoutMs?: number } = {}): Promise<void> {
     const id = Number(tabId);
     const state = this.states.get(id);
@@ -306,7 +306,7 @@ export class CdpClient {
     state.sessions.clear();
   }
 
-  /** 注册 CDP 事件处理器；返回退订函数。事件按 tab 维度保存，跨重挂保留。 */
+ /** 注册 CDP 事件处理器；返回退订函数。事件按 tab 维度保存，跨重挂保留。 */
   onEvent(tabId: number, method: string, handler: CdpEventHandler): () => void {
     const id = Number(tabId);
     let map = this.handlers.get(id);
@@ -328,7 +328,7 @@ export class CdpClient {
     };
   }
 
-  /** 监听外部分离（DevTools 接管 / 浏览器回收）；返回退订函数。 */
+ /** 监听外部分离（DevTools 接管 / 浏览器回收）；返回退订函数。 */
   onDetach(tabId: number, listener: CdpDetachListener): () => void {
     const id = Number(tabId);
     let set = this.detachListeners.get(id);
@@ -342,7 +342,7 @@ export class CdpClient {
     };
   }
 
-  /** 显式分离（幂等）。返回是否真的执行了 detach。 */
+ /** 显式分离（幂等）。返回是否真的执行了 detach。 */
   async detach(tabId: number): Promise<boolean> {
     const id = Number(tabId);
     const attaching = this.attachInFlight.get(id);
@@ -359,10 +359,10 @@ export class CdpClient {
       try {
         await this.withTimeout(api.detach({ tabId: id }), 2_000, 'chrome.debugger.detach');
       } catch (error) {
-        // 页面可能已关闭 / 已被外部 detach：不阻塞清理，错误留作诊断。
+ // 页面可能已关闭 / 已被外部 detach：不阻塞清理，错误留作诊断。
         const normalized = normalizeCdpError(error, { tabId: id, method: 'chrome.debugger.detach', phase: 'detach' });
         if (normalized.code !== 'E_CDP_NO_TAB' && normalized.code !== 'E_CDP_DETACHED') {
-          // 不抛出：清理必须继续（与 JS debugger.js 的 detach 一致）。
+ // 不抛出：清理必须继续（与 JS debugger.js 的 detach 一致）。
         }
       }
     }
@@ -370,13 +370,13 @@ export class CdpClient {
     return true;
   }
 
-  /** 分离所有 tab（teardown 用）。 */
+ /** 分离所有 tab（teardown 用）。 */
   async detachAll(): Promise<void> {
     const ids = [...this.states.keys()];
     await Promise.all(ids.map((id) => this.detach(id).catch(() => false)));
   }
 
-  /** 清理某个 tab 的所有本地状态（tab 关闭时由集成方调用）。 */
+ /** 清理某个 tab 的所有本地状态（tab 关闭时由集成方调用）。 */
   async forgetTab(tabId: number): Promise<void> {
     const id = Number(tabId);
     await this.detach(id);
@@ -385,7 +385,7 @@ export class CdpClient {
     this.clearIdleTimer(id);
   }
 
-  /** 释放本实例持有的全部资源（background 卸载/测试结束时调用）。 */
+ /** 释放本实例持有的全部资源（background 卸载/测试结束时调用）。 */
   async dispose(): Promise<void> {
     if (this.disposed) return;
     this.disposed = true;
@@ -401,25 +401,25 @@ export class CdpClient {
         api.onEvent?.removeListener?.(this.onEventBound);
         api.onDetach?.removeListener?.(this.onDetachBound);
       } catch {
-        // 浏览器回收中：忽略
+ // 浏览器回收中：忽略
       }
     }
     this.listenerApi = null;
   }
 
-  // ------------------------------------------------------------------ 内部
+ // ------------------------------------------------------------------ 内部
 
   private bindListeners(api: ChromeDebuggerApi): void {
     this.listenerApi = api;
     try {
       api.onEvent?.addListener(this.onEventBound);
     } catch {
-      // 事件不可用不致命（命令面仍可工作）。
+ // 事件不可用不致命（命令面仍可工作）。
     }
     try {
       api.onDetach?.addListener(this.onDetachBound);
     } catch {
-      // 同上
+ // 同上
     }
   }
 
@@ -435,11 +435,11 @@ export class CdpClient {
       throw normalizeCdpError(error, { tabId, method: 'chrome.debugger.attach', phase: 'attach' });
     }
     if (this.disposed) {
-      // 挂载过程中被 dispose：立刻回收，避免泄漏一个会话。
+ // 挂载过程中被 dispose：立刻回收，避免泄漏一个会话。
       try {
         await api.detach({ tabId });
       } catch {
-        // 忽略
+ // 忽略
       }
       throw new CdpError('E_CDP_UNAVAILABLE', 'CDP 客户端已释放', { tabId, phase: 'attach' });
     }
@@ -474,7 +474,7 @@ export class CdpClient {
     try {
       pending = Promise.resolve(api.sendCommand(target, method, params));
     } catch (error) {
-      // sendCommand 同步抛错（个别 polyfill 实现）也要归一。
+ // sendCommand 同步抛错（个别 polyfill 实现）也要归一。
       pending = Promise.reject(error);
     }
     try {
@@ -549,7 +549,7 @@ export class CdpClient {
     this.idleTimers.delete(tabId);
   }
 
-  /** 丢掉本地状态（不调用 chrome.debugger.detach：浏览器侧已分离）。 */
+ /** 丢掉本地状态（不调用 chrome.debugger.detach：浏览器侧已分离）。 */
   private forgetState(tabId: number): void {
     this.clearIdleTimer(tabId);
     this.states.delete(tabId);
@@ -569,7 +569,7 @@ export class CdpClient {
           try {
             handler(params, source);
           } catch {
-            // 事件处理器异常不影响 CDP 会话
+ // 事件处理器异常不影响 CDP 会话
           }
         }
       }
@@ -581,7 +581,7 @@ export class CdpClient {
     if (!sessionId || state.sessions.has(sessionId)) return;
     const info = isRecord(params['targetInfo']) ? params['targetInfo'] : {};
     const type = String(info['type'] ?? '');
-    // 只关心 iframe/OOPIF（filter 已限制，这里再兜一层）。
+ // 只关心 iframe/OOPIF（filter 已限制，这里再兜一层）。
     if (type && type !== 'iframe') return;
     state.sessions.set(sessionId, {
       sessionId,
@@ -592,7 +592,7 @@ export class CdpClient {
       attachedAt: this.now(),
     });
     if (state.autoAttach) {
-      // 递归开启，保证嵌套 OOPIF 也被发现（JS frame-cdp.js 同做法）。
+ // 递归开启，保证嵌套 OOPIF 也被发现（JS frame-cdp.js 同做法）。
       void this.send(state.tabId, 'Target.setAutoAttach', AUTO_ATTACH_PARAMS, {
         sessionId,
         timeoutMs: this.defaultTimeoutMs,
@@ -613,7 +613,7 @@ export class CdpClient {
     const tabId = Number(source?.tabId);
     if (!Number.isInteger(tabId)) return;
     this.clearIdleTimer(tabId);
-    // session 表随 state 一起丢弃，重挂后由 ensureAutoAttach 重建。
+ // session 表随 state 一起丢弃，重挂后由 ensureAutoAttach 重建。
     this.states.delete(tabId);
     const listeners = this.detachListeners.get(tabId);
     if (listeners) {
@@ -621,7 +621,7 @@ export class CdpClient {
         try {
           listener(String(reason ?? ''));
         } catch {
-          // 监听器异常不影响清理
+ // 监听器异常不影响清理
         }
       }
     }

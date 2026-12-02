@@ -3,14 +3,14 @@
 // 目标（第十批-B ①：resources 深化）：resources/list 之前直接返回 RESOURCES.list() 的
 // 原始数组。资源数量随快照 LRU 增长、客户端也会想知道“有哪些种类的资源、每类多少条、
 // 能否只列某一类”，因此本模块提供：
-//   1. 稳定的种类判定（skill-main / skill-reference / update-state / protocol-summary /
-//      observation / evidence / journal / unknown），从 URI 派生，不信任行里的字段；
-//   2. 有序输出：默认保持入参顺序（= 既有行为，逐字节不变），可选 sort=kind|uri|priority；
-//   3. 过滤：query 子串（uri/name/title/description）+ kind / mimeType 精确匹配；
-//   4. 分页：与 prompts/list 共用 mcp/cursor.mjs 的不透明游标（默认全量返回，
-//      只有显式传 limit/cursor 才分页——保持旧客户端输出不变）；
-//   5. 索引摘要：total / byKind / byMime / dynamic / static / duplicates，
-//      放进 resources/list 的 _meta，客户端一次就知道集合形状。
+// 1. 稳定的种类判定（skill-main / skill-reference / update-state / protocol-summary /
+//    observation / evidence / journal / unknown），从 URI 派生，不信任行里的字段；
+// 2. 有序输出：默认保持入参顺序（= 既有行为，逐字节不变），可选 sort=kind|uri|priority；
+// 3. 过滤：query 子串（uri/name/title/description）+ kind / mimeType 精确匹配；
+// 4. 分页：与 prompts/list 共用 mcp/cursor.mjs 的不透明游标（默认全量返回，
+//    只有显式传 limit/cursor 才分页——保持旧客户端输出不变）；
+// 5. 索引摘要：total / byKind / byMime / dynamic / static / duplicates，
+//    放进 resources/list 的 _meta，客户端一次就知道集合形状。
 //
 // 纯函数、无 IO：不读盘、不访问 daemon。调用点：mcp/server.mjs 的 resources/list；
 // 单测 tests/unit/mcp-resource-index.test.mjs。
@@ -110,7 +110,7 @@ export function decorateResourceRow(row) {
 /**
  * 建立索引。
  * @returns {{ total:number, rows:ReadonlyArray<any>, byUri:ReadonlyMap<string,any>,
- *             duplicates:ReadonlyArray<string>, unknown:ReadonlyArray<string> }}
+ * duplicates:ReadonlyArray<string>, unknown:ReadonlyArray<string> }}
  */
 export function buildResourceIndex(rows) {
   const list = Array.isArray(rows) ? rows.map(decorateResourceRow) : [];
@@ -154,7 +154,7 @@ export function sortResourceRows(rows, sort = 'catalog') {
     });
   }
   if (mode === 'uri') return list.sort((a, b) => String(a.uri).localeCompare(String(b.uri)));
-  // priority：高优先在前，同优先级按 URI 稳定排序。
+ // priority：高优先在前，同优先级按 URI 稳定排序。
   return list.sort((a, b) => {
     const diff = resourcePriorityOf(b) - resourcePriorityOf(a);
     return diff || String(a.uri).localeCompare(String(b.uri));
@@ -164,7 +164,7 @@ export function sortResourceRows(rows, sort = 'catalog') {
 /**
  * 一致的索引摘要（resources/list 的 _meta 用）。
  * @returns {{ total:number, byKind:object, byMime:object, dynamic:number, static:number,
- *             unknown:Array<string>, duplicates:Array<string> }}
+ * unknown:Array<string>, duplicates:Array<string> }}
  */
 export function summarizeResources(rows) {
   const list = Array.isArray(rows) ? rows : [];
@@ -197,8 +197,8 @@ function findDuplicates(rows) {
  *
  * @param {Array<object>} rows RESOURCES.list() 的行
  * @param {{cursor?:string|null, limit?:number|string|null, query?:string|null,
- *          kind?:string|null, mimeType?:string|null, sort?:string, label?:string,
- *          defaultLimit?:number, maxLimit?:number}} options
+ * kind?:string|null, mimeType?:string|null, sort?:string, label?:string,
+ * defaultLimit?:number, maxLimit?:number}} options
  * @returns {{ page:Array<object>, paged:object, summary:object, filtered:number, sort:string }}
  */
 export function queryResources(rows, {
@@ -215,7 +215,7 @@ export function queryResources(rows, {
   const mode = normalizeSort(sort);
   const hasFilter = Boolean(String(query || '').trim()) || Boolean(kind) || Boolean(mimeType);
   const hasPaging = limit != null || (cursor != null && cursor !== '');
-  // 默认路径：既不过滤也不分页 → 原样返回（保持既有 resources/list 输出）。
+ // 默认路径：既不过滤也不分页 → 原样返回（保持既有 resources/list 输出）。
   if (!hasFilter && !hasPaging && mode === 'catalog') {
     const list = Array.isArray(rows) ? rows : [];
     return Object.freeze({
@@ -235,8 +235,8 @@ export function queryResources(rows, {
       sort: mode,
     });
   }
-  // 过滤/分页路径：先补 kind/dynamic 索引字段，kind 过滤才能按 URI 派生值匹配（
-  // 不依赖行里是否自带 kind）；默认路径不受影响。
+ // 过滤/分页路径：先补 kind/dynamic 索引字段，kind 过滤才能按 URI 派生值匹配（
+ // 不依赖行里是否自带 kind）；默认路径不受影响。
   const decorated = (rows || []).map(decorateResourceRow);
   const filtered = hasFilter ? filterRows(decorated, { query, kind, mimeType }) : decorated;
   const ordered = sortResourceRows(filtered, mode);

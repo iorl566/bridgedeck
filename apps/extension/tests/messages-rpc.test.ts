@@ -18,7 +18,7 @@ test('parseMessage 接受合法 bb.rpc 并规范化', () => {
     parseMessage({ type: 'bb.rpc', method: ' audit.list ', params: { limit: 20 }, timeoutMs: 1234.9, id: 'r1' }),
     { type: 'bb.rpc', method: 'audit.list', params: { limit: 20 }, timeoutMs: 1234, id: 'r1' },
   );
-  // params/timeoutMs/id 为 null 等同于未提供（与 registry.parseRpcRequest 一致）。
+ // params/timeoutMs/id 为 null 等同于未提供（与 registry.parseRpcRequest 一致）。
   assert.deepEqual(parseMessage({ type: 'bb.rpc', method: 'browsers', params: null, timeoutMs: null, id: null }), {
     type: 'bb.rpc',
     method: 'browsers',
@@ -44,7 +44,7 @@ test('parseMessage 拒绝畸形 bb.rpc', () => {
   for (const input of invalid) {
     assert.equal(parseMessage(input), null, `应拒绝：${JSON.stringify(input)}`);
   }
-  // 其它既有消息类型不受 bb.rpc 改动影响。
+ // 其它既有消息类型不受 bb.rpc 改动影响。
   assert.deepEqual(parseMessage({ type: 'bb.status' }), { type: 'bb.status' });
   assert.deepEqual(parseMessage({ type: 'bb.ping', nonce: 'n1' }), { type: 'bb.ping', nonce: 'n1' });
   assert.deepEqual(parseMessage({ type: 'bb.settings.get' }), { type: 'bb.settings.get' });

@@ -1,16 +1,16 @@
 // src/actions/registry.ts —— 扩展侧动作注册表：参数校验 → feature gate → ref 生命周期 → 页面桥。
 //
 // 一次动作的数据流（以 click @e3 为例）：
-//   1) daemon 通过 WS `{type:'cmd', method:'click', params:{tabId, ref:'@e3', ...}}` 派发；
-//   2) 本注册表先做别名归一 + 参数校验（params.ts），非法入参回 E_BAD_ARG；
-//   3) packages/protocol 的 assertProtocolCompatible 做 feature gate（1.8 对端不能用
-//      1.9 参数，明确 E_PROTOCOL_UNSUPPORTED 而不是静默忽略）；
-//   4) ref 生命周期：stableRef → @eN 解析、expectRevision 校验、document/generation/
-//      签名比较；失效回 E_STALE_REF（该重新 observe），整页观察失效回 E_OBSERVATION_STALE；
-//   5) 把 refKey（documentId/revision/generation/signature）随命令下发给内容脚本，
-//      页面侧再校验一次 documentId/expectRevision，防止 background 表与页面错位；
-//   6) observe 成功后用结果整体重建 ref 表（registerObservation），并返回
-//      observationId/refDetails 供 CLI 直接使用。
+// 1) daemon 通过 WS `{type:'cmd', method:'click', params:{tabId, ref:'@e3', ...}}` 派发；
+// 2) 本注册表先做别名归一 + 参数校验（params.ts），非法入参回 E_BAD_ARG；
+// 3) packages/protocol 的 assertProtocolCompatible 做 feature gate（1.8 对端不能用
+// 1.9 参数，明确 E_PROTOCOL_UNSUPPORTED 而不是静默忽略）；
+// 4) ref 生命周期：stableRef → @eN 解析、expectRevision 校验、document/generation/
+// 签名比较；失效回 E_STALE_REF（该重新 observe），整页观察失效回 E_OBSERVATION_STALE；
+// 5) 把 refKey（documentId/revision/generation/signature）随命令下发给内容脚本，
+// 页面侧再校验一次 documentId/expectRevision，防止 background 表与页面错位；
+// 6) observe 成功后用结果整体重建 ref 表（registerObservation），并返回
+// observationId/refDetails 供 CLI 直接使用。
 //
 // 第四批在本层加了四个闸门（都不需要 chrome.debugger）：
 // - --context / --observation / --node-scope 收据校验（receipts.ts）；
@@ -104,53 +104,65 @@ const CONTENT_OP_BY_METHOD: Readonly<Record<ActionMethod, ContentOp>> = Object.f
 });
 
 /** 有副作用的动作（daemon 侧会据此标注 effectState；这里用于日志/测试断言）。 */
+/** 修饰键数组/位掩码 → CDP modifiers 位（alt=1/ctrl=2/meta=4/shift=8）。 */
+function clickModifiers(raw: unknown): number {
+  const NAMES: Record<string, number> = { alt: 1, option: 1, ctrl: 2, control: 2, meta: 4, cmd: 4, win: 4, shift: 8 };
+  if (Array.isArray(raw)) {
+    let bits = 0;
+    for (const item of raw) bits |= NAMES[String(item).toLowerCase()] ?? 0;
+    return bits;
+  }
+  const number = Number(raw);
+  return Number.isInteger(number) && number > 0 ? number : 0;
+}
+
 const MUTATING_ACTIONS: ReadonlySet<ActionMethod> = new Set(['click', 'fill', 'select']);
 
 export interface ActionSpec {
   method: ActionMethod;
   description: string;
-  /** 是否产生浏览器副作用。 */
+ /** 是否产生浏览器副作用。 */
   mutating: boolean;
-  /** 单次内容脚本调用的默认超时。 */
+ /** 单次内容脚本调用的默认超时。 */
   timeoutMs: number;
 }
 
 export interface ActionDispatchOptions {
   timeoutMs?: number;
   signal?: AbortSignal;
-  /** 调用方（router）注入的关联 id，只用于内容脚本消息与日志。 */
+ /** 调用方（router）注入的关联 id，只用于内容脚本消息与日志。 */
   requestId?: string;
 }
 
 export interface ActionRegistryOptions {
   content: ActionContentTransport;
   refs?: RefRegistry;
-  /** 观察收据/context/期望校验（第四批）。 */
+ /** 观察收据/context/期望校验（第四批）。 */
   receipts?: ReceiptStore | null;
-  /** 跨 frame 动作（observe --frames 生成的别名）。 */
+ /** 跨 frame 动作（observe --frames 生成的别名）。 */
   frames?: FrameObservationService | null;
-  /** feature gate 的对端投影：默认本扩展自身协议（1.9）。 */
+ /** feature gate 的对端投影：默认本扩展自身协议（1.9）。 */
   peer?: ProtocolPeer;
   now?: () => number;
   random?: () => number;
   defaultTimeoutMs?: number;
-  /** evaluate 的主世界执行器（chrome.scripting）；缺省时 evaluate 明确不可用。 */
+ /** evaluate 的主世界执行器（chrome.scripting）；缺省时 evaluate 明确不可用。 */
   scripting?: ScriptingApi | null;
-  /** per-tab 策略授权；缺省全部放行。 */
+ /** per-tab 策略授权；缺省全部放行。 */
   authorize?: ActionAuthorizer | null;
-  /**
-   * 可信输入（20z/7/7b）：background 注入的 InputService（CDP Input 原语）。
-   * 只有 input + backend 同时可用时才会路由 CDP；缺省保持内容脚本路径。
-   */
+ /**
+ * 可信输入（20z/7/7b）：background 注入的 InputService（CDP Input 原语）。
+ * 只有 input + backend 同时可用时才会路由 CDP；缺省保持内容脚本路径。
+ */
   input?: TrustedInputPort | null;
-  /** CDP DOM 节点定位器（backend-locator.ts；与 input 配套）。 */
+ /** CDP DOM 节点定位器（backend-locator.ts；与 input 配套）。 */
   backend?: BackendNodeLocatorPort | null;
-  /** 原生输入归因时钟（缺省用 background 共享实例；cooperate.sync 会取走增量）。 */
+ /** 原生输入归因时钟（缺省用 background 共享实例；cooperate.sync 会取走增量）。 */
   inputClock?: TrustedInputClock | null;
-  /**
-   * closed shadow ref 的 CDP pierce 路由（20v）：background 注入 PierceService 的两个方法。
-   * closed-shadow ref 内容脚本看不到，click/read 必须走这里；缺省时明确 E_UNSUPPORTED_CAPABILITY。
-   */
+ /**
+ * closed shadow ref 的 CDP pierce 路由（20v）：background 注入 PierceService 的两个方法。
+ * closed-shadow ref 内容脚本看不到，click/read 必须走这里；缺省时明确 E_UNSUPPORTED_CAPABILITY。
+ */
   pierce?: PierceRefRouter | null;
 }
 
@@ -195,7 +207,7 @@ function targetParams(target: NormalizedTarget): Record<string, unknown> {
  *
  * ```ts
  * const registry = new ActionRegistry({ content: transport, refs: new RefRegistry() });
- * await registry.dispatch('observe', { tabId: 7 });       // 页面侧观察 + 建 ref 表
+ * await registry.dispatch('observe', { tabId: 7 }); // 页面侧观察 + 建 ref 表
  * await registry.dispatch('click', { tabId: 7, ref: '@e3' });
  * ```
  */
@@ -251,7 +263,7 @@ export class ActionRegistry {
     return this.specs.size;
   }
 
-  /** evaluate 执行器是否可用（诊断用；不暴露对象本身）。 */
+ /** evaluate 执行器是否可用（诊断用；不暴露对象本身）。 */
   scriptingAvailable(): { api: boolean; executeScript: string; chromeScripting: string } {
     const scripting = this.scripting?.scripting as { executeScript?: unknown } | undefined;
     return {
@@ -265,7 +277,7 @@ export class ActionRegistry {
     return this.peerValue;
   }
 
-  /** background 延迟注入 pierce（closed shadow ref 路由；20v）。 */
+ /** background 延迟注入 pierce（closed shadow ref 路由；20v）。 */
   setPierce(pierce: PierceRefRouter | null | undefined): void {
     this.pierceValue = pierce ?? null;
   }
@@ -290,15 +302,15 @@ export class ActionRegistry {
     return [...this.specs.values()];
   }
 
-  /** 本批尚未迁移的 observe 能力开关（诊断/报告用；第四批迁移后为空）。 */
+ /** 本批尚未迁移的 observe 能力开关（诊断/报告用；第四批迁移后为空）。 */
   unsupportedObserveFlags(): readonly string[] {
     return UNSUPPORTED_OBSERVE_FLAGS;
   }
 
-  /**
-   * 用 observe --frames 的主文档结果登记 ref 表与收据（与单文档 observe 同一套生命周期）。
-   * 子帧 ref 仍由 FrameObservationService 的别名表负责。
-   */
+ /**
+ * 用 observe --frames 的主文档结果登记 ref 表与收据（与单文档 observe 同一套生命周期）。
+ * 子帧 ref 仍由 FrameObservationService 的别名表负责。
+ */
   registerFrameObservation(tabId: number, payload: {
     url?: string;
     title?: string;
@@ -336,12 +348,12 @@ export class ActionRegistry {
     return { observationId, registered: registration.registered, skipped: registration.skipped };
   }
 
-  /**
-   * 分派一个动作。
-   *
-   * @throws ProtocolError feature gate 拒绝
-   * @throws RpcMethodError 参数/ref/内容脚本业务错误（E_BAD_ARG、E_STALE_REF、…）
-   */
+ /**
+ * 分派一个动作。
+ *
+ * @throws ProtocolError feature gate 拒绝
+ * @throws RpcMethodError 参数/ref/内容脚本业务错误（E_BAD_ARG、E_STALE_REF、…）
+ */
   async dispatch(method: string, rawParams: unknown, options: ActionDispatchOptions = {}): Promise<unknown> {
     const spec = this.spec(method);
     if (!spec) {
@@ -349,27 +361,27 @@ export class ActionRegistry {
     }
     const normalized = normalizePageAction(method, rawParams);
 
-    // feature gate：用“别名展开后的原始参数 + 目标参数”判定，参数级门（expect/unverified）
-    // 才不会被归一化窄化掉。
+ // feature gate：用“别名展开后的原始参数 + 目标参数”判定，参数级门（expect/unverified）
+ // 才不会被归一化窄化掉。
     const gateParams: Record<string, unknown> = { ...normalized.source, ...targetParams(normalized.target) };
     assertProtocolCompatible(this.peerValue, method, gateParams);
 
-    // per-tab 策略（read-only 等）：动作一律在派发前被拒绝，页面收不到任何命令。
+ // per-tab 策略（read-only 等）：动作一律在派发前被拒绝，页面收不到任何命令。
     if (this.authorize) {
       const decision = this.authorize(normalized.tabId, method);
       if (!decision.ok) throw new RpcMethodError(decision.code, decision.message, decision.data);
     }
 
-    // 收据/期望闸门（observe 自身不需要）：--context / --observation / --node-scope /
-    // --expect / --depends-on 全部在派发前判定，失败时不派发动作。
+ // 收据/期望闸门（observe 自身不需要）：--context / --observation / --node-scope /
+ // --expect / --depends-on 全部在派发前判定，失败时不派发动作。
     if (method !== 'observe') await this.preflightGuards(method, normalized, options);
 
-    // 跨 frame 别名（observe --frames 生成的 @f<frameId>eN）：定向到该帧内容脚本派发。
+ // 跨 frame 别名（observe --frames 生成的 @f<frameId>eN）：定向到该帧内容脚本派发。
     let frameAlias = method !== 'observe' && normalized.target.ref
       ? this.frames?.aliasFor(normalized.tabId, normalized.target.ref) ?? null
       : null;
-    // 兼容 JS observe --frames 语义：子帧里唯一的本地 @eN 也可以直接动作
-    // （主文档 ref 表里没有该 ref 时才回退，避免抢走主文档的同名 ref）。
+ // 兼容 JS observe --frames 语义：子帧里唯一的本地 @eN 也可以直接动作
+ // （主文档 ref 表里没有该 ref 时才回退，避免抢走主文档的同名 ref）。
     if (!frameAlias && method !== 'observe' && normalized.target.ref) {
       const ref = String(normalized.target.ref);
       let known = true;
@@ -392,9 +404,9 @@ export class ActionRegistry {
       return { ...(settled as Record<string, unknown>), method, frameAlias: { frameId: frameAlias.frameId, localRef: frameAlias.localRef } };
     }
 
-    // closed shadow ref（20v）：内容脚本看不到闭树节点，只能由 background 注入的 pierce
-    // 路由（clickRefNode/readRefNode）。必须在原生输入路由之前判定，避免被 CDP 节点
-    // 定位路径抢走（那样 via 会变成 cdp-backend，丢失 closed-shadow 语义）。
+ // closed shadow ref（20v）：内容脚本看不到闭树节点，只能由 background 注入的 pierce
+ // 路由（clickRefNode/readRefNode）。必须在原生输入路由之前判定，避免被 CDP 节点
+ // 定位路径抢走（那样 via 会变成 cdp-backend，丢失 closed-shadow 语义）。
     if (method === 'click' || method === 'read') {
       const closed = this.closedShadowTarget(normalized);
       if (closed) {
@@ -430,15 +442,15 @@ export class ActionRegistry {
       }
     }
 
-    // 可信输入 / CDP 节点路由（20z、7、7b）：目标可解析时优先 CDP Input，解析不了就回退
-    // 内容脚本（返回 null 表示未派发任何事件）。--synthetic / 不带 trusted 的调用保持
-    // 内容脚本路径（35d 的 fail-closed 语义不变）。
+ // 可信输入 / CDP 节点路由（20z、7、7b）：目标可解析时优先 CDP Input，解析不了就回退
+ // 内容脚本（返回 null 表示未派发任何事件）。--synthetic / 不带 trusted 的调用保持
+ // 内容脚本路径（35d 的 fail-closed 语义不变）。
     if (method === 'click' || method === 'fill') {
       const routed = await this.tryNativeRoute(method, normalized, options);
       if (routed) return this.settleIfRequested(routed, Number(normalized.params.settleMs));
     }
 
-    // evaluate 走 page 主世界（chrome.scripting），不经内容脚本隔离世界（扩展页 CSP 禁 eval）。
+ // evaluate 走 page 主世界（chrome.scripting），不经内容脚本隔离世界（扩展页 CSP 禁 eval）。
     if (method === 'evaluate') {
       const outcome = await withTimeout(
         evaluateInMainWorld(this.scripting, normalized.tabId, normalized.params.expression, this.now),
@@ -481,8 +493,8 @@ export class ActionRegistry {
         documentId?: string;
         refsPipeline?: boolean;
       };
-      // AX 兜底/AX 管线不产生 ref（refs=0），也不应清空上一次真实 observe 的 ref 表：
-      // 这类管线只做“读”，不参与 ref 生命周期（与 JS 扩展的 --fallback-ax/--pipeline 同义）。
+ // AX 兜底/AX 管线不产生 ref（refs=0），也不应清空上一次真实 observe 的 ref 表：
+ // 这类管线只做“读”，不参与 ref 生命周期（与 JS 扩展的 --fallback-ax/--pipeline 同义）。
       if (observeResult.refsPipeline !== true) {
         this.receipts?.addObservation(normalized.tabId, {
           observationId: observeResult.observationId,
@@ -498,10 +510,10 @@ export class ActionRegistry {
     return actionResult;
   }
 
-  /**
-   * closed shadow ref 路由目标：ref（或 stableRef 解析出的 ref）在注册表里 source='closed-shadow'
-   * 且有 backendNodeId 时返回；否则 null（主文档 ref 继续走内容脚本/CDP 路径）。
-   */
+ /**
+ * closed shadow ref 路由目标：ref（或 stableRef 解析出的 ref）在注册表里 source='closed-shadow'
+ * 且有 backendNodeId 时返回；否则 null（主文档 ref 继续走内容脚本/CDP 路径）。
+ */
   private closedShadowTarget(normalized: NormalizedPageAction): { ref: string; backendNodeId: number } | null {
     const target = normalized.target;
     if (target.text && !target.ref && !target.selector && !target.stableRef) return null;
@@ -517,17 +529,17 @@ export class ActionRegistry {
     return { ref, backendNodeId };
   }
 
-  /**
-   * 原生输入路由（click/fill）：`trusted:true` 且非 `--synthetic` 时尝试 CDP。
-   *
-   * 返回 null = 不路由（未派发事件，调用方继续走内容脚本）：
-   * - 未注入 input/backend；
-   * - 目标是文本/无目标可解析；
-   * - ref 在页面侧已失效（内容脚本会给原口径的 E_STALE_REF）；
-   * - CDP DOM 里找不到同一个节点。
-   *
-   * 抛错 = 权威失败：遮挡（E_OCCLUDED）、CDP 中途错误（不重放）。
-   */
+ /**
+ * 原生输入路由（click/fill）：`trusted:true` 且非 `--synthetic` 时尝试 CDP。
+ *
+ * 返回 null = 不路由（未派发事件，调用方继续走内容脚本）：
+ * - 未注入 input/backend；
+ * - 目标是文本/无目标可解析；
+ * - ref 在页面侧已失效（内容脚本会给原口径的 E_STALE_REF）；
+ * - CDP DOM 里找不到同一个节点。
+ *
+ * 抛错 = 权威失败：遮挡（E_OCCLUDED）、CDP 中途错误（不重放）。
+ */
   private async tryNativeRoute(
     method: 'click' | 'fill',
     normalized: NormalizedPageAction,
@@ -540,7 +552,7 @@ export class ActionRegistry {
     const target = normalized.target;
     if (target.text && !target.ref && !target.selector && !target.stableRef) return null;
 
-    // ref 生命周期预检与内容脚本路径共用同一套语义（stableRef → @eN、expectRevision）。
+ // ref 生命周期预检与内容脚本路径共用同一套语义（stableRef → @eN、expectRevision）。
     let ref = target.ref;
     let documentId: string | null = null;
     let expectRevision: number | null = null;
@@ -569,6 +581,7 @@ export class ActionRegistry {
         ...nativeTarget,
         human: normalized.params.human === true,
         force: normalized.params.force === true,
+        ...(clickModifiers(normalized.params.modifiers) ? { modifiers: clickModifiers(normalized.params.modifiers) } : {}),
       });
     } else {
       routed = await bridge.fill(normalized.tabId, descriptor, String(normalized.params.value ?? ''), {
@@ -576,25 +589,25 @@ export class ActionRegistry {
         noClear: normalized.params.noClear === true,
       });
     }
-    // CDP 解析出真实 backendNodeId 后回填注册表：同 ref 的后续动作不再重新定位
-    // （closed shadow ref 也靠这里补全身份，供 pierce/读取路径复用）。
+ // CDP 解析出真实 backendNodeId 后回填注册表：同 ref 的后续动作不再重新定位
+ // （closed shadow ref 也靠这里补全身份，供 pierce/读取路径复用）。
     if (routed && ref) {
       const backendNodeId = Number(routed.backendNodeId);
       if (Number.isInteger(backendNodeId) && backendNodeId > 0) {
         try {
           this.refs.upgradeBackend(normalized.tabId, ref, backendNodeId);
         } catch {
-          // 回填失败不影响本次动作结果（下一次动作仍会重新定位）
+ // 回填失败不影响本次动作结果（下一次动作仍会重新定位）
         }
       }
     }
     return routed;
   }
 
-  /**
-   * 内容脚本 element-state → 节点描述符（tag/id/role/name）。
-   * 只用来把 @eN 映射到 CDP 里的同一个 DOM 节点；失败返回 null（回退内容脚本）。
-   */
+ /**
+ * 内容脚本 element-state → 节点描述符（tag/id/role/name）。
+ * 只用来把 @eN 映射到 CDP 里的同一个 DOM 节点；失败返回 null（回退内容脚本）。
+ */
   private async describeRefTarget(
     tabId: number,
     ref: string,
@@ -627,7 +640,7 @@ export class ActionRegistry {
     }
   }
 
-  /** --settle：动作成功后固定等待（返回 settledMs 证据；不是伪造的“页面已稳定”）。 */
+ /** --settle：动作成功后固定等待（返回 settledMs 证据；不是伪造的“页面已稳定”）。 */
   private async settleIfRequested(result: unknown, settleMs?: number): Promise<unknown> {
     if (!result || typeof result !== 'object') return result;
     const ms = Number(settleMs);
@@ -636,10 +649,10 @@ export class ActionRegistry {
     return { ...(result as Record<string, unknown>), settledMs: Math.floor(ms) };
   }
 
-  /**
-   * 派发前闸门：context 收据、observation 收据（整页/节点级）、expect/depends-on 事实校验。
-   * 任何失败都不派发动作（证据 data.effect_state='none' / dispatched=false）。
-   */
+ /**
+ * 派发前闸门：context 收据、observation 收据（整页/节点级）、expect/depends-on 事实校验。
+ * 任何失败都不派发动作（证据 data.effect_state='none' / dispatched=false）。
+ */
   private async preflightGuards(method: string, normalized: NormalizedPageAction, options: ActionDispatchOptions): Promise<void> {
     const params = normalized.params;
     const tabId = normalized.tabId;
@@ -695,9 +708,9 @@ export class ActionRegistry {
         if (stored && state && state.target) {
           const current = normalizeSignatures({ k: state.target }).k;
           if (current) {
-            // target_detached 的语义是“目标节点已不属于文档”：必须先于签名比较判定。
-            // 脱离文档的节点仍保留 tag/id/text/value/checked，签名可能与观察时完全相同，
-            // 只看签名会把“节点被移除”误报成“没变化”，最终落到内容脚本的 E_STALE_REF。
+ // target_detached 的语义是“目标节点已不属于文档”：必须先于签名比较判定。
+ // 脱离文档的节点仍保留 tag/id/text/value/checked，签名可能与观察时完全相同，
+ // 只看签名会把“节点被移除”误报成“没变化”，最终落到内容脚本的 E_STALE_REF。
             if (current.attached === false) throw targetDetached({ ref: targetRef });
             const kinds: string[] = [];
             if (current.signature !== stored.signature) {
@@ -784,15 +797,15 @@ export class ActionRegistry {
     return { ok: result?.ok === true, mismatches: Array.isArray(result?.mismatches) ? result.mismatches : [] };
   }
 
-  /** 组装下发给内容脚本的请求（含 refKey 与页面侧二次校验字段）。 */
+ /** 组装下发给内容脚本的请求（含 refKey 与页面侧二次校验字段）。 */
   private buildContentRequest(
     spec: ActionSpec,
     normalized: NormalizedPageAction,
     options: ActionDispatchOptions,
   ): ContentRequest {
     const params: Record<string, unknown> = { ...targetParams(normalized.target), ...normalized.params };
-    // observe（含 --vom/--closed-shadow）：把主文档 cdpSessionId 一起下发给内容脚本，
-    // 让 rich 节点 stableRef 与 background refDetails 用同一 identity（5b/35b）。
+ // observe（含 --vom/--closed-shadow）：把主文档 cdpSessionId 一起下发给内容脚本，
+ // 让 rich 节点 stableRef 与 background refDetails 用同一 identity（5b/35b）。
     if (spec.method === 'observe' && (typeof params.cdpSessionId !== 'string' || !params.cdpSessionId)) {
       params.cdpSessionId = makeCdpSessionId(normalized.tabId, 0);
     }
@@ -813,13 +826,13 @@ export class ActionRegistry {
     return makeContentRequest(CONTENT_OP_BY_METHOD[spec.method], params, requestId);
   }
 
-  /**
-   * ref 生命周期预检：
-   * - stableRef → @eN；两个都没给（selector/text 路径）时返回 null；
-   * - 注册表里没有该 ref / expectRevision 不符 → E_STALE_REF（动作不会下发给页面）；
-   * - 调用方显式给了 observation 的 documentId/revision 时做整页观察校验，
-   *   失败回 E_OBSERVATION_STALE（旧观察收据不可用）。
-   */
+ /**
+ * ref 生命周期预检：
+ * - stableRef → @eN；两个都没给（selector/text 路径）时返回 null；
+ * - 注册表里没有该 ref / expectRevision 不符 → E_STALE_REF（动作不会下发给页面）；
+ * - 调用方显式给了 observation 的 documentId/revision 时做整页观察校验，
+ * 失败回 E_OBSERVATION_STALE（旧观察收据不可用）。
+ */
   private preflightRef(normalized: NormalizedPageAction): {
     ref: string;
     documentId: string;
@@ -854,8 +867,8 @@ export class ActionRegistry {
       });
     }
 
-    // 整页观察校验（read --node-scope / 显式 observationRevision 场景）：ref 级通过但
-    // 调用方给的是旧 observation 时回 E_OBSERVATION_STALE，与 JS 的错误语义一致。
+ // 整页观察校验（read --node-scope / 显式 observationRevision 场景）：ref 级通过但
+ // 调用方给的是旧 observation 时回 E_OBSERVATION_STALE，与 JS 的错误语义一致。
     const observedDocument = typeof normalized.params.observationDocumentId === 'string' ? normalized.params.observationDocumentId : null;
     const observedRevision = Number(normalized.params.observationRevision);
     if (observedDocument || Number.isInteger(observedRevision)) {
@@ -885,7 +898,7 @@ export class ActionRegistry {
     };
   }
 
-  /** 动作成功后的收尾：observe 建 ref 表；其它动作原样返回（含合成事件证据）。 */
+ /** 动作成功后的收尾：observe 建 ref 表；其它动作原样返回（含合成事件证据）。 */
   private finish(
     spec: ActionSpec,
     normalized: NormalizedPageAction,
@@ -922,8 +935,8 @@ export class ActionRegistry {
     budget: { chars: number; omittedChars: number; truncated: boolean };
   } {
     const observationId = newObservationId(normalized.tabId, this.random);
-    // cdpSessionId 语义固定为 `tabId:frameId`（主文档 :0，35b）；同一值会随 observe 请求
-    // 下发给内容脚本，因此 rich 节点 stableRef 与这里的 refDetails 逐字符一致（5b）。
+ // cdpSessionId 语义固定为 `tabId:frameId`（主文档 :0，35b）；同一值会随 observe 请求
+ // 下发给内容脚本，因此 rich 节点 stableRef 与这里的 refDetails 逐字符一致（5b）。
     const cdpSessionId = makeCdpSessionId(normalized.tabId, 0);
     const { action, input } = toObserveActionResult(result, {
       tabId: normalized.tabId,
@@ -931,8 +944,8 @@ export class ActionRegistry {
       random: this.random,
       context: { documentId: result?.documentId ?? null, frameId: 0, cdpSessionId },
     });
-    // refDetails 展示字段补齐（35b）：命中测试/遮挡/视口/pointer-events 来自同一次观察的
-    // 节点事实；节点没有这些字段时显式 null（不伪造）。identity/stableRef 不改。
+ // refDetails 展示字段补齐（35b）：命中测试/遮挡/视口/pointer-events 来自同一次观察的
+ // 节点事实；节点没有这些字段时显式 null（不伪造）。identity/stableRef 不改。
     const nodeByRef = new Map<string, Record<string, unknown>>();
     for (const node of Array.isArray(result?.nodes) ? result.nodes : []) {
       if (!node || typeof node !== 'object') continue;
@@ -951,13 +964,13 @@ export class ActionRegistry {
     }
     const rich = result?.richResult && typeof result.richResult === 'object' ? result.richResult as Record<string, unknown> : null;
     const refsPipeline = rich?.fallback === 'ax' || rich?.pipeline === 'ax';
-    // AX 兜底/管线：结果里没有 ref，保持上一次真实 observe 的 ref 表（不静默清空）。
+ // AX 兜底/管线：结果里没有 ref，保持上一次真实 observe 的 ref 表（不静默清空）。
     const registration = refsPipeline
       ? { registered: 0, skipped: input.refs.length }
       : this.refs.registerObservation(normalized.tabId, input);
-    // closed shadow ref 必须**在 registerObservation 之后**登记（后者整体失效旧表）：
-    // 这里把 CDP pierce 枚举出的候选按 `tabId:frameId` 上下文写成 source='closed-shadow'
-    // 的可路由 ref（20v）；click/read 在 dispatch 里走 pierce。
+ // closed shadow ref 必须**在 registerObservation 之后**登记（后者整体失效旧表）：
+ // 这里把 CDP pierce 枚举出的候选按 `tabId:frameId` 上下文写成 source='closed-shadow'
+ // 的可路由 ref（20v）；click/read 在 dispatch 里走 pierce。
     const closedShadowEntries = rich && Array.isArray(rich.closedShadow) ? rich.closedShadow : [];
     let closedShadowRegistered = 0;
     if (closedShadowEntries.length) {
@@ -1063,8 +1076,8 @@ function finishFill(normalized: NormalizedPageAction, result: ContentFillResult)
 
 function finishRead(normalized: NormalizedPageAction, result: ContentReadResult): Record<string, unknown> {
   const label = targetLabel(normalized);
-  // --fields-json：内容脚本给扁平对象（键来自字段规格）；background 直接透出，
-  // 不再包成 {key,tag,text,value} 的默认字段形状（CLI 用 read.fields[0].<key> 读取）。
+ // --fields-json：内容脚本给扁平对象（键来自字段规格）；background 直接透出，
+ // 不再包成 {key,tag,text,value} 的默认字段形状（CLI 用 read.fields[0].<key> 读取）。
   if (Array.isArray(result?.flatFields) && result.flatFields.length) {
     return {
       ok: true,
@@ -1083,7 +1096,7 @@ function finishRead(normalized: NormalizedPageAction, result: ContentReadResult)
     selector: result?.selector ?? label.selector,
     fields,
     count: fields.length,
-    // 与 JS read 的字段口径对齐：单目标读取时把第一个字段摊平，CLI 历史输出依赖 value。
+ // 与 JS read 的字段口径对齐：单目标读取时把第一个字段摊平，CLI 历史输出依赖 value。
     value: fields.length === 1 ? fields[0]?.value ?? null : null,
     all: normalized.params.all === true,
   };
@@ -1124,7 +1137,7 @@ function finishEvaluate(result: ContentEvaluateResult): Record<string, unknown> 
     value: result?.value ?? null,
     expression,
     world: result?.world ?? 'content-script',
-    // TS 运行时没有 CDP，evaluate 走内容脚本隔离世界；页面主世界变量不可见，如实标注。
+ // TS 运行时没有 CDP，evaluate 走内容脚本隔离世界；页面主世界变量不可见，如实标注。
     verified: false,
     note: 'TS 运行时 evaluate 在内容脚本隔离世界执行（无 chrome.debugger）',
   };

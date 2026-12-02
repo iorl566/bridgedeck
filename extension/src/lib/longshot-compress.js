@@ -3,12 +3,12 @@
 // 背景：长截图落盘 = 每段一张 PNG（IndexedDB）+ manifest（JSON）+ 可选 dataURL（storage.session）。
 // 0.3.0 没有“体积预算”概念：段一律 PNG、manifest 全量 JSON，超大页一次能写几十 MB，
 // 写满配额后分片半途失败，恢复侧只剩半张图。第十一批-E 把压缩/预算收敛成纯函数：
-//   * estimatePngBytes()/estimateEncodedBytes() —— 按像素/熵/格式/质量估算体积（不真编码）；
-//   * chooseFrameEncoding()                    —— 在字节预算内选 PNG/WebP/JPEG 与质量档；
-//   * dedupeFrames()                           —— 相同 hash 的帧只存一份（段落重复/白屏页常见）；
-//   * planLongshotCompression()                —— 全部帧 → 编码方案 + 预算结论 + 压缩后体积；
-//   * compactManifest()                        —— manifest 瘦身（保留恢复所需字段，只加 bytes 证据）；
-//   * planCompressionStorage()                 —— 压缩结论 + capture-storage-budget 的配额决策。
+// * estimatePngBytes()/estimateEncodedBytes() —— 按像素/熵/格式/质量估算体积（不真编码）；
+// * chooseFrameEncoding() —— 在字节预算内选 PNG/WebP/JPEG 与质量档；
+// * dedupeFrames() —— 相同 hash 的帧只存一份（段落重复/白屏页常见）；
+// * planLongshotCompression() —— 全部帧 → 编码方案 + 预算结论 + 压缩后体积；
+// * compactManifest() —— manifest 瘦身（保留恢复所需字段，只加 bytes 证据）；
+// * planCompressionStorage() —— 压缩结论 + capture-storage-budget 的配额决策。
 //
 // 说明：本模块不调用 canvas.convertToBlob，也不改变既有落盘格式；运行时只在“显式需要预算证据”
 // 时读取 plan，默认路径（PNG 落盘）行为不变。
@@ -33,19 +33,19 @@ export const COMPRESS_CODES = Object.freeze({
 });
 
 export const COMPRESS_DEFAULTS = Object.freeze({
-  // 目标段体积（单段）：8MB（与 512px 分片 + 40000px 高的典型 PNG 量级对齐）。
+ // 目标段体积（单段）：8MB（与 512px 分片 + 40000px 高的典型 PNG 量级对齐）。
   maxFrameBytes: 8 * 1024 * 1024,
-  // 整次采集的段总量上限：64MB。
+ // 整次采集的段总量上限：64MB。
   maxTotalBytes: 64 * 1024 * 1024,
-  // PNG/WebP/JPEG 的经验每像素字节（Z 轴：熵 0..1 之间线性插值）。
+ // PNG/WebP/JPEG 的经验每像素字节（Z 轴：熵 0..1 之间线性插值）。
   pngBytesPerPixel: Object.freeze([0.02, 0.55]),
   webpBytesPerPixel: Object.freeze([0.01, 0.32]),
   jpegBytesPerPixel: Object.freeze([0.008, 0.22]),
-  // 质量档（WebP/JPEG 用；PNG 忽略）。
+ // 质量档（WebP/JPEG 用；PNG 忽略）。
   qualitySteps: Object.freeze([0.92, 0.82, 0.72, 0.6]),
-  // manifest 瘦身：每条段记录保留的键（其余键丢弃）。
+ // manifest 瘦身：每条段记录保留的键（其余键丢弃）。
   manifestSegmentKeys: Object.freeze(['index', 'offset', 'bytes', 'hash', 'width', 'height']),
-  // 估算时给 JSON 留的固定开销（version/captureId/时间戳等）。
+ // 估算时给 JSON 留的固定开销（version/captureId/时间戳等）。
   manifestFixedBytes: 256,
 });
 
@@ -89,7 +89,7 @@ function bytesPerPixelFor(format, quality, entropy) {
   const [low, high] = table;
   const entropyRatio = clamp01(entropy, 0.35);
   let perPixel = low + (high - low) * entropyRatio;
-  // 质量档只影响有损格式：0.92 → 1.0x，0.6 → 1.35x（质量越低体积越小）。
+ // 质量档只影响有损格式：0.92 → 1.0x，0.6 → 1.35x（质量越低体积越小）。
   if (normalized !== 'png') {
     const qualityRatio = clamp01(quality, 0.82);
     perPixel *= 0.7 + (qualityRatio - 0.6) * 0.75;
@@ -370,7 +370,7 @@ function safeJsonBytes(value) {
   try {
     const text = JSON.stringify(value);
     if (typeof text !== 'string') return 0;
-    // JSON 里非 ASCII 字符按 UTF-16 计长更接近实际字符串长度；这里用 UTF-8 字节数口径。
+ // JSON 里非 ASCII 字符按 UTF-16 计长更接近实际字符串长度；这里用 UTF-8 字节数口径。
     if (typeof TextEncoder === 'function') return new TextEncoder().encode(text).length;
     return text.length;
   } catch {
@@ -382,7 +382,7 @@ function safeJsonBytes(value) {
 export function estimateManifestBytes(segments, options = {}) {
   const count = Math.max(0, intOr(segments, Array.isArray(segments) ? segments.length : 0));
   const fixed = Math.max(0, intOr(options.fixedBytes, COMPRESS_DEFAULTS.manifestFixedBytes));
-  // 每条段 ~ 110B（index/offset/bytes/hash/width/height + JSON 标点）。
+ // 每条段 ~ 110B（index/offset/bytes/hash/width/height + JSON 标点）。
   const perSegment = Math.max(16, intOr(options.perSegmentBytes, 110));
   return fixed + count * perSegment;
 }

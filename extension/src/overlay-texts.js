@@ -1,11 +1,11 @@
 // src/overlay-texts.js —— 把语义语言包组装成各浮层函数需要的 T 对象。
 //
 // 同时是内容侧三类文案的**统一查表入口**：
-//   1. 浮层语言包（overlay-locales.js 的 54 个语义串，12 语言）；
-//   2. 动态文案（overlay-dynamic-locales.js 的拼接句子模板，12 语言）；
-//   3. 错误码提示（ui/error-hints.js 的 12 语言提示）。
-// 三者共用同一套语言归一化与“缺语言回退英文”策略，调用点不需要各自处理
-// zh-Hant / iw / 无 lang 等写法。
+// 1. 浮层语言包（overlay-locales.js 的 54 个语义串，12 语言）；
+// 2. 动态文案（overlay-dynamic-locales.js 的拼接句子模板，12 语言）；
+// 3. 错误码提示（ui/error-hints.js 的 12 语言提示）。
+//    三者共用同一套语言归一化与“缺语言回退英文”策略，调用点不需要各自处理
+//    zh-Hant / iw / 无 lang 等写法。
 import { OVERLAY_PACKS } from './overlay-locales.js';
 import { dynamicText, normalizeDynamicLang } from './overlay-dynamic-locales.js';
 import { hintForCode, normalizeHintLang, unknownHint } from '../ui/error-hints.js';

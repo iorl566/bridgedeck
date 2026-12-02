@@ -1,17 +1,17 @@
 // cli/commands/lease.mjs —— `bridge daemon lease report|conflicts|arbitrate|schema`
 // 真实调用 daemon 的跨会话租约裁决 RPC（lease.report / lease.arbitrate），并负责：
-//   - 默认只读：`report` / `conflicts` 永远 dry-run，不会改任何租约；
-//   - `arbitrate` 默认也 dry-run；只有显式 `--apply` 才让 daemon 执行 transfer/join/release 等步骤；
-//   - 人类输出（verdict/step 表格）与 --json 单行信封；
-//   - 退出码：dry-run 计划 0；apply 有步骤失败 1；参数错误 2；
-//   - --strict：按 cli/lib/json-schema.mjs 的 bb.lease-arbitration/1 自检。
+// - 默认只读：`report` / `conflicts` 永远 dry-run，不会改任何租约；
+// - `arbitrate` 默认也 dry-run；只有显式 `--apply` 才让 daemon 执行 transfer/join/release 等步骤；
+// - 人类输出（verdict/step 表格）与 --json 单行信封；
+// - 退出码：dry-run 计划 0；apply 有步骤失败 1；参数错误 2；
+// - --strict：按 cli/lib/json-schema.mjs 的 bb.lease-arbitration/1 自检。
 //
 // 用法示例：
-//   bridge daemon lease report
-//   bridge daemon lease conflicts --strategy fifo --json
-//   bridge daemon lease arbitrate --strategy lru --limit 10        # dry-run（默认）
-//   bridge daemon lease arbitrate --apply --yes                   # 真的执行裁决步骤
-//   bridge daemon lease schema
+// bridge daemon lease report
+// bridge daemon lease conflicts --strategy fifo --json
+// bridge daemon lease arbitrate --strategy lru --limit 10 # dry-run（默认）
+// bridge daemon lease arbitrate --apply --yes # 真的执行裁决步骤
+// bridge daemon lease schema
 //
 // 安全约定：
 // - 本命令不带 --apply 时不产生任何写操作；
@@ -65,7 +65,7 @@ export function leaseParamsFromFlags(flags = {}, { ArgError } = {}) {
 /**
  * 构造 `bridge daemon lease` 命令。
  * @param {{callRpc: Function, timeoutOf: Function, outputFailure: Function, outputJsonBody: Function,
- *          emitJson: Function, isJson: () => boolean, print: Function, ArgError: Function}} ctx
+ * emitJson: Function, isJson: () => boolean, print: Function, ArgError: Function}} ctx
  */
 export function createLeaseCommand(ctx) {
   const { callRpc, timeoutOf, outputFailure, outputJsonBody, emitJson, isJson, print, ArgError } = ctx;
@@ -97,7 +97,7 @@ export function createLeaseCommand(ctx) {
       if (failed !== null) return failed;
     }
     if (filterConflicts) {
-      // conflicts 视图：只保留确实冲突的 verdict（去掉了 includeClean 的干净 tab）。
+ // conflicts 视图：只保留确实冲突的 verdict（去掉了 includeClean 的干净 tab）。
       const verdicts = Array.isArray(result.verdicts) ? result.verdicts : [];
       result.verdicts = verdicts.filter((verdict) => Array.isArray(verdict.conflictCodes) && verdict.conflictCodes.length > 0);
       result.summary = { ...(result.summary || {}), verdicts: result.verdicts.length, filtered: true };

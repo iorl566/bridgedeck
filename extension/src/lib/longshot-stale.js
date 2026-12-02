@@ -3,30 +3,30 @@
 // 现状：lib/capture-freshness.js 只有两件事——staleMetrics() 比对 5 个布局字段、
 // planStaleRecovery() 给出 accept/extend/rewrite/retry 四种动作。运行时（tiled-capture /
 // screenshot.captureFullPage）拿到这两个结果后只能“重试一次”，于是：
-//   1) 页面持续增长（无限滚动列表）时会陷入“拍一半→stale→重拍整页”的循环，没有重试阶梯；
-//   2) 不同 stale 原因（高度增长/宽度变化/仅 revision 变/固定带漂移/dpr 变化）处理代价差几个
-//      数量级，却都走同一个分支，日志里只有 changed 字段名，看不出“为什么”；
-//   3) 重试本身吃预算（tile 数、字节、时间），没有预算闸门就会在超大页上反复重拍把预算打穿。
+// 1) 页面持续增长（无限滚动列表）时会陷入“拍一半→stale→重拍整页”的循环，没有重试阶梯；
+// 2) 不同 stale 原因（高度增长/宽度变化/仅 revision 变/固定带漂移/dpr 变化）处理代价差几个
+// 数量级，却都走同一个分支，日志里只有 changed 字段名，看不出“为什么”；
+// 3) 重试本身吃预算（tile 数、字节、时间），没有预算闸门就会在超大页上反复重拍把预算打穿。
 //
 // 本模块不重造 stale 检测（继续用 capture-freshness 的字段比对与动作判定），只在其上做：
-//   staleSignature()   —— 比 capture-freshness 更宽的页面签名（含 dpr/固定带/滚动位置无关字段）；
-//   classifyStaleChange()/classifyStale() —— 逐字段归因（growth/width/revision/bands/dpr/viewport）；
-//   planStaleRetry()   —— 动作 + 尝试次数 + 阶梯退避 + 是否降级/放弃（带预算闸门）；
-//   staleWave()        —— 一次 stale 波及了哪些段（哪些段必须重画）；
-//   staleBudgetGate()  —— 重试预算（tile/字节/时间）剩余量；
-//   summarizeStaleRetries()/describeStaleRetry()/staleRetryWire()。
+// staleSignature() —— 比 capture-freshness 更宽的页面签名（含 dpr/固定带/滚动位置无关字段）；
+// classifyStaleChange()/classifyStale() —— 逐字段归因（growth/width/revision/bands/dpr/viewport）；
+// planStaleRetry() —— 动作 + 尝试次数 + 阶梯退避 + 是否降级/放弃（带预算闸门）；
+// staleWave() —— 一次 stale 波及了哪些段（哪些段必须重画）；
+// staleBudgetGate() —— 重试预算（tile/字节/时间）剩余量；
+// summarizeStaleRetries()/describeStaleRetry()/staleRetryWire()。
 //
 // 重要约束：本模块的 classify* 只**附加**归因信息，不改变 capture-freshness 的 stale 判定；
 // 旧路径不传 options 时行为完全不变（capture-freshness 只在有 longshot-stale 时才附加字段）。
 
 export const STALE_DEFAULTS = Object.freeze({
-  // 与 capture-freshness 默认容差一致。
+ // 与 capture-freshness 默认容差一致。
   tolerance: 1,
-  // 同一张贴图内最多重试次数（超了就接受现状并标记 degraded，而不是无限重拍）。
+ // 同一张贴图内最多重试次数（超了就接受现状并标记 degraded，而不是无限重拍）。
   maxAttempts: 2,
-  // 阶梯退避（毫秒）：第 1 次立即重拍、第 2 次等 200ms、第 3 次等 600ms；运行时 sleep 用。
+ // 阶梯退避（毫秒）：第 1 次立即重拍、第 2 次等 200ms、第 3 次等 600ms；运行时 sleep 用。
   backoffMs: Object.freeze([0, 200, 600]),
-  // 重试预算：最多再多拍多少 tile / 多少字节。
+ // 重试预算：最多再多拍多少 tile / 多少字节。
   maxRetryTiles: 96,
   maxRetryBytes: 96 * 1024 * 1024,
   maxRetryMs: 120000,
@@ -154,7 +154,7 @@ export function classifyStale(changed) {
     dominant: dominant ? dominant.kind : null,
     detail: classified,
     suggestion,
-    // 只靠 revision 变化（尺寸没动）时是“同尺寸重排”，必须逐段重写而不是重新滚动整页。
+ // 只靠 revision 变化（尺寸没动）时是“同尺寸重排”，必须逐段重写而不是重新滚动整页。
     revisionOnly: classified.length > 0 && classified.every((item) => item.kind === 'revision'),
   };
 }
@@ -168,15 +168,15 @@ export function staleWave(plan, classification, options = {}) {
     return { wave: 'none', segmentIndexes: [], reason: suggestion, cost: 0 };
   }
   if (suggestion === 'extend-tail') {
-    // 只向下增长：只有最后一段（以及新增区间）需要重画。
+ // 只向下增长：只有最后一段（以及新增区间）需要重画。
     const last = segments[segments.length - 1];
     return { wave: 'tail', segmentIndexes: [intOr(last.index, 0)], reason: suggestion, cost: 1 };
   }
   if (suggestion === 'rewrite-regions') {
-    // 同尺寸重排 / 固定带漂移：按 options.affected 指定受影响的页面区间，映射到段。
+ // 同尺寸重排 / 固定带漂移：按 options.affected 指定受影响的页面区间，映射到段。
     const ranges = Array.isArray(options.affected) ? options.affected : [];
     if (!ranges.length) {
-      // 没有区间证据时保守重写全部段（宁可多拍也不出错图）。
+ // 没有区间证据时保守重写全部段（宁可多拍也不出错图）。
       return { wave: 'all', segmentIndexes: segments.map((segment) => intOr(segment.index, 0)), reason: 'rewrite-no-range', cost: segments.length };
     }
     const indexes = new Set();
@@ -233,14 +233,14 @@ export function staleBudgetGate(used, options = {}) {
  * 重试决策：动作 + 阶梯 + 是否降级/放弃。
  *
  * @param {{
- *   action?: string,           // capture-freshness.planStaleRecovery 的 action（可选）
- *   classification?: object,   // classifyStale() 结果
- *   attempt?: number,          // 本贴图第几次重试（0 基）
- *   maxAttempts?: number,
- *   waveCost?: number,         // 重试要重画的段数
- *   used?: object,             // 已用预算
- *   budget?: object,           // 覆盖默认预算
- *   now?: number,
+ * action?: string, // capture-freshness.planStaleRecovery 的 action（可选）
+ * classification?: object, // classifyStale() 结果
+ * attempt?: number, // 本贴图第几次重试（0 基）
+ * maxAttempts?: number,
+ * waveCost?: number, // 重试要重画的段数
+ * used?: object, // 已用预算
+ * budget?: object, // 覆盖默认预算
+ * now?: number,
  * }} params
  */
 export function planStaleRetry(params = {}) {
@@ -282,7 +282,7 @@ export function planStaleRetry(params = {}) {
     degrade: false,
     reasons,
     budget,
-    // 重试时是否必须丢弃已拍帧：宽度/DPR 变化时旧帧坐标全部失效。
+ // 重试时是否必须丢弃已拍帧：宽度/DPR 变化时旧帧坐标全部失效。
     discardFrames: effectiveAction === 'retry' || effectiveAction === 'restart',
   };
 }

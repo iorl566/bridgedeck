@@ -17,11 +17,11 @@ import {
   policySnapshot,
 } from '../../mcp/tool-policy.mjs';
 
-test('95 个工具全部分级，策略审计 clean', () => {
+test('100 个工具全部分级，策略审计 clean', () => {
   const report = auditToolPolicies(TOOLS);
   assert.equal(report.ok, true, report.errors.map((error) => error.code + ':' + error.tool).join(','));
-  assert.equal(report.stats.tools, 95);
-  assert.deepEqual(report.stats, { tools: 95, read: 38, mutate: 50, destructive: 7, approvals: 7, timeouts: report.stats.timeouts });
+  assert.equal(report.stats.tools, 100);
+  assert.deepEqual(report.stats, { tools: 100, read: 42, mutate: 51, destructive: 7, approvals: 7, timeouts: report.stats.timeouts });
   assert.ok(report.stats.timeouts > 0);
   assert.equal(assertToolPolicies(TOOLS).ok, true);
 });
@@ -139,8 +139,8 @@ test('BB_MCP_APPROVAL=off 可关闭审批，但 APPROVAL_ALWAYS 例外', () => {
 
 test('策略快照包含分档统计与审批清单', () => {
   const snapshot = policySnapshot(TOOLS);
-  assert.equal(snapshot.total, 95);
-  assert.equal(snapshot.byTier.read + snapshot.byTier.mutate + snapshot.byTier.destructive, 95);
+  assert.equal(snapshot.total, 100);
+  assert.equal(snapshot.byTier.read + snapshot.byTier.mutate + snapshot.byTier.destructive, 100);
   assert.ok(snapshot.approvals.includes('browser_update'));
   assert.equal(snapshot.approvals.length, snapshot.byTier.destructive);
   for (const row of snapshot.tools) {

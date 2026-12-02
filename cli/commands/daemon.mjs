@@ -63,7 +63,7 @@ export function createDaemonCommand({
   cmdBatch = null,
   cmdLease = null,
 }) {
-  /** `bridge daemon ledger [status|snapshot|restore|reconcile]` —— 真实调用 ledger.* RPC。 */
+ /** `bridge daemon ledger [status|snapshot|restore|reconcile]` —— 真实调用 ledger.* RPC。 */
   async function cmdDaemonLedger(flags, pos) {
     const action = pos[2] || 'status';
     const limit = ledgerLimit(flags);
@@ -75,7 +75,7 @@ export function createDaemonCommand({
       return 0;
     }
     if (action === 'snapshot') {
-      // snapshot=true 让 daemon 返回结构化快照；persist=true 让 daemon 把对账快照写进 BB_HOME。
+ // snapshot=true 让 daemon 返回结构化快照；persist=true 让 daemon 把对账快照写进 BB_HOME。
       const body = await callRpc('ledger.status', { limit, snapshot: true, persist: true, compare: flags.compare === true }, timeoutOf(flags));
       if (!body.ok) return outputFailure(body);
       let local = null;
@@ -98,7 +98,7 @@ export function createDaemonCommand({
       const body = await callRpc('ledger.status', { limit, snapshot: true, compare: true }, timeoutOf(flags));
       if (!body.ok) return outputFailure(body);
       if (isJson()) return outputJsonBody(body);
-      // renderLedgerSnapshot 末尾已包含 restore 段落，避免重复打印。
+ // renderLedgerSnapshot 末尾已包含 restore 段落，避免重复打印。
       print(renderLedgerSnapshot(body.result || {}));
       return 0;
     }
@@ -126,7 +126,7 @@ export function createDaemonCommand({
     throw new ArgError(LEDGER_USAGE);
   }
 
-  /** `bridge daemon transfer [--limit N]` —— status views=transfers（配额/续传/校验/清理诊断）。 */
+ /** `bridge daemon transfer [--limit N]` —— status views=transfers（配额/续传/校验/清理诊断）。 */
   async function cmdDaemonTransfer(flags) {
     const limit = flags.limit !== undefined ? intFlag(flags, 'limit', { min: 1 }) : 20;
     const body = await callRpc('status', { views: ['transfers'], limit }, timeoutOf(flags));
@@ -136,7 +136,7 @@ export function createDaemonCommand({
     return 0;
   }
 
-  /** `bridge daemon queue` —— status views=queues（排队/等待/拒绝/公平性诊断）。 */
+ /** `bridge daemon queue` —— status views=queues（排队/等待/拒绝/公平性诊断）。 */
   async function cmdDaemonQueue(flags) {
     const body = await callRpc('status', { views: ['queues'], limitSessions: 50, limit: 20 }, timeoutOf(flags));
     if (!body.ok) return outputFailure(body);
@@ -145,7 +145,7 @@ export function createDaemonCommand({
     return 0;
   }
 
-  /** `bridge daemon doctor` —— daemon 侧结构化自检（ledger/transfer/queue/recovery/storage/runtime）。 */
+ /** `bridge daemon doctor` —— daemon 侧结构化自检（ledger/transfer/queue/recovery/storage/runtime）。 */
   async function cmdDaemonDoctor(flags) {
     const body = await callRpc('status', { doctor: true, views: ['ledger', 'transfers', 'queues'] }, Math.max(timeoutOf(flags), 15000));
     if (!body.ok) return outputFailure(body);
@@ -157,12 +157,12 @@ export function createDaemonCommand({
 
   return async function cmdDaemon(flags, pos) {
     const sub = pos[1];
-    // 第九批 B 新子命令：全部真实调用 daemon（ledger.* / status 增量视图）。
+ // 第九批 B 新子命令：全部真实调用 daemon（ledger.* / status 增量视图）。
     if (sub === 'ledger') return cmdDaemonLedger(flags, pos);
     if (sub === 'transfer') return cmdDaemonTransfer(flags);
     if (sub === 'queue') return cmdDaemonQueue(flags);
     if (sub === 'doctor') return cmdDaemonDoctor(flags);
-    // 第十一批 G：批处理会话/配额 与 跨会话租约裁决（真实 RPC；batch/lease 内部有独立用法）。
+ // 第十一批 G：批处理会话/配额 与 跨会话租约裁决（真实 RPC；batch/lease 内部有独立用法）。
     if (sub === 'batch') {
       if (typeof cmdBatch !== 'function') throw new ArgError('当前构建未装配 batch 子命令（cli/commands/batch.mjs）');
       return cmdBatch(flags, pos);
@@ -173,7 +173,7 @@ export function createDaemonCommand({
     }
     if (sub === 'start') {
       if (flags.foreground === true) {
-        // 沙箱宿主：由宿主保持前台进程，CLI 不 detach、不 unref。
+ // 沙箱宿主：由宿主保持前台进程，CLI 不 detach、不 unref。
         const args = [SERVER_PATH, '--foreground'];
         if (flags.port !== undefined) args.push('--port', String(flags.port));
         const child = spawn(process.execPath, args, { cwd: REPO_ROOT, stdio: 'inherit', env: { ...process.env, BB_HOME: HOME_DIR } });
@@ -235,7 +235,7 @@ export function createDaemonCommand({
       return 0;
     }
     if (sub === 'restart') {
-      // 重启保留 BB_HOME 下的 sessions.json 与凭据；已连接的浏览器会重新握手。
+ // 重启保留 BB_HOME 下的 sessions.json 与凭据；已连接的浏览器会重新握手。
       const stopped = await stopDaemon();
       const started = await ensureDaemon();
       if (isJson()) {

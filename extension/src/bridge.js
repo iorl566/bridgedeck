@@ -70,8 +70,8 @@ async function handleCommand(message) {
   const mode = message && message.method ? String(message.method) : '';
   const modeWatched = modeTab != null && (typeof PAGE_ACTION_METHODS !== 'undefined' && (PAGE_ACTION_METHODS.has(mode) || ['observe','observe-frames','snapshot','get-html','read','extract','extract.discover','extract.table','cooperate.sync'].includes(mode)));
   if (modeWatched) handleCommandMode(modeTab, mode, 'begin');
-  // 只有主世界钩子（fetch/XHR 补丁）生效时才需要写命令 id 属性；
-  // 否则这行只是在页面 <html> 上留一个可被读到的自动化标记。
+ // 只有主世界钩子（fetch/XHR 补丁）生效时才需要写命令 id 属性；
+ // 否则这行只是在页面 <html> 上留一个可被读到的自动化标记。
   const tagCommand = modeTab != null && typeof PAGE_ACTION_METHODS !== 'undefined' && PAGE_ACTION_METHODS.has(mode) && !pendingDialog(modeTab) && hasHooks(modeTab);
   if (tagCommand) {
     beginCommand(modeTab, commandId);
@@ -102,7 +102,7 @@ async function setPageCommandId(tabId, commandId) {
       args: [String(commandId || '')],
     });
   } catch {
-    // 受限页面/已关闭标签页时忽略
+ // 受限页面/已关闭标签页时忽略
   }
 }
 
@@ -147,7 +147,7 @@ async function handleCommandInner(message) {
     void recordAudit({ ts: Date.now(), commandId: String(id), method, tabId, sessionId: params.sessionId || null, url: redactUrl(params.url || params.selector || '') || null });
   }
 
-  // 有挂起的原生对话框时，新的"输入类"动作不派发（dispatched=false）；只读命令放行
+ // 有挂起的原生对话框时，新的"输入类"动作不派发（dispatched=false）；只读命令放行
   if (tabId != null && PAGE_ACTION_METHODS.has(method)) {
     const pending = pendingDialog(tabId);
     if (pending) {
@@ -197,7 +197,7 @@ async function handleCommandInner(message) {
     return;
   }
 
-  // 对话框竞速：先订阅再执行动作，动作被弹窗挡住时立刻回 dialog_pending
+ // 对话框竞速：先订阅再执行动作，动作被弹窗挡住时立刻回 dialog_pending
   let resolveDialog = null;
   const dialogPromise = new Promise((resolve) => { resolveDialog = resolve; });
   if (operation) {
@@ -255,7 +255,7 @@ async function handleDaemonEvent(message) {
   const event = message && message.event;
   const params = (message && message.params) || {};
   if (event === 'takeover.state' && Number.isInteger(params.tabId)) {
-    // takeover.state 的应用逻辑在 takeover.js（含“交还窗口内丢弃尾随 auto pause”）。
+ // takeover.state 的应用逻辑在 takeover.js（含“交还窗口内丢弃尾随 auto pause”）。
     const { state } = applyDaemonTakeoverState(params.tabId, params);
     await showTakeover(params.tabId, state).catch(() => {});
     return;
@@ -314,7 +314,7 @@ const MESSAGE_HANDLERS = {
     if (tabId == null) return { ok: false, error: '没有标签页上下文' };
     const minimized = message.minimized === true;
     setTakeoverState(tabId, { minimized });
-    // 立即按新状态重渲染；导航时浮层重建也会读到这份状态。
+ // 立即按新状态重渲染；导航时浮层重建也会读到这份状态。
     try { await showTakeover(tabId, getTakeoverState(tabId)); } catch { /* 页面可能已关闭 */ }
     return { ok: true, minimized };
   },
@@ -544,7 +544,7 @@ async function clearHumanOverlay(tabId, kind) {
       args: [kind],
     });
   } catch {
-    // 页面可能已关闭/受限
+ // 页面可能已关闭/受限
   }
 }
 
@@ -557,7 +557,7 @@ function installNotificationActions() {
     if (entry.kind === 'help') {
       resolveHumanDecision({ requestId: entry.requestId, action: buttonIndex === 1 ? 'done' : 'skip' });
     } else {
-      // 按钮顺序与系统通知一致：Allow 是第 0 个，Deny 是第 1 个。
+ // 按钮顺序与系统通知一致：Allow 是第 0 个，Deny 是第 1 个。
       resolveHumanDecision({ requestId: entry.requestId, allow: buttonIndex === 0 });
     }
     clearHumanOverlay(entry.tabId, entry.kind).catch(() => {});
@@ -583,7 +583,7 @@ export async function pushNotification(level, text) {
     await chrome.storage.local.set({ 'bb.notifications': list.slice(0, 50) });
     systemNotification('bb-info-' + item.id, { message: item.text, priority: level === 'error' ? 2 : 1 });
   } catch {
-    // 通知只是锦上添花，失败忽略
+ // 通知只是锦上添花，失败忽略
   }
 }
 
@@ -657,7 +657,7 @@ function installPageGuard() {
       .then(async () => {
         if (!tab || !Number.isInteger(tab.id)) return;
         if (consumeSelfCreated(tab.id)) return;
-        // 自己刚建的 Agent 窗口（tab 标记还没落上）不能被当成外部标签页移走。
+ // 自己刚建的 Agent 窗口（tab 标记还没落上）不能被当成外部标签页移走。
         if (isSelfCreatedWindow(tab.windowId)) return;
         const settings = await readSettings();
         if (!settings.pageGuard) return;
@@ -674,13 +674,13 @@ function installPageGuard() {
               return;
             }
           } catch {
-            // opener 已关闭：按外部标签页处理
+ // opener 已关闭：按外部标签页处理
           }
         }
         const windows = await chrome.windows.getAll({ populate: false });
         const userWindows = windows.filter((item) => !agentSet.has(item.id) && item.type === 'normal');
-        // 二次确认（await 之后）：刚建好的 Agent 窗口此时已被登记；且单标签窗口是
-        // 新建 Agent Window 的正常形态，不能当成"落进 agent 窗口的外部标签页"移走。
+ // 二次确认（await 之后）：刚建好的 Agent 窗口此时已被登记；且单标签窗口是
+ // 新建 Agent Window 的正常形态，不能当成"落进 agent 窗口的外部标签页"移走。
         if (isSelfCreatedWindow(tab.windowId)) return;
         const liveAgentWindows = new Set(await readAgentWindows());
         if (!liveAgentWindows.has(tab.windowId)) return;
@@ -709,7 +709,7 @@ function reportHumanEvent(event, message, sender) {
   const fromSender = sender && sender.tab ? sender.tab.id : undefined;
   const tabId = Number.isInteger(fromSender) ? fromSender : (message && Number.isInteger(message.tabId) ? message.tabId : null);
   if (!Number.isInteger(tabId)) return { ok: false };
-  // Agent 命令执行期间（含 trusted 输入/文件选择器点击）的自产事件不算人工接管。
+ // Agent 命令执行期间（含 trusted 输入/文件选择器点击）的自产事件不算人工接管。
   if (event === 'human.input' && isAgentInputWindow(tabId, message && message.at)) return { ok: true, ignored: 'agent-input' };
   try {
     getClient().sendJson({ type: 'event', event, params: { tabId, at: Date.now() } });
@@ -742,7 +742,7 @@ function installSettingsSync() {
     });
     if (connectionChanged) {
       log('连接设置变化，稍后重新连接 daemon');
-      // 去抖：连续改设置只重连一次，且等当前 RPC 回包发出后再重连
+ // 去抖：连续改设置只重连一次，且等当前 RPC 回包发出后再重连
       if (connectionReconnectTimer) clearTimeout(connectionReconnectTimer);
       connectionReconnectTimer = setTimeout(() => {
         connectionReconnectTimer = null;
@@ -794,7 +794,7 @@ function registerListeners() {
     getClient().ensureConnected();
   });
 
-  // 录制中页面导航后补挂记录器
+ // 录制中页面导航后补挂记录器
   chrome.tabs.onUpdated.addListener((tabId, info) => {
     if (info.status === 'loading' || info.url) noteNavigation(tabId);
     if (info.status === 'complete') {
@@ -804,15 +804,15 @@ function registerListeners() {
     }
   });
 
-  // 录制中切换标签页：记 tab-switch 步骤（原标签页的记录器继续保留）
+ // 录制中切换标签页：记 tab-switch 步骤（原标签页的记录器继续保留）
   chrome.tabs.onActivated.addListener((info) => {
     if (!info) return;
     if (Number.isInteger(info.tabId)) recordTabSwitch(info.tabId).catch(() => {});
-    // 借用确认面跟随当前活动标签：模态 ↔ Toast。
+ // 借用确认面跟随当前活动标签：模态 ↔ Toast。
     if (Number.isInteger(info.windowId)) void rehomeBorrowUi(info.windowId);
   });
 
-  // tab 关闭事件上报 daemon（PROTOCOL.md §3.4）
+ // tab 关闭事件上报 daemon（PROTOCOL.md §3.4）
   chrome.tabs.onRemoved.addListener((tabId, removeInfo) => {
     log('tab 关闭 tabId=' + tabId + ' windowId=' + (removeInfo && removeInfo.windowId));
     clearInputLeases(tabId);
@@ -844,9 +844,9 @@ function bootstrap() {
     warn('创建重连 alarm 失败', error && error.message);
   });
 
-  // 首轮同步执行结束；之后异步恢复上次的 instanceId（作为 hello 提示），再建立连接。
-  // instanceId 存在 local（而不是 session）：reload / 浏览器重启后仍是同一个实例，
-  // daemon 能沿用该 instanceId 并恢复既有会话，不会把会话变成"所属实例已断开"。
+ // 首轮同步执行结束；之后异步恢复上次的 instanceId（作为 hello 提示），再建立连接。
+ // instanceId 存在 local（而不是 session）：reload / 浏览器重启后仍是同一个实例，
+ // daemon 能沿用该 instanceId 并恢复既有会话，不会把会话变成"所属实例已断开"。
   readSettings()
     .then((settings) => {
       currentSettings = settings;

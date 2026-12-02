@@ -2,7 +2,7 @@
 //
 // 为什么需要落盘：
 // - `longshot.recover` 是**跨进程**语义：CLI/MCP 可能在截图完成后几秒才来恢复，此时
-//   service worker 可能已被 MV3 回收，内存里的 dataUrl 就没了；
+//    service worker 可能已被 MV3 回收，内存里的 dataUrl 就没了；
 // - 超大页分段输出时，只要前面几段已经落盘，即使后面一段失败也还能"断点恢复"出部分图；
 // - 写入时记录 hash/bytes/dpr/offset，读回时可以校验字节完整性（篡改/截断可发现）。
 //
@@ -14,9 +14,9 @@
 export interface LongshotSegmentRecord {
   longshotId: string;
   index: number;
-  /** 段/分片在整页画布上的绘制起点（设备像素）。 */
+ /** 段/分片在整页画布上的绘制起点（设备像素）。 */
   drawY: number;
-  /** 页面坐标（设备像素；可选，用于定位）。 */
+ /** 页面坐标（设备像素；可选，用于定位）。 */
   pageY?: number;
   width: number;
   height: number;
@@ -280,9 +280,9 @@ export function createBrowserLongshotBackend(): { backend: LongshotBackend; kind
 export interface LongshotStoreOptions {
   backend?: LongshotBackend;
   now?: () => number;
-  /** 保留的 manifest 数量上限（超出删最旧，防止长期会话无限增长）。 */
+ /** 保留的 manifest 数量上限（超出删最旧，防止长期会话无限增长）。 */
   maxManifests?: number;
-  /** 分片 TTL（毫秒）；0 表示不过期。 */
+ /** 分片 TTL（毫秒）；0 表示不过期。 */
   ttlMs?: number;
 }
 
@@ -307,14 +307,14 @@ export class LongshotStore {
     this.ttlMs = Number(options.ttlMs) > 0 ? Math.floor(Number(options.ttlMs)) : 0;
   }
 
-  /** 当前后端种类（诊断用）。 */
+ /** 当前后端种类（诊断用）。 */
   backendKind(): 'injected' | 'indexeddb' | 'memory' {
     if (this.backend instanceof MemoryLongshotBackend) return 'memory';
     if (this.backend instanceof IndexedDbLongshotBackend) return 'indexeddb';
     return 'injected';
   }
 
-  /** 首次写入失败后整体降级到内存后端（避免每段都重试一次失败事务）。 */
+ /** 首次写入失败后整体降级到内存后端（避免每段都重试一次失败事务）。 */
   private async degrade(): Promise<void> {
     if (!this.persistEnabled) return;
     this.persistEnabled = false;
@@ -325,7 +325,7 @@ export class LongshotStore {
     return this.memoryFallback ?? this.backend;
   }
 
-  /** 写一个分片；返回是否真正落盘。 */
+ /** 写一个分片；返回是否真正落盘。 */
   async putSegment(input: {
     longshotId: string;
     index: number;
@@ -373,7 +373,7 @@ export class LongshotStore {
     }
   }
 
-  /** 写/覆盖 manifest（内存缓存总是先更新，落盘失败只影响跨进程恢复）。 */
+ /** 写/覆盖 manifest（内存缓存总是先更新，落盘失败只影响跨进程恢复）。 */
   async putManifest(manifest: LongshotManifest): Promise<boolean> {
     this.cache.set(manifest.id, manifest);
     let stored = false;
@@ -393,7 +393,7 @@ export class LongshotStore {
     return stored;
   }
 
-  /** 最近的 manifest（新的在前）；合并内存缓存与后端结果。 */
+ /** 最近的 manifest（新的在前）；合并内存缓存与后端结果。 */
   async listManifests(): Promise<LongshotManifest[]> {
     const merged = new Map<string, LongshotManifest>();
     for (const item of this.cache.values()) merged.set(item.id, item);
@@ -401,7 +401,7 @@ export class LongshotStore {
       const stored = await this.active().listManifests();
       for (const item of stored) if (!merged.has(item.id)) merged.set(item.id, item);
     } catch {
-      // 后端不可用：只用内存缓存
+ // 后端不可用：只用内存缓存
     }
     const now = this.now();
     const fresh = [...merged.values()]
@@ -410,7 +410,7 @@ export class LongshotStore {
     return fresh.slice(0, this.maxManifests);
   }
 
-  /** 最近一张（`longshot.recover` 不带 id 时用）。 */
+ /** 最近一张（`longshot.recover` 不带 id 时用）。 */
   async latest(): Promise<LongshotManifest | null> {
     const list = await this.listManifests();
     return list[0] ?? null;
@@ -425,7 +425,7 @@ export class LongshotStore {
     }
   }
 
-  /** 清理过期/超量 manifest 与其分片；返回删除条数。 */
+ /** 清理过期/超量 manifest 与其分片；返回删除条数。 */
   async prune(): Promise<number> {
     try {
       const list = await this.listManifests();

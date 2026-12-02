@@ -51,7 +51,7 @@ export function daemonSettingsView(settings: BridgeSettings): DaemonSettingsView
       daemonUrl: normalized.daemonUrl,
       daemonToken: normalized.daemonToken,
       daemonCode: normalized.daemonCode,
-      // 本运行时已迁移的字段（诊断用；CLI 可忽略未知键）。
+ // 本运行时已迁移的字段（诊断用；CLI 可忽略未知键）。
       daemonPort: normalized.daemonPort,
       language: normalized.language,
     },
@@ -70,7 +70,7 @@ export class SettingsStore {
     this.storage = storage;
   }
 
-  /** 读设置（畸形存储 → 默认值，不抛）。 */
+ /** 读设置（畸形存储 → 默认值，不抛）。 */
   async read(): Promise<BridgeSettings> {
     try {
       const stored = await this.storage.get(SETTINGS_KEY);
@@ -80,7 +80,7 @@ export class SettingsStore {
     }
   }
 
-  /** 局部更新（只接受已知的 TS 设置键；未知键忽略并回 evidence）。 */
+ /** 局部更新（只接受已知的 TS 设置键；未知键忽略并回 evidence）。 */
   async write(patch: Record<string, unknown>): Promise<{ settings: BridgeSettings; applied: string[]; ignored: string[] }> {
     const current = await this.read();
     const next: BridgeSettings = { ...current };
@@ -165,7 +165,7 @@ export class SettingsStore {
         case 'daemonUrl':
         case 'daemonToken':
         case 'daemonCode': {
-          // 配对字段只允许设置页（人工）写入：长度上限防止把大段文本塞进 storage。
+ // 配对字段只允许设置页（人工）写入：长度上限防止把大段文本塞进 storage。
           if (typeof value === 'string') {
             const trimmed = key === 'daemonUrl' ? value.trim().slice(0, 512) : value.trim().slice(0, 512);
             if (key === 'daemonCode' && trimmed && !/^\d{0,6}$/.test(trimmed)) {
@@ -180,7 +180,7 @@ export class SettingsStore {
           break;
         }
         default:
-          // 未知键忽略。
+ // 未知键忽略。
           ignored.push(key);
       }
     }
@@ -189,10 +189,10 @@ export class SettingsStore {
     return { settings: normalized, applied, ignored };
   }
 
-  /**
-   * 人工设置写入（扩展设置页专用）：与 `write` 同一份存储，但允许 HUMAN_ONLY_KEYS。
-   * daemon/CLI 侧仍然走 `settings.set` → `humanOnlyKeysIn()` 拒绝，安全边界不变。
-   */
+ /**
+ * 人工设置写入（扩展设置页专用）：与 `write` 同一份存储，但允许 HUMAN_ONLY_KEYS。
+ * daemon/CLI 侧仍然走 `settings.set` → `humanOnlyKeysIn()` 拒绝，安全边界不变。
+ */
   async writeHuman(patch: Record<string, unknown>): Promise<{ settings: BridgeSettings; applied: string[]; ignored: string[] }> {
     return this.write(patch);
   }

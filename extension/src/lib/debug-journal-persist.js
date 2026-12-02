@@ -3,17 +3,17 @@
 // 目标：把调试动作（start/stop/pin/rule/replay/…）变成**可恢复、可查询、可审计**的
 // 事件序列，而不是只活在 service worker 内存里的数组：
 //
-//   - 单调 seq：每条事件全局递增，跨 flush/restore 继续递增（恢复后不会回绕）；
-//   - 环形缓冲：全局条数 / 单会话条数 / 字节预算 / 会话数四项上限，每次淘汰都登记
-//     原因（global-ring-limit / session-ring-limit / byte-budget / session-capacity /
-//     event-too-large / session-cleared），coverage/gaps 直接消费这些原因；
-//   - 双索引：sessionId → seq 列表（按会话读取）、时间索引（按 at 二分范围查询）；
-//   - storage 抽象：任何 `{ get, set, remove }` 异步键值 storage 都能注入。内置
-//     memory / chrome.storage / IndexedDB 三种适配器；Node 侧通过
-//     `createStorageFromHandlers` 组合 fs 即可复用同一状态机（单测有真实落盘证据）；
-//   - 脱敏前置：append 时先过注入的 redactor（默认 debug-redact 的 journal 脱敏），
-//     持久化文本里不可能出现明文 secret；
-//   - flush / hydrate：coalesce 写入、损坏数据 fail-safe（返回原因而不是抛异常）。
+// - 单调 seq：每条事件全局递增，跨 flush/restore 继续递增（恢复后不会回绕）；
+// - 环形缓冲：全局条数 / 单会话条数 / 字节预算 / 会话数四项上限，每次淘汰都登记
+//    原因（global-ring-limit / session-ring-limit / byte-budget / session-capacity /
+//    event-too-large / session-cleared），coverage/gaps 直接消费这些原因；
+// - 双索引：sessionId → seq 列表（按会话读取）、时间索引（按 at 二分范围查询）；
+// - storage 抽象：任何 `{ get, set, remove }` 异步键值 storage 都能注入。内置
+//    memory / chrome.storage / IndexedDB 三种适配器；Node 侧通过
+//    `createStorageFromHandlers` 组合 fs 即可复用同一状态机（单测有真实落盘证据）；
+// - 脱敏前置：append 时先过注入的 redactor（默认 debug-redact 的 journal 脱敏），
+//    持久化文本里不可能出现明文 secret；
+// - flush / hydrate：coalesce 写入、损坏数据 fail-safe（返回原因而不是抛异常）。
 //
 // 本模块不 import chrome/node 任何东西，保持「纯状态机 + 可注入 adapter」，Node 单测
 // 和扩展运行时用同一份代码。
@@ -53,7 +53,7 @@ export function utf8ByteLength(text) {
   const value = String(text == null ? '' : text);
   if (!value) return 0;
   if (TEXT_ENCODER) return TEXT_ENCODER.encode(value).length;
-  // 退化实现：encodeURIComponent 对代理对按 4 字节、其余按 1~3 字节计。
+ // 退化实现：encodeURIComponent 对代理对按 4 字节、其余按 1~3 字节计。
   let bytes = 0;
   for (const char of value) {
     const code = char.codePointAt(0);
@@ -295,12 +295,12 @@ export function createIndexedDbStorageAdapter({
 /**
  * 创建 journal 状态机。
  * @param {{
- *   storage?: {get: Function, set: Function, remove?: Function},
- *   clock?: () => number,
- *   redact?: (value: unknown) => unknown,
- *   limits?: Partial<typeof DEFAULT_JOURNAL_LIMITS>,
- *   onChange?: (event: object) => void,
- *   storageKey?: string,
+ * storage?: {get: Function, set: Function, remove?: Function},
+ * clock?: () => number,
+ * redact?: (value: unknown) => unknown,
+ * limits?: Partial<typeof DEFAULT_JOURNAL_LIMITS>,
+ * onChange?: (event: object) => void,
+ * storageKey?: string,
  * }} [options]
  */
 export function createDebugJournalStore(options = {}) {
@@ -436,7 +436,7 @@ export function createDebugJournalStore(options = {}) {
 
   function enforceLimits() {
     const evicted = [];
-    // 1) 单会话环形缓冲
+ // 1) 单会话环形缓冲
     for (const session of state.sessions.values()) {
       let guard = 0;
       while (session.count > limits.maxSessionEvents && guard < state.events.length) {
@@ -447,7 +447,7 @@ export function createDebugJournalStore(options = {}) {
         if (removed) evicted.push({ seq: removed.seq, sessionId: removed.sessionId, reason: EVICTION_REASONS.SESSION });
       }
     }
-    // 2) 全局环形缓冲
+ // 2) 全局环形缓冲
     while (state.events.length > limits.maxEvents) {
       const oldest = state.events[0];
       if (!oldest) break;
@@ -455,7 +455,7 @@ export function createDebugJournalStore(options = {}) {
       if (!removed) break;
       evicted.push({ seq: removed.seq, sessionId: removed.sessionId, reason: EVICTION_REASONS.GLOBAL });
     }
-    // 3) 字节预算（保留最后一条，避免一条大事件把缓冲清空）
+ // 3) 字节预算（保留最后一条，避免一条大事件把缓冲清空）
     while (state.bytes > limits.maxBytes && state.events.length > 1) {
       const oldest = state.events[0];
       if (!oldest) break;
@@ -463,7 +463,7 @@ export function createDebugJournalStore(options = {}) {
       if (!removed) break;
       evicted.push({ seq: removed.seq, sessionId: removed.sessionId, reason: EVICTION_REASONS.BYTES });
     }
-    // 4) 会话容量：淘汰最久未更新的会话
+ // 4) 会话容量：淘汰最久未更新的会话
     if (state.sessions.size > limits.maxSessions) {
       const candidates = [...state.sessions.values()].sort((left, right) => {
         const leftAt = left.endedAt == null ? left.updatedAt : left.endedAt;
@@ -504,14 +504,14 @@ export function createDebugJournalStore(options = {}) {
     state.hydrated = hydrated;
   }
 
-  // -------------------------------------------------------------------------
-  // 写入
-  // -------------------------------------------------------------------------
+ // -------------------------------------------------------------------------
+ // 写入
+ // -------------------------------------------------------------------------
 
-  /**
-   * 追加一条事件。返回存下来的扁平事件（含 seq/sessionId/at/type）与本次淘汰列表。
-   * 事件 payload 在写入前统一过 redactor；超限事件会降级成带 dropped 标记的 stub。
-   */
+ /**
+ * 追加一条事件。返回存下来的扁平事件（含 seq/sessionId/at/type）与本次淘汰列表。
+ * 事件 payload 在写入前统一过 redactor；超限事件会降级成带 dropped 标记的 stub。
+ */
   function append(sessionId, event, appendOptions = {}) {
     const id = normalizeSessionId(sessionId);
     if (!id) throw new Error('debug journal append 需要 sessionId');
@@ -556,7 +556,7 @@ export function createDebugJournalStore(options = {}) {
         try {
           onChange(cloneEvent(stub));
         } catch {
-          // onChange 是观察者，不允许影响 journal 本身
+ // onChange 是观察者，不允许影响 journal 本身
         }
       }
       return { ...cloneEvent(stub), evicted: [...evicted, ...oversizeEvicted] };
@@ -568,13 +568,13 @@ export function createDebugJournalStore(options = {}) {
       try {
         onChange(cloneEvent(stored));
       } catch {
-        // 同上
+ // 同上
       }
     }
     return { ...cloneEvent(stored), evicted: limitEvicted };
   }
 
-  /** 批量追加（同一 session）。 */
+ /** 批量追加（同一 session）。 */
   function appendMany(sessionId, events, appendOptions = {}) {
     const out = [];
     for (const event of Array.isArray(events) ? events : []) {
@@ -583,7 +583,7 @@ export function createDebugJournalStore(options = {}) {
     return out;
   }
 
-  /** 开始会话（幂等；重复调用只更新 meta）。 */
+ /** 开始会话（幂等；重复调用只更新 meta）。 */
   function beginSession(sessionId, meta = {}) {
     const id = normalizeSessionId(sessionId);
     if (!id) throw new Error('beginSession 需要 sessionId');
@@ -597,7 +597,7 @@ export function createDebugJournalStore(options = {}) {
     return sessionSummary(id);
   }
 
-  /** 结束会话（幂等）。 */
+ /** 结束会话（幂等）。 */
   function endSession(sessionId, meta = {}) {
     const id = normalizeSessionId(sessionId);
     if (!id) throw new Error('endSession 需要 sessionId');
@@ -610,7 +610,7 @@ export function createDebugJournalStore(options = {}) {
     return sessionSummary(id);
   }
 
-  /** 清空会话事件但保留会话元数据（debug.start 复用）。 */
+ /** 清空会话事件但保留会话元数据（debug.start 复用）。 */
   function clearSession(sessionId, { reason = EVICTION_REASONS.CLEARED } = {}) {
     const id = normalizeSessionId(sessionId);
     if (!id) throw new Error('clearSession 需要 sessionId');
@@ -626,7 +626,7 @@ export function createDebugJournalStore(options = {}) {
     return removed;
   }
 
-  /** 彻底删除会话（tab 关闭 / 显式 forget）。 */
+ /** 彻底删除会话（tab 关闭 / 显式 forget）。 */
   function removeSession(sessionId) {
     const id = normalizeSessionId(sessionId);
     if (!id) return false;
@@ -638,9 +638,9 @@ export function createDebugJournalStore(options = {}) {
     return true;
   }
 
-  // -------------------------------------------------------------------------
-  // 读取 / 查询
-  // -------------------------------------------------------------------------
+ // -------------------------------------------------------------------------
+ // 读取 / 查询
+ // -------------------------------------------------------------------------
 
   function matchesFilters(event, filters) {
     if (!event) return false;
@@ -651,7 +651,7 @@ export function createDebugJournalStore(options = {}) {
     return true;
   }
 
-  /** 时间索引范围扫描：[from, to]，返回 seq 升序事件。 */
+ /** 时间索引范围扫描：[from, to]，返回 seq 升序事件。 */
   function eventsInWindow(from, to, { sessionId = null } = {}) {
     const start = Number.isFinite(Number(from)) ? Number(from) : -Infinity;
     const end = Number.isFinite(Number(to)) ? Number(to) : Infinity;
@@ -674,13 +674,13 @@ export function createDebugJournalStore(options = {}) {
       if (id && event.sessionId !== id) continue;
       out.push(event);
     }
-    // 时间索引本身按 (at, seq) 升序，这里保持「时间窗内按时间排序」的语义。
+ // 时间索引本身按 (at, seq) 升序，这里保持「时间窗内按时间排序」的语义。
     return out;
   }
 
-  /**
-   * 读取事件（seq 升序；limit 取最后 N 条）。
-   */
+ /**
+ * 读取事件（seq 升序；limit 取最后 N 条）。
+ */
   function read(sessionId, readOptions = {}) {
     const id = sessionId == null ? null : normalizeSessionId(sessionId);
     const filters = {
@@ -703,10 +703,10 @@ export function createDebugJournalStore(options = {}) {
     return list.map(cloneEvent);
   }
 
-  /**
-   * 分页查询（供 debug.history.detail / 离线导出复用）。
-   * @returns {{total: number, offset: number, limit: number, returned: number, hasMore: boolean, nextOffset: number|null, items: object[]}}
-   */
+ /**
+ * 分页查询（供 debug.history.detail / 离线导出复用）。
+ * @returns {{total: number, offset: number, limit: number, returned: number, hasMore: boolean, nextOffset: number|null, items: object[]}}
+ */
   function query(queryOptions = {}) {
     const order = String(queryOptions.order || 'asc') === 'desc' ? 'desc' : 'asc';
     const items = read(queryOptions.sessionId == null ? null : queryOptions.sessionId, {
@@ -748,7 +748,7 @@ export function createDebugJournalStore(options = {}) {
     };
   }
 
-  /** 淘汰明细 + 聚合计数（coverage/gaps 消费）。传 sessionId 时只返回该会话的统计。 */
+ /** 淘汰明细 + 聚合计数（coverage/gaps 消费）。传 sessionId 时只返回该会话的统计。 */
   function evictionReport(sessionId = null) {
     const id = sessionId == null ? null : normalizeSessionId(sessionId);
     if (id) {
@@ -772,7 +772,7 @@ export function createDebugJournalStore(options = {}) {
     };
   }
 
-  /** 快照：事件 + 会话 + 索引统计，供导出/coverage 消费。 */
+ /** 快照：事件 + 会话 + 索引统计，供导出/coverage 消费。 */
   function snapshot(snapshotOptions = {}) {
     const events = read(
       snapshotOptions.sessionId == null ? null : snapshotOptions.sessionId,
@@ -819,9 +819,9 @@ export function createDebugJournalStore(options = {}) {
     };
   }
 
-  // -------------------------------------------------------------------------
-  // 持久化 / 恢复
-  // -------------------------------------------------------------------------
+ // -------------------------------------------------------------------------
+ // 持久化 / 恢复
+ // -------------------------------------------------------------------------
 
   function serializeState() {
     return JSON.stringify({
@@ -847,10 +847,10 @@ export function createDebugJournalStore(options = {}) {
     });
   }
 
-  /**
-   * 落盘。并发调用会 coalesce 到同一次写入（storage 写放大保护）。
-   * @returns {Promise<{written: boolean, seq: number, bytes?: number, events?: number, reason?: string, error?: string}>}
-   */
+ /**
+ * 落盘。并发调用会 coalesce 到同一次写入（storage 写放大保护）。
+ * @returns {Promise<{written: boolean, seq: number, bytes?: number, events?: number, reason?: string, error?: string}>}
+ */
   async function flush(flushOptions = {}) {
     if (flushPromise) {
       pendingFlush = true;
@@ -875,10 +875,10 @@ export function createDebugJournalStore(options = {}) {
     return flushPromise;
   }
 
-  /**
-   * 从 storage 恢复（fail-safe：损坏返回 reason，不抛异常）。
-   * 事件按 seq 升序恢复，重复/非法事件计入 skipped；恢复后重新执行上限淘汰。
-   */
+ /**
+ * 从 storage 恢复（fail-safe：损坏返回 reason，不抛异常）。
+ * 事件按 seq 升序恢复，重复/非法事件计入 skipped；恢复后重新执行上限淘汰。
+ */
   async function hydrate(hydrateOptions = {}) {
     if (state.hydrated && hydrateOptions.force !== true) {
       return { restored: false, reason: 'already-hydrated', events: state.events.length, seq: state.seq };
@@ -976,7 +976,7 @@ export function createDebugJournalStore(options = {}) {
     return serializeState();
   }
 
-  /** 测试/诊断用：注入的 storage 与 key。 */
+ /** 测试/诊断用：注入的 storage 与 key。 */
   function describe() {
     return { storage: storage.kind || 'injected', storageKey, limits, version: state.version };
   }

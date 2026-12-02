@@ -1,15 +1,15 @@
-﻿// src/dialog/service.ts —— 原生对话框的“页面事件近似处理”（M-C 第四批）。
+// src/dialog/service.ts —— 原生对话框的“页面事件近似处理”（M-C 第四批）。
 //
 // 背景：JS 扩展用 chrome.debugger 的 Page.javascriptDialogOpening 真正拦截 confirm/alert/prompt，
 // 然后以 dialog.pending + operation 的语义让调用方 accept/dismiss。TS 运行时明确不接 debugger，
 // 本文件用**页面主世界钩子**做近似，并把证据标明：
 // - click 派发前用 chrome.scripting.executeScript(MAIN) 给 window.confirm/alert/prompt 装一个
-//   “只在 Agent 派发窗口内生效”的拦截器：记下 type/message，先返回安全默认值（false/null）；
+//    “只在 Agent 派发窗口内生效”的拦截器：记下 type/message，先返回安全默认值（false/null）；
 // - click 派发后读回记录：有对话框 → 该动作以 E_DIALOG_PENDING 返回（带 dialog/operationId），
-//   并把原始目标暂存为 pending operation；
+//    并把原始目标暂存为 pending operation；
 // - dialog.accept/dismiss 时给钩子下发“结算计划”（confirm=false / prompt='文本'），**重放一次
-//   原目标点击**，让页面处理器拿到期望的返回值（页面最终落在用户可见的结果上），随后
-//   operation 标记 completed；
+//    原目标点击**，让页面处理器拿到期望的返回值（页面最终落在用户可见的结果上），随后
+//    operation 标记 completed；
 // - 挂起期间的新动作一律 E_DIALOG_PENDING + dispatched:false（不派发）。
 //
 // 证据字段：method='main-world-hook'、trusted=false、synthetic=true、limitations 写明这不是
@@ -35,8 +35,16 @@ export interface PendingDialog {
   operationId: string;
   action: 'pending' | 'accepted' | 'dismissed';
   createdAt: number;
-  /** 原始点击参数（结算后重放用）。 */
+ /** 原始点击参数（结算后重放用）。 */
   clickParams: Record<string, unknown>;
+ /** 拦截方式：`cdp` = 真 CDP Page.javascriptDialogOpening（原生对话框仍开着），`main-world` = 主世界近似。 */
+  via?: 'cdp' | 'main-world';
+}
+
+/** CDP 最小能力面（background 注入 CdpClient；单测可注入假实现）。 */
+export interface DialogCdpClient {
+  send(tabId: number, method: string, params?: Record<string, unknown>, options?: Record<string, unknown>): Promise<unknown>;
+  onEvent(tabId: number, method: string, handler: (params: Record<string, unknown>, source: { tabId?: number }) => void): () => void;
 }
 
 export interface DialogOperation {
@@ -51,7 +59,8 @@ export interface DialogOperation {
 }
 
 export const DIALOG_LIMITATIONS: readonly string[] = Object.freeze([
-  'no-debugger: 不是 CDP Page.javascriptDialogOpening 拦截；对话框在页面主世界被临时替换',
+  'cdp-first: 优先用 CDP Page.javascriptDialogOpening 真拦截（原生对话框保持打开，accept/dismiss 走 Page.handleJavaScriptDialog）',
+  'main-world-fallback: CDP 不可用（受限页/DevTools 争用）时退回主世界近似实现',
   'approximation: click 先以安全默认值返回（confirm=false / prompt=null），结算时重放原点击让页面拿到 accept 的值',
   'scope: 只覆盖被 Agent 派发的点击窗口；页面自己弹出的对话框（非 Agent 动作触发）不被拦截',
 ]);
@@ -135,9 +144,13 @@ function mainWorldResolveDialog(plan: { settle: boolean; confirm?: boolean; prom
 /** 动作派发器（由 background 注入：通常是 ActionRegistry.dispatch('click', ...)）。 */
 export type ClickDispatcher = (tabId: number, params: Record<string, unknown>) => Promise<unknown>;
 
+/** CDP 路径不可用（attach/Page.enable 失败）时的内部哨兵：调用方退回主世界近似实现。 */
+const CDP_FALLBACK: unique symbol = Symbol('dialog-cdp-fallback');
+
 export interface DialogServiceOptions {
   content: DialogContentTransport;
   scripting?: ScriptingApi | null;
+  cdp?: DialogCdpClient | null;
   now?: () => number;
   setTimer?: (handler: () => void, ms: number) => unknown;
   clearTimer?: (handle: unknown) => void;
@@ -149,6 +162,7 @@ export class DialogService {
   private readonly now: () => number;
   private readonly setTimer: (handler: () => void, ms: number) => unknown;
   private readonly clearTimer: (handle: unknown) => void;
+  private readonly cdp: DialogCdpClient | null;
   private readonly pending = new Map<number, PendingDialog>();
   private readonly dialogsById = new Map<number, PendingDialog>();
   private readonly operations = new Map<string, DialogOperation>();
@@ -161,17 +175,18 @@ export class DialogService {
     }
     this.content = options.content;
     this.scripting = options.scripting ?? null;
+    this.cdp = options.cdp ?? null;
     this.now = options.now ?? Date.now;
     this.setTimer = options.setTimer ?? ((handler, ms) => setTimeout(handler, ms));
     this.clearTimer = options.clearTimer ?? ((handle) => clearTimeout(handle as ReturnType<typeof setTimeout>));
   }
 
-  /** 当前 tab 是否有挂起对话框（诊断/闸门）。 */
+ /** 当前 tab 是否有挂起对话框（诊断/闸门）。 */
   pendingOf(tabId: number): PendingDialog | null {
     return this.pending.get(Number(tabId)) ?? null;
   }
 
-  /** 诊断：全部对话框记录（含已结算）。 */
+ /** 诊断：全部对话框记录（含已结算）。 */
   list(): PendingDialog[] {
     return [...this.dialogsById.values()];
   }
@@ -237,12 +252,23 @@ export class DialogService {
     );
   }
 
-  /**
-   * 包装 click：派发前装钩子/查挂起，派发后读对话框记录。
-   * 有对话框时抛出 E_DIALOG_PENDING（动作已经派发，所以 dispatched:true）。
-   */
+ /**
+ * 包装 click：派发前装钩子/查挂起，派发后读对话框记录。
+ * 有对话框时抛出 E_DIALOG_PENDING（动作已经派发，所以 dispatched:true）。
+ */
   async dispatchClick(tabId: number, params: Record<string, unknown>, dispatch: ClickDispatcher): Promise<unknown> {
     if (this.pendingOf(tabId)) throw this.pendingError(tabId, false);
+    if (this.cdp) {
+      const outcome = await this.dispatchWithCdp(tabId, params, dispatch).catch((error: unknown) => {
+        if (error instanceof RpcMethodError && error.code === 'E_DIALOG_PENDING') throw error;
+        // CDP 不可用（受限页/DevTools 争用）：退回主世界近似实现，不让 click 本身失败。
+        return CDP_FALLBACK;
+      });
+      if (outcome !== CDP_FALLBACK) {
+        if (outcome === CDP_FALLBACK) throw new RpcMethodError('E_INTERNAL', '对话框 CDP 路径异常');
+        return outcome;
+      }
+    }
     let result: unknown;
     let hooksReady = false;
     try {
@@ -250,7 +276,7 @@ export class DialogService {
       await this.arm(tabId);
       hooksReady = true;
     } catch {
-      // 受限页面（扩展页/内部页）无法注入主世界钩子：降级为普通点击，不让对话框≈能力把动作本身弄挂。
+ // 受限页面（扩展页/内部页）无法注入主世界钩子：降级为普通点击，不让对话框≈能力把动作本身弄挂。
       hooksReady = false;
     }
     try {
@@ -292,6 +318,81 @@ export class DialogService {
     throw error;
   }
 
+  /** CDP 真拦截：Page.enable + 订阅 Page.javascriptDialogOpening，与点击派发竞速。 */
+  private async dispatchWithCdp(tabId: number, params: Record<string, unknown>, dispatch: ClickDispatcher): Promise<unknown> {
+    const cdp = this.cdp;
+    if (!cdp) return CDP_FALLBACK;
+    await cdp.send(tabId, 'Page.enable', {}, { timeoutMs: 2000 });
+    let resolveDialog: (value: { type: string; message: string; defaultPrompt?: string }) => void = () => undefined;
+    const dialogPromise = new Promise<{ type: string; message: string; defaultPrompt?: string }>((resolve) => {
+      resolveDialog = resolve;
+    });
+    const off = cdp.onEvent(tabId, 'Page.javascriptDialogOpening', (event) => {
+      resolveDialog({
+        type: String(event['type'] ?? ''),
+        message: String(event['message'] ?? ''),
+        ...(typeof event['defaultPrompt'] === 'string' ? { defaultPrompt: event['defaultPrompt'] } : {}),
+      });
+    });
+    try {
+      const running = dispatch(tabId, params);
+      // 对话框出现后原点击会一直挂在页面上，避免成为未处理的 rejection。
+      running.catch(() => undefined);
+      const winner = await Promise.race([
+        running.then((result) => ({ kind: 'result' as const, result })),
+        dialogPromise.then((dialog) => ({ kind: 'dialog' as const, dialog })),
+      ]);
+      if (winner.kind === 'result') return winner.result;
+      this.recordCdpDialog(tabId, params, winner.dialog);
+      throw this.pendingError(tabId, true);
+    } finally {
+      try {
+        off();
+      } catch {
+        // 监听解绑失败不影响结果
+      }
+    }
+  }
+
+  /** 登记一个 CDP 原生对话框；原生对话框保持打开，等 dialog.accept/dismiss 结算。 */
+  private recordCdpDialog(tabId: number, params: Record<string, unknown>, dialog: { type: string; message: string }): PendingDialog {
+    const dialogId = this.dialogSeq + 1;
+    this.dialogSeq = dialogId;
+    this.operationSeq += 1;
+    const operationId = 'op_dlg_' + String(this.operationSeq) + '_' + Math.floor(this.now()).toString(36);
+    const type: PendingDialog['type'] = dialog.type === 'prompt'
+      ? 'prompt'
+      : dialog.type === 'alert'
+        ? 'alert'
+        : dialog.type === 'beforeunload'
+          ? 'beforeunload'
+          : 'confirm';
+    const record: PendingDialog = {
+      id: dialogId,
+      type,
+      message: String(dialog.message ?? ''),
+      tabId,
+      operationId,
+      action: 'pending',
+      createdAt: this.now(),
+      clickParams: { ...params },
+      via: 'cdp',
+    };
+    this.pending.set(tabId, record);
+    this.dialogsById.set(dialogId, record);
+    this.operations.set(operationId, {
+      id: operationId,
+      tabId,
+      dialogId,
+      state: 'pending',
+      startedAt: this.now(),
+      completedAt: null,
+      dispatched: true,
+      result: null,
+    });
+    return record;
+  }
+
   status(): Record<string, unknown> {
     const dialogs = [...this.dialogsById.values()].map((dialog) => ({
       id: dialog.id,
@@ -319,13 +420,42 @@ export class DialogService {
   }
 
   private async settle(tabId: number, dialog: PendingDialog, action: 'accepted' | 'dismissed', promptText: string, dispatch: ClickDispatcher): Promise<Record<string, unknown>> {
+    if (dialog.via === 'cdp' && this.cdp) {
+      try {
+        await this.cdp.send(tabId, 'Page.handleJavaScriptDialog', {
+          accept: action === 'accepted',
+          ...(action === 'accepted' && dialog.type === 'prompt' ? { promptText } : {}),
+        }, { timeoutMs: 5000 });
+        dialog.action = action;
+        this.pending.delete(tabId);
+        const operation = this.operations.get(dialog.operationId);
+        if (operation) {
+          operation.state = 'completed';
+          operation.completedAt = this.now();
+          operation.result = { ok: true, accepted: action === 'accepted' };
+        }
+        return {
+          ok: true,
+          id: dialog.id,
+          action,
+          operationId: dialog.operationId,
+          via: 'cdp-dialog',
+          trusted: true,
+          synthetic: false,
+          limitations: [...DIALOG_LIMITATIONS],
+        };
+      } catch {
+        // CDP 结算失败（页面已关/调试器被抢）：退回主世界近似路径，下面继续处理。
+        dialog.via = 'main-world';
+      }
+    }
     const plan = dialog.type === 'confirm'
       ? { settle: true, confirm: action === 'accepted' }
       : dialog.type === 'prompt'
         ? { settle: true, promptText: action === 'accepted' ? promptText : undefined }
         : { settle: true };
     await this.runMainWorld<{ ok: boolean }>(tabId, mainWorldResolveDialog, [plan]);
-    // 重放原点击：页面处理器这一次会拿到 accept 的返回值，页面到达最终状态。
+ // 重放原点击：页面处理器这一次会拿到 accept 的返回值，页面到达最终状态。
     let replay: unknown = null;
     let replayError: string | null = null;
     try {
@@ -371,7 +501,7 @@ export class DialogService {
     return this.settle(dialog.tabId, dialog, 'accepted', text, dispatch);
   }
 
-  /** operation.await：对话框结算是同步完成的，这里返回 completed（未完成则按 timeout 轮询）。 */
+ /** operation.await：对话框结算是同步完成的，这里返回 completed（未完成则按 timeout 轮询）。 */
   async awaitOperation(rawParams: unknown): Promise<Record<string, unknown>> {
     const params = (rawParams && typeof rawParams === 'object' ? rawParams : {}) as Record<string, unknown>;
     const id = String(params.id ?? '');
@@ -401,7 +531,7 @@ export class DialogService {
     }
   }
 
-  /** operation.cancel：把挂起的对话框操作标记失败并清掉挂起状态。 */
+ /** operation.cancel：把挂起的对话框操作标记失败并清掉挂起状态。 */
   cancelOperation(rawParams: unknown): Record<string, unknown> {
     const params = (rawParams && typeof rawParams === 'object' ? rawParams : {}) as Record<string, unknown>;
     const id = String(params.id ?? '');

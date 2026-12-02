@@ -2,12 +2,12 @@
 // 与 manifest seal（连续性校验后落 sealed manifest，可作崩溃恢复凭证）。
 //
 // 分片描述：{ index, atMs, bytes, codec, lastFrameAt, checksum }
-//   index       分片序号，从 0 连续递增（对应 OPFS 分块 sequence）；
-//   atMs        分片落盘时刻（相对录制开始，毫秒；单调不减）；
-//   bytes       分片字节数（>0）；
-//   codec       编码（如 'avc'/'vp9'；同一 manifest 内必须一致）；
-//   lastFrameAt 分片内最后一帧时间戳（毫秒；单调不减）；
-//   checksum    分片内容 SHA-256（64 位小写 hex），manifest seal 的 durability 依据。
+// index 分片序号，从 0 连续递增（对应 OPFS 分块 sequence）；
+// atMs 分片落盘时刻（相对录制开始，毫秒；单调不减）；
+// bytes 分片字节数（>0）；
+// codec 编码（如 'avc'/'vp9'；同一 manifest 内必须一致）；
+// lastFrameAt 分片内最后一帧时间戳（毫秒；单调不减）；
+// checksum 分片内容 SHA-256（64 位小写 hex），manifest seal 的 durability 依据。
 //
 // 所有函数都是纯函数/可注入 digest：opfs-encoded-store 持久化，encoded-writer 逐段追加，
 // video-recovery 在崩溃后按 manifest 规划可播放前缀，video.js 在收尾/校验时读取证据。
@@ -371,7 +371,7 @@ export async function sealManifest(manifest, options = {}) {
       evidence: { code: VIDEO_SEGMENT_CODES.SEAL_DIGEST_FAILED, reason: 'invalid_digest', digest },
     };
   }
-  // v2 分片链摘要：分片校验和齐全时额外算一遍（失败降级为警告，不影响主摘要成立）。
+ // v2 分片链摘要：分片校验和齐全时额外算一遍（失败降级为警告，不影响主摘要成立）。
   const chainProblems = [];
   let segmentsDigest = '';
   const checksummed = validation.segments.length > 0 && validation.segments.every((segment) => Boolean(segment.checksum));

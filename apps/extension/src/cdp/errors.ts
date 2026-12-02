@@ -54,7 +54,7 @@ export class CdpError extends Error {
     return value instanceof CdpError;
   }
 
-  /** 是否值得重试（分离/超时/瞬时命令失败可重试；busy/forbidden/no-tab 不重试）。 */
+ /** 是否值得重试（分离/超时/瞬时命令失败可重试；busy/forbidden/no-tab 不重试）。 */
   get retryable(): boolean {
     return this.code === 'E_CDP_DETACHED' || this.code === 'E_CDP_TIMEOUT' || this.code === 'E_CDP_COMMAND';
   }

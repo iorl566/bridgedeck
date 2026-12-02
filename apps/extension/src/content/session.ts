@@ -4,7 +4,7 @@
 // - documentId 由注入时生成并保持不变（同文档多次 observe 的签名可比较）；
 // - 每次 observe 推进 revision 并整体重建 ref 表（旧 @eN 立即失效 → E_STALE_REF）；
 // - 动作命令带 background 侧的 documentId/expectRevision 时在这里做二次校验，
-//   防止 background 注册表与页面实际文档错位（例如导航后的迟到命令）。
+//    防止 background 注册表与页面实际文档错位（例如导航后的迟到命令）。
 
 import {
   buildObservation,
@@ -84,9 +84,9 @@ import type {
 
 export interface ContentSessionOptions {
   protocol: string;
-  /** 测试注入：固定 documentId；缺省随机生成。 */
+ /** 测试注入：固定 documentId；缺省随机生成。 */
   documentId?: string;
-  /** observe 预算覆盖（测试/大页面）。 */
+ /** observe 预算覆盖（测试/大页面）。 */
   observation?: ObservationOptions;
   now?: () => number;
   random?: () => number;
@@ -160,6 +160,8 @@ export interface PageTargetParams {
   documentId?: unknown;
   expectRevision?: unknown;
   force?: unknown;
+ /** hover/click 的修饰键（数组）。 */
+  modifiers?: unknown;
 }
 
 export interface ClickParams extends PageTargetParams {
@@ -182,6 +184,8 @@ export interface ReadParams extends PageTargetParams {
 
 export interface SelectParams extends PageTargetParams {
   value?: unknown;
+ /** select.values：多选（数组）。 */
+  values?: unknown;
   [key: string]: unknown;
 }
 
@@ -240,39 +244,39 @@ export class ContentSession {
     this.tracker = new CooperationTracker(env);
   }
 
-  /** 当前文档 revision（每次成功 observe +1）。 */
+ /** 当前文档 revision（每次成功 observe +1）。 */
   get revision(): number {
     return this.revisionValue;
   }
 
-  /** 当前 ref 表大小。 */
+ /** 当前 ref 表大小。 */
   get refCount(): number {
     return this.refs.size;
   }
 
-  /** 清空 ref 表（导航/文档重建时内容脚本会被重建，此处仅供单测/诊断）。 */
+ /** 清空 ref 表（导航/文档重建时内容脚本会被重建，此处仅供单测/诊断）。 */
   reset(): void {
     this.refs.clear();
     this.revisionValue = 0;
   }
 
-  /** 页面内 ref 表快照（只读，便于测试断言）。 */
+ /** 页面内 ref 表快照（只读，便于测试断言）。 */
   refHandles(): string[] {
     return [...this.refs.keys()];
   }
 
-  /**
-   * 分派一条请求（同步口径）；任何异常都转成结构化失败回包。
-   *
-   * 注意：click 在 focus 后需要 ≤50ms 的有界复核（捕获异步替换），返回的其实是 thenable。
-   * 历史的同步测试仍可直接 `await session.handle(...)`；新入口统一用 {@link handleAsync}
-   * 拿到明确的 Promise 回包（content bridge 用异步 sendResponse 保持消息通道）。
-   */
+ /**
+ * 分派一条请求（同步口径）；任何异常都转成结构化失败回包。
+ *
+ * 注意：click 在 focus 后需要 ≤50ms 的有界复核（捕获异步替换），返回的其实是 thenable。
+ * 历史的同步测试仍可直接 `await session.handle(...)`；新入口统一用 {@link handleAsync}
+ * 拿到明确的 Promise 回包（content bridge 用异步 sendResponse 保持消息通道）。
+ */
   handle(request: ContentRequest): ContentReply {
     return this.replyOf(request) as ContentReply;
   }
 
-  /** 明确的异步回包入口（click 的有界复核是异步的；其它操作也统一按 Promise 返回）。 */
+ /** 明确的异步回包入口（click 的有界复核是异步的；其它操作也统一按 Promise 返回）。 */
   async handleAsync(request: ContentRequest): Promise<ContentReply> {
     const reply = this.replyOf(request);
     if (isPromiseLike(reply)) return await (reply as Promise<ContentReply>);
@@ -348,7 +352,7 @@ export class ContentSession {
         return this.frameInventory();
       case 'manual-overlay':
         return this.manualOverlay(params);
-      // M-C 第八批：截图期间隐藏/恢复 takeover 浮层（隐藏、恢复、查询三态）。
+ // M-C 第八批：截图期间隐藏/恢复 takeover 浮层（隐藏、恢复、查询三态）。
       case 'overlay-suppress':
         return handleTakeoverOverlayOp(params);
       case 'upload-prepare':
@@ -358,7 +362,7 @@ export class ContentSession {
       case 'upload-commit':
         return this.uploadCommit(params);
       default:
-        // ContentOp 是闭合联合，正常不可达；防御性兜底避免未来加 op 时静默成功。
+ // ContentOp 是闭合联合，正常不可达；防御性兜底避免未来加 op 时静默成功。
         throw new PageError('E_UNKNOWN_OP', '内容脚本不支持的操作：' + String(op));
     }
   }
@@ -382,7 +386,7 @@ export class ContentSession {
       this.refs.set(handle, { element, revision: this.revisionValue });
     }
     const cdpSessionId = cdpSessionIdOf(params);
-    // closed shadow 的候选来自 background（CDP DOM.pierce）；内容脚本只做接收/合并。
+ // closed shadow 的候选来自 background（CDP DOM.pierce）；内容脚本只做接收/合并。
     const closedShadowCandidates = closedShadowCandidatesOf(params);
     const unmappedCandidates = unmappedAxCandidatesOf(params);
     const richOptions: RichOptions = {
@@ -412,8 +416,8 @@ export class ContentSession {
     let observation = rich && typeof rich.observation === 'string' && rich.observation.length > 0
       ? rich.observation
       : built.observation;
-    // closed shadow 只读并入：编号接在主文档 ref 之后（@eN），观察行与 JS 页面库同形。
-    // 条目随 richResult 回给 background 登记（source='closed-shadow' → 动作走 CDP pierce）。
+ // closed shadow 只读并入：编号接在主文档 ref 之后（@eN），观察行与 JS 页面库同形。
+ // 条目随 richResult 回给 background 登记（source='closed-shadow' → 动作走 CDP pierce）。
     const closedShadow = closedShadowCandidates.length
       ? mergeClosedShadowEntries({ observation, startRef: built.refs, candidates: closedShadowCandidates })
       : null;
@@ -458,7 +462,7 @@ export class ContentSession {
     return result;
   }
 
-  /** 目标解析 + 文档/revision 二次校验（background 注册表之外的页面侧防线）。 */
+ /** 目标解析 + 文档/revision 二次校验（background 注册表之外的页面侧防线）。 */
   private resolve(params: PageTargetParams) {
     const expectedDocument = typeof params.documentId === 'string' && params.documentId ? params.documentId : null;
     if (expectedDocument && expectedDocument !== this.documentId) {
@@ -493,9 +497,11 @@ export class ContentSession {
   private click(params: ClickParams): Promise<ContentClickResult> {
     const resolved = this.resolve(params);
     const human = params.human === true;
+    const modifiers = Array.isArray(params.modifiers) ? (params.modifiers as string[]) : [];
     return clickElement(this.env, resolved, {
       force: params.force === true,
       human,
+      modifiers,
       onAgentDispatch: (phase, kind) => {
         if (phase === 'begin') this.tracker.beginAgentInput(kind);
         else this.tracker.endAgentInput();
@@ -524,7 +530,11 @@ export class ContentSession {
 
   private select(params: SelectParams): ContentSelectResult {
     const resolved = this.resolve(params);
-    return selectOption(this.env, resolved, params.value);
+    const hasValues = Array.isArray(params.values) && params.values.length > 0;
+    if (params.value === undefined && !hasValues) {
+      throw new PageError('E_BAD_ARG', 'select 需要 value 或 values');
+    }
+    return selectOption(this.env, resolved, params.value, params.values);
   }
 
   private getHtml(params: GetHtmlParams): ContentGetHtmlResult {
@@ -534,6 +544,7 @@ export class ContentSession {
     return getHtmlOf(resolved, this.env, {
       outer: outer || !hasTarget,
       maxChars: Number.isFinite(Number(params.maxChars)) ? Number(params.maxChars) : undefined,
+      ...(Number.isFinite(Number(params.maxBytes)) && Number(params.maxBytes) > 0 ? { maxBytes: Number(params.maxBytes) } : {}),
     });
   }
 
@@ -541,10 +552,10 @@ export class ContentSession {
     return evaluateExpression(params.expression);
   }
 
-  // -- 第三批：只读事实 ------------------------------------------------------
+ // -- 第三批：只读事实 ------------------------------------------------------
 
   private metrics(): ContentMetricsResult {
-    // revision 由会话的 DOM tracker 维护（长截图的 stale 判定需要"同尺寸但内容变了"的信号）。
+ // revision 由会话的 DOM tracker 维护（长截图的 stale 判定需要"同尺寸但内容变了"的信号）。
     return { ...pageMetrics(this.env, this.documentId), revision: this.revisionValue };
   }
 
@@ -568,10 +579,11 @@ export class ContentSession {
     });
   }
 
-  // -- 第三批：薄动作 --------------------------------------------------------
+ // -- 第三批：薄动作 --------------------------------------------------------
 
   private hover(params: PageTargetParams): ContentThinActionResult {
-    return hoverElement(this.env, this.resolve(params));
+    const modifiers = Array.isArray(params.modifiers) ? (params.modifiers as string[]) : [];
+    return hoverElement(this.env, this.resolve(params), { modifiers });
   }
 
   private focusTarget(params: PageTargetParams): ContentThinActionResult {
@@ -581,9 +593,10 @@ export class ContentSession {
 
   private press(params: PressParams): ContentThinActionResult {
     const hasTarget = (typeof params.ref === 'string' && params.ref) || (typeof params.selector === 'string' && params.selector);
+    const modifiers = Array.isArray(params.modifiers) ? (params.modifiers as string[]) : [];
     this.tracker.beginAgentInput('keydown');
     try {
-      return pressKey(this.env, hasTarget ? this.resolve(params) : null, String(params.key ?? ''));
+      return pressKey(this.env, hasTarget ? this.resolve(params) : null, String(params.key ?? ''), { modifiers });
     } finally {
       this.tracker.endAgentInput();
     }
@@ -639,7 +652,7 @@ export class ContentSession {
     return readResourceEntries(this.env);
   }
 
-  // -- 第四批：页面事实 / 协作时钟 / 收据校验 / 文件 / 手动浮层 -------------
+ // -- 第四批：页面事实 / 协作时钟 / 收据校验 / 文件 / 手动浮层 -------------
 
   private cooperationState(params: Record<string, unknown>): ContentCooperationStateResult {
     this.tracker.start();
@@ -685,7 +698,7 @@ export class ContentSession {
     };
   }
 
-  /** --expect / --depends-on：动作派发前的事实校验（不派发动作，只回 mismatch）。 */
+ /** --expect / --depends-on：动作派发前的事实校验（不派发动作，只回 mismatch）。 */
   private checkFacts(params: Record<string, unknown>): ContentCheckFactsResult {
     const checks = Array.isArray(params.checks) ? params.checks : [];
     const mismatches: ContentCheckFactsResult['mismatches'] = [];
@@ -911,8 +924,8 @@ export function browserDomEnvironment(doc: Document, win: Window): DomEnvironmen
     window: win as unknown as DomEnvironment['window'],
     setValue: (el, value) => {
       const tag = String((el as { tagName?: string }).tagName ?? '').toUpperCase();
-      // 按控件类型取对应原型的 value setter：用错原型会抛 "Illegal invocation"
-      // （例如对 <select> 调用 HTMLInputElement.prototype 的 setter）。
+ // 按控件类型取对应原型的 value setter：用错原型会抛 "Illegal invocation"
+ // （例如对 <select> 调用 HTMLInputElement.prototype 的 setter）。
       const ctor = tag === 'TEXTAREA'
         ? (typeof HTMLTextAreaElement === 'function' ? HTMLTextAreaElement : null)
         : tag === 'SELECT'
@@ -943,8 +956,8 @@ export function browserDomEnvironment(doc: Document, win: Window): DomEnvironmen
         if (type === 'wheel' && typeof WheelEvent === 'function') {
           return new WheelEvent('wheel', init as unknown as WheelEventInit);
         }
-        // focus/focusin/blur/focusout：用 FocusEvent（与真实焦点事件同类），
-        // 供后台文档的 fail-closed 复核补发合成焦点事件时页面按真实类型处理。
+ // focus/focusin/blur/focusout：用 FocusEvent（与真实焦点事件同类），
+ // 供后台文档的 fail-closed 复核补发合成焦点事件时页面按真实类型处理。
         if ((type === 'focus' || type === 'blur' || type === 'focusin' || type === 'focusout')
           && typeof FocusEvent === 'function') {
           return new FocusEvent(type, init as unknown as FocusEventInit);

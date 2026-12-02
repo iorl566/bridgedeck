@@ -14,7 +14,7 @@ const KNOWN_CODES = new Set([
   'E_NO_TAB',
   'E_UNKNOWN_METHOD',
   'E_INTERNAL',
-  // v0.2
+ // v0.2
   'E_DEBUGGER_BUSY',
   'E_BORROW_DENIED',
   'E_BORROW_CONFLICT',

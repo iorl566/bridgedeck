@@ -6,8 +6,8 @@
 // 完全同源的校验，错误按协议错误码分类返回（E_ARG_MISSING / E_ARG_TYPE / ...）。
 //
 // 只实现工具 schema 实际用到的那部分 JSON Schema：
-//   type（含 type 数组联合）、required、properties、additionalProperties:false、
-//   enum、minimum/maximum、minLength、minItems/maxItems、items（字符串数组）。
+// type（含 type 数组联合）、required、properties、additionalProperties:false、
+// enum、minimum/maximum、minLength、minItems/maxItems、items（字符串数组）。
 // 不依赖第三方库（冻结约束：不新增依赖）。
 //
 // 调用点：mcp/server.mjs tools/call（运行时门禁）；sdk/index.mjs 的 tool 调用复用同一

@@ -1,0 +1,404 @@
+{
+  "aliasCount": 27,
+  "aliases": {
+    "agent_window_scope": "E_UNSUPPORTED_FEATURE",
+    "cdp_failed": "E_PAGE_ERROR",
+    "download_path_mismatch": "E_DOWNLOAD_FAILED",
+    "extract_field_ambiguous": "E_OPTION_AMBIGUOUS",
+    "extract_structure_invalid": "E_PAGE_ERROR",
+    "extract_target_ambiguous": "E_OPTION_AMBIGUOUS",
+    "file_drop_failed": "E_TRANSFER_STATE",
+    "file_drop_target_unavailable": "E_TARGET_NOT_FILLABLE",
+    "file_input_not_activated": "E_NO_FILE_CHOOSER",
+    "frame_unobservable": "E_OBSERVE_FAILED",
+    "input_clock_unavailable": "E_INTERNAL",
+    "input_paint_unconfirmed": "E_EXEC_FAILED",
+    "loading_stalled": "E_TIMEOUT",
+    "observe_identity_reload_loop": "E_OBSERVE_FAILED",
+    "operation_settling": "E_INPUT_BUSY",
+    "page_hidden": "E_PAGE_ERROR",
+    "read_field_ambiguous": "E_OPTION_AMBIGUOUS",
+    "ref_kind_unsupported": "E_UNSUPPORTED_FEATURE",
+    "set_file_input_failed": "E_NO_FILE_CHOOSER",
+    "tab_not_active": "E_NO_TAB",
+    "ui_lookup_failed": "E_OBSERVE_FAILED",
+    "user_aborted": "E_CANCELLED",
+    "user_moved_tab": "E_TARGET_DETACHED",
+    "window_resize_constrained": "E_ARG_RANGE",
+    "window_resize_inactive_tab": "E_NO_TAB",
+    "window_resize_unconfirmed": "E_EXEC_FAILED",
+    "window_resize_viewport_unchanged": "E_EXEC_FAILED"
+  },
+  "codeCount": 161,
+  "codes": [
+    "E_BAD_ARG",
+    "E_NOT_FOUND",
+    "E_NOT_ACTIONABLE",
+    "E_STALE_REF",
+    "E_OPTION_NOT_FOUND",
+    "E_OPTION_AMBIGUOUS",
+    "E_UNKNOWN_METHOD",
+    "E_NO_SESSION",
+    "E_SESSION_BUSY",
+    "E_SESSION_PAUSED",
+    "E_SESSION_STOPPED",
+    "E_QUEUE_FULL",
+    "E_RATE_LIMITED",
+    "E_CANCELLED",
+    "E_REQUEST_CANCELLED",
+    "E_INPUT_BUSY",
+    "E_NO_TAB",
+    "E_NO_BROWSER",
+    "E_BROWSER_AMBIGUOUS",
+    "E_START_PENDING",
+    "E_START_NOT_READY",
+    "E_OBSERVATION_STALE",
+    "E_CURSOR_STALE",
+    "E_CONTEXT_REQUIRED",
+    "E_CONTEXT_STALE",
+    "E_COOPERATION_STALE",
+    "E_CONTROL_CONTEXT_INVALID",
+    "E_UNSUPPORTED_FEATURE",
+    "E_DEPENDS_FAILED",
+    "E_EXPECT_FAILED",
+    "E_OBSERVATION_CHANGED",
+    "E_TARGET_DETACHED",
+    "E_TOKEN_BAD_ARG",
+    "E_TOKEN_UNKNOWN",
+    "E_TOKEN_EXPIRED",
+    "E_TOKEN_USED",
+    "E_TOKEN_GRANTEE",
+    "E_TOKEN_CAPACITY",
+    "E_CAPTURE_BAD_TAB",
+    "E_CAPTURE_LIMIT",
+    "E_SESSION_STATE",
+    "E_SESSION_TRANSITION",
+    "E_LEDGER_IO",
+    "E_LEDGER_WAL_IO",
+    "E_LEDGER_FSYNC",
+    "E_LEDGER_RECOVER",
+    "E_LEDGER_CONFLICT",
+    "E_LEDGER_RESOLVE_REQUIRED",
+    "E_TAB_LEASE_HELD",
+    "E_TAB_LEASE_NOT_HELD",
+    "E_SNAPSHOT_DISABLED",
+    "E_SNAPSHOT_WRITE",
+    "E_SNAPSHOT_CORRUPT",
+    "E_UNSUPPORTED",
+    "E_ARG_MISSING",
+    "E_ARG_TYPE",
+    "E_ARG_ENUM",
+    "E_ARG_CONFLICT",
+    "E_ARG_REQUIRES",
+    "E_ARG_RANGE",
+    "E_ARG_UNEXPECTED",
+    "E_ARG_USAGE",
+    "E_UNKNOWN_FLAG",
+    "E_BAD_SUBCOMMAND",
+    "E_HUMAN_GATE",
+    "E_EVAL_CORPUS",
+    "E_EVAL_RUNNER",
+    "E_EVAL_DOM",
+    "E_EVAL_DOM_ARGS",
+    "E_EVAL_DOM_BAD_FACTS",
+    "E_EVAL_DOM_BAD_JSON",
+    "E_EVAL_DOM_FIXTURE",
+    "E_EVAL_DOM_NO_BROWSER",
+    "E_EVAL_DOM_NO_FACTS",
+    "E_EVAL_DOM_NO_MARKER",
+    "E_EVAL_DOM_SPAWN",
+    "E_OCCLUDED",
+    "E_OBSCURED",
+    "E_TARGET_MISMATCH",
+    "E_CAPTURE_STALE",
+    "E_BAD_MODE",
+    "E_DIALOG_PENDING",
+    "E_EXISTS",
+    "E_CACHE_EMPTY",
+    "E_TOO_LARGE",
+    "E_RESULT_TOO_LARGE",
+    "E_JS_ERROR",
+    "E_NAV_FAIL",
+    "E_TIMEOUT",
+    "E_DEBUGGER_BUSY",
+    "E_UNSUPPORTED_CAPABILITY",
+    "E_UNSUPPORTED_REMOTE",
+    "E_PROTOCOL_UNSUPPORTED",
+    "E_PROTOCOL_AUDIT",
+    "E_AUTH",
+    "E_AUTH_BUSY",
+    "E_AUTH_CHALLENGE",
+    "E_AUTH_EXPIRED",
+    "E_AUTH_FAILED",
+    "E_AUTH_PROOF",
+    "E_AUTH_STATE",
+    "E_PAIR_INVALID",
+    "E_PAIR_REQUIRED",
+    "E_PAIR_REJECTED",
+    "E_PAUSED_MANUAL",
+    "E_LEDGER_PENDING",
+    "E_DAEMON",
+    "E_NO_DAEMON",
+    "E_DAEMON_TIMEOUT",
+    "E_DISCONNECTED",
+    "E_EXTENSION_GONE",
+    "E_LISTEN",
+    "E_SPAWN",
+    "E_ENV",
+    "E_CONFIG_INVALID",
+    "E_BAD_JSON",
+    "E_BAD_REQUEST",
+    "E_INVALID_PARAMS",
+    "E_DIRECT_RPC_DISABLED",
+    "E_RPC",
+    "E_OUTPUT",
+    "E_TARGET_NOT_FILLABLE",
+    "E_NOT_SELECT",
+    "E_BROWSER",
+    "E_SCREENSHOT",
+    "E_PREVIEW_META",
+    "E_CLICK",
+    "E_KEY",
+    "E_FOCUS",
+    "E_PAGE_ERROR",
+    "E_OBSERVE_FAILED",
+    "E_FOLLOW_FAILED",
+    "E_RELEASE_INVALID",
+    "E_UPDATE",
+    "E_MCP_CONFLICT",
+    "E_APP_SSO_FAILED",
+    "E_TRANSFER_NOT_FOUND",
+    "E_TRANSFER_STATE",
+    "E_BORROW_DENIED",
+    "E_BORROW_CONFLICT",
+    "E_BORROW_TIMEOUT",
+    "E_HELP_DISABLED",
+    "E_CONTROL_NOT_HELD",
+    "E_CONTROL_BUSY",
+    "E_CONTROL_STALE",
+    "E_NO_DOWNLOAD",
+    "E_DOWNLOAD_FAILED",
+    "E_NO_FILE_CHOOSER",
+    "E_TRANSFER_OFFSET",
+    "E_TRANSFER_LIMIT",
+    "E_TRANSFER_INCOMPLETE",
+    "E_INCOGNITO_UNAVAILABLE",
+    "E_RECIPE_NOT_APPROVED",
+    "E_RECIPE_CHANGED",
+    "E_RECIPE_EXPIRED",
+    "E_RECIPE_DRAFT_EMPTY",
+    "E_RECIPE_LOCKED",
+    "E_FORBIDDEN",
+    "E_READ_ONLY",
+    "E_EXEC_FAILED",
+    "E_INTERNAL"
+  ],
+  "recovery": {
+    "E_BAD_ARG": {
+      "hint": "检查参数组合",
+      "retry": "no"
+    },
+    "E_BORROW_CONFLICT": {
+      "hint": "该标签页已被锁定：等当前借用结束或会话停止后再试",
+      "retry": "after-action"
+    },
+    "E_BORROW_DENIED": {
+      "hint": "用户拒绝借用，别绕过",
+      "retry": "no"
+    },
+    "E_CAPTURE_LIMIT": {
+      "hint": "抑制引用过多：检查是否有未释放的 withOverlaysHidden",
+      "retry": "after-action"
+    },
+    "E_CAPTURE_STALE": {
+      "hint": "capture 已失效：重新截图",
+      "retry": "after-action"
+    },
+    "E_CONTEXT_STALE": {
+      "hint": "上下文已失效：重新 cooperate sync 取新 context",
+      "retry": "after-action"
+    },
+    "E_CONTROL_BUSY": {
+      "hint": "控制权被他人持有：等租约到期（session control 看剩余时间）或请持有者 handoff",
+      "retry": "after-action"
+    },
+    "E_CONTROL_CONTEXT_INVALID": {
+      "hint": "重新 cooperate sync 取新的 context_id（上下文换代后旧 id 失效）",
+      "retry": "after-action"
+    },
+    "E_CONTROL_NOT_HELD": {
+      "hint": "共享 tab 的写控制权不在本会话：等租约到期，或让持有者 session handoff 给你",
+      "retry": "after-action"
+    },
+    "E_CONTROL_STALE": {
+      "hint": "控制权已换代：重新 session control 读 epoch 后再操作",
+      "retry": "after-action"
+    },
+    "E_COOPERATION_STALE": {
+      "hint": "协作 authority 无法对齐：刷新页面或重开会话后重新 cooperate sync",
+      "retry": "after-action"
+    },
+    "E_DAEMON": {
+      "hint": "daemon 不可用：先启动 daemon",
+      "retry": "after-action"
+    },
+    "E_DISCONNECTED": {
+      "hint": "连接断开，稍后重试",
+      "retry": "transient"
+    },
+    "E_EXPECT_FAILED": {
+      "hint": "断言不符：核对页面实际内容再决定",
+      "retry": "no"
+    },
+    "E_EXTENSION_GONE": {
+      "hint": "扩展断开：确认浏览器里的扩展已加载",
+      "retry": "after-action"
+    },
+    "E_FORBIDDEN": {
+      "hint": "被策略禁止，换做法或征求用户同意",
+      "retry": "no"
+    },
+    "E_HELP_DISABLED": {
+      "hint": "人工协助不可用，自行处理或询问用户",
+      "retry": "no"
+    },
+    "E_INPUT_BUSY": {
+      "hint": "输入通道忙，稍后重试",
+      "retry": "transient"
+    },
+    "E_LEDGER_PENDING": {
+      "hint": "先 ledger resolve <id> --outcome done|abandoned",
+      "retry": "after-action"
+    },
+    "E_NAV_FAIL": {
+      "hint": "导航失败，确认 URL 可达后重试",
+      "retry": "transient"
+    },
+    "E_NOT_ACTIONABLE": {
+      "hint": "目标不可操作：先等它可见/启用，或换目标",
+      "retry": "after-action"
+    },
+    "E_NOT_FOUND": {
+      "hint": "重新 observe 确认目标是否还在",
+      "retry": "after-action"
+    },
+    "E_NO_DAEMON": {
+      "hint": "daemon 未运行：先启动 daemon",
+      "retry": "after-action"
+    },
+    "E_NO_SESSION": {
+      "hint": "先 bridge session start（或 bridge open <url>）",
+      "retry": "after-action"
+    },
+    "E_NO_TAB": {
+      "hint": "tab 已被关闭：重新开一个会话/标签页",
+      "retry": "after-action"
+    },
+    "E_OBSCURED": {
+      "hint": "落点被遮挡：重新截图取坐标",
+      "retry": "after-action"
+    },
+    "E_OBSERVATION_CHANGED": {
+      "hint": "页面已变化：重新 observe 后重试",
+      "retry": "after-action"
+    },
+    "E_OBSERVATION_STALE": {
+      "hint": "观测过期：重新 observe",
+      "retry": "after-action"
+    },
+    "E_OCCLUDED": {
+      "hint": "先关浮层/弹窗，或用 --force",
+      "retry": "after-action"
+    },
+    "E_PAIR_REJECTED": {
+      "hint": "token 绑定的是另一个浏览器：在目标浏览器重新配对",
+      "retry": "no"
+    },
+    "E_PAIR_REQUIRED": {
+      "hint": "先完成本机配对（bridge pair）",
+      "retry": "after-action"
+    },
+    "E_PROTOCOL_AUDIT": {
+      "hint": "协议审计自检失败：按 proof obligations / 兼容矩阵 / 迁移计划报告修复不变量后再试",
+      "retry": "no"
+    },
+    "E_QUEUE_FULL": {
+      "hint": "队列满，稍后重试",
+      "retry": "transient"
+    },
+    "E_RATE_LIMITED": {
+      "hint": "被限流，退避后重试",
+      "retry": "transient"
+    },
+    "E_READ_ONLY": {
+      "hint": "只读会话不能点击/输入；需要变更时新建 control scope 会话",
+      "retry": "no"
+    },
+    "E_RECIPE_LOCKED": {
+      "hint": "另一个 recipe 回放正在进行：等它结束（或删掉 <name>.lock）后重试",
+      "retry": "transient"
+    },
+    "E_RESULT_TOO_LARGE": {
+      "hint": "结果过大，缩小范围",
+      "retry": "no"
+    },
+    "E_SESSION_BUSY": {
+      "hint": "同一会话有进行中的操作，稍等再用",
+      "retry": "transient"
+    },
+    "E_SESSION_PAUSED": {
+      "hint": "人工接管中：session resume 后重试",
+      "retry": "after-action"
+    },
+    "E_STALE_REF": {
+      "hint": "ref 已失效：重新 observe",
+      "retry": "after-action"
+    },
+    "E_TARGET_DETACHED": {
+      "hint": "目标节点已被移除：重新 observe/cooperate sync 后用新 ref",
+      "retry": "after-action"
+    },
+    "E_TARGET_MISMATCH": {
+      "hint": "坐标落在别的元素上：重新 observe/截图",
+      "retry": "after-action"
+    },
+    "E_TIMEOUT": {
+      "hint": "加 --timeout，或先确认页面是否卡住",
+      "retry": "after-action"
+    },
+    "E_TOKEN_EXPIRED": {
+      "hint": "passthrough 租约已过期：重新申请一次 passthrough 再试",
+      "retry": "after-action"
+    },
+    "E_TOKEN_GRANTEE": {
+      "hint": "租约绑定到其它 tab：用签发它的 tab 消费",
+      "retry": "no"
+    },
+    "E_TOKEN_UNKNOWN": {
+      "hint": "租约不存在或已被清理：重新申请 passthrough",
+      "retry": "after-action"
+    },
+    "E_TOKEN_USED": {
+      "hint": "租约只能消费一次：重新申请 passthrough",
+      "retry": "after-action"
+    },
+    "E_TOO_LARGE": {
+      "hint": "结果过大，缩小范围（--max-rows / --max-tokens）",
+      "retry": "no"
+    },
+    "E_UNSUPPORTED_CAPABILITY": {
+      "hint": "当前版本不支持，换能力",
+      "retry": "no"
+    },
+    "E_UNSUPPORTED_FEATURE": {
+      "hint": "升级扩展到支持的协议版本/feature，或去掉该 feature 参数降级执行",
+      "retry": "no"
+    },
+    "E_UNSUPPORTED_REMOTE": {
+      "hint": "远程连接不支持，改用本机",
+      "retry": "no"
+    }
+  },
+  "recoveryCount": 51,
+  "schemaVersion": 1
+}

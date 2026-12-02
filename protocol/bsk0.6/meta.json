@@ -1,0 +1,643 @@
+{
+  "schema_version": 1,
+  "generator": "tools/migration/bsk-extract.mjs",
+  "source": {
+    "ref": "./.ref/bsk-0.6.0-src",
+    "snapshot": "BSK 0.6.0 源码快照（只读输入，不复制源码进仓库）",
+    "language": "rust"
+  },
+  "workspace": {
+    "version": "0.6.0",
+    "edition": "2024",
+    "rustVersion": "1.89.0",
+    "license": "MIT",
+    "repository": "https://github.com/Tencent/BrowserSkill",
+    "resolver": "2",
+    "members": [
+      "crates/bsk-cli",
+      "crates/bsk-protocol"
+    ],
+    "defaultMembers": [
+      "crates/bsk-cli"
+    ]
+  },
+  "protocol": {
+    "source": "crates/bsk-protocol/src/catalog.rs",
+    "PROTOCOL_VERSION": "2.0",
+    "MIN_COMPATIBLE_PROTOCOL": "2.0",
+    "DEFAULT_DAEMON_PORT": 52800,
+    "DEFAULT_DAEMON_WS_URL": "ws://127.0.0.1:52800",
+    "EXTENSION_CLIENT_ID": "browser-skill-extension",
+    "LOCAL_PAIRING_FRAGMENT_PREFIX": "bsk-local.v1.",
+    "REMOTE_AUTH_SUBPROTOCOL_PREFIX": "bsk-auth.",
+    "INSTANCE_ID_HEX_LENGTH": 8
+  },
+  "rust": {
+    "fileCount": 222,
+    "bytes": 4688041,
+    "totalLines": 119182,
+    "physicalLines": 126344,
+    "countingRule": "totalLines = 非空行（对每行做 trim 后非空计数）；physicalLines = 物理行数（\\n 计数，末行无换行时 +1）；bytes = UTF-8 文件字节数之和",
+    "largestFiles": [
+      {
+        "path": "crates/bsk-cli/src/cli/mcp/tools.rs",
+        "bytes": 208371
+      },
+      {
+        "path": "crates/bsk-cli/tests/integration/wave3a_lifecycle_envelope_and_cache.rs",
+        "bytes": 145424
+      },
+      {
+        "path": "crates/bsk-cli/tests/integration/wave4b_pipeline_and_orchestration.rs",
+        "bytes": 105924
+      },
+      {
+        "path": "crates/bsk-cli/src/cli/render_error.rs",
+        "bytes": 99455
+      },
+      {
+        "path": "crates/bsk-cli/src/cli/lifecycle.rs",
+        "bytes": 95946
+      },
+      {
+        "path": "crates/bsk-cli/src/cli/recipe/runner.rs",
+        "bytes": 95704
+      },
+      {
+        "path": "crates/bsk-protocol/src/method.rs",
+        "bytes": 92416
+      },
+      {
+        "path": "crates/bsk-cli/tests/integration/sessions_ipc.rs",
+        "bytes": 92273
+      },
+      {
+        "path": "crates/bsk-cli/tests/integration/cli_mcp_recipe_contracts_e2e.rs",
+        "bytes": 88790
+      },
+      {
+        "path": "crates/bsk-cli/src/daemon/start.rs",
+        "bytes": 86914
+      }
+    ],
+    "largestFile": {
+      "path": "crates/bsk-cli/src/cli/mcp/tools.rs",
+      "bytes": 208371
+    },
+    "byCrate": {
+      "crates/bsk-cli": {
+        "files": 185,
+        "bytes": 4207635,
+        "physicalLines": 114430,
+        "nonBlankLines": 107999
+      },
+      "crates/bsk-protocol": {
+        "files": 37,
+        "bytes": 480406,
+        "physicalLines": 11914,
+        "nonBlankLines": 11183
+      }
+    }
+  },
+  "schema": {
+    "dir": "crates/bsk-protocol/schema",
+    "fileCount": 173,
+    "bytes": 460054,
+    "toolParamsCount": 55,
+    "toolResultCount": 54,
+    "tools": [
+      {
+        "name": "blur",
+        "method": "tool.blur",
+        "kind": "method",
+        "schema_file": "tool_blur_params.json",
+        "schema_title": "BlurParams",
+        "bytes": 3614
+      },
+      {
+        "name": "click",
+        "method": "tool.click",
+        "kind": "method",
+        "schema_file": "tool_click_params.json",
+        "schema_title": "ClickParams",
+        "bytes": 5113
+      },
+      {
+        "name": "console",
+        "method": "tool.console",
+        "kind": "method",
+        "schema_file": "tool_console_params.json",
+        "schema_title": "ConsoleParams",
+        "bytes": 1496
+      },
+      {
+        "name": "cooperate",
+        "method": "tool.cooperate",
+        "kind": "method",
+        "schema_file": "tool_cooperate_params.json",
+        "schema_title": "CooperateParams",
+        "bytes": 1478
+      },
+      {
+        "name": "debug",
+        "method": "tool.debug",
+        "kind": "method",
+        "schema_file": "tool_debug_params.json",
+        "schema_title": "DebugParams",
+        "bytes": 11388
+      },
+      {
+        "name": "dialog_accept",
+        "method": "tool.dialog_accept",
+        "kind": "method",
+        "schema_file": "tool_dialog_accept_params.json",
+        "schema_title": "DialogHandleParams",
+        "bytes": 399
+      },
+      {
+        "name": "dialog_dismiss",
+        "method": "tool.dialog_dismiss",
+        "kind": "method",
+        "schema_file": "tool_dialog_dismiss_params.json",
+        "schema_title": "DialogHandleParams",
+        "bytes": 399
+      },
+      {
+        "name": "dialog_handle",
+        "method": null,
+        "kind": "shared_params_type",
+        "schema_file": "tool_dialog_handle_params.json",
+        "schema_title": "DialogHandleParams",
+        "bytes": 399
+      },
+      {
+        "name": "dialog_status",
+        "method": "tool.dialog_status",
+        "kind": "method",
+        "schema_file": "tool_dialog_status_params.json",
+        "schema_title": "DialogStatusParams",
+        "bytes": 361
+      },
+      {
+        "name": "download",
+        "method": "tool.download",
+        "kind": "method",
+        "schema_file": "tool_download_params.json",
+        "schema_title": "DownloadParams",
+        "bytes": 3908
+      },
+      {
+        "name": "drag",
+        "method": "tool.drag",
+        "kind": "method",
+        "schema_file": "tool_drag_params.json",
+        "schema_title": "DragParams",
+        "bytes": 6264
+      },
+      {
+        "name": "emulate",
+        "method": "tool.emulate",
+        "kind": "method",
+        "schema_file": "tool_emulate_params.json",
+        "schema_title": "EmulateParams",
+        "bytes": 7684
+      },
+      {
+        "name": "evaluate",
+        "method": "tool.evaluate",
+        "kind": "method",
+        "schema_file": "tool_evaluate_params.json",
+        "schema_title": "EvaluateParams",
+        "bytes": 4344
+      },
+      {
+        "name": "extract",
+        "method": "tool.extract",
+        "kind": "method",
+        "schema_file": "tool_extract_params.json",
+        "schema_title": "ExtractParams",
+        "bytes": 2506
+      },
+      {
+        "name": "fill",
+        "method": "tool.fill",
+        "kind": "method",
+        "schema_file": "tool_fill_params.json",
+        "schema_title": "FillParams",
+        "bytes": 3684
+      },
+      {
+        "name": "focus",
+        "method": "tool.focus",
+        "kind": "method",
+        "schema_file": "tool_focus_params.json",
+        "schema_title": "FocusParams",
+        "bytes": 3615
+      },
+      {
+        "name": "get_html",
+        "method": "tool.get_html",
+        "kind": "method",
+        "schema_file": "tool_get_html_params.json",
+        "schema_title": "GetHtmlParams",
+        "bytes": 1536
+      },
+      {
+        "name": "hover",
+        "method": "tool.hover",
+        "kind": "method",
+        "schema_file": "tool_hover_params.json",
+        "schema_title": "HoverParams",
+        "bytes": 4284
+      },
+      {
+        "name": "navigate_back",
+        "method": "tool.navigate_back",
+        "kind": "method",
+        "schema_file": "tool_navigate_back_params.json",
+        "schema_title": "NavigateBackParams",
+        "bytes": 3915
+      },
+      {
+        "name": "navigate_forward",
+        "method": "tool.navigate_forward",
+        "kind": "method",
+        "schema_file": "tool_navigate_forward_params.json",
+        "schema_title": "NavigateForwardParams",
+        "bytes": 3918
+      },
+      {
+        "name": "navigate",
+        "method": "tool.navigate",
+        "kind": "method",
+        "schema_file": "tool_navigate_params.json",
+        "schema_title": "NavigateParams",
+        "bytes": 4347
+      },
+      {
+        "name": "network",
+        "method": "tool.network",
+        "kind": "method",
+        "schema_file": "tool_network_params.json",
+        "schema_title": "NetworkParams",
+        "bytes": 1338
+      },
+      {
+        "name": "observe",
+        "method": "tool.observe",
+        "kind": "method",
+        "schema_file": "tool_observe_params.json",
+        "schema_title": "ObserveParams",
+        "bytes": 4894
+      },
+      {
+        "name": "operation_await",
+        "method": "tool.operation_await",
+        "kind": "method",
+        "schema_file": "tool_operation_await_params.json",
+        "schema_title": "OperationParams",
+        "bytes": 452
+      },
+      {
+        "name": "operation_cancel",
+        "method": "tool.operation_cancel",
+        "kind": "method",
+        "schema_file": "tool_operation_cancel_params.json",
+        "schema_title": "OperationParams",
+        "bytes": 452
+      },
+      {
+        "name": "operation",
+        "method": null,
+        "kind": "shared_params_type",
+        "schema_file": "tool_operation_params.json",
+        "schema_title": "OperationParams",
+        "bytes": 452
+      },
+      {
+        "name": "press",
+        "method": "tool.press",
+        "kind": "method",
+        "schema_file": "tool_press_params.json",
+        "schema_title": "PressParams",
+        "bytes": 4546
+      },
+      {
+        "name": "read",
+        "method": "tool.read",
+        "kind": "method",
+        "schema_file": "tool_read_params.json",
+        "schema_title": "ReadParams",
+        "bytes": 2673
+      },
+      {
+        "name": "record_await",
+        "method": "tool.record_await",
+        "kind": "method",
+        "schema_file": "tool_record_await_params.json",
+        "schema_title": "RecordAwaitParams",
+        "bytes": 385
+      },
+      {
+        "name": "record_start",
+        "method": "tool.record_start",
+        "kind": "method",
+        "schema_file": "tool_record_start_params.json",
+        "schema_title": "RecordStartParams",
+        "bytes": 742
+      },
+      {
+        "name": "record_stop",
+        "method": "tool.record_stop",
+        "kind": "method",
+        "schema_file": "tool_record_stop_params.json",
+        "schema_title": "RecordStopParams",
+        "bytes": 253
+      },
+      {
+        "name": "reload",
+        "method": "tool.reload",
+        "kind": "method",
+        "schema_file": "tool_reload_params.json",
+        "schema_title": "ReloadParams",
+        "bytes": 4086
+      },
+      {
+        "name": "request_help",
+        "method": "tool.request_help",
+        "kind": "method",
+        "schema_file": "tool_request_help_params.json",
+        "schema_title": "RequestHelpParams",
+        "bytes": 3868
+      },
+      {
+        "name": "screenshot_full_page",
+        "method": "tool.screenshot_full_page",
+        "kind": "method",
+        "schema_file": "tool_screenshot_full_page_params.json",
+        "schema_title": "ScreenshotFullPageParams",
+        "bytes": 3909
+      },
+      {
+        "name": "screenshot",
+        "method": "tool.screenshot",
+        "kind": "method",
+        "schema_file": "tool_screenshot_params.json",
+        "schema_title": "ScreenshotParams",
+        "bytes": 918
+      },
+      {
+        "name": "screenshot_read",
+        "method": "tool.screenshot_read",
+        "kind": "method",
+        "schema_file": "tool_screenshot_read_params.json",
+        "schema_title": "ScreenshotReadParams",
+        "bytes": 522
+      },
+      {
+        "name": "screenshot_release",
+        "method": "tool.screenshot_release",
+        "kind": "method",
+        "schema_file": "tool_screenshot_release_params.json",
+        "schema_title": "ScreenshotReleaseParams",
+        "bytes": 328
+      },
+      {
+        "name": "scroll_to",
+        "method": "tool.scroll_to",
+        "kind": "method",
+        "schema_file": "tool_scroll_to_params.json",
+        "schema_title": "ScrollToParams",
+        "bytes": 3618
+      },
+      {
+        "name": "select",
+        "method": "tool.select",
+        "kind": "method",
+        "schema_file": "tool_select_params.json",
+        "schema_title": "SelectParams",
+        "bytes": 4206
+      },
+      {
+        "name": "session_start",
+        "method": "tool.session_start",
+        "kind": "method",
+        "schema_file": "tool_session_start_params.json",
+        "schema_title": "SessionStartParams",
+        "bytes": 2153
+      },
+      {
+        "name": "session_stop",
+        "method": "tool.session_stop",
+        "kind": "method",
+        "schema_file": "tool_session_stop_params.json",
+        "schema_title": "SessionStopParams",
+        "bytes": 254
+      },
+      {
+        "name": "snapshot",
+        "method": "tool.snapshot",
+        "kind": "method",
+        "schema_file": "tool_snapshot_params.json",
+        "schema_title": "SnapshotParams",
+        "bytes": 1414
+      },
+      {
+        "name": "tab_borrow",
+        "method": "tool.tab_borrow",
+        "kind": "method",
+        "schema_file": "tool_tab_borrow_params.json",
+        "schema_title": "TabBorrowParams",
+        "bytes": 962
+      },
+      {
+        "name": "tab_close",
+        "method": "tool.tab_close",
+        "kind": "method",
+        "schema_file": "tool_tab_close_params.json",
+        "schema_title": "TabCloseParams",
+        "bytes": 3112
+      },
+      {
+        "name": "tab_create",
+        "method": "tool.tab_create",
+        "kind": "method",
+        "schema_file": "tool_tab_create_params.json",
+        "schema_title": "TabCreateParams",
+        "bytes": 997
+      },
+      {
+        "name": "tab_list",
+        "method": "tool.tab_list",
+        "kind": "method",
+        "schema_file": "tool_tab_list_params.json",
+        "schema_title": "TabListParams",
+        "bytes": 810
+      },
+      {
+        "name": "tab_return",
+        "method": "tool.tab_return",
+        "kind": "method",
+        "schema_file": "tool_tab_return_params.json",
+        "schema_title": "TabReturnParams",
+        "bytes": 338
+      },
+      {
+        "name": "tab_select",
+        "method": "tool.tab_select",
+        "kind": "method",
+        "schema_file": "tool_tab_select_params.json",
+        "schema_title": "TabSelectParams",
+        "bytes": 338
+      },
+      {
+        "name": "upload",
+        "method": "tool.upload",
+        "kind": "method",
+        "schema_file": "tool_upload_params.json",
+        "schema_title": "UploadParams",
+        "bytes": 4090
+      },
+      {
+        "name": "video",
+        "method": "tool.video",
+        "kind": "method",
+        "schema_file": "tool_video_params.json",
+        "schema_title": "VideoParams",
+        "bytes": 4376
+      },
+      {
+        "name": "wait_for_element",
+        "method": "tool.wait_for_element",
+        "kind": "method",
+        "schema_file": "tool_wait_for_element_params.json",
+        "schema_title": "WaitForElementParams",
+        "bytes": 2242
+      },
+      {
+        "name": "wait_for_navigation",
+        "method": "tool.wait_for_navigation",
+        "kind": "method",
+        "schema_file": "tool_wait_for_navigation_params.json",
+        "schema_title": "WaitForNavigationParams",
+        "bytes": 1603
+      },
+      {
+        "name": "wait_ms",
+        "method": "tool.wait_ms",
+        "kind": "method",
+        "schema_file": "tool_wait_ms_params.json",
+        "schema_title": "WaitMsParams",
+        "bytes": 298
+      },
+      {
+        "name": "wheel",
+        "method": "tool.wheel",
+        "kind": "method",
+        "schema_file": "tool_wheel_params.json",
+        "schema_title": "WheelParams",
+        "bytes": 4558
+      },
+      {
+        "name": "window_resize",
+        "method": "tool.window_resize",
+        "kind": "method",
+        "schema_file": "tool_window_resize_params.json",
+        "schema_title": "WindowResizeParams",
+        "bytes": 3593
+      }
+    ]
+  },
+  "cross_check": {
+    "reference": {
+      "rustFileCount": 222,
+      "totalLines": 119161,
+      "largestFile": {
+        "path": "crates/bsk-cli/src/cli/mcp/tools.rs",
+        "bytes": 208371
+      },
+      "protocolVersion": "2.0",
+      "minCompatibleProtocol": "2.0",
+      "defaultDaemonPort": 52800,
+      "toolParamsCount": 55
+    },
+    "items": [
+      {
+        "id": "rust.fileCount",
+        "expected": 222,
+        "actual": 222,
+        "match": true
+      },
+      {
+        "id": "rust.totalLines",
+        "expected": 119161,
+        "actual": 119182,
+        "match": false,
+        "note": "非空行口径实测 119182，参考值 119161，差 21 行；物理行数 126344（口径见 rust.countingRule）。以实测为准，参考值疑来自略有差异的快照或计数口径。"
+      },
+      {
+        "id": "rust.largestFile.path",
+        "expected": "crates/bsk-cli/src/cli/mcp/tools.rs",
+        "actual": "crates/bsk-cli/src/cli/mcp/tools.rs",
+        "match": true
+      },
+      {
+        "id": "rust.largestFile.bytes",
+        "expected": 208371,
+        "actual": 208371,
+        "match": true
+      },
+      {
+        "id": "protocol.PROTOCOL_VERSION",
+        "expected": "2.0",
+        "actual": "2.0",
+        "match": true
+      },
+      {
+        "id": "protocol.MIN_COMPATIBLE_PROTOCOL",
+        "expected": "2.0",
+        "actual": "2.0",
+        "match": true
+      },
+      {
+        "id": "protocol.DEFAULT_DAEMON_PORT",
+        "expected": 52800,
+        "actual": 52800,
+        "match": true
+      },
+      {
+        "id": "schema.toolParamsCount",
+        "expected": 55,
+        "actual": 55,
+        "match": true
+      }
+    ],
+    "all_match": false,
+    "mismatch_count": 1,
+    "mismatches": [
+      {
+        "id": "rust.totalLines",
+        "expected": 119161,
+        "actual": 119182,
+        "match": false,
+        "note": "非空行口径实测 119182，参考值 119161，差 21 行；物理行数 126344（口径见 rust.countingRule）。以实测为准，参考值疑来自略有差异的快照或计数口径。"
+      }
+    ]
+  },
+  "documented_drift": [
+    {
+      "source": "docs/RUST-MIGRATION-PHASE0-PLAN.md §1.3",
+      "claim": "schema 目录 180+ 个 schema 文件",
+      "actual": 173,
+      "match": false,
+      "note": "实测 schema 目录 173 个文件（其中 tool_*_params.json 55 个）。文档“180+”与实测不符，以实测为准。"
+    },
+    {
+      "source": "docs/RUST-MIGRATION-PHASE0-PLAN.md §1.3",
+      "claim": "method.rs = 92,416 字节",
+      "actual": 92416,
+      "match": true
+    }
+  ],
+  "warnings": []
+}

@@ -9,10 +9,10 @@
 // 不引用任何模块级变量，所有 helper 都嵌套在函数体里，类型只通过 `import type` 引入。
 //
 // 采集面（与 0.3.0 JS 运行时 content/record-capture.js 对齐的最小集）：
-//   click / input / change(select,file) / hover(停留 800ms + popup trigger) /
-//   dragstart / drop / text(文本 diff) / media(进度) / navigate(pushState 等)；
-//   iframe 内 hover 通过 postMessage 把 token 交给顶层 frame，顶层菜单点击据此
-//   归属到“iframe 内的触发元素”（E2E 20d7）。
+// click / input / change(select,file) / hover(停留 800ms + popup trigger) /
+// dragstart / drop / text(文本 diff) / media(进度) / navigate(pushState 等)；
+// iframe 内 hover 通过 postMessage 把 token 交给顶层 frame，顶层菜单点击据此
+// 归属到“iframe 内的触发元素”（E2E 20d7）。
 //
 // 非目标：不做 state 观察（observe 走 background 的页面动作层，录制器不重复实现 VOM）。
 
@@ -294,7 +294,7 @@ export function installRecordCapture(options: RecordCaptureOptions = {}): Record
     return '';
   };
 
-  // -- 事件处理 ------------------------------------------------------------
+ // -- 事件处理 ------------------------------------------------------------
 
   const onClick = (event: Event): void => {
     const el = event.target instanceof Element ? event.target : null;
@@ -403,7 +403,7 @@ export function installRecordCapture(options: RecordCaptureOptions = {}): Record
       try {
         window.top?.postMessage({ type: 'bb.record.iframe-hover', token, selector }, '*');
       } catch {
-        // 跨源被拒绝时忽略
+ // 跨源被拒绝时忽略
       }
     }
   };
@@ -430,7 +430,7 @@ export function installRecordCapture(options: RecordCaptureOptions = {}): Record
     dragSource = null;
   };
 
-  // -- 媒体进度：不单独成步，归并到最后一条动作事件 -----------------------
+ // -- 媒体进度：不单独成步，归并到最后一条动作事件 -----------------------
   const mediaState = new WeakMap<Element, number>();
   let lastMediaAt = 0;
   const onMedia = (event: Event): void => {
@@ -463,7 +463,7 @@ export function installRecordCapture(options: RecordCaptureOptions = {}): Record
     });
   };
 
-  // -- 文本变化：MutationObserver → 延迟归并（E2E 20d8） --------------------
+ // -- 文本变化：MutationObserver → 延迟归并（E2E 20d8） --------------------
   const textBaseline = new WeakMap<Element, string>();
   const collectTextChanges = (mutations: MutationRecord[]): void => {
     const changes: Array<Record<string, unknown>> = [];
@@ -525,7 +525,7 @@ export function installRecordCapture(options: RecordCaptureOptions = {}): Record
     });
   }
 
-  // -- 同页导航 -----------------------------------------------------------
+ // -- 同页导航 -----------------------------------------------------------
   const historyLike = window.history as History & { pushState: History['pushState']; replaceState: History['replaceState'] };
   const originalPush = historyLike.pushState;
   const originalReplace = historyLike.replaceState;
@@ -546,7 +546,7 @@ export function installRecordCapture(options: RecordCaptureOptions = {}): Record
     historyLike.pushState = patchedPush as History['pushState'];
     historyLike.replaceState = patchedReplace as History['replaceState'];
   } catch {
-    // 只读 history 的极端环境忽略
+ // 只读 history 的极端环境忽略
   }
 
   lastNavUrl = location.href;
@@ -588,7 +588,7 @@ export function installRecordCapture(options: RecordCaptureOptions = {}): Record
       try {
         remove();
       } catch {
-        // 页面元素可能已移除
+ // 页面元素可能已移除
       }
     }
     removers.length = 0;
@@ -596,7 +596,7 @@ export function installRecordCapture(options: RecordCaptureOptions = {}): Record
       historyLike.pushState = originalPush;
       historyLike.replaceState = originalReplace;
     } catch {
-      // 同上
+ // 同上
     }
     flush();
     const events = state.seq;
@@ -612,9 +612,9 @@ export function installRecordCapture(options: RecordCaptureOptions = {}): Record
     stop,
   };
 
-  // `chrome.runtime.onMessage` 只装一次（同一文档多帧各自一份；全局标记防重复）。
-  // 注意：监听器内部只能通过 window.__bb_record_capture 取当前 stop，不能闭包引用
-  // 本次 install 的局部函数（否则重复注入时 deactivate 会停到旧会话）。
+ // `chrome.runtime.onMessage` 只装一次（同一文档多帧各自一份；全局标记防重复）。
+ // 注意：监听器内部只能通过 window.__bb_record_capture 取当前 stop，不能闭包引用
+ // 本次 install 的局部函数（否则重复注入时 deactivate 会停到旧会话）。
   const onMessage = chromeApi.runtime.onMessage;
   if (onMessage && typeof onMessage.addListener === 'function') {
     const listenerWin = win as unknown as { __bb_record_listener?: boolean };

@@ -220,7 +220,7 @@ pub struct StatusSnapshot {
 }
 
 impl StatusSnapshot {
-    /// 解析 `POST /rpc status` 的 `result`；缺 `service` 说明对端不是预期 daemon。
+ /// 解析 `POST /rpc status` 的 `result`；缺 `service` 说明对端不是预期 daemon。
     pub fn from_result(value: &Json) -> Result<Self, RpcError> {
         if !matches!(value, Json::Object(_)) {
             return Err(RpcError::new(ErrorCode::Rpc, "status 结果不是 JSON 对象"));
@@ -259,7 +259,7 @@ impl StatusSnapshot {
         })
     }
 
-    /// 用 `/health` 补齐 `status` 里缺的顶层字段（两者应一致；取 health 的权威值）。
+ /// 用 `/health` 补齐 `status` 里缺的顶层字段（两者应一致；取 health 的权威值）。
     pub fn merge_health(&mut self, health: &HealthReport) {
         if self.version.is_empty() {
             self.version = health.version.clone();
@@ -272,7 +272,7 @@ impl StatusSnapshot {
         self.uptime_ms = self.uptime_ms.or(health.uptime_ms);
     }
 
-    /// 与本地协议版本的一致性（复用握手协商，避免两套判断）。
+ /// 与本地协议版本的一致性（复用握手协商，避免两套判断）。
     pub fn protocol_alignment(&self) -> Json {
         let negotiation = negotiate(Some(self.protocol.as_str()), PROTOCOL_CURRENT);
         crate::json_obj! {
@@ -385,7 +385,7 @@ pub fn status_json(snapshot: &StatusSnapshot, metadata: &DaemonMetadata, health:
         "recovery" => snapshot.recovery.clone().unwrap_or(Json::Null),
         "protocolAlignment" => snapshot.protocol_alignment(),
     };
-    // 成功/失败的 `exitCode` 统一在顶层（与 `error_output` 的同名字段对称）。
+ // 成功/失败的 `exitCode` 统一在顶层（与 `error_output` 的同名字段对称）。
     crate::json_obj! {
         "ok" => Json::Bool(true),
         "status" => status,
@@ -641,7 +641,7 @@ pub fn ws_hello_command(json: bool, timeout_ms: Option<u64>) -> CommandOutput {
         }
     };
     let elapsed_ms = started.elapsed().as_millis() as u64;
-    // 立刻关闭：我们只是验证 hello-ack，不接管实例（daemon 会移除该实例）。
+ // 立刻关闭：我们只是验证 hello-ack，不接管实例（daemon 会移除该实例）。
     let _ = ws.close(1000, "bridge-rs hello probe");
     ws.shutdown();
     let payload = crate::json_obj! {
@@ -834,7 +834,7 @@ mod tests {
         assert!(snapshot.sessions.is_empty());
         assert!(snapshot.inflight.is_empty());
         assert!(snapshot.queues.is_none());
-        // 非对象条目被跳过而不是让整个 status 失败（对端新增/改形状时不炸）。
+ // 非对象条目被跳过而不是让整个 status 失败（对端新增/改形状时不炸）。
         let snapshot = StatusSnapshot::from_result(&obj(
             r#"{"service":"browser-bridge","browsers":[null,7,"x",{"instanceId":"ok"}],"sessions":{}}"#,
         ))
@@ -861,7 +861,7 @@ mod tests {
         assert_eq!(snapshot.pid, Some(4242));
         assert_eq!(snapshot.port, Some(52900));
         assert_eq!(snapshot.uptime_ms, Some(73452));
-        // status 已有值时不被 health 覆盖。
+ // status 已有值时不被 health 覆盖。
         let mut snapshot = StatusSnapshot::from_result(&status_fixture()).expect("snapshot");
         snapshot.merge_health(&health());
         assert_eq!(snapshot.pid, Some(4242));
@@ -876,13 +876,13 @@ mod tests {
         assert_eq!(alignment.get("accepted").and_then(Json::as_bool), Some(true));
         assert_eq!(alignment.get("skew"), Some(&Json::Null));
         assert_eq!(alignment.get("baseline").and_then(Json::as_str), Some("1.8"));
-        // 1.8 daemon：accepted=true 但 skew=older。
+ // 1.8 daemon：accepted=true 但 skew=older。
         let mut old = snapshot.clone();
         old.protocol = "1.8".to_string();
         let alignment = old.protocol_alignment();
         assert_eq!(alignment.get("accepted").and_then(Json::as_bool), Some(true));
         assert_eq!(alignment.get("skew").and_then(Json::as_str), Some("older"));
-        // 2.0 daemon：major 不兼容，拒绝。
+ // 2.0 daemon：major 不兼容，拒绝。
         let mut future = snapshot;
         future.protocol = "2.0".to_string();
         assert_eq!(future.protocol_alignment().get("accepted").and_then(Json::as_bool), Some(false));
@@ -942,7 +942,7 @@ mod tests {
         assert!(text.contains("inflight（1）"));
         assert!(text.contains("observe"));
         assert!(text.contains("accepted"));
-        // 文本输出同样不能泄漏 token。
+ // 文本输出同样不能泄漏 token。
         assert!(!text.contains("f357544091f6998cbdb61fcd02b6e5d9"));
     }
 

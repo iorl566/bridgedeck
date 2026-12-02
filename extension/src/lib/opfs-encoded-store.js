@@ -136,7 +136,7 @@ export async function readEncodedManifest(recordingId) {
   const dir = await recordingDir(recordingId, false);
   if (!dir) return null;
   const manifest = await readJsonPart(dir, MANIFEST_NAME);
-  // v1 = 只有录制元数据；v2 = 带分片描述/预算/seal。两者都要能读回（旧录制仍可恢复）。
+ // v1 = 只有录制元数据；v2 = 带分片描述/预算/seal。两者都要能读回（旧录制仍可恢复）。
   if (!manifest || (manifest.version !== 1 && manifest.version !== 2)) return null;
   return manifest;
 }
@@ -364,7 +364,7 @@ export async function scanEncodedRecordings() {
 export async function sealEncodedManifest(recordingId, meta = {}) {
   const detailed = await sealEncodedManifestDetailed(recordingId, meta).catch(() => null);
   if (detailed && detailed.ok) return true;
-  // 兼容旧行为：没有 manifest（或 seal 被拒绝）时仍标记 sealed 字段，避免重复恢复。
+ // 兼容旧行为：没有 manifest（或 seal 被拒绝）时仍标记 sealed 字段，避免重复恢复。
   const manifest = await readEncodedManifest(recordingId);
   if (!manifest) return false;
   return writeEncodedManifest(recordingId, { ...manifest, ...meta, sealed: true });

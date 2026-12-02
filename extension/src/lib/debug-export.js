@@ -5,8 +5,8 @@
 // 同一实现、不需要 await crypto.subtle），目标是 integrity 而非签名；签名仍走发布侧
 // 的 release-sign。约定：
 //
-//   { schema: { name, version }, generatedAt, session, journal, requests, coverage,
-//     correlation, gaps, counts, integrity: { algorithm, digest, bytes } }
+// { schema: { name, version }, generatedAt, session, journal, requests, coverage,
+// correlation, gaps, counts, integrity: { algorithm, digest, bytes } }
 //
 // checksum 覆盖除 integrity 以外的全部字段，用 canonicalJson（键排序、无 undefined）
 // 序列化，保证同一份数据在任何机器上得到同一个 digest。导出前统一过
@@ -155,15 +155,15 @@ function normalizeJournalInput(journal) {
 /**
  * 构建可校验的 journal 导出 envelope。
  * @param {{
- *   session?: object,
- *   journal?: object|object[],
- *   requests?: object[],
- *   coverage?: object,
- *   correlation?: object,
- *   generatedAt?: number,
- *   now?: number,
- *   redact?: (value: unknown) => unknown,
- *   extra?: object,
+ * session?: object,
+ * journal?: object|object[],
+ * requests?: object[],
+ * coverage?: object,
+ * correlation?: object,
+ * generatedAt?: number,
+ * now?: number,
+ * redact?: (value: unknown) => unknown,
+ * extra?: object,
  * }} [input]
  */
 export function buildJournalExport(input = {}) {
@@ -223,7 +223,7 @@ export function buildJournalExport(input = {}) {
     gaps,
     ...(isPlainObject(source.extra) ? { extra: source.extra } : {}),
   };
-  // 最后一道脱敏：即使兼容目标漏了 redact，导出物也不会带明文 secret。
+ // 最后一道脱敏：即使兼容目标漏了 redact，导出物也不会带明文 secret。
   const redacted = (typeof source.redact === 'function' ? source.redact : redactForPersistence)(payload);
   const integrity = checksumOf(redacted);
   return { ...redacted, integrity };
@@ -231,9 +231,9 @@ export function buildJournalExport(input = {}) {
 
 /**
  * 校验导出物。接受对象或 JSON 文本：
- *   - schema 名称/版本不匹配 → unsupported-schema；
- *   - integrity 缺失 → missing-integrity；
- *   - digest 或 bytes 不符 → checksum-mismatch（expected/actual 都给）。
+ * - schema 名称/版本不匹配 → unsupported-schema；
+ * - integrity 缺失 → missing-integrity；
+ * - digest 或 bytes 不符 → checksum-mismatch（expected/actual 都给）。
  */
 export function verifyJournalExport(input) {
   let envelope = input;

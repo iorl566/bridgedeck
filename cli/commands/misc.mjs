@@ -7,7 +7,7 @@ export async function longshotCommand(ctx, flags, pos) {
   const { callRpc, withControl, timeoutOf, outputFailure, print, emitJson, isJson, writeDataUrl, ArgError, requirePos } = ctx;
   const sub = pos[1] || 'recover';
   const session = withControl(flags, {});
-  // --dry-run：longshot recover 会先发 RPC 再写 PNG，预检只打印这两步。
+ // --dry-run：longshot recover 会先发 RPC 再写 PNG，预检只打印这两步。
   if (isDryRun(flags)) {
     return preflight('longshot', sub, { flags, pos, session }, dryRunIo({ isJson, emitJson, print }));
   }
@@ -20,7 +20,7 @@ export async function longshotCommand(ctx, flags, pos) {
   const summary = summarizeLongshotRecovery(result);
   const written = writeDataUrl(flags.out, result.dataUrl);
   if (isJson()) {
-    // 只做加法：0.3.0 的字段保持不变，新增 summary（分片校验/结论/下一步）。
+ // 只做加法：0.3.0 的字段保持不变，新增 summary（分片校验/结论/下一步）。
     emitJson({
       ok: true,
       result: {

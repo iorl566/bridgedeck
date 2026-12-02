@@ -3,17 +3,17 @@
 // 回放失败时调用方最需要三件事：这属于哪一类问题、能不能重试、下一步该做什么。
 // 本模块把 boundary / target / diff / plan / network / verify / runtime 各层的错误码
 // 收敛成一张稳定的目录（REPLAY_ERROR_CODES），并负责：
-//   - classifyReplayError：未知异常（含 chrome/CDP 文案）→ 目录码，绝不抛异常；
-//   - explainFailure：单条失败 → {code, category, severity, retriable, needsHuman,
-//     sideEffectPossible, title, detail, hint, remediation, causeChain, evidence, signature}；
-//   - explainPlanBlockers：计划阻断项批量解释（对齐 preflightReplay 的 PROGRAM_CODES）；
-//   - buildFailureReport / formatFailureReport：整批失败的根因、风险与建议（稳定排序）；
-//   - redactMessage：失败文案里的 token/cookie/密码/邮箱脱敏（确定性替换）。
+// - classifyReplayError：未知异常（含 chrome/CDP 文案）→ 目录码，绝不抛异常；
+// - explainFailure：单条失败 → {code, category, severity, retriable, needsHuman,
+//    sideEffectPossible, title, detail, hint, remediation, causeChain, evidence, signature}；
+// - explainPlanBlockers：计划阻断项批量解释（对齐 preflightReplay 的 PROGRAM_CODES）；
+// - buildFailureReport / formatFailureReport：整批失败的根因、风险与建议（稳定排序）；
+// - redactMessage：失败文案里的 token/cookie/密码/邮箱脱敏（确定性替换）。
 //
 // 设计约束：
-//   - 纯函数：无时钟/随机数/chrome；同一失败必得同一解释与签名；
-//   - 只读：不改 error/step/outcome 入参，不触发任何重试；
-//   - 输出有界：文案/证据/建议都有条数或长度上限，避免把整段录制塞进 RPC。
+// - 纯函数：无时钟/随机数/chrome；同一失败必得同一解释与签名；
+// - 只读：不改 error/step/outcome 入参，不触发任何重试；
+// - 输出有界：文案/证据/建议都有条数或长度上限，避免把整段录制塞进 RPC。
 
 import { stableHash } from '../record-steps.js';
 

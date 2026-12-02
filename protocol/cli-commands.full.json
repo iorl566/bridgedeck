@@ -1,0 +1,676 @@
+{
+  "schema": "bridge.cli-commands.full/1",
+  "generator": "tools/probe-commands.mjs",
+  "note": "以 `node cli/bridge.mjs <cmd> --help` 的真实行为为准；候选来自 main.mjs case、commands 模块字符串、command-specs。",
+  "counts": {
+    "candidates": 705,
+    "validated": 133
+  },
+  "commands": [
+    {
+      "name": "actionable",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "agent",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "audit",
+      "nodeExit": 0,
+      "nodeCode": null
+    },
+    {
+      "name": "back",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "blur",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "browsers",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "cancel",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "click",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "click-backend",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "console",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "cooperate",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "daemon",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "debug",
+      "nodeExit": 2,
+      "nodeCode": "E_BAD_SUBCOMMAND"
+    },
+    {
+      "name": "debug activity",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "debug aggregate",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "debug analyze",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "debug capabilities",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "debug console",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "debug coverage",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "debug duplicates",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "debug evidence",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "debug fetch_probe",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "debug history",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "debug journal",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "debug operations",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "debug pages",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "debug performance",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "debug pinned",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "debug replay",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "debug requests",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "debug rule_clear",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "debug rule_list",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "debug start",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "debug status",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "debug stop",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "debug ws",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "diagnose",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "dialog",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "doctor",
+      "nodeExit": 1,
+      "nodeCode": "E_ENV"
+    },
+    {
+      "name": "download",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "drag",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "emulate",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "evaluate",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "exec",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "extract",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "extract default",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "extract discover",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "extract list",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "fill",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "focus",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "forward",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "get-html",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "hover",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "install-skill",
+      "nodeExit": 0,
+      "nodeCode": null
+    },
+    {
+      "name": "ledger",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "logs",
+      "nodeExit": 0,
+      "nodeCode": null
+    },
+    {
+      "name": "longshot",
+      "nodeExit": 2,
+      "nodeCode": "E_BAD_SUBCOMMAND"
+    },
+    {
+      "name": "mcp",
+      "nodeExit": 0,
+      "nodeCode": null
+    },
+    {
+      "name": "mcp-install",
+      "nodeExit": 0,
+      "nodeCode": null
+    },
+    {
+      "name": "navigate",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "navigate-back",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "navigate-forward",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "network",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "observe",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "open",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "operation",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "pair",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "pdf",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "press",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "read",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "recipe",
+      "nodeExit": 2,
+      "nodeCode": "E_BAD_SUBCOMMAND"
+    },
+    {
+      "name": "recipe list",
+      "nodeExit": 0,
+      "nodeCode": null
+    },
+    {
+      "name": "record",
+      "nodeExit": 2,
+      "nodeCode": "E_BAD_SUBCOMMAND"
+    },
+    {
+      "name": "record export",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "record list",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "record start",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "record status",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "record stop",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "refs",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "reload",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "replay default",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "request-help",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "schema",
+      "nodeExit": 0,
+      "nodeCode": null
+    },
+    {
+      "name": "screenshot",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "scroll-to",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "select",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "session",
+      "nodeExit": 2,
+      "nodeCode": "E_BAD_SUBCOMMAND"
+    },
+    {
+      "name": "session claim-control",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "session control",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "session list",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "session pause",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "session release-control",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "session resume",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "session run-log",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "session start",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "settings",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "snapshot",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "status",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "step default",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "sync",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "tab",
+      "nodeExit": 2,
+      "nodeCode": "E_BAD_SUBCOMMAND"
+    },
+    {
+      "name": "tab aliases",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "tab cleanup",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "tab list",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "tab new",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "trace",
+      "nodeExit": 2,
+      "nodeCode": "E_BAD_SUBCOMMAND"
+    },
+    {
+      "name": "trace start",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "trace status",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "trace stop",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "ui",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "update",
+      "nodeExit": 0,
+      "nodeCode": null
+    },
+    {
+      "name": "upload",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "version",
+      "nodeExit": 0,
+      "nodeCode": null
+    },
+    {
+      "name": "video",
+      "nodeExit": 2,
+      "nodeCode": "E_BAD_SUBCOMMAND"
+    },
+    {
+      "name": "video durability",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "video list",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "video prune",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "video recover",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "video start",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "video status",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "video stop",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "view",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "view default",
+      "nodeExit": 1,
+      "nodeCode": "E_NOT_FOUND"
+    },
+    {
+      "name": "visual-click",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "visual-drag",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "visual-gesture",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "visuals",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "wait-for-element default",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "wait-for-navigation",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "wait-ms",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "webmcp",
+      "nodeExit": 1,
+      "nodeCode": "E_DAEMON"
+    },
+    {
+      "name": "wheel",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    },
+    {
+      "name": "window",
+      "nodeExit": 2,
+      "nodeCode": "E_ARG_USAGE"
+    }
+  ]
+}

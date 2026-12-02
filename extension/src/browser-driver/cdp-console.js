@@ -6,10 +6,10 @@ import { appendBounded, readBufferedEntries, truncateText } from './cdp-buffer-u
 const MAX_CONSOLE_BUFFER = 200;
 
 export class CdpConsoleMethods {
-  /**
-   * Track console, exception and log entries for a tab.
-   * @returns {void}
-   */
+ /**
+ * Track console, exception and log entries for a tab.
+ * @returns {void}
+ */
   bindConsoleHandler() {
     if (this.consoleSubscription) return;
     const listener = (source, method, params) => {
@@ -31,28 +31,28 @@ export class CdpConsoleMethods {
     this.consoleSubscription = { dispose: () => this.api.onEvent.removeListener(listener) };
   }
 
-  /**
-   * Enable console capture for this tab on first use. Attach leaves the
-   * runtime domain off: while it is on, every console call builds argument
-   * previews, which anti-debugging pages time to detect a debugger.
-   * @param {number} tabId
-   * @param {AbortSignal} [signal]
-   * @returns {Promise<void>}
-   */
+ /**
+ * Enable console capture for this tab on first use. Attach leaves the
+ * runtime domain off: while it is on, every console call builds argument
+ * previews, which anti-debugging pages time to detect a debugger.
+ * @param {number} tabId
+ * @param {AbortSignal} [signal]
+ * @returns {Promise<void>}
+ */
   async ensureConsoleCapture(tabId, signal) {
     signal?.throwIfAborted();
     if (!this.attachedTabs.has(tabId)) await this.ensureAttached(tabId);
     signal?.throwIfAborted();
     await this.enableConsoleDomains(tabId, signal);
   }
-  /**
-   * Enable the runtime and log domains on the current attachment. The runtime
-   * domain is required, the log domain stays best effort, and the tab is
-   * marked enabled only when both settle on the same attachment.
-   * @param {number} tabId
-   * @param {AbortSignal} [signal]
-   * @returns {Promise<void>}
-   */
+ /**
+ * Enable the runtime and log domains on the current attachment. The runtime
+ * domain is required, the log domain stays best effort, and the tab is
+ * marked enabled only when both settle on the same attachment.
+ * @param {number} tabId
+ * @param {AbortSignal} [signal]
+ * @returns {Promise<void>}
+ */
   async enableConsoleDomains(tabId, signal) {
     const attachmentId = this.getAttachmentId(tabId);
     if (attachmentId === undefined) throw new Error('debugger detached');
@@ -62,10 +62,10 @@ export class CdpConsoleMethods {
     };
     check();
     if (this.consoleDomainsEnabledTabs.get(tabId) === attachmentId) return;
-    // The runtime domain carries page console calls and exceptions, so its
-    // failure is the caller's error. The log domain only adds
-    // browser-generated entries and stays best effort. Any failure leaves the
-    // tab unmarked so the next read retries.
+ // The runtime domain carries page console calls and exceptions, so its
+ // failure is the caller's error. The log domain only adds
+ // browser-generated entries and stays best effort. Any failure leaves the
+ // tab unmarked so the next read retries.
     await this.command({ tabId }, 'Runtime.enable', {}, READ_TIMEOUT_MS, check, signal);
     check();
     let logEnabled = true;
@@ -78,9 +78,9 @@ export class CdpConsoleMethods {
       console.debug('[bb cdp] console domain enable failed', { tabId, method: 'Log.enable', err });
     }
     check();
-    // Enabling the runtime domain replays stored console messages as events,
-    // which are not ordered with its command reply. One more renderer round
-    // trip lets them reach the buffer before the first read.
+ // Enabling the runtime domain replays stored console messages as events,
+ // which are not ordered with its command reply. One more renderer round
+ // trip lets them reach the buffer before the first read.
     await this.command(
       { tabId },
       'Runtime.evaluate',
@@ -92,35 +92,35 @@ export class CdpConsoleMethods {
     check();
     if (logEnabled) this.consoleDomainsEnabledTabs.set(tabId, attachmentId);
   }
-  /**
-   * Console entries observed on `tabId`, bounded for agent context safety.
-   * @param {number} tabId
-   * @param {number} [since] Cursor from the previous read; omit for the newest entries.
-   * @param {number} limit Maximum entries to return.
-   * @param {number} maxTextChars Budget for each text field.
-   * @param {boolean} includeStack Include the captured stack trace when present.
-   * @returns {ConsoleResult}
-   */
+ /**
+ * Console entries observed on `tabId`, bounded for agent context safety.
+ * @param {number} tabId
+ * @param {number} [since] Cursor from the previous read; omit for the newest entries.
+ * @param {number} limit Maximum entries to return.
+ * @param {number} maxTextChars Budget for each text field.
+ * @param {boolean} includeStack Include the captured stack trace when present.
+ * @returns {ConsoleResult}
+ */
   consoleEntriesSince(tabId, since, limit, maxTextChars, includeStack) {
     const buffer = this.consoleBuffers.get(tabId) ?? [];
     const { entries, nextSince, truncated } = readBufferedEntries(buffer, this.consoleSequences.get(tabId) ?? 0, since, limit, (entry) => projectConsoleEntry(entry, maxTextChars, includeStack));
     return { tab_id: tabId, entries, next_since: nextSince, truncated };
   }
-  /**
-   * Append one parsed event to the bounded per-tab console buffer.
-   * @param {number} tabId
-   * @param {ParsedConsoleEntry | null} entry Ignored when null.
-   */
+ /**
+ * Append one parsed event to the bounded per-tab console buffer.
+ * @param {number} tabId
+ * @param {ParsedConsoleEntry | null} entry Ignored when null.
+ */
   appendConsole(tabId, entry) {
     if (!entry) return;
     const sequence = (this.consoleSequences.get(tabId) ?? 0) + 1;
     this.consoleSequences.set(tabId, sequence);
     appendBounded(this.consoleBuffers, tabId, { ...entry, sequence }, MAX_CONSOLE_BUFFER);
   }
-  /**
-   * Drop buffered console entries and the enabled-domain mark for a tab.
-   * @param {number} tabId
-   */
+ /**
+ * Drop buffered console entries and the enabled-domain mark for a tab.
+ * @param {number} tabId
+ */
   clearConsoleState(tabId) {
     this.consoleBuffers.delete(tabId);
     this.consoleSequences.delete(tabId);

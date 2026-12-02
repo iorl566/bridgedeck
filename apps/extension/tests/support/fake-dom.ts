@@ -25,7 +25,7 @@ export interface FakeElementSpec {
   style?: StyleLike;
   rect?: Partial<DomRectLike>;
   clickable?: boolean;
-  /** 滚动高度（affordance scrollable 事实用；缺省 = 视口高度，不滚动）。 */
+ /** 滚动高度（affordance scrollable 事实用；缺省 = 视口高度，不滚动）。 */
   scrollHeight?: number;
   children?: FakeElementSpec[];
 }
@@ -181,7 +181,7 @@ export function matchesSelector(element: FakeElement, selector: string): boolean
     if (eq >= 0) return element.getAttribute(attr.slice(0, eq)) === attr.slice(eq + 1).replace(/^['"]|['"]$/g, '');
     return element.hasAttribute(attr);
   }
-  // 后代选择器：`#root tag` / `tag#id` 之外只支持最后一个简单选择器。
+ // 后代选择器：`#root tag` / `tag#id` 之外只支持最后一个简单选择器。
   const parts = text.split(/\s+/).filter(Boolean);
   if (parts.length > 1) {
     const target = parts[parts.length - 1];
@@ -216,7 +216,7 @@ export class FakeDocument implements DocumentLike {
 
   elementFromPoint(x: number, y: number): ElementLike | null {
     if (this.hitTest) return this.hitTest(x, y);
-    // 默认：文档顺序里最后一个“点落进矩形”的元素（近似最上层）；根元素不参与命中。
+ // 默认：文档顺序里最后一个“点落进矩形”的元素（近似最上层）；根元素不参与命中。
     let found: FakeElement | null = null;
     for (const element of this.all) {
       if (element.tagName === 'HTML' || element.tagName === 'BODY') continue;

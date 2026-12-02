@@ -69,7 +69,7 @@ export function createPageCommand({
     print,
   };
 
-  /** wait-for-element 的 plan：只读等待，超时不算错误。 */
+ /** wait-for-element 的 plan：只读等待，超时不算错误。 */
   function buildWaitElementPlan(flags, pos) {
     const target = resolveTarget(flags, pos, 1, { required: true });
     const state = flags.state !== undefined ? String(flags.state) : 'visible';
@@ -91,7 +91,7 @@ export function createPageCommand({
     });
   }
 
-  /** wait-for-navigation 的 plan：只读等待导航阶段。 */
+ /** wait-for-navigation 的 plan：只读等待导航阶段。 */
   function buildWaitNavigationPlan(flags) {
     const waitUntil = flags['wait-until'] !== undefined ? String(flags['wait-until']) : 'load';
     const params = withControl(flags, { waitUntil });
@@ -126,8 +126,8 @@ function normalizeWaitUntil(value) {
     case 'navigate': {
       const url = requirePos(pos, 1, '<url>');
       const waitUntil = normalizeWaitUntil(flags['wait-until']);
-      // PROTOCOL §5.2 的 navigate 没有 noFocus 参数；窗口聚焦由 session start --no-focus 决定。
-      // CLI 默认在 domcontentloaded 就返回：重页面（GitHub 等）不再卡到 60s；需要完整 load 用 --wait-until load。
+ // PROTOCOL §5.2 的 navigate 没有 noFocus 参数；窗口聚焦由 session start --no-focus 决定。
+ // CLI 默认在 domcontentloaded 就返回：重页面（GitHub 等）不再卡到 60s；需要完整 load 用 --wait-until load。
       const navParams = { url };
       if (waitUntil === 'commit') navParams.timeoutMs = 800;
       else if (waitUntil === 'domcontentloaded') navParams.timeoutMs = 2000;
@@ -235,7 +235,7 @@ function normalizeWaitUntil(value) {
       }
       if (body.result) {
         if (!body.result.observationId) body.result.observationId = 'ob_' + crypto.randomBytes(6).toString('hex');
-        // --delta：本地拿基线文本做行级 diff（扩展只回全文/unchanged，diff 在 CLI 侧算）。
+ // --delta：本地拿基线文本做行级 diff（扩展只回全文/unchanged，diff 在 CLI 侧算）。
         if (params.delta === true && params.baseline && typeof body.result.observation === 'string') {
           const baselineText = readCachedObservation(params.baseline);
           if (baselineText) {
@@ -269,7 +269,7 @@ function normalizeWaitUntil(value) {
         const baseline = String(body.result.baseline || params.baseline || '');
         const merged = await applyCachedObservation(baseline, body.result.patch);
         if (merged == null) {
-          // 本地没有基线缓存：退回整页观察，避免凭空合并
+ // 本地没有基线缓存：退回整页观察，避免凭空合并
           const fresh = await callRpc('observe', withControl(flags, {}), timeoutOf(flags));
           if (!fresh.ok) return outputFailure(fresh);
           body.result = fresh.result;
@@ -353,10 +353,10 @@ function normalizeWaitUntil(value) {
       print('下一步：bridge screenshot --visual <index> --out crop.png --session <id>');
       return 0;
     }
-    // 一步到位的视觉拖拽：截候选区域 → 用区域坐标派发 → 命中校验自动带上候选序号。
-    // 不缓存 capture（内部一次用完即弃），调用方不用在两条命令之间传 capture_id。
-    // 多段手势：一次调用里按顺序做「区域点击 / 区域拖拽 / 等待」。
-    // 用于需要多点（点选类）或多把手（双滑块类）的控件——单次拖拽覆盖不到这些形态。
+ // 一步到位的视觉拖拽：截候选区域 → 用区域坐标派发 → 命中校验自动带上候选序号。
+ // 不缓存 capture（内部一次用完即弃），调用方不用在两条命令之间传 capture_id。
+ // 多段手势：一次调用里按顺序做「区域点击 / 区域拖拽 / 等待」。
+ // 用于需要多点（点选类）或多把手（双滑块类）的控件——单次拖拽覆盖不到这些形态。
     case 'visual-gesture': {
       let plan = null;
       if (flags.plan !== undefined) {
@@ -368,7 +368,7 @@ function normalizeWaitUntil(value) {
           try { plan = JSON.parse(raw); } catch (error) { throw new ArgError('--plan 文件不是合法 JSON：' + error.message); }
         }
       } else if (flags.points !== undefined) {
-        // 简写：--points "x1,y1;x2,y2;..." + --visual N，等价于对该区域依次点击
+ // 简写：--points "x1,y1;x2,y2;..." + --visual N，等价于对该区域依次点击
         if (flags.visual === undefined) throw new ArgError('--points 需要配合 --visual <index>');
         plan = {
           steps: String(flags.points).split(';').filter((s) => s.trim()).map((pair) => {
@@ -559,7 +559,7 @@ function normalizeWaitUntil(value) {
       }
 
       if (mode === 'manual') {
-        // 每次只追加一帧；帧由扩展按 tabId 保存，直到 --stitch 拼接后清空。
+ // 每次只追加一帧；帧由扩展按 tabId 保存，直到 --stitch 拼接后清空。
         const body = await callRpc('screenshot.manual.frame', withControl(flags, {}), timeoutOf(flags));
         if (!body.ok) return outputFailure(body);
         const frame = body.result || {};
@@ -610,7 +610,7 @@ function normalizeWaitUntil(value) {
         const scope = String(flags.scope);
         if (!['viewport', 'document', 'follow', 'current'].includes(scope)) throw new ArgError('--scope 只能是 viewport|document|follow|current');
         params.scope = scope;
-        // document 语义与 --full-page/--mode auto 对齐：整页；viewport 强制可见区。
+ // document 语义与 --full-page/--mode auto 对齐：整页；viewport 强制可见区。
         if (scope === 'document') params.fullPage = true;
         else if (scope === 'viewport') params.fullPage = false;
         if (scope === 'viewport') params.fullPage = false;
@@ -633,7 +633,7 @@ function normalizeWaitUntil(value) {
       }
       const body = await callRpc('screenshot', params, timeoutOf(flags));
       if (!body.ok) {
-        // 细分：reason=capture 表示扩展侧捕获失败；reason=write 表示本地写盘失败。
+ // 细分：reason=capture 表示扩展侧捕获失败；reason=write 表示本地写盘失败。
         if (body.error) body.error.data = { ...(body.error.data || {}), reason: 'capture' };
         return outputFailure(body);
       }
@@ -665,7 +665,7 @@ function normalizeWaitUntil(value) {
         }
       }
       if (isJson()) {
-        // --json 不输出 dataUrl（数 MB base64 会撑爆调用方行缓冲，且已落盘）
+ // --json 不输出 dataUrl（数 MB base64 会撑爆调用方行缓冲，且已落盘）
         const summary = {
           path: written.target,
           width: result.width ?? null,
@@ -763,9 +763,9 @@ function normalizeWaitUntil(value) {
       if (flags.synthetic === true) { params.synthetic = true; params.trusted = false; }
       if (flags.human === true) params.human = true;
       if (flags.force === true) params.force = true;
-      // 兼容目标 click --button（left|middle|right）与 --click-count（连续按几次）。
-      // 两个参数都真实进入 click 协议参数：扩展的 trusted 输入路径按 button 选择
-      // CDP 路径/回退路径；clickCount>1 时 CLI 连续派发 N 次真实点击（默认 1 次，行为不变）。
+ // 兼容目标 click --button（left|middle|right）与 --click-count（连续按几次）。
+ // 两个参数都真实进入 click 协议参数：扩展的 trusted 输入路径按 button 选择
+ // CDP 路径/回退路径；clickCount>1 时 CLI 连续派发 N 次真实点击（默认 1 次，行为不变）。
       let button = null;
       if (flags.button !== undefined) {
         const value = String(flags.button).toLowerCase();
@@ -800,7 +800,7 @@ function normalizeWaitUntil(value) {
       }
       let body;
       if (command === 'click' && clickCount > 1) {
-        // 连续真实点击：--click-count 2 等价“连续按两次”（兼容目标 口径），默认 1 次时完全不进这个分支。
+ // 连续真实点击：--click-count 2 等价“连续按两次”（兼容目标 口径），默认 1 次时完全不进这个分支。
         for (let index = 0; index < clickCount; index += 1) {
           body = await callRpc(command, params, timeoutOf(flags));
           body = await healAction(command, params, body, flags);
@@ -818,7 +818,7 @@ function normalizeWaitUntil(value) {
         if (body.ok && button && body.result) body.result.button = button;
       }
       if (command === 'click' && flags['accept-dialog'] === true && !body.ok && body.error && body.error.code === 'E_DIALOG_PENDING') {
-        // 一步式确认框：点击后自动接受对话框，并取回被挂起的原始点击结果。
+ // 一步式确认框：点击后自动接受对话框，并取回被挂起的原始点击结果。
         const data = body.error.data || {};
         const dialogId = data.dialog && Number.isInteger(data.dialog.id) ? data.dialog.id : null;
         if (dialogId !== null) {
@@ -915,11 +915,11 @@ function normalizeWaitUntil(value) {
       const expression = requirePos(pos, 1, '<expression>');
       const params = { expression };
       if (flags['await-promise'] !== undefined) {
-        // 兼容目标 用 `--await-promise true|false`（默认 true），对应 CDP Runtime.evaluate.awaitPromise。
+ // 兼容目标 用 `--await-promise true|false`（默认 true），对应 CDP Runtime.evaluate.awaitPromise。
         params.awaitPromise = parseBooleanFlag(flags, 'await-promise');
       }
       if (flags['return-by-value'] !== undefined) {
-        // 对应 CDP Runtime.evaluate.returnByValue（默认 true：拿到普通 JSON 值而不是 RemoteObject id）。
+ // 对应 CDP Runtime.evaluate.returnByValue（默认 true：拿到普通 JSON 值而不是 RemoteObject id）。
         params.returnByValue = parseBooleanFlag(flags, 'return-by-value');
       }
       if (flags.unverified === true) {

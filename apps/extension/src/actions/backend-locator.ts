@@ -4,14 +4,14 @@
 // 真实坐标 / backendNodeId。JS 兼容目标的做法是「页面侧生成稳定 selector → CDP
 // DOM.querySelector 解析 backendNodeId」，TS 运行时没有页面侧 ref-selector op，
 // 因此这里用两条等价路径：
-//   1) selector / 元素 id → DOM.querySelector（便宜、精确）；
-//   2) 元素描述符（tag + id/role/name，来自内容脚本 element-state）→ DOM.getDocument
-//      (depth:-1, pierce:true) 遍历 shadow 树匹配（覆盖 open/closed shadow 内元素）。
+// 1) selector / 元素 id → DOM.querySelector（便宜、精确）；
+// 2) 元素描述符（tag + id/role/name，来自内容脚本 element-state）→ DOM.getDocument
+// (depth:-1, pierce:true) 遍历 shadow 树匹配（覆盖 open/closed shadow 内元素）。
 // 另外提供三件动作层需要的事实：
-//   - `point()`：节点中心的视口坐标（可 scrollIntoView），CDP Input 的坐标来源；
-//   - `hitTest()`：点击点命中测试（self/descendant/host/obstructed），35b 的 E_OCCLUDED
-//     与 35d 的 fail-closed 语义不因换到 CDP 而丢失；
-//   - `describeValue()` / `focus()`：fill/press 的读回与无指针聚焦（press 不能点目标）。
+// - `point()`：节点中心的视口坐标（可 scrollIntoView），CDP Input 的坐标来源；
+// - `hitTest()`：点击点命中测试（self/descendant/host/obstructed），35b 的 E_OCCLUDED
+//    与 35d 的 fail-closed 语义不因换到 CDP 而丢失；
+// - `describeValue()` / `focus()`：fill/press 的读回与无指针聚焦（press 不能点目标）。
 //
 // 所有 CDP 失败都收敛成 null（调用方回退内容脚本路径）；只有「遮挡」这种权威业务
 // 结论由上层（trusted-input.ts）抛结构化错误。
@@ -20,15 +20,15 @@ import type { CdpChannel } from '../debug/cdp-channel.ts';
 
 /** 目标描述（selector 或 内容脚本 element-state 给出的事实）。 */
 export interface BackendTargetDescriptor {
-  /** CSS selector（与 ref 二选一；selector 精确匹配主文档）。 */
+ /** CSS selector（与 ref 二选一；selector 精确匹配主文档）。 */
   selector?: string | null;
-  /** 页面内 ref（只用于证据，不参与 CDP 解析）。 */
+ /** 页面内 ref（只用于证据，不参与 CDP 解析）。 */
   ref?: string | null;
   tag?: string | null;
   id?: string | null;
   role?: string | null;
   name?: string | null;
-  /** 同 tag/id/role/name 的第几个匹配（0 起；缺省取第一个）。 */
+ /** 同 tag/id/role/name 的第几个匹配（0 起；缺省取第一个）。 */
   occurrence?: number;
 }
 
@@ -41,9 +41,9 @@ export interface BackendNodeHit {
   role: string | null;
   name: string | null;
   attributes: Record<string, string>;
-  /** 节点位于 closed shadow 子树（ref 路径应报 via='closed-shadow-ref'）。 */
+ /** 节点位于 closed shadow 子树（ref 路径应报 via='closed-shadow-ref'）。 */
   inClosedShadow: boolean;
-  /** 节点位于 open shadow 子树。 */
+ /** 节点位于 open shadow 子树。 */
   inOpenShadow: boolean;
 }
 
@@ -51,7 +51,7 @@ export type HitRelation = 'self' | 'descendant' | 'host' | 'obstructed' | 'unkno
 
 export interface HitTestResult {
   relation: HitRelation;
-  /** 遮挡元素（obstructed 时尽量给出；拿不到是 null，不伪造）。 */
+ /** 遮挡元素（obstructed 时尽量给出；拿不到是 null，不伪造）。 */
   occludedBy: { tag: string; id: string | null; role: string | null; name: string | null } | null;
 }
 
@@ -83,9 +83,9 @@ export interface BackendNodeLocatorPort {
     point: { x: number; y: number },
   ): Promise<HitTestResult>;
   describeValue(tabId: number, backendNodeId: number): Promise<NodeValueView | null>;
-  /** 无指针事件聚焦（DOM.focus）：press --ref 不能用点击代替（会产生额外 pointer 事件）。 */
+ /** 无指针事件聚焦（DOM.focus）：press --ref 不能用点击代替（会产生额外 pointer 事件）。 */
   focus(tabId: number, backendNodeId: number): Promise<boolean>;
-  /** 把输入框光标移到末尾（fill --no-clear 的追加语义；contenteditable 落到末子节点）。 */
+ /** 把输入框光标移到末尾（fill --no-clear 的追加语义；contenteditable 落到末子节点）。 */
   caretToEnd(tabId: number, backendNodeId: number): Promise<boolean>;
 }
 
@@ -234,13 +234,13 @@ export function findNodeByDescriptor(
     }
     for (const child of Array.isArray(node.children) ? node.children : []) visit(child, closed, open);
     for (const shadow of Array.isArray(node.shadowRoots) ? node.shadowRoots : []) visit(shadow, closed, open);
-    // 同源 iframe 的 contentDocument 不遍历：ref 已由 frames 服务处理，跨树匹配会把
-    // 「主文档 ref」误判成 iframe 内同 id 节点（宁可回退内容脚本，也不点错）。
+ // 同源 iframe 的 contentDocument 不遍历：ref 已由 frames 服务处理，跨树匹配会把
+ // 「主文档 ref」误判成 iframe 内同 id 节点（宁可回退内容脚本，也不点错）。
   };
   const tree = asNode(root);
   if (!tree) return null;
   if (wantedId) {
-    // 指定 id 时只在 shadow 树里补查（主文档由 querySelector 先查过）；不跨 iframe。
+ // 指定 id 时只在 shadow 树里补查（主文档由 querySelector 先查过）；不跨 iframe。
     const shadowOnly = (node: CdpDomNode, inClosed: boolean, inOpen: boolean): void => {
       const closed = inClosed || node.shadowRootType === 'closed';
       const open = inOpen || node.shadowRootType === 'open';
@@ -331,7 +331,7 @@ export class CdpBackendNodeLocator implements BackendNodeLocatorPort {
         return hit;
       }
       if (wantedId) {
-        // id 快捷路径：主文档（含 open shadow 外）精确命中；closed shadow 内由遍历兜底。
+ // id 快捷路径：主文档（含 open shadow 外）精确命中；closed shadow 内由遍历兜底。
         try {
           const document = await this.client.send<Record<string, unknown>>(id, 'DOM.getDocument', { depth: 0, pierce: false });
           const rootId = nodeIdOf(asNode(document['root'])?.nodeId);
@@ -346,7 +346,7 @@ export class CdpBackendNodeLocator implements BackendNodeLocatorPort {
             }
           }
         } catch {
-          // querySelector 失败（非法 id/受限页面）时继续走遍历
+ // querySelector 失败（非法 id/受限页面）时继续走遍历
         }
       }
       const document = await this.client.send<Record<string, unknown>>(id, 'DOM.getDocument', { depth: -1, pierce: true });
@@ -495,7 +495,7 @@ export class CdpBackendNodeLocator implements BackendNodeLocatorPort {
     }
   }
 
-  /** 命中测试：点击点命中的节点是否就是目标本身/其后代/其祖先。 */
+ /** 命中测试：点击点命中的节点是否就是目标本身/其后代/其祖先。 */
   async hitTest(
     tabId: number,
     target: { backendNodeId: number; nodeId: number },

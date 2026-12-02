@@ -1,11 +1,11 @@
 // extension/src/lib/video-budget.js —— 视频录制的时长/体积/分段/并发预算与超限策略。
 //
 // 预算约束（默认值与 video.js 的既有 10 分钟 / 256MB 上限一致，只是显式化、可注入、可报告）：
-//   maxDurationMs   最大时长        超限 → stop（stop_reason='duration'）
-//   maxTotalBytes   整段体积上限    超限 → stop（stop_reason='size'）
-//   maxSegmentBytes 单段体积上限    超限 → pause-segment（收口当前分片并起新分片，不丢帧）
-//   maxConcurrent   并发录制数      超限 → reject（调用方拒绝 start，给结构化证据）
-//   bitrateFloor    降码率下限      靠近体积上限 → downgrade-bitrate（按 downgradeRatio 下调）
+// maxDurationMs 最大时长 超限 → stop（stop_reason='duration'）
+// maxTotalBytes 整段体积上限 超限 → stop（stop_reason='size'）
+// maxSegmentBytes 单段体积上限 超限 → pause-segment（收口当前分片并起新分片，不丢帧）
+// maxConcurrent 并发录制数 超限 → reject（调用方拒绝 start，给结构化证据）
+// bitrateFloor 降码率下限 靠近体积上限 → downgrade-bitrate（按 downgradeRatio 下调）
 //
 // 本模块只做纯计算：video.js 在 start/status/fetch 时消费；encoded-writer 在写分片时把
 // 预算读数写进 manifest，收尾 seal 时作为 durability/预算证据。
@@ -152,9 +152,9 @@ function usageValue(usage, key) {
 /**
  * 评估一次预算：
  * @param {{activeCount?:number, elapsedMs?:number, totalBytes?:number, bytes?:number, segmentBytes?:number,
- *          bitrate?:number, maxDurationMs?:number}} usage
+ * bitrate?:number, maxDurationMs?:number}} usage
  * @returns {{ok:boolean, action:string, code:string|null, stop_reason:string|null,
- *            exceeded:Array, warnings:Array, evidence:object, downgradedBitrate:number, projectedBytes:number}}
+ * exceeded:Array, warnings:Array, evidence:object, downgradedBitrate:number, projectedBytes:number}}
  */
 export function evaluateBudget(usage = {}, budget = VIDEO_BUDGET_DEFAULTS) {
   const effective = { ...VIDEO_BUDGET_DEFAULTS, ...(budget && typeof budget === 'object' ? budget : {}) };
@@ -198,7 +198,7 @@ export function evaluateBudget(usage = {}, budget = VIDEO_BUDGET_DEFAULTS) {
     ...extra,
   });
 
-  // 1) 并发：拒绝启动（不是停止）。
+ // 1) 并发：拒绝启动（不是停止）。
   if (activeCount > maxConcurrent) {
     return result('reject', BUDGET_CODES.CONCURRENT, {
       exceeded: [{ code: BUDGET_CODES.CONCURRENT, activeCount, maxConcurrent }],
@@ -213,7 +213,7 @@ export function evaluateBudget(usage = {}, budget = VIDEO_BUDGET_DEFAULTS) {
     });
   }
 
-  // 2) 硬上限：时长与整段体积 → 停止并说明原因。
+ // 2) 硬上限：时长与整段体积 → 停止并说明原因。
   if (maxDurationMs > 0 && elapsedMs >= maxDurationMs) {
     return result('stop', BUDGET_CODES.DURATION, {
       stop_reason: 'duration',
@@ -243,7 +243,7 @@ export function evaluateBudget(usage = {}, budget = VIDEO_BUDGET_DEFAULTS) {
     });
   }
 
-  // 3) 单段体积超限：暂停分段（收口当前分片、起新分片），录制继续。
+ // 3) 单段体积超限：暂停分段（收口当前分片、起新分片），录制继续。
   if (segmentBytes >= maxSegmentBytes) {
     return result('pause-segment', BUDGET_CODES.SEGMENT, {
       exceeded: [{ code: BUDGET_CODES.SEGMENT, segmentBytes, maxSegmentBytes }],
@@ -258,7 +258,7 @@ export function evaluateBudget(usage = {}, budget = VIDEO_BUDGET_DEFAULTS) {
     });
   }
 
-  // 4) 预估将超过整段上限：先降码率（不打断录制）。
+ // 4) 预估将超过整段上限：先降码率（不打断录制）。
   if (projectedBytes >= maxTotalBytes * warnRatio && bitrate > finitePositive(effective.bitrateFloor)) {
     const downgradedBitrate = downgradeBitrate(bitrate, effective);
     if (downgradedBitrate > 0 && downgradedBitrate < bitrate) {
@@ -279,7 +279,7 @@ export function evaluateBudget(usage = {}, budget = VIDEO_BUDGET_DEFAULTS) {
     }
   }
 
-  // 5) 继续，但把接近阈值的情况作为 warnings 报告（便于上层观测）。
+ // 5) 继续，但把接近阈值的情况作为 warnings 报告（便于上层观测）。
   const warnings = [];
   if (maxDurationMs > 0 && elapsedMs >= maxDurationMs * warnRatio) {
     warnings.push({ code: BUDGET_CODES.DURATION, elapsedMs, maxDurationMs, ratio: elapsedMs / maxDurationMs });

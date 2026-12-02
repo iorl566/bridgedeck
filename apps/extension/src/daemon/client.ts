@@ -3,9 +3,9 @@
 // 职责：
 // - 拼请求信封 { method, params, timeoutMs }，带 `x-bridge-token` 与 JSON 头；
 // - 客户端超时（AbortController）与调用方取消（外部 AbortSignal）分开映射成 E_TIMEOUT /
-//   E_CANCELLED，不让 fetch 的 AbortError 泄漏到上层；
+//    E_CANCELLED，不让 fetch 的 AbortError 泄漏到上层；
 // - 把 daemon 的 { ok:false, error } 映射成 DaemonRpcError（协议拒绝映射成 ProtocolError，
-//   见 errors.ts），HTTP 401/404/5xx 与畸形响应同样是结构化错误；
+//    见 errors.ts），HTTP 401/404/5xx 与畸形响应同样是结构化错误；
 // - 可选传输级重试（只对连接失败/5xx，且只读场景由调用方开启），JSON 业务错误不重试；
 // - fetch 可注入：单测用 node:http 的 stub daemon 跑真实 HTTP，不 mock 协议细节。
 //
@@ -42,25 +42,25 @@ export interface DaemonHttpRetryPolicy {
   attempts: number;
   baseDelayMs: number;
   maxDelayMs: number;
-  /** 0–1 的抖动比例：delay * (1 ± jitter)。 */
+ /** 0–1 的抖动比例：delay * (1 ± jitter)。 */
   jitter: number;
 }
 
 export interface DaemonHttpClientOptions {
-  /** 完整基地址（可含路径前缀/反向代理）；与 host/port 二选一。 */
+ /** 完整基地址（可含路径前缀/反向代理）；与 host/port 二选一。 */
   baseUrl?: string;
   host?: string;
   port?: number;
-  /** /rpc token（daemon.json.token）。 */
+ /** /rpc token（daemon.json.token）。 */
   token?: string;
   fetchImpl?: DaemonFetch;
   defaultTimeoutMs?: number;
   retry?: Partial<DaemonHttpRetryPolicy>;
-  /** 额外请求头（例如调试追踪 id）。 */
+ /** 额外请求头（例如调试追踪 id）。 */
   headers?: Readonly<Record<string, string>>;
-  /** 测试注入：等待重试间隔。 */
+ /** 测试注入：等待重试间隔。 */
   sleep?: (ms: number) => Promise<void>;
-  /** 测试注入：抖动随机源，默认 Math.random。 */
+ /** 测试注入：抖动随机源，默认 Math.random。 */
   random?: () => number;
 }
 
@@ -190,12 +190,12 @@ export class DaemonHttpClient implements DaemonRpcTransport {
     });
   }
 
-  /** POST /rpc 的完整 URL。 */
+ /** POST /rpc 的完整 URL。 */
   get rpcUrl(): string {
     return this.baseUrl + '/rpc';
   }
 
-  /** 本次客户端会发送的请求头（不含 token 值，避免日志泄漏）。 */
+ /** 本次客户端会发送的请求头（不含 token 值，避免日志泄漏）。 */
   describe(): { baseUrl: string; rpcUrl: string; tokenPresent: boolean; attempts: number } {
     return {
       baseUrl: this.baseUrl,
@@ -205,7 +205,7 @@ export class DaemonHttpClient implements DaemonRpcTransport {
     };
   }
 
-  /** 构造请求体（导出行为便于测试断言，不发起网络）。 */
+ /** 构造请求体（导出行为便于测试断言，不发起网络）。 */
   buildRequest(method: string, params?: Record<string, unknown>, timeoutMs?: number): DaemonRpcRequest {
     const request: DaemonRpcRequest = {
       method: normalizeMethodName(method),
@@ -216,11 +216,11 @@ export class DaemonHttpClient implements DaemonRpcTransport {
     return request;
   }
 
-  /**
-   * 调用一个 /rpc 方法。
-   * @throws ProtocolError 协议闸门拒绝
-   * @throws DaemonRpcError 其它 daemon/传输错误（带 code/category/retryable/httpStatus）
-   */
+ /**
+ * 调用一个 /rpc 方法。
+ * @throws ProtocolError 协议闸门拒绝
+ * @throws DaemonRpcError 其它 daemon/传输错误（带 code/category/retryable/httpStatus）
+ */
   async call<T = unknown>(
     method: string,
     params?: Record<string, unknown>,
@@ -240,7 +240,7 @@ export class DaemonHttpClient implements DaemonRpcTransport {
       } catch (error) {
         lastError = error;
         const mapped = this.mapFailure(error, linked, timeoutMs);
-        // 已取消/已超时不再重试：重试也只会拿同一个已中止的信号。
+ // 已取消/已超时不再重试：重试也只会拿同一个已中止的信号。
         const retryAllowed = attempt < attempts
           && !linked.cancelled()
           && !linked.timedOut()
@@ -253,11 +253,11 @@ export class DaemonHttpClient implements DaemonRpcTransport {
       }
       await this.sleepImpl(this.retryDelay(attempt));
     }
-    // 理论上不可达（attempts>=1 时循环内必然 return/throw）；兜底不吞掉原始错误。
+ // 理论上不可达（attempts>=1 时循环内必然 return/throw）；兜底不吞掉原始错误。
     throw lastError instanceof Error ? lastError : daemonError('E_INTERNAL', '调用未执行');
   }
 
-  /** call 的别名，贴近 /rpc 命名。 */
+ /** call 的别名，贴近 /rpc 命名。 */
   rpc<T = unknown>(
     method: string,
     params?: Record<string, unknown>,
@@ -266,9 +266,9 @@ export class DaemonHttpClient implements DaemonRpcTransport {
     return this.call<T>(method, params, options);
   }
 
-  // ---------------------------------------------------------------------
-  // 只读便捷方法（白名单方法；供 popup/诊断页直接调用）
-  // ---------------------------------------------------------------------
+ // ---------------------------------------------------------------------
+ // 只读便捷方法（白名单方法；供 popup/诊断页直接调用）
+ // ---------------------------------------------------------------------
 
   status(options: DaemonCallOptions = {}): Promise<DaemonStatus> {
     return this.call<DaemonStatus>('status', {}, options);
@@ -290,10 +290,10 @@ export class DaemonHttpClient implements DaemonRpcTransport {
     return this.call('operations.list', params, options);
   }
 
-  /**
-   * GET /health（无需 token）。用于“daemon 是否在跑”的轻量探测，
-   * 不经过 /rpc，因此 daemon 未启动时也只会拿到 E_NO_DAEMON。
-   */
+ /**
+ * GET /health（无需 token）。用于“daemon 是否在跑”的轻量探测，
+ * 不经过 /rpc，因此 daemon 未启动时也只会拿到 E_NO_DAEMON。
+ */
   async health(options: DaemonCallOptions = {}): Promise<DaemonHealth> {
     const timeoutMs = normalizeTimeoutMs(options.timeoutMs, this.defaultTimeoutMs);
     const linked = linkAbort(options.signal, timeoutMs);
@@ -344,9 +344,9 @@ export class DaemonHttpClient implements DaemonRpcTransport {
     }
   }
 
-  // ---------------------------------------------------------------------
-  // 内部实现
-  // ---------------------------------------------------------------------
+ // ---------------------------------------------------------------------
+ // 内部实现
+ // ---------------------------------------------------------------------
 
   private async requestOnce<T>(
     method: string,
@@ -365,7 +365,7 @@ export class DaemonHttpClient implements DaemonRpcTransport {
         signal: linked.signal,
       });
     } catch (error) {
-      // 这里只抛原始异常；call() 用 linked 的来源映射成 E_NO_DAEMON/E_TIMEOUT/E_CANCELLED。
+ // 这里只抛原始异常；call() 用 linked 的来源映射成 E_NO_DAEMON/E_TIMEOUT/E_CANCELLED。
       throw error;
     }
     return this.decodeRpcResponse<T>(response);

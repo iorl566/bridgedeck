@@ -24,6 +24,6 @@ export async function hideTargetMarker(tabId) {
       func: () => { const node = document.getElementById('__bb_agent_target'); if (node) node.remove(); },
     });
   } catch {
-    // 页面可能已关闭
+ // 页面可能已关闭
   }
 }

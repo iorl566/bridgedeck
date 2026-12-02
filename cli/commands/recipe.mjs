@@ -4,11 +4,11 @@
 // plan 执行器（executeRecipeBlocks）由 bridge 注入，dry-run 用同一份 store 做只读预检。
 //
 // step 模型 v2（lib/recipe-model.mjs）与执行器（lib/recipe-engine.mjs）都是纯函数：
-//   - 参数：recipe.params 声明默认值/类型/枚举，--param 覆盖；
-//   - 失败策略：stop/retry/skip（非幂等动作默认拒绝重试）；
-//   - human gate：human 步骤 + step.confirm 的逐步确认；
-//   - 差异报告：step.expect 期望 vs 实际，落到 <name>.report.json；
-//   - 预检：dry-run 展示展平步骤/风险/幂等标记/阻塞项，真实执行前断言同一份预检。
+// - 参数：recipe.params 声明默认值/类型/枚举，--param 覆盖；
+// - 失败策略：stop/retry/skip（非幂等动作默认拒绝重试）；
+// - human gate：human 步骤 + step.confirm 的逐步确认；
+// - 差异报告：step.expect 期望 vs 实际，落到 <name>.report.json；
+// - 预检：dry-run 展示展平步骤/风险/幂等标记/阻塞项，真实执行前断言同一份预检。
 import fs from 'node:fs';
 import { assertUsableOut } from '../lib/output-target.mjs';
 import os from 'node:os';
@@ -45,8 +45,8 @@ export function projectRecipeSteps(steps) {
       if (type === 'if') {
         flush();
         ifNodes.push(step);
-        // if 的两个分支都要在“最坏情况”里被看到：投影按 then 分支统计风险，
-        // else 分支同样计入风险（避免 dry-run 少报危险步骤）。
+ // if 的两个分支都要在“最坏情况”里被看到：投影按 then 分支统计风险，
+ // else 分支同样计入风险（避免 dry-run 少报危险步骤）。
         walk(step.then);
         walk(step.else);
         continue;
@@ -336,7 +336,7 @@ export function createRecipeCommand({
     return import('../../lib/recipe-store.mjs');
   }
 
-  /** 与 bridge.withControl 对齐的公共参数（recipe run 的 plan/evaluate/request-help 都要带）。 */
+ /** 与 bridge.withControl 对齐的公共参数（recipe run 的 plan/evaluate/request-help 都要带）。 */
   function controlParams(flags) {
     const out = {};
     if (flags.session !== undefined) out.session = String(flags.session);
@@ -382,7 +382,7 @@ export function createRecipeCommand({
     return out;
   }
 
-  /** 注入给 lib/recipe-engine.mjs 的 driver：全部走真实 daemon RPC。 */
+ /** 注入给 lib/recipe-engine.mjs 的 driver：全部走真实 daemon RPC。 */
   function engineDrivers(flags) {
     const base = () => controlParams(flags);
     const rpcTimeout = () => timeoutOf(flags);
@@ -403,7 +403,7 @@ export function createRecipeCommand({
     };
   }
 
-  /** recipe run 的静态投影：把块结构展开成 dry-run 的步骤/风险/人工节点。 */
+ /** recipe run 的静态投影：把块结构展开成 dry-run 的步骤/风险/人工节点。 */
   function buildRunPlan(recipe, name, steps, flags) {
     const projection = projectRecipeSteps(steps);
     const risk = maxRisk([
@@ -447,7 +447,7 @@ export function createRecipeCommand({
     });
   }
 
-  /** 读取 v2 模块（动态 import 保持 CLI 冷启动）。 */
+ /** 读取 v2 模块（动态 import 保持 CLI 冷启动）。 */
   async function loadModel() {
     return import('../../lib/recipe-model.mjs');
   }
@@ -464,7 +464,7 @@ export function createRecipeCommand({
     return import('../../lib/recipe-draft-v2.mjs');
   }
 
-  /** 预检 + 归一化（save/show/run 共用）。 */
+ /** 预检 + 归一化（save/show/run 共用）。 */
   async function inspectRecipe(recipe, stepsInput, options = {}) {
     const model = await loadModel();
     const preflightModule = await loadPreflight();
@@ -482,7 +482,7 @@ export function createRecipeCommand({
     return { normalized, preflight, templateNames, paramsModule, preflightModule };
   }
 
-  /** 解析 --param 并按 recipe.params 声明校验/填默认值。 */
+ /** 解析 --param 并按 recipe.params 声明校验/填默认值。 */
   async function resolveRunParams(recipe, flags) {
     const { RecipeStoreError } = await loadStore();
     const paramsModule = await loadParams();
@@ -498,7 +498,7 @@ export function createRecipeCommand({
     if (resolved.errors.length) {
       const first = resolved.errors[0];
       if (/^缺少参数 \{\{/.test(first)) {
-        // 保持 v1 契约：缺占位参数仍是 E_BAD_ARG（错误信息同 substituteParams）。
+ // 保持 v1 契约：缺占位参数仍是 E_BAD_ARG（错误信息同 substituteParams）。
         throw new RecipeStoreError('E_BAD_ARG', first);
       }
       if (/^缺少必需参数/.test(first)) throw new ArgError(first);
@@ -524,7 +524,7 @@ export function createRecipeCommand({
     return preflightModule.summarizePreflight(preflight);
   }
 
-  /** 回放失败：把证据写进 run marker + report.json + diff.json，并按统一错误信封输出。 */
+ /** 回放失败：把证据写进 run marker + report.json + diff.json，并按统一错误信封输出。 */
   async function emitRunFailure(result, context) {
     const { sanitizeRecipeName, writeRunMarker, writeRunReport } = await loadStore();
     const error = result.error || { code: 'E_INTERNAL', message: 'recipe 回放失败' };
@@ -551,7 +551,7 @@ export function createRecipeCommand({
       evidence,
     });
     const reportFile = writeRunReport(recipeDir, context.name, report);
-    // 失败也要有结构化差异文档：文本/JSON/落盘三处共用 buildRecipeDiffDocument。
+ // 失败也要有结构化差异文档：文本/JSON/落盘三处共用 buildRecipeDiffDocument。
     const diffFile = path.join(recipeDir, sanitizeRecipeName(context.name) + '.diff.json');
     const diffDocument = buildRecipeDiffDocument({
       recipe: context.name,
@@ -606,7 +606,7 @@ export function createRecipeCommand({
     } = store;
     const name = requirePos(pos, 2, '<name>');
     const recipe = readRecipe(recipeDir, name);
-    // preflight：本地只读校验（审批/内容指纹/过期），dry-run 也会执行这层检查。
+ // preflight：本地只读校验（审批/内容指纹/过期），dry-run 也会执行这层检查。
     assertRunnable(recipe);
     const params = await resolveRunParams(recipe, flags);
     const { normalized, preflight, preflightModule } = await inspectRecipe(recipe, params.substituted, {
@@ -624,8 +624,8 @@ export function createRecipeCommand({
     const planned = buildRunPlan(recipe, name, params.substituted, flags);
     io.flags = flags;
     if (isDryRun(flags)) {
-      // dry-run：只读预检（不触达 daemon），输出里保留旧的 risk/steps/confirmations 字段，
-      // 额外附上 step 模型 v2 的展平计划、幂等标记与阻塞项。
+ // dry-run：只读预检（不触达 daemon），输出里保留旧的 risk/steps/confirmations 字段，
+ // 额外附上 step 模型 v2 的展平计划、幂等标记与阻塞项。
       const preview = dryRunResult(planned);
       preview.preflight = preflightModule.summarizePreflight(preflight);
       preview.model = {
@@ -754,7 +754,7 @@ export function createRecipeCommand({
       });
       const reportFile = writeRunReport(recipeDir, name, {
         ...summary,
-        // 报告文件里也带 diff 文件路径；diff 文档本身包含完整证据。
+ // 报告文件里也带 diff 文件路径；diff 文档本身包含完整证据。
         diffSummary: diffDocument.summary,
         classification: diffDocument.classification,
       });
@@ -843,7 +843,7 @@ export function createRecipeCommand({
         return outputDryRun(planned, io);
       }
       if (isJson()) {
-        // v2：附带模型归一化结果与预检摘要（只读计算，不触达 daemon）。
+ // v2：附带模型归一化结果与预检摘要（只读计算，不触达 daemon）。
         let details = null;
         try {
           const { normalized, preflight, preflightModule } = await inspectRecipe(recipe, recipe.steps, {

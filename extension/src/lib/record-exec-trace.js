@@ -2,13 +2,13 @@
 //
 // 执行器（lib/record-exec-plan.js）每推进一步都写一条轨迹；本模块负责把这批轨迹做成
 // “可封存、可复算、可对账”的证据：
-//   - 归一化 + 参数脱敏（值/密码/token 一律不进轨迹，selector/url 只留截断后的结构）；
-//   - 哈希链（FNV-1a，非加密）：entry.digest = h(prevDigest + 规范化 body)，
-//     任何一条被事后改动都能定位到 index；
-//   - 摘要（按 phase/status/kind 计数、重试/人工/取消次数、首末时间、总 digest），
-//     直接挂到录制事件/诊断输出，体积有界；
-//   - 两条轨迹的 diff（按 index+ref 对齐），用于“同一 program 两次 dry-run 结果是否一致”；
-//   - 文本格式化（CLI/日志），带行数上限，绝不把整条 params 打出来。
+// - 归一化 + 参数脱敏（值/密码/token 一律不进轨迹，selector/url 只留截断后的结构）；
+// - 哈希链（FNV-1a，非加密）：entry.digest = h(prevDigest + 规范化 body)，
+//    任何一条被事后改动都能定位到 index；
+// - 摘要（按 phase/status/kind 计数、重试/人工/取消次数、首末时间、总 digest），
+//    直接挂到录制事件/诊断输出，体积有界；
+// - 两条轨迹的 diff（按 index+ref 对齐），用于“同一 program 两次 dry-run 结果是否一致”；
+// - 文本格式化（CLI/日志），带行数上限，绝不把整条 params 打出来。
 //
 // 只依赖 record-steps.js 的 stableHash（叶子模块），不 import 执行器/程序模块，避免环。
 
@@ -194,9 +194,9 @@ export function createTraceRecorder(options = {}) {
   const entries = [];
   const counters = { pushed: 0, dropped: 0, byStatus: {}, byPhase: {} };
 
-  /**
-   * 追加一条轨迹；返回写入后的链 entry（被丢弃时返回原 entry 但不入链）。
-   */
+ /**
+ * 追加一条轨迹；返回写入后的链 entry（被丢弃时返回原 entry 但不入链）。
+ */
   function push(input) {
     if (!input || typeof input !== 'object') return null;
     const previous = entries.length ? entries[entries.length - 1] : null;

@@ -23,7 +23,7 @@ export function createTabCommand({
   ArgError: InjectedArgError,
   spec,
 }) {
-  // 注入项优先（bridge 注入同一份实现），缺省用直连 import，便于单测独立调用。
+ // 注入项优先（bridge 注入同一份实现），缺省用直连 import，便于单测独立调用。
   const table = injectedRenderTable || renderTable;
   const cut = injectedTruncate || truncateText;
   const duration = injectedParseDuration || parseDurationMs;
@@ -91,7 +91,7 @@ export function createTabCommand({
       params.windowId = windowId;
     }
     if (sub === 'borrow' && flags['confirmation-timeout'] !== undefined) {
-      // 兼容目标 BorrowConfirmationTimeout 的触发参数（feature floor borrow_confirmation_timeout）。
+ // 兼容目标 BorrowConfirmationTimeout 的触发参数（feature floor borrow_confirmation_timeout）。
       params.confirmationTimeoutMs = duration(flags['confirmation-timeout'], 60000);
     }
     const descriptions = {
@@ -213,8 +213,8 @@ export function createTabCommand({
       return 0;
     }
     if (sub === 'cleanup') {
-      // cleanup 的 --dry-run 由 daemon 计算（需要真实 tab 列表），因此这里不做 CLI 预检：
-      // plan 里的 params.dryRun 已经带上 --dry-run/--yes 的语义，直接发同一个请求。
+ // cleanup 的 --dry-run 由 daemon 计算（需要真实 tab 列表），因此这里不做 CLI 预检：
+ // plan 里的 params.dryRun 已经带上 --dry-run/--yes 的语义，直接发同一个请求。
       io.flags = flags;
       const plan = buildCleanupPlan(flags);
       const body = await callStep(plan.steps[0], io);

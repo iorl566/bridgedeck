@@ -5,7 +5,7 @@
 // `type: "ax"` 的边：
 // - 端点仍在图里的（观察节点带 `.ax.nodeId`）直接复用图内 id；
 // - AX 树里的中间节点没有对应 DOM 观察节点时，补一个 `ax:<nodeId>` 上下文节点
-//   （只放 role，不放 name/text，控制体积与隐私）；
+//    （只放 role，不放 name/text，控制体积与隐私）；
 // - 去重、限流（默认 300 条边 / 200 个上下文节点），超限标记 truncated。
 
 export const AX_GRAPH_LIMITS = Object.freeze({ edges: 300, nodes: 200 });
@@ -97,7 +97,7 @@ export function mergeAxIntoGraph(payload, options = {}) {
     addedEdges += 1;
   }
 
-  // AX 上下文节点补 parentId（只补上下文节点，观察节点的 DOM parentId 不动）。
+ // AX 上下文节点补 parentId（只补上下文节点，观察节点的 DOM parentId 不动）。
   const byId = new Map(edges.map((edge) => [edge.to, edge]));
   for (const node of contextNodes) {
     if (node.parentId) continue;

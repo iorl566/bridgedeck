@@ -1,11 +1,11 @@
 // cli/lib/diagnostic-summary.mjs —— `bridge debug` / `bridge trace` 的结论化摘要。
 //
 // 前几轮把调试/追踪数据面做深了，但 CLI 大多是「原样打印计数」：
-//   - 调试：coverage/gaps（缺口根因分类）、journal（单调 seq 环形缓冲）、
-//     correlation（requestId ↔ trace ↔ 截图 ↔ journal 关联）、journalExport（checksum 校验）；
-//   - Trace：span 树、关键路径、跨 frame 归属、长任务。
-// 本模块把这些结构化字段统一收敛成 { findings, verdict, nextSteps }，让人和 `--json`
-// 调用方都拿到「这次采集缺什么、结论是什么、下一步跑哪条命令」，而不是自己拼字段。
+// - 调试：coverage/gaps（缺口根因分类）、journal（单调 seq 环形缓冲）、
+//    correlation（requestId ↔ trace ↔ 截图 ↔ journal 关联）、journalExport（checksum 校验）；
+// - Trace：span 树、关键路径、跨 frame 归属、长任务。
+//    本模块把这些结构化字段统一收敛成 { findings, verdict, nextSteps }，让人和 `--json`
+//    调用方都拿到「这次采集缺什么、结论是什么、下一步跑哪条命令」，而不是自己拼字段。
 //
 // 纯函数，不读写文件、不访问 daemon。缺口分类词表直接复用扩展侧单源
 // （extension/src/lib/debug-coverage.js 的 gapCountsByCategory/classifyGapReason），
@@ -135,8 +135,8 @@ export function summarizeDebugJournal(journal = {}) {
       console: count(explicitCounts.console),
     }
     : (() => {
-      // store 快照的 byType 是任意事件类型（start/stop/pin/rule_add…），不是 CLI 的 4 类；
-      // 除了 request/console/operation 之外都归到 debug（动作留痕），保证总数对得上。
+ // store 快照的 byType 是任意事件类型（start/stop/pin/rule_add…），不是 CLI 的 4 类；
+ // 除了 request/console/operation 之外都归到 debug（动作留痕），保证总数对得上。
       const total = count(source.count) || events.length;
       const request = count(byType.request);
       const console = count(byType.console);
@@ -472,7 +472,7 @@ export function summarizeDebugJournalResult(journal = {}) {
   if (summary.truncated) findings.push(normalizeFinding('journal-truncated', SEVERITY.NOTICE, '事件超过 --limit，已截断'));
   if (summary.evictions > 0) findings.push(normalizeFinding('journal-evicted', SEVERITY.WARN, 'journal 丢弃 ' + summary.evictions + ' 条事件'));
   if (summary.spanMs != null && summary.spanMs > 0) {
-    // 时间跨度只作事实记录，不作为告警。
+ // 时间跨度只作事实记录，不作为告警。
     findings.push(normalizeFinding('journal-span', SEVERITY.OK, '时间跨度 ' + summary.spanMs + 'ms'));
   }
   return {

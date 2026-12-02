@@ -10,12 +10,12 @@
 // 不被这三个模块反向 import（无环）。
 //
 // 真实消费点（file:line）：
-//   extension/src/lib/cooperate.js acquire → controlLeaseEvidence（租约 ↔ context 双向绑定）
-//   extension/src/lib/cooperate.js release → controlReleaseEvidence
-//   extension/src/lib/cooperate.js mayAct  → controlMayActEvidence（allow/ask/deny + owner + 窗口）
-//   extension/src/lib/cooperate.js snapshot → cooperateControlPlane.snapshot
-//   extension/src/lib/borrow-confirm.js request/resolve/check/status → borrowControlEvidence
-//     经 dispatch.js:499-508（assertBorrowAllowed 错误 data）与 control.js:440-441 输出到 CLI/MCP。
+// extension/src/lib/cooperate.js acquire → controlLeaseEvidence（租约 ↔ context 双向绑定）
+// extension/src/lib/cooperate.js release → controlReleaseEvidence
+// extension/src/lib/cooperate.js mayAct → controlMayActEvidence（allow/ask/deny + owner + 窗口）
+// extension/src/lib/cooperate.js snapshot → cooperateControlPlane.snapshot
+// extension/src/lib/borrow-confirm.js request/resolve/check/status → borrowControlEvidence
+// 经 dispatch.js:499-508（assertBorrowAllowed 错误 data）与 control.js:440-441 输出到 CLI/MCP。
 
 import { evidenceDigest, num, positive, clip, normalizeCooperationTabId } from './input-lease-kinds.js';
 import { controlGenerationRecord } from '../control-generation.js';
@@ -51,7 +51,7 @@ function isPlainObject(value) {
 /**
  * 创建一份有界的控制面登记簿。
  * @param {{now?: () => number, revisionRecord?: (tabId:number) => object, maxTabs?:number,
- *          maxLeases?:number}} [options]
+ * maxLeases?:number}} [options]
  */
 export function createControlPlane(options = {}) {
   const now = typeof options.now === 'function' ? options.now : Date.now;
@@ -130,7 +130,7 @@ export function createControlPlane(options = {}) {
     return Boolean(entry && entry.consumedAt > 0);
   }
 
-  /** 观察一次控制上下文：刷新 identity/contextId（有界；不写任何真实控制状态）。 */
+ /** 观察一次控制上下文：刷新 identity/contextId（有界；不写任何真实控制状态）。 */
   function observe(tabId, input = {}) {
     const id = normalizeCooperationTabId(tabId);
     if (id == null) return null;
@@ -142,8 +142,8 @@ export function createControlPlane(options = {}) {
     const policy = normalizeControlPolicy(source.policy) || policyInfo.policy;
     const reusable = previous ? contextReusable(previous.identity, identity, policy) : false;
     const contextId = previous && reusable ? previous.contextId : stableContextId(identity);
-    // strict 单次消费只在“真正 sync”（source.sync===true）或上下文换代时复位；
-    // mayAct/acquire 这类动作前探测不得把已消费状态洗掉。
+ // strict 单次消费只在“真正 sync”（source.sync===true）或上下文换代时复位；
+ // mayAct/acquire 这类动作前探测不得把已消费状态洗掉。
     const sameContext = Boolean(previous && previous.contextId === contextId);
     const consumedAt = sameContext && source.sync !== true ? previous.consumedAt : 0;
     const changed = previous ? !reusable && previous.contextId !== contextId : false;
@@ -167,7 +167,7 @@ export function createControlPlane(options = {}) {
     return entry;
   }
 
-  /** strict 单次消费：标记当前 context 已被一次动作消费（下一次动作必须重新 sync）。 */
+ /** strict 单次消费：标记当前 context 已被一次动作消费（下一次动作必须重新 sync）。 */
   function consumeContext(tabId) {
     const entry = observed.get(normalizeCooperationTabId(tabId));
     if (!entry) return null;
@@ -240,7 +240,7 @@ export function createControlPlane(options = {}) {
     return [...bucket.values()].map((binding) => ({ token: binding.token, leaseId: binding.leaseId, epoch: binding.epoch, active: true }));
   }
 
-  /** tab 的控制面快照（只读）：contextId/policy/owner/epoch + 活跃 token 映射。 */
+ /** tab 的控制面快照（只读）：contextId/policy/owner/epoch + 活跃 token 映射。 */
   function snapshot(tabId) {
     const id = normalizeCooperationTabId(tabId);
     if (id == null) return null;
@@ -424,7 +424,7 @@ export function controlMayActEvidence(plane, input = {}) {
     borrow,
     at: source.now,
   });
-  // strict 的单次消费语义：判定为 allow 的 guarded 动作之后，该 context 视为已消费。
+ // strict 的单次消费语义：判定为 allow 的 guarded 动作之后，该 context 视为已消费。
   if (decision.decision === CONTROL_DECISION.ALLOW && (policyRules(policy) || {}).singleUseContext === true && source.passive !== true) {
     target.consumeContext(id);
   }

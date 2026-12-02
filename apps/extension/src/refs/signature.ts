@@ -4,9 +4,9 @@
 // 不是对象形状：
 // - RefKey = backendNodeId + frameId + cdpSessionId + documentId + revision + generation；
 // - 稳定性签名 = FNV-1a(documentId, frameId, backendNodeId, cdpSessionId)，不含 revision
-//   （内容变化不换身份），documentId 变化一定换签名 —— 同 JS makeStabilitySignature；
+//    （内容变化不换身份），documentId 变化一定换签名 —— 同 JS makeStabilitySignature；
 // - 动作前用 assessRefMatch 比较“登记时的身份”与“调用方期望的身份”，
-//   返回 E_STALE_REF 语义的结构化原因，而不是让动作层自己拼字符串。
+//    返回 E_STALE_REF 语义的结构化原因，而不是让动作层自己拼字符串。
 //
 // TS 栈特有的一个事实：本批不接 chrome.debugger，因此拿不到 backendNodeId（也没有
 // cdpSessionId）。页面侧观察会给每个节点一个 identity（tag|id|role|name|序号）。
@@ -62,7 +62,7 @@ export interface RefKeyParts {
   documentId?: string | null;
   revision?: number | null;
   generation?: number | null;
-  /** TS 无 CDP 时的节点身份（tag|id|role|name|序号）。 */
+ /** TS 无 CDP 时的节点身份（tag|id|role|name|序号）。 */
   identity?: string | null;
 }
 
@@ -80,10 +80,10 @@ export interface RefKey {
  * 稳定性签名（纯函数）。
  *
  * - 有 backendNodeId（或者既无 backendNodeId 也无 identity）时，输出与 JS
- *   makeStabilitySignature 逐字符一致：`sig:` + hash([documentId, frameId,
- *   backendNodeId|'-', cdpSessionId|'-'])；
+ * makeStabilitySignature 逐字符一致：`sig:` + hash([documentId, frameId,
+ * backendNodeId|'-', cdpSessionId|'-'])；
  * - 只有 identity（TS 无 CDP 路径）时，第四个位置换成 `identity:<identity>`，
- *   保证同文档不同节点的签名可区分。
+ * 保证同文档不同节点的签名可区分。
  *
  * @throws Error documentId 缺失时（与 JS 一致：签名必须绑定文档）。
  */

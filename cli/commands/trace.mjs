@@ -17,7 +17,7 @@ import {
 export async function traceCommand(ctx, flags, pos) {
   const { callRpc, withControl, timeoutOf, outputFailure, outputJsonBody, print, emitJson, isJson, loadTraceSummary, loadTraceViewer, writeFileAtomic, BridgeError, ArgError } = ctx;
   const sub = pos[1] || 'view';
-  // --dry-run：summary/diff/view 是纯本地命令，预检只列出将读取/渲染的文件。
+ // --dry-run：summary/diff/view 是纯本地命令，预检只列出将读取/渲染的文件。
   if (isDryRun(flags)) {
     return preflight('trace', sub, { flags, pos, session: withControl(flags, {}) }, dryRunIo({ isJson, emitJson, print }));
   }
@@ -51,8 +51,8 @@ export async function traceCommand(ctx, flags, pos) {
       fs.mkdirSync(path.dirname(tracePath), { recursive: true });
       writeFileAtomic(tracePath, result.trace, 0o600);
     }
-    // 扩展侧 trace.stop 已带 summary（events/spanMs/categories/topNames）；
-    // 这里只**追加**结论字段，不替换原字段。
+ // 扩展侧 trace.stop 已带 summary（events/spanMs/categories/topNames）；
+ // 这里只**追加**结论字段，不替换原字段。
     const analysis = summarizeTraceStop(result);
     const enrichedSummary = { ...(result.summary || {}), findings: analysis.findings, verdict: analysis.verdict, nextSteps: analysis.nextSteps };
     if (isJson()) {
@@ -125,8 +125,8 @@ export async function traceCommand(ctx, flags, pos) {
     for (const line of formatTraceSummaryLines(summary)) print(line);
     return 0;
   }
-  // 查看器 loader 由 bridge 注入；若注入缺失（历史接线缺口）则回退到直接 import，
-  // 避免 `bridge trace view` 因未传入 loader 而整体不可用。
+ // 查看器 loader 由 bridge 注入；若注入缺失（历史接线缺口）则回退到直接 import，
+ // 避免 `bridge trace view` 因未传入 loader 而整体不可用。
   const loadViewer = typeof loadTraceViewer === 'function'
     ? loadTraceViewer
     : () => import('../../lib/trace-viewer.mjs');
@@ -168,7 +168,7 @@ export async function traceCommand(ctx, flags, pos) {
     }));
   }
   const output = path.resolve(process.cwd(), flags.out !== undefined ? String(flags.out) : source.replace(/\.json$/i, '') + '.html');
-  // 查看器深度：分页大小 / HTML 字节上限可从 CLI 调（--limit 同时驱动 summary 的 top）。
+ // 查看器深度：分页大小 / HTML 字节上限可从 CLI 调（--limit 同时驱动 summary 的 top）。
   const limitFlag = flags.limit !== undefined && Number.isFinite(Number(flags.limit)) ? Math.max(1, Math.floor(Number(flags.limit))) : 0;
   const maxBytesFlag = flags['max-bytes'] !== undefined && Number.isFinite(Number(flags['max-bytes']))
     ? Math.max(1024, Math.floor(Number(flags['max-bytes'])))
@@ -191,7 +191,7 @@ export async function traceCommand(ctx, flags, pos) {
     html = report.html;
     viewerStats = report.stats;
   } else if (typeof viewerModule.renderTraceHtml === 'function') {
-    // 兼容只导出旧入口的注入实现：仍能生成 HTML，只是没有预算统计。
+ // 兼容只导出旧入口的注入实现：仍能生成 HTML，只是没有预算统计。
     html = viewerModule.renderTraceHtml(trace, viewerOptions);
   } else {
     throw new BridgeError('E_INTERNAL', 'trace viewer 模块缺少渲染入口（renderTraceReport/renderTraceHtml）');

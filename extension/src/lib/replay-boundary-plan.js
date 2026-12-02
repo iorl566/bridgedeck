@@ -2,12 +2,12 @@
 //
 // replay-boundary.js 只回答“两个边界是否同一窗口”；本文件回答“录制里跨了哪些窗口、
 // 回放时每一步之前要先做什么才能进入录制的那个窗口”：
-//   - boundaryEpochs：按硬边界把 step 切成 epoch（文档/帧/tab 切换），revision/URL
-//     这类软变化不切 epoch，而是记进 epoch.revisions / epoch.urlChanges 供重新绑定；
-//   - planBoundaryRestoration：与 steps 等长的逐步动作（continue / navigate /
-//     frame-switch / tab-switch / re-resolve / check-document / abort）；
-//   - matchBoundaryEpoch / resumeFromBoundary：从当前身份定位可恢复的起点；
-//   - verifyBoundarySequence：录制顺序自检（丢事件、覆盖缺口、documentId 复用）。
+// - boundaryEpochs：按硬边界把 step 切成 epoch（文档/帧/tab 切换），revision/URL
+//    这类软变化不切 epoch，而是记进 epoch.revisions / epoch.urlChanges 供重新绑定；
+// - planBoundaryRestoration：与 steps 等长的逐步动作（continue / navigate /
+//    frame-switch / tab-switch / re-resolve / check-document / abort）；
+// - matchBoundaryEpoch / resumeFromBoundary：从当前身份定位可恢复的起点；
+// - verifyBoundarySequence：录制顺序自检（丢事件、覆盖缺口、documentId 复用）。
 //
 // 不变量：换文档拿不到 URL、换帧拿不到帧、换 tab 拿不到 tabId 时一律 abort + 原因，
 // 绝不用“当前页面”或“最后一个已知 URL”去猜；同输入同输出（无时钟/随机数）。
@@ -59,15 +59,15 @@ function issue(code, index, message, extra = {}) {
 
 /**
  * 把一串 step 按“硬边界”切成 epoch：
- *   - document / tab / window 切换、frameId 变化 → 新 epoch；
- *   - revision 变化不切 epoch（同文档重渲染），记进 epoch.revisions 供重新绑定；
- *   - 同文档同帧的 URL 变化也不切 epoch（SPA 路由），记进 epoch.urlChanges。
+ * - document / tab / window 切换、frameId 变化 → 新 epoch；
+ * - revision 变化不切 epoch（同文档重渲染），记进 epoch.revisions 供重新绑定；
+ * - 同文档同帧的 URL 变化也不切 epoch（SPA 路由），记进 epoch.urlChanges。
  * @param {Array<object>} steps
  * @param {{maxSteps?:number}} [options]
  * @returns {{
- *   epochs:Array<object>, transitions:Array<object>, issues:Array<object>,
- *   summary:{epochs:number, documents:number, frames:number, revisions:number, transitions:number, navigations:number, softChanges:number},
- *   fingerprint:string
+ * epochs:Array<object>, transitions:Array<object>, issues:Array<object>,
+ * summary:{epochs:number, documents:number, frames:number, revisions:number, transitions:number, navigations:number, softChanges:number},
+ * fingerprint:string
  * }}
  */
 export function boundaryEpochs(steps, options = {}) {
@@ -147,7 +147,7 @@ export function boundaryEpochs(steps, options = {}) {
       startEpoch(index, boundary, kind, current);
       continue;
     }
-    // 同 epoch：只记录可能影响元素绑定的软变化。
+ // 同 epoch：只记录可能影响元素绑定的软变化。
     current.endIndex = index;
     current.count += 1;
     if (boundary.revision !== null && (current.revision === null || boundary.revision !== current.revision)) {
@@ -167,7 +167,7 @@ export function boundaryEpochs(steps, options = {}) {
   if (list.length > maxSteps) {
     issues.push(issue('BOUNDARY_STEPS_TRUNCATED', maxSteps, '边界分段超过上限，已截断', { total: list.length, maxSteps }));
   }
-  // 结构性自检：导航边界没有 URL 就无法还原。
+ // 结构性自检：导航边界没有 URL 就无法还原。
   for (const transition of transitions) {
     if (transition.kind === 'document' && !transition.url) {
       issues.push(issue(BOUNDARY_CODES.URL_MISSING, transition.toIndex, '换文档但录制里没有 URL，回放无法导航', {
@@ -262,7 +262,7 @@ function restorationForEpoch(epoch, previousEpoch, context) {
     if (comparison.ok) return { action: 'continue', reason: 'same-window', comparison, boundary, requires: 'none' };
     return restorationForRelation(epoch, current, comparison, context);
   }
-  // 非首个 epoch：录制里已经明确换了窗口，必须按录制顺序还原。
+ // 非首个 epoch：录制里已经明确换了窗口，必须按录制顺序还原。
   if (epoch.boundaryKind === 'tab-switch' || epoch.boundaryKind === 'window-switch') {
     if (epoch.tabId === null || epoch.tabId === undefined) {
       return {
@@ -296,7 +296,7 @@ function restorationForEpoch(epoch, previousEpoch, context) {
       requires: 'frame-switch',
     };
   }
-  // document（含显式 navigate 边界）
+ // document（含显式 navigate 边界）
   if (!epoch.url) {
     return {
       action: 'abort',
@@ -373,7 +373,7 @@ function restorationForRelation(epoch, current, comparison, context) {
       requires: 'sample-identity',
     };
   }
-  // revision / url 变化：层级还在，只是元素身份需要重建。
+ // revision / url 变化：层级还在，只是元素身份需要重建。
   return {
     action: 're-resolve',
     reason: comparison.relation,
@@ -387,13 +387,13 @@ function restorationForRelation(epoch, current, comparison, context) {
  * 生成边界还原计划：与 steps 等长，逐步说明“进入这一步前要做什么”。
  * @param {Array<object>} steps
  * @param {{current?:object, frames?:Array<object>, mode?:string, maxSteps?:number,
- *          allowTabSwitch?:boolean, strictCurrent?:boolean}} [context]
+ * allowTabSwitch?:boolean, strictCurrent?:boolean}} [context]
  * @returns {{
- *   ok:boolean, mode:string, current:object|null, epochs:Array<object>,
- *   transitions:Array<object>, plans:Array<object>, blockers:Array<object>,
- *   warnings:Array<object>, resumeFromIndex:number,
- *   summary:{epochs:number, navigations:number, frameSwitches:number, tabSwitches:number,
- *     reregisters:number, aborts:number, blockers:number, warnings:number}
+ * ok:boolean, mode:string, current:object|null, epochs:Array<object>,
+ * transitions:Array<object>, plans:Array<object>, blockers:Array<object>,
+ * warnings:Array<object>, resumeFromIndex:number,
+ * summary:{epochs:number, navigations:number, frameSwitches:number, tabSwitches:number,
+ * reregisters:number, aborts:number, blockers:number, warnings:number}
  * }}
  */
 export function planBoundaryRestoration(steps, context = {}) {
@@ -450,7 +450,7 @@ export function planBoundaryRestoration(steps, context = {}) {
         message: '当前窗口身份未知，运行期需先采样 documentId 才能判定是否可继续',
       });
     }
-    // 首个“可继续/可还原”的 epoch 起点 = 建议的 resume 位置。
+ // 首个“可继续/可还原”的 epoch 起点 = 建议的 resume 位置。
     if (!resumeFound && (action === 'continue' || action === 're-resolve' || action === 'navigate' || action === 'frame-switch')) {
       resumeFromIndex = epoch.startIndex;
       resumeFound = true;
@@ -483,7 +483,7 @@ export function planBoundaryRestoration(steps, context = {}) {
       };
     }
   }
-  // epoch 为空但 list 非空（例如全部被截断）时兜底。
+ // epoch 为空但 list 非空（例如全部被截断）时兜底。
   if (!boundaryResult.epochs.length && list.length) {
     for (let index = 0; index < list.length; index += 1) {
       plans[index] = {
@@ -553,7 +553,7 @@ export function matchBoundaryEpoch(boundaryResult, currentInput, options = {}) {
   const epochs = boundaryResult && Array.isArray(boundaryResult.epochs) ? boundaryResult.epochs : [];
   if (!epochs.length) return { found: false, index: -1, epoch: null, comparison: null, reason: 'no-epochs' };
   const current = normalizeBoundary(currentInput);
-  // 默认按“文档 + 帧”匹配 epoch：revision/URL 是 epoch 内的软变化，不该让整段失配。
+ // 默认按“文档 + 帧”匹配 epoch：revision/URL 是 epoch 内的软变化，不该让整段失配。
   const mode = normalizeBoundaryMode(options.mode || 'frame');
   let best = null;
   for (const epoch of epochs) {
@@ -650,9 +650,9 @@ export function boundaryBlockerCodes(boundaryPlan) {
  */
 /**
  * 校验“边界的记录顺序”是否自洽（录制侧丢事件会露出来）：
- *  - 同一 documentId 不应该在中间消失再出现（帧重建可能，但需要显式 branch）；
- *  - transition 的 toIndex 必须单调递增；
- *  - epoch 必须连续覆盖 [0, steps.length)。
+ * - 同一 documentId 不应该在中间消失再出现（帧重建可能，但需要显式 branch）；
+ * - transition 的 toIndex 必须单调递增；
+ * - epoch 必须连续覆盖 [0, steps.length)。
  * @returns {{ok:boolean, issues:Array<object>}}
  */
 

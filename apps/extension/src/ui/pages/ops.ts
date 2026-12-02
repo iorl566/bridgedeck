@@ -5,7 +5,7 @@
 // - 本页只发 `bb.record.start/stop/list/export/status` 页面消息并渲染结果，不重算计数；
 // - 目标标签页列表复用 `bb.ui` 的 `tabs` op（已排除扩展页/浏览器内部页）；
 // - `?selftest=1`：真实开始 → 在目标页面真实点一下 → 停止 → 读持久化 → 标题写
-//   `SELFTEST:ok:ops:<recordings>:<events>`（E2E 32）；失败写 fail + 原因。
+//    `SELFTEST:ok:ops:<recordings>:<events>`（E2E 32）；失败写 fail + 原因。
 
 import { el, reportSelftest, setupPage } from '../page.ts';
 import { describeFailure, sendUi } from '../client.ts';
@@ -200,7 +200,7 @@ async function main(): Promise<void> {
     el('div', { className: 'card' }, [listBox]),
   );
 
-  // 目标标签页：来自 bb.ui 的 tabs（background 已排除扩展页/内部页，active 优先）。
+ // 目标标签页：来自 bb.ui 的 tabs（background 已排除扩展页/内部页，active 优先）。
   try {
     const tabsReply = await sendUi<{ tabs?: TabInfo[] }>('tabs', {});
     const tabs = (tabsReply.ok === true ? tabsReply.result?.tabs : []) ?? [];
@@ -219,7 +219,7 @@ async function main(): Promise<void> {
       select.append(option);
     }
   } catch {
-    // 目标列表失败不影响自测（自测会给出结构化失败）
+ // 目标列表失败不影响自测（自测会给出结构化失败）
   }
 
   await refreshStatus().catch(() => undefined);

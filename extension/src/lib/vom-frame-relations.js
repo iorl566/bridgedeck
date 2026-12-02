@@ -2,15 +2,15 @@
 //
 // `observe --frames --vom` 时每个 frame 各自有一份页面图（lib/frame-vom.js 已做命名空间与
 // frame 节点）。本模块把这些子图拼成一张“frame 作为节点”的关系层：
-//   - frame:<frameId> 是显式节点（role=document / frame），参与 contains/owns 关系；
-//   - frame:<frameId> --contains(frame-edge)--> 该 frame 的 roots（真实元素）；
-//   - 父帧里的 iframe 元素 --owns(frame-owner)--> 子帧 frame:<childId>；
-//   - frame:<parentId> --contains(parent-frame)--> frame:<childId>（frame 树本身也是关系）。
+// - frame:<frameId> 是显式节点（role=document / frame），参与 contains/owns 关系；
+// - frame:<frameId> --contains(frame-edge)--> 该 frame 的 roots（真实元素）；
+// - 父帧里的 iframe 元素 --owns(frame-owner)--> 子帧 frame:<childId>；
+// - frame:<parentId> --contains(parent-frame)--> frame:<childId>（frame 树本身也是关系）。
 //
 // 输入容忍三种形态（都来自既有运行时，不新增 CDP 依赖）：
-//   1. lib/frame-vom.js 的整份结果 `{graphs, summary, limits}`；
-//   2. frame 列表，每项带 `.vom` 子图（observe-frames 把子图挂在 frame.vom 上）；
-//   3. `{frameId, url, parentFrameId, graph|vom}` 的松散数组，或直接是子图数组。
+// 1. lib/frame-vom.js 的整份结果 `{graphs, summary, limits}`；
+// 2. frame 列表，每项带 `.vom` 子图（observe-frames 把子图挂在 frame.vom 上）；
+// 3. `{frameId, url, parentFrameId, graph|vom}` 的松散数组，或直接是子图数组。
 //
 // 输出是纯 JSON（可跨 executeScript 边界），每条关系带 confidence/source，多来源合并取最大置信度。
 
@@ -107,7 +107,7 @@ function relationRecord(type, from, to, source, confidence, extra) {
  * @param {object|Array} input 见文件头三种形态
  * @param {{limits?:{frames?:number,relations?:number}}} [options]
  * @returns {{version:number, frames:object[], nodes:object[], relations:object[],
- *            stats:object, limits:object}}
+ * stats:object, limits:object}}
  */
 export function buildCrossFrameRelations(input = {}, options = {}) {
   const collected = collectFrameGraphs(input);
@@ -165,7 +165,7 @@ export function buildCrossFrameRelations(input = {}, options = {}) {
     return frameNodes.get(id);
   };
 
-  // 1) 每帧：frame 节点、roots 的 contains 边、父图里 iframe 元素→子帧节点的 owns 边。
+ // 1) 每帧：frame 节点、roots 的 contains 边、父图里 iframe 元素→子帧节点的 owns 边。
   for (const frame of frames) {
     const graph = frame.graph;
     const nodes = Array.isArray(graph.nodes) ? graph.nodes : [];
@@ -191,7 +191,7 @@ export function buildCrossFrameRelations(input = {}, options = {}) {
       if (!item || item.id == null) continue;
       if (!nodeOwnerFrame.has(String(item.id))) nodeOwnerFrame.set(String(item.id), frame.frameId);
     }
-    // roots：优先 roots 数组，其次 frame 节点出边。
+ // roots：优先 roots 数组，其次 frame 节点出边。
     const roots = new Set();
     for (const root of Array.isArray(graph.roots) ? graph.roots : []) {
       if (root != null) roots.add(String(root));
@@ -199,7 +199,7 @@ export function buildCrossFrameRelations(input = {}, options = {}) {
     for (const edge of edges) {
       if (!edge || edge.type !== 'frame') continue;
       if (String(edge.from) === id && edge.to != null && !String(edge.to).startsWith(FRAME_PREFIX)) roots.add(String(edge.to));
-      // 父图里的 iframe 元素 → 子帧 frame 节点。
+ // 父图里的 iframe 元素 → 子帧 frame 节点。
       if (String(edge.to).startsWith(FRAME_PREFIX)) {
         const childFrameId = frameIdOfNodeId(edge.to);
         if (Number.isInteger(childFrameId)) {
@@ -218,7 +218,7 @@ export function buildCrossFrameRelations(input = {}, options = {}) {
     }
   }
 
-  // 2) frame 树：frame:<parentId> contains frame:<childId>（frame 自身是关系节点）。
+ // 2) frame 树：frame:<parentId> contains frame:<childId>（frame 自身是关系节点）。
   for (const frame of frames) {
     const parentFrameId = normalizeParentFrameId(frame.parentFrameId, frame.frameId);
     if (!Number.isInteger(parentFrameId)) continue;
@@ -233,7 +233,7 @@ export function buildCrossFrameRelations(input = {}, options = {}) {
   }
 
   const frameList = [...frameNodes.values()].map((item) => ({ ...item }));
-  // 深度：从 root frame（parentFrameId 缺失或指向未知帧）向下最多 8 层。
+ // 深度：从 root frame（parentFrameId 缺失或指向未知帧）向下最多 8 层。
   const byFrameId = new Map(frameList.map((item) => [item.frameId, item]));
   for (const item of frameList) {
     let depth = 0;

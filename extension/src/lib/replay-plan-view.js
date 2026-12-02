@@ -1,12 +1,12 @@
 // extension/src/lib/replay-plan-view.js —— 计划派生视图（纯函数，零 chrome 依赖）。
 //
 // replay-plan.js 负责“构建计划”；本文件只做构建之后的派生操作，便于调用方按需引用：
-//   - diffPlans：两份计划按签名对齐，报 added/removed/changed/moved；
-//   - simplifyPlan：合并相邻 wait、去掉尾部 observe、去重相邻幂等动作并重算 token；
-//   - resumePlan：从检查点切出“剩余步骤”，供断点续跑；
-//   - planOutcomeTemplate：每步的执行占位（运行时按 index 记结果）；
-//   - findPlanStep / describeReplayPlan：按 ref 查步、一行摘要；
-//   - recordedStepSignature：显式区分“录制侧签名”与“计划侧签名”。
+// - diffPlans：两份计划按签名对齐，报 added/removed/changed/moved；
+// - simplifyPlan：合并相邻 wait、去掉尾部 observe、去重相邻幂等动作并重算 token；
+// - resumePlan：从检查点切出“剩余步骤”，供断点续跑；
+// - planOutcomeTemplate：每步的执行占位（运行时按 index 记结果）；
+// - findPlanStep / describeReplayPlan：按 ref 查步、一行摘要；
+// - recordedStepSignature：显式区分“录制侧签名”与“计划侧签名”。
 //
 // 约束：纯函数；不修改入参计划（simplifyPlan 返回新对象）；输出有界（moved 最多 32 条）。
 
@@ -49,7 +49,7 @@ export function diffPlans(leftPlan, rightPlan) {
       });
     }
   }
-  // 移动检测：同一签名从一处挪到另一处（只报前 32 条，保持有界）。
+ // 移动检测：同一签名从一处挪到另一处（只报前 32 条，保持有界）。
   const positionOfRight = new Map();
   rightSig.forEach((signature, index) => {
     if (!positionOfRight.has(signature)) positionOfRight.set(signature, []);

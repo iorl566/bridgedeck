@@ -24,7 +24,7 @@ test('router：operation.cancel 不被同 tab 串行队阻塞', async () => {
     return { cancelled: true };
   });
   const waiting = router.handle(frame('wait-for-element', { tabId: 7, selector: '#x' }, 'wait-1'));
-  // 同一 tab 的另一个动作必须排队；取消必须立即返回。
+ // 同一 tab 的另一个动作必须排队；取消必须立即返回。
   const cancellations = await router.handle(frame('operation.cancel', { tabId: 7, id: 'op-1' }, 'cancel-1'));
   assert.equal(cancellations.ok, true);
   if (cancellations.ok) assert.deepEqual(cancellations.result, { cancelled: true });

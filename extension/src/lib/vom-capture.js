@@ -1,14 +1,14 @@
 // lib/vom-capture.js —— VOM 六阶段捕获漏斗（collect → resolve → filter → enrich → rank → emit）。
 //
 // 目标：观测“为什么少了节点”必须可解释。每个阶段固定记录
-//   { name, input, output, dropped, dropReasons: [{reason,count}], ms }
+// { name, input, output, dropped, dropReasons: [{reason,count}], ms }
 // 并输出链式一致的总览 { collected, emitted, dropped, accounted, keptRate, ms }。
 //
 // 两类来源拼进同一套阶段：
-//   - 页面侧（page-lib）只有粗粒度计数器（collected/visited/skippedTag/hidden/stealth/empty/deduped/
-//     emitted/tokens/ms.*），用 `captureStagesFromPageStages` 映射；
-//   - 扩展侧（tools/observation.js）用 `createCaptureTrace` 按真实阶段计时/计数；
-//     没有页面计数时也能独立成立（前两阶段退化为“页面返回的节点数”）。
+// - 页面侧（page-lib）只有粗粒度计数器（collected/visited/skippedTag/hidden/stealth/empty/deduped/
+//    emitted/tokens/ms.*），用 `captureStagesFromPageStages` 映射；
+// - 扩展侧（tools/observation.js）用 `createCaptureTrace` 按真实阶段计时/计数；
+//    没有页面计数时也能独立成立（前两阶段退化为“页面返回的节点数”）。
 //
 // 纯函数 + 可注入时钟，不读 DOM；单测无需浏览器。
 
@@ -145,8 +145,8 @@ export function buildCaptureReport(stageInputs = [], { stageNames = VOM_CAPTURE_
     if (stage.input == null) stage.input = previousOutput == null ? 0 : previousOutput;
     if (stage.output == null) stage.output = stage.input;
     if (stage.dropped > stage.input) stage.dropped = stage.input;
-    // 阶段内 output 应等于 input - dropped；页面计数偶尔有竞态，按 input-output 校正，
-    // 但保留原始 dropped 的可解释性（超出部分记到 accountingGap）。
+ // 阶段内 output 应等于 input - dropped；页面计数偶尔有竞态，按 input-output 校正，
+ // 但保留原始 dropped 的可解释性（超出部分记到 accountingGap）。
     const implied = Math.max(0, stage.input - stage.output);
     stage.impliedDropped = implied;
     previousOutput = stage.output;
@@ -274,10 +274,10 @@ export function pageStagesCaptureReport(stages = {}, options = {}) {
 
 /**
  * 扩展侧逐阶段计时/计数。用法：
- *   const trace = createCaptureTrace();
- *   trace.start('collect'); ... trace.end('collect', { input, output });
- *   trace.drop('resolve', 'hidden', 3);
- *   const report = trace.report();
+ * const trace = createCaptureTrace();
+ * trace.start('collect'); ... trace.end('collect', { input, output });
+ * trace.drop('resolve', 'hidden', 3);
+ * const report = trace.report();
  * 任何阶段都可以只 record 计数（不 start/end，ms=0），未使用的阶段补零。
  */
 export function createCaptureTrace({ now = defaultNow, stageNames = VOM_CAPTURE_STAGES, meta = null } = {}) {

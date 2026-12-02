@@ -3,16 +3,16 @@
 // 背景：视频录制（video.js + offscreen MediaRecorder + OPFS 分片）只记“分片字节/时长”，
 // 崩溃或掉帧后调用方看到的是“duration 变短/分片数变少”，拿不到“丢在哪个时间段、时间戳是否
 // 单调、能否用最近关键帧补”的证据。本模块把视频帧看成带 PTS 的区间，做纯函数对账：
-//   * expectedTimeline()          —— 按 fps/时长生成期望帧时间轴（startMs/durationMs）；
-//   * normalizeVideoFrame()       —— 规整 tMs/pts/durationMs/keyframe/bytes/hash；
-//   * reconcileVideoFrames()      —— 对账：丢帧/重叠/乱序/PTS 非单调/尾部未覆盖/时长偏差；
-//   * planVideoFrameRepair()      —— 结论 → 修复建议：accept / pad（补静帧）/ reencode（关键帧重编）/ restart；
-//   * videoFrameWire()/describeVideoFrames() —— 协议字段与一行日志。
+// * expectedTimeline() —— 按 fps/时长生成期望帧时间轴（startMs/durationMs）；
+// * normalizeVideoFrame() —— 规整 tMs/pts/durationMs/keyframe/bytes/hash；
+// * reconcileVideoFrames() —— 对账：丢帧/重叠/乱序/PTS 非单调/尾部未覆盖/时长偏差；
+// * planVideoFrameRepair() —— 结论 → 修复建议：accept / pad（补静帧）/ reencode（关键帧重编）/ restart；
+// * videoFrameWire()/describeVideoFrames() —— 协议字段与一行日志。
 //
 // 与 longshot 的帧台账共用 capture-frame-ledger 的摘要/覆盖工具，但时间轴语义独立：
-//   - 时间单位毫秒；durationMs 缺省按 1000/fps 推；
-//   - “丢帧”只在 duration 内定义：最后不足一帧的尾巴按 50% 容差处理；
-//   - 修复只给计划，不触发 MediaRecorder/WebCodecs（运行时在 lib/video-segment-compress 里执行）。
+// - 时间单位毫秒；durationMs 缺省按 1000/fps 推；
+// - “丢帧”只在 duration 内定义：最后不足一帧的尾巴按 50% 容差处理；
+// - 修复只给计划，不触发 MediaRecorder/WebCodecs（运行时在 lib/video-segment-compress 里执行）。
 
 import { digestText, frameCoverage } from './capture-frame-ledger.js';
 
@@ -35,16 +35,16 @@ export const VIDEO_FRAME_CODES = Object.freeze({
 
 export const VIDEO_FRAME_DEFAULTS = Object.freeze({
   fps: 30,
-  // 单帧时长容差：默认 1.5 帧（MediaRecorder 的帧时长本来就有抖动）。
+ // 单帧时长容差：默认 1.5 帧（MediaRecorder 的帧时长本来就有抖动）。
   toleranceFrames: 1.5,
-  // 时间轴尾部容差：最后不足 1 帧的尾巴不算丢帧。
+ // 时间轴尾部容差：最后不足 1 帧的尾巴不算丢帧。
   tailToleranceFrames: 1,
-  // 关键帧最大间隔（ms）：超过则提示关键帧稀疏，重编/恢复更贵。
+ // 关键帧最大间隔（ms）：超过则提示关键帧稀疏，重编/恢复更贵。
   maxKeyframeGapMs: 4000,
-  // 丢帧比例告警阈值。
+ // 丢帧比例告警阈值。
   droppedWarnRatio: 0.02,
   droppedErrorRatio: 0.1,
-  // 单次对账最多列出的丢帧区间。
+ // 单次对账最多列出的丢帧区间。
   maxGaps: 32,
 });
 
@@ -110,7 +110,7 @@ export function normalizeVideoFrame(frame, options = {}) {
   const index = intOr(frame.index, -1);
   if (index < 0) return { ok: false, reason: 'bad-index', frame: null };
   const startMs = Math.max(0, finiteOr(frame.startMs != null ? frame.startMs : (frame.tMs != null ? frame.tMs : frame.pts), 0));
-  // 时长 0/缺省都按“一帧”补齐（MediaRecorder 的 fragment 可能不带 duration）。
+ // 时长 0/缺省都按“一帧”补齐（MediaRecorder 的 fragment 可能不带 duration）。
   const rawDuration = frame.durationMs != null ? frame.durationMs : frame.duration;
   const durationMs = finiteNonNegative(rawDuration) > 0 ? Math.max(0, Number(rawDuration)) : (1000 / fps);
   if (!(durationMs > 0)) return { ok: false, reason: 'bad-duration', frame: null };
@@ -188,7 +188,7 @@ function timelineChecks(frames, options) {
   const frameMs = 1000 / fps;
   const tolerance = Math.max(0, finiteOr(options.toleranceMs, frameMs * VIDEO_FRAME_DEFAULTS.toleranceFrames));
   const findings = [];
-  // 先用“输入顺序”检测 PTS 回归/乱序（排序后就看不出来了）。
+ // 先用“输入顺序”检测 PTS 回归/乱序（排序后就看不出来了）。
   let inputNonMonotonic = 0;
   for (let position = 1; position < frames.length; position += 1) {
     if (frames[position].startMs < frames[position - 1].startMs) inputNonMonotonic += 1;
@@ -214,7 +214,7 @@ function timelineChecks(frames, options) {
   if (duplicates.length) {
     findings.push({ code: VIDEO_FRAME_CODES.DUPLICATE_PTS, severity: 'warn', count: duplicates.length, detail: '存在重复 PTS 的帧' });
   }
-  // 覆盖与丢帧区间（时间轴模式）。
+ // 覆盖与丢帧区间（时间轴模式）。
   const gaps = [];
   let cursor = 0;
   for (const frame of ordered) {
@@ -246,7 +246,7 @@ function timelineChecks(frames, options) {
       findings.push({ code: VIDEO_FRAME_CODES.TAIL_UNCOVERED, severity: 'warn', uncoveredMs: durationMs - lastEnd, detail: '录制时间轴尾部没有帧覆盖' });
     }
   }
-  // 关键帧间隔：稀疏关键帧 → 重编/恢复代价高（info 级提示）。
+ // 关键帧间隔：稀疏关键帧 → 重编/恢复代价高（info 级提示）。
   const keyframes = ordered.filter((frame) => frame.keyframe);
   let maxKeyframeGapMs = 0;
   for (let position = 1; position < keyframes.length; position += 1) {
@@ -276,9 +276,9 @@ function timelineChecks(frames, options) {
  * 视频时间轴帧级对账（唯一入口）。
  *
  * @param {{
- *   frames?: object[], fragments?: object[], expected?: object[],
- *   durationMs?: number, fps?: number, startMs?: number,
- *   toleranceMs?: number, now?: number,
+ * frames?: object[], fragments?: object[], expected?: object[],
+ * durationMs?: number, fps?: number, startMs?: number,
+ * toleranceMs?: number, now?: number,
  * }} [params]
  * @returns {object} report（ok/action/counts/gaps/findings/coverage/evidence）
  */
@@ -300,7 +300,7 @@ export function reconcileVideoFrames(params = {}) {
   const coverage = frameCoverage(normalized.map((frame) => ({ startMs: frame.startMs, durationMs: frame.durationMs, index: frame.index })), {
     mode: 'time',
     totalMs: durationMs,
-    // 帧时长抖动是常态：小于半帧的缝在覆盖口径里视为已覆盖（与丢帧判定同一容差）。
+ // 帧时长抖动是常态：小于半帧的缝在覆盖口径里视为已覆盖（与丢帧判定同一容差）。
     tolerance: frameMs * 0.5,
   });
   const findings = [...checks.findings];
@@ -379,10 +379,10 @@ export function reconcileVideoFrames(params = {}) {
 
 /**
  * 修复建议：
- *   accept   —— 无 error，直接收；
- *   pad      —— 有丢帧但可用帧占多数：在缺口处补静帧/重复上一帧（不重编）；
- *   reencode —— 丢帧严重或时间轴错乱：按关键帧重编（成本高）；
- *   restart  —— 全空/完全不可用：重录。
+ * accept —— 无 error，直接收；
+ * pad —— 有丢帧但可用帧占多数：在缺口处补静帧/重复上一帧（不重编）；
+ * reencode —— 丢帧严重或时间轴错乱：按关键帧重编（成本高）；
+ * restart —— 全空/完全不可用：重录。
  * 返回的 ranges 是“要补/要重编”的时间区间，供 video-segment-compress 预算。
  */
 export function planVideoFrameRepair(report) {

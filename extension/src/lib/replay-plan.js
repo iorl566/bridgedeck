@@ -3,18 +3,18 @@
 // 输入可以是：录制程序（record-program.js buildRecordProgram 的 {nodes,loops,segments}）、
 // 一组 step、preflightReplay() 的 {replayPlan,token,...}、或录制事件数组（每条带 recordStep）。
 // 输出一份“可执行、可解释、可校验”的计划：
-//   - steps：展开 loop/repeat、插入 wait 与 human-gate、去重相邻幂等重复后的线性步骤；
-//   - phases：按 replay-boundary 的 epoch 切出的阶段（换文档/换帧/换 tab）；
-//   - checkpoints：边界/人工点/固定间隔处的恢复点；
-//   - boundaries：边界还原计划（navigate / frame-switch / abort…）；
-//   - targets：目标还原计划（exact / fallback / ambiguous / planned…）；
-//   - schedule：纯相对时间线（不读时钟），预算与阻塞项；
-//   - fingerprint/token：同输入必得同 token，用于幂等与“同一程序重复回放”判定。
+// - steps：展开 loop/repeat、插入 wait 与 human-gate、去重相邻幂等重复后的线性步骤；
+// - phases：按 replay-boundary 的 epoch 切出的阶段（换文档/换帧/换 tab）；
+// - checkpoints：边界/人工点/固定间隔处的恢复点；
+// - boundaries：边界还原计划（navigate / frame-switch / abort…）；
+// - targets：目标还原计划（exact / fallback / ambiguous / planned…）；
+// - schedule：纯相对时间线（不读时钟），预算与阻塞项；
+// - fingerprint/token：同输入必得同 token，用于幂等与“同一程序重复回放”判定。
 //
 // 不变量：
-//   - 确定性：同输入 → 逐字节相同的计划（无 Date.now / Math.random / Map 迭代序依赖）；
-//   - 只加字段：不消费/不修改既有命令结果，计划是“旁路证据”；
-//   - 不猜：没有 URL 的换文档、无快照的验证、匿名目标都在 blockers 里显式列出。
+// - 确定性：同输入 → 逐字节相同的计划（无 Date.now / Math.random / Map 迭代序依赖）；
+// - 只加字段：不消费/不修改既有命令结果，计划是“旁路证据”；
+// - 不猜：没有 URL 的换文档、无快照的验证、匿名目标都在 blockers 里显式列出。
 //
 // 运行时消费者：extension/src/replay.js（network.replay / debug replay / record export
 // 三条路径共用 buildReplayPlan + summarizeReplayPlan）。
@@ -169,7 +169,7 @@ export function normalizePlanStep(node, index, options = {}) {
   let boundary = source.boundary && typeof source.boundary === 'object'
     ? normalizeBoundary(source.boundary)
     : boundaryFromStep(source);
-  // 计划节点（未执行过的 navigate）常把 URL 放在 params/branch 里，而不是 evidence。
+ // 计划节点（未执行过的 navigate）常把 URL 放在 params/branch 里，而不是 evidence。
   if (!boundary.url) {
     const urlCandidate = (source.branch && source.branch.url)
       || (source.params && typeof source.params.url === 'string' ? source.params.url : '');
@@ -311,7 +311,7 @@ export function expandLoops(steps, loops, limits) {
     }
     if (count > 1) blocks.push({ from, to, count });
   }
-  // 重叠的循环块无法无语义地展开：只保留外层（更早开始、更晚结束），并告警。
+ // 重叠的循环块无法无语义地展开：只保留外层（更早开始、更晚结束），并告警。
   blocks.sort((left, right) => left.from - right.from || right.to - left.to);
   const kept = [];
   for (const block of blocks) {
@@ -344,7 +344,7 @@ export function expandLoops(steps, loops, limits) {
     }
     position = block.to;
   }
-  // step 级 repeat（录制期“同签名连续动作”的计数）在 loop 展开之后处理。
+ // step 级 repeat（录制期“同签名连续动作”的计数）在 loop 展开之后处理。
   const repeated = [];
   let repeatClamped = 0;
   for (const step of out) {
@@ -395,7 +395,7 @@ export function insertWaitsAndHuman(steps, limits) {
     if (waitMs > 0) {
       const previous = out[out.length - 1];
       if (previous && previous.kind === 'wait') {
-        // 连续等待合并（确定性：取上限截断后的和）。
+ // 连续等待合并（确定性：取上限截断后的和）。
         previous.ms = Math.min(previous.ms + waitMs, lim.maxWaitMs);
         previous.merged = (previous.merged || 1) + 1;
         if (step.kind === 'wait') continue;
@@ -422,7 +422,7 @@ export function insertWaitsAndHuman(steps, limits) {
         waits += 1;
       }
     }
-    // 显式 wait 步骤已经由上面的合成 wait 表达，不再原样入列。
+ // 显式 wait 步骤已经由上面的合成 wait 表达，不再原样入列。
     if (step.kind === 'wait' && waitMs > 0) {
       if (!(out[out.length - 1] && out[out.length - 1].kind === 'wait')) out.push(step);
       continue;
@@ -462,7 +462,7 @@ export function insertWaitsAndHuman(steps, limits) {
       ...(gated ? { gateSourceIndex: step.sourceIndex } : {}),
     });
   }
-  // 连续 wait 合并后可能超过 maxWaitMs：显式告警（不静默截断）。
+ // 连续 wait 合并后可能超过 maxWaitMs：显式告警（不静默截断）。
   for (const step of out) {
     if (step.kind === 'wait' && Number(step.ms) >= lim.maxWaitMs) {
       warnings.push({ code: PLAN_CODES.WAIT_CAPPED, forIndex: step.forIndex, ms: step.ms, max: lim.maxWaitMs, message: '等待被上限截断' });
@@ -499,8 +499,8 @@ export function dedupeSafe(steps, options = {}) {
   let previous = null;
   for (const step of list) {
     const signature = planStepSignature(step);
-    // 只合并“同一次录制步骤的重复投递/合并残留”：ref 与 sourceIndex 必须相同，
-    // 且循环/重复展开出来的不同迭代绝不能互相合并。
+ // 只合并“同一次录制步骤的重复投递/合并残留”：ref 与 sourceIndex 必须相同，
+ // 且循环/重复展开出来的不同迭代绝不能互相合并。
     const sameOrigin = previous
       && previous.signature === signature
       && String(step.ref || '') === String(previous.step.ref || '')
@@ -665,11 +665,11 @@ export function planToken(fingerprint, salt) {
  * 构建确定性回放计划。
  * @param {unknown} input 见文件头。
  * @param {{salt?:string, knownTokens?:string[], token?:string, allowDuplicate?:boolean,
- *          current?:object, frames?:Array<object>, mode?:string, snapshots?:unknown,
- *          requireSnapshot?:boolean, requireHumanValues?:boolean, allowNonIdempotent?:boolean,
- *          allowTabSwitch?:boolean, strictCurrent?:boolean, dedupeIdempotent?:boolean,
- *          limits?:object, blockers?:Array<object>, validationIssues?:Array<object>,
- *          preflight?:object, source?:string, maxSteps?:number}} [options]
+ * current?:object, frames?:Array<object>, mode?:string, snapshots?:unknown,
+ * requireSnapshot?:boolean, requireHumanValues?:boolean, allowNonIdempotent?:boolean,
+ * allowTabSwitch?:boolean, strictCurrent?:boolean, dedupeIdempotent?:boolean,
+ * limits?:object, blockers?:Array<object>, validationIssues?:Array<object>,
+ * preflight?:object, source?:string, maxSteps?:number}} [options]
  * @returns {object}
  */
 export function buildReplayPlan(input, options = {}) {
@@ -748,7 +748,7 @@ export function buildReplayPlan(input, options = {}) {
     });
   }
 
-  // 与 preflightReplay 对齐的语义：非幂等动作需显式允许；human-gate 缺值需阻断。
+ // 与 preflightReplay 对齐的语义：非幂等动作需显式允许；human-gate 缺值需阻断。
   if (options.allowNonIdempotent !== true) {
     for (const step of steps) {
       if (step.kind !== 'action' || step.idempotent === true) continue;
@@ -763,7 +763,7 @@ export function buildReplayPlan(input, options = {}) {
   }
   if (options.requireHumanValues !== false) {
     for (const step of steps) {
-      // 合成 human 步骤只是暂停点，补值检查看它后面的动作步骤。
+ // 合成 human 步骤只是暂停点，补值检查看它后面的动作步骤。
       if (!step.humanGate || step.kind === 'human') continue;
       const value = step.params && step.params.value;
       if (value === undefined || value === '') {
@@ -798,7 +798,7 @@ export function buildReplayPlan(input, options = {}) {
   if (duplicate) {
     blockers.push({ code: PLAN_CODES.DUPLICATE, index: -1, message: '同一计划已回放（幂等 token 命中）', token, source: 'plan' });
   }
-  // 外部（preflight / 命令参数校验 / 网络请求校验）带来的阻断项：原样并入，带 source。
+ // 外部（preflight / 命令参数校验 / 网络请求校验）带来的阻断项：原样并入，带 source。
   for (const extra of Array.isArray(options.blockers) ? options.blockers : []) {
     if (!extra || typeof extra !== 'object') continue;
     blockers.push({

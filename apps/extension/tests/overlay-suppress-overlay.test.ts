@@ -66,7 +66,7 @@ class FakeElement {
 
   set textContent(value: string) {
     this.text = String(value);
-    // 真 DOM 的 textContent 赋值会替换所有子节点；fake 也清掉，避免残留节点被 getElementById 找到。
+ // 真 DOM 的 textContent 赋值会替换所有子节点；fake 也清掉，避免残留节点被 getElementById 找到。
     this.children.length = 0;
   }
 
@@ -250,7 +250,7 @@ function createFakeDom(): { doc: Document; win: Window; raw: FakeDocument } {
   const win: FakeWindowLike = {
     getComputedStyle(element: FakeElement) {
       return {
-        // 真浏览器里 visibility 默认 visible（与父级无关时）；display 默认 block。
+ // 真浏览器里 visibility 默认 visible（与父级无关时）；display 默认 block。
         visibility: element.style.visibility || 'visible',
         display: element.style.display || 'block',
       };
@@ -284,7 +284,7 @@ test('takeover 浮层：注入 closed shadow host 且带固定 id/data-bb-ui 标
   assert.equal(state.visible, true);
   assert.equal(state.suppressed, false);
   assert.equal(state.cardRendered, true);
-  // computed visibility 语义：默认 visible（E2E 24d 的判据）
+ // computed visibility 语义：默认 visible（E2E 24d 的判据）
   assert.equal(state.visibility, 'visible');
 });
 
@@ -344,21 +344,21 @@ test('takeover 浮层：没有浮层时抑制/恢复是 no-op（best-effort，�
 
 test('takeover 浮层：op handler 按 visible/hidden 分派，空参数只读', () => {
   const { doc, win, raw } = createFakeDom();
-  // hidden:false 在未安装时是 no-op（截图恢复语义）
+ // hidden:false 在未安装时是 no-op（截图恢复语义）
   const noop = handleTakeoverOverlayOp({ hidden: false }, { doc, win });
   assert.equal(noop.attached, false);
-  // visible:true 安装
+ // visible:true 安装
   const shown = handleTakeoverOverlayOp({ visible: true }, { doc, win });
   assert.equal(shown.attached, true);
   assert.equal(shown.visible, true);
-  // hidden:true 抑制
+ // hidden:true 抑制
   const hidden = handleTakeoverOverlayOp({ hidden: true }, { doc, win });
   assert.equal(hidden.visibility, 'hidden');
-  // 只读状态
+ // 只读状态
   const state = handleTakeoverOverlayOp({}, { doc, win });
   assert.equal(state.attached, true);
   assert.equal(state.suppressed, true);
-  // visible:false 卸载
+ // visible:false 卸载
   const gone = handleTakeoverOverlayOp({ visible: false }, { doc, win });
   assert.equal(gone.attached, false);
   assert.equal(hostOf(raw), null);
@@ -373,6 +373,6 @@ test('takeover 浮层：remove 与状态查询幂等', () => {
   const state = takeoverOverlayState({ doc, win });
   assert.equal(state.attached, false);
   assert.equal(state.visible, false);
-  // 再 remove 一次不抛错
+ // 再 remove 一次不抛错
   assert.equal(removeTakeoverOverlay({ doc, win }).attached, false);
 });

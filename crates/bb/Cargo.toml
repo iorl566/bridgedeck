@@ -1,0 +1,19 @@
+[package]
+name = "bb"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "multicall 单可执行入口：CLI / daemon / MCP 由一个二进制分派（W1 主线）"
+
+[[bin]]
+name = "bb"
+path = "src/main.rs"
+
+[dependencies]
+bb-cli = { version = "0.1.0", path = "../bb-cli" }
+bb-daemon = { version = "0.1.0", path = "../bb-daemon" }
+bb-mcp = { version = "0.1.0", path = "../bb-mcp" }
+
+[lints]
+workspace = true

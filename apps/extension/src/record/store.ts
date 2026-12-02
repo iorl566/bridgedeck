@@ -6,7 +6,7 @@
 //
 // 存储策略：
 // - 写入时同时尝试 session（SW 生命周期内快、配额大）与 local（跨浏览器重启）；任一处成功
-//   即视为持久化成功，backend 记录实际落点；
+//    即视为持久化成功，backend 记录实际落点；
 // - 两处都失败时裁剪事件后保留在内存，返回 saved=false + warning（不抛异常，不让 stop 失败）；
 // - 读取时按 local → session → 内存的顺序取第一份可解析的列表（同一份逻辑数据）；
 // - 配额兜底：超过 RECORD_MAX_RECORDINGS 的旧录制、单条超过 RECORD_MAX_EVENTS 的事件直接裁剪。
@@ -100,12 +100,12 @@ export class RecordStore {
           : 'memory';
   }
 
-  /** 当前可用的存储后端描述（诊断/页面显示用）。 */
+ /** 当前可用的存储后端描述（诊断/页面显示用）。 */
   backendKind(): RecordStoreBackend {
     return this.lastBackend;
   }
 
-  /** 仅内存快照（不读 storage；测试/诊断用）。 */
+ /** 仅内存快照（不读 storage；测试/诊断用）。 */
   memorySnapshot(): Recording[] {
     return this.memory.map(cloneRecording);
   }
@@ -123,7 +123,7 @@ export class RecordStore {
     }
   }
 
-  /** 读取历史录制（local → session → 内存）。 */
+ /** 读取历史录制（local → session → 内存）。 */
   async load(): Promise<Recording[]> {
     const local = await this.readArea(this.areas.local);
     if (local && local.length) {
@@ -140,13 +140,13 @@ export class RecordStore {
     return this.memory.map(cloneRecording);
   }
 
-  /** 写入一条录制（前插、裁剪；session/local 都尝试；都不行时留在内存）。 */
+ /** 写入一条录制（前插、裁剪；session/local 都尝试；都不行时留在内存）。 */
   async save(recording: Recording): Promise<RecordSaveResult> {
     if (!isRecording(recording)) {
       return { saved: false, backend: this.memory.length ? this.backendKind() : 'memory', warning: '录制形状非法，未持久化', recordings: this.memory.length };
     }
     const trimmed: Recording = this.trimRecording(recording);
-    // 最新一条保留步骤截图（导出 trace 时用）；旧录制去掉截图，避免配额被历史图片吃光。
+ // 最新一条保留步骤截图（导出 trace 时用）；旧录制去掉截图，避免配额被历史图片吃光。
     const older = this.memory.filter((item) => item.id !== trimmed.id).map(stripScreenshots);
     const next: Recording[] = [trimmed, ...older].slice(0, this.maxRecordings);
     this.memory = next;
@@ -182,12 +182,12 @@ export class RecordStore {
       this.lastBackend = backend;
       return { saved: true, backend, warning: '', recordings: next.length };
     }
-    // 两处都失败：退化为内存（已捕获步骤仍可 list），并如实给出 warning。
+ // 两处都失败：退化为内存（已捕获步骤仍可 list），并如实给出 warning。
     this.lastBackend = 'memory';
     return { saved: false, backend: 'memory', warning: warnings.join('；') || '存储写入失败，录制只在内存中', recordings: next.length };
   }
 
-  /** 删除一条录制；返回删除条数。 */
+ /** 删除一条录制；返回删除条数。 */
   async remove(id: string): Promise<number> {
     const wanted = String(id ?? '');
     if (!wanted) return 0;
@@ -199,12 +199,12 @@ export class RecordStore {
     try {
       if (this.areas.session) await this.areas.session.set({ [RECORDINGS_KEY]: payload });
     } catch {
-      // 删除失败不回滚内存：下一次 save/load 会再对齐
+ // 删除失败不回滚内存：下一次 save/load 会再对齐
     }
     try {
       if (this.areas.local) await this.areas.local.set({ [RECORDINGS_KEY]: payload });
     } catch {
-      // 同上
+ // 同上
     }
     return removed;
   }

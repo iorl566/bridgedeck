@@ -1,23 +1,23 @@
 // extension/src/lib/replay-boundary.js —— 录制→回放的边界还原单源（纯函数，零 chrome 依赖）。
 //
 // 录制侧（record-steps.js / record-events.js）给每条 step 挂了
-//   evidence: { seq, frameId, documentId, revision, url, actor, at }
+// evidence: { seq, frameId, documentId, revision, url, actor, at }
 // 以及 event.boundary: { documentId, frameId, revision }。回放时这些身份几乎必然变化：
 // SPA 重渲染会换 documentId、导航会换 frame 与 document、DOM 代数（revision）会推进。
 // 本模块负责“单点判定 + 帧树 + 同窗口分段”：
-//   1) 录制的 step 还能不能“在同一个窗口里”重放（compareBoundary / canReplayInWindow）；
-//   2) 帧树关系（framePathOf / frameRelation）与批量同窗口区间（replayWindowSegments）。
+// 1) 录制的 step 还能不能“在同一个窗口里”重放（compareBoundary / canReplayInWindow）；
+// 2) 帧树关系（framePathOf / frameRelation）与批量同窗口区间（replayWindowSegments）。
 // 换窗口时的整体还原规划（epoch 切分、navigate/frame-switch/abort）在
 // replay-boundary-plan.js —— 本文件被它 import，保持单向依赖。
 // 全程不猜：拿不到可证明的信息就给原因，绝不“换个选择器硬跑”。
 //
 // 设计约束：
-//   - 纯函数：同输入同输出，不读时钟、不用随机数、不访问 chrome/node 全局；
-//   - 复用 record-steps 的 stableHash，指纹与录制侧/计划侧保持一致；
-//   - 判定与根 lib/replay-timeline.mjs 兼容：同样只用 documentId/frameId/revision
-//     三个字段做“同窗口”判定，reason 字符串保持 'document-changed' /
-//     'frame-changed' / 'revision-changed' / 'same-window'，便于既有调用方迁移；
-//   - 本模块只“判定 + 规划”，不改任何既有字段，也不执行副作用。
+// - 纯函数：同输入同输出，不读时钟、不用随机数、不访问 chrome/node 全局；
+// - 复用 record-steps 的 stableHash，指纹与录制侧/计划侧保持一致；
+// - 判定与根 lib/replay-timeline.mjs 兼容：同样只用 documentId/frameId/revision
+//    三个字段做“同窗口”判定，reason 字符串保持 'document-changed' /
+//    'frame-changed' / 'revision-changed' / 'same-window'，便于既有调用方迁移；
+// - 本模块只“判定 + 规划”，不改任何既有字段，也不执行副作用。
 
 import { stableHash } from '../record-steps.js';
 
@@ -35,10 +35,10 @@ export const BOUNDARY_RELATIONS = Object.freeze({
 });
 
 /** 判定严格度：
- *  - exact    文档/帧/revision/url 都必须一致（回放中最严，默认）；
- *  - document 只要文档一致即可（同一文档内允许帧/代数/路由变化）；
- *  - frame    文档 + 帧一致（帧内允许代数/路由变化）；
- *  - loose    只拒绝“可证明的换文档”，证据不足时放行（用于诊断/预览）。
+ * - exact 文档/帧/revision/url 都必须一致（回放中最严，默认）；
+ * - document 只要文档一致即可（同一文档内允许帧/代数/路由变化）；
+ * - frame 文档 + 帧一致（帧内允许代数/路由变化）；
+ * - loose 只拒绝“可证明的换文档”，证据不足时放行（用于诊断/预览）。
  */
 export const BOUNDARY_MODES = Object.freeze(['exact', 'document', 'frame', 'loose']);
 
@@ -176,7 +176,7 @@ export function normalizeUrlKey(url) {
   try {
     const parsed = new URL(raw);
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-      // 非 http(s)（about:/data:/mailto:）不当作可导航 URL，退回原文比较。
+ // 非 http(s)（about:/data:/mailto:）不当作可导航 URL，退回原文比较。
       return { url: raw, origin: '', path: raw, key: raw, valid: false };
     }
     const origin = parsed.origin;
@@ -203,14 +203,14 @@ function normalizeTabId(value) {
 
 /**
  * 归一化一个边界。入参可以是：
- *   - 任意对象（直接读 documentId/frameId/revision/url/tabId 等）；
- *   - step（会读 step.evidence、step.boundary、step.branch）；
- *   - 已是归一化边界（幂等）。
+ * - 任意对象（直接读 documentId/frameId/revision/url/tabId 等）；
+ * - step（会读 step.evidence、step.boundary、step.branch）；
+ * - 已是归一化边界（幂等）。
  * 字段优先级：入参顶层 > evidence > boundary。
  * @param {unknown} input
  * @returns {{version:number, documentId:string, documentKind:string, frameId:number,
- *   revision:number|null, url:string, urlKey:string, urlOrigin:string,
- *   navigationId:string, loaderId:string, tabId:number|null}}
+ * revision:number|null, url:string, urlKey:string, urlOrigin:string,
+ * navigationId:string, loaderId:string, tabId:number|null}}
  */
 export function normalizeBoundary(input) {
   const source = input && typeof input === 'object' ? input : {};
@@ -347,11 +347,11 @@ export function boundarySeverity(relation) {
  * @param {unknown} afterInput 当前/回放时的边界。
  * @param {{mode?:'exact'|'document'|'frame'|'loose'}} [options]
  * @returns {{
- *   ok:boolean, relation:string, reason:string, mode:string, severity:string,
- *   checks:{document:object, frame:object, revision:object, url:object, tab:object},
- *   reasons:Array<object>, documentChanged:boolean|null, frameChanged:boolean,
- *   revisionChanged:boolean|null, urlChanged:boolean|null, tabChanged:boolean|null,
- *   detail:string
+ * ok:boolean, relation:string, reason:string, mode:string, severity:string,
+ * checks:{document:object, frame:object, revision:object, url:object, tab:object},
+ * reasons:Array<object>, documentChanged:boolean|null, frameChanged:boolean,
+ * revisionChanged:boolean|null, urlChanged:boolean|null, tabChanged:boolean|null,
+ * detail:string
  * }}
  */
 export function compareBoundary(beforeInput, afterInput, options = {}) {
@@ -386,7 +386,7 @@ export function compareBoundary(beforeInput, afterInput, options = {}) {
   else if (frameChanged) relation = BOUNDARY_RELATIONS.FRAME_CHANGED;
   else if (revSame === false) relation = BOUNDARY_RELATIONS.REVISION_CHANGED;
   else if (urlSame === false) relation = BOUNDARY_RELATIONS.URL_CHANGED;
-  // tab 变化比文档更“外层”：两者都变时报 tab-changed，计划侧仍需导航+换 tab。
+ // tab 变化比文档更“外层”：两者都变时报 tab-changed，计划侧仍需导航+换 tab。
   if (tabSame === false) relation = 'tab-changed';
 
   const checks = {
@@ -506,7 +506,7 @@ export function normalizeFrameList(frames) {
       url: normalizeText(frame.url, BOUNDARY_LIMITS.maxUrl),
     });
   }
-  // 按 frameId 稳定排序，保证同集合不同输入顺序得到同一输出。
+ // 按 frameId 稳定排序，保证同集合不同输入顺序得到同一输出。
   out.sort((left, right) => left.frameId - right.frameId);
   return out;
 }

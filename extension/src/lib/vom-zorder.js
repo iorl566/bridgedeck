@@ -1,15 +1,15 @@
 // lib/vom-zorder.js —— 绘制栈（paint-order）/ 遮挡链 / 命中测试的显式模型（纯函数，可单测）。
 //
 // 与 lib/vom-visibility.js 的分工：
-//   - vom-visibility 回答“这个节点能不能看/能不能点”（per-node gate，给丢弃原因）；
-//   - 本模块回答“当前页面到底按什么顺序画、一个点最先落到谁、谁挡住了谁”的**链式证据**：
-//       1) stack：层事实 + 节点几何合并、去重后的绘制栈（后 → 前），带 rank/zIndex/paintOrder；
-//       2) chains：每个节点被哪些更靠前的元素覆盖（front → back，多条而不是只记第一个），
-//          以及“遮挡者又是否被别的元素挡住”的两跳归因；
-//       3) hit：给一组采样点（视口中心/四分点/显式探针）做 pâint-order 命中测试，
-//          明确 pointer-events:none 被穿透、阻挡层命中，而不是假装知道；
-//       4) evidence/missing：没有几何、没有层、没有 hitTest 事实时结构化标注缺失，
-//          不补造 z-index / rect / 命中结果。
+// - vom-visibility 回答“这个节点能不能看/能不能点”（per-node gate，给丢弃原因）；
+// - 本模块回答“当前页面到底按什么顺序画、一个点最先落到谁、谁挡住了谁”的**链式证据**：
+//    1) stack：层事实 + 节点几何合并、去重后的绘制栈（后 → 前），带 rank/zIndex/paintOrder；
+//    2) chains：每个节点被哪些更靠前的元素覆盖（front → back，多条而不是只记第一个），
+//    以及“遮挡者又是否被别的元素挡住”的两跳归因；
+//    3) hit：给一组采样点（视口中心/四分点/显式探针）做 pâint-order 命中测试，
+//    明确 pointer-events:none 被穿透、阻挡层命中，而不是假装知道；
+//    4) evidence/missing：没有几何、没有层、没有 hitTest 事实时结构化标注缺失，
+//    不补造 z-index / rect / 命中结果。
 //
 // 纯函数：不读 DOM、不碰 CDP。输入全部来自 observe 已采集的事实。
 
@@ -89,7 +89,7 @@ function containsPoint(rect, point) {
 /** 稳定 id：ref > stableRef > 图 key > DOM id#domId > 合成下标；没有身份时返回 null。 */
 export function zorderId(item, fallbackIndex = -1) {
   if (!item || typeof item !== 'object') return null;
-  // 观察节点优先用 ref（@eN）/stableRef，DOM id 只是页面属性，跨帧可能重复。
+ // 观察节点优先用 ref（@eN）/stableRef，DOM id 只是页面属性，跨帧可能重复。
   if (item.ref) return String(item.ref);
   if (item.stableRef) return String(item.stableRef);
   if (item.graphKey) return 'vom:' + String(item.graphKey);
@@ -188,8 +188,8 @@ export function compareZorder(a, b) {
 }
 
 function mergeItem(previous, next) {
-  // 层事实一般没有几何/z-index 细节；节点事实有几何和 hitTest。同 id 时合并成一条，
-  // 层提供 blocking/kind，节点提供 rect/pointerEvents/paintOrder。
+ // 层事实一般没有几何/z-index 细节；节点事实有几何和 hitTest。同 id 时合并成一条，
+ // 层提供 blocking/kind，节点提供 rect/pointerEvents/paintOrder。
   return {
     ...previous,
     ...next,
@@ -326,7 +326,7 @@ export function buildZOrderModel(input = {}) {
         id: target.id,
         occluders,
         top: occluders[0].id,
-        // 两跳归因：最前面的遮挡者自己是否也被挡住（用于判断“真正挡在前面的是谁”）。
+ // 两跳归因：最前面的遮挡者自己是否也被挡住（用于判断“真正挡在前面的是谁”）。
         topOccluderChain: occluders[0] ? (() => {
           const next = chains.find((chain) => chain.id === occluders[0].id);
           return next ? next.occluders.slice(0, 2).map((item) => item.id) : [];
@@ -361,7 +361,7 @@ export function buildZOrderModel(input = {}) {
   const blockedNodes = chains.filter((chain) => chain.occluders.some((item) => item.blocking)).length;
   return {
     version: VOM_ZORDER_VERSION,
-    // available 只表示“有带几何的绘制项”；仅有无几何的节点不算能画栈。
+ // available 只表示“有带几何的绘制项”；仅有无几何的节点不算能画栈。
     available: stack.some((item) => Boolean(item.rect)),
     viewport: input.viewport || null,
     stack,

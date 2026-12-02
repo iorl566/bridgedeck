@@ -3,18 +3,18 @@
 // 第十批-D 已经补了：段规划（longshot-segments）、manifest hash 校验（longshot-manifest）、
 // 恢复规划（longshot-recovery）、断点（longshot-resume）、分片视图（longshot-shard）。但它们
 // 回答的是“索引对不对”，不回答“帧（段/瓦片）本身的几何与角色对不对”：
-//   * 段被夹取（drawY 越界）后仍按原 offset 拼 → 尾部/接缝错位，没人报；
-//   * 固定顶/底带只画首/末段，但落盘段丢了 fixedTop/fixedBottom 事实 → 无法判断重绘是否发生；
-//   * 计划 N 段、落盘 M 段（M<N）时只有 “missing” 列表，没有逐帧的角色/覆盖结论；
-//   * 恢复侧 tile 只有 index/height，没有 pageY/drawY，无法和“计划段”直接对账。
+// * 段被夹取（drawY 越界）后仍按原 offset 拼 → 尾部/接缝错位，没人报；
+// * 固定顶/底带只画首/末段，但落盘段丢了 fixedTop/fixedBottom 事实 → 无法判断重绘是否发生；
+// * 计划 N 段、落盘 M 段（M<N）时只有 “missing” 列表，没有逐帧的角色/覆盖结论；
+// * 恢复侧 tile 只有 index/height，没有 pageY/drawY，无法和“计划段”直接对账。
 //
 // 本模块在 capture-frame-ledger 的通用帧对账之上，补齐长截图语义：
-//   * expectedFramesFromSegments(plan)   —— 段计划 → 期望帧（含角色/固定带事实）；
-//   * capturedFramesFromTiles(tiles)     —— 恢复侧/落盘 tile → 实采帧（只读字段，缺失就标 unknown）；
-//   * reconcileLongshotFrames(...)       —— 逐帧对账 + 固定带/接缝/尾部/夹取专项检查；
-//   * planFrameRepairs(report)           —— 把对账结论翻译成“要重绘哪些帧/区域”（供 longshot-repaint 消费）；
-//   * reconcileManifestFrames(manifest)  —— manifest 自对账摘要（manifestSummary 接线用，只加字段）；
-//   * longshotFrameWire()/describeLongshotFrames() —— 协议字段与一行日志。
+// * expectedFramesFromSegments(plan) —— 段计划 → 期望帧（含角色/固定带事实）；
+// * capturedFramesFromTiles(tiles) —— 恢复侧/落盘 tile → 实采帧（只读字段，缺失就标 unknown）；
+// * reconcileLongshotFrames(...) —— 逐帧对账 + 固定带/接缝/尾部/夹取专项检查；
+// * planFrameRepairs(report) —— 把对账结论翻译成“要重绘哪些帧/区域”（供 longshot-repaint 消费）；
+// * reconcileManifestFrames(manifest) —— manifest 自对账摘要（manifestSummary 接线用，只加字段）；
+// * longshotFrameWire()/describeLongshotFrames() —— 协议字段与一行日志。
 //
 // 约束：纯计算、不渲染；默认字段集合只增不改；对 null/空输入返回稳定降级形状。
 
@@ -220,7 +220,7 @@ function bandFindings(expectedFrames, capturedFrames) {
       });
     }
   }
-  // 落盘段带了固定带、但计划里没有：可能是页面在采集期间变了（sticky 变高/变矮），提示而非报错。
+ // 落盘段带了固定带、但计划里没有：可能是页面在采集期间变了（sticky 变高/变矮），提示而非报错。
   for (const captured of capturedFrames) {
     const expected = expectedFrames.find((frame) => frame.index === captured.index);
     if (!expected) continue;
@@ -242,14 +242,14 @@ function seamFindings(capturedFrames, expectedFrames, totalHeight) {
     const current = ordered[position];
     const previousEnd = previous.drawY + previous.drawHeight;
     const currentStart = current.drawY;
-    // 重叠语义来自“计划段”（tile 落盘后通常没有 overlapTop 事实）。
+ // 重叠语义来自“计划段”（tile 落盘后通常没有 overlapTop 事实）。
     const expectedFrame = expectedFrames.find((frame) => frame.index === current.index);
     const overlapTop = Math.max(0, intOr(
       (current.meta && current.meta.overlapTop) || (expectedFrame && expectedFrame.meta ? expectedFrame.meta.overlapTop : 0),
       0,
     ));
     if (overlapTop > 0) {
-      // 计划重叠：当前帧应从上一帧尾部借 overlapTop 像素一起拍（currentStart = prevEnd - overlapTop）。
+ // 计划重叠：当前帧应从上一帧尾部借 overlapTop 像素一起拍（currentStart = prevEnd - overlapTop）。
       const expectedStart = previousEnd - overlapTop;
       if (Math.abs(currentStart - expectedStart) > 1) {
         findings.push({
@@ -273,7 +273,7 @@ function seamFindings(capturedFrames, expectedFrames, totalHeight) {
       });
     }
   }
-  // 尾部：最后一帧覆盖到的位置 vs 页面总高。
+ // 尾部：最后一帧覆盖到的位置 vs 页面总高。
   if (totalHeight > 0 && ordered.length) {
     const last = ordered[ordered.length - 1];
     const bottom = last.drawY + last.drawHeight;
@@ -342,10 +342,10 @@ function worstSeverity(findings) {
  * 长截图帧级对账（唯一入口）。
  *
  * @param {{
- *   plan?: object|null, segments?: object[], tiles?: object[],
- *   expected?: object[], captured?: object[],
- *   width?: number, totalHeight?: number, tolerance?: number,
- *   requireHash?: boolean, dpr?: number, now?: number,
+ * plan?: object|null, segments?: object[], tiles?: object[],
+ * expected?: object[], captured?: object[],
+ * width?: number, totalHeight?: number, tolerance?: number,
+ * requireHash?: boolean, dpr?: number, now?: number,
  * }} [params]
  * @returns {object} 对账报告（通用帧结论 + 长截图专项 findings/repairs 摘要）
  */
@@ -372,7 +372,7 @@ export function reconcileLongshotFrames(params = {}) {
     mode: 'page',
     now,
   });
-  // 专项检查拿“逐帧事实”做，失败也只降级为 findings，不影响通用对账结论。
+ // 专项检查拿“逐帧事实”做，失败也只降级为 findings，不影响通用对账结论。
   let band = [];
   let seam = [];
   let clamp = [];
@@ -383,7 +383,7 @@ export function reconcileLongshotFrames(params = {}) {
     clamp = clampFindings(captured, totalHeight);
     role = roleFindings(expected, captured);
   } catch {
-    // 专项检查是“证据增强”，失败时不影响基础对账返回。
+ // 专项检查是“证据增强”，失败时不影响基础对账返回。
   }
   const findings = [...band, ...seam, ...clamp, ...role];
   const severity = worstSeverity(findings);
@@ -495,7 +495,7 @@ export function planFrameRepairs(report) {
       });
     }
     if (finding.code === LONGSHOT_FRAME_CODES.SEAM_GAP || finding.code === LONGSHOT_FRAME_CODES.TAIL_UNCOVERED) {
-      // 尾部未覆盖通常已被 missing 目标覆盖：只有在没有缺帧时才把“最后一帧”当重绘目标。
+ // 尾部未覆盖通常已被 missing 目标覆盖：只有在没有缺帧时才把“最后一帧”当重绘目标。
       if (finding.code === LONGSHOT_FRAME_CODES.TAIL_UNCOVERED && Array.isArray(report.missing) && report.missing.length) continue;
       push({
         index: intOr(finding.index, -1),
@@ -551,7 +551,7 @@ export function reconcileManifestFrames(manifest) {
   for (let index = 0; index < (total || indexes.length); index += 1) {
     if (!seen.has(index)) missing.push(index);
   }
-  // 覆盖：把段按 offset/height 合起来，和 manifest 总高对比。
+ // 覆盖：把段按 offset/height 合起来，和 manifest 总高对比。
   const frames = segments
     .filter((segment) => isPlainObject(segment))
     .map((segment) => ({

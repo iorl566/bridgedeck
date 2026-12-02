@@ -1,0 +1,86 @@
+{
+  "schema": "bridge.fuzz/1",
+  "iterations": 120,
+  "cli": {
+    "iterations": 120,
+    "panics": 0,
+    "hangs": 0,
+    "samples": []
+  },
+  "ws": [
+    {
+      "name": "rsv1-set",
+      "expect": 1002,
+      "closeCode": 1002,
+      "stillAlive": true,
+      "daemonAlive": true
+    },
+    {
+      "name": "unmasked",
+      "expect": 1002,
+      "closeCode": 1002,
+      "stillAlive": true,
+      "daemonAlive": true
+    },
+    {
+      "name": "reserved-opcode",
+      "expect": 1002,
+      "closeCode": 1002,
+      "stillAlive": true,
+      "daemonAlive": true
+    },
+    {
+      "name": "fragmented-ping",
+      "expect": 1002,
+      "closeCode": 1002,
+      "stillAlive": true,
+      "daemonAlive": true
+    },
+    {
+      "name": "oversize-length",
+      "expect": 4009,
+      "closeCode": 4009,
+      "stillAlive": true,
+      "daemonAlive": true
+    },
+    {
+      "name": "truncated",
+      "expect": null,
+      "closeCode": null,
+      "stillAlive": true,
+      "daemonAlive": true
+    },
+    {
+      "name": "random-junk",
+      "expect": null,
+      "closeCode": 1002,
+      "stillAlive": true,
+      "daemonAlive": true
+    }
+  ],
+  "checks": [
+    {
+      "id": "cli-arg-fuzz",
+      "ok": true,
+      "detail": "120 组随机 argv：panic=0 挂起=0"
+    },
+    {
+      "id": "ws-protocol-errors",
+      "ok": true,
+      "detail": "rsv1-set:1002,unmasked:1002,reserved-opcode:1002,fragmented-ping:1002"
+    },
+    {
+      "id": "ws-oversize-close",
+      "ok": true,
+      "detail": "oversize-length:4009"
+    },
+    {
+      "id": "ws-daemon-survives",
+      "ok": true,
+      "detail": "alive=true"
+    }
+  ],
+  "verdict": "PASS",
+  "passed": 4,
+  "total": 4
+}

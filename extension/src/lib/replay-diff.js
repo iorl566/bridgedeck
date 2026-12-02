@@ -2,17 +2,17 @@
 //
 // 回放“成功”不能只看命令没报错：录制时给每条 step 记了 expect（URL/字段值/文本/计数…），
 // 回放后要拿真实观测去对。本模块负责：
-//   - checkExpect：把 record-steps 产生的 expect 形状逐项校验，未知键显式标 unsupported
-//     而不是静默通过；
-//   - validateStepOutcome：单步判决（pass / warn / fail），带差异证据与稳定错误码；
-//   - diffObservation / diffTextLines：文本观测的 LCS 行级差异（只看“多了/少了几行”）；
-//   - diffSnapshots：结构快照的 added/removed/changed；
-//   - aggregateOutcomes / verdictForPlan：整条计划的结果聚合与首次分叉位置。
+// - checkExpect：把 record-steps 产生的 expect 形状逐项校验，未知键显式标 unsupported
+//    而不是静默通过；
+// - validateStepOutcome：单步判决（pass / warn / fail），带差异证据与稳定错误码；
+// - diffObservation / diffTextLines：文本观测的 LCS 行级差异（只看“多了/少了几行”）；
+// - diffSnapshots：结构快照的 added/removed/changed；
+// - aggregateOutcomes / verdictForPlan：整条计划的结果聚合与首次分叉位置。
 //
 // 设计约束：
-//   - 纯函数：不读时钟、不访问 chrome；同输入同输出（差异顺序稳定）；
-//   - 容差显式：exact / normalized / fuzzy 三档，模糊比较有上限，不做“差不多就过”；
-//   - 只做校验，不改既有命令结果；输出字段命名与 replay-explain 对齐。
+// - 纯函数：不读时钟、不访问 chrome；同输入同输出（差异顺序稳定）；
+// - 容差显式：exact / normalized / fuzzy 三档，模糊比较有上限，不做“差不多就过”；
+// - 只做校验，不改既有命令结果；输出字段命名与 replay-explain 对齐。
 
 import { stableHash } from '../record-steps.js';
 
@@ -531,7 +531,7 @@ function splitLines(value, maxLines) {
 }
 
 function lcsOperations(before, after) {
-  // 行数大到 DP 会爆：用“公共前缀 + 公共后缀 + 中间替换”的确定性近似。
+ // 行数大到 DP 会爆：用“公共前缀 + 公共后缀 + 中间替换”的确定性近似。
   if (before.length * after.length > 250000) return approximateOperations(before, after);
   const table = new Array(before.length + 1);
   for (let i = 0; i <= before.length; i += 1) table[i] = new Uint32Array(after.length + 1);
@@ -687,7 +687,7 @@ export function maxSeverity(severities) {
  * @param {object} actual 运行结果事实（ok/status/url/text/value/…；observe 可带 before/after）
  * @param {{tolerance?:object|string}} [options]
  * @returns {{ok:boolean, severity:string, code:string, checks:Array<object>, differences:Array<object>,
- *   unsupported:string[], observation:object|null, summary:{checked:number, failed:number, warnings:number}}}
+ * unsupported:string[], observation:object|null, summary:{checked:number, failed:number, warnings:number}}}
  */
 export function validateStepOutcome(step, actual, options = {}) {
   const target = step && typeof step === 'object' ? step : {};
@@ -745,7 +745,7 @@ export function validateStepOutcome(step, actual, options = {}) {
       }
     }
   }
-  // 几何/内容类事实如果既没有 expect 也没有校验，不算失败，但要标 warning 以示“未验证”。
+ // 几何/内容类事实如果既没有 expect 也没有校验，不算失败，但要标 warning 以示“未验证”。
   const failed = checks.filter((check) => check.severity === 'fail').length;
   const warnings = checks.filter((check) => check.severity === 'warning').length;
   const severity = maxSeverity(checks.map((check) => check.severity));

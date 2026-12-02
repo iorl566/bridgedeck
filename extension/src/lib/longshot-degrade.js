@@ -7,19 +7,19 @@
 // 装不下，就必须明确“截断/放弃”，而不是悄悄拍一张超预算的图把 SW 打挂。
 //
 // 本模块在 estimateLongshotBudget 之上做**可解释的降级阶梯**：
-//   planLongshotDegrade()    —— 按代价从低到高逐级尝试，每级记录“改了什么/省了多少/还剩多少”；
-//   applyLongshotDegrade()   —— 把阶梯结果落到一份可执行的参数对象上（不修改入参）；
-//   restoreLongshotParams()  —— 从降级参数还原原始请求（日志/重试要能解释“原本想拍什么”）；
-//   degradeLevelOf()         —— 当前已降到第几级（字符串，便于日志去重）；
-//   longshotDegradeWire()/describeLongshotDegrade()。
+// planLongshotDegrade() —— 按代价从低到高逐级尝试，每级记录“改了什么/省了多少/还剩多少”；
+// applyLongshotDegrade() —— 把阶梯结果落到一份可执行的参数对象上（不修改入参）；
+// restoreLongshotParams() —— 从降级参数还原原始请求（日志/重试要能解释“原本想拍什么”）；
+// degradeLevelOf() —— 当前已降到第几级（字符串，便于日志去重）；
+// longshotDegradeWire()/describeLongshotDegrade()。
 //
 // 阶梯顺序（省内容保真度从小到大）：
-//   1. overlap 归零      —— 只影响接缝冗余，不影响覆盖；
-//   2. tile 缩小          —— 单 tile 字节下降，但 tile 数上升；
-//   3. 固定带不重绘      —— 少拍 1–2 个 tile，牺牲页眉/页脚完整；
-//   4. 减少帧数上限      —— 直接截断（truncated 语义，必须如实标记）；
-//   5. DPR 下探          —— 像素总量直接下降（可连续下探多档）；
-//   6. 段高增大          —— 段数下降（索引/画布压力下降）。
+// 1. overlap 归零 —— 只影响接缝冗余，不影响覆盖；
+// 2. tile 缩小 —— 单 tile 字节下降，但 tile 数上升；
+// 3. 固定带不重绘 —— 少拍 1–2 个 tile，牺牲页眉/页脚完整；
+// 4. 减少帧数上限 —— 直接截断（truncated 语义，必须如实标记）；
+// 5. DPR 下探 —— 像素总量直接下降（可连续下探多档）；
+// 6. 段高增大 —— 段数下降（索引/画布压力下降）。
 //
 // 判定口径：用“无上限估算”（unbounded estimate）判断是否真的超预算，再按预算口径估算报告
 // 实际会被截断到多少——两者分开，才不会因为 estimateLongshotBudget 自己先截断而看不到超限。
@@ -131,14 +131,14 @@ function overflowReasons(raw, budget, params) {
 /**
  * 降级规划。
  * @param {{
- *   scrollWidth?: number, scrollHeight?: number, dpr?: number, overlap?: number,
- *   tileSize?: number, maxSegmentHeight?: number, maxTiles?: number, keepBands?: boolean,
- *   budget?: object,
+ * scrollWidth?: number, scrollHeight?: number, dpr?: number, overlap?: number,
+ * tileSize?: number, maxSegmentHeight?: number, maxTiles?: number, keepBands?: boolean,
+ * budget?: object,
  * }} params
  * @returns {{
- *   ok: boolean, version: number, action: string, level: string, steps: Array<object>,
- *   before: object, after: object, params: object, reasons: string[], notes: string[],
- *   budget: object, truncated: boolean,
+ * ok: boolean, version: number, action: string, level: string, steps: Array<object>,
+ * before: object, after: object, params: object, reasons: string[], notes: string[],
+ * budget: object, truncated: boolean,
  * }}
  */
 export function planLongshotDegrade(params = {}) {
@@ -161,7 +161,7 @@ export function planLongshotDegrade(params = {}) {
   const before = snapshot(firstRaw);
   const beforeReasons = overflowReasons(firstRaw, budget, current);
   if (!beforeReasons.length) {
-    // 请求几何本身就在预算内：不降级（estimate 自带截断时如实标 truncate）。
+ // 请求几何本身就在预算内：不降级（estimate 自带截断时如实标 truncate）。
     const official = measure(initial, budget);
     const truncated = official.truncated === true;
     if (truncated) reasons.push('估算按预算上限截断（' + (official.reason || 'device-height') + '），无需降级');
@@ -185,7 +185,7 @@ export function planLongshotDegrade(params = {}) {
   let raw = firstRaw;
   let overflow = beforeReasons;
   const seen = new Set();
-  // 非 DPR 的步骤各只做一次（再做也没有新收益）；DPR 允许连续下探多档。
+ // 非 DPR 的步骤各只做一次（再做也没有新收益）；DPR 允许连续下探多档。
   const onceSteps = new Set(['overlap', 'tileSize', 'bands', 'frames', 'segmentHeight']);
   for (let pass = 0; pass < 6 && overflow.length; pass += 1) {
     for (const entry of LONG_SHOT_DEGRADE_LADDER) {

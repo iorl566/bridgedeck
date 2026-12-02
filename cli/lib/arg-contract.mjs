@@ -2,9 +2,9 @@
 //
 // 分工：cli/lib/command-specs.mjs 声明每个命令“允许什么”，本文件负责“怎么判定非法”。
 // 所有错误都是 ArgError 子类（退出码 2），并附带 code / hint / usage，方便：
-//   1) 人类用户看到“下一步怎么做”；
-//   2) --json 用户拿到稳定的 error.code，可分支处理；
-//   3) 测试逐条断言“非法组合在参数层就被拒绝”，而不是等到 daemon 往返失败。
+// 1) 人类用户看到“下一步怎么做”；
+// 2) --json 用户拿到稳定的 error.code，可分支处理；
+// 3) 测试逐条断言“非法组合在参数层就被拒绝”，而不是等到 daemon 往返失败。
 import { ArgError, parseDurationMs } from './args.mjs';
 
 /** 风险分级：dry-run / 帮助 / 回执都要用它标注“这一步会动什么”。 */

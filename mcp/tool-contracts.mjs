@@ -3,21 +3,21 @@
 //
 // 这里是**声明**，不是事实来源：事实来源是 mcp/tools-*.mjs 里真实注册的 inputSchema/run
 // 与 lib/schemas.mjs 的规范参数 schema。mcp/schema-audit.mjs 会把两边逐项对账：
-//   - 工具入参未声明为本地参数、也无法映射到它声明的任一协议方法参数 → 失败；
-//   - 协议方法参数既没有被工具入参覆盖、也没有在 UNEXPOSED 里写明理由 → 失败；
-//   - required / enum / default / 类型（integer⊂number 除外）不一致 → 失败；
-//   - 工具 run() 源码里读取了 schema 没声明的 args.X（死参数）或调用了 methods 没声明的
-//     协议方法（未登记）→ 失败；
-//   - 声明了动作分发的工具，其 action 枚举 / methods 并集必须与分发表一致 → 失败。
+// - 工具入参未声明为本地参数、也无法映射到它声明的任一协议方法参数 → 失败；
+// - 协议方法参数既没有被工具入参覆盖、也没有在 UNEXPOSED 里写明理由 → 失败；
+// - required / enum / default / 类型（integer⊂number 除外）不一致 → 失败；
+// - 工具 run() 源码里读取了 schema 没声明的 args.X（死参数）或调用了 methods 没声明的
+//    协议方法（未登记）→ 失败；
+// - 声明了动作分发的工具，其 action 枚举 / methods 并集必须与分发表一致 → 失败。
 //
 // 因此：改任何 MCP 工具 schema / 方法映射 / 协议方法参数，都必须同步本文件，否则 server
 // 启动即失败（mcp/server.mjs 在模块加载时 assertToolContracts）。
 //
 // 约定：
-//   - ENVELOPE_ARGS 由 MCP 工具统一注入，不属于任何单个工具的业务参数；
-//   - 协议参数名（camelCase）到 MCP snake_case 的转换由 PARAM_ALIASES + 通用 camel 反解；
-//   - LOCAL_ARG_KINDS 解释“为什么这个入参不是协议参数”；
-//   - 每一条 UNEXPOSED 都必须带 reason——刻意不暴露也要写明代价，避免静默漂移。
+// - ENVELOPE_ARGS 由 MCP 工具统一注入，不属于任何单个工具的业务参数；
+// - 协议参数名（camelCase）到 MCP snake_case 的转换由 PARAM_ALIASES + 通用 camel 反解；
+// - LOCAL_ARG_KINDS 解释“为什么这个入参不是协议参数”；
+// - 每一条 UNEXPOSED 都必须带 reason——刻意不暴露也要写明代价，避免静默漂移。
 
 export const CONTRACT_VERSION = 1;
 
@@ -69,9 +69,9 @@ export const SCHEMALESS_METHODS = Object.freeze({
   'pair.list': '远程配对列表，无参数',
   'pair.create': '远程配对创建：ttl/label 由配对模块校验',
   'pair.redeem': '远程配对兑换：code',
-  // 说明：daemon 本地方法（session.start/stop/status/audit.list/pair.revoke/session.request_*/
-  // browsers/session.list）在 task-53 起都已补规范 schema，因此不再登记为 schemaless——工具入参
-  // 由 MCP↔协议 schema 审计直接对账，详见 lib/schemas.mjs 与 mcp/schema-audit.mjs。
+ // 说明：daemon 本地方法（session.start/stop/status/audit.list/pair.revoke/session.request_*/
+ // browsers/session.list）在 task-53 起都已补规范 schema，因此不再登记为 schemaless——工具入参
+ // 由 MCP↔协议 schema 审计直接对账，详见 lib/schemas.mjs 与 mcp/schema-audit.mjs。
 });
 
 /** 只做本地操作（CLI/文件/更新状态），不映射任何协议方法的工具。 */
@@ -102,15 +102,15 @@ export const LOCAL_ONLY_TOOLS = Object.freeze({
 /**
  * 逐工具的契约差异声明（未列出的工具 = 全部入参都能直接映射到协议参数、无遗漏）。
  * 字段：
- *   local              本地参数 → 类别（LOCAL_ARG_KINDS 的 key）
- *   unexposed          { 方法: { params, reason } }：协议参数刻意不暴露
- *   requiredAdds       { 入参: reason }：MCP 比协议 schema 更严格要求的参数
- *   actions            { arg, map: { 动作: [方法...] } }：动作分发；本地 CLI 工具映射为 []
- *   unrouted           已声明方法映射但工具没有分发路径的方法（兼容性保留，附理由）
- *   runtimeOnlyMethods run() 源码里真实调用、但未登记在 TOOL_METHODS 的方法（附理由）
- *   typeWiden          MCP 类型比协议类型宽的入参（附理由；integer→number 无需声明）
+ * local 本地参数 → 类别（LOCAL_ARG_KINDS 的 key）
+ * unexposed { 方法: { params, reason } }：协议参数刻意不暴露
+ * requiredAdds { 入参: reason }：MCP 比协议 schema 更严格要求的参数
+ * actions { arg, map: { 动作: [方法...] } }：动作分发；本地 CLI 工具映射为 []
+ * unrouted 已声明方法映射但工具没有分发路径的方法（兼容性保留，附理由）
+ * runtimeOnlyMethods run() 源码里真实调用、但未登记在 TOOL_METHODS 的方法（附理由）
+ * typeWiden MCP 类型比协议类型宽的入参（附理由；integer→number 无需声明）
  */
-export const TOOL_CONTRACTS = Object.freeze({
+export const TOOL_CONTRACTS = ({
   browser_brief: {
     unexposed: {
       observe: {
@@ -130,9 +130,9 @@ export const TOOL_CONTRACTS = Object.freeze({
       },
     },
   },
-  // lib/schemas.mjs（task-53）已为 session.start 补规范 schema：browser/focus/incognito 直接映射；
-  // tab 因 MCP 历史 schema 是 number（协议是 integer≥1）保持本地便捷参数并在此说明，
-  // 其余共享/域名/配额/控制模式参数不开放（避免 MCP 会话启动面与 CLI 重叠打架）。
+ // lib/schemas.mjs（task-53）已为 session.start 补规范 schema：browser/focus/incognito 直接映射；
+ // tab 因 MCP 历史 schema 是 number（协议是 integer≥1）保持本地便捷参数并在此说明，
+ // 其余共享/域名/配额/控制模式参数不开放（避免 MCP 会话启动面与 CLI 重叠打架）。
   browser_session_start: {
     local: { tab: 'alias', agent_name: 'cli', project: 'cli', controller_color: 'cli' },
     unexposed: {
@@ -142,7 +142,7 @@ export const TOOL_CONTRACTS = Object.freeze({
       },
     },
   },
-  // task-53 起 session.stop 有规范 schema：MCP 的 keep 直接映射协议 keep（同名同类型）。
+ // task-53 起 session.stop 有规范 schema：MCP 的 keep 直接映射协议 keep（同名同类型）。
   browser_session_stop: {
     local: { all: 'cli' },
   },
@@ -171,7 +171,7 @@ export const TOOL_CONTRACTS = Object.freeze({
     local: { action: 'dispatch', settings: 'alias' },
     actions: { arg: 'action', map: { get: ['settings.get'], set: ['settings.set'] } },
   },
-  // task-53 起 pair.revoke 有规范 schema：MCP 的 code 直接映射协议 code；deviceId 未在工具面开放。
+ // task-53 起 pair.revoke 有规范 schema：MCP 的 code 直接映射协议 code；deviceId 未在工具面开放。
   browser_pair: {
     local: { action: 'dispatch', ttl: 'schemaless', label: 'schemaless' },
     actions: {
@@ -427,9 +427,9 @@ export const TOOL_CONTRACTS = Object.freeze({
       },
     },
   },
-  // task-53 起 dialog.status 有 clear、dialog.dismiss 有 id（整数）规范参数。MCP 的 dialog
-  // 工具用本地 id 参数（accept/dismiss 共用，number 历史 schema）显式发送，因此 id 直接映射；
-  // status 动作只读，不开放 clear。
+ // task-53 起 dialog.status 有 clear、dialog.dismiss 有 id（整数）规范参数。MCP 的 dialog
+ // 工具用本地 id 参数（accept/dismiss 共用，number 历史 schema）显式发送，因此 id 直接映射；
+ // status 动作只读，不开放 clear。
   browser_dialog: {
     local: { action: 'dispatch' },
     actions: {
@@ -464,8 +464,8 @@ export const TOOL_CONTRACTS = Object.freeze({
       'dialog.handle': '工具面用 accept/dismiss 两个显式动作，不提供 handle 统一动作；保留映射以维持既有方法面快照（tests/unit/protocol-mcp-requirements.test.mjs），仅参与能力/floor 派生。',
     },
   },
-  // task-53 起 status 有规范 schema（views/view/doctor/limit/limitSessions/strategy）。
-  // MCP 的 browser_status 保持“固定返回 daemon 聚合快照”的既有语义，不开放视图/诊断参数。
+ // task-53 起 status 有规范 schema（views/view/doctor/limit/limitSessions/strategy）。
+ // MCP 的 browser_status 保持“固定返回 daemon 聚合快照”的既有语义，不开放视图/诊断参数。
   browser_status: {
     unexposed: {
       status: {
@@ -474,9 +474,9 @@ export const TOOL_CONTRACTS = Object.freeze({
       },
     },
   },
-  // M6-P0①：兼容目标 interact 的 params 字段在扩展页面处理器里真实存在（extension/injected/page-lib.js
-  // 的 actionDrag/actionWheel），但 lib/schemas.mjs 未把它们收进 METHOD_SCHEMAS，因此按“协议 schema
-  // 未声明的扩展字段”登记，由工具自己换算成协议参数（from/to/dx/dy/mode/holdMs/ref/selector）。
+ // M6-P0①：兼容目标 interact 的 params 字段在扩展页面处理器里真实存在（extension/injected/page-lib.js
+ // 的 actionDrag/actionWheel），但 lib/schemas.mjs 未把它们收进 METHOD_SCHEMAS，因此按“协议 schema
+ // 未声明的扩展字段”登记，由工具自己换算成协议参数（from/to/dx/dy/mode/holdMs/ref/selector）。
   browser_drag: {
     local: {
       source: 'extra',
@@ -501,9 +501,9 @@ export const TOOL_CONTRACTS = Object.freeze({
       },
     },
   },
-  // M6-P0①：tracked session 的 request_* 方法在 task-53 起已有规范 schema（requestId/browser/
-  // focus/noFocus/incognito/tab）。MCP 的 request_id/browser/no_focus/incognito 直接映射；
-  // focus/tab 未在工具面开放（prepare 的 tab 由 browser 选择器与 CLI --tab 覆盖）。
+ // M6-P0①：tracked session 的 request_* 方法在 task-53 起已有规范 schema（requestId/browser/
+ // focus/noFocus/incognito/tab）。MCP 的 request_id/browser/no_focus/incognito 直接映射；
+ // focus/tab 未在工具面开放（prepare 的 tab 由 browser 选择器与 CLI --tab 覆盖）。
   browser_session_request_prepare: {
     unexposed: {
       'session.request_prepare': {
@@ -512,8 +512,8 @@ export const TOOL_CONTRACTS = Object.freeze({
       },
     },
   },
-  // 三个 request 动作必须带 request_id（兼容目标 tools.rs:887-897 对 prepare 之外的 request action
-  // 明确报错 request_id is required；协议 schema 把 requestId 设为选填是为了兼容内部调用）。
+ // 三个 request 动作必须带 request_id（兼容目标 tools.rs:887-897 对 prepare 之外的 request action
+ // 明确报错 request_id is required；协议 schema 把 requestId 设为选填是为了兼容内部调用）。
   browser_session_request_status: {
     requiredAdds: { request_id: '查询启动请求必须给出 request_id（兼容目标同：除 prepare 外 request_id 必填）' },
   },
@@ -523,9 +523,9 @@ export const TOOL_CONTRACTS = Object.freeze({
   browser_session_request_cancel: {
     requiredAdds: { request_id: '取消启动请求必须给出 request_id（兼容目标同：除 prepare 外 request_id 必填）' },
   },
-  // M6-P0②：emulate 的线上字段（viewport/userAgent/acceptLanguage/platform）由工具内部按
-  // CLI 同一换算从扁平参数生成（见 mcp/tools-m6b.mjs 的 buildEmulateParams）；MCP 不直接
-  // 暴露这四个线字段，避免同一语义出现“扁平参数”和“线上字段”两个入口。
+ // M6-P0②：emulate 的线上字段（viewport/userAgent/acceptLanguage/platform）由工具内部按
+ // CLI 同一换算从扁平参数生成（见 mcp/tools-m6b.mjs 的 buildEmulateParams）；MCP 不直接
+ // 暴露这四个线字段，避免同一语义出现“扁平参数”和“线上字段”两个入口。
   browser_assist_emulate: {
     unexposed: {
       emulate: {
@@ -534,20 +534,20 @@ export const TOOL_CONTRACTS = Object.freeze({
       },
     },
   },
-  // M6-P0②：request-help 的 reason 是“要用户做什么”的提示文案（扩展 requestHelp 缺它会直接
-  // E_BAD_ARG，extension/src/tabs-help.js:19-21），兼容目标 assist 的 prompt 同样必填
-  // （tools.rs:1988-1995 的 RequestHelpParams.prompt 不是 Option）；协议 schema 把它设成选填
-  // 是为了内部调用兼容，MCP 侧收紧为必填。criteria 是扩展已实现、规范 schema 未登记的扩展字段
-  // （完成条件），按 extra 原样转发。
+ // M6-P0②：request-help 的 reason 是“要用户做什么”的提示文案（扩展 requestHelp 缺它会直接
+ // E_BAD_ARG，extension/src/tabs-help.js:19-21），兼容目标 assist 的 prompt 同样必填
+ // （tools.rs:1988-1995 的 RequestHelpParams.prompt 不是 Option）；协议 schema 把它设成选填
+ // 是为了内部调用兼容，MCP 侧收紧为必填。criteria 是扩展已实现、规范 schema 未登记的扩展字段
+ // （完成条件），按 extra 原样转发。
   browser_assist_request_help: {
-    local: { criteria: 'extra' },
+ // criteria/targets/title 已进协议 schema（扩展 runtime 消费），不再算 local/extra
     requiredAdds: {
       reason: '人工协助必须说明要用户做什么（扩展 requestHelp 缺 reason 直接 E_BAD_ARG；兼容目标 assist prompt 同为必填）',
     },
   },
-  // M6-P0②：兼容目标 assist 用 operation_id 命名；我方协议/CLI/扩展线上字段是 id
-  // （cli/commands/cooperate.mjs:70-89、extension/src/dispatch.js:133-137）。工具把
-  // operation_id 换算成 id 发送，不静默丢参；两者语义完全一致。
+ // M6-P0②：兼容目标 assist 用 operation_id 命名；我方协议/CLI/扩展线上字段是 id
+ // （cli/commands/cooperate.mjs:70-89、extension/src/dispatch.js:133-137）。工具把
+ // operation_id 换算成 id 发送，不静默丢参；两者语义完全一致。
   browser_assist_operation_await: {
     local: { operation_id: 'alias', out: 'cli', overwrite: 'cli' },
   },
@@ -568,3 +568,58 @@ export const AUDIT_CODES = Object.freeze([
   'dispatch-methods', 'dispatch-unrouted', 'runtime-arg', 'runtime-method',
   'feature-floor', 'contract-orphan',
 ]);
+
+// ---------------------------------------------------------------------------
+// `timeoutMs` 现在是所有扩展方法的通用参数（daemon sendCommand 会读它抬高等待上限）。
+// 下面这些工具是**固定超时的封装/内部路由**（有的还自己控制轮询节奏），刻意不开放按调用覆盖；
+// 需要自定义超时请用对应的底层工具（browser_click / browser_navigate / browser_observe 等）。
+// 审计要求"不暴露必须写明理由"，所以在这里逐方法登记，而不是静默漏掉。
+// ---------------------------------------------------------------------------
+const TIMEOUT_UNEXPOSED_REASON =
+  '该工具是固定超时的封装/内部路由，未开放按调用覆盖 timeout_ms；需要自定义超时请用对应底层工具。';
+const TIMEOUT_UNEXPOSED = Object.freeze({
+  browser_brief: ['observe', 'dialog.status'],
+  browser_plan: ['plan'],
+  browser_screenshot: ['screenshot'],
+  browser_download: ['download'],
+  browser_pdf: ['pdf'],
+  browser_tab_new: ['tab.new'],
+  browser_refs_negotiate: ['refs.negotiate'],
+  browser_network_replay_har: ['network.replay'],
+  browser_rule_set: ['debug.rule_add', 'debug.rule_enable', 'debug.rule_disable', 'debug.rule_remove'],
+  browser_window: ['window.list', 'window.focus', 'window.ensureAgent', 'window.resize'],
+  browser_dialog: ['dialog.arm', 'dialog.status', 'dialog.accept', 'dialog.dismiss', 'dialog.list', 'dialog.handle'],
+});
+for (const [toolName, methods] of Object.entries(TIMEOUT_UNEXPOSED)) {
+  const contract = TOOL_CONTRACTS[toolName] || (TOOL_CONTRACTS[toolName] = {});
+  if (!contract.unexposed) contract.unexposed = {};
+  for (const method of methods) {
+    const entry = contract.unexposed[method] || { reason: TIMEOUT_UNEXPOSED_REASON, params: [] };
+    if (!Array.isArray(entry.params)) entry.params = [];
+    if (!entry.params.includes('timeoutMs')) entry.params.push('timeoutMs');
+    contract.unexposed[method] = entry;
+  }
+}
+// browser_click 支持 坐标点击参数 capture_id/image_x/image_y，
+// 路由到我方已有方法 click-point（参数名不同，所以按工具做 paramOverrides，而不是全局别名）。
+{
+  const clickContract = TOOL_CONTRACTS.browser_click || (TOOL_CONTRACTS.browser_click = {});
+  clickContract.paramOverrides = {
+    ...(clickContract.paramOverrides || {}),
+    capture_id: 'capture',
+    image_x: 'imageX',
+    image_y: 'imageY',
+  };
+}
+// browser_download 走 CLI（Node 产品面），协议层已支持 browserRelativeDir/maxByteSize，
+// 但 CLI 面没有对应 flag（加 flag 会改默认发布路径）；MCP 无法绕过 CLI 透传，故显式登记不暴露。
+{
+  const downloadContract = TOOL_CONTRACTS.browser_download || (TOOL_CONTRACTS.browser_download = {});
+  if (!downloadContract.unexposed) downloadContract.unexposed = {};
+  const entry = downloadContract.unexposed.download || { reason: '', params: [] };
+  entry.reason = '下载工具通过 CLI 执行；协议层已支持 browserRelativeDir/maxByteSize，但 CLI 面没有对应 flag（加 flag 会改默认发布路径），故明确不暴露。';
+ // 参数已在 MCP 工具里暴露（round 45），不再计入 unexposed
+  downloadContract.unexposed.download = entry;
+}
+// 结构补完后统一冻结：契约一旦加载就不允许再被插件/工具改动。
+Object.freeze(TOOL_CONTRACTS);

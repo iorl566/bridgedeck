@@ -2,7 +2,7 @@
 //
 // 约定：budget = 调用方给的硬上限；used = 实际保留量；trimmed = 因预算被裁掉的数量；
 // reason = 触发裁剪的第一原因。输出形状固定为
-//   { budget:{nodes,tokens}, used:{nodes,tokens}, trimmed:{groups,nodes,tokens}, reason }
+// { budget:{nodes,tokens}, used:{nodes,tokens}, trimmed:{groups,nodes,tokens}, reason }
 // 供 observe 直接回给 Agent（`vomBudget`），并作为 capture 漏斗 emit 阶段的计数来源。
 //
 // 计费口径保持既有实现：默认 unit = estimateVomTokens(name+role)，不引入新 tokenizer；
@@ -66,8 +66,8 @@ export function budgetCostOf(node, options = {}) {
  * - 先到 node 上限：后续节点理由 node-limit；
  * - token 累加超限：该节点理由 token-limit（不做背包/替换，保证确定性）。
  * @returns {{nodes:Array, kept:number, budget:{nodes:number,tokens:number},
- *   used:{nodes:number,tokens:number}, trimmed:{groups:number,nodes:number,tokens:number},
- *   reason:string, reasons:object, drops:Array, active:boolean, version:number}}
+ * used:{nodes:number,tokens:number}, trimmed:{groups:number,nodes:number,tokens:number},
+ * reason:string, reasons:object, drops:Array, active:boolean, version:number}}
  */
 export function evaluateVomBudget(nodes, options = {}) {
   const list = Array.isArray(nodes) ? nodes : [];

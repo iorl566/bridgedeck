@@ -11,6 +11,7 @@
 // E_NOT_IMPLEMENTED 并说明原因（无 chrome.debugger / 无浮层 UI），不静默成功。
 
 import { RpcMethodError } from '../rpc/registry.ts';
+import { borrowConfirmInPage, type BorrowConfirmStatus } from '../content/borrow-confirm.ts';
 import { SettingsStore, daemonSettingsView, humanOnlyKeysIn } from './settings.ts';
 import type { TabActivityRegistry, TabPolicyStore } from './tab-state.ts';
 import {
@@ -35,9 +36,9 @@ export interface BrowserTabLike {
   status?: string | null;
   incognito?: boolean | null;
   groupId?: number | null;
-  /** 打开该 tab 的页面 tab（chrome.tabs.Tab.openerTabId；页面 target=_blank 时存在）。 */
+ /** 打开该 tab 的页面 tab（chrome.tabs.Tab.openerTabId；页面 target=_blank 时存在）。 */
   openerTabId?: number | null;
-  /** 窗口内序号（rebind 回包字段用）。 */
+ /** 窗口内序号（rebind 回包字段用）。 */
   index?: number | null;
 }
 
@@ -68,19 +69,19 @@ export interface TabsLike {
   remove(tabId: number): Promise<void>;
   reload(tabId: number, props?: Record<string, unknown>): Promise<void>;
   move?(tabId: number, props: Record<string, unknown>): Promise<BrowserTabLike>;
-  /** tab group（chrome.tabs.group(options)；不支持时可缺省，tab.new --group 会明确报错）。 */
+ /** tab group（chrome.tabs.group(options)；不支持时可缺省，tab.new --group 会明确报错）。 */
   group?(options: Record<string, unknown>): Promise<number>;
   ungroup?(tabIds: number[]): Promise<void>;
   onUpdated: {
     addListener(listener: TabUpdatedListener): void;
     removeListener(listener: TabUpdatedListener): void;
   };
-  /** 页面在 Agent 窗口里开新 tab 时登记归属（follow/rebind 语义；可选事件）。 */
+ /** 页面在 Agent 窗口里开新 tab 时登记归属（follow/rebind 语义；可选事件）。 */
   onCreated?: {
     addListener(listener: TabCreatedListener): void;
     removeListener(listener: TabCreatedListener): void;
   };
-  /** tab 关闭时清理归属登记（可选事件）。 */
+ /** tab 关闭时清理归属登记（可选事件）。 */
   onRemoved?: {
     addListener(listener: TabRemovedListener): void;
     removeListener(listener: TabRemovedListener): void;
@@ -107,33 +108,50 @@ export interface StorageAreaLike {
   remove?(key: string): Promise<void>;
 }
 
+/** webNavigation 的最小面（有则用于 wait_until=domcontentloaded）。 */
+export interface WebNavigationLike {
+  onDOMContentLoaded?: {
+    addListener: (listener: (details: { tabId: number; frameId: number }) => void) => void;
+    removeListener: (listener: (details: { tabId: number; frameId: number }) => void) => void;
+  };
+}
+
 export interface BrowserApiLike {
   tabs: TabsLike;
   windows: WindowsLike;
   tabGroups?: TabGroupsLike;
+ /** 可选：wait_until=domcontentloaded 用 onDOMContentLoaded（缺省回退 load）。 */
+  webNavigation?: WebNavigationLike;
   storage: {
     local: StorageAreaLike;
     session?: StorageAreaLike;
   };
 }
 
+/** 缺省借用登记表（进程内单例；生产由 background 传入，测试可注入）。 */
+const borrowedTabsFallback = new Set<number>();
+
 export interface RuntimeCommandsDeps {
   api: BrowserApiLike;
-  /** 设置存储；缺省用 api.storage.local。 */
+ /** 设置存储；缺省用 api.storage.local。 */
   settings?: SettingsStore;
-  /** per-tab 策略（navigate allowedOrigins / tab.new keepOpen）。 */
+ /** per-tab 策略（navigate allowedOrigins / tab.new keepOpen）。 */
   policies?: TabPolicyStore;
-  /** 运行时创建的 tab 登记表（tab cleanup 候选集）。 */
+ /** 运行时创建的 tab 登记表（tab cleanup 候选集）。 */
   activity?: TabActivityRegistry;
-  /** Agent 自建 tab 归属表（页面在 Agent 窗口开的新 tab / 扩展 UI 页；默认进程内单例）。 */
+ /** Agent 自建 tab 归属表（页面在 Agent 窗口开的新 tab / 扩展 UI 页；默认进程内单例）。 */
   ownedTabs?: AgentOwnedTabRegistry;
   now?: () => number;
   setTimer?: (handler: () => void, ms: number) => unknown;
   clearTimer?: (handle: unknown) => void;
-  /** navigate/reload 等待加载完成的超时；默认 20s（daemon 命令预算 60s 内）。 */
+ /** navigate/reload 等待加载完成的超时；默认 20s（daemon 命令预算 60s 内）。 */
   loadTimeoutMs?: number;
-  /** noFocus 时等新窗口 OS 创建完成后再补一次焦点还原的延迟；默认 250ms。 */
+ /** noFocus 时等新窗口 OS 创建完成后再补一次焦点还原的延迟；默认 250ms。 */
   focusRestoreDelayMs?: number;
+ /** 页面注入（chrome.scripting.executeScript 包装）；tab.borrow 的确认条需要它。 */
+  inject?: (tabId: number, func: unknown, args?: unknown[]) => Promise<unknown>;
+ /** 借用登记表（tab.borrow 登记 / tab.return 释放；缺省进程内单例）。 */
+  borrowedTabs?: Set<number>;
 }
 
 // ---------------------------------------------------------------------------
@@ -193,7 +211,7 @@ export class AgentWindowRegistry {
         }
       }
     } catch {
-      // session storage 不可用时退化为进程内记忆
+ // session storage 不可用时退化为进程内记忆
     }
   }
 
@@ -202,7 +220,7 @@ export class AgentWindowRegistry {
     try {
       void this.storage.set({ [AGENT_WINDOWS_KEY]: [...this.ids] }).catch(() => undefined);
     } catch {
-      // 忽略持久化失败
+ // 忽略持久化失败
     }
   }
 
@@ -286,12 +304,12 @@ export function createRuntimeCommands(deps: RuntimeCommandsDeps): RegisteredComm
   const activity = deps.activity ?? null;
   const ownedTabs = deps.ownedTabs ?? agentOwnedTabs;
 
-  /** 把 tab 记录登记为“本运行时创建”（tab cleanup 只清这些）。 */
+ /** 把 tab 记录登记为“本运行时创建”（tab cleanup 只清这些）。 */
   function noteTab(tabId: number | null | undefined): void {
     if (activity && Number.isInteger(Number(tabId))) activity.record(Number(tabId));
   }
 
-  /** tab 的 opener 是否落在 Agent 窗口内（页面打开的 target=_blank / window.open）。 */
+ /** tab 的 opener 是否落在 Agent 窗口内（页面打开的 target=_blank / window.open）。 */
   async function openerInAgentWindow(tab: BrowserTabLike, agentWindowIds: ReadonlySet<number>): Promise<boolean> {
     const openerId = Number(tab?.openerTabId);
     if (!Number.isInteger(openerId) || openerId <= 0) return false;
@@ -304,7 +322,7 @@ export function createRuntimeCommands(deps: RuntimeCommandsDeps): RegisteredComm
     }
   }
 
-  /** onCreated：页面在 Agent 窗口里开的新 tab 立即登记归属（JS pageGuard controlled 的 TS 等价）。 */
+ /** onCreated：页面在 Agent 窗口里开的新 tab 立即登记归属（JS pageGuard controlled 的 TS 等价）。 */
   try {
     api.tabs.onCreated?.addListener((tab) => {
       void (async () => {
@@ -317,20 +335,20 @@ export function createRuntimeCommands(deps: RuntimeCommandsDeps): RegisteredComm
           const opener = await api.tabs.get(openerId);
           if (isOpenedFromAgentWindow(opener, agentIds)) ownedTabs.mark(id, 'page-opened');
         } catch {
-          // opener 已关闭：不登记，tab.borrow 时按 agent-window 拒绝
+ // opener 已关闭：不登记，tab.borrow 时按 agent-window 拒绝
         }
       })();
     });
   } catch {
-    // 事件不可用（测试 fake / 旧浏览器）：tab.borrow 仍有 openerTabId 复核兜底
+ // 事件不可用（测试 fake / 旧浏览器）：tab.borrow 仍有 openerTabId 复核兜底
   }
   try {
     api.tabs.onRemoved?.addListener((tabId) => ownedTabs.drop(tabId));
   } catch {
-    // 同上
+ // 同上
   }
 
-  /** 可注入的等待（测试里用同步 timer 立即 resolve）。 */
+ /** 可注入的等待（测试里用同步 timer 立即 resolve）。 */
   function delayMs(ms: number): Promise<void> {
     return new Promise<void>((resolve) => {
       try {
@@ -341,11 +359,35 @@ export function createRuntimeCommands(deps: RuntimeCommandsDeps): RegisteredComm
     });
   }
 
-  /** 等 tab 加载完成；超时返回 null（与 JS navigate 一致：不把慢页面变失败）。 */
-  function waitForLoad(tabId: number): Promise<BrowserTabLike | null> {
+ /**
+ * 等 tab 加载完成；超时返回 null（与 JS navigate 一致：不把慢页面变失败）。
+ *
+ * wait_until：
+ * - 'load'（默认）：当前行为（tabs.onUpdated status=complete）。
+ * - 'domcontentloaded'：优先用 webNavigation.onDOMContentLoaded；浏览器不支持时回退 load。
+ * - 'networkidle'：没有可靠的"网络空闲"信号，实现为 **load 后再等 500ms 静默**，
+ * 并在结果里标 waitUntilApprox:true（不谎报精确语义）。
+ */
+ /** 解析 wait_until（未知值回 E_BAD_ARG，不静默降级）。 */
+  function parseWaitUntil(raw: unknown): 'load' | 'domcontentloaded' | 'networkidle' {
+    if (raw === undefined || raw === null || raw === '') return 'load';
+    const value = String(raw);
+    if (value === 'load' || value === 'domcontentloaded' || value === 'networkidle') return value;
+    throw new RpcMethodError('E_BAD_ARG', 'wait_until 只支持 load / domcontentloaded / networkidle，收到：' + value);
+  }
+
+  function waitForLoad(
+    tabId: number,
+    waitUntil: 'load' | 'domcontentloaded' | 'networkidle' = 'load',
+  ): Promise<BrowserTabLike | null> {
+    const settleExtra = waitUntil === 'networkidle' ? 500 : 0;
+    const waitMode = waitUntil === 'domcontentloaded' && api.webNavigation?.onDOMContentLoaded
+      ? 'domcontentloaded'
+      : 'load';
     return new Promise<BrowserTabLike | null>((resolve) => {
       let settled = false;
       let timer: unknown = null;
+      let extraTimer: unknown = null;
       const finish = (tab: BrowserTabLike | null): void => {
         if (settled) return;
         settled = true;
@@ -353,7 +395,18 @@ export function createRuntimeCommands(deps: RuntimeCommandsDeps): RegisteredComm
         try {
           api.tabs.onUpdated.removeListener(onUpdated);
         } catch {
-          // 监听器可能已被移除
+ // 监听器可能已被移除
+        }
+        if (waitMode === 'domcontentloaded') {
+          try {
+            api.webNavigation?.onDOMContentLoaded?.removeListener(onDomContentLoaded);
+          } catch {
+ // 同上
+          }
+        }
+        if (settleExtra > 0) {
+          extraTimer = setTimer(() => resolve(tab), settleExtra);
+          return;
         }
         resolve(tab);
       };
@@ -361,10 +414,17 @@ export function createRuntimeCommands(deps: RuntimeCommandsDeps): RegisteredComm
         if (id !== tabId) return;
         if (info?.status === 'complete') finish(tab ?? { id: tabId });
       };
+      const onDomContentLoaded = (details: { tabId: number; frameId: number }): void => {
+        if (details.tabId !== tabId || details.frameId !== 0) return;
+        finish({ id: tabId });
+      };
       try {
+        if (waitMode === 'domcontentloaded') {
+          api.webNavigation?.onDOMContentLoaded?.addListener(onDomContentLoaded);
+        }
         api.tabs.onUpdated.addListener(onUpdated);
       } catch {
-        // 不支持事件时直接返回当前状态
+ // 不支持事件时直接返回当前状态
         void api.tabs.get(tabId).then(finish, () => finish(null));
         return;
       }
@@ -379,7 +439,7 @@ export function createRuntimeCommands(deps: RuntimeCommandsDeps): RegisteredComm
     return requireInteger(params, 'tabId', 1);
   }
 
-  /** 当前前台窗口 id；取不到返回 null（浏览器刚启动时可能还没有 focused 窗口）。 */
+ /** 当前前台窗口 id；取不到返回 null（浏览器刚启动时可能还没有 focused 窗口）。 */
   async function findFocusedWindowId(): Promise<number | null> {
     try {
       const windows = await api.windows.getAll({});
@@ -408,21 +468,28 @@ export function createRuntimeCommands(deps: RuntimeCommandsDeps): RegisteredComm
     };
   }
 
-  // -- 窗口 -----------------------------------------------------------------
+ // -- 窗口 -----------------------------------------------------------------
 
   async function newAgentWindow(params: Record<string, unknown>): Promise<Record<string, unknown>> {
-    // 焦点策略与 JS 扩展 lib/focus-policy.js 一致：默认不抢焦点，只有显式 focus:true 才置前。
-    // noFocus 是历史参数（现在默认就是后台），保留接受但不改变默认值。
+ // 焦点策略与 JS 扩展 lib/focus-policy.js 一致：默认不抢焦点，只有显式 focus:true 才置前。
+ // noFocus 是历史参数（现在默认就是后台），保留接受但不改变默认值。
     const focusRequested = optionalBoolean(params, 'focus') === true;
     const incognito = optionalBoolean(params, 'incognito') === true;
     const focused = focusRequested;
-    // 浏览器刚启动时 windows.create({focused:false}) 仍可能被抢焦点（实测 Edge 158
-    // 在启动后 ~1s 内创建窗口会把新窗口标成 focused）。noFocus 的语义是“不要打断用户”，
-    // 所以创建后把焦点还给原来的前台窗口。
+ // 浏览器刚启动时 windows.create({focused:false}) 仍可能被抢焦点（实测 Edge 158
+ // 在启动后 ~1s 内创建窗口会把新窗口标成 focused）。noFocus 的语义是“不要打断用户”，
+ // 所以创建后把焦点还给原来的前台窗口。
     const previousFocused = focusRequested ? null : await findFocusedWindowId();
+ // session_start.width/height：创建窗口时指定尺寸（缺省沿用浏览器默认）
+    const width = Number(params.width);
+    const height = Number(params.height);
+    const size = {
+      ...(Number.isFinite(width) && width > 0 ? { width: Math.floor(width) } : {}),
+      ...(Number.isFinite(height) && height > 0 ? { height: Math.floor(height) } : {}),
+    };
     let created: BrowserWindowLike;
     try {
-      created = await api.windows.create({ url: 'about:blank', type: 'normal', ...(incognito ? { incognito: true } : {}), focused });
+      created = await api.windows.create({ url: 'about:blank', type: 'normal', ...(incognito ? { incognito: true } : {}), ...size, focused });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       if (incognito && /incognito|inprivate/i.test(message)) {
@@ -432,7 +499,7 @@ export function createRuntimeCommands(deps: RuntimeCommandsDeps): RegisteredComm
     }
     const windowId = typeof created?.id === 'number' ? created.id : null;
     if (windowId === null) {
-      // 无痕窗口拿不到 id 的常见原因是扩展没有 InPrivate 权限（Chrome 会静默返回空窗对象）。
+ // 无痕窗口拿不到 id 的常见原因是扩展没有 InPrivate 权限（Chrome 会静默返回空窗对象）。
       if (incognito) {
         throw new RpcMethodError(
           'E_INCOGNITO_UNAVAILABLE',
@@ -446,10 +513,10 @@ export function createRuntimeCommands(deps: RuntimeCommandsDeps): RegisteredComm
         try {
           await api.windows.update(previousFocused, { focused: true });
         } catch {
-          // 原窗口已关闭：保持浏览器当前焦点即可
+ // 原窗口已关闭：保持浏览器当前焦点即可
         }
       };
-      // 立刻还一次，再等新窗口的 OS 窗口创建完成（Edge 会在那之后重新抢焦点）补一次。
+ // 立刻还一次，再等新窗口的 OS 窗口创建完成（Edge 会在那之后重新抢焦点）补一次。
       await restore();
       await delayMs(focusRestoreDelayMs);
       await restore();
@@ -541,7 +608,7 @@ export function createRuntimeCommands(deps: RuntimeCommandsDeps): RegisteredComm
     return { ok: true, windowId };
   }, { description: '关闭窗口（会话结束时清理 Agent 窗口）' });
 
-  // -- 标签页 ---------------------------------------------------------------
+ // -- 标签页 ---------------------------------------------------------------
 
   add('tab.list', async (context) => {
     const scope = context.params.scope === 'user' ? 'user' : (context.params.scope === 'all' ? 'all' : 'agent');
@@ -586,17 +653,20 @@ export function createRuntimeCommands(deps: RuntimeCommandsDeps): RegisteredComm
     const url = typeof context.params.url === 'string' && context.params.url.trim() ? String(context.params.url).trim() : 'about:blank';
     const blocked = restrictedUrlReason(url);
     if (blocked) throw new RpcMethodError('E_FORBIDDEN', '新建标签页目标受限（' + blocked + '）');
-    // 焦点策略与 lib/focus-policy.js 一致：默认不抢焦点，只有显式 focus:true 才激活新标签页。
+ // 焦点策略与 lib/focus-policy.js 一致：默认不抢焦点，只有显式 focus:true 才激活新标签页。
     const focusRequested = context.params.focus === true;
     void optionalBoolean(context.params, 'noFocus');
     const windowId = Number.isInteger(Number(context.params.windowId)) ? Number(context.params.windowId) : null;
-    // --window：真的开一个浏览器窗口（与 JS 扩展 tabs.js 的 tabNew 同口径）。
-    // daemon 会按会话预先把 params.windowId 填成会话窗口；这个分支必须忽略它，
-    // 否则“新窗口”会退化成同窗口建 tab（E2E 20d5 的 window-switch 就没了）。
+ // --window：真的开一个浏览器窗口（与 JS 扩展 tabs.js 的 tabNew 同口径）。
+ // daemon 会按会话预先把 params.windowId 填成会话窗口；这个分支必须忽略它，
+ // 否则“新窗口”会退化成同窗口建 tab（E2E 20d5 的 window-switch 就没了）。
     const newWindow = context.params.newWindow === true;
+ // tab_create.index：新标签页在窗口中的位置（0 起；不合法就不传，交给浏览器）
+    const indexRaw = Number(context.params.index);
+    const index = Number.isInteger(indexRaw) && indexRaw >= 0 ? indexRaw : null;
     let tab: BrowserTabLike;
     if (newWindow) {
-      // 默认后台开窗（不打断用户），行为对齐 window.newAgent 的焦点还原。
+ // 默认后台开窗（不打断用户），行为对齐 window.newAgent 的焦点还原。
       const previousFocused = focusRequested ? null : await findFocusedWindowId();
       let created: BrowserWindowLike;
       try {
@@ -609,7 +679,7 @@ export function createRuntimeCommands(deps: RuntimeCommandsDeps): RegisteredComm
       if (!createdTab || typeof createdTab.id !== 'number') {
         throw new RpcMethodError('E_BROWSER', '新建窗口后没有标签页');
       }
-      // chrome 偶尔不把 windowId 回填进 tab 对象：用窗口 id 兜底，后续 group/返回体才完整。
+ // chrome 偶尔不把 windowId 回填进 tab 对象：用窗口 id 兜底，后续 group/返回体才完整。
       tab = typeof createdTab.windowId === 'number' || createdWindowId === null
         ? createdTab
         : { ...createdTab, windowId: createdWindowId };
@@ -618,7 +688,7 @@ export function createRuntimeCommands(deps: RuntimeCommandsDeps): RegisteredComm
           try {
             await api.windows.update(previousFocused, { focused: true });
           } catch {
-            // 原窗口已关闭：保持浏览器当前焦点即可
+ // 原窗口已关闭：保持浏览器当前焦点即可
           }
         };
         await restore();
@@ -629,6 +699,7 @@ export function createRuntimeCommands(deps: RuntimeCommandsDeps): RegisteredComm
       try {
         const props: Record<string, unknown> = { url, active: focusRequested };
         if (windowId !== null) props.windowId = windowId;
+        if (index !== null) props.index = index;
         tab = await api.tabs.create(props);
       } catch (error) {
         throw new RpcMethodError('E_BROWSER', '新建标签页失败：' + (error instanceof Error ? error.message : String(error)));
@@ -636,7 +707,7 @@ export function createRuntimeCommands(deps: RuntimeCommandsDeps): RegisteredComm
     }
     const createdId = typeof tab?.id === 'number' ? tab.id : null;
     noteTab(createdId);
-    // --group <name>：把新 tab 放进命名标签组（tabGroups 权限已在 manifest 里）。
+ // --group <name>：把新 tab 放进命名标签组（tabGroups 权限已在 manifest 里）。
     let groupId: number | null = null;
     const groupName = typeof context.params.group === 'string' && context.params.group.trim() ? context.params.group.trim() : '';
     if (groupName) {
@@ -656,7 +727,7 @@ export function createRuntimeCommands(deps: RuntimeCommandsDeps): RegisteredComm
         throw new RpcMethodError('E_BROWSER', '创建标签组失败：' + (error instanceof Error ? error.message : String(error)));
       }
     }
-    // --keep-open / --alias：per-tab 策略与 alias 在创建时一并落库。
+ // --keep-open / --alias：per-tab 策略与 alias 在创建时一并落库。
     if (policies && createdId) {
       if (context.params.keepOpen === true) await policies.patch(createdId, { keepOpen: true });
     }
@@ -737,19 +808,19 @@ export function createRuntimeCommands(deps: RuntimeCommandsDeps): RegisteredComm
         const agentIds = new Set(await agentWindows.list());
         const inAgentWindow = agentIds.has(Number(tab.windowId));
         const ownedReason = ownedTabs.get(tabId)?.reason ?? null;
-        // 1) 有归属证据（ui.open 的扩展 UI 页 / 页面在 Agent 窗口开的新 tab）：直接改绑。
-        //    与 tab 所在窗口无关：扩展 UI 页本身就是 Agent 的控制面，不是用户标签页。
+ // 1) 有归属证据（ui.open 的扩展 UI 页 / 页面在 Agent 窗口开的新 tab）：直接改绑。
+ // 与 tab 所在窗口无关：扩展 UI 页本身就是 Agent 的控制面，不是用户标签页。
         if (ownedReason) {
           return agentOwnedBorrow(tab, ownedReason === 'extension-ui' ? 'agent-owned' : 'page-opened');
         }
-        // 2) Agent 窗口 + opener 在 Agent 窗口内：页面自建 tab 的第一手证据（SW 重启后仍可判）。
+ // 2) Agent 窗口 + opener 在 Agent 窗口内：页面自建 tab 的第一手证据（SW 重启后仍可判）。
         if (inAgentWindow) {
           const openerOwned = await openerInAgentWindow(tab, agentIds);
           if (decideAgentWindowBorrow({ inAgentWindow: true, ownedReason: null, openerInAgentWindow: openerOwned }).allowed) {
             ownedTabs.mark(tabId, 'page-opened');
             return agentOwnedBorrow(tab, 'opener-in-agent-window');
           }
-          // 无归属证据的 Agent 窗口 tab（会话自己的 tab / 别的会话的 tab）：保持拒绝。
+ // 无归属证据的 Agent 窗口 tab（会话自己的 tab / 别的会话的 tab）：保持拒绝。
           throw new RpcMethodError('E_FORBIDDEN', 'Agent 窗口里的标签页不需要借用，也不允许走借用流程', {
             tabId,
             windowId: Number(tab.windowId),
@@ -758,14 +829,98 @@ export function createRuntimeCommands(deps: RuntimeCommandsDeps): RegisteredComm
         }
       }
     }
-    // 非 Agent 窗口（用户标签页）仍然走“借用未迁移”的明确拒绝，不静默成功。
-    throw new RpcMethodError('E_NOT_IMPLEMENTED', 'TS 运行时尚未迁移借用用户标签页（需要 debugger/CDP 挂载与确认 UI）', {
-      method: 'tab.borrow',
-    });
-  }, { description: '借用标签页（借用用户 tab 未迁移；Agent 自建 tab 直接改绑，其它 Agent 窗口 tab 明确拒绝）' });
-  add('tab.return', notImplemented('tab.return', '借用归还需要浮层与所有权状态机，本批未迁移'), { description: '归还借用标签页（未迁移）' });
+ // 非 Agent 窗口（用户标签页）：走借用流程——可选确认条 + 借用登记。
+ // tab_borrow.confirm：单次调用可覆盖 settings.borrowConfirm。
+    const borrowParams = context.params;
+    const settingsValue = await settings.read().catch(() => null);
+    const confirm = borrowParams.confirm === false
+      ? false
+      : borrowParams.confirm === true
+        ? true
+        : settingsValue?.borrowRequireConfirm !== false;
+    const rawTimeout = Number(borrowParams.confirmationTimeoutMs);
+    const confirmationTimeoutMs = Number.isFinite(rawTimeout) && rawTimeout > 0
+      ? Math.min(Math.max(Math.round(rawTimeout), 1_000), 600_000)
+      : 60_000;
+    const borrowTabs = deps.borrowedTabs ?? borrowedTabsFallback;
+    const requestId = 'borrow_' + Date.now().toString(36) + '_' + Math.floor(Math.random() * 1e9).toString(36);
+    if (!Number.isInteger(tabId) || tabId <= 0) {
+      throw new RpcMethodError('E_BAD_ARG', 'tab.borrow 需要正整数 tabId', { tabId: borrowParams.tabId ?? null });
+    }
+    let borrowedTab: BrowserTabLike;
+    try {
+      borrowedTab = await api.tabs.get(tabId);
+    } catch {
+      throw new RpcMethodError('E_NO_TAB', 'tabId ' + String(tabId) + ' 不存在或已关闭', { tabId });
+    }
+    if (confirm) {
+      if (!deps.inject) {
+        throw new RpcMethodError('E_BORROW_UNAVAILABLE', '当前运行时没有页面注入能力，无法显示借用确认条', {
+          tabId,
+          reason: 'no-inject',
+        });
+      }
+      let status: BorrowConfirmStatus = 'deny';
+      try {
+        const injected = await deps.inject(tabId, borrowConfirmInPage, [{
+          tabId,
+          title: 'BridgeDeck 请求借用此标签页',
+          timeoutMs: confirmationTimeoutMs,
+          requestId,
+        }]);
+        status = injected === 'allow' || injected === 'timeout' ? injected : 'deny';
+      } catch (error) {
+        throw new RpcMethodError('E_BORROW_UNAVAILABLE', '借用确认条注入失败（受限页面？）：' + (error instanceof Error ? error.message : String(error)), {
+          tabId,
+          reason: 'inject-failed',
+        });
+      }
+      if (status === 'deny') {
+        throw new RpcMethodError('E_BORROW_DENIED', '用户拒绝了借用请求', { tabId, requestId });
+      }
+      if (status === 'timeout') {
+        throw new RpcMethodError('E_BORROW_TIMEOUT', '借用确认超时（' + String(confirmationTimeoutMs) + 'ms）', { tabId, requestId, timeoutMs: confirmationTimeoutMs });
+      }
+    }
+    borrowTabs.add(tabId);
+    return {
+      ok: true,
+      tabId,
+      windowId: Number(borrowedTab.windowId ?? 0),
+      originalWindowId: Number(borrowedTab.windowId ?? 0),
+      originalIndex: Number.isInteger(Number(borrowedTab.index)) ? Number(borrowedTab.index) : null,
+      url: String(borrowedTab.url ?? ''),
+      title: String(borrowedTab.title ?? ''),
+      owned: 'user',
+      borrowed: true,
+      ownership: 'borrowed',
+      requestId,
+      confirmRequired: confirm,
+      note: confirm
+        ? '借用已确认（页面内确认条）：控制权归属登记为 Agent，tab.return 释放'
+        : '借用未要求确认（settings borrowConfirm=false 或 params.confirm=false）',
+    };
+  }, { description: '借用标签页（用户 tab 走确认条 + 借用登记；Agent 自建 tab 直接改绑）' });
 
-  // -- 导航 -----------------------------------------------------------------
+ // tab.return：释放借用登记（幂等；未借用也返回 ok + returned:false）。
+  add('tab.return', async (context) => {
+    const tabId = Number(context.params.tabId);
+    if (!Number.isInteger(tabId) || tabId <= 0) {
+      throw new RpcMethodError('E_BAD_ARG', 'tab.return 需要正整数 tabId', { tabId: context.params.tabId ?? null });
+    }
+    const borrowTabs = deps.borrowedTabs ?? borrowedTabsFallback;
+    const wasBorrowed = borrowTabs.delete(tabId);
+    return {
+      ok: true,
+      tabId,
+      returned: wasBorrowed,
+      borrowed: false,
+      ownership: 'user',
+      note: wasBorrowed ? '已归还借用标签页' : '该标签页没有借用登记（幂等）',
+    };
+  }, { description: '归还借用标签页（释放借用登记）' });
+
+ // -- 导航 -----------------------------------------------------------------
 
   add('navigate', async (context) => {
     const tabId = requireTab(context.params);
@@ -774,7 +929,7 @@ export function createRuntimeCommands(deps: RuntimeCommandsDeps): RegisteredComm
     const url = raw.trim();
     const blocked = restrictedUrlReason(url);
     if (blocked) throw new RpcMethodError('E_FORBIDDEN', '目标页面受限（' + blocked + '）：BridgeDeck 不导航到浏览器内部或扩展页面');
-    // per-tab allowedOrigins：策略里列了源时，navigate 目标必须在列表内。
+ // per-tab allowedOrigins：策略里列了源时，navigate 目标必须在列表内。
     if (policies) await policies.checkNavigation(tabId, url);
     let tab: BrowserTabLike;
     try {
@@ -788,29 +943,38 @@ export function createRuntimeCommands(deps: RuntimeCommandsDeps): RegisteredComm
     } catch (error) {
       throw new RpcMethodError('E_NAV_FAIL', '导航到 ' + url + ' 失败：' + (error instanceof Error ? error.message : String(error)));
     }
-    await waitForLoad(tabId);
+    const waitUntil = parseWaitUntil(context.params.waitUntil);
+    await waitForLoad(tabId, waitUntil);
     let current: BrowserTabLike = { id: tabId };
     try {
       current = await api.tabs.get(tabId);
     } catch {
-      // 导航后 tab 可能正在重建，按目标 URL 返回
+ // 导航后 tab 可能正在重建，按目标 URL 返回
     }
-    return { url: String(current?.url ?? current?.pendingUrl ?? url), title: String(current?.title ?? '') };
+    return {
+      url: String(current?.url ?? current?.pendingUrl ?? url),
+      title: String(current?.title ?? ''),
+      waitUntil,
+      waitUntilApprox: waitUntil === 'networkidle',
+    };
   }, { description: '导航到 URL 并等待加载完成', timeoutMs: 60_000 });
 
   add('reload', async (context) => {
     const tabId = requireTab(context.params);
+ // `hard: true` → 绕过缓存重载（chrome.tabs.reload 的 bypassCache）。 reload.hard 同义。
+    const hard = context.params.hard === true;
     try {
       await api.tabs.get(tabId);
-      await api.tabs.reload(tabId);
+      await api.tabs.reload(tabId, hard ? { bypassCache: true } : undefined);
     } catch (error) {
       throw new RpcMethodError('E_NAV_FAIL', 'reload 失败：' + (error instanceof Error ? error.message : String(error)));
     }
-    await waitForLoad(tabId);
-    return { ok: true, tabId };
-  }, { description: '重新加载标签页', timeoutMs: 30_000 });
+    const waitUntil = parseWaitUntil(context.params.waitUntil);
+    await waitForLoad(tabId, waitUntil);
+    return { ok: true, tabId, waitUntil, waitUntilApprox: waitUntil === 'networkidle', ...(hard ? { hard: true } : {}) };
+  }, { description: '重新加载标签页（hard=true 绕过缓存）', timeoutMs: 30_000 });
 
-  // -- 设置 -----------------------------------------------------------------
+ // -- 设置 -----------------------------------------------------------------
 
   add('settings.get', async () => daemonSettingsView(await settings.read()), {
     serialized: false,
@@ -835,18 +999,18 @@ export function createRuntimeCommands(deps: RuntimeCommandsDeps): RegisteredComm
     };
   }, { serialized: false, description: '局部更新扩展设置（人工开关拒绝）' });
 
-  // -- 明确未迁移的控制面 ----------------------------------------------------
+ // -- 明确未迁移的控制面 ----------------------------------------------------
 
-  // 说明：dialog.* 已由第四批的 DialogService（background 注册）接管，这里不再登记
-  // “未迁移”占位，避免同方法重复注册（CommandRouter 会直接报错）。
+ // 说明：dialog.* 已由第四批的 DialogService（background 注册）接管，这里不再登记
+ // “未迁移”占位，避免同方法重复注册（CommandRouter 会直接报错）。
   add('control-hint', notImplemented('control-hint', '接管浮层 UI（React 组件）尚未迁移到 TS 栈'), { serialized: false, description: '控制提示浮层（未迁移）' });
   add('debugger.detach', async () => ({ ok: true, detached: false, reason: 'TS 运行时未挂 chrome.debugger' }), {
     serialized: false,
     description: '释放 debugger（TS 运行时无 attach，直接 no-op）',
   });
 
-  // 说明：commands 数组只在工厂内构造一次；`now` 目前未直接使用（超时由 router 计时），
-  // 保留注入是为了将来 pending 命令的 startedAt 证据。
+ // 说明：commands 数组只在工厂内构造一次；`now` 目前未直接使用（超时由 router 计时），
+ // 保留注入是为了将来 pending 命令的 startedAt 证据。
   void now;
 
   return commands;

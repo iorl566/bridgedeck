@@ -1,0 +1,35 @@
+{
+  "schema": "bridge.diff-mcp-allowlist/1",
+  "note": "MCP 差分的显式 allowlist（与 CLI 的 diff-allowlist.json 同一纪律：差异必须声明，未声明即失败）。条目按 case + pointer 精确匹配。（recovery 剧本已于 2026-12-01 通过冻结 protocol/recovery-playbook.json 实现并移除该条）",
+  "updatedAt": "2026-12-01",
+  "entries": [
+    {
+      "case": "tools-call-ok",
+      "pointer": "/result/content/0/text",
+      "status": "pending",
+      "reason": "复合工具的**业务语义**差异，不是契约差异。browser_brief 在 Node 侧是自定义 run()：依次调 session.start + observe + dialog.status，再拼成 {page, observation:{text,refs,truncated,cursor}, dialog, next, hint}；Rust Phase 2 只做 method[0] 透传，返回 observe 的原始结果。tools/list 契约（名称/描述/inputSchema/annotations/_meta 审批分级）已 100% 一致。补齐需要逐工具实现 Node 的 run() 编排，属 Phase 2 tail。",
+      "owner": "lead"
+    },
+    {
+      "case": "tools-call-ok",
+      "pointer": "/result/_meta/browser-bridge/progress",
+      "status": "pending",
+      "reason": "进度通知（notifications/progress）未实现：Node 在 tools/call 结果里带 progress 元数据，Rust 无。属 Phase 2 tail（见 docs/PHASE2-REPORT.md 的未实现面）。",
+      "owner": "lead"
+    },
+    {
+      "case": "tools-call-ok",
+      "pointer": "/result/_meta/browser-bridge/snapshot",
+      "status": "pending",
+      "reason": "observation 快照与 bridge:// 资源未实现（resources/snapshots 能力 Rust 未声明），故无 snapshot 元数据。属 Phase 2 tail。",
+      "owner": "lead"
+    },
+    {
+      "case": "tools-call-ok",
+      "pointer": "/result/_meta/browser-bridge/resource-updates",
+      "status": "pending",
+      "reason": "资源订阅/更新通知未实现（Rust 未声明 resources 能力），故无 resource-updates 元数据。属 Phase 2 tail。",
+      "owner": "lead"
+    }
+  ]
+}

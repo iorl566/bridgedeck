@@ -2,16 +2,16 @@
 //
 // 组图（lib/vom-semantic.js）仍然是 v2，保持既有字段/版本兼容（被既有测试与消费方读取）；
 // 本模块在它之上补“关系层”：
-//   - 关系类型（RELATION_KINDS）：contains / labels / controls / owns / describes / invalidates；
-//     RELATION_TYPES 保留 v3 基线五种（既有导出契约），invalidates 是本次新增的第六种；
-//   - labels：aria-labelledby（含跨元素的 labelledby 链，链上每一跳单独成边并降置信度）、
-//     <label for>（html-for）与隐式包裹 label（label-for）；
-//   - controls：aria-controls，以及 role=tab 的 aria-controls（tab-controls，被 tab 控制的面板）;
-//   - owns：aria-owns / form 锚点 / 组合控件（listbox→option、menu→menuitem、tree→treeitem、
-//     radiogroup→radio 等）的 composite-owner；
-//   - describes：aria-describedby（描述目标 → 被描述节点）与 alt/title 的“自描述”证据；
-//   - invalidates：aria-errormessage、invalid 控件 + describedby 错误文案、以及无目标时
-//     aria-invalid 自身的 invalid-flag 自关系。
+// - 关系类型（RELATION_KINDS）：contains / labels / controls / owns / describes / invalidates；
+//    RELATION_TYPES 保留 v3 基线五种（既有导出契约），invalidates 是本次新增的第六种；
+// - labels：aria-labelledby（含跨元素的 labelledby 链，链上每一跳单独成边并降置信度）、
+//    <label for>（html-for）与隐式包裹 label（label-for）；
+// - controls：aria-controls，以及 role=tab 的 aria-controls（tab-controls，被 tab 控制的面板）;
+// - owns：aria-owns / form 锚点 / 组合控件（listbox→option、menu→menuitem、tree→treeitem、
+//    radiogroup→radio 等）的 composite-owner；
+// - describes：aria-describedby（描述目标 → 被描述节点）与 alt/title 的“自描述”证据；
+// - invalidates：aria-errormessage、invalid 控件 + describedby 错误文案、以及无目标时
+//    aria-invalid 自身的 invalid-flag 自关系。
 //
 // 每条关系带 confidence（0..1）与 source（哪条证据产生），同一条关系多来源时合并取最大置信度。
 // 组/上下文扩展：每个组给出 context（父组、祖先上下文链、深度），contexts 数组给出
@@ -155,10 +155,10 @@ function lower(value) {
 
 /**
  * @param {{entries?:Array<{id:string,node:object,relations?:object,ancestorIds?:string[]}>,
- *          graph?:{nodes?:Array,edges?:Array}|null,
- *          semantic?:{nodes?:Array,edges?:Array}|null,
- *          frames?:object|Array|null,
- *          limits?:{relations?:number,groups?:number,contexts?:number,chainDepth?:number}}} [input]
+ * graph?:{nodes?:Array,edges?:Array}|null,
+ * semantic?:{nodes?:Array,edges?:Array}|null,
+ * frames?:object|Array|null,
+ * limits?:{relations?:number,groups?:number,contexts?:number,chainDepth?:number}}} [input]
  */
 export function buildVomRelationGraph(input = {}) {
   const entries = Array.isArray(input.entries) ? input.entries.filter((entry) => entry && entry.id) : [];
@@ -187,7 +187,7 @@ export function buildVomRelationGraph(input = {}) {
     }
   }
 
-  // 跨 frame 关系先构建：frame 节点本身也是关系图端点。
+ // 跨 frame 关系先构建：frame 节点本身也是关系图端点。
   let frameReport = null;
   const frameNodeIds = new Set();
   if (input.frames) {
@@ -196,7 +196,7 @@ export function buildVomRelationGraph(input = {}) {
   }
   const knownNode = (id) => Boolean(id) && (entryById.has(String(id)) || graphIds.has(String(id)) || frameNodeIds.has(String(id)));
 
-  // 节点元数据解析：角色/名字/title/alt 优先取 entry 的富化事实，退回页面图节点。
+ // 节点元数据解析：角色/名字/title/alt 优先取 entry 的富化事实，退回页面图节点。
   const roleOf = (id) => {
     const text = String(id);
     const entry = entryById.get(text);
@@ -227,7 +227,7 @@ export function buildVomRelationGraph(input = {}) {
     return { text: nameOf(id), via: 'graph' };
   };
 
-  // 父子索引：child 边 + 图节点 parentId + entry.ancestorIds，供 describes(alt)/frames 使用。
+ // 父子索引：child 边 + 图节点 parentId + entry.ancestorIds，供 describes(alt)/frames 使用。
   const parentOf = new Map();
   const pushParent = (child, parent) => {
     const key = String(child);
@@ -246,7 +246,7 @@ export function buildVomRelationGraph(input = {}) {
     for (const edge of graph.edges) {
       if (!edge || edge.from == null || edge.to == null) continue;
       if (edge.type === 'child') pushParent(edge.to, edge.from);
-      // 页面图的 labelledby 边是“目标标签 → 元素”（与关系方向一致），链邻接表却要“元素 → 它的标签”。
+ // 页面图的 labelledby 边是“目标标签 → 元素”（与关系方向一致），链邻接表却要“元素 → 它的标签”。
       if (edge.type === 'labelledby') pushAdj(edge.to, edge.from);
     }
     for (const node of graphNodeById.values()) {
@@ -305,7 +305,7 @@ export function buildVomRelationGraph(input = {}) {
     return relation;
   };
 
-  // 1) 页面图边 → 关系（显式 ARIA 关系 + DOM 包含）。
+ // 1) 页面图边 → 关系（显式 ARIA 关系 + DOM 包含）。
   let containsFromGraph = 0;
   if (graph && Array.isArray(graph.edges)) {
     for (const edge of graph.edges) {
@@ -317,14 +317,14 @@ export function buildVomRelationGraph(input = {}) {
       if (!knownNode(edge.from) || !knownNode(edge.to)) continue;
       if (type === 'contains' && containsFromGraph >= LIMITS.contains) continue;
       const source = EDGE_SOURCE[edgeType] || 'graph-edge';
-      // 页面图边已经按关系方向记录（标签 → 元素 / 错误消息 → 控件），这里直接映射。
+ // 页面图边已经按关系方向记录（标签 → 元素 / 错误消息 → 控件），这里直接映射。
       const relation = add(type, edge.from, edge.to, source, RELATION_CONFIDENCE[source] || RELATION_CONFIDENCE['graph-edge'],
         type === 'invalidates' ? { text: textEvidenceOf(edge.from).text, via: 'aria-errormessage' } : {});
       if (relation && type === 'contains') containsFromGraph += 1;
     }
   }
 
-  // 2) 组合控件 owns 推导：父角色是组合控件、子角色是被拥有项时补 composite-owner 边。
+ // 2) 组合控件 owns 推导：父角色是组合控件、子角色是被拥有项时补 composite-owner 边。
   let compositeOwns = 0;
   if (graph && Array.isArray(graph.edges)) {
     for (const edge of graph.edges) {
@@ -340,8 +340,8 @@ export function buildVomRelationGraph(input = {}) {
     }
   }
 
-  // 3) entry 自身的 ARIA 关系（值是 DOM id/名字，用 domId→id 解析成节点 id）。
-  // 先补 labelledby 邻接表（entry 侧的 aria-labelledby 也能构成链）。
+ // 3) entry 自身的 ARIA 关系（值是 DOM id/名字，用 domId→id 解析成节点 id）。
+ // 先补 labelledby 邻接表（entry 侧的 aria-labelledby 也能构成链）。
   for (const entry of entries) {
     const relationsOfNode = entry.relations && typeof entry.relations === 'object' ? entry.relations : null;
     if (!relationsOfNode) continue;
@@ -385,7 +385,7 @@ export function buildVomRelationGraph(input = {}) {
     for (const target of asList(relationsOfNode.labelIds)) {
       const from = resolve(target);
       if (!from) continue;
-      // labelIds 只是 `<label>` 关联（显式/隐式未区分），显式 html-for 由页面图边给出更高置信度。
+ // labelIds 只是 `<label>` 关联（显式/隐式未区分），显式 html-for 由页面图边给出更高置信度。
       add('labels', from, entry.id, 'label-for', RELATION_CONFIDENCE['label-for'], { via: 'labelIds' });
     }
     for (const target of asList(relationsOfNode.owns)) {
@@ -406,7 +406,7 @@ export function buildVomRelationGraph(input = {}) {
       });
       if (relation) invalidates += 1;
     }
-    // labelledby 链：页面侧已展开的 chain 事实优先；否则用图/entry 邻接表推导。
+ // labelledby 链：页面侧已展开的 chain 事实优先；否则用图/entry 邻接表推导。
     const chainHops = Array.isArray(entry.node && entry.node.labelledByChain) ? entry.node.labelledByChain : [];
     if (chainHops.length) {
       for (const hop of chainHops) {
@@ -417,7 +417,7 @@ export function buildVomRelationGraph(input = {}) {
         if (depth <= 1) continue;
         const confidence = Math.max(0.5, RELATION_CONFIDENCE['aria-labelledby-chain'] - 0.05 * (depth - 2));
         const rawChain = Array.isArray(hop.chain) ? hop.chain : (hop.from ? [String(hop.from), String(hop.id)] : [String(hop.id)]);
-        // chain 里的 DOM id 尽量解析成关系图节点 id，便于调用方直接遍历。
+ // chain 里的 DOM id 尽量解析成关系图节点 id，便于调用方直接遍历。
         const chain = rawChain.map((item) => domIdToId.get(String(item)) || String(item));
         const relation = add('labels', to, entry.id, 'aria-labelledby-chain', confidence, {
           depth,
@@ -453,7 +453,7 @@ export function buildVomRelationGraph(input = {}) {
         }
       }
     }
-    // invalidates：invalid 控件 + describedby 错误文案；没有任何目标时退化为自身状态关系。
+ // invalidates：invalid 控件 + describedby 错误文案；没有任何目标时退化为自身状态关系。
     if (entry.node && entry.node.invalid === true) {
       const targets = [...new Set([...errorFroms, ...describedFroms])].filter((id) => id !== String(entry.id));
       if (targets.length) {
@@ -474,7 +474,7 @@ export function buildVomRelationGraph(input = {}) {
         if (relation) invalidates += 1;
       }
     }
-    // 组合控件 owns：entry 自身是被拥有子项且祖先是组合控件时（页面图没建子边的兜底）。
+ // 组合控件 owns：entry 自身是被拥有子项且祖先是组合控件时（页面图没建子边的兜底）。
     if (compositeOwns < LIMITS.compositeOwns && COMPOSITE_OWNED_ROLES.includes(entryRole)) {
       const ancestors = Array.isArray(entry.node && entry.node.ancestors) ? entry.node.ancestors : [];
       for (const ancestor of ancestors.slice(0, 4)) {
@@ -490,7 +490,7 @@ export function buildVomRelationGraph(input = {}) {
     }
   }
 
-  // 4) describes：alt/title 的描述证据（self=节点自身描述；img alt 命名外部控件时连到控件）。
+ // 4) describes：alt/title 的描述证据（self=节点自身描述；img alt 命名外部控件时连到控件）。
   let selfDescriptions = 0;
   for (const entry of entries) {
     if (selfDescriptions >= LIMITS.descriptions) break;
@@ -531,7 +531,7 @@ export function buildVomRelationGraph(input = {}) {
     }
   }
 
-  // 5) 语义组图的 contains 边 → 组级关系（来源 semantic-group）。
+ // 5) 语义组图的 contains 边 → 组级关系（来源 semantic-group）。
   const groupById = new Map();
   if (semantic && Array.isArray(semantic.nodes)) {
     for (const group of semantic.nodes) {
@@ -549,7 +549,7 @@ export function buildVomRelationGraph(input = {}) {
     }
   }
 
-  // 6) 跨 frame 关系合并（frame 作为节点参与关系）。frame 子图已由 frame-relations 校验过端点。
+ // 6) 跨 frame 关系合并（frame 作为节点参与关系）。frame 子图已由 frame-relations 校验过端点。
   if (frameReport) {
     for (const relation of frameReport.relations) {
       const { type, from, to, confidence, source, sources, ...extra } = relation;
@@ -557,13 +557,13 @@ export function buildVomRelationGraph(input = {}) {
     }
   }
 
-  // 端点角色补充到关系记录上：查询/摘要不用再回表。
+ // 端点角色补充到关系记录上：查询/摘要不用再回表。
   for (const relation of relations) {
     relation.fromRole = roleOf(relation.from) || null;
     relation.toRole = roleOf(relation.to) || null;
   }
 
-  // 7) 组 + 上下文扩展：父组、上下文链、深度。
+ // 7) 组 + 上下文扩展：父组、上下文链、深度。
   const parentOfGroup = new Map();
   for (const relation of relations) {
     if (relation.type !== 'contains') continue;
@@ -626,7 +626,7 @@ export function buildVomRelationGraph(input = {}) {
   const lowConfidence = relations.filter((relation) => relation.confidence < 0.75).length;
   return {
     version: VOM_RELATIONS_VERSION,
-    // relationTypes 是 v3 既有导出契约（五元组，消费方按它做枚举）；kinds 含本轮新增的 invalidates。
+ // relationTypes 是 v3 既有导出契约（五元组，消费方按它做枚举）；kinds 含本轮新增的 invalidates。
     relationTypes: RELATION_TYPES.slice(),
     kinds: RELATION_KINDS.slice(),
     relations,

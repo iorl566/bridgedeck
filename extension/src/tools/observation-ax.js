@@ -185,8 +185,8 @@ export async function collectAxNodes(tabId, limit = 1000) {
 
 /** page-lib 观察失败时的 AX 兜底：CDP 仍可用，返回无 ref 的降级语义树。 */
 export async function observeAxFallback(tabId, params, options = {}) {
-  // 先收起 BridgeDeck 自己的浮层，避免 AX 树把接管卡片也当成页面内容。
-  // AX 树更新有一拍延迟，移除后稍等一下再取快照。
+ // 先收起 BridgeDeck 自己的浮层，避免 AX 树把接管卡片也当成页面内容。
+ // AX 树更新有一拍延迟，移除后稍等一下再取快照。
   await hideTakeover(tabId, { preserveState: true }).catch(() => {});
   await sleep(300);
   let axNodes;
@@ -214,7 +214,7 @@ export async function observeAxFallback(tabId, params, options = {}) {
     pageUrl = tab && typeof tab.url === 'string' ? tab.url : '';
     pageTitle = tab && typeof tab.title === 'string' ? tab.title : '';
   } catch {
-    // 页面可能已关闭；保留空 url/title
+ // 页面可能已关闭；保留空 url/title
   }
   const factsSummary = facts
     ? {

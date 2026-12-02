@@ -101,7 +101,7 @@ test('FetchController：enable 幂等 + Fetch.enable 图案 + disable 释放租�
   assert.equal(fetch.isEnabled(7), false);
   assert.equal(channel.has('Fetch.disable'), true);
   assert.deepEqual(channel.releases, [{ tabId: 7, feature: 'fetch-rules' }]);
-  // 幂等：再次 disable 不重复发命令
+ // 幂等：再次 disable 不重复发命令
   const before = channel.sent.length;
   await fetch.disable(7);
   assert.equal(channel.sent.length, before);
@@ -250,7 +250,7 @@ test('RuleService × FetchController：fulfill 规则真实拦截、hits 递增�
   const cleared = await rules.clear(7);
   assert.equal(cleared['cleared'], 1);
   assert.equal(channel.has('Fetch.disable'), true, '清空规则后必须关闭 Fetch');
-  // clear 后不再拦截：新 paused 请求走 continueRequest（若还有监听的话不会；这里断言没有新 fulfill）
+ // clear 后不再拦截：新 paused 请求走 continueRequest（若还有监听的话不会；这里断言没有新 fulfill）
   const fulfilledBefore = channel.commandsOf('Fetch.fulfillRequest').length;
   channel.emit(7, 'Fetch.requestPaused', { requestId: 'r-2', request: { url: 'http://x/api/ping', method: 'GET' } });
   await tick(5);
@@ -306,7 +306,7 @@ test('buildNetworkWaterfall：相对时间轴、分类、错误与慢请求统�
   assert.equal(built.summary.maxMs, 1500);
   assert.equal(built.summary.wallMs, 1550, '跨度以最后结束的那条为准（1050 起点 + 1500ms）');
   assert.equal(built.summary.totalBytes, 2048);
-  // 过滤 + limit
+ // 过滤 + limit
   const filtered = buildNetworkWaterfall(entries, { urlContains: 'API', limit: 1 });
   assert.equal(filtered.rows.length, 1);
   assert.equal(filtered.rows[0]?.url, 'http://a/api/ping');

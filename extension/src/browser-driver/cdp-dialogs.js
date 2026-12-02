@@ -7,10 +7,10 @@ const DIALOG_DECISION_TIMEOUT_MS = 60_000;
 const DIALOG_CLOSE_CONFIRM_MS = 2_000;
 
 export class CdpDialogMethods {
-  /**
-   * Track native dialog opening/closing for a tab.
-   * @returns {void}
-   */
+ /**
+ * Track native dialog opening/closing for a tab.
+ * @returns {void}
+ */
   bindDialogHandler() {
     if (this.dialogSubscription) return;
     const listener = (source, method, params) => {
@@ -23,48 +23,48 @@ export class CdpDialogMethods {
     this.dialogSubscription = { dispose: () => this.api.onEvent.removeListener(listener) };
   }
   dialogCursor(tabId) { return this.dialogSequences.get(tabId) ?? 0; }
-  /**
-   * Dialogs observed on `tabId` with sequence strictly greater than `cursor`.
-   * @param {number} tabId
-   * @param {DialogCursor} cursor
-   * @returns {JavaScriptDialogInfo[]}
-   */
+ /**
+ * Dialogs observed on `tabId` with sequence strictly greater than `cursor`.
+ * @param {number} tabId
+ * @param {DialogCursor} cursor
+ * @returns {JavaScriptDialogInfo[]}
+ */
   dialogsSince(tabId, cursor) { return (this.dialogBuffers.get(tabId) ?? []).filter((dialog) => dialog.sequence > cursor); }
-  /**
-   * Dialogs still waiting for a decision, optionally limited to one tab.
-   * @param {number} [tabId]
-   * @returns {PendingJavaScriptDialog[]}
-   */
+ /**
+ * Dialogs still waiting for a decision, optionally limited to one tab.
+ * @param {number} [tabId]
+ * @returns {PendingJavaScriptDialog[]}
+ */
   pendingDialogs(tabId) {
     return [...this.pendingDialogEntries.values()]
       .filter((entry) => tabId === undefined || entry.dialog.tab_id === tabId)
       .map((entry) => ({ ...entry.dialog }));
   }
-  /**
-   * Subscribe to dialog state changes.
-   * @param {DialogChangedListener} handler
-   * @returns {{ dispose: () => void }}
-   */
+ /**
+ * Subscribe to dialog state changes.
+ * @param {DialogChangedListener} handler
+ * @returns {{ dispose: () => void }}
+ */
   onDialogChanged(handler) {
     this.dialogListeners.add(handler);
     return { dispose: () => this.dialogListeners.delete(handler) };
   }
-  /**
-   * Notify listeners; `dialog` is null when a pending dialog goes away.
-   * @param {number} tabId
-   * @param {PendingJavaScriptDialog | null} dialog
-   * @param {'decision_timeout'} [reason]
-   */
+ /**
+ * Notify listeners; `dialog` is null when a pending dialog goes away.
+ * @param {number} tabId
+ * @param {PendingJavaScriptDialog | null} dialog
+ * @param {'decision_timeout'} [reason]
+ */
   emitDialogChanged(tabId, dialog, reason) {
     for (const handler of this.dialogListeners) handler(tabId, dialog, reason);
   }
-  /**
-   * A native modal blocks command processing until it is dismissed. The
-   * opening event only records state when the tab is still agent controlled
-   * on the same attachment; a refusal leaves the modal for the user.
-   * @param {CdpDebuggee} source
-   * @param {object} params Raw `Page.javascriptDialogOpening` payload.
-   */
+ /**
+ * A native modal blocks command processing until it is dismissed. The
+ * opening event only records state when the tab is still agent controlled
+ * on the same attachment; a refusal leaves the modal for the user.
+ * @param {CdpDebuggee} source
+ * @param {object} params Raw `Page.javascriptDialogOpening` payload.
+ */
   onDialogOpened(source, params) {
     const tabId = source.tabId;
     if (typeof tabId !== 'number') return;
@@ -72,23 +72,23 @@ export class CdpDialogMethods {
     this.dialogGenerations.set(tabId, generation);
     void this.onJavaScriptDialogOpening(source, params, generation);
   }
-  /**
-   * Record a freshly opened dialog for this attachment and generation. A
-   * dialog that arrives after the attachment was released is ignored, and the
-   * scope check may still refuse to retain it.
-   * @param {CdpDebuggee} source
-   * @param {object} params Raw `Page.javascriptDialogOpening` payload.
-   * @param {number} generation Dialog generation at the time of the event.
-   * @returns {Promise<void>}
-   */
+ /**
+ * Record a freshly opened dialog for this attachment and generation. A
+ * dialog that arrives after the attachment was released is ignored, and the
+ * scope check may still refuse to retain it.
+ * @param {CdpDebuggee} source
+ * @param {object} params Raw `Page.javascriptDialogOpening` payload.
+ * @param {number} generation Dialog generation at the time of the event.
+ * @returns {Promise<void>}
+ */
   async onJavaScriptDialogOpening(source, params, generation) {
     const tabId = source.tabId;
     if (typeof tabId !== 'number') return;
     const attachmentId = this.getAttachmentId(tabId);
-    // A dialog that arrives after an attachment was released is stale: the tab
-    // is no longer under agent control and its decision must not reconnect.
-    // An event observed before any attachment is still recorded so a modal
-    // that appeared early does not vanish from the transcript.
+ // A dialog that arrives after an attachment was released is stale: the tab
+ // is no longer under agent control and its decision must not reconnect.
+ // An event observed before any attachment is still recorded so a modal
+ // that appeared early does not vanish from the transcript.
     if (!attachmentId && (this.attachmentVersions.get(tabId) ?? 0) > 0) return;
     const parsed = parseDialogOpeningParams(params);
     try {
@@ -107,7 +107,7 @@ export class CdpDialogMethods {
         decision_deadline: Date.now() + DIALOG_DECISION_TIMEOUT_MS,
       };
       const timer = setTimeout(() => {
-        // A bounded fallback rejects; never confirms on behalf of an absent agent.
+ // A bounded fallback rejects; never confirms on behalf of an absent agent.
         if (this.pendingDialogEntries.get(tabId)?.dialog.id !== dialog.id) return;
         this.emitDialogChanged(tabId, dialog, 'decision_timeout');
         void this.resolveDialog(dialog.id, false).catch(() => {});
@@ -128,11 +128,11 @@ export class CdpDialogMethods {
       console.debug('[bb cdp] dialog state unavailable', error);
     }
   }
-  /**
-   * Record the browser's own closing event; it wins over a decision still in flight.
-   * @param {number} tabId
-   * @param {object} params Raw `Page.javascriptDialogClosed` payload.
-   */
+ /**
+ * Record the browser's own closing event; it wins over a decision still in flight.
+ * @param {number} tabId
+ * @param {object} params Raw `Page.javascriptDialogClosed` payload.
+ */
   onDialogClosed(tabId, params) {
     this.dialogGenerations.set(tabId, (this.dialogGenerations.get(tabId) ?? 0) + 1);
     const pending = this.pendingDialogEntries.get(tabId);
@@ -155,16 +155,16 @@ export class CdpDialogMethods {
     pending.closed.clear();
     this.emitDialogChanged(tabId, null);
   }
-  /**
-   * Accept or dismiss one pending dialog and wait for the browser's own
-   * closing event. The decision never reopens a released attachment, and a
-   * timeout rejects instead of confirming on the agent's behalf.
-   * @param {string} dialogId
-   * @param {boolean} accept
-   * @param {string} [promptText] Only valid when accepting a prompt.
-   * @param {Pick<CdpDispatchGuard, 'signal' | 'onDispatch'>} [guard]
-   * @returns {Promise<JavaScriptDialogInfo>}
-   */
+ /**
+ * Accept or dismiss one pending dialog and wait for the browser's own
+ * closing event. The decision never reopens a released attachment, and a
+ * timeout rejects instead of confirming on the agent's behalf.
+ * @param {string} dialogId
+ * @param {boolean} accept
+ * @param {string} [promptText] Only valid when accepting a prompt.
+ * @param {Pick<CdpDispatchGuard, 'signal' | 'onDispatch'>} [guard]
+ * @returns {Promise<JavaScriptDialogInfo>}
+ */
   async resolveDialog(dialogId, accept, promptText, guard = {}) {
     const entry = [...this.pendingDialogEntries.values()].find((item) => item.dialog.id === dialogId);
     if (!entry) throw new Error('Dialog is no longer pending');
@@ -172,7 +172,7 @@ export class CdpDialogMethods {
     if (promptText !== undefined && (!accept || entry.dialog.type !== 'prompt')) throw new Error('text is only valid when accepting a prompt');
     guard.signal?.throwIfAborted();
     if (this.options.canControlDialog && !(await this.options.canControlDialog(entry.dialog.tab_id))) throw new Error('Tab is no longer agent controlled');
-    // Scope checks can await tab metadata; repeat identity checks at native dispatch.
+ // Scope checks can await tab metadata; repeat identity checks at native dispatch.
     if (this.pendingDialogEntries.get(entry.dialog.tab_id) !== entry) throw new Error('Dialog is no longer pending');
     if (entry.resolving) throw new Error('Dialog decision is already in progress');
     entry.resolving = true;
@@ -184,7 +184,7 @@ export class CdpDialogMethods {
       timeout = setTimeout(() => reject(new Error('Browser did not confirm dialog closure')), DIALOG_CLOSE_CONFIRM_MS);
       timeout?.unref?.();
     });
-    // Attach a rejection handler immediately, including when native dispatch fails first.
+ // Attach a rejection handler immediately, including when native dispatch fails first.
     void closed.catch(() => {});
     try {
       await this.sendGuarded(
@@ -192,8 +192,8 @@ export class CdpDialogMethods {
         'Page.handleJavaScriptDialog',
         {
           accept,
-          // Omitting the prompt text would submit an empty string, so keep the
-          // full native default privately instead of reusing the bounded preview.
+ // Omitting the prompt text would submit an empty string, so keep the
+ // full native default privately instead of reusing the bounded preview.
           ...(accept && entry.dialog.type === 'prompt' ? { promptText: promptText ?? entry.defaultPrompt ?? '' } : {}),
         },
         {
@@ -212,11 +212,11 @@ export class CdpDialogMethods {
       entry.resolving = false;
     }
   }
-  /**
-   * Forget a tab's pending dialog state, rejecting waiters because the native
-   * outcome is now unknown.
-   * @param {number} tabId
-   */
+ /**
+ * Forget a tab's pending dialog state, rejecting waiters because the native
+ * outcome is now unknown.
+ * @param {number} tabId
+ */
   clearDialogState(tabId) {
     const pending = this.pendingDialogEntries.get(tabId);
     if (pending) {

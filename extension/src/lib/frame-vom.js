@@ -2,11 +2,11 @@
 //
 // `observe --frames --vom` 时每个 frame 各自有一份页面图（page-lib 在该 frame 内收集）。
 // 这里把每帧的图规范化、加上 `frame:<frameId>` 节点与 `type:"frame"` 边，并做 frame 命名空间：
-//   - 节点 id 统一加前缀 `f<frameId>:`，避免不同 frame 的 `@eN` 撞车；
-//   - 每帧的 roots 通过 `frame:<frameId> → f<frameId>:<root>` 连到一个可引用的根；
-//   - 父文档里的 iframe 元素（`frameIndex`）通过 `type:"frame"` 边连到子帧的 `frame:<childId>`
-//     节点（父图里也补这个节点，parentId 指向 iframe 元素），这样“iframe 元素 → 子图根”可遍历；
-//   - 帧数（默认 16）、每帧节点/边（默认 400/800）都有上限，超限标 truncated。
+// - 节点 id 统一加前缀 `f<frameId>:`，避免不同 frame 的 `@eN` 撞车；
+// - 每帧的 roots 通过 `frame:<frameId> → f<frameId>:<root>` 连到一个可引用的根；
+// - 父文档里的 iframe 元素（`frameIndex`）通过 `type:"frame"` 边连到子帧的 `frame:<childId>`
+//    节点（父图里也补这个节点，parentId 指向 iframe 元素），这样“iframe 元素 → 子图根”可遍历；
+// - 帧数（默认 16）、每帧节点/边（默认 400/800）都有上限，超限标 truncated。
 //
 // 主文档子图与各 iframe 子图彼此独立（跨源文档之间没有统一 DOM），调用方按 frameId 取用。
 
@@ -118,8 +118,8 @@ export function buildFrameVomGraphs(entries = [], options = {}) {
     const byType = { ...(payload.counts && payload.counts.byType ? payload.counts.byType : {}) };
     byType.frame = roots.length;
 
-    // iframe 元素 → 子帧根：优先用显式 iframeOwners，否则按父图里 iframe 节点的 srcUrl
-    // 与子帧 URL 匹配（嵌套 iframe 同样适用，不依赖 frame-meta 的注入顺序）。
+ // iframe 元素 → 子帧根：优先用显式 iframeOwners，否则按父图里 iframe 节点的 srcUrl
+ // 与子帧 URL 匹配（嵌套 iframe 同样适用，不依赖 frame-meta 的注入顺序）。
     const explicitOwners = Array.isArray(entry.iframeOwners) ? entry.iframeOwners : [];
     const autoOwners = [];
     if (!explicitOwners.length && childFrames.length) {

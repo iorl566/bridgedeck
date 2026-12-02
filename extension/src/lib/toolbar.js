@@ -1,33 +1,33 @@
 // src/lib/toolbar.js —— 悬浮工具栏 controller：动作/状态/焦点/键盘可达。
 //
 // 0.3.0 的“悬浮工具栏”在实现上是散的：
-//   - overlay-ui.js 直接拼 HTML（按钮、文案、无障碍属性都在字符串里）；
-//   - cooperation.js 只聚合出一份只读快照（controller-toolbar.js），没有“动作”概念；
-//   - 借用确认模态的按钮没有统一焦点管理：键盘用户 Tab 能跑到页面其他地方，
-//     Escape 关闭后焦点丢到 body，读屏软件也读不到“现在等你决定”；
-//   - 悬浮窗/CLI/popup 各自决定“这个按钮现在能不能点”，没有单一判定来源。
+// - overlay-ui.js 直接拼 HTML（按钮、文案、无障碍属性都在字符串里）；
+// - cooperation.js 只聚合出一份只读快照（controller-toolbar.js），没有“动作”概念；
+// - 借用确认模态的按钮没有统一焦点管理：键盘用户 Tab 能跑到页面其他地方，
+//    Escape 关闭后焦点丢到 body，读屏软件也读不到“现在等你决定”；
+// - 悬浮窗/CLI/popup 各自决定“这个按钮现在能不能点”，没有单一判定来源。
 //
 // 本模块把工具栏变成 controller + 视图模型两层：
-//   buildToolbarModel(snapshot, options)  纯函数：把 controller-toolbar 快照翻译成
-//                                         “有哪些动作、哪个可用、焦点在哪、ARIA 怎么说”；
-//   createToolbarController(options)      有状态：维护每 tab 的焦点/可见性/播报队列，
-//                                         处理 keydown（方向键/Home/End/Tab 焦点陷阱/
-//                                         Enter/Space/数字快捷键/Escape），把动作派发
-//                                         给注入的 onAction（默认只产出 intent，不执行）。
+// buildToolbarModel(snapshot, options) 纯函数：把 controller-toolbar 快照翻译成
+// “有哪些动作、哪个可用、焦点在哪、ARIA 怎么说”；
+// createToolbarController(options) 有状态：维护每 tab 的焦点/可见性/播报队列，
+// 处理 keydown（方向键/Home/End/Tab 焦点陷阱/
+// Enter/Space/数字快捷键/Escape），把动作派发
+// 给注入的 onAction（默认只产出 intent，不执行）。
 //
 // 设计约束（与 0.3.0“只加不改”一致）：
-//   - 纯函数 + 可注入依赖，不直接碰 DOM：渲染层（overlay-ui/extension/ui）可以照旧，
-//     也可以按 model/keyboard map 逐步迁移；本模块默认不改变任何现有 UI；
-//   - 动作是否可用完全由快照（controller 状态机 / 借用确认 / 抑制）决定，
-//     UI 不二次推导，避免“按钮亮着但动作被拒”的打脸；
-//   - 键盘事件只返回 { handled, preventDefault }，由调用方决定是否 preventDefault；
-//   - 焦点陷阱只在 modal（借用确认/帮助）里开启，普通 toast 不抢页面焦点。
+// - 纯函数 + 可注入依赖，不直接碰 DOM：渲染层（overlay-ui/extension/ui）可以照旧，
+//    也可以按 model/keyboard map 逐步迁移；本模块默认不改变任何现有 UI；
+// - 动作是否可用完全由快照（controller 状态机 / 借用确认 / 抑制）决定，
+//    UI 不二次推导，避免“按钮亮着但动作被拒”的打脸；
+// - 键盘事件只返回 { handled, preventDefault }，由调用方决定是否 preventDefault；
+// - 焦点陷阱只在 modal（借用确认/帮助）里开启，普通 toast 不抢页面焦点。
 //
 // 消费的既有路径：
-//   controllerState.snapshot()        controller-state.js 的状态机快照
-//   getOverlayState()                 overlay-state.js 的浮层注册表
-//   buildControllerToolbarSnapshot()  controller-toolbar.js 的只读聚合（单一字段来源）
-//   borrow-confirm.js 的借用状态     由调用方作为 extras.borrow 传入（不在本模块反向依赖）
+// controllerState.snapshot() controller-state.js 的状态机快照
+// getOverlayState() overlay-state.js 的浮层注册表
+// buildControllerToolbarSnapshot() controller-toolbar.js 的只读聚合（单一字段来源）
+// borrow-confirm.js 的借用状态 由调用方作为 extras.borrow 传入（不在本模块反向依赖）
 
 import { buildControllerToolbarSnapshot, describeControllerToolbar, CONTROLLER_LABELS } from './controller-toolbar.js';
 import { controllerState } from './controller-state.js';
@@ -77,7 +77,7 @@ export function modeFor(snapshot) {
   if (controller.state === 'handoff') return TOOLBAR_MODES.HANDOFF;
   if (controller.state === 'human') return TOOLBAR_MODES.MANUAL;
   if (controller.state === 'borrowed' || controller.borrowed === true) return TOOLBAR_MODES.BORROW_ACTIVE;
-  // 借用已确认但 controller 快照暂时缺失（tab 刚恢复/快照未刷新）：仍按“已借用”呈现。
+ // 借用已确认但 controller 快照暂时缺失（tab 刚恢复/快照未刷新）：仍按“已借用”呈现。
   if (borrow.status === 'confirmed') return TOOLBAR_MODES.BORROW_ACTIVE;
   const kind = String(toolbar.kind || 'none');
   if (kind === 'help') return TOOLBAR_MODES.HELP;
@@ -159,7 +159,7 @@ export function actionsForMode(mode, snapshot) {
  * 构造工具栏视图模型（纯函数）。
  * @param {object} snapshotInput controller-toolbar 快照，或 buildControllerToolbarSnapshot 的原始输入
  * @param {{focusedId?:string, focusedIndex?:number, dismissed?:boolean, dismissedAt?:number, now?:number,
- *          locale?:string, announcement?:object|null, helpVisible?:boolean, returnFocusTo?:string|null}} [options]
+ * locale?:string, announcement?:object|null, helpVisible?:boolean, returnFocusTo?:string|null}} [options]
  */
 export function buildToolbarModel(snapshotInput, options = {}) {
   const now = Number.isFinite(Number(options.now)) ? Number(options.now) : Date.now();
@@ -199,7 +199,7 @@ export function buildToolbarModel(snapshotInput, options = {}) {
       },
     };
   });
-  // 焦点规整：默认落在第一个可用动作（决定类模态必须是“允许”），不可用就落到第一个动作。
+ // 焦点规整：默认落在第一个可用动作（决定类模态必须是“允许”），不可用就落到第一个动作。
   const enabledEntries = entries.filter((entry) => entry.enabled);
   const fallbackId = enabledEntries.length ? enabledEntries[0].id : (entries.length ? entries[0].id : null);
   const requestedId = options.focusedId == null ? null : String(options.focusedId);
@@ -501,13 +501,13 @@ function emptyTabState(now) {
 /**
  * 创建 toolbar controller。
  * @param {{
- *   now?: () => number,
- *   snapshotProvider?: (tabId:number, extras:object) => object,
- *   onAction?: (action:object, model:object, meta:object) => any,
- *   announcementLimit?: number,
- *   historyLimit?: number,
- *   maxTabs?: number,
- *   locale?: string,
+ * now?: () => number,
+ * snapshotProvider?: (tabId:number, extras:object) => object,
+ * onAction?: (action:object, model:object, meta:object) => any,
+ * announcementLimit?: number,
+ * historyLimit?: number,
+ * maxTabs?: number,
+ * locale?: string,
  * }} [options]
  */
 export function createToolbarController(options = {}) {
@@ -551,7 +551,7 @@ export function createToolbarController(options = {}) {
     return { snapshot, state };
   }
 
-  /** 计算（并缓存焦点/可见性状态下的）视图模型。 */
+ /** 计算（并缓存焦点/可见性状态下的）视图模型。 */
   function model(tabId, extras = {}) {
     const resolved = snapshotOf(tabId, extras);
     if (!resolved) {
@@ -568,7 +568,7 @@ export function createToolbarController(options = {}) {
       returnFocusTo: state.returnFocusTo,
       focusOrigin: state.focusOrigin,
     });
-    // 关闭状态会随快照变化：模式回到非 hidden 时自动重新出现（除非用户刚收起且无新决定）。
+ // 关闭状态会随快照变化：模式回到非 hidden 时自动重新出现（除非用户刚收起且无新决定）。
     if (!state.dismissed && modelValue.visible) state.visible = true;
     state.focusedId = modelValue.focus.activeId;
     stats.models += 1;
@@ -583,7 +583,7 @@ export function createToolbarController(options = {}) {
     return modelValue && Array.isArray(modelValue.actions) ? modelValue.actions : [];
   }
 
-  /** 把焦点移到指定动作（越界时按 wrap 环绕；不可用动作也会聚焦，符合 roving tabindex 语义）。 */
+ /** 把焦点移到指定动作（越界时按 wrap 环绕；不可用动作也会聚焦，符合 roving tabindex 语义）。 */
   function focus(tabId, actionOrIndex, extras = {}) {
     const state = stateFor(tabId);
     if (!state) return { ok: false, code: 'E_BAD_ARG', evidence: { tabId: null } };
@@ -648,7 +648,7 @@ export function createToolbarController(options = {}) {
     return entries.length ? focus(tabId, entries[entries.length - 1].id, extras) : { ok: false, code: 'E_NOT_FOUND' };
   }
 
-  /** 播报（ARIA live）：只进有界队列，渲染层读到之后可以清掉。 */
+ /** 播报（ARIA live）：只进有界队列，渲染层读到之后可以清掉。 */
   function announce(tabId, text, announceOptions = {}) {
     const state = stateFor(tabId);
     if (!state) return null;
@@ -668,10 +668,10 @@ export function createToolbarController(options = {}) {
     return entry;
   }
 
-  /**
-   * 执行一个动作：校验可用性 → 调 onAction（注入的派发器）→ 返回结构化结果。
-   * 默认没有 onAction 时只产出 intent（不执行任何命令），保证“只加不改”。
-   */
+ /**
+ * 执行一个动作：校验可用性 → 调 onAction（注入的派发器）→ 返回结构化结果。
+ * 默认没有 onAction 时只产出 intent（不执行任何命令），保证“只加不改”。
+ */
   async function activate(tabId, actionOrId, meta = {}) {
     const state = stateFor(tabId);
     if (!state) return { ok: false, code: 'E_BAD_ARG', evidence: { tabId: null } };
@@ -681,7 +681,7 @@ export function createToolbarController(options = {}) {
     if (!action) {
       return { ok: false, code: ACTION_DISABLED_CODES.UNKNOWN, evidence: { tabId: state.tabId, actionId: requested == null ? null : String(requested) } };
     }
-    // 可用性以模型为准（模型是唯一视图，避免这里重复推导出现两套判定）。
+ // 可用性以模型为准（模型是唯一视图，避免这里重复推导出现两套判定）。
     const entry = currentActions(current).find((item) => item.id === action.id);
     if (!entry) {
       return { ok: false, code: ACTION_DISABLED_CODES.MODE, error: '动作不在当前模式下', evidence: { tabId: state.tabId, mode: current.mode, actionId: action.id } };
@@ -747,13 +747,13 @@ export function createToolbarController(options = {}) {
     };
   }
 
-  /**
-   * 键盘事件处理（纯状态迁移，不碰 DOM）。
-   * @param {number} tabId
-   * @param {{key?:string, shiftKey?:boolean, ctrlKey?:boolean, altKey?:boolean, metaKey?:boolean,
-   *          isComposing?:boolean, repeat?:boolean, code?:string}} event
-   * @returns {{handled:boolean, preventDefault:boolean, action?:object, focus?:object, announcement?:object, model?:object, reason?:string}}
-   */
+ /**
+ * 键盘事件处理（纯状态迁移，不碰 DOM）。
+ * @param {number} tabId
+ * @param {{key?:string, shiftKey?:boolean, ctrlKey?:boolean, altKey?:boolean, metaKey?:boolean,
+ * isComposing?:boolean, repeat?:boolean, code?:string}} event
+ * @returns {{handled:boolean, preventDefault:boolean, action?:object, focus?:object, announcement?:object, model?:object, reason?:string}}
+ */
   function keydown(tabId, event = {}) {
     const state = stateFor(tabId);
     stats.keyEvents += 1;
@@ -767,7 +767,7 @@ export function createToolbarController(options = {}) {
     const key = normalizeKey(event);
     if (!key) return { handled: false, preventDefault: false, reason: 'no-key', model: current };
     const shift = event.shiftKey === true;
-    // Tab / Shift+Tab：焦点陷阱只在 modal 里生效；非 modal 交给浏览器默认行为。
+ // Tab / Shift+Tab：焦点陷阱只在 modal 里生效；非 modal 交给浏览器默认行为。
     if (key === 'Tab') {
       if (!shift && current.focus.trapped) {
         stats.traps += 1;
@@ -814,14 +814,14 @@ export function createToolbarController(options = {}) {
       const actionId = current.focus.activeId;
       const entry = currentActions(current).find((item) => item.id === actionId);
       if (!entry) return { handled: true, preventDefault: true, reason: 'no-active-action', model: current };
-      // activate 是异步的（可能派发命令）；这里同步返回“已受理”，结果由 onAction 侧异步落。
+ // activate 是异步的（可能派发命令）；这里同步返回“已受理”，结果由 onAction 侧异步落。
       const pending = activate(state.tabId, actionId, { source: 'keyboard' });
       if (entry.enabled && pending && typeof pending.then === 'function') {
         pending.catch(() => {});
       }
       return { handled: true, preventDefault: true, action: entry, pending, model: current, reason: 'activate' };
     }
-    // 单词快捷键：只在非决定类模式下生效，避免和页面输入冲突。
+ // 单词快捷键：只在非决定类模式下生效，避免和页面输入冲突。
     const letter = key.length === 1 ? key.toLowerCase() : '';
     if (letter && TOOLBAR_LETTER_SHORTCUTS[letter] && !MODAL_MODES.includes(current.mode)) {
       const actionId = TOOLBAR_LETTER_SHORTCUTS[letter];
@@ -832,7 +832,7 @@ export function createToolbarController(options = {}) {
         return { handled: true, preventDefault: true, action: entry, pending, model: current, reason: 'shortcut' };
       }
     }
-    // 数字 1..9：快速执行第 N 个可用动作（决定类模态可用，方便键盘用户直接选）。
+ // 数字 1..9：快速执行第 N 个可用动作（决定类模态可用，方便键盘用户直接选）。
     if (key.length === 1 && /^[1-9]$/.test(key)) {
       const enabled = currentActions(current).filter((entry) => entry.enabled);
       const target = enabled[Number(key) - 1];
@@ -858,7 +858,7 @@ export function createToolbarController(options = {}) {
     return raw;
   }
 
-  /** 显示工具栏（重新可见，焦点回到默认动作）。 */
+ /** 显示工具栏（重新可见，焦点回到默认动作）。 */
   function show(tabId, extras = {}) {
     const state = stateFor(tabId);
     if (!state) return { ok: false, code: 'E_BAD_ARG' };
@@ -871,10 +871,10 @@ export function createToolbarController(options = {}) {
     return { ok: true, tabId: state.tabId, model: current, focusId: current.focus.activeId, evidence: { tabId: state.tabId, at: state.updatedAt, mode: current.mode } };
   }
 
-  /**
-   * 收起工具栏。借用确认/帮助这类“等人做决定”的模态不允许静默收起：
-   * 返回 E_TOOLBAR_DECISION_REQUIRED，由 UI 继续把焦点留在允许/拒绝上。
-   */
+ /**
+ * 收起工具栏。借用确认/帮助这类“等人做决定”的模态不允许静默收起：
+ * 返回 E_TOOLBAR_DECISION_REQUIRED，由 UI 继续把焦点留在允许/拒绝上。
+ */
   function dismiss(tabId, reason = 'dismiss') {
     const state = stateFor(tabId);
     if (!state) return { ok: false, code: 'E_BAD_ARG' };

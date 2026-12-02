@@ -1,0 +1,177 @@
+{
+  "schema": "bridge.daemon-soak/1",
+  "generatedAt": "2026-12-02T03:58:09.883Z",
+  "warning": "这是缩短版加速检查，不是 72h soak。本环境无法连续运行 72 小时。",
+  "plan": {
+    "requests": 2000,
+    "concurrency": 32,
+    "soakSeconds": 0,
+    "maxRps": null,
+    "sampleEverySec": 60
+  },
+  "七十二小时已验证": false,
+  "samples": [
+    {
+      "at": 0,
+      "handles": 92,
+      "threads": 5,
+      "wsMiB": 6.82
+    },
+    {
+      "at": 100,
+      "handles": 92,
+      "threads": 5,
+      "wsMiB": 6.9
+    },
+    {
+      "at": 200,
+      "handles": 92,
+      "threads": 5,
+      "wsMiB": 6.9
+    },
+    {
+      "at": 300,
+      "handles": 92,
+      "threads": 5,
+      "wsMiB": 6.9
+    },
+    {
+      "at": 400,
+      "handles": 92,
+      "threads": 5,
+      "wsMiB": 6.9
+    },
+    {
+      "at": 500,
+      "handles": 92,
+      "threads": 5,
+      "wsMiB": 6.9
+    },
+    {
+      "at": 600,
+      "handles": 92,
+      "threads": 5,
+      "wsMiB": 6.9
+    },
+    {
+      "at": 700,
+      "handles": 92,
+      "threads": 5,
+      "wsMiB": 6.9
+    },
+    {
+      "at": 800,
+      "handles": 92,
+      "threads": 5,
+      "wsMiB": 6.9
+    },
+    {
+      "at": 900,
+      "handles": 92,
+      "threads": 5,
+      "wsMiB": 6.9
+    },
+    {
+      "at": 1000,
+      "handles": 92,
+      "threads": 5,
+      "wsMiB": 6.9
+    },
+    {
+      "at": 1100,
+      "handles": 92,
+      "threads": 5,
+      "wsMiB": 7.02
+    },
+    {
+      "at": 1200,
+      "handles": 92,
+      "threads": 5,
+      "wsMiB": 7.02
+    },
+    {
+      "at": 1300,
+      "handles": 92,
+      "threads": 5,
+      "wsMiB": 7.02
+    },
+    {
+      "at": 1400,
+      "handles": 92,
+      "threads": 5,
+      "wsMiB": 7.02
+    },
+    {
+      "at": 1500,
+      "handles": 92,
+      "threads": 5,
+      "wsMiB": 7.02
+    },
+    {
+      "at": 1600,
+      "handles": 92,
+      "threads": 5,
+      "wsMiB": 6.9
+    },
+    {
+      "at": 1700,
+      "handles": 92,
+      "threads": 5,
+      "wsMiB": 6.9
+    },
+    {
+      "at": 1800,
+      "handles": 92,
+      "threads": 5,
+      "wsMiB": 6.9
+    },
+    {
+      "at": 1900,
+      "handles": 92,
+      "threads": 5,
+      "wsMiB": 6.9
+    },
+    {
+      "at": 2000,
+      "handles": 92,
+      "threads": 5,
+      "wsMiB": 7.02
+    },
+    {
+      "at": "final",
+      "handles": 92,
+      "threads": 5,
+      "wsMiB": 7.25
+    }
+  ],
+  "results": {
+    "verdict": "PASS",
+    "serial": {
+      "requests": 2000,
+      "totalMs": 9457,
+      "perRequestMs": 4.729,
+      "n": 2000,
+      "meanMs": 0.994,
+      "p50Ms": 0.861,
+      "p95Ms": 1.793,
+      "p99Ms": 3.008,
+      "maxMs": 10.88,
+      "failures": []
+    },
+    "burst": {
+      "concurrency": 32,
+      "totalMs": 14,
+      "failures": 0
+    },
+    "soak": null,
+    "nodeBaseline": null,
+    "leak": {
+      "handleDelta": 0,
+      "threadDelta": 0,
+      "wsDeltaMiB": 0.43,
+      "suspected": false
+    },
+    "caveat": "缩短版：只跑了加速请求量与可选短窗口，72h 连续 soak 未验证。",
+    "fullSoak": false
+  }
+}

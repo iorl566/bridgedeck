@@ -2,13 +2,13 @@
 //
 // 验证 M-C 第二批动作面的四件事：
 // 1) 参数校验：别名归一（snake_case→camelCase）、目标唯一性、必填字段、明确拒绝
-//    未迁移的 observe 开关（E_NOT_IMPLEMENTED）；
+// 未迁移的 observe 开关（E_NOT_IMPLEMENTED）；
 // 2) feature gate：peer 1.8 时 read（floor 1.9）与 click --expect 参数被
-//    E_PROTOCOL_UNSUPPORTED 拒绝，且 data 带 missing/required 证据；
+// E_PROTOCOL_UNSUPPORTED 拒绝，且 data 带 missing/required 证据；
 // 3) ref 生命周期：observe → ref 表 → click/fill/read 前校验，未 observe 即 E_STALE_REF，
-//    expectRevision 不匹配时命令不会下发到内容脚本；
+// expectRevision 不匹配时命令不会下发到内容脚本；
 // 4) 结果形状：click 的合成输入证据（trusted:false）、fill 的 matches/expected_value、
-//    read 的 fields、observe 的 observationId/refDetails/refsRegistered。
+// read 的 fields、observe 的 observationId/refDetails/refsRegistered。
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -40,7 +40,7 @@ test('applyParamAliases：本批方法的 snake_case 别名与 JS PARAM_ALIASES 
   assert.deepEqual(observe.params, { maxTokens: 500, tabId: 7, sessionId: 'abcd' });
   assert.deepEqual(observe.applied.sort(), ['max_tokens→maxTokens', 'session_id→sessionId', 'tab_id→tabId']);
 
-  // 已给 camelCase 时不覆盖（与 JS normalizeParams 一致：snake_case 键保留原样）。
+ // 已给 camelCase 时不覆盖（与 JS normalizeParams 一致：snake_case 键保留原样）。
   const click = applyParamAliases('click', { stable_ref: 's-1', stableRef: 's-2' });
   assert.equal(click.params.stableRef, 's-2');
   assert.equal(click.params.stable_ref, 's-1');
@@ -48,7 +48,7 @@ test('applyParamAliases：本批方法的 snake_case 别名与 JS PARAM_ALIASES 
   const fill = applyParamAliases('fill', { no_clear: true, expect_revision: 3 });
   assert.deepEqual(fill.params, { noClear: true, expectRevision: 3 });
 
-  // 未登记的方法原样返回（前向兼容）。
+ // 未登记的方法原样返回（前向兼容）。
   const other = applyParamAliases('unknown.method', { a_b: 1 });
   assert.deepEqual(other.params, { a_b: 1 });
   assert.deepEqual(PARAM_ALIASES.observe?.max_tokens, 'maxTokens');
@@ -68,7 +68,7 @@ test('normalizeTarget：四种目标只能给一个，ref/stableRef 形态校验
 });
 
 test('normalizePageAction：目标/必填字段/预算映射与未迁移开关的显式拒绝', () => {
-  // tabId 由 daemon 注入，缺失回 E_BAD_ARG。
+ // tabId 由 daemon 注入，缺失回 E_BAD_ARG。
   assert.throws(() => normalizePageAction('observe', {}), (error: unknown) => {
     assert.ok(error instanceof RpcMethodError);
     assert.equal(error.code, 'E_BAD_ARG');
@@ -104,14 +104,14 @@ test('normalizePageAction：目标/必填字段/预算映射与未迁移开关�
   assert.throws(() => normalizePageAction('evaluate', { tabId: 3, expression: '  ' }), /expression/);
   assert.throws(() => normalizePageAction('select', { tabId: 3, selector: '#kind' }), /需要 value/);
 
-  // 第四批已迁移 VOM/AX/facts 等开关：归一后原样保留（由 rich.ts 在内容脚本侧消费），
-  // 不再以 E_NOT_IMPLEMENTED 拒绝；未迁移面清单因此为空。
+ // 第四批已迁移 VOM/AX/facts 等开关：归一后原样保留（由 rich.ts 在内容脚本侧消费），
+ // 不再以 E_NOT_IMPLEMENTED 拒绝；未迁移面清单因此为空。
   for (const flag of ['vom', 'ax', 'facts', 'closedShadow', 'fallbackAx', 'compareAx', 'debugSurfaces'] as const) {
     const normalizedObserve = normalizePageAction('observe', { tabId: 3, [flag]: true });
     assert.equal(normalizedObserve.params[flag], true, '已迁移开关应保留：' + flag);
   }
   assert.equal(normalizePageAction('observe', { tabId: 3, pipeline: 'ax' }).params.pipeline, 'ax');
-  // 非本运行时游标格式仍明确拒绝（与“迁移了哪些”无关）。
+ // 非本运行时游标格式仍明确拒绝（与“迁移了哪些”无关）。
   assert.throws(
     () => normalizePageAction('observe', { tabId: 3, cursor: 'cur' }),
     (error: unknown) => {
@@ -155,7 +155,7 @@ test('buildObservationRefDetails：identity/stableRef 稳定且能区分同名�
   assert.equal(first.frameId, 0);
   assert.equal(first.cdpSessionId, null);
 
-  // 同 tag/id/role/name 的重复节点共享 identityKey（身份相同），但 stableRef 用出现序号区分。
+ // 同 tag/id/role/name 的重复节点共享 identityKey（身份相同），但 stableRef 用出现序号区分。
   const duplicate = buildObservationRefDetails({
     ...OBSERVE_RESULT,
     nodes: [
@@ -324,7 +324,7 @@ test('ref 生命周期：未 observe 的 ref / expectRevision 不匹配都不会
   });
   assert.equal(content.callsFor('fill').length, 0);
 
-  // 页面回包的 E_STALE_REF 原样上抛（内容脚本层面的失效不被吞掉）。
+ // 页面回包的 E_STALE_REF 原样上抛（内容脚本层面的失效不被吞掉）。
   content.set('click', () => ({ ok: false, code: 'E_STALE_REF', message: 'ref 不在当前 ref 表里', data: { ref: '@e2' } }));
   await assert.rejects(registry.dispatch('click', { tabId: 7, ref: '@e2' }), (error: unknown) => {
     assert.ok(error instanceof RpcMethodError);
@@ -447,7 +447,7 @@ test('不同 tab 的 ref 表互不影响；observe 失败不破坏旧 ref', asyn
   assert.equal(refs.size(7), 2);
   assert.equal(refs.size(8), 0);
 
-  // 第四批：ax 已迁移，不再以“未迁移”失败；带高级面开关的 observe 正常重建 ref 表。
+ // 第四批：ax 已迁移，不再以“未迁移”失败；带高级面开关的 observe 正常重建 ref 表。
   await registry.dispatch('observe', { tabId: 7, ax: true });
   assert.equal(refs.size(7), 2, '成功 observe 后 ref 表应重建而不是清空');
   await registry.dispatch('click', { tabId: 7, ref: '@e1' });

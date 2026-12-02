@@ -7,9 +7,9 @@
  * of control characters before it is stored or rendered.
  *
  * @typedef {object} ControllerInfo
- * @property {string} name  Non-empty label, at most 80 code points.
- * @property {string | null} [project]  Optional project label, at most 120 code points.
- * @property {string | null} [color]  Optional `#rrggbb` accent for the session.
+ * @property {string} name Non-empty label, at most 80 code points.
+ * @property {string | null} [project] Optional project label, at most 120 code points.
+ * @property {string | null} [color] Optional `#rrggbb` accent for the session.
  */
 
 /**
@@ -19,7 +19,7 @@
  * C0/C1 control characters, and colors that are not a six-digit hex triplet.
  * `project` and `color` may be absent or `null`.
  *
- * @param {unknown} value  Candidate controller info from a peer or storage.
+ * @param {unknown} value Candidate controller info from a peer or storage.
  * @returns {boolean} True when `value` is a valid {@link ControllerInfo}.
  */
 export function isControllerInfo(value) {

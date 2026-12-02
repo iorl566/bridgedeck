@@ -2,12 +2,12 @@
 //
 // 这些能力是 M-C 第四批新增的「页面事实采集」，全部基于真实 DOM：
 // - 协作 frameState：MutationObserver + 事件监听得到的确定性计数器（mutations/structure/
-//   texts/scroll/events/focus/selection/media），不依赖 debugger；
+//    texts/scroll/events/focus/selection/media），不依赖 debugger；
 // - 归因时钟：Agent 自己的合成输入在派发窗口内置 agent 标记，页面上真正由人产生的
-//   pointer/keydown/focus 事件记为 human（lastHumanKind）；两边都带时间戳；
+//    pointer/keydown/focus 事件记为 human（lastHumanKind）；两边都带时间戳；
 // - 页面指纹 / 节点签名：为 --observation 收据与 --node-scope 动态校验提供证据；
 // - frame 清单：从主文档 iframe 元素读 src/隐藏状态/几何（与 webNavigation 的 frame inventory
-//   对账用）；
+//    对账用）；
 // - 手动长截图浮层：注入/移除 `__bb_manual_host`（本批只做占位浮层，不做完整交互）。
 
 import type { DomEnvironment, ElementLike } from './dom.ts';
@@ -62,7 +62,7 @@ export interface NodeSignature {
   checked: boolean | null;
   rect: { x: number; y: number; width: number; height: number };
   signature: string;
-  /** 节点已脱离文档（target_detached）时附带的说明。 */
+ /** 节点已脱离文档（target_detached）时附带的说明。 */
   detached?: boolean;
 }
 
@@ -163,7 +163,7 @@ export class CooperationTracker {
     this.env = env;
   }
 
-  /** 安装观察器/监听器（幂等；第一个同步调用时安装）。 */
+ /** 安装观察器/监听器（幂等；第一个同步调用时安装）。 */
   start(): void {
     if (this.started) return;
     this.started = true;
@@ -187,7 +187,7 @@ export class CooperationTracker {
       try {
         (doc as unknown as EventTarget).addEventListener(type, handler as EventListener, { passive: true, capture: true });
       } catch {
-        // 事件监听失败不影响计数器（observations 仍然可用）
+ // 事件监听失败不影响计数器（observations 仍然可用）
       }
     };
     for (const type of ['pointerdown', 'mousedown', 'pointerup', 'click', 'keydown', 'input', 'focusin', 'scroll', 'selectionchange']) {
@@ -218,7 +218,7 @@ export class CooperationTracker {
       }
     }
     if (structure > 0) this.structure += structure;
-    // 属性/没有文本的变更也算一次结构推进（否则 revision 不前进）
+ // 属性/没有文本的变更也算一次结构推进（否则 revision 不前进）
     if (structure === 0 && textChanged) this.structure += 1;
     if (this.texts.length > 32) this.texts = this.texts.slice(-32);
     this.revisionValue += Math.max(1, records.length);
@@ -243,7 +243,7 @@ export class CooperationTracker {
     }
   }
 
-  /** Agent 派发窗口：窗口内的页面事件归因给 Agent（命令来源，证据里写明 by:'command'）。 */
+ /** Agent 派发窗口：窗口内的页面事件归因给 Agent（命令来源，证据里写明 by:'command'）。 */
   beginAgentInput(kind: string): void {
     this.suppress = true;
     this.agentKind = kind;
@@ -261,7 +261,7 @@ export class CooperationTracker {
   private agentKind: string | null = null;
   private lastAgentKind: string | null = null;
 
-  /** 记录一次 Agent 动作（不需要 begin/end 的简单路径）。 */
+ /** 记录一次 Agent 动作（不需要 begin/end 的简单路径）。 */
   noteAgentInput(kind: string): void {
     this.agentAttributed += 1;
     this.inputClock += 1;
@@ -269,12 +269,12 @@ export class CooperationTracker {
     this.attribution = { owner: 'agent', kind, at: Date.now(), by: 'command' };
   }
 
-  /** 期望（--expect/--depends-on）在动作前消费；这里只记录 pending=false。 */
+ /** 期望（--expect/--depends-on）在动作前消费；这里只记录 pending=false。 */
   setExpectationPending(pending: boolean): void {
     this.settlement = pending ? ['pending'] : [];
   }
 
-  /** 当前 frameState 快照（供 cooperate.sync 使用）。 */
+ /** 当前 frameState 快照（供 cooperate.sync 使用）。 */
   snapshot(): CooperationFrameState {
     const win = realWindow(this.env);
     const doc = realDocument(this.env);
@@ -313,7 +313,7 @@ export class CooperationTracker {
     };
   }
 
-  /** 节点签名清单（--node-scope / 收据校验用）：只记录调用方给的 ref 表元素。 */
+ /** 节点签名清单（--node-scope / 收据校验用）：只记录调用方给的 ref 表元素。 */
   signaturesOf(elements: Map<string, ElementLike>): Record<string, NodeSignature> {
     const out: Record<string, NodeSignature> = {};
     for (const [ref, el] of elements) out[ref] = nodeSignatureOf(el);
@@ -328,7 +328,7 @@ export class CooperationTracker {
     try {
       this.observer?.disconnect();
     } catch {
-      // 忽略
+ // 忽略
     }
     this.observer = null;
     this.started = false;
@@ -412,7 +412,7 @@ export function setManualOverlay(env: DomEnvironment, show: boolean): { ok: bool
     try {
       existing?.remove();
     } catch {
-      // 忽略
+ // 忽略
     }
     return { ok: true, present: Boolean(doc.getElementById('__bb_manual_host')) };
   }

@@ -3,7 +3,7 @@
 // 覆盖：
 // - `pickReplayTarget` / `requestEntriesOf` 的取值语义（CDP 与资源计时两种快照形状）；
 // - `runReplaySelftest` 的真实链路顺序：debug.start → 采集 → debug.current →
-//   network.replay（页面 MAIN world 重放）→ 断言 status 200 → debug.stop；
+//    network.replay（页面 MAIN world 重放）→ 断言 status 200 → debug.stop；
 // - 失败分支：重放 RPC 失败 / 非 200 status / 没采集到请求，都必须如实 fail（不造假）。
 //
 // 页面模块在 import 时就会启动 main()，所以这里注入最小假 DOM + 假 chrome.runtime，
@@ -77,7 +77,7 @@ class FakeElement {
     child.parentNode = this;
     child.isConnected = true;
     this.children.push(child);
-    // 页面用 `<select>.value` 读当前标签页：fake 里同步选中项的值。
+ // 页面用 `<select>.value` 读当前标签页：fake 里同步选中项的值。
     if (this.tagName === 'SELECT' && child.tagName === 'OPTION' && child.selected) this.value = child.value;
     return child;
   }

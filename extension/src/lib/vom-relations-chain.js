@@ -2,16 +2,16 @@
 //
 // 输入是 lib/vom-relations.js 已产出的关系图（`graph.relations`：{type, from, to, confidence, source}），
 // 本模块不再推导新关系，而是把“点-边”聚合成 Agent 可直接用的**链**：
-//   - contains 链：节点 → 祖先（DOM 包含），供“这个按钮在哪个表单/landmark 下”；
-//   - ownership 链：aria-owns / form-anchor / composite-owner 与 contains 混合成的归属路径，
-//     回答“这个 option 归哪个 listbox、这个 input 归哪个 form”；
-//   - labels 链：aria-labelledby / label-for 的可读标签链（含链式深度）；
-//   - controls 链：aria-controls（tab → panel 等）正向受控元素；
-//   - describes 链：aria-describedby / 错误消息 → 被描述节点；
-//   - invalidates 链：aria-errormessage → 无效控件。
-// 另提供两个诊断能力：
-//   - findRelationPaths：任意两节点之间的关系路径（双向遍历，含方向标注）；
-//   - checkRelationChainIntegrity：悬空端点 / 重复边 / 未知类型 / 自环 / 环，全部结构化报告。
+// - contains 链：节点 → 祖先（DOM 包含），供“这个按钮在哪个表单/landmark 下”；
+// - ownership 链：aria-owns / form-anchor / composite-owner 与 contains 混合成的归属路径，
+//    回答“这个 option 归哪个 listbox、这个 input 归哪个 form”；
+// - labels 链：aria-labelledby / label-for 的可读标签链（含链式深度）；
+// - controls 链：aria-controls（tab → panel 等）正向受控元素；
+// - describes 链：aria-describedby / 错误消息 → 被描述节点；
+// - invalidates 链：aria-errormessage → 无效控件。
+//    另提供两个诊断能力：
+// - findRelationPaths：任意两节点之间的关系路径（双向遍历，含方向标注）；
+// - checkRelationChainIntegrity：悬空端点 / 重复边 / 未知类型 / 自环 / 环，全部结构化报告。
 //
 // 纯函数，不读 DOM。深度/条数都有上限并标 truncated，绝不因缺证据而补造边。
 
@@ -154,7 +154,7 @@ export function buildRelationIndex(graph, options = {}) {
     ids.add(link.to);
     byType[link.type] = (byType[link.type] || 0) + 1;
   }
-  // 高置信度优先，保证 depth 内的链选择稳定可解释。
+ // 高置信度优先，保证 depth 内的链选择稳定可解释。
   for (const list of out.values()) list.sort((a, b) => b.confidence - a.confidence || String(a.source).localeCompare(String(b.source)));
   for (const list of inMap.values()) list.sort((a, b) => b.confidence - a.confidence || String(a.source).localeCompare(String(b.source)));
   return {
@@ -263,7 +263,7 @@ export function buildRelationChains(graph, options = {}) {
   const meta = nodeMetaOf(options.nodes);
   const maxNodes = limitOf(options.limits && options.limits.nodes, CHAIN_LIMITS.nodes, 1000);
   const explicit = Array.isArray(options.ids) ? options.ids.map((id) => idOf(id)).filter(Boolean) : [];
-  // 没显式给 ids 时，优先取“关系最多”的节点，保证输出覆盖最值得解释的那批。
+ // 没显式给 ids 时，优先取“关系最多”的节点，保证输出覆盖最值得解释的那批。
   const ranked = explicit.length
     ? explicit
     : Array.from(index.ids)
@@ -371,7 +371,7 @@ export function findRelationPaths(graph, options = {}) {
     }
   };
   search(from, new Set([from]), []);
-  // 最短路优先：调用方通常只关心“有没有路径/最直接的证据”。
+ // 最短路优先：调用方通常只关心“有没有路径/最直接的证据”。
   result.paths.sort((a, b) => a.length - b.length || String(a.steps.map((step) => step.type).join(',')).localeCompare(String(b.steps.map((step) => step.type).join(','))));
   return result;
 }
@@ -408,7 +408,7 @@ export function checkRelationChainIntegrity(graph, options = {}) {
     seen.set(key, count);
     if (count === 2 && duplicates.length < limits.dangling) duplicates.push({ type: link.type, from: link.from, to: link.to, count });
   }
-  // 按类型找环（每类最多 limits.cycles 条）。
+ // 按类型找环（每类最多 limits.cycles 条）。
   const cycles = [];
   for (const type of CHAIN_TYPES) {
     if (cycles.length >= limits.cycles) break;

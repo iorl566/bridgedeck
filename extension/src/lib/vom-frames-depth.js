@@ -1,13 +1,13 @@
 // lib/vom-frames-depth.js —— 跨帧 VOM 子图的深度报告：归属链 / frame 边 / 缺口（纯函数）。
 //
 // `observe --frames --vom` 会给每个 frame 挂一份规范化子图（lib/frame-vom.js）：
-//   {frameId, url, available, frameNodeId, nodes, edges, roots, counts, truncated}
+// {frameId, url, available, frameNodeId, nodes, edges, roots, counts, truncated}
 // 本模块把它聚合成“frame 树 + 归属边 + 覆盖缺口”的报告：
-//   - chains：frameId → 父 frameId → 0 的祖链（cycle 检测），回答“这个子图属于哪条 iframe 链”；
-//   - links：父图 iframe 元素（ownerId）→ 子帧 graph 节点（frame:<childId>）的归属边；
-//   - gaps：hidden frame / 无子图 / 子帧没有 frame 边关联 / 父帧缺失 / 截断，全部结构化；
-//   - stats：帧数、有图帧数、节点/边/归属边、最大深度、是否截断。
-// 缺证据时只标缺口，不补造 frame 边。
+// - chains：frameId → 父 frameId → 0 的祖链（cycle 检测），回答“这个子图属于哪条 iframe 链”；
+// - links：父图 iframe 元素（ownerId）→ 子帧 graph 节点（frame:<childId>）的归属边；
+// - gaps：hidden frame / 无子图 / 子帧没有 frame 边关联 / 父帧缺失 / 截断，全部结构化；
+// - stats：帧数、有图帧数、节点/边/归属边、最大深度、是否截断。
+//    缺证据时只标缺口，不补造 frame 边。
 
 export const VOM_FRAMES_DEPTH_VERSION = 1;
 
@@ -133,7 +133,7 @@ export function buildFrameDepthReport(input = {}) {
     });
   }
   if (frames.length > maxFrames) truncated = true;
-  // 子帧归属核对：每个非根 frame 应该有一条父图 frame 边；没有就记 unlinked。
+ // 子帧归属核对：每个非根 frame 应该有一条父图 frame 边；没有就记 unlinked。
   const linkedChildren = new Set(links.map((link) => link.toFrameId));
   for (const frame of frames) {
     const frameId = frameIdOf(frame.frameId);

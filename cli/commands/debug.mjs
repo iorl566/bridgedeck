@@ -72,7 +72,7 @@ export function createDebugCommand({
   const { archiveSummary, createArchiveIndex, buildDebugArchive, updateArchiveIndex, queryArchive, filterDebugRequests, buildDebugEvidence, analyzeDebugCapture, analyzePerformance, buildDebugJournal, formatJournalEvent, buildHar, importHar } = await loadDebug();
   const sub = pos[1];
   const session = withControl(flags, {});
-  // --dry-run：只打印将要发出的 RPC 序列与本机读写路径；调试重模块已加载但不触达 daemon。
+ // --dry-run：只打印将要发出的 RPC 序列与本机读写路径；调试重模块已加载但不触达 daemon。
   if (isDryRun(flags)) {
     return preflight('debug', sub, { flags, pos, session }, dryRunIo({ isJson, emitJson, print }));
   }
@@ -392,7 +392,7 @@ export function createDebugCommand({
     if (!body.ok) return outputFailure(body);
     const entries = (body.result && body.result.entries) || [];
 
-    // 若当前有调试采集，把落在命令时间窗内的请求数标出来
+ // 若当前有调试采集，把落在命令时间窗内的请求数标出来
     const capture = await callRpc('debug.current', session, timeoutOf(flags)).catch(() => null);
     const requests = capture && capture.ok && capture.result && Array.isArray(capture.result.requests)
       ? capture.result.requests
@@ -686,7 +686,7 @@ export function createDebugCommand({
           fileById.set(String(archive.id), path.join(dir, name));
         }
       } catch {
-        // 跳过非归档 JSON
+ // 跳过非归档 JSON
       }
     }
     if (flags.prune === true) {
@@ -697,7 +697,7 @@ export function createDebugCommand({
           const archive = JSON.parse(fs.readFileSync(file, 'utf8'));
           if (archive && archive.expiresAt && Date.parse(archive.expiresAt) <= now) fs.rmSync(file, { force: true });
         } catch {
-          // 跳过不可读/非归档文件
+ // 跳过不可读/非归档文件
         }
       }
       index.prune(now);
@@ -792,7 +792,7 @@ export function createDebugCommand({
             limit: intFlag(flags, 'limit', { min: 1 }) ?? 100,
           })) all.push({ archive: archive.id || name, ...entry });
         } catch {
-          // 跳过非归档 JSON
+ // 跳过非归档 JSON
         }
       }
       if (isJson()) {

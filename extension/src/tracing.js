@@ -36,7 +36,7 @@ function summarize(events) {
     events: events.length,
     categories: topCategories,
     topNames,
-    // 不同 clock domain 的事件可能混入超大 ts；超过 1h 视为不可信。
+ // 不同 clock domain 的事件可能混入超大 ts；超过 1h 视为不可信。
     spanMs: span != null && span >= 0 && span < 3600000 ? span : null,
   };
 }

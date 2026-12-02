@@ -8,11 +8,11 @@
 // mcp/tool-policy.mjs 从协议 effect 派生，因此与既有 click/fill 等工具同一口径。
 //
 // 兼容目标 对齐（证据：兼容目标 MCP 工具表）：
-//   - interact action 枚举 press/hover/select/drag/scroll_to/wheel/focus/blur（tools.rs:1303-1315）；
-//   - page action 枚举 back/forward/reload（tools.rs:990-997）；
-//   - inspect action 枚举 console（tools.rs:1123-1132）；
-//   - 兼容目标 把整个 interact / page 标 destructive（tools.rs:150-153/178-181）；我方按动作
-//     effect 分级更细（输入/导航 = mutate，evaluate 才是 destructive），见报告 D 节的差异说明。
+// - interact action 枚举 press/hover/select/drag/scroll_to/wheel/focus/blur（tools.rs:1303-1315）；
+// - page action 枚举 back/forward/reload（tools.rs:990-997）；
+// - inspect action 枚举 console（tools.rs:1123-1132）；
+// - 兼容目标 把整个 interact / page 标 destructive（tools.rs:150-153/178-181）；我方按动作
+//    effect 分级更细（输入/导航 = mutate，evaluate 才是 destructive），见报告 D 节的差异说明。
 //
 // 参数映射：MCP snake_case → 协议 camelCase 用 lib/mcp-schemas.mjs 的 snakeName 反解，
 // 与 mcp/schema-audit.mjs 的审计口径同源；协议 schema 没声明、但扩展页面处理器真实读取的
@@ -66,7 +66,7 @@ const DELTA_PROPERTY = Object.freeze({
 });
 
 export function createInputTools({ rpc, ensureSession, withSession }) {
-  /** 单方法工具：入参完全由规范 schema 生成，run 只做一次协议转发。 */
+ /** 单方法工具：入参完全由规范 schema 生成，run 只做一次协议转发。 */
   function single(method, tool) {
     return {
       ...tool,

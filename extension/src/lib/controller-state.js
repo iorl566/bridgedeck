@@ -4,12 +4,12 @@
 // Map 里，没有迁移表：非法组合只能靠人工阅读调用点推断，出问题时也无法复现
 // “当时为什么允许/拒绝”。本模块把控制权收敛成 6 个状态 + 一张显式迁移表：
 //
-//   idle     没有会话、借用、接管，谁都没控制
-//   agent    Agent 持有控制权（cooperate sync 之后）
-//   human    人工正在操作（检测到人工输入，或 request-help 后人工介入）
-//   borrowed 用户标签页已通过借用确认，Agent 可动作但归属仍是用户
-//   held     显式暂停（cooperate hold）；动作被 E_SESSION_PAUSED 拒绝
-//   handoff  控制权交接中的瞬时态（借用确认未决、人工↔Agent 交接中）
+// idle 没有会话、借用、接管，谁都没控制
+// agent Agent 持有控制权（cooperate sync 之后）
+// human 人工正在操作（检测到人工输入，或 request-help 后人工介入）
+// borrowed 用户标签页已通过借用确认，Agent 可动作但归属仍是用户
+// held 显式暂停（cooperate hold）；动作被 E_SESSION_PAUSED 拒绝
+// handoff 控制权交接中的瞬时态（借用确认未决、人工↔Agent 交接中）
 //
 // 迁移必须命中迁移表；未命中的迁移被拒绝并返回 { from, event, to, allowed }
 // 证据（deny-by-default）。同状态迁移是幂等的（duplicate=true），便于多个调用点
@@ -53,41 +53,41 @@ export const CONTROLLER_EVENTS = Object.freeze({
 
 // 迁移表：from + event -> to。bumps 声明这次迁移推进哪些计数（四项 revision/epoch
 // 由 revision-chain 承载，这里只声明增量意图，调用方决定是否落到链上）。
-//   controlRevision   控制面变化（接管/交回/借用/暂停/交接）
-//   authorityRevision 动作许可被撤销（人工介入、暂停）
-//   frameEpoch        文档/frame 集合变化（借用确认会重建浮层，视作 frame 变更）
+// controlRevision 控制面变化（接管/交回/借用/暂停/交接）
+// authorityRevision 动作许可被撤销（人工介入、暂停）
+// frameEpoch 文档/frame 集合变化（借用确认会重建浮层，视作 frame 变更）
 const TRANSITIONS = Object.freeze([
-  // 空闲态：Agent 认领、发起借用确认、显式暂停。
+ // 空闲态：Agent 认领、发起借用确认、显式暂停。
   { from: ['idle'], event: 'agent.claim', to: 'agent', bumps: ['controlRevision'] },
   { from: ['idle'], event: 'borrow.request', to: 'handoff', bumps: ['controlRevision'] },
   { from: ['idle'], event: 'hold.engage', to: 'held', bumps: ['controlRevision', 'authorityRevision'] },
-  // Agent 持有：人工介入、暂停、交接、借用确认。
+ // Agent 持有：人工介入、暂停、交接、借用确认。
   { from: ['agent'], event: 'human.take', to: 'human', bumps: ['controlRevision', 'authorityRevision'] },
   { from: ['agent'], event: 'hold.engage', to: 'held', bumps: ['controlRevision', 'authorityRevision'] },
   { from: ['agent'], event: 'handoff.start', to: 'handoff', bumps: ['controlRevision'] },
   { from: ['agent'], event: 'borrow.request', to: 'handoff', bumps: ['controlRevision'] },
   { from: ['agent'], event: 'borrow.confirm', to: 'borrowed', bumps: ['controlRevision', 'frameEpoch'] },
   { from: ['agent'], event: 'agent.claim', to: 'agent', bumps: [] },
-  // 人工持有：交回 Agent、暂停、开始借用确认。
+ // 人工持有：交回 Agent、暂停、开始借用确认。
   { from: ['human'], event: 'agent.claim', to: 'agent', bumps: ['controlRevision'] },
   { from: ['human'], event: 'human.return', to: 'agent', bumps: ['controlRevision'] },
   { from: ['human'], event: 'hold.engage', to: 'held', bumps: ['controlRevision', 'authorityRevision'] },
   { from: ['human'], event: 'borrow.request', to: 'handoff', bumps: ['controlRevision'] },
   { from: ['human'], event: 'human.take', to: 'human', bumps: [] },
-  // 借用态：Agent 接管、人工介入、暂停、归还、进入交接。
+ // 借用态：Agent 接管、人工介入、暂停、归还、进入交接。
   { from: ['borrowed'], event: 'agent.claim', to: 'agent', bumps: ['controlRevision'] },
   { from: ['borrowed'], event: 'human.take', to: 'human', bumps: ['controlRevision', 'authorityRevision'] },
   { from: ['borrowed'], event: 'hold.engage', to: 'held', bumps: ['controlRevision', 'authorityRevision'] },
   { from: ['borrowed'], event: 'borrow.return', to: 'idle', bumps: ['controlRevision'] },
   { from: ['borrowed'], event: 'handoff.start', to: 'handoff', bumps: ['controlRevision'] },
   { from: ['borrowed'], event: 'borrow.confirm', to: 'borrowed', bumps: [] },
-  // 暂停态：只有显式恢复、借用确认之后才离开；held 不能直接进交接（先恢复）。
+ // 暂停态：只有显式恢复、借用确认之后才离开；held 不能直接进交接（先恢复）。
   { from: ['held'], event: 'hold.release', to: 'agent', bumps: ['controlRevision'] },
   { from: ['held'], event: 'agent.claim', to: 'agent', bumps: ['controlRevision'] },
   { from: ['held'], event: 'human.take', to: 'human', bumps: ['controlRevision', 'authorityRevision'] },
   { from: ['held'], event: 'borrow.confirm', to: 'borrowed', bumps: ['controlRevision', 'frameEpoch'] },
   { from: ['held'], event: 'hold.engage', to: 'held', bumps: [] },
-  // 交接态：只能结算到 agent/human/borrowed，或中止回 idle。
+ // 交接态：只能结算到 agent/human/borrowed，或中止回 idle。
   { from: ['handoff'], event: 'handoff.settle.agent', to: 'agent', bumps: ['controlRevision'] },
   { from: ['handoff'], event: 'handoff.settle.human', to: 'human', bumps: ['controlRevision', 'authorityRevision'] },
   { from: ['handoff'], event: 'agent.claim', to: 'agent', bumps: ['controlRevision'] },
@@ -95,7 +95,7 @@ const TRANSITIONS = Object.freeze([
   { from: ['handoff'], event: 'borrow.deny', to: 'idle', bumps: ['controlRevision'] },
   { from: ['handoff'], event: 'handoff.abort', to: 'idle', bumps: ['controlRevision'] },
   { from: ['handoff'], event: 'hold.engage', to: 'held', bumps: ['controlRevision', 'authorityRevision'] },
-  // 显式 reset：从任何状态回到 idle（tab 关闭、会话停止、接管浮层清除）。
+ // 显式 reset：从任何状态回到 idle（tab 关闭、会话停止、接管浮层清除）。
   { from: CONTROLLER_STATE_LIST, event: 'reset', to: 'idle', bumps: ['controlRevision'] },
 ]);
 
@@ -111,7 +111,7 @@ for (const rule of TRANSITIONS) {
 
 /** 校验器表：事件在迁移前必须带上的事实（deny-by-default 的前置条件）。 */
 const GUARDS = Object.freeze({
-  // 借用确认必须有用户确认结果，否则只是“请求”，绝不能直接进 borrowed。
+ // 借用确认必须有用户确认结果，否则只是“请求”，绝不能直接进 borrowed。
   'borrow.confirm': (facts) => {
     if (facts.confirmed !== true) return { code: 'BORROW_CONFIRM_REQUIRED', error: '借用尚未确认，不能进入 borrowed 态', field: 'confirmed' };
     if (facts.requestId != null && facts.decision != null && String(facts.decision) !== 'allow') {
@@ -119,15 +119,15 @@ const GUARDS = Object.freeze({
     }
     return null;
   },
-  // Agent 认领必须有会话事实；显式 hasSession=false 说明会话已结束，不能认领。
+ // Agent 认领必须有会话事实；显式 hasSession=false 说明会话已结束，不能认领。
   'agent.claim': (facts) => (facts.hasSession === false
     ? { code: 'E_CONTROL_NOT_HELD', error: '会话已结束，不能认领控制权', field: 'hasSession' }
     : null),
-  // 借用请求必须能定位到一次确认（requestId），否则无法追踪谁批的。
+ // 借用请求必须能定位到一次确认（requestId），否则无法追踪谁批的。
   'borrow.request': (facts) => (facts.requestId == null
     ? { code: 'E_BORROW_CONFLICT', error: '借用请求缺少 requestId，不能进入 handoff 态', field: 'requestId' }
     : null),
-  // 人工接管需要来源事实，避免“凭空”把状态翻到 human。
+ // 人工接管需要来源事实，避免“凭空”把状态翻到 human。
   'human.take': (facts) => (facts.source == null && facts.humanAt == null
     ? { code: 'E_CONTROL_STALE', error: '人工接管缺少来源证据（source/humanAt）', field: 'source' }
     : null),
@@ -188,7 +188,7 @@ function pushHistory(record, entry, limit) {
 }
 
 function normalizeTab(tabId) {
-  // null/''/非数字都不是合法 tabId（Number(null)===0 会把“没传”误判成 tab 0）。
+ // null/''/非数字都不是合法 tabId（Number(null)===0 会把“没传”误判成 tab 0）。
   if (tabId == null || tabId === '') return null;
   const id = Number(tabId);
   return Number.isInteger(id) ? id : null;
@@ -210,7 +210,7 @@ export function createControllerStateMachine(options = {}) {
     if (id == null) return null;
     let record = tabs.get(id);
     if (!record) {
-      // 简单 LRU：超过上限时丢最早插入的记录（tab 已关闭的典型场景）。
+ // 简单 LRU：超过上限时丢最早插入的记录（tab 已关闭的典型场景）。
       if (tabs.size >= maxTabs) {
         const oldest = tabs.keys().next().value;
         if (oldest !== undefined) tabs.delete(oldest);
@@ -221,7 +221,7 @@ export function createControllerStateMachine(options = {}) {
     return record;
   }
 
-  /** 拒绝一次迁移：不改状态，只记证据（含 allowed 列表，便于调用方自我修复）。 */
+ /** 拒绝一次迁移：不改状态，只记证据（含 allowed 列表，便于调用方自我修复）。 */
   function reject(record, event, to, facts, code, message) {
     const at = now();
     const evidence = {
@@ -280,12 +280,12 @@ export function createControllerStateMachine(options = {}) {
     };
   }
 
-  /**
-   * 迁移一次。两种调用方式都支持：
-   *   transition(tabId, 'hold.engage', { source: 'cooperate.hold' })
-   *   transition(tabId, { event: 'borrow.confirm', confirmed: true, requestId })
-   * @returns {{ok:boolean, code?:string, error?:string, from?:string, to?:string, state?:object, evidence:object}}
-   */
+ /**
+ * 迁移一次。两种调用方式都支持：
+ * transition(tabId, 'hold.engage', { source: 'cooperate.hold' })
+ * transition(tabId, { event: 'borrow.confirm', confirmed: true, requestId })
+ * @returns {{ok:boolean, code?:string, error?:string, from?:string, to?:string, state?:object, evidence:object}}
+ */
   function transition(tabId, eventOrOptions, factsInput = {}) {
     const id = normalizeTab(tabId);
     if (id == null) {
@@ -312,12 +312,12 @@ export function createControllerStateMachine(options = {}) {
       const blocked = guard(facts);
       if (blocked) return reject(record, event, rule.to, facts, blocked.code, blocked.error);
     }
-    // 同一状态迁移是幂等的：多个调用点声明同一个事实时不打脸、不重复计数。
+ // 同一状态迁移是幂等的：多个调用点声明同一个事实时不打脸、不重复计数。
     const duplicate = rule.to === record.state && record.event === event;
     return accept(record, rule, event, facts, duplicate);
   }
 
-  /** 外部权威（内容脚本/持久化恢复）给出的状态：直接采纳但不走迁移表，仍留证据。 */
+ /** 外部权威（内容脚本/持久化恢复）给出的状态：直接采纳但不走迁移表，仍留证据。 */
   function adopt(tabId, state, facts = {}) {
     const id = normalizeTab(tabId);
     const next = CONTROLLER_STATE_LIST.includes(state) ? state : null;
@@ -335,7 +335,7 @@ export function createControllerStateMachine(options = {}) {
     return { ok: true, tabId: id, from, to: next, state: snapshotOf(record), evidence: { tabId: id, from, to: next, at, source: 'adopt' } };
   }
 
-  /** 记录一次 Agent 动作（不改变状态，只累计动作计数与最近动作，供 toolbar/CLI 展示）。 */
+ /** 记录一次 Agent 动作（不改变状态，只累计动作计数与最近动作，供 toolbar/CLI 展示）。 */
   function noteAction(tabId, method, facts = {}) {
     const record = recordFor(tabId);
     if (!record) return null;
@@ -384,7 +384,7 @@ export function createControllerStateMachine(options = {}) {
     return record ? record.history.slice() : [];
   }
 
-  /** 动作闸门：held 拒绝动作、handoff 拒绝动作（借用确认未决）。 */
+ /** 动作闸门：held 拒绝动作、handoff 拒绝动作（借用确认未决）。 */
   function actionGate(tabId, method = '') {
     const id = normalizeTab(tabId);
     const record = id == null ? null : tabs.get(id);

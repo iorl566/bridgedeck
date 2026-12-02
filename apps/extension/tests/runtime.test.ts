@@ -69,10 +69,10 @@ test('CommandRouter：同 tab 串行、不同 tab 并行、读类命令不排队
   const otherTab = router.handle(frame('fast', { tabId: 2 }, 'c3'));
   const read = router.handle(frame('observe', { tabId: 1 }, 'c4'));
   await Promise.all([first, second, otherTab, read]);
-  // observe 直接同步执行（豁免队列）；其它 tab 的 fast 走微任务；同 tab 的 fast 必须等 slow。
+ // observe 直接同步执行（豁免队列）；其它 tab 的 fast 走微任务；同 tab 的 fast 必须等 slow。
   assert.deepEqual(order, ['observe', 'fast:2', 'slow:1', 'fast:1']);
 
-  // 队列清空（诊断计数归零）。
+ // 队列清空（诊断计数归零）。
   assert.equal(router.queuedTabs(), 0);
 });
 
@@ -114,8 +114,8 @@ test('CommandRouter.respond：成功/失败帧通过 responder 回给 daemon', a
   assert.equal(results[0]?.id, 'ok-1');
   assert.ok(Array.isArray((results[0]?.result as { windows?: unknown[] }).windows));
 
-  // 第四批：dialog.* 已由 background 的 DialogService 接管，不再由 runtime commands 登记；
-  // 这里用仍然未迁移的 control-hint 验证失败回包路径。
+ // 第四批：dialog.* 已由 background 的 DialogService 接管，不再由 runtime commands 登记；
+ // 这里用仍然未迁移的 control-hint 验证失败回包路径。
   assert.equal(await router.respond(frame('control-hint', { tabId: 1 }, 'err-1'), responder), true);
   assert.equal(errors.length, 1);
   assert.equal(errors[0]?.id, 'err-1');
@@ -140,7 +140,7 @@ test('window.newAgent / window.list / window.close：会话链路最小形状', 
   assert.equal(tabs[0]?.tabId, created.tabId);
   assert.equal(tabs[0]?.url, 'about:blank');
 
-  // Agent 窗口登记进 session 存储（tab.list scope 与后续 ensureAgent 依赖它）。
+ // Agent 窗口登记进 session 存储（tab.list scope 与后续 ensureAgent 依赖它）。
   const stored = api.storage.session.data.get('bb.agentWindows');
   assert.deepEqual(stored, [created.windowId]);
 
@@ -157,10 +157,10 @@ test('window.newAgent / window.list / window.close：会话链路最小形状', 
 test('window.newAgent：noFocus 时把焦点还给原前台窗口（Edge 启动早期会抢焦点）', async () => {
   const api = new FakeBrowserApi();
   const original = api.seedWindow({ focused: true });
-  // 模拟 Edge 158 启动后 ~1s 内 windows.create 会强制聚焦新窗口的行为。
+ // 模拟 Edge 158 启动后 ~1s 内 windows.create 会强制聚焦新窗口的行为。
   api.forceFocusOnCreate = true;
   const router = new CommandRouter();
-  // 同步 timer：焦点还原的补一次等待在单测里立即完成。
+ // 同步 timer：焦点还原的补一次等待在单测里立即完成。
   router.registerAll(createRuntimeCommands({ api, setTimer: (handler) => { handler(); return 0; } }));
 
   const created = await call(router, 'window.newAgent', { noFocus: true }) as { windowId: number };
@@ -191,6 +191,45 @@ async function countWindows(router: CommandRouter): Promise<number> {
   return result.windows.length;
 }
 
+test('navigate：wait_until 透传（load/networkidle），非法值报 E_BAD_ARG', async () => {
+  const { router } = makeRouter();
+  const created = await call(router, 'window.newAgent', { noFocus: true }) as { tabId: number };
+  const loaded = await call(router, 'navigate', { tabId: created.tabId, url: 'https://example.test/a', waitUntil: 'load' }) as Record<string, unknown>;
+  assert.equal(loaded.waitUntil, 'load');
+  assert.equal(loaded.waitUntilApprox, false);
+  const relaxed = await call(router, 'navigate', { tabId: created.tabId, url: 'https://example.test/b', waitUntil: 'networkidle' }) as Record<string, unknown>;
+  assert.equal(relaxed.waitUntil, 'networkidle');
+  assert.equal(relaxed.waitUntilApprox, true, 'networkidle 是近似实现，必须如实标注');
+  await assert.rejects(
+    call(router, 'navigate', { tabId: created.tabId, url: 'https://example.test/c', waitUntil: 'bogus' }),
+    (error: unknown) => (error as { code?: string }).code === 'E_BAD_ARG',
+  );
+});
+
+test('tab.new：index 透传到 tabs.create', async () => {
+  const { router, api } = makeRouter();
+  const created = await call(router, 'tab.new', { url: 'about:blank', index: 0 }) as { tabId: number };
+  assert.equal(typeof created.tabId, 'number');
+  assert.equal(api.tabCreateHistory.some((props) => props.index === 0), true);
+});
+test('window.newAgent：width/height 透传到 windows.create', async () => {
+  const { router, api } = makeRouter();
+  const created = await call(router, 'window.newAgent', { noFocus: true, width: 1280, height: 800 }) as { windowId: number };
+  assert.equal(typeof created.windowId, 'number');
+  assert.equal(api.lastWindowCreate?.width, 1280);
+  assert.equal(api.lastWindowCreate?.height, 800);
+});
+test('reload：hard=true 走 bypassCache', async () => {
+  const { router, api } = makeRouter();
+  const created = await call(router, 'window.newAgent', { noFocus: true }) as { tabId: number };
+
+  await call(router, 'reload', { tabId: created.tabId });
+  assert.deepEqual(api.lastReload, { tabId: created.tabId, props: null });
+
+  const hard = await call(router, 'reload', { tabId: created.tabId, hard: true }) as Record<string, unknown>;
+  assert.deepEqual(api.lastReload, { tabId: created.tabId, props: { bypassCache: true } });
+  assert.equal(hard.hard, true);
+});
 test('navigate：更新 URL 并返回当前状态；受限协议/非法参数被拒绝', async () => {
   const { router, api } = makeRouter();
   const created = await call(router, 'window.newAgent', { noFocus: true }) as { tabId: number };
@@ -198,7 +237,7 @@ test('navigate：更新 URL 并返回当前状态；受限协议/非法参数被
   assert.equal(navigated.url, 'https://example.test/page');
   assert.equal(api.findTab(created.tabId)?.url, 'https://example.test/page');
 
-  // 同 URL 走 reload（不抛错，仍返回当前 URL）。
+ // 同 URL 走 reload（不抛错，仍返回当前 URL）。
   const again = await call(router, 'navigate', { tabId: created.tabId, url: 'https://example.test/page' }) as Record<string, unknown>;
   assert.equal(again.url, 'https://example.test/page');
 
@@ -249,7 +288,7 @@ test('tab.close / tab.select：关闭与激活；tab.new 默认不激活（focus
 
 test('window.newAgent --incognito 被拒绝时回 E_INCOGNITO_UNAVAILABLE', async () => {
   const api = new FakeBrowserApi();
-  // 模拟没有 InPrivate 权限的浏览器：create 返回没有 id 的窗口对象（Chrome 的静默行为）。
+ // 模拟没有 InPrivate 权限的浏览器：create 返回没有 id 的窗口对象（Chrome 的静默行为）。
   api.windows.create = async () => ({ focused: false, type: 'normal', incognito: true });
   const router = new CommandRouter();
   router.registerAll(createRuntimeCommands({ api }));
@@ -313,8 +352,8 @@ test('未迁移命令：control-hint 回 E_NOT_IMPLEMENTED；dialog.* 由 backgr
     assert.equal(outcome.error.code, 'E_NOT_IMPLEMENTED');
     assert.match(outcome.error.message, /尚未迁移/);
   }
-  // 第四批迁移后：dialog.* 不再由 runtime commands 登记（background 注册 DialogService），
-  // 在这里应当是“未知方法”而不是“未迁移占位”。
+ // 第四批迁移后：dialog.* 不再由 runtime commands 登记（background 注册 DialogService），
+ // 在这里应当是“未知方法”而不是“未迁移占位”。
   for (const method of ['dialog.arm', 'dialog.disarm', 'dialog.status']) {
     const unregistered = await router.handle(frame(method, { tabId: 1 }));
     assert.equal(unregistered.ok, false, method);

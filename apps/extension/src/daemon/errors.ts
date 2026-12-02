@@ -42,7 +42,7 @@ export interface DaemonErrorMeta {
  * 这里只登记扩展侧需要区分行为的码，未登记的码按 daemon/unknown 处理（不误报）。
  */
 export const DAEMON_ERROR_META: Readonly<Record<string, DaemonErrorMeta>> = Object.freeze({
-  // 传输/客户端
+ // 传输/客户端
   E_NO_DAEMON: { category: 'transport', retryable: true, description: '连不上本地 daemon' },
   E_TIMEOUT: { category: 'transport', retryable: false, description: '调用超时' },
   E_CANCELLED: { category: 'transport', retryable: false, description: '调用被取消' },
@@ -50,14 +50,14 @@ export const DAEMON_ERROR_META: Readonly<Record<string, DaemonErrorMeta>> = Obje
   E_DAEMON_HTTP: { category: 'transport', retryable: true, description: 'daemon 返回非 2xx HTTP 状态' },
   E_CLIENT_BAD_METHOD: { category: 'client', retryable: false, description: '方法名非法' },
   E_CLIENT_BAD_REQUEST: { category: 'client', retryable: false, description: '请求信封非法' },
-  // 鉴权
+ // 鉴权
   E_AUTH: { category: 'auth', retryable: false, description: '/rpc token 无效' },
   E_PAIR_REQUIRED: { category: 'auth', retryable: false, description: '需要配对后才能连接' },
   E_PAIR_REJECTED: { category: 'auth', retryable: false, description: '配对 token 已绑定其它浏览器' },
   E_AUTH_FAILED: { category: 'auth', retryable: false, description: '认证挑战响应失败' },
-  // 协议
+ // 协议
   E_PROTOCOL_UNSUPPORTED: { category: 'protocol', retryable: false, description: '对端协议版本缺少所需特性' },
-  // 业务
+ // 业务
   E_UNKNOWN_METHOD: { category: 'daemon', retryable: false, description: 'daemon 不认识该方法' },
   E_BAD_JSON: { category: 'daemon', retryable: false, description: '请求体不是合法 JSON' },
   E_BAD_REQUEST: { category: 'daemon', retryable: false, description: '请求不合法' },
@@ -102,7 +102,7 @@ export interface DaemonRpcErrorOptions {
   category?: DaemonErrorCategory;
   retryable?: boolean;
   httpStatus?: number | null;
-  /** 原始异常，便于日志/诊断（不参与 JSON 序列化）。 */
+ /** 原始异常，便于日志/诊断（不参与 JSON 序列化）。 */
   reason?: unknown;
 }
 
@@ -127,7 +127,7 @@ export class DaemonRpcError extends Error {
     this.reason = options.reason;
   }
 
-  /** 结构化载荷：可直接作为 MCP/消息回包的 error 字段。 */
+ /** 结构化载荷：可直接作为 MCP/消息回包的 error 字段。 */
   toPayload(): DaemonErrorPayload {
     return this.data === undefined
       ? { code: this.code, message: this.message }
@@ -206,7 +206,7 @@ export function toProtocolErrorData(data: unknown): ProtocolErrorData | null {
     missing,
     required: required as string | null,
     actual,
-    // 协议 1.9 起拒绝数据带历史兼容码，旧调用方按 E_UNSUPPORTED_CAPABILITY 分支仍可识别。
+ // 协议 1.9 起拒绝数据带历史兼容码，旧调用方按 E_UNSUPPORTED_CAPABILITY 分支仍可识别。
     legacyCode: LEGACY_CAPABILITY_UNSUPPORTED,
     aliasCodes: PROTOCOL_UNSUPPORTED_ALIASES,
   };

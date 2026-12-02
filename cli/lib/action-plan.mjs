@@ -2,9 +2,9 @@
 //
 // 设计要点：一个 plan 就是“将要发生的事”的数据结构（RPC 步骤 / 本机写入 + 目标 +
 // 风险 + 警告 + 需要的人工确认）。命令实现先 buildPlan，再二选一：
-//   - dry-run：outputDryRun(plan) —— 只打印，不触达 daemon；
-//   - 真实执行：callStep(plan.steps[i], io) —— 参数与 dry-run 打印的完全一致。
-// 这样“预检说的请求”和“真正发出的请求”不可能漂移。
+// - dry-run：outputDryRun(plan) —— 只打印，不触达 daemon；
+// - 真实执行：callStep(plan.steps[i], io) —— 参数与 dry-run 打印的完全一致。
+//    这样“预检说的请求”和“真正发出的请求”不可能漂移。
 import { RISK, RISK_INFO, describeRisk, maxRisk } from './arg-contract.mjs';
 import { isMutatingInCatalog } from '../../lib/method-catalog.mjs';
 

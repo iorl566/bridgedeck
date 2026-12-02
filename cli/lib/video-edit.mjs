@@ -92,7 +92,7 @@ export async function splitVideoFile(inputPath, outputDir, parts = 2) {
   const packets = [];
   for await (const packet of new EncodedPacketSink(track).packets()) packets.push(packet);
   if (!packets.length) throw new Error('输入没有视频帧');
-  // 分段必须从关键帧开始；只有一个 keyframe 时只能输出一段。
+ // 分段必须从关键帧开始；只有一个 keyframe 时只能输出一段。
   const keyIndices = [];
   for (let index = 0; index < packets.length; index += 1) {
     if (packets[index].type === 'key') keyIndices.push(index);
@@ -136,7 +136,7 @@ export async function splitVideoFile(inputPath, outputDir, parts = 2) {
       codec,
     });
   }
-  // 时长只用于校验/元数据；分段以 GOP/包数切分，避免 0 长度段。
+ // 时长只用于校验/元数据；分段以 GOP/包数切分，避免 0 长度段。
   const duration = await input.computeDuration().catch(() => 0);
   const plan = duration > 0 ? planVideoSegments(duration, groups.length).length : outputs.length;
   return { outputs, count: outputs.length, plan, duration };

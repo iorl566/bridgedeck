@@ -2,16 +2,16 @@
 //
 // 背景：录制产物要么直接封装（不转码），要么为了“可播/更小/修丢帧”重编码。0.3.0 只有
 // “bitrate 降级”这一条（lib/video-budget.downgradeBitrate），没有回答：
-//   * 这次重编码要花多少 CPU/多久（像素 × 帧数 × 编码器系数）；
-//   * 预算内应该选哪一档（分辨率缩放 × 码率 × 编码器）；
-//   * 重编后体积是否会超存储配额（与 capture-storage-budget 联动）；
-//   * 什么情况下应该拒绝转码、直接保留原始分片。
+// * 这次重编码要花多少 CPU/多久（像素 × 帧数 × 编码器系数）；
+// * 预算内应该选哪一档（分辨率缩放 × 码率 × 编码器）；
+// * 重编后体积是否会超存储配额（与 capture-storage-budget 联动）；
+// * 什么情况下应该拒绝转码、直接保留原始分片。
 //
 // 本模块把“转码预算”收敛成纯函数：
-//   estimateTranscodeCost()   —— 像素/帧数/预计耗时/预计字节（经验系数，可注入）；
-//   chooseQualityLadder()     —— 按预算挑档位（原分辨率 → 0.75 → 0.5，或降码率/换编码器）；
-//   planVideoTranscode()      —— 决策：skip / transcode / downgrade / reject + 证据；
-//   transcodeBudgetWire()/describeTranscode() —— 协议字段与一行日志。
+// estimateTranscodeCost() —— 像素/帧数/预计耗时/预计字节（经验系数，可注入）；
+// chooseQualityLadder() —— 按预算挑档位（原分辨率 → 0.75 → 0.5，或降码率/换编码器）；
+// planVideoTranscode() —— 决策：skip / transcode / downgrade / reject + 证据；
+// transcodeBudgetWire()/describeTranscode() —— 协议字段与一行日志。
 //
 // 说明：不做真实编码，不依赖 WebCodecs；运行时（video.seal/verify/recover 的修复路径）读取
 // plan 决定“要不要重编、按哪档重编”，真编码仍走既有 MediaRecorder/WebCodecs 路径。
@@ -32,27 +32,27 @@ export const TRANSCODE_CODES = Object.freeze({
 export const TRANSCODE_CODECS = Object.freeze(['h264', 'vp9', 'av1']);
 
 export const TRANSCODE_DEFAULTS = Object.freeze({
-  // 单次转码允许的最大编码像素（总像素 = 宽×高×帧数）。
+ // 单次转码允许的最大编码像素（总像素 = 宽×高×帧数）。
   maxTotalPixels: 1200 * 1024 * 1024,
-  // 单次转码允许的最大耗时（ms，0 表示不限）；默认 90 秒。
+ // 单次转码允许的最大耗时（ms，0 表示不限）；默认 90 秒。
   maxDurationMs: 90 * 1000,
-  // 经验系数：每百万像素的编码耗时（ms，h264 软件编码量级）。
+ // 经验系数：每百万像素的编码耗时（ms，h264 软件编码量级）。
   msPerMegapixel: 45,
-  // 编码器系数（相对 h264）。
+ // 编码器系数（相对 h264）。
   codecFactors: Object.freeze({ h264: 1, vp9: 1.6, av1: 2.4 }),
-  // 目标码率下限/默认值（bps）。
+ // 目标码率下限/默认值（bps）。
   minBitrate: 500_000,
   defaultBitrate: 4_000_000,
-  // 质量档：分辨率缩放与码率系数。
+ // 质量档：分辨率缩放与码率系数。
   ladder: Object.freeze([
     { name: 'source', scale: 1, bitrateFactor: 1, codec: 'h264' },
     { name: 'high', scale: 0.75, bitrateFactor: 0.7, codec: 'h264' },
     { name: 'medium', scale: 0.5, bitrateFactor: 0.45, codec: 'h264' },
     { name: 'low', scale: 0.35, bitrateFactor: 0.28, codec: 'h264' },
   ]),
-  // 允许的最低缩放（再低就不值得转码了）。
+ // 允许的最低缩放（再低就不值得转码了）。
   minScale: 0.25,
-  // 预计字节 = 码率 × 时长 / 8 × 容器开销系数。
+ // 预计字节 = 码率 × 时长 / 8 × 容器开销系数。
   containerOverhead: 1.03,
 });
 
@@ -97,7 +97,7 @@ function codecFactor(codec) {
 /**
  * 估算一次转码成本。
  * @param {{width:number,height:number,fps?:number,durationMs:number,codec?:string,
- *          scale?:number,bitrate?:number,msPerMegapixel?:number,containerOverhead?:number}} params
+ * scale?:number,bitrate?:number,msPerMegapixel?:number,containerOverhead?:number}} params
  */
 export function estimateTranscodeCost(params = {}) {
   const width = Math.max(1, intOr(params.width, 1));
@@ -196,10 +196,10 @@ export function chooseQualityLadder(params = {}) {
  * 转码预算决策。
  *
  * @param {{
- *   width?: number, height?: number, fps?: number, durationMs?: number,
- *   sourceBytes?: number, sourceBitrate?: number, needTranscode?: boolean,
- *   reason?: string, budget?: object, ladder?: object[],
- *   maxTotalPixels?: number, maxDurationMs?: number, now?: number,
+ * width?: number, height?: number, fps?: number, durationMs?: number,
+ * sourceBytes?: number, sourceBitrate?: number, needTranscode?: boolean,
+ * reason?: string, budget?: object, ladder?: object[],
+ * maxTotalPixels?: number, maxDurationMs?: number, now?: number,
  * }} [options]
  */
 export function planVideoTranscode(options = {}) {

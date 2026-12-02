@@ -4,15 +4,15 @@
 // prompt 参数或 resource 模板变量时向 server 要候选值。BridgeDeck 有 9+ 个 prompt
 // （其中若干参数是枚举）和 4 个资源模板（技能参考名 / 会话 id），此前客户端只能靠
 // prompts/list 的 _meta 自己推断候选 —— 现在 server 直接提供补全：
-//   1. ref/prompt：按 prompt 声明过滤参数枚举（大小写不敏感前缀优先、子串次之）；
-//   2. ref/resource：按 uriTemplate 变量名补全（技能参考文件名 / 会话 id 由调用方注入）；
-//   3. 规范边界：单次最多 100 个值（MCP 2024-11-05 上限），超出时给 total/hasMore
-//      与可续读游标（复用 mcp/cursor.mjs），不静默截断；
-//   4. 未知 prompt/参数/模板 → JSON-RPC -32602（E_ARG_*），与 prompts/get 的错误口径一致；
-//   5. 自由文本参数不伪造候选：返回值空数组 + `_meta.freeForm=true`，让客户端知道
-//      “没有候选项不是错误”；
-//   6. 纯函数 + 依赖注入（prompt 声明、技能参考名、会话 id 由 server 传入），
-//      不读盘、不访问 daemon，可离线单测。
+// 1. ref/prompt：按 prompt 声明过滤参数枚举（大小写不敏感前缀优先、子串次之）；
+// 2. ref/resource：按 uriTemplate 变量名补全（技能参考文件名 / 会话 id 由调用方注入）；
+// 3. 规范边界：单次最多 100 个值（MCP 2024-11-05 上限），超出时给 total/hasMore
+//    与可续读游标（复用 mcp/cursor.mjs），不静默截断；
+// 4. 未知 prompt/参数/模板 → JSON-RPC -32602（E_ARG_*），与 prompts/get 的错误口径一致；
+// 5. 自由文本参数不伪造候选：返回值空数组 + `_meta.freeForm=true`，让客户端知道
+//    “没有候选项不是错误”；
+// 6. 纯函数 + 依赖注入（prompt 声明、技能参考名、会话 id 由 server 传入），
+//    不读盘、不访问 daemon，可离线单测。
 //
 // 调用点：mcp/server.mjs 的 completion/complete 方法、initialize 的 completions 能力声明、
 // 启动期 assertCompletions()；单测 tests/unit/mcp-completion.test.mjs。
@@ -90,9 +90,9 @@ export function normalizeCandidates(values) {
 
 /**
  * 前缀/子串匹配并排序：
- *   1. value 为空 → 全部候选（按字典序）；
- *   2. 完全等于 value 的排最前，其次是前缀匹配，再是子串匹配，最后是包含忽略大小写；
- *   3. 同一档内按字典序，保证稳定。
+ * 1. value 为空 → 全部候选（按字典序）；
+ * 2. 完全等于 value 的排最前，其次是前缀匹配，再是子串匹配，最后是包含忽略大小写；
+ * 3. 同一档内按字典序，保证稳定。
  * @returns {{ values:Array<string>, matchKind:'all'|'exact'|'prefix'|'substring' }}
  */
 export function matchCandidates(candidates, value) {
@@ -184,7 +184,7 @@ export function completePromptArgument({ ref, argument, prompts = PROMPT_DEFINIT
       argument: argument.name,
     };
   }
-  // 动态来源（sessions / har-sources）：目录里有候选就返回候选；没有候选时保持旧输出。
+ // 动态来源（sessions / har-sources）：目录里有候选就返回候选；没有候选时保持旧输出。
   const enriched = completePromptArgumentFromCatalog({ prompt, argument: argument.name, value: argument.value, catalog });
   if (!enriched.freeForm && enriched.values.length) {
     return {
@@ -256,7 +256,7 @@ export function completeResourceArgument({ ref, argument, catalog = {} } = {}) {
 /**
  * completion/complete 主入口：校验 → 分派 → 分页 → 组装 MCP 应答。
  * @returns {{ completion:{ values:Array<string>, total:number, hasMore:boolean },
- *             _meta:{ 'browser-bridge/completion': object } }}
+ * _meta:{ 'browser-bridge/completion': object } }}
  */
 export function complete(params, { prompts = PROMPT_DEFINITIONS, catalog = {}, cursor = null, limit = null } = {}) {
   const { ref, argument, type } = validateCompletionParams(params);
@@ -366,8 +366,8 @@ export function completionSnapshot({ prompts = PROMPT_DEFINITIONS, templates = C
     prompts: prompts.length,
     templates: templates.length,
     enumArguments: prompts.reduce((sum, prompt) => sum + (prompt.arguments || []).filter((argument) => Array.isArray(argument.enum)).length, 0),
-    // 第十一批-C：enum 之外的动态补全来源（session / HAR source），客户端可据此知道哪些
-    // 自由文本参数其实有候选（catalog 里会话/HAR 文件越多，候选越完整）。
+ // 第十一批-C：enum 之外的动态补全来源（session / HAR source），客户端可据此知道哪些
+ // 自由文本参数其实有候选（catalog 里会话/HAR 文件越多，候选越完整）。
     promptSources: Object.freeze(promptSources.map((item) => Object.freeze(item))),
     catalog: Object.freeze({
       skillReferences: skillReferences.length,

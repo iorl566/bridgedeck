@@ -112,7 +112,16 @@ export function createCoreBTools({ rpc, ensureSession, withSession, parseDuratio
       description: '点击下载目标或按 URL 下载到 out 路径。',
       inputSchema: {
         type: 'object',
-        properties: { target: { type: 'string' }, url: { type: 'string' }, out: { type: 'string' }, overwrite: { type: 'boolean' }, session: { type: 'string' } },
+        properties: {
+          target: { type: 'string' },
+          url: { type: 'string' },
+          out: { type: 'string' },
+          overwrite: { type: 'boolean' },
+ // download.browser_relative_dir / max_byte_size（CLI 透传）
+          browser_relative_dir: { type: 'string' },
+          max_byte_size: { type: 'integer', minimum: 1 },
+          session: { type: 'string' },
+        },
         additionalProperties: false,
       },
       async run(args) {
@@ -122,6 +131,8 @@ export function createCoreBTools({ rpc, ensureSession, withSession, parseDuratio
         else throw new Error('download 需要 target 或 url');
         if (args.out) cli.push('--out', String(args.out));
         if (args.overwrite === true) cli.push('--overwrite');
+        if (args.browser_relative_dir !== undefined) cli.push('--relative-dir', String(args.browser_relative_dir));
+        if (args.max_byte_size !== undefined) cli.push('--max-bytes', String(args.max_byte_size));
         if (args.session) cli.push('--session', String(args.session));
         return runCliJson(cli);
       },
@@ -193,7 +204,14 @@ export function createCoreBTools({ rpc, ensureSession, withSession, parseDuratio
       description: '新建标签页；可打开到新窗口。',
       inputSchema: {
         type: 'object',
-        properties: { url: { type: 'string' }, new_window: { type: 'boolean' }, no_focus: { type: 'boolean' }, session: { type: 'string' } },
+        properties: {
+          url: { type: 'string' },
+          new_window: { type: 'boolean' },
+          no_focus: { type: 'boolean' },
+ // tab_create.index：新标签页在窗口中的位置
+          index: { type: 'integer', minimum: 0 },
+          session: { type: 'string' },
+        },
         additionalProperties: false,
       },
       async run(args) {
@@ -201,6 +219,7 @@ export function createCoreBTools({ rpc, ensureSession, withSession, parseDuratio
         const params = withSession(sessionId, { noFocus: args.no_focus === true });
         if (args.url) params.url = args.url;
         if (args.new_window) params.newWindow = true;
+        if (args.index !== undefined) params.index = Number(args.index);
         return rpc('tab.new', params);
       },
     },

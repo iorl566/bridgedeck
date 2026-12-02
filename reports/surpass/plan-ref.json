@@ -1,0 +1,47 @@
+{
+  "schema": "bridge.plan-ref/1",
+  "generatedAt": "2026-12-02T06:10:13.720Z",
+  "binary": {
+    "path": "target\\release\\bb-daemon.exe",
+    "bytes": 1827840,
+    "sha256": "c9248a39c91c24d4ac43dd65d47c3ec8b0ccd731f1254ae9f3c4d55e4b0cd157"
+  },
+  "stale": {
+    "response": {
+      "data": {
+        "fix": "bridge plan（或 observe）后重试",
+        "reason": "plan_ref_stale",
+        "refs": [
+          "r-bad"
+        ]
+      },
+      "error": {
+        "code": "E_STALE_REF",
+        "message": "planRefs 中有 ref 已失效（页面可能已变化）；已停止本次动作，请重新 plan/observe"
+      },
+      "ok": false
+    },
+    "mockMethods": [
+      "refs.negotiate"
+    ]
+  },
+  "fresh": {
+    "response": {
+      "ok": true,
+      "result": {}
+    },
+    "mockMethods": [
+      "refs.negotiate",
+      "click"
+    ]
+  },
+  "checks": {
+    "staleRejected": true,
+    "staleZeroSend": true,
+    "freshNegotiated": true,
+    "freshForwarded": true,
+    "freshOk": true
+  },
+  "allOk": true,
+  "note": "stale 场景零发送（mock 未收到 click）；fresh 场景 refs.negotiate → click，planRefs 不转发"
+}

@@ -2,11 +2,11 @@
 //
 // 源语义（只读参考，不在本文件重造 VOM 判定）：
 // - extension/injected/parts/26-action-graph.part 的 hitTestNode（self/descendant/ancestor/
-//   blocked/pointer-events-none/offscreen/empty/none/unknown）；
+//    blocked/pointer-events-none/offscreen/empty/none/unknown）；
 // - extension/injected/parts/31-graph-format.part 的节点字段（hitTest/occludedBy/inViewport/
-//   contrast/lowContrast/pointerEvents）与 contrast 阈值（< 4.5 视为低对比度）；
+//    contrast/lowContrast/pointerEvents）与 contrast 阈值（< 4.5 视为低对比度）；
 // - extension/injected/parts/30-resolve.part 的取色与 WCAG 计算 → 已移植到
-//   packages/vom/src/color.ts（单一实现，本文件只负责“从 DOM 取事实”）。
+//    packages/vom/src/color.ts（单一实现，本文件只负责“从 DOM 取事实”）。
 //
 // 边界：没有 CDP，因此没有真实渲染树；命中测试用 document.elementFromPoint（与 JS 页面库
 // 同一条 API），颜色来自 computed style；这些事实进入 observe 的节点字段与 vom.graph，
@@ -41,19 +41,19 @@ export interface VomNodeBrief {
 
 /** 深水区节点事实（回填到 rich 节点；observe 直接上抛）。 */
 export interface VomDeepNodeFacts {
-  /** 命中测试结论；没有元素的节点为 null。 */
+ /** 命中测试结论；没有元素的节点为 null。 */
   hitTest: VomHitTestState | null;
-  /** 被谁挡住（hitTest=blocked 时）；其余为 null。 */
+ /** 被谁挡住（hitTest=blocked 时）；其余为 null。 */
   occludedBy: VomNodeBrief | null;
-  /** 是否与视口相交。 */
+ /** 是否与视口相交。 */
   inViewport: boolean;
-  /** 文字对有效背景的 WCAG 对比度（解析失败为 null）。 */
+ /** 文字对有效背景的 WCAG 对比度（解析失败为 null）。 */
   contrast: number | null;
-  /** contrast 有效且低于阈值时为 true（非文字节点为 false）。 */
+ /** contrast 有效且低于阈值时为 true（非文字节点为 false）。 */
   lowContrast: boolean;
-  /** 重算后的可点击性：可点击基础 + 命中未被遮挡/未被 pointer-events:none 禁掉。 */
+ /** 重算后的可点击性：可点击基础 + 命中未被遮挡/未被 pointer-events:none 禁掉。 */
   clickable: boolean;
-  /** computed pointer-events 事实。 */
+ /** computed pointer-events 事实。 */
   pointerEvents: string;
 }
 
@@ -167,7 +167,7 @@ export function hitTestNode(env: DomEnvironment, el: ElementLike, style?: { poin
     if (typeof el.contains === 'function' && el.contains(hit)) return { state: 'descendant', by: null };
     if (typeof hit.contains === 'function' && hit.contains(el)) return { state: 'ancestor', by: null };
   } catch {
-    // contains 不可用时按遮挡处理
+ // contains 不可用时按遮挡处理
   }
   const shadow = (hit as { shadowRoot?: { contains?(other: ElementLike): boolean } | null }).shadowRoot;
   if (shadow && typeof shadow.contains === 'function' && shadow.contains(el)) return { state: 'ancestor', by: null };

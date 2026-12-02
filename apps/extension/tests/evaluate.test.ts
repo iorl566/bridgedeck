@@ -128,7 +128,7 @@ test('evaluate：注入本身失败（页面受限/已关闭）→ E_EVAL_FAILED
 test('evaluate：注入执行体是自包含函数（无闭包引用）', () => {
   assert.equal(MAIN_WORLD_EVALUATOR_SOURCE.includes('function mainWorldEvaluate'), true);
   assert.equal(MAIN_WORLD_EVALUATOR_SOURCE.includes('sanitize'), true);
-  // 执行体里不能出现“引用外部 helper 标识符”的写法
+ // 执行体里不能出现“引用外部 helper 标识符”的写法
   assert.equal(/[^.\w]clipHtml\s*\(/.test(MAIN_WORLD_EVALUATOR_SOURCE), false);
   assert.equal(/[^.\w]jsonSafe\s*\(/.test(MAIN_WORLD_EVALUATOR_SOURCE), false);
 });

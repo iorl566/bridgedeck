@@ -135,13 +135,13 @@ test('Python BridgeError 暴露结构化错误 data', () => {
 });
 
 // ---------------------------------------------------------------------------
-// W5-A 第 3/4 项：Python 工具级目录（95 工具）与 Node SDK / MCP 注册表三方一致
+// W5-A 第 3/4 项：Python 工具级目录（100 工具）与 Node SDK / MCP 注册表三方一致
 // ---------------------------------------------------------------------------
 
 test('Python 工具目录块由生成器产出且无漂移（逐字节）', () => {
   const check = checkToolCatalog(path.join(ROOT, 'sdk', 'python', 'browser_bridge.py'));
   assert.equal(check.ok, true, JSON.stringify(check));
-  assert.equal(check.tools, 95);
+  assert.equal(check.tools, 100);
   const rendered = renderToolCatalogBlock();
   assert.ok(rendered.startsWith(CATALOG_BEGIN));
   assert.ok(rendered.endsWith(CATALOG_END));
@@ -151,10 +151,10 @@ test('Python 工具目录块由生成器产出且无漂移（逐字节）', () =
   assert.ok(PY.includes('browser_observe'));
 });
 
-test('Python 工具目录与 Node SDK 95 工具逐项一致（分档/方法/必填/超时/审批/分页）', () => {
+test('Python 工具目录与 Node SDK 100 工具逐项一致（分档/方法/必填/超时/审批/分页）', () => {
   const python = pythonToolCatalog();
   const node = listToolSpecs();
-  assert.equal(python.length, 95);
+  assert.equal(python.length, 100);
   assert.deepEqual(python.map((row) => row.name), node.map((spec) => spec.name));
   for (const [index, row] of python.entries()) {
     const spec = node[index];
@@ -188,7 +188,7 @@ test('Python 工具目录与 Node SDK 95 工具逐项一致（分档/方法/必�
 
 test('Python 工具目录与 MCP 注册表一致（schema/策略超时/审批）', () => {
   const python = pythonToolCatalog();
-  assert.equal(TOOLS.length, 95);
+  assert.equal(TOOLS.length, 100);
   assert.deepEqual(python.map((row) => row.name), TOOLS.map((tool) => tool.name));
   for (const [index, row] of python.entries()) {
     const tool = TOOLS[index];
@@ -236,11 +236,11 @@ test('Python 工具级调用面 API 入口存在（call_tool/分页/校验/MCP �
   }
 });
 
-test('Python 生成器包含 95 工具且目录顺序稳定', () => {
+test('Python 生成器包含 100 工具且目录顺序稳定', () => {
   const catalog = pythonToolCatalog();
-  assert.equal(catalog.length, 95);
-  assert.equal(new Set(catalog.map((row) => row.name)).size, 95);
-  assert.deepEqual(catalog.map((row) => row.tier).filter((tier) => tier === 'read').length, 38);
+  assert.equal(catalog.length, 100);
+  assert.equal(new Set(catalog.map((row) => row.name)).size, 100);
+  assert.deepEqual(catalog.map((row) => row.tier).filter((tier) => tier === 'read').length, 42);
   assert.deepEqual(catalog.filter((row) => row.pagination).map((row) => row.name), [
     'browser_brief',
     'browser_observe',
@@ -250,5 +250,6 @@ test('Python 生成器包含 95 工具且目录顺序稳定', () => {
     'browser_network_waterfall',
     'browser_network_list',
     'browser_console',
+    'browser_screenshot_read',
   ]);
 });

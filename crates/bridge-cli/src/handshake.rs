@@ -59,7 +59,7 @@ impl ProtocolVersion {
         Self { major, minor }
     }
 
-    /// `"1.9"` / `"1"` → 版本；无法解析返回 `None`。
+ /// `"1.9"` / `"1"` → 版本；无法解析返回 `None`。
     pub fn parse(text: &str) -> Option<Self> {
         let text = text.trim();
         if text.is_empty() {
@@ -77,8 +77,8 @@ impl ProtocolVersion {
         Some(Self { major, minor })
     }
 
-    /// daemon `parseProtocol` 的 JSON 分支：字符串走 [`Self::parse`]；数字只认整数 major
-    /// （`daemon/server.mjs` 把数字的 minor 固定为 0，非整数 major 会被兼容检查拒绝）。
+ /// daemon `parseProtocol` 的 JSON 分支：字符串走 [`Self::parse`]；数字只认整数 major
+ /// （`daemon/server.mjs` 把数字的 minor 固定为 0，非整数 major 会被兼容检查拒绝）。
     pub fn from_json(value: &Json) -> Option<Self> {
         match value {
             Json::String(text) => Self::parse(text),
@@ -276,7 +276,7 @@ pub fn missing_features(peer: Option<&str>) -> Vec<&'static str> {
 /// 派发前 feature 门：对端缺能力位时返回 `E_PROTOCOL_UNSUPPORTED`（与 `lib/protocol-features.mjs` 同码）。
 pub fn gate_feature(peer: Option<&str>, feature: &str) -> Result<(), RpcError> {
     let Some(spec) = FEATURE_FLOORS.iter().find(|spec| spec.feature == feature) else {
-        // 未登记的 feature 不设门（与 JS featuresForCall 忽略未知 feature 一致）。
+ // 未登记的 feature 不设门（与 JS featuresForCall 忽略未知 feature 一致）。
         return Ok(());
     };
     let version = peer_version(peer);
@@ -347,10 +347,10 @@ pub struct Hello {
     pub browser: String,
     pub browser_version: String,
     pub user_agent: String,
-    /// 原始协议字段（数字会归一为 `"1.0"`；非法形态记 `"invalid"`）。
+ /// 原始协议字段（数字会归一为 `"1.0"`；非法形态记 `"invalid"`）。
     pub protocol: Option<String>,
     pub capabilities: Vec<String>,
-    /// 重连提示（8 位 hex；daemon 只认合法提示，实际 instanceId 由 daemon 决定）。
+ /// 重连提示（8 位 hex；daemon 只认合法提示，实际 instanceId 由 daemon 决定）。
     pub instance_id: Option<String>,
     pub browser_id: String,
     pub label: String,
@@ -375,7 +375,7 @@ impl Hello {
         }
     }
 
-    /// daemon normalizeHello 的 `protocol` 字段（无法解析 → `"0"`）。
+ /// daemon normalizeHello 的 `protocol` 字段（无法解析 → `"0"`）。
     pub fn protocol_label(&self) -> String {
         self.protocol_version().map(|version| version.label()).unwrap_or_else(|| "0".to_string())
     }
@@ -495,7 +495,7 @@ impl Hello {
 /// hello-ack 的 localAuth 子对象。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LocalAuth {
-    /// `verified` / `unpaired`。
+ /// `verified` / `unpaired`。
     pub state: String,
     pub strict: bool,
 }
@@ -543,7 +543,7 @@ pub struct HelloAck {
     pub local_auth: LocalAuth,
     pub server_proof: Option<String>,
     pub device_token: Option<String>,
-    /// 首次激活为 `pending`。
+ /// 首次激活为 `pending`。
     pub device_status: Option<String>,
     pub commit_txn: Option<String>,
     pub commit_proof: Option<String>,
@@ -751,7 +751,7 @@ impl ServerHandshake {
         self.complete = false;
     }
 
-    /// 处理一帧 hello，成功返回 hello-ack，失败返回 hello-error（不关闭连接由调用方决定）。
+ /// 处理一帧 hello，成功返回 hello-ack，失败返回 hello-error（不关闭连接由调用方决定）。
     pub fn handle_hello(&mut self, value: &Json, daemon: &DaemonProfile) -> HelloOutcome {
         if self.complete {
             return HelloOutcome::Rejected(HelloError::new(ErrorCode::AuthState, "握手已完成后又收到 hello"));

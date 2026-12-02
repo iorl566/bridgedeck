@@ -2,20 +2,20 @@
 // 超时策略与 MCP tool annotations 的唯一来源。
 //
 // 为什么需要它：
-//   - 模型侧需要知道“这个工具会不会改页面/关窗口/装东西”，MCP 规范用 annotations
-//     （readOnlyHint / destructiveHint / idempotentHint / openWorldHint）表达；
-//   - 客户端侧需要在真正执行不可逆动作前要一次人工确认，而不是让模型一次性把会话、标签页、
-//     全局设置都改掉；
-//   - 不同工具的真实耗时相差两个数量级（status 与视频合并），统一 60s 超时要么误杀长任务，
-//     要么让卡死工具永远不返回。
+// - 模型侧需要知道“这个工具会不会改页面/关窗口/装东西”，MCP 规范用 annotations
+//    （readOnlyHint / destructiveHint / idempotentHint / openWorldHint）表达；
+// - 客户端侧需要在真正执行不可逆动作前要一次人工确认，而不是让模型一次性把会话、标签页、
+//    全局设置都改掉；
+// - 不同工具的真实耗时相差两个数量级（status 与视频合并），统一 60s 超时要么误杀长任务，
+//    要么让卡死工具永远不返回。
 //
 // 分级口径与 dsh-plugin/lib/tool-metadata.mjs 保持一致（read 允许写本地文件；write/mutate
 // 改页面/会话；destructive 可能关闭窗口、执行任意 JS、审批/回放配方、撤销配对、更新安装
 // 或改全局设置），但这里按 MCP 的 67 个工具粒度重新落地，并由 auditToolPolicies 审计：
-//   - tier 要么等于协议方法 effect 派生值，要么在 TIER_OVERRIDES 里给出理由；
-//   - destructive 必须要求审批（除非显式声明 noApproval 理由）；
-//   - read 工具不允许映射变异类方法（除非 readOverride 理由）；
-//   - annotations 必须与 tier/idempotent 完全一致。
+// - tier 要么等于协议方法 effect 派生值，要么在 TIER_OVERRIDES 里给出理由；
+// - destructive 必须要求审批（除非显式声明 noApproval 理由）；
+// - read 工具不允许映射变异类方法（除非 readOverride 理由）；
+// - annotations 必须与 tier/idempotent 完全一致。
 
 import { METHOD_EFFECT } from '../lib/protocol.mjs';
 
@@ -54,6 +54,12 @@ export const TOOL_TITLES = Object.freeze({
   browser_record_start: '开始录制',
   browser_record_stop: '停止录制',
   browser_record_list: '录制列表',
+  browser_record_await: '等待录制结束',
+  browser_snapshot: '页面快照',
+  browser_wait_for_navigation: '等待导航',
+  browser_screenshot_read: '读取截图分片',
+  browser_screenshot_release: '释放截图分片',
+
   browser_status: '环境状态',
   browser_plan: '串行计划',
   browser_observe: '观察页面',
@@ -108,7 +114,7 @@ export const TOOL_TITLES = Object.freeze({
   browser_wait_for: '等待元素',
   browser_cooperate_sync: '协作同步',
   browser_dialog: '原生对话框',
-  // M6-P0①：兼容目标 MCP 直接动作入口（分级由协议 effect 派生：输入/导航 = mutate，console = read）。
+ // M6-P0①：兼容目标 MCP 直接动作入口（分级由协议 effect 派生：输入/导航 = mutate，console = read）。
   browser_press: '按键',
   browser_hover: '悬停',
   browser_select: '选择选项',
@@ -127,7 +133,7 @@ export const TOOL_TITLES = Object.freeze({
   browser_session_request_cancel: '取消启动请求',
   browser_tab_borrow: '借用标签页',
   browser_tab_return: '归还标签页',
-  // M6-P0②：inspect html / assist（仿真、人工协助、挂起操作）/ session 查询。
+ // M6-P0②：inspect html / assist（仿真、人工协助、挂起操作）/ session 查询。
   browser_inspect_html: '取原始 HTML',
   browser_assist_emulate: '设备仿真',
   browser_assist_request_help: '请求人工协助',
@@ -188,8 +194,8 @@ export const TIER_OVERRIDES = Object.freeze({
   browser_tab_close: { tier: 'destructive', reason: '关闭标签页可能丢弃未保存内容' },
   browser_recipe: { tier: 'destructive', reason: 'approve/run 会回放会驱动浏览器的配方' },
   browser_update: { tier: 'destructive', reason: '更新流程会安装/替换本地程序文件' },
-  // M6-P0②：browsers/session.list 的协议 effect 是 control_plane（默认档为 mutate），
-  // 但两者都是纯查询本地方法（daemon/local-dispatch.js:14-15/34-35 只读快照），降为 read。
+ // M6-P0②：browsers/session.list 的协议 effect 是 control_plane（默认档为 mutate），
+ // 但两者都是纯查询本地方法（daemon/local-dispatch.js:14-15/34-35 只读快照），降为 read。
   browser_session_browsers: { tier: 'read', reason: 'browsers 是 daemon 的只读实例快照（BrowserList 无参数、无副作用）' },
   browser_session_list: { tier: 'read', reason: 'session.list 是 daemon 的只读会话快照（SessionList 无参数、无副作用）' },
 });
@@ -248,9 +254,9 @@ export const TOOL_TIMEOUTS = Object.freeze({
   browser_video_split: 300_000,
   browser_video_trim: 300_000,
   browser_video_recover: 300_000,
-  // M6-P0②：人工协助要等用户操作（扩展窗口默认 180s、上限 600s，见
-  // extension/src/tabs-help.js:25-26），wait 预算上限 300s（extension/src/operations.js:39）。
-  // 外层 MCP 分档超时必须大于工具内部等待窗口，否则会在正常等待中被误杀。
+ // M6-P0②：人工协助要等用户操作（扩展窗口默认 180s、上限 600s，见
+ // extension/src/tabs-help.js:25-26），wait 预算上限 300s（extension/src/operations.js:39）。
+ // 外层 MCP 分档超时必须大于工具内部等待窗口，否则会在正常等待中被误杀。
   browser_assist_request_help: 620_000,
   browser_assist_operation_await: 330_000,
 });
@@ -357,7 +363,7 @@ export function approvalGate(name, params, { tool = null, env = process.env, pol
   if (!policy) throw new Error('未知 MCP 工具策略：' + name);
   if (!policy.approvalRequired) return null;
   if (approvalConfirmed(params, env)) return null;
-  // 默认不强制审批（保持既有本地自动化）；显式开启或“恒审批”工具才拦截。
+ // 默认不强制审批（保持既有本地自动化）；显式开启或“恒审批”工具才拦截。
   if (!policy.approvalAlways && !approvalEnforced(env)) return null;
   const how = '在 tools/call 的 params._meta 里传 "' + APPROVAL_META_KEY + '": "' + APPROVAL_CONFIRMED + '" 后重试';
   return Object.freeze({
@@ -408,8 +414,8 @@ export function auditToolPolicies(tools) {
       push('policy-tier', name, '无法从方法映射派生 tier，也没有显式分级');
     }
     if (policy.tier === TIERS.read) {
-      // control_plane 里也有纯查询方法（status/tab.list/audit.list），只要 override 写了理由
-      // 就可以降为 read；但 browser_mutation / transient_input 绝不允许出现在 read 工具里。
+ // control_plane 里也有纯查询方法（status/tab.list/audit.list），只要 override 写了理由
+ // 就可以降为 read；但 browser_mutation / transient_input 绝不允许出现在 read 工具里。
       const mutating = (tool.methods || []).filter((method) => ['browser_mutation', 'transient_input'].includes(METHOD_EFFECT[method]));
       if (mutating.length) push('policy-read', name, 'read 工具映射了变异方法：' + mutating.join(', '));
       if (!policy.idempotent) push('policy-annotation', name, 'read 工具必须幂等');

@@ -3,16 +3,16 @@
 // 录制器（content/record-capture.ts 编译产物 record-capture.js）发出的是“原始事件”：
 // click/input/select/file/hover/dragstart/drop/navigate/state/media/text/tab-switch。
 // 这里把它规范成可回放、可审计的步骤模型：
-//   { model, ref, kind, type, method, params, target, idempotent, fallback, risk,
-//     expect?, humanGate?, branch?, evidence }
+// { model, ref, kind, type, method, params, target, idempotent, fallback, risk,
+// expect?, humanGate?, branch?, evidence }
 //
 // 关键点：
-//   - kind：action / observe / wait / branch / human-gate（branch 用于记录上下文边界，
-//     录制无法可靠推断 if/loop 意图，所以只标记“这里换文档/换 tab 了”）；
-//   - ref：由 documentId + frameId + seq + kind + 目标算出的稳定短哈希，回放/导出/去重都用它；
-//   - idempotent：只读/可逆事件为 true；click/fill/select/drag/upload 为 false；
-//   - fallback：观察/等待类默认 retry，写入类默认 stop（绝不自动重放副作用）；
-//   - humanGate：需要输入值（fill/select/upload/password）的位置标记为人工补值点。
+// - kind：action / observe / wait / branch / human-gate（branch 用于记录上下文边界，
+//    录制无法可靠推断 if/loop 意图，所以只标记“这里换文档/换 tab 了”）；
+// - ref：由 documentId + frameId + seq + kind + 目标算出的稳定短哈希，回放/导出/去重都用它；
+// - idempotent：只读/可逆事件为 true；click/fill/select/drag/upload 为 false；
+// - fallback：观察/等待类默认 retry，写入类默认 stop（绝不自动重放副作用）；
+// - humanGate：需要输入值（fill/select/upload/password）的位置标记为人工补值点。
 //
 // 运行时消费者：src/record-events.js 对每条录制事件调用 buildRecordStep，把 step 挂回事件；
 // src/record-ports.js 在快照里带上模型版本。都是纯 JS，不依赖 chrome/node API。
@@ -162,8 +162,8 @@ export function attachStepExtensions(step, event) {
 /**
  * 事件 → 步骤骨架（不含 ref/evidence，便于单独测试）。
  * @returns {null|{kind:string, type:string, method:string, params:object, target:object|null,
- *   idempotent:boolean, fallback:object, risk:string, expect:object|null,
- *   humanGate:object|null, branch:object|null}}
+ * idempotent:boolean, fallback:object, risk:string, expect:object|null,
+ * humanGate:object|null, branch:object|null}}
  */
 export function classifyRecordEvent(event) {
   if (!event || typeof event !== 'object') return null;
@@ -349,7 +349,7 @@ export function buildRecordStep(event, context = {}) {
   if (skeleton.expect) step.expect = skeleton.expect;
   if (skeleton.humanGate) step.humanGate = skeleton.humanGate;
   if (skeleton.branch) step.branch = skeleton.branch;
-  // 第三轮扩展：并发区/取消域/分支条件选项（没有声明就完全不出现，step v2 形状不变）。
+ // 第三轮扩展：并发区/取消域/分支条件选项（没有声明就完全不出现，step v2 形状不变）。
   attachStepExtensions(step, event);
   return step;
 }

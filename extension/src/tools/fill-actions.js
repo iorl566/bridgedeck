@@ -1,8 +1,8 @@
 // src/tools/fill-actions.js —— fill/press 事务与读回。
 //
 // 事务层次（W2 动作事务）：
-//   beginJournaledTransaction（派发前预写 journal）→ 行锚点守卫 → 快路径/程序化路径 → commit；
-//   失败按证据落 abort（页面没被改）或 UNKNOWN（结果未知且禁止自动重放）。
+// beginJournaledTransaction（派发前预写 journal）→ 行锚点守卫 → 快路径/程序化路径 → commit；
+// 失败按证据落 abort（页面没被改）或 UNKNOWN（结果未知且禁止自动重放）。
 import { bridgeError } from '../errors.js';
 import { execPage } from '../inject.js';
 import { acquire, isTabArmed, release, send as cdpSend } from '../debugger.js';
@@ -35,8 +35,8 @@ function fillObserved(plan, parts = {}) {
 
 /**
  * 行锚点守卫：params.rowAnchor（observe payload 的 node.anchor）存在时：
- *   1) 带 legacy 分类字段（previous 系列/detached/…）的先做纯函数判定；
- *   2) 再读“动作前当前行事实”并逐字段比对，不稳定抛 E_TARGET_MISMATCH（data.guard='virtual-row'）。
+ * 1) 带 legacy 分类字段（previous 系列/detached/…）的先做纯函数判定；
+ * 2) 再读“动作前当前行事实”并逐字段比对，不稳定抛 E_TARGET_MISMATCH（data.guard='virtual-row'）。
  */
 async function guardRowAnchor(params) {
   const facts = params && (params.rowAnchor || params.row_anchor);
@@ -168,14 +168,14 @@ async function trustedFillFast(params, tx) {
   const prep = raw && raw.value && typeof raw.value === 'object' ? raw.value : raw;
   if (prep && prep.textLike === false) return { __programmatic: true, reason: prep.reason || 'programmatic-only', inputType: prep.inputType || '' };
   if (!prep || prep.textLike !== true) return null;
-  // 焦点没有真正落到目标上（常见于 closed shadow / 页面抢焦点）：不要 insertText 到错误元素，回退 trusted 点选路径。
+ // 焦点没有真正落到目标上（常见于 closed shadow / 页面抢焦点）：不要 insertText 到错误元素，回退 trusted 点选路径。
   if (prep.focused === false) return null;
   if (prep.occluded === true && params.force !== true) {
     throw bridgeError('E_NOT_ACTIONABLE', '目标被遮挡（occluded），可用 --force 强制填写');
   }
 
   const value = String(params.value === undefined ? '' : params.value);
-  // 空且简单 input 只 insertText 一次；已有值/富文本走 focus→clear→insert，最多 3 步。
+ // 空且简单 input 只 insertText 一次；已有值/富文本走 focus→clear→insert，最多 3 步。
   const plan = planFillSteps({
     textLike: prep.textLike,
     tag: prep.tag,
@@ -186,7 +186,7 @@ async function trustedFillFast(params, tx) {
   });
   const lease = acquireInputLease(tabId, 'trusted:fill');
   try {
-    // 富文本没有 el.select()，只能键盘清空；普通输入框的 clear 由 fill-focus 完成。
+ // 富文本没有 el.select()，只能键盘清空；普通输入框的 clear 由 fill-focus 完成。
     if (plan.needs_clear && plan.clear_via === 'keyboard') await trustedKey(tabId, 'Control+a');
     const endInput = beginInput(tabId, 'fill');
     let clock = null;
@@ -194,7 +194,7 @@ async function trustedFillFast(params, tx) {
       await acquire(tabId, 'input');
       try {
         clock = inputEventStamp(tabId, 'fill-insert');
-        // 预写已落盘，且从这里开始输入已发往页面：之后任何失败都必须按 UNKNOWN 收口。
+ // 预写已落盘，且从这里开始输入已发往页面：之后任何失败都必须按 UNKNOWN 收口。
         if (tx) tx.markDispatched({ phase: 'fill-insert', plan: plan.steps });
         await cdpSend(tabId, 'Input.insertText', { text: value });
       } finally {
@@ -238,7 +238,7 @@ async function trustedFill(params, fallback, tx) {
   try {
     await acquire(tabId, 'input');
     try {
-      // 三个 CDP 设置互不依赖；后台路径只开焦点仿真 + active 生命周期，不 bringToFront。
+ // 三个 CDP 设置互不依赖；后台路径只开焦点仿真 + active 生命周期，不 bringToFront。
       const setup = [];
       const tab = await chrome.tabs.get(tabId).catch(() => null);
       if (!tab || tab.active === false) {
@@ -323,7 +323,7 @@ async function trustedPress(params, fallback, tx) {
 }
 
 export async function fill(params = {}) {
-  // 行锚点守卫必须在任何页面交互之前：读当前 anchor 失败（fail-closed）就直接拒绝派发。
+ // 行锚点守卫必须在任何页面交互之前：读当前 anchor 失败（fail-closed）就直接拒绝派发。
   const rowGuard = await guardRowAnchor(params);
   const { tx, degraded, recovered } = await beginJournaledTransaction({ method: 'fill', params, phase: 'pointer' });
   try {
@@ -331,7 +331,7 @@ export async function fill(params = {}) {
       if (!params || params.trusted !== true) {
         const result = await rawFill(params);
         if (params && params.ref) recentFillFocus.set(Number(params.tabId), { ref: params.ref, at: Date.now() });
-        // 合成路径也回填校验结果：agent 不能只看 "ok" 就以为值真的写进去了。
+ // 合成路径也回填校验结果：agent 不能只看 "ok" 就以为值真的写进去了。
         if (params && Number.isInteger(params.tabId)) {
           const verified = await execPage(params.tabId, 'fill-verify', {
             ...fillVerifyTargets(params),
@@ -343,16 +343,16 @@ export async function fill(params = {}) {
       }
       const run = async () => {
         const fast = await trustedFillFast(params, tx).catch(async (error) => {
-          // 语义错误必须让调用方看到；输入时钟异常也不能改走其它派发路径。
+ // 语义错误必须让调用方看到；输入时钟异常也不能改走其它派发路径。
           if (error && error.code === 'E_TARGET_NOT_FILLABLE') {
-            // select 在快路径里不可填空：改走真实 select 路径（选项匹配 + input/change）。
+ // select 在快路径里不可填空：改走真实 select 路径（选项匹配 + input/change）。
             const detected = await probeFillControl(params).catch(() => null);
             if (detected && detected.tag === 'select') return selectProgrammaticFill(params, tx);
             throw error;
           }
           if (error && ['E_INPUT_BUSY', 'E_NOT_ACTIONABLE', 'E_BAD_ARG', 'E_OPTION_NOT_FOUND', 'E_OPTION_AMBIGUOUS'].includes(error.code)) throw error;
           if (error && error.data && error.data.cause === 'clock_regression') throw error;
-          // 已经 insertText 过：结果未知，禁止回退成第二次输入（会重复写入）。
+ // 已经 insertText 过：结果未知，禁止回退成第二次输入（会重复写入）。
           if (tx && tx.effectState === 'unknown') throw error;
           return null;
         });

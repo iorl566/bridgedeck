@@ -80,7 +80,7 @@ export function clearObservationCache(tabId) {
 
 export async function observe(params = {}) {
   const policyTabId = requireTabId(params);
-  // 新一轮 observe 让旧 frame 别名/closed-shadow ref 失效，避免 @eN 串到另一个元素。
+ // 新一轮 observe 让旧 frame 别名/closed-shadow ref 失效，避免 @eN 串到另一个元素。
   clearFrameAliases(policyTabId);
   shadowRefs.delete(policyTabId);
   if (params.vom === true && (params.cursor || Number(params.maxTokens) > 0)) {
@@ -99,8 +99,8 @@ export async function observe(params = {}) {
   const noteIssue = (stage, error) => {
     issues.push({ stage, reason: String((error && error.message) || error || 'unknown').slice(0, 240) });
   };
-  // 多 frame 页面的默认观察是合并文本；delta 必须用同一份合并文本做基线，
-  // 否则会拿主 frame 文本去 diff 合并文本，把其它 frame 整个删掉。
+ // 多 frame 页面的默认观察是合并文本；delta 必须用同一份合并文本做基线，
+ // 否则会拿主 frame 文本去 diff 合并文本，把其它 frame 整个删掉。
   if (params.delta === true && params.force !== true && chrome.webNavigation && typeof chrome.webNavigation.getAllFrames === 'function') {
     const frames = await chrome.webNavigation.getAllFrames({ tabId }).catch(() => null);
     if (frames && frames.length > 1) return observeSmart(params);
@@ -146,8 +146,8 @@ export async function observe(params = {}) {
     }
   }
   const pageLibMs = Date.now() - observeStartedAt;
-  // 六阶段捕获漏斗从这里开始：collect = 页面库采集（含页面侧丢弃原因），
-  // resolve = 扩展侧深观察合并/身份解析。后续 filter/enrich/rank/emit 在 VOM 管线里记录。
+ // 六阶段捕获漏斗从这里开始：collect = 页面库采集（含页面侧丢弃原因），
+ // resolve = 扩展侧深观察合并/身份解析。后续 filter/enrich/rank/emit 在 VOM 管线里记录。
   const captureTrace = createCaptureTrace({
     meta: {
       tabId,
@@ -186,7 +186,7 @@ export async function observe(params = {}) {
   };
   const earlyEligible = params.closedShadow !== true && params.vom !== true && params.ax !== true
     && params.facts !== true && !params.maxTokens && params.cursor === undefined && params.force !== true;
-  // 页面没变：不生成/传输全文。daemon 用缓存补文本；调用方拿到 unchanged 即可。
+ // 页面没变：不生成/传输全文。daemon 用缓存补文本；调用方拿到 unchanged 即可。
   if (base && base.unchanged === true) {
     if (earlyEligible) {
       const prior = observationCache.get(tabId);
@@ -202,7 +202,7 @@ export async function observe(params = {}) {
         ...(base.blocking ? { blocking: base.blocking } : {}),
       };
     }
-    // 需要全文的调用（closed-shadow / vom / ax / facts / 分页）不能复用空文本：强制重取。
+ // 需要全文的调用（closed-shadow / vom / ax / facts / 分页）不能复用空文本：强制重取。
     base = await execPage(tabId, 'observe', { ...observeArgs, force: true });
   }
   let observation = String(base.observation || '');
@@ -228,8 +228,8 @@ export async function observe(params = {}) {
     }
   }
 
-  // --facts 先抓一次 DOMSnapshot：其中已带页面侧 data-bb-vom 标记，用它直接映射 backendNodeId，
-  // 大数据页可省掉一次 DOM.getDocument(pierce)。
+ // --facts 先抓一次 DOMSnapshot：其中已带页面侧 data-bb-vom 标记，用它直接映射 backendNodeId，
+ // 大数据页可省掉一次 DOM.getDocument(pierce)。
   let factsMap = null;
   let factsCaptured = false;
   let backendMap = null;
@@ -277,7 +277,7 @@ export async function observe(params = {}) {
     }
   }
 
-  // 把映射到的 backendNodeId 写回节点，供事实富化使用；snapshot 没给映射时回退 DOM.getDocument。
+ // 把映射到的 backendNodeId 写回节点，供事实富化使用；snapshot 没给映射时回退 DOM.getDocument。
   if (params.facts === true && params.vom === true && Array.isArray(base.nodes) && base.nodes.length) {
     if (!backendMap) {
       try {
@@ -335,7 +335,7 @@ export async function observe(params = {}) {
     if (unmappedAx.length) {
       observation += '\n\n── 未映射的可交互元素（AX/DOMSnapshot，仅供定位）──\n' + renderUnmappedAx(unmappedAx);
     }
-    // 表格/网格结构事实：AX 层级 → row/col/header；同时给 AX 节点与匹配的 VOM 节点。
+ // 表格/网格结构事实：AX 层级 → row/col/header；同时给 AX 节点与匹配的 VOM 节点。
     const tableFacts = computeTableFacts(axNodes);
     if (tableFacts.size) {
       for (const ax of axNodes) {
@@ -369,7 +369,7 @@ export async function observe(params = {}) {
       base.deepVom = await execPage(tabId, 'deep-vom', { deepMaxTokens: params.deepMaxTokens });
       if (base.deepVom && base.deepVom.stages) base.deepVom.vomFunnel = summarizeVomFunnel(base.deepVom.stages);
     } catch {
-      // 深观察失败不影响普通观察
+ // 深观察失败不影响普通观察
     }
   }
 
@@ -377,7 +377,7 @@ export async function observe(params = {}) {
     base.deepVom = { ...base.deepVom, vomFunnel: summarizeVomFunnel(base.deepVom.stages) };
   }
 
-  // VOM 默认走深观察的绘制序/去重结果；字段仍用树观察的富化节点，文本观察不受影响。
+ // VOM 默认走深观察的绘制序/去重结果；字段仍用树观察的富化节点，文本观察不受影响。
   const resolveStartedAt = Date.now();
   if (params.vom === true && params.vomTree !== true) {
     try {
@@ -391,7 +391,7 @@ export async function observe(params = {}) {
           if (item.ref) used.add(item.ref);
           return rich ? { ...rich } : { ...item };
         });
-        // 深观察未覆盖的树节点（如纯文本段落）追加在末尾，保证信息不丢。
+ // 深观察未覆盖的树节点（如纯文本段落）追加在末尾，保证信息不丢。
         for (const node of original) {
           if (!node.ref || !used.has(node.ref)) refined.push(node);
         }
@@ -400,7 +400,7 @@ export async function observe(params = {}) {
         base.vomRefined = { before: byRef.size, after: base.nodes.length };
       }
     } catch {
-      // 深观察失败时保留树观察节点
+ // 深观察失败时保留树观察节点
     }
   }
   const resolvedNodes = Array.isArray(base.nodes) ? base.nodes : [];
@@ -417,12 +417,12 @@ export async function observe(params = {}) {
     },
   });
 
-  // 分层文档：优先用 paint-order 带（固定/铺满视口的遮挡层），否则退回页面侧提示。
+ // 分层文档：优先用 paint-order 带（固定/铺满视口的遮挡层），否则退回页面侧提示。
   const layerBands = factsCaptured && factsMap ? computeLayerBands(axNodes, factsMap) : [];
   const layerFacts = layerBands.length ? layerBands : buildLayerFacts(blockingLayers, base);
   if (layerFacts.length) observation += '\n\n' + formatLayerSummary(base.url || '', layerFacts);
 
-  // ref 详情提前构建：视觉对象也要带上 stableRef/backendNodeId，才能直接驱动动作。
+ // ref 详情提前构建：视觉对象也要带上 stableRef/backendNodeId，才能直接驱动动作。
   const refDetails = buildRefDetails(base.nodes, { frameId: 0, revision: base.revision, documentId: base.url || 'main', cdpSessionId: tabId + ':0' });
   let scoredNodes = base.nodes;
   let vomBudgetDropped = { nodes: 0, tokens: 0 };
@@ -446,14 +446,14 @@ export async function observe(params = {}) {
       groups: budgetInput.maxGroups !== undefined ? budgetInput.maxGroups : budgetInput.groups,
       groupTokens: budgetInput.groupTokens,
     });
-    // enrich：打分（affordance/层/关系在 payload 构建时补，计分仍是排序依据）。
+ // enrich：打分（affordance/层/关系在 payload 构建时补，计分仍是排序依据）。
     const enrichStartedAt = Date.now();
     scoredNodes = attachVomScores(base.nodes, customVomWeights ? { weights: customVomWeights } : {});
     const enrichMs = Date.now() - enrichStartedAt;
     const enrichOutput = scoredNodes.length;
     const effectiveMinScore = params.vomMinScore !== undefined ? params.vomMinScore : profile && profile.minScore !== undefined ? profile.minScore : undefined;
     effectiveVomMinScore = effectiveMinScore === undefined ? null : effectiveMinScore;
-    // filter：语义组预算 + 组预算 + 统一可见性/遮挡 gate + 最低分。
+ // filter：语义组预算 + 组预算 + 统一可见性/遮挡 gate + 最低分。
     const filterStartedAt = Date.now();
     const filterInput = scoredNodes.length;
     const filterDrops = [];
@@ -481,7 +481,7 @@ export async function observe(params = {}) {
         if (filtered.dropped > 0) filterDrops.push({ reason: 'semantic-group-budget', count: filtered.dropped });
       }
     }
-    // 组预算（--vom-budget.groups）：保留得分最高的 N 组，未分组节点保留；trimVomGroups 的运行路径。
+ // 组预算（--vom-budget.groups）：保留得分最高的 N 组，未分组节点保留；trimVomGroups 的运行路径。
     if (budgetPlan.groups > 0) {
       const entries = scoredNodes.map((node, index) => ({ id: String(node.ref || node.stableRef || ('n' + index)), node }));
       const semantic = buildVomSemanticGraph(entries);
@@ -500,7 +500,7 @@ export async function observe(params = {}) {
       vomGroupBudget = { ...trim, droppedNodes: beforeGroup - scoredNodes.length, groupLimit: budgetPlan.groups };
       if (vomGroupBudget.droppedNodes > 0) filterDrops.push({ reason: 'group-limit', count: vomGroupBudget.droppedNodes });
     }
-    // 统一 gate：excludeHidden 只丢“画不出来”；vomExcludeOccluded 再丢遮挡/pointer-events/回收行。
+ // 统一 gate：excludeHidden 只丢“画不出来”；vomExcludeOccluded 再丢遮挡/pointer-events/回收行。
     const excludeHidden = params.vomExcludeHidden === true || (profile && profile.excludeHidden === true);
     effectiveExcludeHidden = excludeHidden;
     const gateMode = params.vomExcludeOccluded === true ? 'interactable' : (excludeHidden ? 'paintable' : null);
@@ -539,7 +539,7 @@ export async function observe(params = {}) {
       ms: enrichMs,
       meta: { scored: enrichOutput, weights: VOM_WEIGHTS_VERSION },
     });
-    // rank：排序 + 分组压缩（top 在 emit 的预算里裁）。
+ // rank：排序 + 分组压缩（top 在 emit 的预算里裁）。
     const rankStartedAt = Date.now();
     const rankInput = scoredNodes.length;
     const rankDrops = [];
@@ -557,7 +557,7 @@ export async function observe(params = {}) {
       ms: Date.now() - rankStartedAt,
       meta: { ranked: params.vomRank === true, perGroup: params.vomPerGroup !== undefined ? Number(params.vomPerGroup) : null },
     });
-    // emit：token/node/top 预算强制裁剪（计费口径仍是 name+role 的 estimateVomTokens）。
+ // emit：token/node/top 预算强制裁剪（计费口径仍是 name+role 的 estimateVomTokens）。
     emitStartedAt = Date.now();
     const emitInput = scoredNodes.length;
     const groupTrimTotal = (semanticFiltered ? Math.max(0, Number(semanticFiltered.groupsDropped) || 0) : 0)
@@ -597,7 +597,7 @@ export async function observe(params = {}) {
     });
   }
 
-  // VOM 观察同时返回视觉候选区域（canvas/图片/自绘区域），供截图/按图动作直接引用。
+ // VOM 观察同时返回视觉候选区域（canvas/图片/自绘区域），供截图/按图动作直接引用。
   let visualRegions = null;
   let visualRefs = null;
   let visualObjects = emptyVisualObjects();
@@ -615,8 +615,8 @@ export async function observe(params = {}) {
       object.backendNodeId = detail.backendNodeId;
     }
   }
-  // 视觉对象稳定身份（跨 observe 复用 voId）：上一轮对象来自 observationCache，
-  // 匹配上就保留旧 voId 并标 stable/moved/resized/replaced，没匹配上才记 added。
+ // 视觉对象稳定身份（跨 observe 复用 voId）：上一轮对象来自 observationCache，
+ // 匹配上就保留旧 voId 并标 stable/moved/resized/replaced，没匹配上才记 added。
   let visualIdentity = null;
   if (params.vom === true) {
     const previousObservation = observationCache.get(tabId);
@@ -632,8 +632,8 @@ export async function observe(params = {}) {
     ...node,
     stableRef: node.stableRef || (refDetails.find((detail) => detail.ref === node.ref) || {}).stableRef || null,
   }));
-  // 绘制栈/遮挡链：层事实 + 节点几何 → 有序绘制栈、每个节点的遮挡者链与命中测试。
-  // 没有层/几何时模型会给出 missing 证据，而不是假装知道绘制顺序。
+ // 绘制栈/遮挡链：层事实 + 节点几何 → 有序绘制栈、每个节点的遮挡者链与命中测试。
+ // 没有层/几何时模型会给出 missing 证据，而不是假装知道绘制顺序。
   let vomZOrder = null;
   let zorderModel = null;
   if (params.vom === true) {
@@ -653,24 +653,24 @@ export async function observe(params = {}) {
       facts: factsSummary,
       graph: base.graph || null,
       axNodes: params.ax === true && Array.isArray(axNodes) ? axNodes : null,
-      // opt-in 语义压缩：true / 选项对象都接受；默认不压缩（不改变既有输出与计费）。
+ // opt-in 语义压缩：true / 选项对象都接受；默认不压缩（不改变既有输出与计费）。
       compress: params.vomCompress === true || (params.vomCompress && typeof params.vomCompress === 'object')
         ? params.vomCompress
         : null,
     })
     : null;
-  // 关系查询（opt-in）：按 kind/role/name 过滤 + 分页 + 摘要，直接跑在 payload 的关系图上。
+ // 关系查询（opt-in）：按 kind/role/name 过滤 + 分页 + 摘要，直接跑在 payload 的关系图上。
   const relationQuery = params.vom === true && vomPayload && params.vomRelationQuery
     ? queryVomRelations(vomPayload.relations, parseRelationQuery(params.vomRelationQuery), vomPayload.nodes)
     : null;
-  // emit 阶段要把 payload 序列化算进去；capture 报告并入 payload 供 daemon/诊断单点读取。
+ // emit 阶段要把 payload 序列化算进去；capture 报告并入 payload 供 daemon/诊断单点读取。
   if (params.vom === true) {
     captureTrace.record('emit', { ms: Date.now() - emitStartedAt });
     captureReport = captureTrace.report();
     if (vomPayload) vomPayload.capture = captureReport;
   }
-  // 关系全链（containment/ownership/labels/controls/describes/invalidates）+ 路径查询：
-  // 直接消费 payload.relations，不重新推导边；悬空端点/环等完整性结果一并输出。
+ // 关系全链（containment/ownership/labels/controls/describes/invalidates）+ 路径查询：
+ // 直接消费 payload.relations，不重新推导边；悬空端点/环等完整性结果一并输出。
   let vomRelationChains = null;
   let vomRelationPaths = null;
   let vomVisualIdentity = null;
@@ -695,7 +695,7 @@ export async function observe(params = {}) {
       dpr: base.dpr,
       viewport: base.viewport || null,
     });
-    // 证据/降级报告：token/节点/分组/边预算 + 各阶段丢弃原因 + 缺失证据（不伪造）。
+ // 证据/降级报告：token/节点/分组/边预算 + 各阶段丢弃原因 + 缺失证据（不伪造）。
     vomEvidence = summarizeEvidence(buildEvidenceReport({
       capture: captureReport,
       budget: vomBudgetReport,
@@ -713,7 +713,7 @@ export async function observe(params = {}) {
       limits: { degradations: 32, missing: 16 },
     }));
     if (vomPayload) {
-      // payload 只追加新字段；既有字段（version/stages/edges/graph/layers/...）原样保留。
+ // payload 只追加新字段；既有字段（version/stages/edges/graph/layers/...）原样保留。
       if (vomZOrder) vomPayload.zorder = vomZOrder;
       if (vomRelationChains) vomPayload.relationChains = vomRelationChains;
       if (vomVisualIdentity) vomPayload.visualIdentity = vomVisualIdentity;
@@ -721,21 +721,21 @@ export async function observe(params = {}) {
     }
   }
 
-  // 双跑对照（诊断）：独立跑一次 AX+DOMSnapshot 管线，量化覆盖率与耗时，不影响主输出。
+ // 双跑对照（诊断）：独立跑一次 AX+DOMSnapshot 管线，量化覆盖率与耗时，不影响主输出。
   let pipelineCompare = null;
   if (params.compareAx === true) {
     try {
-      // 对照前收起 BridgeDeck 自身浮层，避免把“暂停 Agent/停止任务”算成页面交互元素。
+ // 对照前收起 BridgeDeck 自身浮层，避免把“暂停 Agent/停止任务”算成页面交互元素。
       await hideTakeover(tabId, { preserveState: true }).catch(() => {});
       await sleep(300);
       const axStarted = Date.now();
       const compareAx = await collectAxNodes(tabId, 800);
-      // 给 VOM 节点打临时标记，随后用同一张 DOMSnapshot 解出 vomId→backendNodeId，
-      // 这样即使主观察没开 --vom 也能计算 AX→VOM 覆盖率。
+ // 给 VOM 节点打临时标记，随后用同一张 DOMSnapshot 解出 vomId→backendNodeId，
+ // 这样即使主观察没开 --vom 也能计算 AX→VOM 覆盖率。
       try {
         await execPage(tabId, 'observe', { vom: true, markVom: true, maxDepth: params.maxDepth });
       } catch {
-        // 页面可能不允许注入；覆盖率退化为 0
+ // 页面可能不允许注入；覆盖率退化为 0
       }
       let compareFacts = null;
       let compareVomIds = null;
@@ -794,7 +794,7 @@ export async function observe(params = {}) {
         revision: detail.revision,
       }, { role: detail.role, name: detail.name, stableRef: detail.stableRef });
     } catch {
-      // 没有 documentId 的极早观察不注册；不阻塞 observe。
+ // 没有 documentId 的极早观察不注册；不阻塞 observe。
     }
   }
 
@@ -883,7 +883,7 @@ export async function observe(params = {}) {
     ...(params.vom === true && vomPayload ? { semantic: vomPayload.semantic, relations: vomPayload.relations, groups: vomPayload.groups, groupEdges: vomPayload.groupEdges, context: vomPayload.context } : {}),
     ...(params.vom === true && vomPayload && vomPayload.compression ? { vomCompression: vomPayload.compression, vomCompressionText: summarizeVomCompression(vomPayload.compression) } : {}),
     ...(relationQuery ? { relationQuery, relationQueryText: summarizeRelationQuery(relationQuery) } : {}),
-    // 第九批深度诊断（全部为新增可选字段；未开 --vom 时不出现，默认输出不变）。
+ // 第九批深度诊断（全部为新增可选字段；未开 --vom 时不出现，默认输出不变）。
     ...(vomRelationPaths ? {
       vomRelationPaths,
       vomRelationPathsText: 'relation paths from=' + String(vomRelationPaths.from || '')
@@ -896,7 +896,7 @@ export async function observe(params = {}) {
     ...(params.vom === true && vomEvidence ? { vomEvidence, vomEvidenceText: describeEvidence(vomEvidence) } : {}),
     ...(params.vom === true ? { ariaSnapshot: renderAriaSnapshot(vomNodes), vomWeights: { version: VOM_WEIGHTS_VERSION, tokenSafetyFactor: VOM_TOKEN_SAFETY_FACTOR, estimatedTokens: vomBilling ? vomBilling.totalTokens : (Array.isArray(vomNodes) ? vomNodes : []).reduce((sum, node) => sum + estimateVomTokens(node), 0),
       billing: { ...vomBilling, ...(vomPayload && vomPayload.semantic ? { groups: vomPayload.semantic.stats.groups, grouped: vomPayload.semantic.stats.grouped } : {}) }, budgetPlan: { nodeLimit: vomBudgetReport ? vomBudgetReport.budget.nodes : (params.vomMaxNodes ?? null), tokenLimit: vomBudgetReport ? vomBudgetReport.budget.tokens : (params.vomMaxTokens ?? null), groupLimit: vomBudgetReport ? vomBudgetReport.budget.groups : null, nodes: vomNodes.length, tokens: vomBilling ? vomBilling.totalTokens : 0, semanticGroups: effectiveSemanticFiltered ? effectiveSemanticFiltered.groups : null, semanticTokens: effectiveSemanticFiltered ? effectiveSemanticFiltered.tokensUsed : null, groupDropped: effectiveSemanticFiltered ? effectiveSemanticFiltered.dropped : 0, nodeDropped: vomBudgetDropped, budgetReason: vomBudgetReport ? vomBudgetReport.reason : null, groupBudget: vomGroupBudget ? { limit: vomGroupBudget.groupLimit, kept: vomGroupBudget.kept, droppedNodes: vomGroupBudget.droppedNodes } : null }, ranked: params.vomRank === true, top: params.vomTop > 0 ? Math.round(params.vomTop) : null, minScore: effectiveVomMinScore !== null ? Number(effectiveVomMinScore) : null, profile: params.vomProfile || null, excludeHidden: effectiveExcludeHidden, semanticFiltered: effectiveSemanticFiltered, perGroup: params.vomPerGroup !== undefined ? Number(params.vomPerGroup) : null, groupTokens: params.vomGroupTokens !== undefined ? Number(params.vomGroupTokens) : null, compacted: vomCompacted ? { groups: vomCompacted.groups, dropped: vomCompacted.dropped } : null, budget: vomBudgetDropped, custom: customVomWeights ? Object.keys(customVomWeights) : [] } } : {}),
-    // 六阶段捕获漏斗 / 预算裁剪报告 / 统一可见性 gate / 行事实汇总：observe 的一次性诊断出口。
+ // 六阶段捕获漏斗 / 预算裁剪报告 / 统一可见性 gate / 行事实汇总：observe 的一次性诊断出口。
     ...(params.vom === true && captureReport ? { vomCapture: captureReport, vomCaptureText: summarizeCaptureReport(captureReport) } : {}),
     ...(params.vom === true && captureReport && pageCaptureReport ? { vomCaptureChain: chainCaptureReports(pageCaptureReport, captureReport) } : {}),
     ...(params.vom === true && vomBudgetReport ? { vomBudget: vomBudgetReport } : {}),
@@ -993,8 +993,8 @@ function attachFrameDepth(all, params) {
 export async function observeSmart(params = {}) {
   const tabId = requireTabId(params);
   const all = await observeFrames({ ...params, smart: true });
-  // 跨 frame 关系（opt-in 与 --vom 同源）：每帧子图已由 observe-frames 挂在 frame.vom 上，
-  // 这里拼成“frame 作为节点”的关系层；单 frame 页面没有跨帧关系，不产生额外字段。
+ // 跨 frame 关系（opt-in 与 --vom 同源）：每帧子图已由 observe-frames 挂在 frame.vom 上，
+ // 这里拼成“frame 作为节点”的关系层；单 frame 页面没有跨帧关系，不产生额外字段。
   let frameRelations = null;
   if (params.vom === true) {
     const frameInputs = (Array.isArray(all.frames) ? all.frames : [])
@@ -1014,7 +1014,7 @@ export async function observeSmart(params = {}) {
   const main = single ? ((all.frames && all.frames[0]) || { observation: '', refs: 0 }) : null;
   const text = single ? String(main.observation || '') : String(all.text || '');
   const refs = single ? (typeof main.refs === 'number' ? main.refs : 0) : (typeof all.refs === 'number' ? all.refs : 0);
-  // --delta：与 observe() 共用同一个 observationCache，保证两条路径的 observationId 一致。
+ // --delta：与 observe() 共用同一个 observationCache，保证两条路径的 observationId 一致。
   if (params.delta === true && typeof params.baseline === 'string' && params.baseline && cache && cache.id === params.baseline) {
     const diff = diffObservation(cache.text, text);
     if (diff.kind === 'same' || diff.kind === 'text' || diff.kind === 'structural-text') {

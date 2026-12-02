@@ -2,14 +2,14 @@
 //
 // 页面侧（extension/injected/parts/20-observe.part 的 rowFactsOf）产出行事实；
 // 扩展侧在这里做唯一一次 normalize，保证 payload 与动作守卫看到同一份字段：
-//   anchor = { ariaRowIndex, dataIndex, transform, rowKey, rowText, containerScrollTop, recycled }
+// anchor = { ariaRowIndex, dataIndex, transform, rowKey, rowText, containerScrollTop, recycled }
 // 另有 role/tag 两个辅助字段（classifyVirtualRow 需要据此判 kind），不属于七个主字段。
 //
 // 约定：
-//   - 缺失/不可解析一律 null（不是 0/''）；recycled 缺省 false；
-//   - transform 保留页面 computed style 的原始字符串（"none"/"matrix(...)"/"translateY(...)"），
-//     解析交给 src/lib/virtual-row-guard.js 的 parseRowTransform；
-//   - rowText 截断 200、rowKey 截断 120、transform 截断 200，避免大页面把观测撑爆。
+// - 缺失/不可解析一律 null（不是 0/''）；recycled 缺省 false；
+// - transform 保留页面 computed style 的原始字符串（"none"/"matrix(...)"/"translateY(...)"），
+//    解析交给 src/lib/virtual-row-guard.js 的 parseRowTransform；
+// - rowText 截断 200、rowKey 截断 120、transform 截断 200，避免大页面把观测撑爆。
 
 export const VOM_ROW_ANCHOR_VERSION = 1;
 
@@ -65,7 +65,7 @@ export function normalizeRowAnchor(raw) {
   const tag = stringOrNull(raw.tag, 40);
   if (role) anchor.role = role.toLowerCase();
   if (tag) anchor.tag = tag.toLowerCase();
-  // 全是空事实（既没有行索引/行键/行文本/变换）就当没有 anchor，避免 payload 里出现空对象。
+ // 全是空事实（既没有行索引/行键/行文本/变换）就当没有 anchor，避免 payload 里出现空对象。
   const meaningful = anchor.ariaRowIndex != null || anchor.dataIndex != null || anchor.rowKey != null
     || anchor.rowText != null || (anchor.transform != null && anchor.transform !== 'none');
   return meaningful ? anchor : null;
@@ -82,7 +82,7 @@ export function rowAnchorChanged(previous, current) {
   if (before.ariaRowIndex != null && after.ariaRowIndex != null && before.ariaRowIndex !== after.ariaRowIndex) return true;
   if (before.dataIndex != null && after.dataIndex != null && before.dataIndex !== after.dataIndex) return true;
   if (before.transform !== after.transform) return true;
-  // 容器滚动位移本身不一定换行，但会改变行在视口中的位置；动作守卫要的是“观测后有没有动过”。
+ // 容器滚动位移本身不一定换行，但会改变行在视口中的位置；动作守卫要的是“观测后有没有动过”。
   if (before.containerScrollTop != null && after.containerScrollTop != null
     && Math.abs(before.containerScrollTop - after.containerScrollTop) > 1) return true;
   return false;

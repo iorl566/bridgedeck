@@ -2,10 +2,10 @@
 //
 // 覆盖两个关键契约（真实 E2E 23q 曾经踩过）：
 // 1) 坐标 capture 只以 snake_case 的 `capture_id` 暴露；camelCase 的 `captureId` 是
-//    **分块流**的 id（CLI 拿它调 screenshot.read 拼文件）。二者混用时 CLI 会按流式读
-//    坐标 capture → E_NOT_FOUND「读取截图块失败」，整条 --annotate --out 失败。
+// **分块流**的 id（CLI 拿它调 screenshot.read 拼文件）。二者混用时 CLI 会按流式读
+// 坐标 capture → E_NOT_FOUND「读取截图块失败」，整条 --annotate --out 失败。
 // 2) visual_refs 的 image_x/image_y 必须是**图片像素**坐标，click --capture --image-x/--image-y
-//    经 click-point 换算回页面坐标（pageX = scrollX + imageX / scale），且 capture 单次消费。
+// 经 click-point 换算回页面坐标（pageX = scrollX + imageX / scale），且 capture 单次消费。
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -30,7 +30,7 @@ interface HarnessState {
   innerWidth: number;
   innerHeight: number;
   refs: VisualRef[];
-  /** 每次 visual-refs 调用后对 scroll 的扰动（测“几何变化 → 不生成 capture”）。 */
+ /** 每次 visual-refs 调用后对 scroll 的扰动（测“几何变化 → 不生成 capture”）。 */
   driftScrollY: number;
   ops: string[];
   clickPointParams: Array<Record<string, unknown>>;
@@ -171,7 +171,7 @@ test('annotate：坐标 capture 只走 snake_case，visual_refs 给图片像素�
   assert.equal(harness.annotations.length, 1, 'annotate 应只调一次 codec');
   const boxes = harness.annotations[0] ?? [];
   assert.equal(boxes.length, 1);
-  // 设备像素 2000 / CSS 1000 = scale 2；框按图片像素画。
+ // 设备像素 2000 / CSS 1000 = scale 2；框按图片像素画。
   assert.deepEqual({ x: boxes[0]?.x, y: boxes[0]?.y, width: boxes[0]?.width, height: boxes[0]?.height }, { x: 20, y: 40, width: 200, height: 80 });
 
   const visualRefs = shot.visual_refs as Array<Record<string, unknown>>;
@@ -180,7 +180,7 @@ test('annotate：坐标 capture 只走 snake_case，visual_refs 给图片像素�
   assert.equal(target.ref, '@e1');
   assert.equal(target.role, 'button');
   assert.equal(target.name, '提交查询');
-  // 图片像素中心：(10 + 100/2) * 2 = 120，(20 + 40/2) * 2 = 80。
+ // 图片像素中心：(10 + 100/2) * 2 = 120，(20 + 40/2) * 2 = 80。
   assert.equal(target.image_x, 120);
   assert.equal(target.image_y, 80);
   assert.equal(target.x, 20);
@@ -188,7 +188,7 @@ test('annotate：坐标 capture 只走 snake_case，visual_refs 给图片像素�
   assert.equal(target.width, 200);
   assert.equal(target.height, 80);
 
-  // 坐标 capture 单次消费：同一张图只能派发一次坐标动作。
+ // 坐标 capture 单次消费：同一张图只能派发一次坐标动作。
   const capture = harness.service.consumeCapture(shot.capture_id);
   assert.ok(capture);
   assert.equal(capture?.tabId, 7);
@@ -218,7 +218,7 @@ test('annotate：visual_refs 的 image 坐标经 click-point 换算回页面坐�
     imageY: target.image_y,
   }) as Record<string, unknown>;
   assert.equal(clicked.effectState, 'committed');
-  // pageX = scrollX + imageX / scale = 0 + 120/2 = 60；pageY = 40 + 80/2 = 80。
+ // pageX = scrollX + imageX / scale = 0 + 120/2 = 60；pageY = 40 + 80/2 = 80。
   assert.equal(clicked.x, 60);
   assert.equal(clicked.y, 80);
   assert.equal(clicked.capture, shot.capture_id);
@@ -227,7 +227,7 @@ test('annotate：visual_refs 的 image 坐标经 click-point 换算回页面坐�
   assert.equal(params.y, 80);
   assert.equal(harness.state.ops.includes('metrics'), true, '按图点击前应校验页面没有滚动');
 
-  // capture 已消费：同一张图重复按图点击必须明确报 capture 过期，而不是打错位置。
+ // capture 已消费：同一张图重复按图点击必须明确报 capture 过期，而不是打错位置。
   await assert.rejects(
     () => registry.dispatch('click-point', { tabId: 7, capture: shot.capture_id, imageX: 1, imageY: 2 }),
     (error: unknown) => (error as { code?: string }).code === 'E_CAPTURE_STALE',
@@ -245,7 +245,7 @@ test('annotate：大图走分块流时 captureId=流 id、capture_id=坐标 id�
   assert.equal(coordinateId.length > 0, true);
   assert.notEqual(streamId, coordinateId, '流 id 与坐标 id 必须是两个不同的仓库');
 
-  // CLI 读文件：按 captureId 分块取，直到 eof。
+ // CLI 读文件：按 captureId 分块取，直到 eof。
   const chunks: string[] = [];
   let offset = 0;
   for (let guard = 0; guard < 10; guard += 1) {
@@ -257,7 +257,7 @@ test('annotate：大图走分块流时 captureId=流 id、capture_id=坐标 id�
   assert.equal(chunks.join('').length >= 1_600_000, true);
   assert.deepEqual({ width: shot.width, height: shot.height }, { width: 2000, height: 1000 });
 
-  // 坐标 capture 仍可用（按图点击依赖它），并且不走流仓库。
+ // 坐标 capture 仍可用（按图点击依赖它），并且不走流仓库。
   const capture = harness.service.consumeCapture(coordinateId);
   assert.ok(capture, '流式截图也必须保留可单次消费的坐标 capture');
   assert.equal(capture?.scale, 2);

@@ -57,7 +57,7 @@ export function createPassthroughTokens(options = {}) {
   const records = new Map(); // token -> { token, grantee, at, expiresAt, used, usedAt }
   const stats = { minted: 0, consumed: 0, expired: 0, evicted: 0, revoked: 0 };
 
-  /** 清理过期记录；返回清理条数。 */
+ /** 清理过期记录；返回清理条数。 */
   function prune(at = now()) {
     let removed = 0;
     for (const [token, record] of records) {
@@ -70,7 +70,7 @@ export function createPassthroughTokens(options = {}) {
     return removed;
   }
 
-  /** 签发一次性令牌；有界存储超出上限时驱逐最早签发的那条。 */
+ /** 签发一次性令牌；有界存储超出上限时驱逐最早签发的那条。 */
   function mint(mintOptions = {}) {
     const grantee = normalizeGrantee(mintOptions.grantee);
     if (!grantee) return fail(TOKEN_ERROR.BAD_ARG, 'mint 需要非空 grantee');
@@ -94,7 +94,7 @@ export function createPassthroughTokens(options = {}) {
     return { ok: true, token, grantee, at, ttlMs, expiresAt: record.expiresAt, evicted };
   }
 
-  /** 单次消费：成功即标记已用；失败返回结构化错误码。 */
+ /** 单次消费：成功即标记已用；失败返回结构化错误码。 */
   function consume(token, grantee) {
     const id = typeof token === 'string' ? token : '';
     if (!id) return fail(TOKEN_ERROR.BAD_ARG, 'consume 需要 token');
@@ -116,7 +116,7 @@ export function createPassthroughTokens(options = {}) {
     return { ok: true, token: id, grantee: record.grantee, at, usedAt: at, expiresAt: record.expiresAt };
   }
 
-  /** 只读校验：不标记已用，不改存储（过期判定也不删除记录）。 */
+ /** 只读校验：不标记已用，不改存储（过期判定也不删除记录）。 */
   function verify(token, grantee) {
     const id = typeof token === 'string' ? token : '';
     if (!id) return fail(TOKEN_ERROR.BAD_ARG, 'verify 需要 token');
@@ -134,7 +134,7 @@ export function createPassthroughTokens(options = {}) {
     return { ok: true, token: id, grantee: record.grantee, used: false, expiresAt: record.expiresAt, remainingMs: Math.max(0, record.expiresAt - at) };
   }
 
-  /** 撤销单个令牌（内容脚本拒绝/调用方放弃时用）。 */
+ /** 撤销单个令牌（内容脚本拒绝/调用方放弃时用）。 */
   function revoke(token) {
     const id = typeof token === 'string' ? token : '';
     if (!id) return { ok: false, code: TOKEN_ERROR.BAD_ARG, revoked: false };
@@ -143,7 +143,7 @@ export function createPassthroughTokens(options = {}) {
     return { ok: true, revoked: removed };
   }
 
-  /** 撤销某个 grantee 名下的全部令牌（tab 清理/录制结束时用）。 */
+ /** 撤销某个 grantee 名下的全部令牌（tab 清理/录制结束时用）。 */
   function clearGrantee(grantee) {
     const target = normalizeGrantee(grantee);
     let revoked = 0;
@@ -162,7 +162,7 @@ export function createPassthroughTokens(options = {}) {
     return { ok: true, cleared };
   }
 
-  /** 只读摘要（token 打码，避免租约凭据进日志/诊断）。 */
+ /** 只读摘要（token 打码，避免租约凭据进日志/诊断）。 */
   function list(grantee) {
     const target = grantee == null ? null : normalizeGrantee(grantee);
     return [...records.values()]

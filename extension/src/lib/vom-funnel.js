@@ -28,7 +28,7 @@ export function summarizeVomFunnel(stages = {}) {
     keptRate: collected > 0 ? Math.round((emitted / collected) * 1000) / 1000 : 0,
     tokens: count('tokens'),
     truncated: stages.truncated === true,
-    // 显式六阶段：阶段内 input/output/dropped/dropReasons/ms 一律可解释。
+ // 显式六阶段：阶段内 input/output/dropped/dropReasons/ms 一律可解释。
     stages: capture.stages,
     capture: {
       version: capture.version,

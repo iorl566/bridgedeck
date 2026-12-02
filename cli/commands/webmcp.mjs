@@ -54,7 +54,7 @@ async function cmdWebmcp(flags, pos) {
       }
     } catch (error) {
       if (error instanceof BridgeError) throw error;
-      // page/RPC 的失败码要原样带回（QuickJS 边界也保留 code/data），只把真正未知的错误归到 E_EXEC_FAILED。
+ // page/RPC 的失败码要原样带回（QuickJS 边界也保留 code/data），只把真正未知的错误归到 E_EXEC_FAILED。
       const code = error && typeof error.code === 'string' && error.code ? error.code : 'E_EXEC_FAILED';
       throw new BridgeError(code, String((error && error.message) || error), error && error.data);
     }

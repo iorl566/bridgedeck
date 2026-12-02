@@ -2,9 +2,9 @@
 //
 // 源语义（只读参考）：
 // - extension/src/lib/blocking-layers.js 的 computeLayerBands（dialog/modal 角色与“铺满视口的
-//   固定/粘性定位元素”作为 L2 带，输出 kind=modal/mask + coverage + paintOrder + members）；
+//    固定/粘性定位元素”作为 L2 带，输出 kind=modal/mask + coverage + paintOrder + members）；
 // - extension/src/lib/vom-layers.js 的 deriveLayers（排序/层级归一：base → fixed-sticky →
-//   floating → blocking → top-layer）→ 已移植到 packages/vom/src/layers.ts（单一实现）。
+//    floating → blocking → top-layer）→ 已移植到 packages/vom/src/layers.ts（单一实现）。
 //
 // 没有 CDP/DOMSnapshot：几何与样式全部来自 DOM + computed style；coverage 用视口面积做分母，
 // 阈值与 JS 基线一致（非 modal 元素 coverage ≥ 0.2 才算一个带）。
@@ -34,17 +34,17 @@ export interface VomLayerBand {
   name: string;
   backendNodeId: number | null;
   bounds: { x: number; y: number; width: number; height: number };
-  /** 覆盖视口面积比例（0..1，保留三位小数）。 */
+ /** 覆盖视口面积比例（0..1，保留三位小数）。 */
   coverage: number;
   kind: VomLayerKind;
-  /** DOM 顺序（越大越靠后绘制；整数）。 */
+ /** DOM 顺序（越大越靠后绘制；整数）。 */
   paintOrder: number;
-  /** 该带覆盖了多少个候选层（paintOrder ≥ 本带的数量）。 */
+ /** 该带覆盖了多少个候选层（paintOrder ≥ 本带的数量）。 */
   members: number;
   spansViewport: boolean;
-  /** deriveLayers 归一后的绘制顺序（0 = base）。 */
+ /** deriveLayers 归一后的绘制顺序（0 = base）。 */
   index: number;
-  /** deriveLayers 归一后的层种类（base/fixed-sticky/floating/blocking/top-layer）。 */
+ /** deriveLayers 归一后的层种类（base/fixed-sticky/floating/blocking/top-layer）。 */
   layerKind: string;
   zIndex: number | null;
   blocking: boolean;
@@ -194,7 +194,7 @@ export function buildLayerFacts(
       topLayer: winner.topLayer,
     });
   }
-  // 用 packages/vom 的有序层模型回填 index/layerKind/zIndex/blocking/topLayer（单一实现）。
+ // 用 packages/vom 的有序层模型回填 index/layerKind/zIndex/blocking/topLayer（单一实现）。
   const facts: LayerFact[] = bands.map((band) => ({
     rect: band.bounds,
     role: band.role,

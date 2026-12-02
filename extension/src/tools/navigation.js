@@ -48,7 +48,7 @@ export async function navigate(params = {}) {
   await resetRefsQuietly(tabId);
   clearObservationCache(tabId);
   const current = await getTab(tabId);
-  // 浮层是可见性提示，注入失败/延迟不影响导航结果；不阻塞导航返回。
+ // 浮层是可见性提示，注入失败/延迟不影响导航结果；不阻塞导航返回。
   showTakeover(tabId, { name: 'BridgeDeck' }).catch(() => {});
   return { url: current.url || current.pendingUrl || url, title: current.title || '' };
 }
@@ -69,8 +69,8 @@ export async function reload(params = {}) {
 }
 
 async function waitForHistorySettled(tabId, beforeUrl, timeoutMs = 15000) {
-  // bfcache 恢复不会触发 load 事件；只等 waitForLoad 会白等到超时。
-  // 这里以"status=complete 且 URL 已变、没有在途导航"为准，正常加载与 bfcache 都能立即满足。
+ // bfcache 恢复不会触发 load 事件；只等 waitForLoad 会白等到超时。
+ // 这里以"status=complete 且 URL 已变、没有在途导航"为准，正常加载与 bfcache 都能立即满足。
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     const tab = await getTab(tabId).catch(() => null);

@@ -2,16 +2,16 @@
 //
 // 背景：录制产物最终要封装成可播放文件（MP4/WebM）。0.3.0 的封装只做“把分片拼起来”，
 // 没有回答：
-//   * 分片时长/keyframe 间隔怎么定，才能在崩溃时“最多丢一个分片”；
-//   * 每片容器开销（moof/mdat/mfra 头）累计多少，是否超封装预算；
-//   * 总时长与声明时长不一致时，是“补尾部空片”还是“重封”；
-//   * 封装预算（最大分片数/最大开销/最大字节）超限时，应该缩分片还是降分片数。
+// * 分片时长/keyframe 间隔怎么定，才能在崩溃时“最多丢一个分片”；
+// * 每片容器开销（moof/mdat/mfra 头）累计多少，是否超封装预算；
+// * 总时长与声明时长不一致时，是“补尾部空片”还是“重封”；
+// * 封装预算（最大分片数/最大开销/最大字节）超限时，应该缩分片还是降分片数。
 //
 // 本模块把封装规划收敛成纯函数（与 fmp4-sidx/mp4-fragments 的字节层实现互补）：
-//   planVideoMux()          —— 时长/fps/目标分片 → 分片数、关键帧对齐、容器开销、预算结论；
-//   alignKeyframeInterval() —— 把关键帧间隔对齐到分片边界（避免“分片跨关键帧”导致恢复困难）；
-//   estimateMuxOverhead()   —— 每片固定开销 × 分片数（+ 索引开销）；
-//   muxBudgetWire()/describeMux() —— 协议字段与一行日志。
+// planVideoMux() —— 时长/fps/目标分片 → 分片数、关键帧对齐、容器开销、预算结论；
+// alignKeyframeInterval() —— 把关键帧间隔对齐到分片边界（避免“分片跨关键帧”导致恢复困难）；
+// estimateMuxOverhead() —— 每片固定开销 × 分片数（+ 索引开销）；
+// muxBudgetWire()/describeMux() —— 协议字段与一行日志。
 //
 // 约束：纯计算，不写字节；真实封装仍走 lib/mp4-fragments.js / lib/fmp4-sidx.js。
 
@@ -29,21 +29,21 @@ export const MUX_CODES = Object.freeze({
 });
 
 export const MUX_DEFAULTS = Object.freeze({
-  // 目标分片时长：2 秒（崩溃最多丢 2s，且 fMP4 头开销可接受）。
+ // 目标分片时长：2 秒（崩溃最多丢 2s，且 fMP4 头开销可接受）。
   fragmentMs: 2000,
-  // 关键帧间隔默认与分片对齐（1 个分片至少 1 个关键帧）。
+ // 关键帧间隔默认与分片对齐（1 个分片至少 1 个关键帧）。
   keyframeMs: 2000,
   maxFragmentMs: 10000,
   minFragmentMs: 250,
-  // 每片容器固定开销估算（moof + mdat 头 + 索引条目）：约 900B。
+ // 每片容器固定开销估算（moof + mdat 头 + 索引条目）：约 900B。
   fragmentOverheadBytes: 900,
-  // fMP4 顶级索引开销：约 1.5KB。
+ // fMP4 顶级索引开销：约 1.5KB。
   indexOverheadBytes: 1536,
-  // 预算：最多分片数、最大总开销、最大封装字节（0 表示不限）。
+ // 预算：最多分片数、最大总开销、最大封装字节（0 表示不限）。
   maxFragments: 600,
   maxOverheadBytes: 2 * 1024 * 1024,
   maxTotalBytes: 0,
-  // 时长容差：声明时长与分片时间轴差超过该值就补尾部空片。
+ // 时长容差：声明时长与分片时间轴差超过该值就补尾部空片。
   durationToleranceMs: 500,
   container: 'mp4',
 });
@@ -121,9 +121,9 @@ export function estimateMuxOverhead(fragmentCount, options = {}) {
  * 封装规划：时长/fps/目标分片 → 分片列表（时间区间）+ 开销 + 预算结论。
  *
  * @param {{
- *   durationMs?: number, fps?: number, fragmentMs?: number, keyframeMs?: number,
- *   payloadBytes?: number, maxFragments?: number, maxOverheadBytes?: number,
- *   maxTotalBytes?: number, container?: string, now?: number,
+ * durationMs?: number, fps?: number, fragmentMs?: number, keyframeMs?: number,
+ * payloadBytes?: number, maxFragments?: number, maxOverheadBytes?: number,
+ * maxTotalBytes?: number, container?: string, now?: number,
  * }} [options]
  */
 export function planVideoMux(options = {}) {
@@ -162,7 +162,7 @@ export function planVideoMux(options = {}) {
   const frameCount = Math.max(0, Math.round((durationMs / 1000) * fps));
   const expectedFrameMs = fps > 0 ? 1000 / fps : 0;
 
-  // 时长容差：最后一个分片不足 toleranceMs 时，要么合并进前一片，要么补尾部空片。
+ // 时长容差：最后一个分片不足 toleranceMs 时，要么合并进前一片，要么补尾部空片。
   const durationNote = [];
   if (fragments.length > 1) {
     const last = fragments[fragments.length - 1];
@@ -180,7 +180,7 @@ export function planVideoMux(options = {}) {
   });
   const totalBytes = payloadBytes > 0 ? payloadBytes + overhead.bytes : overhead.bytes;
 
-  // 预算结论：超开销 → 加大分片（减少片数）；超片数 → 加大分片；仍不行 → reject。
+ // 预算结论：超开销 → 加大分片（减少片数）；超片数 → 加大分片；仍不行 → reject。
   let action = 'ok';
   let code = MUX_CODES.OK;
   let detail = '封装预算内';

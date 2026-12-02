@@ -45,7 +45,7 @@ async function restoreRules() {
         nextRuleId = Math.max(nextRuleId, rule.id);
         list.push(rule);
       } catch {
-        // 忽略损坏规则
+ // 忽略损坏规则
       }
     }
     if (list.length) store.set(tabId, list);

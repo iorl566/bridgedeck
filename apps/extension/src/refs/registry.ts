@@ -2,9 +2,9 @@
 //
 // 职责边界：
 // - register：observe 时把 ref → 节点身份（backendNodeId/documentId/revision/generation/
-//   稳定性签名）写进注册表；
+//    稳定性签名）写进注册表；
 // - resolve：动作前校验 document/generation/签名/revision/frame/backend，失效返回
-//   E_STALE_REF 的结构化原因（判定本身在 signature.ts 的纯函数里）；
+//    E_STALE_REF 的结构化原因（判定本身在 signature.ts 的纯函数里）；
 // - noteDocument：documentId 变化即推进 generation（旧引用自然过期）；
 // - negotiate：稳定引用（stableRef）跨 revision 协商，给 old/stale 原因与 renegotiate 标记；
 // - invalidateDocument / invalidateTab / sweep：导航、tab 关闭、长时间未用时的清理。
@@ -34,21 +34,21 @@ import {
  * ref 的来源（动作路由依据）：
  * - `dom`：页面侧 page-lib 观察出来的 ref（内容脚本能解析，走内容脚本动作）；
  * - `closed-shadow`：CDP DOM.pierce 枚举出来的 closed shadow 元素（内容脚本看不到，
- *   动作必须走 `scripting/pierce.ts` 的 clickRefNode/readRefNode，via='closed-shadow-ref'）。
+ * 动作必须走 `scripting/pierce.ts` 的 clickRefNode/readRefNode，via='closed-shadow-ref'）。
  */
 export type RefSource = 'dom' | 'closed-shadow';
 
 /** 注册表里的一条 ref 记录。 */
 export interface RefEntry extends RefSignatureEntry {
-  /** 页面内短句柄：`@e1`。 */
+ /** 页面内短句柄：`@e1`。 */
   readonly ref: string;
   role: string | null;
   name: string | null;
   stableRef: string | null;
-  /** TS 无 CDP 时的节点身份；有 backendNodeId 时可为空。 */
+ /** TS 无 CDP 时的节点身份；有 backendNodeId 时可为空。 */
   identity: string | null;
   documentId: string;
-  /** ref 来源；closed shadow ref 必须由 background 走 CDP pierce 路由。 */
+ /** ref 来源；closed shadow ref 必须由 background 走 CDP pierce 路由。 */
   source: RefSource;
   at: number;
 }
@@ -84,7 +84,7 @@ export interface ObservationRefInput {
   identity?: string | null;
   stableRef?: string | null;
   backendNodeId?: number | null;
-  /** ref 来源（缺省 dom）；closed-shadow 的 ref 由 CDP pierce 路径驱动。 */
+ /** ref 来源（缺省 dom）；closed-shadow 的 ref 由 CDP pierce 路径驱动。 */
   source?: RefSource;
 }
 
@@ -98,11 +98,11 @@ export interface ObservationInput {
 }
 
 export interface ObservationRegistration {
-  /** 成功登记的 ref 数。 */
+ /** 成功登记的 ref 数。 */
   registered: number;
-  /** 因为没有 documentId 等原因跳过的 ref 数（不阻塞 observe）。 */
+ /** 因为没有 documentId 等原因跳过的 ref 数（不阻塞 observe）。 */
   skipped: number;
-  /** 本次登记使用的 generation。 */
+ /** 本次登记使用的 generation。 */
   generation: number;
   documentId: string | null;
 }
@@ -142,7 +142,7 @@ export interface RefRegistryOptions {
 const REF_PATTERN = /^@(?:f\d+)?e\d+$/;
 
 function entrySignature(key: RefKey, meta: RegisterMeta): string {
-  // identity 只有拿不到 backendNodeId 时才参与签名（见 signature.ts 的取舍说明）。
+ // identity 只有拿不到 backendNodeId 时才参与签名（见 signature.ts 的取舍说明）。
   const parts: RefKeyParts = { ...key, identity: key.backendNodeId ? null : (meta.identity ?? null) };
   return makeStabilitySignature(parts);
 }
@@ -166,12 +166,12 @@ export class RefRegistry {
     this.now = options.now ?? Date.now;
   }
 
-  /** 当前 tab 的登记代际（没有记录时为 0）。 */
+ /** 当前 tab 的登记代际（没有记录时为 0）。 */
   generationOf(tabId: number): number {
     return this.generations.get(Number(tabId)) ?? 0;
   }
 
-  /** 推进登记代际，返回新值。 */
+ /** 推进登记代际，返回新值。 */
   bumpGeneration(tabId: number): number {
     const id = Number(tabId);
     const next = this.generationOf(id) + 1;
@@ -179,7 +179,7 @@ export class RefRegistry {
     return next;
   }
 
-  /** 记录当前文档；documentId 与上次不同则推进 generation（旧引用自然过期）。 */
+ /** 记录当前文档；documentId 与上次不同则推进 generation（旧引用自然过期）。 */
   noteDocument(tabId: number, documentId: unknown): { changed: boolean; generation: number } {
     const id = Number(tabId);
     const doc = nonEmpty(documentId);
@@ -190,15 +190,15 @@ export class RefRegistry {
     return { changed: false, generation: this.generationOf(id) };
   }
 
-  /** 当前登记的 documentId（没有则为 null）。 */
+ /** 当前登记的 documentId（没有则为 null）。 */
   documentOf(tabId: number): string | null {
     return this.documents.get(Number(tabId)) ?? null;
   }
 
-  /**
-   * 登记一条 ref。
-   * @throws Error tabId 非整数、ref 不是 `@eN`、documentId 缺失（与 JS 相同的硬校验）。
-   */
+ /**
+ * 登记一条 ref。
+ * @throws Error tabId 非整数、ref 不是 `@eN`、documentId 缺失（与 JS 相同的硬校验）。
+ */
   register(tabId: number, ref: string, parts: RefKeyParts, meta: RegisterMeta = {}): RefKey {
     const id = Number(tabId);
     if (!Number.isInteger(id)) throw new Error('RefRegistry 需要 tabId');
@@ -231,10 +231,10 @@ export class RefRegistry {
     return key;
   }
 
-  /**
-   * 用一次 observe 的结果整体重建该 tab 的 ref 表（先失效旧表，再逐条登记）。
-   * 没有 documentId 的观察不登记（不阻塞 observe），计入 skipped。
-   */
+ /**
+ * 用一次 observe 的结果整体重建该 tab 的 ref 表（先失效旧表，再逐条登记）。
+ * 没有 documentId 的观察不登记（不阻塞 observe），计入 skipped。
+ */
   registerObservation(tabId: number, observation: ObservationInput): ObservationRegistration {
     const id = Number(tabId);
     const documentId = nonEmpty(observation?.documentId);
@@ -272,7 +272,7 @@ export class RefRegistry {
     return { registered, skipped, generation: this.generationOf(id), documentId };
   }
 
-  /** 按 stableRef 找记录（同 tab 内第一个匹配；跨 revision 命中）。 */
+ /** 按 stableRef 找记录（同 tab 内第一个匹配；跨 revision 命中）。 */
   getByStableRef(tabId: number, stableRef: unknown): RefEntry | null {
     if (!stableRef) return null;
     const map = this.byTab.get(Number(tabId));
@@ -283,7 +283,7 @@ export class RefRegistry {
     return null;
   }
 
-  /** 按稳定性签名找记录（同文档同节点，跨 revision 命中）。 */
+ /** 按稳定性签名找记录（同文档同节点，跨 revision 命中）。 */
   getBySignature(tabId: number, signature: unknown): RefEntry | null {
     if (!signature) return null;
     const map = this.byTab.get(Number(tabId));
@@ -294,20 +294,20 @@ export class RefRegistry {
     return null;
   }
 
-  /** 按 ref 取记录（不会自动跨文档重算）。 */
+ /** 按 ref 取记录（不会自动跨文档重算）。 */
   get(tabId: number, ref: unknown): RefEntry | null {
     if (typeof ref !== 'string') return null;
     const map = this.byTab.get(Number(tabId));
     return map?.get(ref) ?? null;
   }
 
-  /** 动作前校验：条目存在 + assessRefMatch 的六项比较。 */
+ /** 动作前校验：条目存在 + assessRefMatch 的六项比较。 */
   resolve(tabId: number, ref: unknown, expected: RefExpectation = {}): RefResolveResult {
     const entry = this.get(tabId, ref);
     const assessment: RefAssessment = assessRefMatch(entry, expected);
     if (assessment.ok) {
       if (!entry) {
-        // 不可达：assessRefMatch 对空条目一定返回 missing；这里防御性兜底。
+ // 不可达：assessRefMatch 对空条目一定返回 missing；这里防御性兜底。
         return { ok: false, code: staleRefCode(), message: STALE_REF_MESSAGES.missing, reason: 'missing' };
       }
       return { ok: true, key: entry.key, meta: entry };
@@ -315,10 +315,10 @@ export class RefRegistry {
     return { ok: false, code: staleRefCode(), message: assessment.message, reason: assessment.reason };
   }
 
-  /**
-   * 稳定引用协商：按当前 document/revision/generation 判断每个 stableRef 是否仍可用。
-   * 任何 stale 都带 renegotiate:true（调用方必须重新 observe 后再动作）。
-   */
+ /**
+ * 稳定引用协商：按当前 document/revision/generation 判断每个 stableRef 是否仍可用。
+ * 任何 stale 都带 renegotiate:true（调用方必须重新 observe 后再动作）。
+ */
   negotiate(tabId: number, stableRefs: readonly unknown[], current: { documentId?: unknown; revision?: unknown; generation?: unknown } = {}): NegotiateResult {
     const id = Number(tabId);
     const list = (Array.isArray(stableRefs) ? stableRefs : [])
@@ -378,7 +378,7 @@ export class RefRegistry {
     return { ok: true, tabId: id, revision, generation, documentId: currentDocument, refs };
   }
 
-  /** 观察拿到 backendNodeId 后补全身份（页面内回退路径用）。 */
+ /** 观察拿到 backendNodeId 后补全身份（页面内回退路径用）。 */
   upgradeBackend(tabId: number, ref: string, backendNodeId: unknown): RefKey | null {
     const entry = this.get(tabId, ref);
     const backend = positiveInteger(backendNodeId);
@@ -392,14 +392,14 @@ export class RefRegistry {
     return key;
   }
 
-  /** 某 tab 上是否登记过给定 ref 的同一节点（诊断用）。 */
+ /** 某 tab 上是否登记过给定 ref 的同一节点（诊断用）。 */
   hasSameNode(tabId: number, ref: string, other: RefKey | null): boolean {
     const entry = this.get(tabId, ref);
     if (!entry || !other) return false;
     return sameRef(entry.key, other);
   }
 
-  /** 文档重建时整批失效（默认失效该 tab 全部 ref）。返回移除条数。 */
+ /** 文档重建时整批失效（默认失效该 tab 全部 ref）。返回移除条数。 */
   invalidateDocument(tabId: number, documentId?: string | null): number {
     const id = Number(tabId);
     const map = this.byTab.get(id);
@@ -419,7 +419,7 @@ export class RefRegistry {
     return removed;
   }
 
-  /** tab 关闭/导航：清空并推进代际。 */
+ /** tab 关闭/导航：清空并推进代际。 */
   invalidateTab(tabId: number): boolean {
     const id = Number(tabId);
     this.bumpGeneration(id);
@@ -427,7 +427,7 @@ export class RefRegistry {
     return this.byTab.delete(id);
   }
 
-  /** 清理超过 maxAgeMs 未更新的 ref；返回移除条数。 */
+ /** 清理超过 maxAgeMs 未更新的 ref；返回移除条数。 */
   sweep(maxAgeMs = 5 * 60 * 1000): number {
     const at = this.now();
     let removed = 0;
@@ -443,30 +443,30 @@ export class RefRegistry {
     return removed;
   }
 
-  /** 某 tab 当前 ref 数。 */
+ /** 某 tab 当前 ref 数。 */
   size(tabId: number): number {
     return this.byTab.get(Number(tabId))?.size ?? 0;
   }
 
-  /** 有登记的 tab 数。 */
+ /** 有登记的 tab 数。 */
   tabCount(): number {
     return this.byTab.size;
   }
 
-  /** 当前全部 ref 条数（诊断/断言用）。 */
+ /** 当前全部 ref 条数（诊断/断言用）。 */
   total(): number {
     let count = 0;
     for (const map of this.byTab.values()) count += map.size;
     return count;
   }
 
-  /** 某 tab 的 ref 列表（诊断页/测试用，顺序为登记顺序）。 */
+ /** 某 tab 的 ref 列表（诊断页/测试用，顺序为登记顺序）。 */
   list(tabId: number): RefEntry[] {
     const map = this.byTab.get(Number(tabId));
     return map ? [...map.values()] : [];
   }
 
-  /** 清空全部状态（测试/会话重置用）。 */
+ /** 清空全部状态（测试/会话重置用）。 */
   clear(): void {
     this.byTab.clear();
     this.generations.clear();
@@ -485,9 +485,9 @@ export function isPageRef(value: unknown): value is string {
 // 这几个纯函数放在注册表旁边，是因为 stableRef 的语义只应该有一个实现：
 // - background（actions/observation）用 refIdentityOf/refStableRefOf 生成 refDetails；
 // - 内容脚本（content/rich）用同一对函数给 observe --vom 的节点补 stableRef，
-//   这样 `refs negotiate <node.stableRef>` 才能命中注册表（5b）；
+//    这样 `refs negotiate <node.stableRef>` 才能命中注册表（5b）；
 // - cdpSessionId 的语义固定为 `tabId:frameId`（主文档 frameId=0 → 以 `:0` 结尾，35b）。
-// ---------------------------------------------------------------------------
+//    ---------------------------------------------------------------------------
 
 /** CDP session 标识：`tabId:frameId`；主文档（frameId=0）以 `:0` 结尾。 */
 export function makeCdpSessionId(tabId: unknown, frameId: unknown = 0): string {

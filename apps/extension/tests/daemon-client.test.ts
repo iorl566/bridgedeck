@@ -200,7 +200,7 @@ test('客户端超时 → E_TIMEOUT（daemon 迟到响应被忽略）', async (t
     try {
       sendJson(response, 200, { ok: true, result: { late: true } });
     } catch {
-      // 客户端已中止；忽略
+ // 客户端已中止；忽略
     }
   });
   t.after(() => stub.close());
@@ -222,7 +222,7 @@ test('调用方 AbortSignal 取消 → E_CANCELLED（与 E_TIMEOUT 区分）', a
     try {
       sendJson(response, 200, { ok: true, result: {} });
     } catch {
-      // 客户端已中止
+ // 客户端已中止
     }
   });
   t.after(() => stub.close());

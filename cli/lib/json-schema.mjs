@@ -3,20 +3,20 @@
 // 为什么 CLI 需要自己的 schema 层：
 // - `--json` 的输出契约（cli/lib/json-contract.mjs）只约束"信封"，不约束 `result` 的形状；
 // - 批处理/租约裁决这类新结果层级很深（items/steps/verdicts），一旦 daemon 字段漂移，
-//   jq/脚本消费方会静默拿到 undefined。本模块给这些结果登记**显式 schema**，
-//   新命令可以用 `--strict` 在输出前自检（不通过 → 退出码 1，并在 stderr 指出字段路径）；
+//    jq/脚本消费方会静默拿到 undefined。本模块给这些结果登记**显式 schema**，
+//    新命令可以用 `--strict` 在输出前自检（不通过 → 退出码 1，并在 stderr 指出字段路径）；
 // - 同时提供 schema 文档（`--print-schema`）与 shape 摘要（digest），便于测试断言"只增字段"。
 //
 // 设计约束：
 // - 零依赖、纯函数：校验器是手写的小型 JSON Schema 子集（type/required/properties/items/
-//   enum/oneOf/const/数值区间/字符串长度/正则/可空），足够覆盖本仓库的 result 形状；
+//    enum/oneOf/const/数值区间/字符串长度/正则/可空），足够覆盖本仓库的 result 形状；
 // - 未知字段默认允许（additionalProperties=true）：daemon 只做加法，CLI 不应因新字段失败；
 // - schema 只描述"必须存在且类型正确"，不参与业务计算；默认不启用，只有 --strict 才校验。
 //
 // 用法（CLI 命令层）：
-//   import { validateSchema, assertSchema, describeSchema, schemaDigest } from '../lib/json-schema.mjs';
-//   const checked = validateSchema('bb.session-batch/1', result);
-//   if (!checked.ok) throw new BridgeError('E_INTERNAL', checked.problems.join('; '));
+// import { validateSchema, assertSchema, describeSchema, schemaDigest } from '../lib/json-schema.mjs';
+// const checked = validateSchema('bb.session-batch/1', result);
+// if (!checked.ok) throw new BridgeError('E_INTERNAL', checked.problems.join('; '));
 
 /** schema 子集支持的节点类型。 */
 export const SCHEMA_TYPES = Object.freeze([
@@ -589,7 +589,7 @@ export function compactShape(value, { depth = 3, maxKeys = 30 } = {}) {
 export function diffShape(expected, actual, path = '$') {
   const differences = [];
   if (expected === null || typeof expected !== 'object') {
-    // compactShape 对基础类型返回类型字符串（'number' / 'boolean' / ...），直接按值比较。
+ // compactShape 对基础类型返回类型字符串（'number' / 'boolean' / ...），直接按值比较。
     if (expected !== actual) differences.push({ path, expected, actual });
     return differences;
   }

@@ -86,7 +86,7 @@ export function normalizeCompatParams(method, params) {
       if (out.modifiers !== undefined) out.modifiers = modifierBits(out.modifiers, 'modifiers');
       return out;
     case 'upload':
-      // upload 的 drop 模式已有真实实现（file-transfer.js），只做取值校验。
+ // upload 的 drop 模式已有真实实现（file-transfer.js），只做取值校验。
       if (out.mode !== undefined && !['input', 'drop'].includes(String(out.mode))) {
         throw bridgeError('E_BAD_ARG', 'upload mode 只能是 input/drop');
       }

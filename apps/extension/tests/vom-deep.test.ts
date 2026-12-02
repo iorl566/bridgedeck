@@ -91,7 +91,7 @@ test('35f visualObjects：canvas 区域 + ref 的 stableRef 与 ref 注册表同
   const visualRef = refs.find((item) => Boolean(item.stableRef));
   assert.ok(visualRef, 'ref 对象缺少 stableRef');
   assert.match(String(visualRef && 'stableRef' in visualRef ? visualRef.stableRef : ''), /^s-[a-z0-9]+$/);
-  // stableRef 必须与 background 的 ref 明细逐字符一致（同一次 observe 才可能对得上）。
+ // stableRef 必须与 background 的 ref 明细逐字符一致（同一次 observe 才可能对得上）。
   const details = toObserveActionResult(
     { ...page.rich, url: 'https://example.test/deep.html', title: 'VOM 深水区夹具', observation: '', refs: page.nodes.length, revision: 1, documentId: 'doc-deep-1' } as never,
     { tabId: 1, context: { documentId: 'doc-deep-1' } },
@@ -101,11 +101,11 @@ test('35f visualObjects：canvas 区域 + ref 的 stableRef 与 ref 注册表同
     if (!('stableRef' in object) || !object.stableRef) continue;
     assert.equal(object.stableRef, expected.get(object.ref), 'stableRef 与 refDetails 不一致：' + object.ref);
   }
-  // VOM 载荷里的 visual 与顶层 visualObjects 同源。
+ // VOM 载荷里的 visual 与顶层 visualObjects 同源。
   const vomVisual = page.rich.vom?.visual ?? [];
   assert.equal(vomVisual.length, objects.length);
   assert.ok(vomVisual.some((item) => item.kind === 'ref' && item.stableRef));
-  // 视觉对象的 rect 是视口整数几何。
+ // 视觉对象的 rect 是视口整数几何。
   for (const object of objects) {
     assert.equal(Number.isInteger(object.rect.x), true);
     assert.equal(Number.isInteger(object.rect.width), true);
@@ -169,7 +169,7 @@ test('35b 命中测试：没有元素的节点不伪造命中结论（hitTest=nu
   const btn = page.byId('btn');
   assert.ok(btn);
   assert.equal(typeof btn?.hitTest, 'string');
-  // 所有进入载荷的节点都有 inViewport 布尔事实（不缺失、不是 undefined）。
+ // 所有进入载荷的节点都有 inViewport 布尔事实（不缺失、不是 undefined）。
   for (const node of page.nodes) assert.equal(typeof node.inViewport, 'boolean');
 });
 
@@ -197,7 +197,7 @@ test('35c 对比度：高/低对比度阈值与两位小数', () => {
   assert.equal(bad?.lowContrast, true);
   const oklch = page.byId('oklch-contrast');
   assert.ok(oklch && Number.isFinite(Number(oklch.contrast)) && Number(oklch.contrast) > 1, 'oklch/color-mix 未解析：' + JSON.stringify(oklch && oklch.contrast));
-  // 两位小数口径。
+ // 两位小数口径。
   for (const node of [good, bad, oklch]) {
     if (node?.contrast == null) continue;
     assert.equal(Number(node.contrast.toFixed(2)), Number(node.contrast));
@@ -250,7 +250,7 @@ test('35g layers：modal/mask 带 + paintOrder/members/coverage + issues 为空'
   assert.ok(mask && mask.coverage > VOM_LAYER_MIN_COVERAGE);
   assert.deepEqual(page.rich.issues, [], '正常页面不应有 issues');
   assert.deepEqual(page.rich.vom?.issues, [], 'vom.issues 应为空数组');
-  // 分层模型字段由 packages/vom deriveLayers 回填（不是本模块自造）。
+ // 分层模型字段由 packages/vom deriveLayers 回填（不是本模块自造）。
   assert.equal(typeof modal?.layerKind, 'string');
   assert.equal(Number.isInteger(modal?.index), true);
 });
@@ -346,7 +346,7 @@ test('35h vom.graph：available/nodes/edges/roots/ancestorIds 与端点闭合', 
     assert.ok(Array.isArray(node.ancestorIds), '节点缺少 ancestorIds：' + node.id);
     for (const ancestorId of node.ancestorIds ?? []) assert.ok(ids.has(ancestorId), '祖先 id 不在图里：' + ancestorId);
   }
-  // parentId 链与 ancestorIds 一致，并通到 roots。
+ // parentId 链与 ancestorIds 一致，并通到 roots。
   const byId = new Map((graph?.nodes ?? []).map((node) => [node.id, node]));
   const nested = (page.rich.vom?.nodes ?? []).find((node) => Array.isArray(node.ancestorIds) && node.ancestorIds.length >= 2);
   assert.ok(nested, '没有节点给出 ≥2 层祖先链');
@@ -360,7 +360,7 @@ test('35h vom.graph：available/nodes/edges/roots/ancestorIds 与端点闭合', 
   }
   assert.deepEqual(chain, nested!.ancestorIds, 'ancestorIds 与 parentId 链不一致');
   if (!graph?.truncated) assert.ok(current && graph?.roots.includes(current.id), '祖先链没有通到 roots');
-  // counts 自洽。
+ // counts 自洽。
   assert.equal(graph?.counts.nodes, (graph?.nodes ?? []).length);
   assert.equal(graph?.counts.edges, (graph?.edges ?? []).length);
   const byTypeSum = Object.values(graph?.counts.byType ?? {}).reduce((sum, value) => sum + Number(value), 0);
@@ -380,7 +380,7 @@ test('35h vom.graph：containment/label/controls 边与 child 兼容字段', () 
   assert.ok(child, 'vom.edges 缺少兼容 child/parent');
   assert.equal(child?.child, child?.to);
   assert.equal(child?.parent, child?.from);
-  // ownership：label → 控件、combobox → listbox。
+ // ownership：label → 控件、combobox → listbox。
   const labelEdge = (graph?.edges ?? []).find((edge) => edge.type === 'label');
   assert.ok(labelEdge && labelEdge.from !== labelEdge.to);
 });
@@ -394,7 +394,7 @@ test('35h vom.graph：AX 父子边并入（ax 边 + ax 上下文节点 + 端点�
   assert.ok((graph?.nodes ?? []).some((node) => node.ax === true), '缺少 AX 上下文节点（ax:<nodeId>）');
   const ids = new Set((graph?.nodes ?? []).map((node) => node.id));
   for (const edge of axEdges) assert.ok(ids.has(edge.from) && ids.has(edge.to), 'AX 边端点越界：' + JSON.stringify(edge));
-  // AX 上下文节点必须有 parentId 或作为 edge.from 出现（不是悬空节点）。
+ // AX 上下文节点必须有 parentId 或作为 edge.from 出现（不是悬空节点）。
   const contextNodes = (graph?.nodes ?? []).filter((node) => node.ax === true);
   for (const node of contextNodes) {
     assert.ok(String(node.id).startsWith('ax:'), 'AX 上下文节点 id 前缀不对：' + node.id);
@@ -529,7 +529,7 @@ test('stages 指标：visited/tokens/lineTokens/maxLineTokens 都是整数且有
   assert.ok(stages, '缺少顶层 stages');
   assert.ok(Number(stages?.visited) >= 1);
   assert.equal(Number.isInteger(stages?.tokens), true);
-  // JS 基线里 lineTokens 是总 tokens（历史字段名）；E2E 断言它是整数，保持一致。
+ // JS 基线里 lineTokens 是总 tokens（历史字段名）；E2E 断言它是整数，保持一致。
   assert.equal(Number.isInteger(stages?.lineTokens), true);
   assert.equal(stages?.lineTokens, stages?.tokens);
   assert.equal(Number.isInteger(stages?.maxLineTokens), true);
@@ -585,7 +585,7 @@ test('observe --vom 内容会话端到端：richResult 携带全部深水区字�
       rect: rect(100, 80, 400, 300),
     },
     { tag: 'p', id: 'bad-contrast', text: '低对比度', style: style({ color: '#999', backgroundColor: '#fff' }), rect: rect(0, 260, 200, 24) },
-    // canvas 放最后：fake elementFromPoint 取文档顺序最后一个命中的元素，模拟“canvas 在最上层”。
+ // canvas 放最后：fake elementFromPoint 取文档顺序最后一个命中的元素，模拟“canvas 在最上层”。
     { tag: 'canvas', id: 'viz', rect: rect(0, 0, 240, 120) },
   ], { title: '会话夹具', url: 'https://example.test/session.html' });
   const session = new ContentSession(fake.env, { protocol: '1.9', documentId: 'doc-session-1' });
@@ -627,7 +627,7 @@ test('observe --vom 内容会话端到端：richResult 携带全部深水区字�
   assert.equal(Number.isInteger(stages.maxLineTokens), true);
   assert.equal(Number.isFinite(Number(stages.ms?.visibility)), true);
   assert.equal(Number.isFinite(Number(stages.ms?.semantics)), true);
-  // 35b/35c：节点字段经 richResult 上抛（registry.finishObserve 会展开非 nodes 字段 + nodes）。
+ // 35b/35c：节点字段经 richResult 上抛（registry.finishObserve 会展开非 nodes 字段 + nodes）。
   const nodes = rich.nodes as Array<{ id: string; hitTest?: string; clickable?: boolean; contrast?: number | null; lowContrast?: boolean }>;
   const covered = nodes.find((node) => node.id === 'covered-btn');
   assert.equal(covered?.hitTest, 'blocked');

@@ -26,11 +26,11 @@ export interface OffscreenRecordingResult {
   startedAt: number;
   endedAt: number;
   mime: string;
-  /** 原始容器字节：只在同上下文/单测直接传递时存在；跨消息用 data_base64。 */
+ /** 原始容器字节：只在同上下文/单测直接传递时存在；跨消息用 data_base64。 */
   data: Uint8Array;
-  /** 跨 chrome.runtime.sendMessage 的字节传输形式（JSON 安全）。 */
+ /** 跨 chrome.runtime.sendMessage 的字节传输形式（JSON 安全）。 */
   data_base64?: string;
-  /** 便于诊断的原始字节数（与 data_base64 长度对不上时可直接发现截断）。 */
+ /** 便于诊断的原始字节数（与 data_base64 长度对不上时可直接发现截断）。 */
   data_bytes?: number;
   completeness: 'complete' | 'partial';
   stop_reason: 'user' | 'duration';
@@ -66,9 +66,9 @@ export function encodeOffscreenResult(result: OffscreenRecordingResult): Record<
 }
 export interface DecodedResultBytes {
   bytes: Uint8Array | null;
-  /** 解码失败的结构化原因（成功时为 null）。 */
+ /** 解码失败的结构化原因（成功时为 null）。 */
   reason: string | null;
-  /** 载荷形状证据（写进错误 data，便于 CLI/E2E 看真实发生了什么）。 */
+ /** 载荷形状证据（写进错误 data，便于 CLI/E2E 看真实发生了什么）。 */
   transport: Record<string, unknown>;
 }
 

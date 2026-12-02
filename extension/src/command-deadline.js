@@ -29,7 +29,7 @@ export function createDeadline(ms, label = 'command') {
     cancel() {
       if (timer) clearTimeout(timer);
       timer = null;
-      // 让可能挂起的 rejectFn 不再保持引用
+ // 让可能挂起的 rejectFn 不再保持引用
       rejectFn = null;
     },
   };

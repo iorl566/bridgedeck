@@ -50,7 +50,7 @@ function apply(tabId, hidden) {
         }
       }
       if (hide) {
-        // 两帧后再返回：确保隐藏样式已完成一次渲染，截图不会把旧帧带进去。
+ // 两帧后再返回：确保隐藏样式已完成一次渲染，截图不会把旧帧带进去。
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       }
       return true;
@@ -91,13 +91,13 @@ export async function withOverlaysHidden(tabId, fn) {
     stats.unsuppressedPaths += 1;
     return fn();
   }
-  // 引用计数抑制：嵌套的截图/原生输入只有最后一个释放时才真正解除。
+ // 引用计数抑制：嵌套的截图/原生输入只有最后一个释放时才真正解除。
   const lease = captureSuppression.acquire(id, { owner: 'overlay-suppress' });
   if (!lease.ok) return fn(); // 引用超上限：宁可不隐藏，也不阻塞动作
   beginCapture(id);
   const domCount = (domHeld.get(id) || 0) + 1;
   domHeld.set(id, domCount);
-  // 第一个 DOM 持有者负责隐藏；外层 dispatch/ops 的抑制引用不影响这里的判断。
+ // 第一个 DOM 持有者负责隐藏；外层 dispatch/ops 的抑制引用不影响这里的判断。
   const firstDomHolder = domCount === 1;
   const shouldHide = firstDomHolder && hasOpenOverlays(id);
   if (shouldHide) {
@@ -105,20 +105,20 @@ export async function withOverlaysHidden(tabId, fn) {
     await apply(id, true);
   }
   try {
-    // 浮层隐藏必须有上限：动作卡死时不能让页面永久被隐藏。
+ // 浮层隐藏必须有上限：动作卡死时不能让页面永久被隐藏。
     return await withTimeout(fn(), SUPPRESS_MAX_MS, 'overlay-suppress');
   } finally {
     const released = captureSuppression.release(id, lease.token);
     const remaining = Math.max(0, (domHeld.get(id) || 1) - 1);
     if (remaining === 0) domHeld.delete(id);
     else domHeld.set(id, remaining);
-    // DOM 隐藏跟着“DOM 持有者归零”恢复：dispatch 在更外层持有 capture 引用时，
-    // 截图/输入真正结束（本层 release）后就应该把浮层显示回来，不必等外层动作收尾。
+ // DOM 隐藏跟着“DOM 持有者归零”恢复：dispatch 在更外层持有 capture 引用时，
+ // 截图/输入真正结束（本层 release）后就应该把浮层显示回来，不必等外层动作收尾。
     if (remaining === 0 && domApplied.get(id) === true) {
       domApplied.delete(id);
       await apply(id, false);
     }
-    // beginCapture/endCapture 是引用计数：每次 acquire 对应一次 release（嵌套平衡）。
+ // beginCapture/endCapture 是引用计数：每次 acquire 对应一次 release（嵌套平衡）。
     endCapture(id);
   }
 }

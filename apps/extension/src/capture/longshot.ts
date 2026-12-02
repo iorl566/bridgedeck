@@ -2,15 +2,15 @@
 //
 // 边界（必须显式）：
 // - **没有 chrome.debugger**：整页不是一次 CDP clip 拍出来的，而是"滚到位置 → 拍可见区域 →
-//   按页面坐标贴回大画布"。因此：
-//   - 采集期间页面真实滚动（结束后恢复到原始 scrollX/scrollY）；
-//   - 每次 captureVisibleTab 受浏览器限速约束（调用方在 capture() 里已节流）；
-//   - 固定顶/底栏每次滚动都贴在视口里，必须在拼接后**重绘**到首/末段，否则整页会布满重复横条；
-//   - 页面在采集期间继续变化时必须检测 stale 并重拍（有限次数），不能假装成功。
+//    按页面坐标贴回大画布"。因此：
+// - 采集期间页面真实滚动（结束后恢复到原始 scrollX/scrollY）；
+// - 每次 captureVisibleTab 受浏览器限速约束（调用方在 capture() 里已节流）；
+// - 固定顶/底栏每次滚动都贴在视口里，必须在拼接后**重绘**到首/末段，否则整页会布满重复横条；
+// - 页面在采集期间继续变化时必须检测 stale 并重拍（有限次数），不能假装成功。
 // - 超过单画布高度上限（40000 设备像素）时按段输出：每段独立画布、独立 PNG，首段画固定顶带、
-//   末段画固定底带；每段落盘成分片（IndexedDB），`longshot.recover` 可按段拼回来。
+//    末段画固定底带；每段落盘成分片（IndexedDB），`longshot.recover` 可按段拼回来。
 // - 所有浏览器交互都由 deps 注入（metrics/scroll/capture/codec/store），Node 单测可以精确
-//   驱动"规划 → 滚动 → 抓帧 → 拼接 → 重绘固定带 → 落盘 → 恢复"的全过程。
+//    驱动"规划 → 滚动 → 抓帧 → 拼接 → 重绘固定带 → 落盘 → 恢复"的全过程。
 
 import { pngSize, type CanvasCodec, type EncodedImage, type StitchBand, type StitchFrame } from './codec.ts';
 import {
@@ -47,22 +47,22 @@ export type StitchBandOverlay = StitchBand;
 export interface LongshotDeps {
   metrics(tabId: number): Promise<LongshotMetrics>;
   scroll(tabId: number, x: number, y: number): Promise<void>;
-  /** 拍一帧可见区域（调用方负责限速/重试/超时）。 */
+ /** 拍一帧可见区域（调用方负责限速/重试/超时）。 */
   capture(): Promise<string>;
   codec: CanvasCodec;
   store: LongshotStore;
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
   newId?: () => string;
-  /** 单画布设备像素高度上限（默认 40000）。 */
+ /** 单画布设备像素高度上限（默认 40000）。 */
   maxSingleCanvasHeight?: number;
-  /** 超出单画布上限时的段高（默认 20000）。 */
+ /** 超出单画布上限时的段高（默认 20000）。 */
   segmentHeight?: number;
-  /** 总像素预算（画布内存 ≈ 4 字节/像素）。 */
+ /** 总像素预算（画布内存 ≈ 4 字节/像素）。 */
   maxTotalPixels?: number;
-  /** 单次采集的帧数上限（防止超大页把 SW 拖死）。 */
+ /** 单次采集的帧数上限（防止超大页把 SW 拖死）。 */
   maxFrames?: number;
-  /** 每帧前的滚动稳定等待（毫秒）。 */
+ /** 每帧前的滚动稳定等待（毫秒）。 */
   settleMs?: number;
   log?: (message: string) => void;
 }
@@ -71,17 +71,17 @@ export interface FullPageCaptureOptions {
   tabId: number;
   windowId: number;
   url?: string;
-  /** 分块尺寸提示（只回执到结果里；滚动采集固定按视口分帧）。 */
+ /** 分块尺寸提示（只回执到结果里；滚动采集固定按视口分帧）。 */
   tileSize?: number | null;
-  /** 段间重叠设备像素（默认 0）。 */
+ /** 段间重叠设备像素（默认 0）。 */
   overlap?: number;
-  /** 强制分段输出（即使没超过单画布上限）。 */
+ /** 强制分段输出（即使没超过单画布上限）。 */
   segmented?: boolean;
-  /** stale 重拍次数上限（1–3；默认 1 = 不重拍）。 */
+ /** stale 重拍次数上限（1–3；默认 1 = 不重拍）。 */
   staleAttempts?: number;
-  /** 预滚动触发懒加载（`--scope follow`）。 */
+ /** 预滚动触发懒加载（`--scope follow`）。 */
   growth?: boolean;
-  /** 是否落盘分片（默认 true；恢复命令依赖它）。 */
+ /** 是否落盘分片（默认 true；恢复命令依赖它）。 */
   persist?: boolean;
 }
 
@@ -162,7 +162,7 @@ function newLongshotId(): string {
     const cryptoValue = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
     if (cryptoValue && typeof cryptoValue.randomUUID === 'function') return cryptoValue.randomUUID();
   } catch {
-    // 忽略：回退到时间戳 + 随机后缀
+ // 忽略：回退到时间戳 + 随机后缀
   }
   return 'longshot-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
 }
@@ -206,7 +206,7 @@ export class LongshotCapture {
     this.log = deps.log ?? (() => undefined);
   }
 
-  /** 整页长截图入口：测度量 → 规划 → 采集 → stale 重拍 → 拼接 → 落盘。 */
+ /** 整页长截图入口：测度量 → 规划 → 采集 → stale 重拍 → 拼接 → 落盘。 */
   async capture(options: FullPageCaptureOptions): Promise<FullPageCaptureResult> {
     const startedAt = this.now();
     const tabId = Number(options.tabId);
@@ -231,7 +231,7 @@ export class LongshotCapture {
         lastStale = staleMetrics(metrics, after, { tolerance: 1 });
         if (!lastStale.stale) break;
         if (attempts >= maxAttempts) break;
-        // 页面还在变：用最新度量整页重拍（尺寸变化时旧帧的坐标不能复用）。
+ // 页面还在变：用最新度量整页重拍（尺寸变化时旧帧的坐标不能复用）。
         staleRepairs += 1;
         this.log('长截图 stale（' + lastStale.changed.map((item) => item.field + ':' + String(item.before) + '→' + String(item.after)).join(',') +
           '），重拍第 ' + String(attempts) + ' 次');
@@ -241,7 +241,7 @@ export class LongshotCapture {
       try {
         await this.deps.scroll(tabId, original.x, original.y);
       } catch {
-        // 页面可能已经导航：恢复滚动失败不覆盖截图结果
+ // 页面可能已经导航：恢复滚动失败不覆盖截图结果
       }
     }
     if (!pass) throw new Error('LongshotCapture.capture 没有采集结果');
@@ -281,12 +281,12 @@ export class LongshotCapture {
     };
   }
 
-  /**
-   * 恢复：按 manifest/分片把整页拼回来。
-   * - 不带 id 时用最近一张 manifest（长截图页"恢复最新"）；
-   * - 分片缺段时仍尽量拼出已有部分并标 `complete:false`/`recovered:true`；
-   * - 完全没有分片时抛 E_NOT_FOUND（调用方映射成结构化错误）。
-   */
+ /**
+ * 恢复：按 manifest/分片把整页拼回来。
+ * - 不带 id 时用最近一张 manifest（长截图页"恢复最新"）；
+ * - 分片缺段时仍尽量拼出已有部分并标 `complete:false`/`recovered:true`；
+ * - 完全没有分片时抛 E_NOT_FOUND（调用方映射成结构化错误）。
+ */
   async recover(rawParams: unknown): Promise<RecoverResult> {
     const params = isRecord(rawParams) ? rawParams : {};
     const requestedId = stringParam(params, ['longshotId', 'longshot_id', 'captureId', 'capture_id', 'id']);
@@ -347,7 +347,7 @@ export class LongshotCapture {
     };
   }
 
-  /** 预览用的 manifest 列表（长截图页"本地分片"列表）。 */
+ /** 预览用的 manifest 列表（长截图页"本地分片"列表）。 */
   async manifests(): Promise<Record<string, unknown>[]> {
     const list = await this.deps.store.listManifests();
     return list.map((item) => ({
@@ -363,9 +363,9 @@ export class LongshotCapture {
     }));
   }
 
-  // -------------------------------------------------------------------------
+ // -------------------------------------------------------------------------
 
-  /** 预滚动一遍（触发懒加载/滚动容器），然后回到页首。 */
+ /** 预滚动一遍（触发懒加载/滚动容器），然后回到页首。 */
   private async warmupScrolling(tabId: number, metrics: LongshotMetrics): Promise<void> {
     const innerHeight = Math.max(1, Math.round(Number(metrics.innerHeight) || 1));
     const scrollHeight = Math.max(innerHeight, Math.round(Number(metrics.scrollHeight) || innerHeight));
@@ -379,11 +379,11 @@ export class LongshotCapture {
       await this.deps.scroll(tabId, 0, 0);
       await this.sleep(this.settleMs);
     } catch {
-      // 懒加载预热失败不影响主流程
+ // 懒加载预热失败不影响主流程
     }
   }
 
-  /** 单次采集：规划分段 → 逐帧滚动抓取 → 拼接（含固定带重绘）→ 落盘。 */
+ /** 单次采集：规划分段 → 逐帧滚动抓取 → 拼接（含固定带重绘）→ 落盘。 */
   private async capturePass(metrics: LongshotMetrics, options: FullPageCaptureOptions & { longshotId: string }): Promise<SinglePassResult> {
     const tabId = Number(options.tabId);
     const dpr = normalizeDpr(metrics.devicePixelRatio);
@@ -534,7 +534,7 @@ export class LongshotCapture {
     };
   }
 
-  /** 横向列位置：页面比视口宽时按视口宽推进。 */
+ /** 横向列位置：页面比视口宽时按视口宽推进。 */
   private planColumns(metrics: { innerWidth: number; scrollWidth: number }): number[] {
     const { innerWidth, scrollWidth } = metrics;
     if (scrollWidth <= innerWidth * 1.15) return [0];
@@ -547,7 +547,7 @@ export class LongshotCapture {
     return columns.length ? columns : [0];
   }
 
-  /** 逐帧：滚动 → 稳定等待 → 抓帧 → 换算段内绘制坐标。 */
+ /** 逐帧：滚动 → 稳定等待 → 抓帧 → 换算段内绘制坐标。 */
   private async captureFrames(
     tabId: number,
     segment: SegmentPlanEntry,
@@ -569,14 +569,14 @@ export class LongshotCapture {
       captured.push({
         dataUrl,
         drawX: frame.drawX,
-        // 段内坐标：负值表示这一帧顶部属于上一段，画布会自然裁掉。
+ // 段内坐标：负值表示这一帧顶部属于上一段，画布会自然裁掉。
         drawY: frame.drawY - segment.drawY,
         width: size.width || lastSize.width,
         height: size.height || lastSize.height,
       });
     }
     void dpr;
-    // 覆盖率检查：最后一帧底边 >= 段页面底边才算采全（帧数上限/横向列不足都会让这里是 false）。
+ // 覆盖率检查：最后一帧底边 >= 段页面底边才算采全（帧数上限/横向列不足都会让这里是 false）。
     const last = frames[frames.length - 1];
     const segmentBottom = Math.ceil(segment.cssY + segment.cssHeight);
     const coveredBottom = last ? last.scrollY + lastSize.height / Math.max(1e-6, segment.dpr) : 0;
@@ -584,10 +584,10 @@ export class LongshotCapture {
     return { frames: captured, size: lastSize, truncated };
   }
 
-  /**
-   * 固定带重绘：滚到页首/页尾各拍一帧，把带高裁出来贴到首段顶部/末段底部。
-   * 返回实际画进去的带高（失败为 0，不阻断截图）。
-   */
+ /**
+ * 固定带重绘：滚到页首/页尾各拍一帧，把带高裁出来贴到首段顶部/末段底部。
+ * 返回实际画进去的带高（失败为 0，不阻断截图）。
+ */
   private async captureBands(
     tabId: number,
     segment: SegmentPlanEntry,

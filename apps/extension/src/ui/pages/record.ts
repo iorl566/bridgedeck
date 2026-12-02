@@ -5,7 +5,7 @@
 // - 列表/预览/下载直接读扩展 origin 的 IndexedDB（与 service 同一份 bb-videos 库，Blob 可预览）；
 // - ?selftest=1：真实录一段 → 停止 → 读回落库记录 → `SELFTEST:ok:video:<count>:<mp4|webm>:<bytes>`；
 // - ?selftest=seed：页面用真实 MediaRecorder 生成一小段视频 → 两片写分片库 →
-//   `SELFTEST:ok:seed:<id>:<bytes>:<mp4|webm>`，随后 `bridge video recover` 拼回。
+//    `SELFTEST:ok:seed:<id>:<bytes>:<mp4|webm>`，随后 `bridge video recover` 拼回。
 //
 // 这里不伪造任何成功标题：任何一步失败都会落到 SELFTEST:fail:*。
 
@@ -348,7 +348,7 @@ async function main(): Promise<void> {
 
   refreshButton.addEventListener('click', () => { void refreshList(); });
 
-  // 画页面（真实控件；数据全部来自后台服务/IndexedDB）。
+ // 画页面（真实控件；数据全部来自后台服务/IndexedDB）。
   document.body.textContent = '';
   document.body.append(
     el('header', {}, [
@@ -424,7 +424,7 @@ async function main(): Promise<void> {
     })();
   }
 
-  // 页面按钮的失败信封也进状态栏（便于人工排查）。
+ // 页面按钮的失败信封也进状态栏（便于人工排查）。
   window.addEventListener('unhandledrejection', (event) => {
     note('未处理异常：' + describeFailure({ message: detailOf(event.reason) }), 'bad');
   });

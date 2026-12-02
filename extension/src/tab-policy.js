@@ -66,7 +66,7 @@ export async function getTabPolicy(tabId) {
   await ensureLoaded();
   const direct = policies.get(tabId);
   if (direct) return direct;
-  // 浏览器重启后 tabId 变了：按 URL 唯一对账，找不到就返回默认。
+ // 浏览器重启后 tabId 变了：按 URL 唯一对账，找不到就返回默认。
   const result = await reconcile();
   return result.policies[tabId] || { readOnly: false, allowedOrigins: [], keepOpen: false };
 }

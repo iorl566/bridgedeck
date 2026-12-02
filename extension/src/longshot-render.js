@@ -4,8 +4,8 @@
 // （缺口/重叠/尾部未覆盖/夹取证据）。既有字段 width/height/placements 完全不变，
 // 只新增 coverage/stitch 两个字段，默认路径（screenshot.captureFullPage）行为不变。
 // 第十一批-E：继续**只加字段**接帧级对账与重绘计划：
-//   * frames —— 布局帧 ↔ 期望帧的对账摘要（来自 lib/longshot-frame-reconcile）；
-//   * repaint —— 由对账结论派生的重绘计划（来自 lib/longshot-repaint，默认 skip）。
+// * frames —— 布局帧 ↔ 期望帧的对账摘要（来自 lib/longshot-frame-reconcile）；
+// * repaint —— 由对账结论派生的重绘计划（来自 lib/longshot-repaint，默认 skip）。
 import { analyzePlacements, stitchWire, describeStitch, planRenderLayout } from './lib/longshot-stitch.js';
 import { reconcileLongshotFrames, longshotFrameWire } from './lib/longshot-frame-reconcile.js';
 import { planLongshotRepaint, repaintWire } from './lib/longshot-repaint.js';
@@ -21,13 +21,13 @@ export function layoutCanvas(frames, { width, totalHeight } = {}) {
   });
   let capturedBottom = 0;
   for (const placement of placements) capturedBottom = Math.max(capturedBottom, placement.drawY + placement.bitmapHeight);
-  // 覆盖分析：告诉调用方“拼出来的图到底覆盖了多少行、哪里缺、哪里叠”，只加字段。
+ // 覆盖分析：告诉调用方“拼出来的图到底覆盖了多少行、哪里缺、哪里叠”，只加字段。
   const coverage = analyzePlacements(
     placements.map((placement) => ({ drawY: placement.drawY, bitmapHeight: placement.bitmapHeight })),
     { width: w, totalHeight: limit },
   );
-  // 帧级对账（第十一批-E）：把布局帧当成“实采帧”，期望帧按同一 drawY 排序生成。
-  // 默认输入（只有 drawY/bitmapHeight）下对账恒为 ok，repaint 恒为 skip，既有行为不变。
+ // 帧级对账（第十一批-E）：把布局帧当成“实采帧”，期望帧按同一 drawY 排序生成。
+ // 默认输入（只有 drawY/bitmapHeight）下对账恒为 ok，repaint 恒为 skip，既有行为不变。
   const layoutFrames = placements.map((placement) => ({
     kind: 'longshot-segment',
     index: placement.index,
@@ -46,8 +46,8 @@ export function layoutCanvas(frames, { width, totalHeight } = {}) {
       expected: layoutFrames,
       captured: layoutFrames,
       width: w,
-      // 布局自己的“总高”取实际拼到的底边：layoutCanvas 可能因为帧上限截断而比页面矮，
-      // 那是预期行为，不应被帧对账误报成“尾部未覆盖”。
+ // 布局自己的“总高”取实际拼到的底边：layoutCanvas 可能因为帧上限截断而比页面矮，
+ // 那是预期行为，不应被帧对账误报成“尾部未覆盖”。
       totalHeight: capturedBottom > 0 ? Math.min(limit, capturedBottom) : limit,
     });
   } catch {
@@ -65,7 +65,7 @@ export function layoutCanvas(frames, { width, totalHeight } = {}) {
     placements,
     coverage,
     stitch: stitchWire(coverage),
-    // 只加字段：既有调用方（screenshot.captureFullPage）只读 width/height/placements。
+ // 只加字段：既有调用方（screenshot.captureFullPage）只读 width/height/placements。
     frames: framesReport ? longshotFrameWire(framesReport) : null,
     repaint: repaint ? repaintWire(repaint) : null,
   };

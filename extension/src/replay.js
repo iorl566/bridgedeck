@@ -1,11 +1,11 @@
 // extension/src/replay.js —— 录制→回放引擎的命令路径接线（只加字段，默认行为不变）。
 //
 // 第十二批为了文件预算把规划层与执行包装拆到：
-//   - extension/src/replay-plan.js：规划/字段/失败解释挂载（第一轮 API）；
-//   - extension/src/replay-execution.js：第二轮执行包装与附加字段常量；
-// 本文件只保留命令接线：replayNetworkCommand / replayDebugCommand（dispatch.js:147 与
-// bridge.js:475 的真实入口）、consumeRecordExport、replayCapabilities / replayReport /
-// checkReplayPlan / serializeReplayField，并 re-export 上述两文件的既有公开 API。
+// - extension/src/replay-plan.js：规划/字段/失败解释挂载（第一轮 API）；
+// - extension/src/replay-execution.js：第二轮执行包装与附加字段常量；
+//    本文件只保留命令接线：replayNetworkCommand / replayDebugCommand（dispatch.js:147 与
+//    bridge.js:475 的真实入口）、consumeRecordExport、replayCapabilities / replayReport /
+//    checkReplayPlan / serializeReplayField，并 re-export 上述两文件的既有公开 API。
 
 import {
   planNetworkReplay, planDebugReplay, extractNetworkReplay, explainReplayError, replayFailureOf,
@@ -35,7 +35,7 @@ export * from './replay-execution.js';
  * 第二轮新增字段（execution/observation/verdict）均为附加字段，默认路径仍只发一次请求。
  * @param {object} params 既有 network.replay 入参
  * @param {{current?:object, frames?:Array<object>, enrich?:boolean, salt?:string,
- *          execution?:object, diff?:object, expect?:object, boundaryExecution?:object}} [options]
+ * execution?:object, diff?:object, expect?:object, boundaryExecution?:object}} [options]
  */
 export async function replayNetworkCommand(params, options = {}) {
   const plan = planNetworkReplay(params, options);
