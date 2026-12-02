@@ -1,6 +1,6 @@
 {
   "schema": "bridge.bsk-capability/1",
-  "generatedAt": "2026-12-02T14:22:17.490Z",
+  "generatedAt": "2026-12-02T14:38:04.541Z",
   "source": {
     "src": ".ref\\bsk-0.6.0-src",
     "exists": true,

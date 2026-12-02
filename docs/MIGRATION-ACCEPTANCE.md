@@ -10,7 +10,7 @@
 | 冷启动 | Rust 7.28 ms vs BSK 14.97 ms（0.486×，目标 ≤0.5×） | `reports/phase1/startup-spike.json` / `startup-floor.mjs` | ✅ 达标（余量薄，已到进程地板） |
 | warm 延迟 | Rust 13.704 ms vs BSK 15.969 ms（0.86×，目标 ≤0.5×） | `reports/phase1/warm-{rust,bsk}.json` | ❌ 未达标 |
 | RPC 延迟 | p50 0.951 ms / p99 2.362 ms（3×10k，目标 p99 ≤10 ms） | `reports/phase3/soak-reps-summary.json` | ✅ |
-| 包体 | 3.73 MB（bb-cli 977 KB + bb-daemon 1786 KB + bb-mcp 1056 KB）vs BSK 26.26 MB，目标 core ≤20 MB | `target/release/*` | ✅ |
+| 包体 | 3.73 MB（bb-cli 977 KB + bb-daemon 1787 KB + bb-mcp 1056 KB）vs BSK 26.26 MB，目标 core ≤20 MB | `target/release/*` | ✅ |
 | 并发 | 墙钟比 0.959×、p50 比 1.027×（目标 ≥2×） | `reports/phase3/concurrency-compare.json` | ❌ 目标 ≥2× 未达 |
 | 可靠性 | 5 轮 / 6504133 次请求 / 0 失败；句柄线程 Δ≤0/3；RSS ≤+0.74 MiB（含 90 分钟长稳） | `reports/phase3/reliability-summary.json` | ⚠️ 长稳已做，72h 未做 |
 | 安全 | 输入 fuzz PASS；可复现构建 PASS；SBOM 59 组件 | `reports/phase3/{fuzz-inputs,reproducible-build}.json`、`reports/gate.json` | ✅（无覆盖率引导 fuzz / 无 cargo-deny） |

@@ -175,7 +175,7 @@ fn daemon_failure_envelope(command: &str, body: &Value) -> String {
     object.remove("ok");
     let mut top_data: Option<Value> = None;
     if let Some(error) = object.remove("error") {
-        // 兼容 Node/BSK 的顶层 `data`：E_DIALOG_PENDING 等错误把结构化数据放这里，
+        // 兼容旧版脚本的顶层 `data`：E_DIALOG_PENDING 等错误把结构化数据放这里，
         // 调用方（脚本/对比驱动）按 `data.dialog` / `data.operation_id` 决策，不必再挖 error.data。
         if let Some(data) = error.get("data").and_then(Value::as_object) {
             let mut cloned = data.clone();
