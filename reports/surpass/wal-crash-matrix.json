@@ -1,10 +1,10 @@
 {
   "schema": "bridge.wal-crash-matrix/1",
-  "generatedAt": "2026-12-02T06:10:09.297Z",
+  "generatedAt": "2026-12-02T12:46:59.225Z",
   "binary": {
     "path": "target\\release\\bb-daemon.exe",
-    "bytes": 1827840,
-    "sha256": "c9248a39c91c24d4ac43dd65d47c3ec8b0ccd731f1254ae9f3c4d55e4b0cd157"
+    "bytes": 1828864,
+    "sha256": "c43cc6c628f353547071c95540f5a60025c1b7a39ada9594f3d97f49c2eed7b9"
   },
   "note": "每个场景用真实 release daemon 启动同一 home；四态分类由 ledger.request status 观测",
   "scenarios": [
