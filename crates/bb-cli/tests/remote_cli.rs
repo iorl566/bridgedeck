@@ -63,7 +63,7 @@ impl Drop for Daemon {
     }
 }
 
-fn wait_json(path: &Path) -> Value {
+fn wait_json_with_log(path: &Path, log_path: Option<&Path>) -> Value {
     let deadline = Instant::now() + WAIT_TIMEOUT;
     loop {
         if let Ok(text) = std::fs::read_to_string(path) {
@@ -71,12 +71,24 @@ fn wait_json(path: &Path) -> Value {
                 return value;
             }
         }
-        assert!(
-            Instant::now() < deadline,
-            "{} 在 {:?} 内没有出现合法 JSON",
-            path.display(),
-            WAIT_TIMEOUT
-        );
+        if Instant::now() >= deadline {
+            let daemon_log = log_path
+                .and_then(|item| std::fs::read_to_string(item).ok())
+                .unwrap_or_default();
+            panic!(
+                "{} 在 {:?} 内没有出现合法 JSON；daemon 日志尾部：\n{}",
+                path.display(),
+                WAIT_TIMEOUT,
+                daemon_log
+                    .chars()
+                    .rev()
+                    .take(4000)
+                    .collect::<String>()
+                    .chars()
+                    .rev()
+                    .collect::<String>()
+            );
+        }
         sleep(Duration::from_millis(50));
     }
 }
@@ -109,8 +121,14 @@ fn remote_cli_uses_pairing_token_and_fingerprint() {
         home: home.clone(),
         poison,
     };
-    let daemon_json = wait_json(&daemon.home.join("daemon.json"));
-    let remote_json = wait_json(&daemon.home.join("remote").join("remote.json"));
+    let daemon_json = wait_json_with_log(
+        &daemon.home.join("daemon.json"),
+        Some(&daemon.home.join("daemon.err")),
+    );
+    let remote_json = wait_json_with_log(
+        &daemon.home.join("remote").join("remote.json"),
+        Some(&daemon.home.join("daemon.err")),
+    );
     let port = remote_json["port"].as_u64().expect("remote port") as u16;
     let fingerprint = remote_json["fingerprint"]
         .as_str()
