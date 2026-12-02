@@ -419,6 +419,12 @@ fn debug(args: &Args) -> Result<i32, ArgError> {
     } else if sub == "unpin" {
         call = call.insert("pinned", Value::Bool(false));
     }
+    // 真实站点上 debug.start/stop 会挂 CDP、等首帧/收尾，可能超过默认 60s：
+    // 给这两个长动作更宽的等待预算（其余子命令保持默认）。
+    if matches!(sub, "start" | "stop") {
+        let timeout = args.timeout_ms()?.max(150_000);
+        call = call.with_timeout(timeout);
+    }
     call.send_with(args, |body| body.to_string())
 }
 
