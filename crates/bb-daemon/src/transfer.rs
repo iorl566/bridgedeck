@@ -164,7 +164,7 @@ pub fn safe_name(raw: &str) -> Result<String, TransferError> {
     }
     if trimmed
         .chars()
-        .any(|ch| ch.is_control() || matches!(ch, '<' | '>' | ':' | '"' | '|' | '?' | '*'))
+        .any(|ch| ch.is_control() || matches!(ch, '<' | '>' | ':' | '"' | '|' | '?' | '*' | '\\'))
     {
         return Err(TransferError::BadArg("文件名包含非法字符".to_string()));
     }

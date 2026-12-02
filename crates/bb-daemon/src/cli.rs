@@ -317,9 +317,11 @@ mod tests {
         )
         .expect("应解析");
         assert_eq!(resolved.source, HomeSource::Default);
+        // 默认 home 基于 manifest 里的项目根（测试用 C:/repo）；比较时统一分隔符，
+        // 否则 Windows 反斜杠与 Linux/macOS 正斜杠会得到不同字面量。
         assert_eq!(
-            resolved.home,
-            PathBuf::from("C:\\repo").join(DEFAULT_HOME_RELATIVE)
+            resolved.home.to_string_lossy().replace('\\', "/"),
+            "C:/repo/.tmp/rs-home"
         );
         assert!(resolved.note.contains("只认 BB_HOME_RS"));
     }
