@@ -1,6 +1,6 @@
 {
   "schema": "bridge.release-readiness/1",
-  "generatedAt": "2026-12-02T11:01:24.379Z",
+  "generatedAt": "2026-12-02T11:58:29.394Z",
   "checks": [
     {
       "id": "default-release-path-untouched",
@@ -125,7 +125,7 @@
     {
       "id": "no-stray-drive-mapping",
       "ok": true,
-      "detail": "Q:\\: => D:\\�������\r\nR:\\: => D:\\�������",
+      "detail": "Q:\\: => D:\\�������\r\nR:\\: => D:\\�������\r\nS:\\: => D:\\�������\r\nT:\\: => D:\\�������\r\nU:\\: => D:\\�������",
       "blocking": true
     },
     {

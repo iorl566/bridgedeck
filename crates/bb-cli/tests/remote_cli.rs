@@ -99,6 +99,13 @@ fn remote_cli_uses_pairing_token_and_fingerprint() {
         eprintln!("跳过远程 CLI 测试：找不到 bb-daemon 二进制（先 cargo build）");
         return;
     };
+    // `cargo test --workspace` 不一定构建 bb-remote 助手；CI 上缺它时跳过（与缺 bb-daemon 同口径），
+    // 本机/发布验证请先 `cargo build --workspace --bins`。
+    let Some(remote_bin) = workspace_binary("bb-remote") else {
+        eprintln!("跳过远程 CLI 测试：找不到 bb-remote 助手（先 cargo build --workspace --bins）");
+        return;
+    };
+    let _ = remote_bin;
     let cli_bin = PathBuf::from(env!("CARGO_BIN_EXE_bb-cli"));
     let home = temp_dir("home");
     let poison = temp_dir("poison");
