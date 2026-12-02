@@ -1,6 +1,6 @@
 {
   "schema": "bridge.plan-ref/1",
-  "generatedAt": "2026-12-02T17:02:11.249Z",
+  "generatedAt": "2026-12-02T17:27:04.823Z",
   "binary": {
     "path": "target\\release\\bb-daemon.exe",
     "bytes": 1829376,
