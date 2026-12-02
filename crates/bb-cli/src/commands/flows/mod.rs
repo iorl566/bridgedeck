@@ -360,7 +360,10 @@ fn debug(args: &Args) -> Result<i32, ArgError> {
         "stop" => "debug.stop",
         "status" => return debug_status(args),
         "request" => "debug.request",
-        "history" | "requests" => "debug.history",
+        "history" => "debug.history",
+        // Node `debug requests` 读的是"当前采集快照"（debug.current）并本地过滤；history 是历史记录，
+        // 没有请求明细。两者不能混用，否则 requests 永远为空。
+        "requests" => "debug.current",
         "performance" => "debug.performance",
         "coverage" => "debug.coverage",
         "capabilities" => "debug.capabilities",
