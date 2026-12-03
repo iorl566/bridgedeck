@@ -129,6 +129,8 @@ export function createVideoCommand({
 
     if (sub === 'merge') {
       if (!flags.out) throw new ArgError('video merge 需要 --out <file>');
+ // 在开始编码前本地拒绝坏路径。
+      assertUsableOut(flags.out);
       const inputs = pos.slice(2).filter(Boolean);
       if (inputs.length < 2) throw new ArgError('video merge 需要至少两个输入文件');
       const result = await mergeVideoFiles(inputs, path.resolve(process.cwd(), String(flags.out)));
@@ -152,8 +154,10 @@ export function createVideoCommand({
 
     if (sub === 'trim') {
       const input = requirePos(pos, 2, 'video trim 需要输入文件');
-      const out = flags.out ? path.resolve(process.cwd(), String(flags.out)) : '';
-      if (!out) throw new ArgError('video trim 需要 --out <file>');
+      if (!flags.out) throw new ArgError('video trim 需要 --out <file>');
+ // 在开始编码前本地拒绝坏路径。
+      assertUsableOut(flags.out);
+      const out = path.resolve(process.cwd(), String(flags.out));
       const start = flags.start !== undefined ? parseDurationMs(flags.start, 0) : 0;
       const end = flags.end !== undefined ? parseDurationMs(flags.end, 0) : null;
       const result = await trimVideoFile(input, out, { startSec: start / 1000, endSec: end ? end / 1000 : null });

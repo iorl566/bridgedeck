@@ -5,7 +5,7 @@
     "lib/schemas.mjs"
   ],
   "counts": {
-    "methods": 155,
+    "methods": 156,
     "withRequired": 16
   },
   "methods": {
@@ -318,10 +318,14 @@
       "properties": {
         "contextLines": {
           "type": "integer",
-          "minimum": 0
+          "minimum": 0,
+          "maximum": 20
         },
         "matchText": {
-          "type": "string"
+          "type": [
+            "string",
+            "array"
+          ]
         },
         "maxTokens": {
           "type": "integer",
@@ -1859,7 +1863,8 @@
           "enum": [
             "load",
             "domcontentloaded",
-            "networkidle"
+            "networkidle",
+            "commit"
           ]
         }
       }
@@ -2540,6 +2545,28 @@
           "type": "string"
         },
         "stableRef": {
+          "type": "string"
+        },
+        "tabId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timeoutMs": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "record.await": {
+      "required": [],
+      "properties": {
+        "recording": {
+          "type": "string"
+        },
+        "session": {
+          "type": "string"
+        },
+        "sessionId": {
           "type": "string"
         },
         "tabId": {
@@ -3274,6 +3301,12 @@
           "type": "number",
           "minimum": 0
         },
+        "minimized": {
+          "type": "boolean"
+        },
+        "newTab": {
+          "type": "boolean"
+        },
         "noFocus": {
           "type": "boolean"
         },
@@ -3339,6 +3372,12 @@
         "minIntervalMs": {
           "type": "number",
           "minimum": 0
+        },
+        "minimized": {
+          "type": "boolean"
+        },
+        "newTab": {
+          "type": "boolean"
         },
         "noFocus": {
           "type": "boolean"
@@ -4578,5 +4617,5 @@
       }
     }
   },
-  "hash": "048f5a33be14067b7659e5289afb14c66c1bf5922462c27505383c26d6cfa3e9"
+  "hash": "38b5fa33472d893c30c0c3ff11ee29d5d8be0f56aba8a8884c312e173d63c8b2"
 }

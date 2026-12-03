@@ -1,0 +1,61 @@
+# 仓库结构（GitHub 只放产品与用户文档）
+
+> 目标：仓库根与 0.6 基线一样干净——打开只看到产品目录、测试、工具链和用户文档；过程材料、迁移镜像、实测产物留在本地磁盘，不入库。
+
+## 根目录
+
+```text
+bin/            CLI 启动器（bridge / bridge-core / mcp-core）
+cli/            CLI 入口与命令
+daemon/         本机 WebSocket daemon
+mcp/            MCP server（100 工具）
+lib/            共享库
+extension/      MV3 扩展（src/ 为逐模块镜像，injected/ 为页面库）
+protocol/       协议清单与方法/CLI 冻结产物
+skill/          内嵌 Agent 技能
+sdk/            Node / Python SDK
+translation/    多语言文案与动态文案目录
+dsh-plugin/     DSH 宿主插件（独立 npm 包 dsh-browser-bridge）
+vendor/quickjs/ 运行时依赖（bridge exec 沙箱），仅提交 dist 与类型
+tests/          单测、浏览器测试、CLI/MCP/扩展自测
+tools/          E2E、构建、签名、发布、质量门禁
+docs/           用户文档、发布记录、站点页（GitHub Pages）
+.github/        CI/release 流水线
+AGENT_INSTALL.md / install*.{sh,ps1} / uninstall*.{sh,ps1} / LICENSE / README.md
+```
+
+## 明确不入库（保留本地磁盘）
+
+`node tools/repo-clean.mjs --list` 可随时列出仍被 Git 跟踪的条目。规则见 `.gitignore` 末尾「仓库卫生」段：
+
+| 类别 | 路径 | 原因 |
+| --- | --- | --- |
+| 实测产物 | `reports/` | 门禁/性能/soak 的机器可读结果，可本地重跑 |
+| 内部材料 | `docs/analysis/`、阶段/迁移/soak/性能类报告等 | 完整清单见 `.gitignore` 的「仓库卫生」段；均为过程记录，不是用户文档 |
+| 迁移镜像 | `apps/`、`crates/`、`packages/`、`Cargo.*`、`pnpm-lock.yaml`、`rust-*.toml`、`.cargo/`、`ci/rust/`、`tools/migration/`、`rust-ci.yml` | 0.4 基线的 TS/Rust 遗留栈；0.4.5 产品为 Node-only |
+| 设计过程图 | `docs/assets/overlay-ui/`、`docs/OVERLAY-UI-REDESIGN.md` | 改造过程材料 |
+| 临时产物 | `.tmp*`、`*.log`、`ref/`、`.ref/`、`target/`、`.toolchains/`、`dist/`、`node_modules/`（`vendor/quickjs/node_modules/@jitl` 例外，属运行时） | 本地临时/依赖 |
+
+## 一次性清理（Git 已跟踪的旧文件）
+
+Git 的 `.gitignore` 不会自动取消已跟踪文件。仓库里由旧提交带入的过程材料/迁移镜像共 **626 个**，需要执行一次 `git rm --cached`（保留磁盘文件）：
+
+```bash
+# 在装有 git 的机器上、仓库根执行
+git rm -r --cached --quiet -- <按 repo-clean-commands.txt 复制>
+git add .gitignore tools/repo-clean.mjs docs/repo-layout.md package.json README.md
+git commit -m "chore: 仓库卫生：过程材料与迁移镜像不入库"
+git push
+```
+
+`node tools/repo-clean.mjs --apply` 在有 git 时会直接执行上面的移除；没有 git 时会生成 `repo-clean-commands.txt`（已 gitignore）。
+
+## 校验
+
+```bash
+node tools/repo-clean.mjs --check     # 有应移除文件即失败
+node tools/repo-clean.mjs --simulate  # 模拟清理后剩余命中（应为 0）
+npm run repo:check                    # 同上，接入本地门禁
+```
+
+清理完成后：跟踪文件约 **1,853**（当前 2,479），根目录只剩产品目录与用户文档，形态与 0.6 基线一致。

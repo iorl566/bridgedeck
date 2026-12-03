@@ -18,7 +18,7 @@ import { buildPlan, dryRunNotes, localStep, outputDryRun, rpcStep } from './acti
 export const PLAN_SUBCOMMANDS = Object.freeze({
   video: Object.freeze(['start', 'stop', 'status', 'save', 'verify', 'durability', 'list', 'prune', 'discard', 'recover', 'info', 'merge', 'split', 'trim']),
   longshot: Object.freeze(['recover']),
-  record: Object.freeze(['start', 'stop', 'status', 'list', 'export']),
+  record: Object.freeze(['start', 'stop', 'status', 'await', 'list', 'export']),
   debug: Object.freeze([
     'start', 'stop', 'status', 'requests', 'har-import', 'ws', 'har', 'request', 'console', 'pages',
     'performance', 'aggregate', 'operations', 'operation', 'coverage', 'duplicates', 'fetch_probe',
@@ -329,6 +329,20 @@ function recordPlan(sub, context) {
 
   if (sub === 'status') {
     return planOf('record', 'status', [step('record.status', { ...session }, '查询进行中的记录', { risk: RISK.READ_ONLY })], { flags });
+  }
+
+  if (sub === 'await') {
+    const waitMs = textOf(flags, 'timeout') === null ? 30000 : durationOf(flags, 'timeout', 30000);
+    const params = { ...session, timeoutMs: waitMs };
+    const recording = textOf(flags, 'recording');
+    if (recording) params.recording = recording;
+    return planOf('record', 'await', [step('record.await', params, recording ? '等待录制 ' + recording + ' 结束/落盘' : '等待当前标签页的活跃录制结束/落盘', {
+      risk: RISK.READ_ONLY,
+      minTimeoutMs: waitMs + 5000,
+    })], {
+      flags,
+      notes: ['record await 超时会返回 timed_out=true（不是失败）；--timeout 是等待预算，缺省 30s。'],
+    });
   }
 
   if (sub === 'list') {

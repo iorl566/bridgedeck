@@ -6,19 +6,14 @@
 //
 // 原则：
 // 1. **纯增量**：只新增工具，不改既有工具的名字/参数/行为；
-// 2. 不发明语义：4 个方法直接透传协议；`record_await` 按 `record_await` 语义用
-//    `record.status` 轮询实现，并显式返回 `waited_ms` / `timed_out`，不假装"等到了"；
-// 3. **只暴露协议真支持的参数**：`snapshot` 我方 schema 只有 session/tabId，
-//    所以不暴露 `max_depth`/`max_tokens`（暴露了就是死参数，`mcp/schema-audit.mjs` 会拒绝启动）。
+// 2. 不发明语义：4 个方法直接透传协议；`record_await` 自 A8 起有 `record.await` wire 方法，
+//    直接转发（MCP 层只把 timeout_ms 换算成协议 timeoutMs），并保留历史输出字段
+//    `waited_ms` / `timed_out`，不假装"等到了"；
+// 3. **只暴露协议真支持的参数**：参数表由 mcpInputSchema(method) 从 lib/schemas.mjs 生成，
+//    协议 schema 里有、run() 没有消费点的参数会被 `mcp/schema-audit.mjs` 的反向检查拦住
+//    （R10 起 debt 白名单必须为 0：声明了就必须真转发，不能挂账）。
 
 import { mcpInputSchema } from '../lib/mcp-schemas.mjs';
-
-/** 轮询间隔（毫秒）：足够及时，又不会把 daemon 打满。 */
-const AWAIT_POLL_MS = 200;
-
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
 
 /**
  * @param {{rpc: Function, ensureSession: Function, withSession: Function}} ctx
@@ -31,7 +26,12 @@ export function createExtraTools({ rpc, ensureSession, withSession }) {
       inputSchema: mcpInputSchema('snapshot'),
       async run(args) {
         const sessionId = await ensureSession(args);
-        return rpc('snapshot', withSession(sessionId, {}));
+        const params = withSession(sessionId, {});
+  // R10：snapshot 的协议 schema 后来补上了 maxTokens/maxDepth（lib/schemas.mjs 的 snapshot），
+  // 本工具却还只发空参数（反向死参数）。未提供时保持省略，不改变既有“全量快照”语义。
+        if (args.max_tokens !== undefined) params.maxTokens = Number(args.max_tokens);
+        if (args.max_depth !== undefined) params.maxDepth = Number(args.max_depth);
+        return rpc('snapshot', params);
       },
     },
     {
@@ -69,9 +69,12 @@ export function createExtraTools({ rpc, ensureSession, withSession }) {
     },
     {
       name: 'browser_record_await',
+      // A8：协议已有 record.await wire 方法（对齐 0.6 基线 tool.record_await），这里直接转发，
+      // 不再在 MCP 层轮询 record.status。timeout_ms 仍是工具入参语义（本次等待预算），
+      // 转成协议 timeoutMs；输出保留历史客户端依赖的 waited_ms / timed_out 字段。
       description:
-        '等待录制结束/落盘完成（对应 record_await 语义）：轮询 record.status 直到不再录制或超时。' +
-        '返回最终状态并附 waited_ms；超时返回 timed_out=true，不会谎报"已完成"。',
+        '等待录制结束/落盘完成（对应协议 record.await，对齐 record_await 语义）：' +
+        '等待当前会话标签页的活跃录制结束。返回最终状态并附 waited_ms；超时返回 timed_out=true，不会谎报"已完成"。',
       inputSchema: {
         type: 'object',
         properties: {
@@ -83,21 +86,13 @@ export function createExtraTools({ rpc, ensureSession, withSession }) {
       async run(args) {
         const sessionId = await ensureSession(args);
         const timeoutMs = args.timeout_ms === undefined ? 30000 : Number(args.timeout_ms);
-        const startedAt = Date.now();
-        let last = null;
-        for (;;) {
-          const remaining = timeoutMs - (Date.now() - startedAt);
-          const callTimeout = Math.max(1000, Math.min(10000, remaining > 0 ? remaining : 1000));
-          last = await rpc('record.status', withSession(sessionId, {}), callTimeout);
-          const recording = last && last.recording === true;
-          if (!recording) {
-            return { ...(last || {}), waited_ms: Date.now() - startedAt, timed_out: false };
-          }
-          if (Date.now() - startedAt >= timeoutMs) {
-            return { ...(last || {}), waited_ms: Date.now() - startedAt, timed_out: true };
-          }
-          await sleep(AWAIT_POLL_MS);
-        }
+        const result = await rpc('record.await', withSession(sessionId, { timeoutMs }));
+        if (!result || typeof result !== 'object') return result;
+        return {
+          ...result,
+          waited_ms: Number(result.waitedMs) || 0,
+          timed_out: result.timedOut === true,
+        };
       },
     },
   ];

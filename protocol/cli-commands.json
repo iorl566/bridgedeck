@@ -6,10 +6,10 @@
   ],
   "counts": {
     "topics": 16,
-    "commands": 111,
+    "commands": 112,
     "flagKinds": {
-      "int": 82,
-      "string": 333,
+      "int": 85,
+      "string": 336,
       "path": 42,
       "name": 9,
       "bool": 74,
@@ -1992,7 +1992,7 @@
       "sub": "default",
       "risk": "browser_mutation",
       "summary": "执行多步动作计划",
-      "usage": "bridge plan --steps '[{\"method\":\"click\",\"params\":{\"ref\":\"@e1\"}}]' | --steps-file <json> [--until-visible <selector>] [--wait-timeout-ms N] [--save-full <path>] [--fast]",
+      "usage": "bridge plan --steps '[{\"method\":\"click\",\"params\":{\"ref\":\"@e1\"}}]' | --steps-file <json> [--max-tokens N] [--until-visible <selector>] [--wait-timeout-ms N] [--save-full <path>] [--fast]",
       "flags": {
         "context": {
           "desc": "观察上下文 id（observe/read 返回）",
@@ -2013,6 +2013,12 @@
         "focus": {
           "desc": "显式把窗口置前（默认后台执行）",
           "kind": "bool"
+        },
+        "max-tokens": {
+          "desc": "动作后同步观察的 token 预算（透传给扩展）",
+          "kind": "int",
+          "max": 20000,
+          "min": 1
         },
         "node-scope": {
           "desc": "只校验目标节点自身，页面别处变化不拦动作",
@@ -2076,7 +2082,7 @@
       "sub": "step",
       "risk": "browser_mutation",
       "summary": "执行单个协议动作（等价 plan 的单步）",
-      "usage": "bridge step <method> [<ref|selector>] [--value v] [--key k] [--url u] [--until-visible <selector>] [--save-full <path>] | bridge step --action <method> --params <json>",
+      "usage": "bridge step <method> [<ref|selector>] [--value v] [--key k] [--url u] [--max-tokens N] [--until-visible <selector>] [--save-full <path>] | bridge step --action <method> --params <json>",
       "flags": {
         "action": {
           "desc": "协议动作方法名（与 <method> 二选一）",
@@ -2101,6 +2107,12 @@
         "key": {
           "desc": "press 的按键",
           "kind": "string"
+        },
+        "max-tokens": {
+          "desc": "动作后同步观察的 token 预算（透传给扩展）",
+          "kind": "int",
+          "max": 20000,
+          "min": 1
         },
         "method": {
           "desc": "同 --action（别名）",
@@ -2483,6 +2495,32 @@
         ],
         "max": 1,
         "min": 1
+      }
+    },
+    {
+      "name": "record await",
+      "topic": "record",
+      "sub": "await",
+      "risk": "read_only",
+      "summary": "等待录制结束/落盘完成（超时返回 timed_out，不算失败）",
+      "usage": "bridge record await [--recording <id>] [--timeout 30s] [--session <id>] [--dry-run]",
+      "flags": {
+        "recording": {
+          "desc": "要等待的录制 id（省略则等当前会话标签页的活跃录制）",
+          "kind": "string"
+        },
+        "session": {
+          "desc": "指定会话 id（只有一个会话时可省略）",
+          "kind": "string"
+        },
+        "session-scope": {
+          "desc": "按 controller name/project 选择唯一会话",
+          "kind": "string"
+        }
+      },
+      "positionals": {
+        "max": 0,
+        "min": 0
       }
     },
     {
@@ -3202,7 +3240,7 @@
       "sub": "default",
       "risk": "browser_mutation",
       "summary": "执行单个协议动作（等价 plan 的单步）",
-      "usage": "bridge step <method> [<ref|selector>] [--value v] [--key k] [--url u] [--until-visible <selector>] [--save-full <path>] | bridge step --action <method> --params <json>",
+      "usage": "bridge step <method> [<ref|selector>] [--value v] [--key k] [--url u] [--max-tokens N] [--until-visible <selector>] [--save-full <path>] | bridge step --action <method> --params <json>",
       "flags": {
         "action": {
           "desc": "协议动作方法名（与 <method> 二选一）",
@@ -3227,6 +3265,12 @@
         "key": {
           "desc": "press 的按键",
           "kind": "string"
+        },
+        "max-tokens": {
+          "desc": "动作后同步观察的 token 预算（透传给扩展）",
+          "kind": "int",
+          "max": 20000,
+          "min": 1
         },
         "method": {
           "desc": "同 --action（别名）",
@@ -4498,5 +4542,5 @@
       }
     }
   ],
-  "hash": "29934eb7dd3d909f3ec1c17bc0499bbf5f752c1b0c0a6dc24df5f8e40e7b4857"
+  "hash": "2605e0ffc09914dce8701083aa30ac7f26e5ba03fccc764c8cf73d73ca0fc9c7"
 }

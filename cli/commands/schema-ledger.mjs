@@ -116,7 +116,8 @@ export function createSchemaLedgerCommands(ctx) {
       // 未要求 observe/snapshot 的 open 只需要页面开始导航即可（后续动作会自行等待/观察）；
   // 广告多的页面 load 事件常常 30s 不来，等 3s 就够，需要页面内容的场景用 --observe（15s）。
   const navBudget = (flags.observe === true || flags.snapshot === true || flags['wait-for'] !== undefined || flags['wait-not'] !== undefined) ? 15000 : 3000;
-  steps.push(rpcStep('navigate', { session: sessionPlaceholder, url, timeoutMs: navBudget }, {
+  const waitUntil = flags['wait-until'] === undefined ? 'load' : String(flags['wait-until']);
+  steps.push(rpcStep('navigate', { session: sessionPlaceholder, url, waitUntil, timeoutMs: navBudget }, {
         description: '导航到 ' + url,
         target: { kind: 'tab', url },
         risk: RISK.BROWSER_MUTATION,
@@ -212,9 +213,9 @@ export function createSchemaLedgerCommands(ctx) {
     let loadTimedOut = false;
     if (url) {
       const waitUntil = flags['wait-until'] === undefined ? 'load' : String(flags['wait-until']);
-      const navParams = { session: sessionId, url };
-      if (waitUntil === 'commit') navParams.timeoutMs = 800;
-      else if (waitUntil === 'domcontentloaded') navParams.timeoutMs = 2000;
+      const navParams = { session: sessionId, url, waitUntil };
+      if (waitUntil === 'commit') navParams.timeoutMs = 3000;
+      else if (waitUntil === 'domcontentloaded' || waitUntil === 'networkidle') navParams.timeoutMs = timeoutOf(flags);
       else navParams.timeoutMs = OPEN_LOAD_WAIT_MS;
       const navStep = rpcStep('navigate', navParams, {
         description: '导航到 ' + url,

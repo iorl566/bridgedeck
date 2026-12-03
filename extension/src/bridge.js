@@ -19,6 +19,7 @@ import { dialogAccept, dialogDismiss, dialogStatus, onDialogOpened, pendingDialo
 import { awaitOperation, cancelOperation, registerOperation, settleOperation } from './operations.js';
 import { noteNavigation } from './control.js';
 import { controlGeneration } from './control-generation.js';
+import { reconcileOverlays } from './overlay-state.js';
 import { installRecordPorts } from './record-ports.js';
 import { forgetPointerPosition } from './tools/interaction.js';
 import { forgetScreenshotTab } from './screenshot.js';
@@ -43,12 +44,76 @@ import { installFrameGraphInvalidation } from './frame-graph.js';
 import { hasHooks } from './page-hooks.js';
 import { setHumanState } from './human-state.js';
 import { registerDaemonEventSender } from './lib/daemon-events.js';
+import { bindCommandAbort, unbindCommandAbort } from './inject.js';
+import { cancelledEffectState } from './browser-driver/command-deadline.js';
 
 installRecordPorts();
 
 const RECONNECT_ALARM = 'bb-reconnect';
 const ALARM_PERIOD_MINUTES = 0.5; // 30s；Chrome 120+ 允许的最小周期
 const COMMAND_TIMEOUT_MS = 60000;
+
+// A03/A07：可取消的在途命令。bridge 为每条命令持有 AbortController；
+// deadline 或 command.cancel 时 abort，把取消穿到 Runtime.evaluate / 下载排队。
+const ABORTABLE_COMMANDS = new Set(['evaluate', 'download']);
+const guardedCommands = new Map(); // commandId -> { commandId, tabId, method, controller, dispatched, settled, respond, settle }
+const tabGuardedCommand = new Map(); // tabId -> commandId（同一 tab 取最近一次可取消命令）
+
+function beginGuardedCommand(meta) {
+  const commandId = meta && meta.commandId ? String(meta.commandId) : '';
+  if (!commandId || !Number.isInteger(meta.tabId) || !ABORTABLE_COMMANDS.has(meta.method)) return null;
+  const entry = {
+    commandId,
+    tabId: meta.tabId,
+    method: meta.method,
+    controller: new AbortController(),
+    dispatched: false,
+    settled: false,
+    respond: meta.respond,
+    settle: meta.settle,
+  };
+  guardedCommands.set(commandId, entry);
+  tabGuardedCommand.set(meta.tabId, commandId);
+  bindCommandAbort(commandId, meta.tabId, entry.controller.signal, () => { entry.dispatched = true; });
+  return entry;
+}
+
+function endGuardedCommand(commandId) {
+  const key = commandId == null ? '' : String(commandId);
+  const entry = guardedCommands.get(key);
+  if (!entry) return;
+  guardedCommands.delete(key);
+  if (tabGuardedCommand.get(entry.tabId) === key) tabGuardedCommand.delete(entry.tabId);
+  unbindCommandAbort(key);
+}
+
+/** deadline：只 abort 底层等待，回包仍按 E_TIMEOUT（不把超时谎报成取消）。 */
+function abortGuardedCommand(commandId) {
+  const key = commandId == null ? '' : String(commandId);
+  const entry = guardedCommands.get(key);
+  if (!entry) return null;
+  if (!entry.controller.signal.aborted) entry.controller.abort();
+  return entry;
+}
+
+/** command.cancel：先 abort，再按“是否已派发”分类立刻回 E_CANCELLED（复用既有错误码）。 */
+function cancelGuardedCommand(commandId) {
+  const entry = abortGuardedCommand(commandId);
+  if (!entry || entry.settled) return false;
+  entry.settled = true;
+  if (entry.settle) entry.settle({ state: 'cancelled' });
+  if (entry.respond) {
+    entry.respond({
+      ok: false,
+      error: {
+        code: 'E_CANCELLED',
+        message: entry.method + ' 已被取消',
+        data: cancelledEffectState(entry.dispatched),
+      },
+    });
+  }
+  return true;
+}
 
 let client = null;
 let currentSettings = null;
@@ -81,6 +146,7 @@ async function handleCommand(message) {
     return await handleCommandInner(message);
   } finally {
     unregisterCommand(commandId);
+    endGuardedCommand(commandId);
     if (tagCommand) {
       await setPageCommandId(modeTab, '');
       endCommand(modeTab, commandId);
@@ -183,19 +249,32 @@ async function handleCommandInner(message) {
 
   let settled = false;
   let unsubscribe = null;
+  let guard = null;
   const deadline = createDeadline(timeoutMs, method);
   const respond = (payload) => {
     if (settled) return;
     settled = true;
+    if (guard) guard.settled = true;
     deadline.cancel();
     const sent = client ? client.sendJson({ type: 'res', id, ...payload }) : false;
     log('命令回包 ' + method + ' id=' + id + ' ok=' + payload.ok + (sent ? '' : '（发送失败）'));
   };
 
   if (method === 'cancel') {
-    respond({ ok: true, result: { ok: true, cancelled: cancelCommand(params.rpc_id) } });
+    const cancelled = cancelCommand(params.rpc_id);
+ // 被取消的是可取消的在途命令：abort 底层等待，并按是否已派发立刻回 E_CANCELLED。
+    const aborted = cancelGuardedCommand(params.rpc_id);
+    respond({ ok: true, result: { ok: true, cancelled: cancelled || aborted } });
     return;
   }
+
+  let operationSettled = false;
+  const settleCommandOperation = (payload) => {
+    if (!operation || operationSettled) return;
+    operationSettled = true;
+    settleOperation(operation, payload);
+  };
+  guard = beginGuardedCommand({ commandId: String(id ?? ''), tabId, method, respond, settle: settleCommandOperation });
 
  // 对话框竞速：先订阅再执行动作，动作被弹窗挡住时立刻回 dialog_pending
   let resolveDialog = null;
@@ -206,12 +285,12 @@ async function handleCommandInner(message) {
 
   const runPromise = runSerialized(method, params)
     .then((result) => {
-      if (operation) settleOperation(operation, { state: 'completed', result });
+      settleCommandOperation({ state: 'completed', result });
       return { ok: true, result };
     })
     .catch((error) => {
       const wire = toWireError(error);
-      if (operation) settleOperation(operation, { state: 'failed', error: wire });
+      settleCommandOperation({ state: 'failed', error: wire });
       return { ok: false, error: wire };
     });
 
@@ -223,9 +302,18 @@ async function handleCommandInner(message) {
   }
 
   if (deadline.expired) {
+    const aborted = abortGuardedCommand(String(id));
     cancelCommand(String(id));
-    if (operation) settleOperation(operation, { state: 'failed', error: { code: 'E_TIMEOUT', message: method + ' 超时' } });
-    respond({ ok: false, error: { code: 'E_TIMEOUT', message: '扩展执行 ' + method + ' 超过 ' + deadline.limit + 'ms' } });
+    settleCommandOperation({ state: 'failed', error: { code: 'E_TIMEOUT', message: method + ' 超时' } });
+    respond({
+      ok: false,
+      error: {
+        code: 'E_TIMEOUT',
+        message: '扩展执行 ' + method + ' 超过 ' + deadline.limit + 'ms',
+ // 已 aborted 的在途命令带出副作用分类（未派发 none / 已派发 unknown）。
+        ...(aborted ? { data: cancelledEffectState(aborted.dispatched) } : {}),
+      },
+    });
     if (unsubscribe) unsubscribe();
     return;
   }
@@ -447,6 +535,48 @@ const MESSAGE_HANDLERS = {
   },
   'bb.human.input': (message, sender) => reportHumanEvent('human.input', message, sender),
   'bb.human.blur': (message, sender) => reportHumanEvent('human.blur', message, sender),
+  // BFCache 恢复对账：页面整体从冻结快照回来时，按 probe 收起“请求已结束”的浮层，
+  // 仍活跃的浮层不动；对账失败只当页面异常，回包里绝不重新展示任何浮层。
+  'bb.overlay.pageshow': async (message, sender) => {
+    const at = Date.now();
+    const tabId = sender && sender.tab && Number.isInteger(sender.tab.id) ? sender.tab.id : null;
+    if (tabId == null) return { closed: [], at };
+    let closed = [];
+    try {
+      const result = reconcileOverlays(tabId);
+      closed = result && Array.isArray(result.closed) ? result.closed.map(String) : [];
+    } catch {
+      closed = [];
+    }
+    if (closed.length) {
+      try {
+        await chrome.scripting.executeScript({
+          target: { tabId, frameIds: [0] },
+          func: (kinds) => {
+            const HOST_IDS = {
+              help: ['__bb_help_host', '__bb_help_highlight'],
+              record: ['__bb_record_host'],
+              borrow: ['__bb_borrow_modal', '__bb_borrow_toast_host'],
+              takeover: ['__bb_takeover_host'],
+            };
+            const ids = new Set();
+            for (const kind of kinds) {
+              for (const id of HOST_IDS[kind] || []) ids.add(id);
+            }
+            for (const id of ids) {
+              const node = document.getElementById(id) || (id === '__bb_takeover_host' ? document.querySelector('[data-bb-ui="takeover"]') : null);
+              if (node) node.remove();
+            }
+            if (kinds.includes('help')) document.querySelectorAll('[data-bb-help-extra]').forEach((el) => el.remove());
+          },
+          args: [closed],
+        });
+      } catch {
+ // 页面可能已关闭/受限：清 DOM 失败不影响页面本身
+      }
+    }
+    return { closed, at };
+  },
   'bb.devices.list': () => ({ ok: true, devices: listCredentials() }),
   'bb.devices.revoke': (message) => ({ ok: true, removed: message && message.all === true ? revokeAllCredentials() : revokeCredential(message && message.daemonId, message && message.deviceId) }),
   'bb.ops.start': (message) => startRecording({ tabId: message.tabId }),

@@ -5,7 +5,7 @@
 //   1) 版本一致性：package.json / extension/manifest.json / dist/release.json / 制品名
 //   2) 协议版本：daemon/server.mjs 的 PROTOCOL_VERSION、lib/method-catalog 的
 //      PROTOCOL_CURRENT/PROTOCOL_BASELINE、生成物 extension/src/generated/protocol.js
-//   3) 方法面：方法总数（165）、生成物 METHODS、docs/PROTOCOL-METHODS.md 索引表/状态表
+//   3) 方法面：方法总数（166）、生成物 METHODS、docs/PROTOCOL-METHODS.md 索引表/状态表
 //   4) 特性门：FEATURE_FLOORS ↔ 生成物 FEATURE_MIN_PROTOCOL ↔ 文档特性门表（生成器产出）
 //   5) 错误码/SDK 覆盖：lib/error-codes ↔ Node SDK ↔ Python SDK ↔ 扩展 KNOWN_CODES ↔
 //      DSH 插件恢复映射；E_PROTOCOL_UNSUPPORTED 与其兼容别名 E_UNSUPPORTED_CAPABILITY 必须同时登记
@@ -216,7 +216,7 @@ export function checkProtocolVersions({ daemonSource, catalogCurrent, catalogBas
     { daemonVersion, catalogCurrent, catalogBaseline, generatedCurrent, generatedBaseline });
 }
 
-/** 3) 方法面：165 方法在目录/生成物/文档索引/状态表四处一致。 */
+/** 3) 方法面：166 方法在目录/生成物/文档索引/状态表四处一致。 */
 export function checkMethodSurface({ catalogCount, catalogNames, generatedCount, generatedNames, docs, daemonOnlyNames = [] } = {}) {
   const problems = [];
   if (catalogCount !== METHOD_COUNT) problems.push('目录方法数 ' + catalogCount + ' ≠ METHOD_COUNT ' + METHOD_COUNT);

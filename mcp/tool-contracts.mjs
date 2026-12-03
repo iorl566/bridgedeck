@@ -134,11 +134,23 @@ export const TOOL_CONTRACTS = ({
  // tab 因 MCP 历史 schema 是 number（协议是 integer≥1）保持本地便捷参数并在此说明，
  // 其余共享/域名/配额/控制模式参数不开放（避免 MCP 会话启动面与 CLI 重叠打架）。
   browser_session_start: {
-    local: { tab: 'alias', agent_name: 'cli', project: 'cli', controller_color: 'cli' },
+    local: {
+      tab: 'alias', agent_name: 'cli', project: 'cli', controller_color: 'cli',
+  // 打开即导航变体：url / wait_until 是工具本地参数（session.start 之后由工具在 navigate RPC 里消费），
+  // 不是 session.start 的协议字段；wait_until 的取值由 navigate.waitUntil 枚举校验。
+      url: 'extra',
+      wait_until: 'extra',
+    },
     unexposed: {
       'session.start': {
-        reason: 'MCP 会话启动只保留 browser/tab/focus/incognito 四个便捷参数（tab 为 number 历史 schema，工具内部原样转发，范围由 daemon/会话启动器校验）；controller/scope/requestId/noFocus/share/allowDomains/denyDomains/minIntervalMs/controlMode 等精细启动参数由 CLI session start 与协议直连覆盖。noFocus 由 focus 换算（focus=true→noFocus=false），不单独开放以免两个入口语义冲突。',
-        params: ['controller', 'scope', 'requestId', 'noFocus', 'share', 'allowDomains', 'denyDomains', 'minIntervalMs', 'controlMode', 'tab'],
+        reason: 'MCP 会话启动只保留 browser/tab/focus/incognito 四个便捷参数（tab 为 number 历史 schema，工具内部原样转发，范围由 daemon/会话启动器校验）；controller/scope/requestId/noFocus/share/allowDomains/denyDomains/minIntervalMs/controlMode/minimized/newTab 等精细启动参数由 CLI session start、open --reuse-window 与协议直连覆盖。noFocus 由 focus 换算（focus=true→noFocus=false），不单独开放以免两个入口语义冲突。',
+        params: ['controller', 'scope', 'requestId', 'noFocus', 'share', 'allowDomains', 'denyDomains', 'minIntervalMs', 'controlMode', 'minimized', 'newTab', 'tab'],
+      },
+  // 工具为“打开即导航”映射了 navigate，但 navigate 的入参面只按本地参数 url/wait_until 消费，
+  // 其余协议参数由信封注入或扩展默认值决定，不重复暴露。
+      navigate: {
+        reason: 'browser_session_start 的 navigate 只消费本地参数 url/wait_until；tabId 由 session 信封注入，timeoutMs 走扩展默认值与工具调用预算，不在工具入参面重复暴露。',
+        params: ['url', 'waitUntil', 'timeoutMs'],
       },
     },
   },
@@ -208,10 +220,10 @@ export const TOOL_CONTRACTS = ({
   },
   browser_extract: {
     local: { out: 'cli', overwrite: 'cli', format: 'cli', csv_safe: 'cli' },
-    requiredAdds: { selector: 'extract 同时支持 ref 与 selector；MCP 侧把 selector 设为必填以强制目标明确（工具用 ref 时仍可绕过 CLI 校验）。' },
+    requiredAdds: {},
   },
   browser_screenshot: {
-    local: { out: 'path', overlap: 'extra' },
+    local: { out: 'path', overwrite: 'path', overlap: 'extra' },
     unexposed: {
       screenshot: {
         reason: 'MCP 截图工具只暴露落盘路径与常用长截图开关；ref/grid/scale/format/stream 等 CDP 细粒度参数走 CLI/协议直连，避免工具 schema 过宽。',
@@ -220,7 +232,7 @@ export const TOOL_CONTRACTS = ({
     },
   },
   browser_longshot_recover: {
-    local: { out: 'path' },
+    local: { out: 'path', overwrite: 'path' },
     requiredAdds: {
       longshot_id: '恢复必须指定落盘长图 id',
       out: '恢复结果必须落盘（MCP 工具不返回大 base64）',
@@ -255,7 +267,7 @@ export const TOOL_CONTRACTS = ({
     },
   },
   browser_pdf: {
-    local: { out: 'path' },
+    local: { out: 'path', overwrite: 'path' },
     paramOverrides: { page_ranges: 'pages' },
     requiredAdds: { out: 'PDF 必须落盘（工具不返回大 base64）' },
     unexposed: {
@@ -367,11 +379,22 @@ export const TOOL_CONTRACTS = ({
       'debug.rule_add': '工具面不提供 add 分发（add 由 browser_rule_add 承担）；保留映射以维持既有方法面快照（tests/unit/protocol-mcp-requirements.test.mjs 锁定 62 个引用方法），仅参与能力/floor 派生。',
     },
   },
+  browser_record_await: {
+  // A8：协议已有 record.await wire 方法；MCP 工具保持既有契约（session + timeout_ms），
+  // 按 tab 等待当前会话的活跃录制，因此 recording（按 id 等待）刻意不暴露。
+    unexposed: {
+      'record.await': {
+        reason: 'MCP 工具保持既有契约：只按当前会话标签页等待活跃录制结束；按录制 id 精确等待（recording）留给 CLI record await --recording，避免与 record.start 的历史回包形状产生两套入口。',
+        params: ['recording'],
+      },
+    },
+  },
   browser_video_start: {
     local: { duration: 'alias' },
   },
   browser_video_stop: {
-    local: { recording_id: 'alias' },
+  // M-video：out/overwrite 是本地落盘参数，复用 CLI video save；不新增协议方法，也不新增工具。
+    local: { recording_id: 'alias', out: 'path', overwrite: 'cli' },
   },
   browser_video_recover: {
     runtimeOnlyMethods: {
@@ -552,7 +575,8 @@ export const TOOL_CONTRACTS = ({
     local: { operation_id: 'alias', out: 'cli', overwrite: 'cli' },
   },
   browser_assist_operation_cancel: {
-    local: { operation_id: 'alias', out: 'cli', overwrite: 'cli' },
+  // R9 M6-cancel：cancel 没有落盘语义，out/overwrite 是死参数，已从 schema/契约移除（await 保留）。
+    local: { operation_id: 'alias' },
   },
 });
 

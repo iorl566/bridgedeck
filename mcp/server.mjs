@@ -117,8 +117,126 @@ import { parseHarReplayEntries, findHarReplayEntry } from '../lib/har-replay.mjs
 const execFileAsync = promisify(execFile);
 const CLI_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'cli', 'bridge.mjs');
 
+// CLI 失败兜底 message 的上限：stderr/原始 message 里可能有整段堆栈或页面内容，
+// 绝不原样塞给模型（MCP-ERR 只要求“别丢错误码”，不是把子进程输出全搬过来）。
+export const CLI_ERROR_MESSAGE_MAX = 200;
+
+/** 截断到 max 个 UTF-16 单元，且不切断代理对（结果长度严格 ≤ max）。 */
+function clipMessage(text, max = CLI_ERROR_MESSAGE_MAX) {
+  const value = String(text == null ? '' : text).trim();
+  if (value.length <= max) return value;
+  let clipped = value.slice(0, max);
+  const last = clipped.charCodeAt(clipped.length - 1);
+  if (last >= 0xd800 && last <= 0xdbff) clipped = clipped.slice(0, -1);
+  return clipped;
+}
+
+/** 宽松 JSON 解析：空串/非法返回 { ok:false }（null 也是合法 JSON，不能用 null 当哨兵）。 */
+function parseJsonLoose(text) {
+  const raw = typeof text === 'string' ? text.trim() : '';
+  if (!raw) return { ok: false, value: undefined };
+  try {
+    return { ok: true, value: JSON.parse(raw) };
+  } catch {
+    return { ok: false, value: undefined };
+  }
+}
+
+/**
+ * 从 CLI 的 stdout JSON 里挑出“错误对象”（不是错误信封时返回 null）。
+ * 兼容两种失败形状：
+ * - 默认：{ ok:false, error:{ code, message, hint, usage, retry, details } }（cli/lib/json-contract.mjs）；
+ * - --error-style compat：顶层 { code, message, hint, exit_code, data:{ bbCode } }（无 ok 字段）。
+ */
+function pickCliError(payload) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return null;
+  if (payload.ok === true) return null;
+  if (payload.error && typeof payload.error === 'object' && !Array.isArray(payload.error)) return payload.error;
+  if (payload.ok === false) return {};
+  if (typeof payload.code === 'string' && (typeof payload.message === 'string' || typeof payload.hint === 'string')) return payload;
+  return null;
+}
+
+/** 取第一个非空字符串（envelope.code 可能是 null/数字；compat 形状要优先 bbCode）。 */
+function firstNonEmptyString(...values) {
+  for (const value of values) {
+    if (typeof value === 'string' && value.trim()) return value.trim();
+  }
+  return '';
+}
+
+/**
+ * 解析 CLI 子进程失败（纯函数、无 IO，可单测）。
+ *
+ * 背景（reports/gap/mcp.json: MCP-ERR，P0）：runCliJson 用 promisify(execFile)，CLI 以
+ * `--json` 输出错误信封后按 ArgError 退出 2 / 业务错误退出 1，execFile 直接 reject，
+ * stdout 里合法的 {ok:false,error:{code,hint,usage}} 被丢弃，MCP 只看到数字退出码，
+ * 恢复剧本按“未知码”走。这里把信封捞回来，交给 errorEnvelope 仍按既有 E_* 码分类。
+ *
+ * @param {{ stdout?:string, stderr?:string, code?:number|string, message?:string }} failure
+ *   execFile 的 error 对象直接传进来即可（含 stdout/stderr/code/message）。
+ * @returns {{ message:string, code:string, hint:string, usage:string, data:any }|null}
+ *   stdout 是合法 JSON 且 ok:true → null，避免把“退出码非零但自报成功”误判成失败信封；
+ *   解析不到信封时返回兜底失败（不返回 null，否则退出码/失败事实会被丢掉）。
+ */
+export function parseCliFailure(failure) {
+  const source = failure && typeof failure === 'object' ? failure : {};
+  const parsed = parseJsonLoose(source.stdout);
+  if (parsed.ok && parsed.value && typeof parsed.value === 'object' && parsed.value.ok === true) return null;
+  const envelope = parsed.ok ? pickCliError(parsed.value) : null;
+
+  if (envelope) {
+    const data = envelope.data !== undefined ? envelope.data : (envelope.details !== undefined ? envelope.details : null);
+    return {
+      message: firstNonEmptyString(envelope.message) || 'CLI 失败但未给出错误信息',
+      // compat 形状把细粒度码放在 data.bbCode，优先用它，别让 E_* 变成 invalid_params；
+      // 都没有时退到 E_INTERNAL（既有码，不新增错误码）。
+      code: firstNonEmptyString(envelope.bbCode, envelope.data && envelope.data.bbCode, envelope.code) || 'E_INTERNAL',
+      hint: typeof envelope.hint === 'string' ? envelope.hint : '',
+      usage: typeof envelope.usage === 'string' ? envelope.usage : '',
+      data,
+    };
+  }
+
+  // 兜底：stdout 不是错误信封（崩溃/栈溢出/语法错误…）。保留 stderr 与原始 message，
+  // 退出码放进 data；不回显 stdout（可能超长且没有结构化语义）。
+  const exitCode = Number.isInteger(source.code)
+    ? source.code
+    : (typeof source.code === 'string' && source.code.trim() ? source.code.trim() : null);
+  const rawStderr = typeof source.stderr === 'string' ? source.stderr.trim() : '';
+  const rawMessage = typeof source.message === 'string' ? source.message.trim() : '';
+  return {
+    message: clipMessage(rawStderr || rawMessage
+      || 'CLI 子进程退出码 ' + (exitCode == null ? '未知' : exitCode) + '，且 stdout 不是错误信封'),
+    code: 'E_INTERNAL',
+    hint: '',
+    usage: '',
+    data: { exitCode },
+  };
+}
+
 async function runCliJson(args) {
-  const { stdout } = await execFileAsync(process.execPath, [CLI_PATH, ...args, '--json'], { env: process.env, maxBuffer: 10 * 1024 * 1024 });
+  let stdout;
+  try {
+    ({ stdout } = await execFileAsync(process.execPath, [CLI_PATH, ...args, '--json'], { env: process.env, maxBuffer: 10 * 1024 * 1024 }));
+  } catch (error) {
+  // execFile 在非零退出时先 reject：优先把 stdout 的错误信封解析回结构化错误，
+  // 让 tools/call 的 errorCode/error/recovery 仍按 E_* 走（成功路径不经过这里）。
+    const failure = parseCliFailure(error);
+    if (!failure) {
+      const wrapped = new Error('CLI 以非零退出码 ' + String(error && error.code) + ' 结束，但 stdout 报告 ok:true；不把这次输出当成功结果');
+      wrapped.code = 'E_INTERNAL';
+      wrapped.exitCode = error && error.code;
+      throw wrapped;
+    }
+    const wrapped = new Error(failure.message);
+    wrapped.code = failure.code;
+    wrapped.hint = failure.hint;
+    wrapped.usage = failure.usage;
+    wrapped.data = failure.data;
+    wrapped.exitCode = error && error.code;
+    throw wrapped;
+  }
   try {
     return JSON.parse(stdout);
   } catch {
@@ -144,7 +262,10 @@ function daemonInfo() {
 async function rpc(method, params = {}, timeoutMs = 60000) {
   const info = daemonInfo();
   if (!info) {
-    const error = new Error('daemon 未运行（' + DAEMON_JSON + ' 不存在）；先运行 bridge status');
+    // R9/A24：MCP 客户端应该用 MCP 工具排障，而不是被支使去跑 CLI。
+    // 具体恢复动作在 tools/call 失败的 _meta['browser-bridge/recovery'] 里（E_DAEMON 剧本首步就是 browser_status）。
+    const error = new Error('daemon 未运行（' + DAEMON_JSON + ' 不存在）；请调用 MCP 工具 browser_status 确认 daemon/浏览器状态，'
+      + '并按返回里的恢复剧本（recovery）处理：先 browser_status，再按剧本重启/重建连接，不要只依赖 CLI 命令');
     error.code = 'E_DAEMON';
     throw error;
   }

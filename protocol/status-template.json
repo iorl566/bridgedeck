@@ -465,10 +465,10 @@
           "migration": "升级后断言在扩展侧执行；旧扩展会静默忽略，调用方必须自己 observe 核对。",
           "obligations": {
             "counts": {
-              "idempotent": 99,
-              "methods": 165,
-              "obligations": 1166,
-              "replayable": 90,
+              "idempotent": 100,
+              "methods": 166,
+              "obligations": 1172,
+              "replayable": 91,
               "requiresResolve": 75
             },
             "effectStates": {
@@ -479,7 +479,7 @@
               "focus": 2,
               "navigation": 4,
               "network": 4,
-              "none": 59,
+              "none": 60,
               "page": 17,
               "pairing": 6,
               "plan": 1,
@@ -523,7 +523,7 @@
               "debugger.simulate-detach"
             ],
             "known": true,
-            "methodCount": 165,
+            "methodCount": 166,
             "methods": [
               "session.start",
               "session.start_tracked",
@@ -656,6 +656,7 @@
               "video.verify",
               "video.discard",
               "record.status",
+              "record.await",
               "network.replay",
               "network.waterfall",
               "debug.capabilities",
@@ -705,7 +706,7 @@
               "operation-control": 2,
               "pair-control": 7,
               "plan-control": 1,
-              "record-control": 4,
+              "record-control": 5,
               "refs-control": 1,
               "session-lifecycle": 18,
               "tab-control": 10,
@@ -743,7 +744,7 @@
             "risks": {
               "guarded": 24,
               "risky": 51,
-              "safe": 90
+              "safe": 91
             },
             "riskyMethods": [
               "session.start",
@@ -809,7 +810,7 @@
             "firstSupporting": "1.9",
             "floor": "1.9",
             "known": true,
-            "methods": 165,
+            "methods": 166,
             "monotone": true,
             "scope": "all-methods",
             "versions": {
@@ -1067,10 +1068,10 @@
           "migration": "升级后 delta 才返回增量；旧扩展忽略该参数，退化为全量。",
           "obligations": {
             "counts": {
-              "idempotent": 99,
-              "methods": 165,
-              "obligations": 1166,
-              "replayable": 90,
+              "idempotent": 100,
+              "methods": 166,
+              "obligations": 1172,
+              "replayable": 91,
               "requiresResolve": 75
             },
             "effectStates": {
@@ -1081,7 +1082,7 @@
               "focus": 2,
               "navigation": 4,
               "network": 4,
-              "none": 59,
+              "none": 60,
               "page": 17,
               "pairing": 6,
               "plan": 1,
@@ -1125,7 +1126,7 @@
               "debugger.simulate-detach"
             ],
             "known": true,
-            "methodCount": 165,
+            "methodCount": 166,
             "methods": [
               "session.start",
               "session.start_tracked",
@@ -1258,6 +1259,7 @@
               "video.verify",
               "video.discard",
               "record.status",
+              "record.await",
               "network.replay",
               "network.waterfall",
               "debug.capabilities",
@@ -1307,7 +1309,7 @@
               "operation-control": 2,
               "pair-control": 7,
               "plan-control": 1,
-              "record-control": 4,
+              "record-control": 5,
               "refs-control": 1,
               "session-lifecycle": 18,
               "tab-control": 10,
@@ -1345,7 +1347,7 @@
             "risks": {
               "guarded": 24,
               "risky": 51,
-              "safe": 90
+              "safe": 91
             },
             "riskyMethods": [
               "session.start",
@@ -1411,7 +1413,7 @@
             "firstSupporting": "1.9",
             "floor": "1.9",
             "known": true,
-            "methods": 165,
+            "methods": 166,
             "monotone": true,
             "scope": "all-methods",
             "versions": {
@@ -1587,10 +1589,10 @@
           "migration": "目标控制策略（target/auto）需要 1.9 扩展；旧扩展按 strict 归一化语义执行。",
           "obligations": {
             "counts": {
-              "idempotent": 99,
-              "methods": 165,
-              "obligations": 1166,
-              "replayable": 90,
+              "idempotent": 100,
+              "methods": 166,
+              "obligations": 1172,
+              "replayable": 91,
               "requiresResolve": 75
             },
             "effectStates": {
@@ -1601,7 +1603,7 @@
               "focus": 2,
               "navigation": 4,
               "network": 4,
-              "none": 59,
+              "none": 60,
               "page": 17,
               "pairing": 6,
               "plan": 1,
@@ -1645,7 +1647,7 @@
               "debugger.simulate-detach"
             ],
             "known": true,
-            "methodCount": 165,
+            "methodCount": 166,
             "methods": [
               "session.start",
               "session.start_tracked",
@@ -1778,6 +1780,7 @@
               "video.verify",
               "video.discard",
               "record.status",
+              "record.await",
               "network.replay",
               "network.waterfall",
               "debug.capabilities",
@@ -1827,7 +1830,7 @@
               "operation-control": 2,
               "pair-control": 7,
               "plan-control": 1,
-              "record-control": 4,
+              "record-control": 5,
               "refs-control": 1,
               "session-lifecycle": 18,
               "tab-control": 10,
@@ -1865,7 +1868,7 @@
             "risks": {
               "guarded": 24,
               "risky": 51,
-              "safe": 90
+              "safe": 91
             },
             "riskyMethods": [
               "session.start",
@@ -1931,7 +1934,7 @@
             "firstSupporting": "1.9",
             "floor": "1.9",
             "known": true,
-            "methods": 165,
+            "methods": 166,
             "monotone": true,
             "scope": "all-methods",
             "versions": {
@@ -1957,10 +1960,10 @@
           "migration": "升级扩展后 unverified 才会真正跳过二次校验；旧扩展会静默忽略，绝不能当成已校验。",
           "obligations": {
             "counts": {
-              "idempotent": 99,
-              "methods": 165,
-              "obligations": 1166,
-              "replayable": 90,
+              "idempotent": 100,
+              "methods": 166,
+              "obligations": 1172,
+              "replayable": 91,
               "requiresResolve": 75
             },
             "effectStates": {
@@ -1971,7 +1974,7 @@
               "focus": 2,
               "navigation": 4,
               "network": 4,
-              "none": 59,
+              "none": 60,
               "page": 17,
               "pairing": 6,
               "plan": 1,
@@ -2015,7 +2018,7 @@
               "debugger.simulate-detach"
             ],
             "known": true,
-            "methodCount": 165,
+            "methodCount": 166,
             "methods": [
               "session.start",
               "session.start_tracked",
@@ -2148,6 +2151,7 @@
               "video.verify",
               "video.discard",
               "record.status",
+              "record.await",
               "network.replay",
               "network.waterfall",
               "debug.capabilities",
@@ -2197,7 +2201,7 @@
               "operation-control": 2,
               "pair-control": 7,
               "plan-control": 1,
-              "record-control": 4,
+              "record-control": 5,
               "refs-control": 1,
               "session-lifecycle": 18,
               "tab-control": 10,
@@ -2235,7 +2239,7 @@
             "risks": {
               "guarded": 24,
               "risky": 51,
-              "safe": 90
+              "safe": 91
             },
             "riskyMethods": [
               "session.start",
@@ -2301,7 +2305,7 @@
             "firstSupporting": "1.9",
             "floor": "1.9",
             "known": true,
-            "methods": 165,
+            "methods": 166,
             "monotone": true,
             "scope": "all-methods",
             "versions": {

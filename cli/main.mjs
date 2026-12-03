@@ -31,6 +31,7 @@ import { analyzePerformance } from '../lib/perf-insights.mjs';
 import { matchRecipeWhen, normalizeLoopTimes, recipeStepType } from '../lib/recipe-blocks.mjs';
 import { defaultInputMode } from '../lib/input-mode.mjs';
 import { summarizePageDiagnostics } from '../lib/diagnostics.mjs';
+import { writeFileNoReplace } from './lib/output-target.mjs';
 
 /**
  * 重模块按需加载：status/evaluate/read/screenshot/session 等热路径不再为 update/trace/debug/recipe
@@ -146,7 +147,7 @@ function sleep(ms) {
 
 const BOOL_FLAGS = new Set([
   'json', 'no-focus', 'probe-hover', 'full', 'keep', 'help', 'tail', 'lines',
-  'all', 'mobile', 'reset', 'queue', 'bodies', 'accept', 'dismiss', 'force', 'list', 'stitch', 'no-clear', 'overwrite', 'annotate', 'grid', 'screenshot', 'incognito', 'with-requests', 'frames', 'release', 'blocking', 'redact-values', 'release-old', 'confirm-human', 'closed-shadow', 'trusted', 'human', 'diff', 'window', 'focus', 'enable', 'disable', 'download', 'apply', 'prune', 'wait-navigation', 'screenshots', 'include-agent',
+  'all', 'mobile', 'reset', 'queue', 'bodies', 'accept', 'dismiss', 'force', 'list', 'stitch', 'no-clear', 'overwrite', 'annotate', 'grid', 'screenshot', 'incognito', 'with-requests', 'frames', 'release', 'blocking', 'redact-values', 'release-old', 'confirm-human', 'closed-shadow', 'trusted', 'human', 'diff', 'window', 'focus', 'enable', 'disable', 'download', 'apply', 'prune', 'wait-navigation', 'screenshots', 'include-agent', 'minimized',
 ]);
 const VALUE_FLAGS = new Set([
   'session', 'port', 'timeout', 'out', 'value', 'ref', 'selector',
@@ -233,6 +234,8 @@ VALUE_FLAGS.add('wait-not');
 VALUE_FLAGS.add('timeout-ms');
 VALUE_FLAGS.add('rpc-id');
 VALUE_FLAGS.add('action');
+// A8 record await --recording：按录制 id 等待（取值型参数必须在此注册，否则解析器拒绝）。
+VALUE_FLAGS.add('recording');
 VALUE_FLAGS.add('confirmation-timeout');
 BOOL_FLAGS.add('segmented');
 BOOL_FLAGS.add('force-frames');
@@ -486,6 +489,44 @@ function readDaemonInfo() {
   }
 }
 
+/**
+ * 协议版本解析（与 daemon 侧 protocolSupported 同一口径：同 major 即兼容）。
+ * '2.0' / 2 / 2.1 → { major, minor }；无法解析返回 null。
+ */
+function parseProtocolVersion(value) {
+  if (typeof value === 'number' && Number.isFinite(value) && value >= 0) {
+    const major = Math.trunc(value);
+    return { major, minor: Math.round((value - major) * 10) };
+  }
+  const match = /^(\d+)(?:\.(\d+))?$/.exec(String(value == null ? '' : value).trim());
+  return match ? { major: Number(match[1]), minor: Number(match[2] || 0) } : null;
+}
+
+/** 当前协议版本来自单一来源 lib/method-catalog.mjs；懒加载，避免拖慢不触达 daemon 的命令。 */
+let currentProtocolPromise = null;
+function currentProtocolVersion() {
+  if (!currentProtocolPromise) {
+    currentProtocolPromise = import('../lib/method-catalog.mjs').then((mod) => mod.PROTOCOL_CURRENT);
+  }
+  return currentProtocolPromise;
+}
+
+/**
+ * R9/A12：daemon.json 的 protocol 能否复用。
+ * - 旧 daemon.json 没有 protocol 字段 → 按兼容处理（旧 daemon 仍可用）；
+ * - 有字段但与当前协议跨 major / 无法解析 → 不兼容，调用方必须删缓存走 live 探测，
+ *   而不是拿过期缓存去撞 wire 闸门。
+ */
+async function daemonInfoProtocolCompatible(info) {
+  const raw = info && info.protocol;
+  if (raw === undefined || raw === null || raw === '') return true;
+  const parsed = parseProtocolVersion(raw);
+  if (!parsed) return false;
+  const current = parseProtocolVersion(await currentProtocolVersion());
+  if (!current) return false;
+  return parsed.major === current.major;
+}
+
 function isPidAlive(pid) {
   if (!Number.isInteger(pid) || pid <= 0) return false;
   try {
@@ -516,7 +557,10 @@ function removeDaemonJson(info) {
 /** 找正在运行的 daemon：daemon.json 优先，其次探测候选端口（daemon.json 丢失的兜底）。 */
 async function locateDaemon({ probeOrphan = PROBE_ORPHAN } = {}) {
   const info = readDaemonInfo();
-  if (info) {
+  // R9/A12：协议不兼容的缓存不可信 —— 删掉后按 live 探测走，不用它去撞 wire 闸门。
+  const infoUsable = info ? await daemonInfoProtocolCompatible(info) : false;
+  if (info && !infoUsable) removeDaemonJson(info);
+  if (info && infoUsable) {
     let health = await getHealth(info.port, 1200);
     if (!health && isPidAlive(info.pid)) {
       for (let i = 0; i < 10 && !health; i += 1) {
@@ -533,9 +577,11 @@ async function locateDaemon({ probeOrphan = PROBE_ORPHAN } = {}) {
     removeDaemonJson(info);
   }
   if (probeOrphan) {
-    for (const port of candidatePorts()) {
-      const health = await getHealth(port, 150);
-      if (health) return { info: null, health };
+    // 串行探测 10 个候选端口最坏 1.5s（每个 150ms 超时）；并行探测保持候选顺序，首轮无 daemon 时省 ~1.3s。
+    const ports = candidatePorts();
+    const probes = await Promise.all(ports.map(async (port) => ({ port, health: await getHealth(port, 150) })));
+    for (const probe of probes) {
+      if (probe.health) return { info: null, health: probe.health };
     }
   }
   return { info: null, health: null };
@@ -601,10 +647,13 @@ async function spawnDaemon(explicitPort) {
 
 async function ensureDaemon() {
   if (daemonInfo) return daemonInfo;
- // 快路径：daemon.json 存在且 pid 存活时直接使用，省掉每次命令的 /health 往返。
- // 连接失败（daemon 崩溃留下的残留文件）由 callRpc 清缓存后走完整探测。
+ // 快路径：daemon.json 存在、协议兼容且 pid 存活时直接使用，省掉每次命令的 /health 往返。
+ // 连接失败（daemon 崩溃留下的残留文件）由 callRpc 清缓存后走完整探测；
+ // 协议不兼容（R9/A12）则先删缓存再走 locateDaemon 的 live 探测，不拿旧缓存赌 wire。
   const cached = readDaemonInfo();
-  if (cached && (cached.pid == null || isPidAlive(cached.pid))) {
+  const cachedUsable = cached ? await daemonInfoProtocolCompatible(cached) : false;
+  if (cached && !cachedUsable) removeDaemonJson(cached);
+  if (cached && cachedUsable && (cached.pid == null || isPidAlive(cached.pid))) {
     daemonInfo = { port: cached.port, token: cached.token, pid: cached.pid, tls: cached.tls === true };
     traceStartup('ensureDaemon:fast');
     return daemonInfo;
@@ -1321,8 +1370,8 @@ async function stageUploadBuffer(flags, buffer, name) {
   }
 }
 
-/** 从 daemon staging 分块读取到本地文件（下载用）。 */
-async function readTransferToFile(transferId, file) {
+/** 从 daemon staging 分块读取（下载用），返回完整 Buffer；落盘方式由调用方决定。 */
+async function readTransferBuffer(transferId) {
   const chunks = [];
   let offset = 0;
   for (;;) {
@@ -1335,7 +1384,7 @@ async function readTransferToFile(transferId, file) {
     if (!(chunk.nextOffset > offset)) throw new BridgeError('E_TRANSFER_STATE', 'transfer.read 没有推进 offset');
     offset = chunk.nextOffset;
   }
-  fs.writeFileSync(file, Buffer.concat(chunks));
+  return Buffer.concat(chunks);
 }
 
 const __webmcpCommandsCtx = {
@@ -1468,7 +1517,11 @@ function writeVideoFile(base64, out, overwrite, options = {}) {
     trimmedBytes = buffer.length - Math.floor(completeBytes);
     buffer = buffer.subarray(0, Math.floor(completeBytes));
   }
-  fs.writeFileSync(target, buffer);
+  // 上面只提前给友好报错；真正的不覆盖由独占创建保证（exFAT/FAT32 无硬链接，并发时也不能覆盖）。
+  writeFileNoReplace(target, buffer, {
+    overwrite: overwrite === true,
+    makeError: (message) => new BridgeError('E_EXISTS', message),
+  });
   return { target, buffer, trimmedBytes };
 }
 
@@ -2082,7 +2135,7 @@ async function runCommand(flags, pos) {
       }, flags, pos);
     case 'download':
       return downloadCommand({
-        withControl, resolveTarget, callRpc, timeoutOf, outputFailure, outputJsonBody, print, emitJson, readTransferToFile, isJson: () => jsonMode, BridgeError,
+        withControl, resolveTarget, callRpc, timeoutOf, outputFailure, outputJsonBody, print, emitJson, readTransferBuffer, isJson: () => jsonMode, BridgeError,
       }, flags, pos);
     case 'dialog':
       return cmdDialog(flags, pos);

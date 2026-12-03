@@ -945,9 +945,47 @@ export async function observe(params = {}) {
   };
 }
 
+/** snapshot 预算参数归一化（协议 schema 同口径）：未给预算时 maxTokens=0、maxDepth=null。 */
+function snapshotBudget(params = {}) {
+  const tokens = Number(params.maxTokens);
+  const depth = Number(params.maxDepth);
+  return {
+    maxTokens: Number.isFinite(tokens) && tokens > 0 ? Math.min(20000, Math.max(1, Math.round(tokens))) : 0,
+    maxDepth: Number.isFinite(depth) && depth > 0 ? Math.min(100, Math.max(1, Math.floor(depth))) : null,
+  };
+}
+
+/**
+ * snapshot：页面能力库的静态语义树快照（{ text, refs }）。
+ *
+ * 预算消费：page-lib 的 snapshot 入口（`snapshot()`）不读任何参数，只有 observe 会把 maxDepth
+ * 交给 buildObservation，所以有 depth 预算时把请求映射到 observe 认识的键（+force 防 unchanged
+ * 快路返回空文本），结果仍按 {text,refs} 返回；maxTokens 页面库也不认，按 observe 的
+ * `--max-tokens` 同口径在扩展侧截断并显式标记 truncated/totalChars。没给预算时参数为空、行为不变。
+ */
 export async function snapshot(params = {}) {
   const tabId = requireTabId(params);
-  return execPage(tabId, 'snapshot', {});
+  const { maxTokens, maxDepth } = snapshotBudget(params);
+  const args = {};
+  if (maxTokens > 0) args.maxTokens = maxTokens;
+  if (maxDepth !== null) args.maxDepth = maxDepth;
+  const observed = maxDepth !== null;
+  const raw = observed
+    ? await execPage(tabId, 'observe', { ...args, force: true })
+    : await execPage(tabId, 'snapshot', args);
+  const text = String((observed ? raw && raw.observation : raw && raw.text) || '');
+  const refs = Number(raw && raw.refs) || 0;
+  if (maxTokens <= 0) return { text, refs };
+  const chunk = takeTokenChunk(text, 0, maxTokens);
+  return {
+    text: chunk.text,
+    refs,
+    truncated: chunk.next != null,
+    totalChars: text.length,
+    usedTokens: estimateTokens(chunk.text),
+    maxTokens,
+    ...(chunk.next != null ? { omittedChars: chunk.omittedChars, omittedLines: chunk.omittedLines } : {}),
+  };
 }
 
 /** get-html */

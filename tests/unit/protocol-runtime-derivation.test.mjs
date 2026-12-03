@@ -2,7 +2,7 @@
 //
 // W6-E 收口前的逐项事实冻结在 tests/unit/protocol-differential-baseline.mjs；
 // 本文件验证收口后 lib/protocol.mjs / lib/methods.mjs 的运行时导出：
-//  1. 165 方法 × owner/effect/floor/mutating/partial/unknown/reconcile 与基线逐项一致；
+//  1. 166 方法 × owner/effect/floor/mutating/partial/unknown/reconcile 与基线逐项一致；
 //  2. 15 个 feature floor、METHOD_EFFECT 键序/值、LOCAL/SESSION/INSTANCE/EXT/BYPASS 集合一致；
 //  3. isMutating / methodScope / remoteScopeAllows / isAllowedWhilePaused 的派生语义与目录口径一致；
 //  4. 导入顺序无关（目录是叶子，protocol → 目录，methods → 目录 + protocol，无 TDZ 循环）；
@@ -128,11 +128,11 @@ function diffRows(expected, actual) {
 const sortedSet = (set) => [...set].sort();
 const ascending = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
-test('差分基线：165 方法 × owner/effect/floor/mutating/partial/unknown/reconcile 逐项一致', () => {
+test('差分基线：166 方法 × owner/effect/floor/mutating/partial/unknown/reconcile 逐项一致', () => {
   const actual = liveRows();
   const problems = diffRows(BASELINE_METHOD_ROWS, actual);
   assert.deepEqual(problems, [], JSON.stringify(problems.slice(0, 8)));
-  assert.equal(actual.length, 165);
+  assert.equal(actual.length, 166);
   assert.deepEqual(actual.map((row) => row[0]), BASELINE_METHOD_NAMES);
   for (let index = 0; index < BASELINE_METHOD_ROWS.length; index++) {
     assert.deepEqual(actual[index], BASELINE_METHOD_ROWS[index], '第 ' + index + ' 行漂移');
@@ -143,16 +143,16 @@ test('差分基线：15 个 feature floor 与协议版本常量逐项一致', ()
   assert.equal(Object.keys(FEATURE_FLOORS).length, 15);
   assert.deepEqual({ ...FEATURE_FLOORS }, { ...BASELINE_FEATURE_FLOORS });
   assert.deepEqual(Object.keys(FEATURE_FLOORS), Object.keys(BASELINE_FEATURE_FLOORS));
-  assert.equal(BASELINE_PROTOCOL.methodCount, 165);
+  assert.equal(BASELINE_PROTOCOL.methodCount, 166);
   assert.equal(BASELINE_PROTOCOL.daemonOnlyCount, DAEMON_ONLY_METHODS.length);
   assert.equal(BASELINE_PROTOCOL.featureFloorCount, Object.keys(FEATURE_FLOORS).length);
 });
 
-test('差分基线：METHOD_EFFECT 键序、165 个值与目录表逐项一致', () => {
+test('差分基线：METHOD_EFFECT 键序、166 个值与目录表逐项一致', () => {
   assert.deepEqual({ ...METHOD_EFFECT }, { ...BASELINE_METHOD_EFFECT });
   assert.deepEqual({ ...METHOD_EFFECT_TABLE }, { ...BASELINE_METHOD_EFFECT_TABLE });
   assert.deepEqual(Object.keys(METHOD_EFFECT), BASELINE_METHOD_NAMES);
-  assert.equal(Object.keys(METHOD_EFFECT).length, 165);
+  assert.equal(Object.keys(METHOD_EFFECT).length, 166);
   // 生成物也必须是同一份值（daemon/扩展消费路径不变）。
   assert.deepEqual({ ...GENERATED_METHOD_EFFECT }, { ...BASELINE_METHOD_EFFECT });
 });
@@ -165,13 +165,13 @@ test('差分基线：LOCAL/SESSION/INSTANCE/EXT/BYPASS 集合成员逐一一致'
   assert.deepEqual(sortedSet(SESSION_QUEUE_BYPASS), BASELINE_OWNER_SETS.bypass);
   assert.deepEqual([...DAEMON_ONLY_METHODS].sort(), BASELINE_OWNER_SETS.daemonOnly);
   assert.equal(LOCAL_METHODS.size, 46);
-  assert.equal(SESSION_METHODS.size, 109);
+  assert.equal(SESSION_METHODS.size, 110);
   assert.equal(INSTANCE_METHODS.size, 17);
-  assert.equal(EXT_METHODS.size, 126);
-  assert.equal(SESSION_QUEUE_BYPASS.size, 14);
+  assert.equal(EXT_METHODS.size, 127);
+  assert.equal(SESSION_QUEUE_BYPASS.size, 15);
 });
 
-test('差分基线：isMutating 对 165 方法与 6 个历史别名逐项一致', () => {
+test('差分基线：isMutating 对 166 方法与 6 个历史别名逐项一致', () => {
   for (const row of METHOD_CATALOG) {
     const baselineRow = BASELINE_METHOD_ROWS.find((entry) => entry[0] === row.method);
     assert.ok(baselineRow, row.method + ' 不在收口前基线里');
@@ -386,7 +386,7 @@ test('派生：文件传输协议事实由目录派生，远程拒绝语义不�
 test('派生：validateMethodRegistry() 为空；catalog 派生不再产生手工表漂移', () => {
   assert.deepEqual(validateMethodRegistry(), []);
   assert.deepEqual(validateRuntimeLists(), []);
-  assert.equal(METHOD_COUNT, 165);
+  assert.equal(METHOD_COUNT, 166);
   assert.deepEqual(METHOD_NAMES, BASELINE_METHOD_NAMES);
   assert.deepEqual({ ...METHOD_RECONCILE }, { ...BASELINE_METHOD_RECONCILE });
   assert.deepEqual(
@@ -395,11 +395,11 @@ test('派生：validateMethodRegistry() 为空；catalog 派生不再产生手�
   );
 });
 
-test('派生：catalog 的 listMethods/describeMethod 覆盖全部 165 且与基线逐项一致', () => {
+test('派生：catalog 的 listMethods/describeMethod 覆盖全部 166 且与基线逐项一致', () => {
   const rows = listCatalogMethods();
-  assert.equal(rows.length, 165);
+  assert.equal(rows.length, 166);
   assert.deepEqual(rows.map((row) => row.method), [...METHOD_NAMES].sort(ascending));
-  assert.equal(new Set(rows.map((row) => row.method)).size, 165);
+  assert.equal(new Set(rows.map((row) => row.method)).size, 166);
   for (const entry of rows) {
     const baselineRow = BASELINE_METHOD_ROWS.find((row) => row[0] === entry.method);
     const state = methodStateOf(entry.method);
@@ -453,7 +453,7 @@ test('导入顺序无关：目录优先 / protocol 优先 / methods 优先三种
       + ' console.log(JSON.stringify([Object.keys(p.METHOD_EFFECT).length, m.LOCAL_METHODS.size, m.SESSION_METHODS.size, c.METHOD_COUNT]));';
     const result = spawnSync(process.execPath, ['--input-type=module', '-e', script], { cwd: ROOT, encoding: 'utf8' });
     assert.equal(result.status, 0, order.join(' → ') + '：' + String(result.stderr || ''));
-    assert.deepEqual(JSON.parse(result.stdout.trim()), [165, 46, 109, 165], order.join(' → '));
+    assert.deepEqual(JSON.parse(result.stdout.trim()), [166, 46, 110, 166], order.join(' → '));
   }
 });
 
@@ -497,7 +497,7 @@ test('消费路径：schema-info（CLI bridge schema）看到 scope/effect/mutat
   assert.equal(describeSchemaInfo('window.focus').scope, 'instance');
   assert.equal(describeSchemaInfo('not.a.method'), null);
   const rows = listSchemaInfoMethods();
-  assert.equal(rows.length, 165);
+  assert.equal(rows.length, 166);
   assert.deepEqual(rows.map((row) => row.method), [...METHOD_NAMES].sort(ascending));
   for (const row of rows) {
     assert.equal(row.effect, METHOD_EFFECT[row.method], row.method);

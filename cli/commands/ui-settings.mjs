@@ -1,5 +1,6 @@
 // cli/commands/ui-settings.mjs —— ui/settings 命令（从 bridge 拆出）。
 import fs from 'node:fs';
+import { assertUsableOut } from '../lib/output-target.mjs';
 
 export async function uiCommand(ctx, flags, pos) {
   const { callRpc, timeoutOf, outputFailure, outputJsonBody, print, isJson } = ctx;
@@ -66,12 +67,14 @@ export async function settingsCommand(ctx, flags, pos) {
   if (sub === 'export' || sub === 'import') {
     const SAVE_KEYS = ['instanceLabel', 'allowHelp', 'pageGuard', 'controlHint', 'longShotMode'];
     if (sub === 'export') {
+      // 空串 = 只打印到 stdout（保持原语义）；给了路径就在触达 daemon 前本地校验。
+      const out = flags.out === undefined ? '' : String(flags.out);
+      if (out) assertUsableOut(out);
       const body = await callRpc('settings.get', {}, timeoutOf(flags));
       if (!body.ok) return outputFailure(body);
       const settings = (body.result && body.result.settings) || {};
       const data = {};
       for (const key of SAVE_KEYS) if (settings[key] !== undefined) data[key] = settings[key];
-      const out = flags.out === undefined ? '' : String(flags.out);
       if (out) {
         fs.writeFileSync(out, JSON.stringify(data, null, 2), 'utf8');
         if (isJson()) return outputJsonBody({ ok: true, result: { path: out, settings: data } });

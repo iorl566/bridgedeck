@@ -1,5 +1,8 @@
 name: real-browser-e2e
 
+# 与 ci.yml 的 browser job 分工：这里跑真实 Edge/Chrome 受控 E2E（tools/eval-from-e2e.mjs）；
+# 那里跑 tests/browser 的 headless 夹具套件。两者保留，不重复。
+
 on:
   workflow_dispatch:
   schedule:

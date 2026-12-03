@@ -117,17 +117,94 @@ if (debuggerApi && debuggerApi.onDetach) {
   });
 }
 
+/** chrome.debugger.attach 可能永久挂起：默认 10s 放弃，避免 attachInFlight 拖死该 tab 的后续所有命令。 */
+export const ATTACH_TIMEOUT_MS = 10000;
+
+/** attach 超时提示（错误码沿用 E_TIMEOUT，不新增码）。 */
+const ATTACH_TIMEOUT_HINT = '关闭该标签页的 DevTools、其它调试扩展或调试会话后重试';
+
+const ATTACH_TIMEOUT = Symbol('attach-timeout');
+
+/** 给原始 attach 加硬超时：超时用内部哨兵 reject，便于和真实 attach 失败区分。 */
+function raceAttach(rawAttach, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      reject(ATTACH_TIMEOUT);
+    }, timeoutMs);
+    rawAttach.then(
+      () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve();
+      },
+      (error) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
+/** 超时兜底分离：吞掉所有异常，绝不阻塞超时返回。 */
+function quietDetach(tabId) {
+  try {
+    const result = chrome.debugger.detach({ tabId });
+    if (result && typeof result.catch === 'function') result.catch(() => {});
+  } catch { /* 测试环境没有 debugger.detach */ }
+}
+
+/**
+ * 迟到完成 fencing：超时后原始 attach 才 resolve 时绝不能当成已挂载，
+ * 要清掉本地状态并分离；迟到的 reject 一律吞掉（避免 unhandledRejection）。
+ */
+function fenceLateAttach(rawAttach, tabId) {
+  rawAttach.then(
+    () => {
+      if (states.has(tabId)) return; // 更新的 attach 已成功，不能拆掉可用会话
+      states.delete(tabId);
+      emulatedTabs.delete(tabId);
+      log('debugger 挂载超时后迟到完成，回滚分离 tab=' + tabId);
+      quietDetach(tabId);
+    },
+    () => {},
+  );
+}
+
+function attachTimeoutError(timeoutMs) {
+  const label = timeoutMs % 1000 === 0 ? timeoutMs / 1000 + 's' : timeoutMs + 'ms';
+  const error = bridgeError('E_TIMEOUT', '挂载调试器超时（' + label + '）', { hint: ATTACH_TIMEOUT_HINT });
+  error.hint = ATTACH_TIMEOUT_HINT;
+  return error;
+}
+
 /** 挂上 debugger；同一 tab 并发 attach 复用同一个进行中的 promise（避免 “Another debugger is already attached”）。 */
 const attachInFlight = new Map();
-export async function attach(tabId) {
+export async function attach(tabId, options = {}) {
   const existing = states.get(tabId);
   if (existing) return existing;
   const pending = attachInFlight.get(tabId);
   if (pending) return pending;
+  const requested = Number(options && options.timeoutMs);
+  const timeoutMs = Number.isFinite(requested) && requested > 0 ? requested : ATTACH_TIMEOUT_MS;
+  // 原始 attach 单独持有：超时后它仍可能完成，必须 fence 掉而不是当成已挂载。
+  const rawAttach = (async () => chrome.debugger.attach({ tabId }, '1.3'))();
+  rawAttach.catch(() => {}); // 迟到 reject 必须吞掉，避免 unhandledRejection
   const task = (async () => {
     try {
-      await chrome.debugger.attach({ tabId }, '1.3');
+      await raceAttach(rawAttach, timeoutMs);
     } catch (error) {
+      if (error === ATTACH_TIMEOUT) {
+        fenceLateAttach(rawAttach, tabId);
+        quietDetach(tabId); // 尝试 detach，异常吞掉
+        attachInFlight.delete(tabId); // 删条目：后续 attach 不再复用这个注定失败的 promise
+        throw attachTimeoutError(timeoutMs);
+      }
       const message = String((error && error.message) || error);
       if (/another debugger|already attached/i.test(message)) {
         throw bridgeError('E_DEBUGGER_BUSY', 'tab ' + tabId + ' 已被其它调试会话占用');

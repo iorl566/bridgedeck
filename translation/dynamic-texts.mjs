@@ -1450,3 +1450,25 @@ Object.assign(DYNAMIC_SOURCE.entries, {
     '收起控制面板', 'طي لوحة التحكم', 'כיווץ לוח הבקרה', SRC_OVERLAY_TEXT, { grounding: false },
   ),
 });
+
+// ── 10. R9 新增错误文案（截图格式校验 / 命令取消）──
+Object.assign(DYNAMIC_SOURCE.entries, {
+  'screenshot.format.unsupported': e(
+    'screenshot format 只接受 png|jpeg|webp，收到 "{format}"',
+    'screenshot format must be png|jpeg|webp, got "{format}"',
+    'スクリーンショット形式は png|jpeg|webp のみ対応です（受信: "{format}"）',
+    '스크린샷 형식은 png|jpeg|webp만 지원합니다(수신: "{format}")',
+    'Screenshot-Format muss png|jpeg|webp sein, erhalten: "{format}"',
+    'El formato de captura debe ser png|jpeg|webp; se recibió "{format}"',
+    'Le format de capture doit être png|jpeg|webp ; reçu « {format} »',
+    'Il formato dello screenshot deve essere png|jpeg|webp; ricevuto "{format}"',
+    'O formato da captura deve ser png|jpeg|webp; recebido "{format}"',
+    'screenshot format 只接受 png|jpeg|webp，收到 "{format}"',
+    'صيغة لقطة الشاشة يجب أن تكون png|jpeg|webp، ورد "{format}"',
+    'פורמט צילום המסך חייב להיות png|jpeg|webp, התקבל "{format}"', SRC_SHOT,
+  ),
+  'bridge.error.cancelled': e(
+    '已被取消', 'cancelled', 'キャンセルされました', '취소되었습니다', 'abgebrochen',
+    'cancelado', 'annulé', 'annullato', 'cancelado', '已取消', 'أُلغيت', 'בוטל', SRC_BRIDGE,
+  ),
+});

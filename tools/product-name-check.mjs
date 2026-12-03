@@ -28,7 +28,7 @@ const SKIP_DIRS = new Set(['node_modules', 'target', 'dist', '.output', '.wxt', 
 const MD_FILES = ['README.md', 'AGENT_INSTALL.md'];
 const MD_DIRS = ['protocol', 'extension', 'docs/releases'];
 const SHIPPED_EXTRA = ['tools/install-update.mjs', 'tools/make-cert.ps1'];
-const MD_SKIP = [/BSK-/i, /MIGRATION/i, /MCP-PARAM/i, /MCP-SURFACE/i, /PHASE\d/i, /RUST-MIGRATION/i, /PERF-/i, /SOAK-/i, /^analysis$/i, /^comparison$/i];
+const MD_SKIP = [/BSK-/i, /MIGRATION/i, /MCP-PARAM/i, /MCP-SURFACE/i, /PHASE\d/i, /RUST-MIGRATION/i, /PERF-/i, /SOAK-/i, /^analysis$/i, /^comparison$/i, /REMAINING-GAPS/i, /^R\d+-REPORT/i, /DECISIONS/i, /OVERLAY-UI/i];
 
 function walk(dir, out) {
   if (!fs.existsSync(dir)) return;

@@ -30,6 +30,16 @@ export function createPlanCommands(ctx) {
     return Number.isFinite(rawWait) && rawWait > 0 ? Math.min(Math.max(Math.round(rawWait), 1), 25000) : 5000;
   }
 
+  /**
+   * A25：`--max-tokens` 是“动作后同步观察”的预算，plan/step 的动作后 observe 由扩展执行，
+   * 因此必须把 maxTokens 放进 RPC 参数（只放 CLI 本地等于死参数）。
+   */
+  function withObserveBudget(flags, params) {
+    const maxTokens = intFlag(flags, 'max-tokens', { min: 1 });
+    if (maxTokens !== undefined) params.maxTokens = maxTokens;
+    return params;
+  }
+
   function untilVisibleStep(flags, selector) {
     const waitMs = waitVisibleMs(flags);
     const params = withSession(flags, { selector, state: 'visible', timeoutMs: waitMs });
@@ -102,7 +112,7 @@ export function createPlanCommands(ctx) {
 
   function buildPlanCommand(flags, pos) {
     const { steps } = readSteps(flags);
-    const params = withControl(flags, { steps });
+    const params = withObserveBudget(flags, withControl(flags, { steps }));
     const riskInfo = planRiskFromSteps(steps);
     const annotated = annotateStepMethods(steps);
     const planSteps = [rpcStep('plan', params, {
@@ -204,7 +214,7 @@ export function createPlanCommands(ctx) {
   function buildStepPlan(flags, pos) {
     const action = buildAction(flags, pos);
     const riskInfo = planRiskFromSteps([{ method: action.method }]);
-    const planSteps = [rpcStep('step', withControl(flags, { action }), {
+    const planSteps = [rpcStep('step', withObserveBudget(flags, withControl(flags, { action })), {
       description: '执行 ' + action.method,
       target: { kind: 'step', name: action.method },
       risk: riskInfo.risk,

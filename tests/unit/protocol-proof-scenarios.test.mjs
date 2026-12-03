@@ -2,7 +2,7 @@
 //
 // 覆盖：
 //   1) 场景目录稳定、11 个场景全部可执行、未知场景安全；
-//   2) 场景矩阵（165 方法 × 11 场景）在不变量上自洽：
+//   2) 场景矩阵（166 方法 × 11 场景）在不变量上自洽：
 //      blind 不违反；ideal 可声明成功；pre-violated 禁止派发；post-contradiction 禁止
 //      声明成功；unknown-outcome 的自动重放结论等于目录 replayable；not-applied 全部可放；
 //   3) 阶段分布 / 场景摘要 / 下一步建议 / 人类可读解释。
@@ -88,7 +88,7 @@ test('runScenario：未知场景/未知方法都安全（不抛错、结论保�
 });
 
 // ---------------------------------------------------------------------------
-// 2. 场景语义不变量（165 方法）
+// 2. 场景语义不变量（166 方法）
 // ---------------------------------------------------------------------------
 
 test('blind：空证据不违反、不禁派发（缺证据 ≠ 不成立）', () => {
@@ -191,10 +191,10 @@ test('unknown-code：恢复义务必然违反（没有剧本）', () => {
 // 3. 场景矩阵与摘要
 // ---------------------------------------------------------------------------
 
-test('scenarioMatrix：结构、行数、每行覆盖全部场景、计数总和为 165', () => {
-  assert.equal(MATRIX.methods.length, 165);
+test('scenarioMatrix：结构、行数、每行覆盖全部场景、计数总和为 166', () => {
+  assert.equal(MATRIX.methods.length, 166);
   assert.deepEqual([...MATRIX.scenarios], [...SCENARIO_IDS]);
-  assert.equal(MATRIX.rows.length, 165);
+  assert.equal(MATRIX.rows.length, 166);
   for (const row of MATRIX.rows) {
     assert.equal(Object.keys(row.cells).length, SCENARIO_IDS.length);
     for (const scenario of SCENARIO_IDS) {
@@ -207,15 +207,15 @@ test('scenarioMatrix：结构、行数、每行覆盖全部场景、计数总和
   for (const scenario of SCENARIO_IDS) {
     const tally = MATRIX.counts[scenario];
     const total = Object.values(tally).reduce((sum, value) => sum + value, 0);
-    assert.equal(total, 165, scenario + ' 计数总和不等于方法数');
+    assert.equal(total, 166, scenario + ' 计数总和不等于方法数');
   }
 });
 
 test('scenarioMatrix：关键场景的分布符合不变量', () => {
   assert.equal(MATRIX.counts.blind.violated, 0);
   assert.equal(MATRIX.counts.ideal.violated, 0);
-  assert.equal(MATRIX.counts['pre-violated'].violated, 165);
-  assert.equal(MATRIX.counts['unknown-code'].violated, 165);
+  assert.equal(MATRIX.counts['pre-violated'].violated, 166);
+  assert.equal(MATRIX.counts['unknown-code'].violated, 166);
   assert.ok(MATRIX.counts['post-contradiction'].violated > 20);
   // unknown-outcome：90 个可重放方法 proven/partial/unknown，75 个 violated
   assert.equal(MATRIX.counts['unknown-outcome'].violated, 75);
@@ -229,9 +229,9 @@ test('scenarioSummary：11 行摘要，含标签/说明/计数', () => {
     assert.equal(typeof row.scenario, 'string');
     assert.equal(typeof row.label, 'string');
     assert.equal(typeof row.detail, 'string');
-    assert.equal(row.total, 165);
+    assert.equal(row.total, 166);
     const sum = Object.values(row.counts).reduce((value, item) => value + item, 0);
-    assert.equal(sum, 165, row.scenario);
+    assert.equal(sum, 166, row.scenario);
   }
   assert.deepEqual(rows.map((row) => row.scenario), [...SCENARIO_IDS]);
 });

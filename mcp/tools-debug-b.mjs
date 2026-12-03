@@ -69,18 +69,48 @@ export function createDebugBTools({ rpc, ensureSession, withSession, parseDurati
         const durationMs = Number.isInteger(args.duration_ms) ? args.duration_ms : parseDurationMs(args.duration);
         if (Number.isInteger(durationMs)) params.durationMs = durationMs;
         if (args.quality) params.quality = String(args.quality);
+  // R10：video.start 的协议 schema 还声明了 encoder/forceFrames 与录制预算（extension/src/video.js
+  // 读取：encoder|forceFrames 决定编码路径，maxDurationMs/maxSegmentBytes/maxTotalBytes/maxConcurrent
+  // 是预算），以前只转发 duration/quality（反向死参数）。未提供的保持省略。
+        if (args.encoder !== undefined) params.encoder = String(args.encoder);
+        if (args.force_frames !== undefined) params.forceFrames = args.force_frames === true;
+        if (args.max_duration_ms !== undefined) params.maxDurationMs = Number(args.max_duration_ms);
+        if (args.max_segment_bytes !== undefined) params.maxSegmentBytes = Number(args.max_segment_bytes);
+        if (args.max_total_bytes !== undefined) params.maxTotalBytes = Number(args.max_total_bytes);
+        if (args.max_concurrent !== undefined) params.maxConcurrent = Number(args.max_concurrent);
         return rpc('video.start', params);
       },
     },
     {
       name: 'browser_video_stop',
-      description: '停止视频录制。',
-      inputSchema: mcpInputSchema('video.stop', { extra: { recording_id: { type: 'string', description: '录制 id；省略则停当前录制' } } }),
+      description: '停止视频录制；带 out 时复用 CLI video save 把录制写成本地文件（overwrite 覆盖已存在文件）。',
+      inputSchema: mcpInputSchema('video.stop', {
+        extra: {
+          recording_id: { type: 'string', description: '录制 id；省略则停当前录制' },
+  // M-video：落盘参数属于本地 CLI（video save），不新增协议方法/工具。
+          out: { type: 'string', description: '保存到本地路径（给 out 时必须同时给 recording/recording_id）' },
+          overwrite: { type: 'boolean', description: '目标文件已存在时覆盖' },
+        },
+      }),
       async run(args) {
-        const params = {};
         const recording = args.recording || args.recording_id;
+        const out = args.out !== undefined && args.out !== null ? String(args.out).trim() : '';
+  // 先校验再停：没有 id 时无法 save，明确报 E_BAD_ARG，避免“停了却落不了盘”。
+        if (out && !recording) {
+          const e = new Error('指定 out 时必须给 recording');
+          e.code = 'E_BAD_ARG';
+          e.hint = '先传 recording（或用 browser_video_list 查录制 id）再给 out；只停止录制就去掉 out。';
+          throw e;
+        }
+        const params = {};
         if (recording) params.recording = String(recording);
-        return rpc('video.stop', params);
+        const stopped = await rpc('video.stop', params);
+        if (!out) return stopped;
+  // video save 与 CLI 同语义：video fetch + 落盘（含 record 收尾宽限重试、faststart 重封装）。
+        const cli = ['video', 'save', String(recording), '--out', out];
+        if (args.overwrite === true) cli.push('--overwrite');
+        const saved = await runCliJson(cli);
+        return { ...stopped, saved };
       },
     },
     {
@@ -193,22 +223,31 @@ export function createDebugBTools({ rpc, ensureSession, withSession, parseDurati
       inputSchema: mcpInputSchema('wait-for-element'),
       async run(args) {
         const sessionId = await ensureSession(args);
-        const target = args.ref ? { ref: args.ref } : { selector: args.selector };
+  // R10：wait-for-element 的协议 schema 有 stableRef/pollMs，以前只按 ref/selector 定位、轮询间隔
+  // 固定（反向死参数）。只给 stable_ref 时不再拼出 selector:"undefined"，由扩展 side 的
+  // dispatch（extension/src/dispatch.js:339）把 stableRef 换成当前 ref。
+        const target = args.ref
+          ? { ref: args.ref }
+          : (args.selector !== undefined ? { selector: args.selector } : {});
         const params = withSession(sessionId, { ...target, timeoutMs: args.timeout_ms || 5000 });
         if (args.state) params.state = String(args.state);
         if (args.operation_id) params.operationId = String(args.operation_id);
+        if (args.stable_ref !== undefined) params.stableRef = String(args.stable_ref);
+        if (args.poll_ms !== undefined) params.pollMs = Number(args.poll_ms);
         return rpc('wait-for-element', params);
       },
     },
     {
       name: 'browser_cooperate_sync',
-      description: '签发 context/observation 收据。',
+      description: '签发 context/observation 收据。match_text 支持单串或多串（多串命中任一即折叠）。',
       inputSchema: {
         type: 'object',
         properties: {
           session: { type: 'string' },
           policy: { type: 'string', enum: ['auto', 'strict', 'target'] },
-          match_text: { type: 'string' },
+ // A6（外部协议对齐）：match_text 允许单串 string 或多串 string[]（最多 20 串），原样转发给
+ // cooperate.sync 的 matchText（扩展侧 foldObservation 支持两种形态）。
+          match_text: { type: ['string', 'array'], items: { type: 'string' }, maxItems: 20 },
           context_lines: { type: 'integer', minimum: 0, maximum: 20 },
           wait_for: { type: 'string' }, wait_not: { type: 'string' },
           timeout_ms: { type: 'integer', minimum: 1, maximum: 120000 },
@@ -222,13 +261,22 @@ export function createDebugBTools({ rpc, ensureSession, withSession, parseDurati
         const sessionId = await ensureSession(args);
         const params = { session: sessionId };
         if (args.policy) params.policy = String(args.policy);
-        if (args.match_text) params.matchText = String(args.match_text);
+        if (Array.isArray(args.match_text)) {
+          const needles = args.match_text.map((value) => String(value)).filter((value) => value !== '');
+          if (needles.length) params.matchText = needles;
+        } else if (args.match_text) {
+          params.matchText = String(args.match_text);
+        }
         if (Number.isInteger(args.context_lines)) params.contextLines = Math.max(0, Math.min(20, args.context_lines));
         if (Number.isInteger(args.max_tokens)) params.maxTokens = Math.max(1, args.max_tokens);
         const deadline = Date.now() + (Number.isInteger(args.timeout_ms) ? Math.max(1, Math.min(120000, args.timeout_ms)) : 5000);
+  // A5：timeout_ms 是整体预算，也要约束每次 rpc 的传输超时。此前不传第三参，
+  // 传输层按默认 60s 掐断，调用方给 120s 也只能等 60s。每次取剩余预算（留 1s 余量），
+  // 单次上限 60s、下限 1s（不把 0/负数传给传输层），三处 rpc 共用。
+        const rpcTimeoutMs = () => Math.max(1000, Math.min(60000, deadline - Date.now() - 1000));
         let last = null;
         for (let attempt = 0; attempt < 3; attempt += 1) {
-          try { last = await rpc('cooperate.sync', params); break; } catch (error) {
+          try { last = await rpc('cooperate.sync', params, rpcTimeoutMs()); break; } catch (error) {
             if (args.settle !== true || attempt === 2) throw error;
             await new Promise((resolve) => setTimeout(resolve, 200));
           }
@@ -238,8 +286,8 @@ export function createDebugBTools({ rpc, ensureSession, withSession, parseDurati
         if (waitFor === null && waitNot === null) return last;
         while (Date.now() < deadline) {
           const text = String((last && last.observation && last.observation.text) || (last && last.text) || JSON.stringify(last || ''));
-          if (waitFor !== null && !text.includes(waitFor)) { await new Promise((resolve) => setTimeout(resolve, 200)); last = await rpc('cooperate.sync', params); continue; }
-          if (waitNot !== null && text.includes(waitNot)) { await new Promise((resolve) => setTimeout(resolve, 200)); last = await rpc('cooperate.sync', params); continue; }
+          if (waitFor !== null && !text.includes(waitFor)) { await new Promise((resolve) => setTimeout(resolve, 200)); last = await rpc('cooperate.sync', params, rpcTimeoutMs()); continue; }
+          if (waitNot !== null && text.includes(waitNot)) { await new Promise((resolve) => setTimeout(resolve, 200)); last = await rpc('cooperate.sync', params, rpcTimeoutMs()); continue; }
           last.wait_satisfied = true;
           return last;
         }

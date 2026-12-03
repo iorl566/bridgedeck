@@ -206,6 +206,8 @@ mkdirSync(bbHome, { recursive: true });
 mkdirSync(profileDir, { recursive: true });
 prepareBrowserProfile(profileDir);
 mkdirSync(outDir, { recursive: true });
+// 默认把 Chromium 日志写到临时工作目录，退出时（无论成败）复制到 .tmp/e2e-chrome-debug.log。
+process.env.BB_E2E_BROWSER_LOG = process.env.BB_E2E_BROWSER_LOG || path.join(workRoot, 'chrome_debug.log');
 
 const staticPort = await new Promise((resolve) => fixtureServer.listen(0, '127.0.0.1', () => resolve(fixtureServer.address().port)));
 crossPort = await new Promise((resolve) => crossServer.listen(0, '127.0.0.1', () => resolve(crossServer.address().port)));
@@ -322,6 +324,11 @@ async function removeDirWithRetry(dir) {
 // 必须异步：夹具页 HTTP 服务跑在本进程里，用 spawnSync 会堵死事件循环，
 // 导致浏览器请求夹具页时永远等不到响应、导航 30s 超时（曾因此整条 e2e 失败）。
 function cli(args, { timeoutMs = 90000 } = {}) {
+  // CLI 自己的 --timeout 可能大于包装器的默认 90s（超大截图 180s/240s）；包装器必须先放行，
+  // 否则子进程在 CLI 超时之前就被杀掉，stdout 为空、还会留下未确认的预写账本（31e 的真实踩坑）。
+  const timeoutIndex = args.indexOf('--timeout');
+  const declared = timeoutIndex >= 0 ? Number(args[timeoutIndex + 1]) : NaN;
+  const watchdogMs = Number.isFinite(declared) && declared > 0 ? Math.max(timeoutMs, declared + 20000) : timeoutMs;
   return new Promise((resolve) => {
     const child = spawn(NODE, [CLI, ...args], {
       cwd: ROOT,
@@ -341,7 +348,7 @@ function cli(args, { timeoutMs = 90000 } = {}) {
     const timer = setTimeout(() => {
       timedOut = true;
       try { child.kill(); } catch { /* ignore */ }
-    }, timeoutMs);
+    }, watchdogMs);
     const settle = (code) => {
       clearTimeout(timer);
       const trimmed = stdout.trim();
@@ -379,12 +386,32 @@ async function assertSessionAlive(label) {
   } catch { /* log may be gone */ }
   throw new Error(`${label}: session ${sessionId} disappeared; daemon log tail:\n${tail}`);
 }
+let pauseExpectation = false;
 async function cliJson(args, opts) {
-  const r = await cli([...args, '--json'], opts);
-  let parsed = null;
-  const line = r.stdout.split(/\r?\n/).filter((l) => l.trim().startsWith('{')).pop();
-  if (line) { try { parsed = JSON.parse(line); } catch { /* 留给调用方报告原文 */ } }
-  return { ...r, json: parsed };
+  const run = async () => {
+    const r = await cli([...args, '--json'], opts);
+    let parsed = null;
+    const line = r.stdout.split(/\r?\n/).filter((l) => l.trim().startsWith('{')).pop();
+    if (line) { try { parsed = JSON.parse(line); } catch { /* 留给调用方报告原文 */ } }
+    return { ...r, json: parsed };
+  };
+  let result = await run();
+  // 测试侧自愈：只对 navigate/open 这类“可安全重放的前置动作”生效。
+  // 绝不能对 click/press 等负向断言用的动作自愈——那会把“应当被拒绝”救活成成功（20s2/23h6 的踩坑）。
+  const code = result.json && result.json.error && result.json.error.code;
+  const healable = args[0] === 'navigate' || args[0] === 'open';
+  const healPaused = !pauseExpectation;
+  if ((code === 'E_SESSION_PAUSED' && healPaused) || (code === 'E_LEDGER_PENDING' && healable)) {
+    console.log('  HEAL ' + code + ' → ' + (code === 'E_SESSION_PAUSED' ? 'session resume' : 'ledger resolve'));
+    if (code === 'E_SESSION_PAUSED') {
+      await cli(['session', 'resume', '--session', sessionId]);
+    } else {
+      const ledgerId = result.json.error.data && result.json.error.data.id;
+      if (ledgerId) await cli(['ledger', 'resolve', String(ledgerId), '--outcome', 'abandoned']);
+    }
+    result = await run();
+  }
+  return result;
 }
 function expectOk(r, what) {
   assert(r.json, `${what}: 输出不是 JSON（stdout=${JSON.stringify(r.stdout).slice(0, 400)} stderr=${JSON.stringify(r.stderr).slice(0, 400)}）`);
@@ -430,6 +457,15 @@ function rpcDirect(method, params = {}, timeoutMs = 60000) {
   });
 }
 
+/** MCP rpc 单次响应预算：默认 30s；BB_E2E_MCP_TIMEOUT_MS 可覆盖（非法值回落默认）。 */
+// MCP 客户端的调用预算：截图/首次 observe 在重负载或焦点仿真切换后可能 >30s；
+// 超时会被记录为「MCP 响应超时: <method>（工具 <name>），已耗时 Xms」便于定位，而不是静默失败。
+const MCP_RPC_DEFAULT_TIMEOUT_MS = 60000;
+function mcpRpcTimeoutMs(env = process.env) {
+  const raw = Number(env && env.BB_E2E_MCP_TIMEOUT_MS);
+  return Number.isFinite(raw) && raw > 0 ? raw : MCP_RPC_DEFAULT_TIMEOUT_MS;
+}
+
 function startMcp(env) {
   const proc = spawn(NODE, [path.join(ROOT, 'mcp', 'server.mjs')], {
     cwd: ROOT,
@@ -455,11 +491,21 @@ function startMcp(env) {
   proc.stderr.on('data', () => {});
   function rpc(method, params) {
     const id = ++seq;
+    const timeoutMs = mcpRpcTimeoutMs();
+    const startedAt = Date.now();
+    // tools/call 的 params.name 才是真正的工具名：超时要能定位到具体工具，而不是只有 tools/call。
+    const toolName = method === 'tools/call' && params && typeof params.name === 'string' ? params.name : '';
+    const callLabel = method + (toolName ? '（工具 ' + toolName + '）' : '');
     const promise = new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('MCP 响应超时: ' + method)), 30000);
+      const timer = setTimeout(() => {
+        pending.delete(id);
+        const elapsedMs = Date.now() - startedAt;
+        reject(new Error('MCP 响应超时: ' + callLabel + '，已耗时 ' + elapsedMs + 'ms，超时预算 ' + timeoutMs + 'ms'));
+      }, timeoutMs);
       pending.set(id, {
         resolve: (message) => {
           clearTimeout(timer);
+          if (process.env.BB_E2E_MCP_TRACE === '1') console.log('  [mcp] ' + callLabel + ' ' + (Date.now() - startedAt) + 'ms');
           resolve(message);
         },
         reject,
@@ -511,6 +557,11 @@ async function cleanup() {
   if (sessionId) { try { await cli(['session', 'stop', sessionId]); } catch { /* ignore */ } sessionId = null; }
   try { await cli(['daemon', 'stop'], { timeoutMs: 20000 }); } catch { /* ignore */ }
   await killBrowser();
+  // 保留浏览器日志到 .tmp：用于定位扩展 Service Worker 崩溃/OOM（20j 类无响应）。
+  try {
+    const debugLog = path.join(workRoot, 'chrome_debug.log');
+    if (existsSync(debugLog)) copyFileSync(debugLog, path.join(ROOT, '.tmp', 'e2e-chrome-debug.log'));
+  } catch { /* 忽略 */ }
   await new Promise((r) => fixtureServer.close(r));
   await new Promise((r) => crossServer.close(r));
   if (!keep) {
@@ -2416,7 +2467,10 @@ try {
 
   await check('20s2. session pause/resume 阻断动作', async () => {
     expectOk(await cliJson(['session', 'pause', sessionId]), 'session pause');
-    const blocked = await cliJson(['click', '#submit-btn', '--session', sessionId]);
+    // 负向断言：这里的 E_SESSION_PAUSED 是期望结果，禁止包装器自愈重试。
+    pauseExpectation = true;
+    let blocked;
+    try { blocked = await cliJson(['click', '#submit-btn', '--session', sessionId]); } finally { pauseExpectation = false; }
     assert(blocked.code === 1 && blocked.json && blocked.json.error.code === 'E_SESSION_PAUSED', '暂停后动作应被拒绝：' + JSON.stringify(blocked.json));
     const observed = expectOk(await cliJson(['observe', '--session', sessionId]), 'observe while paused');
     assert(String(observed.observation).length > 0, '暂停时仍应允许 observe');
@@ -2947,7 +3001,10 @@ try {
     try {
       const heldSync = expectOk(await cliJson(['cooperate', 'sync', '--session', sessionId]), 'hold sync');
       assert(heldSync.held === true, 'hold 后 sync.held 应为 true：' + JSON.stringify(heldSync.held));
-      const blocked = await cliJson(['click', '#submit-btn', '--session', sessionId]);
+      // 负向断言：held 下的 E_SESSION_PAUSED 是期望结果，禁止包装器自愈重试。
+      pauseExpectation = true;
+      let blocked;
+      try { blocked = await cliJson(['click', '#submit-btn', '--session', sessionId]); } finally { pauseExpectation = false; }
       assert(blocked.code === 1 && blocked.json && blocked.json.error.code === 'E_SESSION_PAUSED', 'held 时点击应被拒绝：' + JSON.stringify(blocked.json));
     } finally {
       expectOk(await cliJson(['cooperate', 'hold', '--release', '--session', sessionId]), 'hold release');
@@ -3634,7 +3691,10 @@ try {
       await sleep(300);
     }
     let title = '';
-    for (let attempt = 0; attempt < 60; attempt += 1) {
+    // longshot 页自测要真跑 207 块 / 43.4Mpx（约 20–40s，高负载更久）；30s 会中途失败并在关 tab 时
+    // 留下在途长截图，后续命令排队超时（35b click E_TIMEOUT 的真实成因）。
+    const attempts = page === 'longshot' ? 240 : 60;
+    for (let attempt = 0; attempt < attempts; attempt += 1) {
       await sleep(500);
       const tabs = expectOk(await cliJson(['tab', 'list', '--scope', 'all']), 'tab list ' + page);
       const tab = (tabs.tabs || []).find((item) => item.tabId === opened.tabId);

@@ -674,6 +674,12 @@ export function installTakeover(info, lang, version, theme, texts, a11y) {
  // 页面环境拿不到 storage 时忽略，回退到 SW 侧同步
   }
   const existing = document.querySelector(UI_SELECTOR) || document.getElementById(LEGACY_ID);
+  const STATE_ICONS = {
+    agent: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.4" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 19.2c.8-3.1 3.4-4.9 6.5-4.9s5.7 1.8 6.5 4.9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    human: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 11V6.8a1.3 1.3 0 0 1 2.6 0V11m0-1.2V5.4a1.3 1.3 0 0 1 2.6 0v4.4m0-.6V6.6a1.3 1.3 0 0 1 2.6 0v5.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M14.8 12.2V9.8a1.25 1.25 0 0 1 2.5 0v4.6c0 3.3-1.9 5.3-5.1 5.3-2.3 0-3.7-1-4.7-2.6l-1.9-3.1a1.2 1.2 0 0 1 1.9-1.4l1.5 1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    held: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="7" y="5.5" width="3.4" height="13" rx="1.7" fill="currentColor"/><rect x="13.6" y="5.5" width="3.4" height="13" rx="1.7" fill="currentColor"/></svg>',
+    unavailable: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4.6 20 18.6H4L12 4.6Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 10v3.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="12" cy="16.1" r="1" fill="currentColor"/></svg>',
+  };
   const apply = (root) => {
     if (a11yAccessible) {
       const statusNode = root.querySelector('[data-status-sub]');
@@ -706,6 +712,17 @@ export function installTakeover(info, lang, version, theme, texts, a11y) {
       unavailable: T.unavailable,
     };
     const modeText = MODES[mode] || MODES.ready;
+    // 状态图标：人手=人工接管，暂停=已暂停，感叹号=不可观察，人形=Agent 侧状态。
+    const iconKind = mode === 'human' ? 'human'
+      : (paused || mode === 'held') ? 'held'
+        : mode === 'unavailable' ? 'unavailable' : 'agent';
+    const cardNode = root.querySelector('.card');
+    if (cardNode && cardNode.dataset.mode !== iconKind) cardNode.dataset.mode = iconKind;
+    const iconNode = root.querySelector('[data-status-icon]');
+    if (iconNode && iconNode.dataset.kind !== iconKind && STATE_ICONS[iconKind]) {
+      iconNode.innerHTML = STATE_ICONS[iconKind];
+      iconNode.dataset.kind = iconKind;
+    }
     const primary = root.querySelector('[data-act="pause"]');
     const projectRow = root.querySelector('[data-project-row]');
     const projectCode = root.querySelector('[data-project]');
@@ -725,9 +742,14 @@ export function installTakeover(info, lang, version, theme, texts, a11y) {
       if (label) label.textContent = paused ? T.resume : T.pause;
       else primary.textContent = paused ? T.resume : T.pause;
       primary.dataset.paused = paused ? '1' : '0';
+      // 暂停态把主按钮图标切成“继续”（三角形的 resume），与文案一致。
+      const pauseIcon = primary.querySelector('[data-icon="pause"]');
+      const resumeIcon = primary.querySelector('[data-icon="resume"]');
+      if (pauseIcon) pauseIcon.style.display = paused ? 'none' : '';
+      if (resumeIcon) resumeIcon.style.display = paused ? '' : 'none';
     }
     const statusIcon = root.querySelector('.status-icon');
-    if (statusIcon) statusIcon.classList.toggle('paused', paused);
+    if (statusIcon) statusIcon.classList.toggle('paused', mode === 'unavailable');
     const glow = root.querySelector('.glow');
     if (glow) glow.classList.toggle('paused', paused);
  // 最小化状态按会话保存在 background；重渲染/导航后仍然生效（不再依赖 sessionStorage）。
@@ -769,49 +791,49 @@ export function installTakeover(info, lang, version, theme, texts, a11y) {
   style.textContent = [
     ':host{--bb-font:system-ui,-apple-system,"Segoe UI","PingFang SC","Noto Sans CJK SC",sans-serif}',
     '.glow{position:fixed;inset:0;z-index:2147483646;box-shadow:inset 0 0 28px 8px rgba(122,167,255,.55),inset 0 0 64px 16px rgba(122,167,255,.22);pointer-events:none}',
-    '.glow::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 80px 20px rgba(122,167,255,.55);opacity:0;animation:bbp 3s ease-in-out infinite;pointer-events:none}',
+    '.glow::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 80px 20px rgba(122,167,255,.55);opacity:0;animation:bbp 3s ease-in-out 2;pointer-events:none}',
     '@keyframes bbp{0%,100%{opacity:.15}50%{opacity:1}}',
     '.glow.paused::after{animation:none;opacity:0}',
     '@media (prefers-reduced-motion: reduce){.glow::after{animation:none;opacity:0}}',
-    '.card{position:fixed;inset-inline-end:18px;bottom:18px;box-sizing:border-box;width:300px;max-width:calc(100vw - 28px);padding:15px 16px 14px;border:1px solid var(--bb-line,#dbe4f5);border-radius:14px;background:var(--bb-surface,#f7f9fc);color:var(--bb-fg,#1c2230);box-shadow:0 18px 44px var(--bb-shadow,rgba(28,34,48,.18)),0 3px 10px var(--bb-shadow,rgba(28,34,48,.12));font:12.5px/1.5 var(--bb-font);pointer-events:none}',
-    '.head{display:flex;align-items:center;gap:8px;margin-bottom:12px;cursor:grab;user-select:none}',
+    '.card{position:fixed;inset-inline-end:18px;bottom:18px;box-sizing:border-box;width:320px;max-width:calc(100vw - 24px);max-height:calc(100vh - 36px);overflow:auto;padding:16px;border:1px solid var(--bb-line,#dbe4f5);border-radius:18px;background:var(--bb-surface-raised,#fff);color:var(--bb-fg,#1c2230);box-shadow:0 18px 40px -12px var(--bb-shadow,rgba(28,34,48,.18)),0 2px 6px var(--bb-shadow,rgba(28,34,48,.12));font:12.5px/1.5 var(--bb-font);pointer-events:none;contain:content}',
+    '.head{display:flex;align-items:center;gap:9px;margin-bottom:14px;cursor:grab;user-select:none}',
     '.head:active{cursor:grabbing}',
-    '.logo{width:28px;height:28px;border-radius:9px;background:linear-gradient(140deg,var(--bb-controller-accent,var(--bb-accent,#2f6fed)),var(--bb-accent-strong,#1f4fd0));box-shadow:0 3px 8px rgba(47,111,237,.35);display:flex;align-items:center;justify-content:center;flex:0 0 auto}',
-    '.logo svg{width:22px;height:22px;color:var(--bb-accent-fg,#fff)}',
-    '.brand{flex:1;font-size:12.5px;font-weight:650;color:var(--bb-fg,#1c2230);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.logo{width:26px;height:26px;border-radius:8px;background:linear-gradient(140deg,var(--bb-controller-accent,var(--bb-accent,#2f6fed)),var(--bb-accent-strong,#1f4fd0));box-shadow:0 2px 6px rgba(47,111,237,.28);display:flex;align-items:center;justify-content:center;flex:0 0 auto}',
+    '.logo svg{width:20px;height:20px;color:var(--bb-accent-fg,#fff)}',
+    '.brand{flex:1;font-size:13px;font-weight:650;color:var(--bb-fg,#1c2230);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.pill{flex:0 0 auto;padding:2px 8px;border-radius:999px;background:var(--bb-accent-soft,#e8f0ff);color:var(--bb-accent-strong,#1d4ed8);font-size:10.5px;font-weight:600}',
-    '.min{pointer-events:auto;width:20px;height:20px;border:0;border-radius:6px;background:transparent;color:var(--bb-muted,#667085);cursor:pointer;font-size:14px;line-height:1;flex:0 0 auto}',
+    '.min{pointer-events:auto;width:24px;height:24px;border:0;border-radius:6px;background:transparent;color:var(--bb-muted,#667085);cursor:pointer;font-size:15px;line-height:1;flex:0 0 auto}',
     '.status-row{display:flex;align-items:flex-start;gap:12px;margin-bottom:12px}',
-    '.status-icon{width:40px;height:40px;border-radius:12px;background:linear-gradient(150deg,var(--bb-accent-soft,#e8f0ff),color-mix(in srgb,var(--bb-accent-soft,#e8f0ff) 72%,var(--bb-accent,#2f6fed)));border:1px solid var(--bb-accent-line,#cfe0ff);color:var(--bb-accent-strong,#1d4ed8);display:flex;align-items:center;justify-content:center;flex:0 0 auto;flex-shrink:0}',
-    '.status-icon svg{width:22px;height:22px}',
+    '.status-icon{width:44px;height:44px;border-radius:14px;background:var(--bb-accent-soft,#e8f0ff);border:1px solid var(--bb-accent-line,#cfe0ff);color:var(--bb-accent-strong,#1d4ed8);display:flex;align-items:center;justify-content:center;flex:0 0 auto;flex-shrink:0}',
+    '.status-icon svg{width:24px;height:24px}',
     '.status-icon.paused{background:var(--bb-warn-bg,#fdeccd);border-color:var(--bb-warn-line,#f5d59a);color:var(--bb-warn-fg,#8a4b08)}',
+    '.card[data-mode="unavailable"] .status-icon{background:var(--bb-warn-bg,#fdeccd);border-color:var(--bb-warn-line,#f5d59a);color:var(--bb-warn-fg,#8a4b08)}',
     '.status-title-row{display:flex;align-items:center;gap:8px;min-height:20px}',
-    '.status-signal{display:inline-flex;align-items:flex-end;gap:2.5px;height:12px;flex:0 0 auto}',
-    '.status-signal i{display:block;width:3px;border-radius:2px;background:var(--bb-accent,#2f6fed);opacity:.8;transform-origin:bottom}',
-    '.status-signal i:nth-child(1){height:5px}',
-    '.status-signal i:nth-child(2){height:8px}',
-    '.status-signal i:nth-child(3){height:12px}',
+    '.status-signal{display:inline-flex;align-items:center;justify-content:center;width:7px;height:20px;flex:0 0 auto}',
+    '.status-signal i{display:block;width:7px;height:7px;border-radius:50%;background:var(--bb-accent,#2f6fed)}',
     '.status-signal.acting i{animation:bbsig 1.4s ease-in-out infinite}',
-    '.status-signal.acting i:nth-child(2){animation-delay:.16s}',
-    '.status-signal.acting i:nth-child(3){animation-delay:.32s}',
     '.status-signal.paused i{background:var(--bb-warn-fg,#8a4b08)}',
-    '@keyframes bbsig{0%,100%{transform:scaleY(.5);opacity:.45}50%{transform:scaleY(1);opacity:1}}',
+    '.card[data-mode="unavailable"] .status-signal i{background:var(--bb-warn-fg,#8a4b08)}',
+    '@keyframes bbsig{0%,100%{opacity:.4;transform:scale(.82)}50%{opacity:1;transform:scale(1)}}',
     '@media (prefers-reduced-motion: reduce){.status-signal.acting i{animation:none}}',
-    '.status-title{font-size:13.5px;font-weight:700;line-height:1.3;color:var(--bb-fg,#1c2230)}',
-    '.status-sub{margin-top:2px;font-size:11px;color:var(--bb-muted,#667085);line-height:1.45}',
-    '.session-row{display:flex;align-items:center;gap:8px;margin:2px 0 12px;font-size:11.5px;color:var(--bb-muted,#667085)}',
-    '.session-row code{font:11px ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--bb-fg,#1c2230);background:var(--bb-accent-soft,#e8f0ff);border-radius:6px;padding:1px 6px}',
-    '.actions{display:flex;gap:8px}',
-    '.mini{pointer-events:auto;position:fixed;inset-inline-end:18px;bottom:18px;display:none;align-items:center;gap:7px;padding:7px 12px;border:1px solid var(--bb-line,#dbe4f5);border-radius:999px;background:var(--bb-surface,#f7f9fc);color:var(--bb-fg,#1c2230);font:12px var(--bb-font);box-shadow:0 8px 22px var(--bb-shadow,rgba(28,34,48,.18));pointer-events:auto;cursor:pointer}',
+    '.status-title{font-size:14px;font-weight:700;line-height:1.3;color:var(--bb-fg,#1c2230)}',
+    '.status-sub{margin-top:2px;font-size:11.5px;color:var(--bb-muted,#667085);line-height:1.5}',
+    '.meta{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 14px;font-size:11.5px;color:var(--bb-muted,#667085)}',
+    '.meta span{display:inline-flex;align-items:center;gap:6px;min-width:0}',
+    '.meta code{font:11px ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--bb-fg,#1c2230);background:var(--bb-accent-soft,#e8f0ff);border-radius:6px;padding:1px 6px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.actions{display:flex;gap:10px;margin-top:2px;padding-top:13px;border-top:1px solid var(--bb-line,#dbe4f5)}',
+    '.mini{pointer-events:auto;position:fixed;inset-inline-end:18px;bottom:18px;display:none;align-items:center;gap:7px;padding:7px 12px;border:1px solid var(--bb-line,#dbe4f5);border-radius:999px;background:var(--bb-surface-raised,#fff);color:var(--bb-fg,#1c2230);font:12px var(--bb-font);box-shadow:0 8px 22px var(--bb-shadow,rgba(28,34,48,.18));pointer-events:auto;cursor:pointer}',
     '.mini .dot{width:8px;height:8px;border-radius:50%;background:var(--bb-controller-accent,var(--bb-accent,#2f6fed))}',
     ':host([dir="rtl"]) .mini span[aria-hidden="true"]{display:inline-block;transform:scaleX(-1)}',
-    '.btn{pointer-events:auto;flex:1;height:32px;border-radius:8px;border:1px solid var(--bb-line,#dbe4f5);background:var(--bb-surface-raised,#fff);color:var(--bb-fg,#1c2230);font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;transition:background .15s ease,filter .15s ease}',
-    '.btn svg{width:14px;height:14px;flex:0 0 auto;opacity:.9}',
-    '.btn.primary{background:linear-gradient(180deg,var(--bb-accent-soft,#e8f0ff),color-mix(in srgb,var(--bb-accent-soft,#e8f0ff) 78%,var(--bb-accent,#2f6fed)));border-color:var(--bb-accent-line,#cfe0ff);color:var(--bb-accent-strong,#1d4ed8)}',
-    '.btn:hover{filter:brightness(.98)}',
-    '.btn.primary:hover{filter:brightness(.99)}',
+    '.btn{pointer-events:auto;flex:1;height:36px;border-radius:10px;border:1px solid var(--bb-line,#dbe4f5);background:var(--bb-surface-raised,#fff);color:var(--bb-fg,#1c2230);font-size:12.5px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:background-color .16s ease,border-color .16s ease}',
+    '.btn svg{width:15px;height:15px;flex:0 0 auto;opacity:.9}',
+    '.btn.primary{background:var(--bb-accent-soft,#e8f0ff);border-color:var(--bb-accent-line,#cfe0ff);color:var(--bb-accent-strong,#1d4ed8)}',
+    '.btn.primary[data-paused="1"]{background:var(--bb-accent,#2f6fed);border-color:var(--bb-accent,#2f6fed);color:var(--bb-accent-fg,#fff)}',
+    '.btn.primary[data-paused="1"]:hover{background:var(--bb-accent-strong,#1d4ed8);border-color:var(--bb-accent-strong,#1d4ed8);color:var(--bb-accent-fg,#fff)}',
+    '.btn:hover{background:var(--bb-surface,#f7f9fc)}',
+    '.btn.primary:hover{background:var(--bb-accent-line,#cfe0ff)}',
     '.min:hover{background:var(--bb-accent-soft,#e8f0ff)}',
-    '[data-act="stop"]{flex:0 0 96px}',
+    '[data-act="stop"]{flex:0 0 104px}',
     'button:focus-visible{outline:2px solid var(--bb-accent,#2f6fed);outline-offset:2px}',
     '.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}',
   ].join('');
@@ -819,11 +841,10 @@ export function installTakeover(info, lang, version, theme, texts, a11y) {
   wrap.innerHTML = '<div class="glow"></div>'
     + '<div class="card" role="region" aria-label="' + (a11yText('label', (lang === 'zh' || lang === 'zh-TW') ? 'BridgeDeck 控制面板' : 'BridgeDeck control')) + '">'
     + '<div class="head"><span class="logo">' + __BB_MARK + '</span><span class="brand">BridgeDeck</span><span class="pill">' + T.badge + '</span><button type="button" class="min" data-act="min" aria-label="' + a11yText('minimize', (lang === 'zh' || lang === 'zh-TW') ? '收起控制面板' : 'Collapse control panel') + '" aria-expanded="true" aria-keyshortcuts="Escape" title="' + (lang === 'en' ? 'Minimize' : '收起') + '">–</button></div>'
-    + '<div class="status-row" role="status" aria-live="polite"><span class="status-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.5 16.4c2.2-4.6 4.9-6.8 7.5-6.8s5.3 2.2 7.5 6.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M3.6 18.4h16.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".55"/><circle cx="4.5" cy="17.6" r="1.7" fill="currentColor"/><circle cx="19.5" cy="17.6" r="1.7" fill="currentColor"/><circle cx="12" cy="8.6" r="1.5" fill="currentColor" opacity=".6"/></svg></span>'
-    + '<div><div class="status-title-row"><span class="status-signal" data-status-signal aria-hidden="true"><i></i><i></i><i></i></span><div class="status-title" data-status-title>' + T.controlling + '</div></div><div class="status-sub" data-status-sub>' + T.reading + '</div></div></div>'
-    + '<div class="session-row" data-project-row style="display:none"><span>' + T.project + '</span><code data-project></code></div>'
-    + '<div class="session-row" data-session-row style="display:none"><span>' + T.session + '</span><code data-session></code></div>'
-    + '<div class="actions"><button type="button" class="btn primary" data-act="pause"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.6 7.1h14.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".5"/><rect x="7.6" y="9.6" width="2.7" height="9.4" rx="1.35" fill="currentColor"/><rect x="13.7" y="9.6" width="2.7" height="9.4" rx="1.35" fill="currentColor"/></svg><span data-label>' + T.pause + '</span></button><button type="button" class="btn" data-act="stop"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3.4" stroke="currentColor" stroke-width="1.8"/><path d="M8.2 12h7.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span data-label>' + T.stop + '</span></button></div>'
+    + '<div class="status-row" role="status" aria-live="polite"><span class="status-icon" data-status-icon data-kind="agent"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.4" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 19.2c.8-3.1 3.4-4.9 6.5-4.9s5.7 1.8 6.5 4.9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>'
+    + '<div><div class="status-title-row"><span class="status-signal" data-status-signal aria-hidden="true"><i></i></span><div class="status-title" data-status-title>' + T.controlling + '</div></div><div class="status-sub" data-status-sub>' + T.reading + '</div></div></div>'
+    + '<div class="meta" data-meta><span data-project-row style="display:none">' + T.project + ' <code data-project></code></span><span data-session-row style="display:none">' + T.session + ' <code data-session></code></span></div>'
+    + '<div class="actions"><button type="button" class="btn primary" data-act="pause"><svg data-icon="pause" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="8" y="6" width="2.8" height="12" rx="1.4" fill="currentColor"/><rect x="13.2" y="6" width="2.8" height="12" rx="1.4" fill="currentColor"/></svg><svg data-icon="resume" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="display:none"><path d="M8 5.5 18 12 8 18.5V5.5Z" fill="currentColor"/></svg><span data-label>' + T.pause + '</span></button><button type="button" class="btn" data-act="stop"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5.5" y="5.5" width="13" height="13" rx="3" stroke="currentColor" stroke-width="1.8"/></svg><span data-label>' + T.stop + '</span></button></div>'
     + '<span class="sr" data-a11y-hint></span><span class="sr" data-a11y-live role="status" aria-live="polite"></span>'
     + '</div>'
     + '<button type="button" class="mini" data-mini aria-label="' + T.mini + '" aria-expanded="false"><span class="dot"></span><span>' + T.mini + '</span><span aria-hidden="true">›</span></button>';

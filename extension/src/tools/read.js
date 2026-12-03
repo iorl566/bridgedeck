@@ -7,6 +7,7 @@ import { shadowRefRead } from './shadow.js';
 import { shadowRefs } from './state.js';
 import { pageAction } from './page-action.js';
 import { requireTabId } from './shared.js';
+import { checkReadContext } from '../control.js';
 import { EXTRACT_LIMITS, mergeDiscoverFrames, selectFrameIds } from '../lib/extract-limits.js';
 import { decodeExtractCursor, encodeExtractCursor, verifyExtractCursor } from '../lib/extract-cursor.js';
 const rawRead = pageAction('read');
@@ -25,6 +26,8 @@ async function withDocumentIdentity(tabId, fn) {
 
 export async function read(params = {}) {
   const tabId = requireTabId(params);
+  // context 是 strict 策略下的合作令牌：提供时校验（不提供不要求，也不消耗一次性令牌）。
+  checkReadContext({ tabId, context: params.context });
   if (params && params.ref) {
     const map = shadowRefs.get(tabId);
     const entry = map && map.get(params.ref);
@@ -178,11 +181,19 @@ export async function evaluate(params = {}) {
   }
  // 会话标签页已挂 CDP：Runtime.evaluate 快路径（也天然绕过页面 CSP）。
  // 未挂载（借用 tab / 预挂失败）时退回注入式 eval，语义一致。
+ // awaitPromise/returnByValue 是 CDP Runtime.evaluate 的协议开关（默认 true/true）。
+  const options = { awaitPromise: params.awaitPromise, returnByValue: params.returnByValue };
   let result = null;
   if (isAttached(tabId)) {
-    result = await evalByCdp(tabId, params.expression).catch(() => null);
+    result = await evalByCdp(tabId, params.expression, undefined, options).catch((error) => {
+  // returnByValue:false 读不出 remote object 时给的是结构化错误：不能退回注入式 eval
+  // （注入路径表达不了“按引用返回”的语义，还会把表达式再执行一遍）。
+      if (error && error.data && error.data.phase === 'remote-object') throw error;
+      return null;
+    });
   }
-  if (!result) result = await evalInMain(tabId, params.expression);
+ // 注入路径不认这两个开关；但它的 CSP 回退仍是 Runtime.evaluate，把选项继续传下去。
+  if (!result) result = await evalInMain(tabId, params.expression, undefined, options);
   return params.unverified === true ? { ...result, verified: false } : result;
 }
 

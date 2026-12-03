@@ -7,16 +7,41 @@ import { parseHarReplayEntries, findHarReplayEntry } from '../lib/har-replay.mjs
 import { summarizeTrace } from '../lib/trace-summary.mjs';
 
 export function createCoreBTools({ rpc, ensureSession, withSession, parseDurationMs, runCliJson, HOME }) {
+  // 写盘工具统一预检：目标已存在且未显式 overwrite:true 时拒绝，避免静默覆盖。
+  function assertOutAvailable(out, overwrite) {
+    const target = path.resolve(process.cwd(), String(out));
+    if (overwrite !== true && fs.existsSync(target)) {
+      const e = new Error('目标文件已存在，拒绝覆盖：' + target);
+      e.code = 'E_EXISTS';
+      e.hint = '确认要覆盖时加 overwrite:true；或改用另一个 out 路径。';
+      throw e;
+    }
+    return target;
+  }
+
   const TOOLS = [
     {
       name: 'browser_extract',
       description: '从容器元素提取结构化数据。',
-      inputSchema: mcpInputSchema('extract', { omit: ['sessionId', 'tabId'], required: ['selector'], extra: { out: { type: 'string' }, overwrite: { type: 'boolean' }, format: { type: 'string', enum: ['json', 'csv'] }, csv_safe: { type: 'boolean' } } }),
+      inputSchema: mcpInputSchema('extract', { omit: ['sessionId', 'tabId'], extra: { out: { type: 'string' }, overwrite: { type: 'boolean' }, format: { type: 'string', enum: ['json', 'csv'] }, csv_safe: { type: 'boolean' } } }),
       async run(args) {
+        if (args.action !== 'discover' && !args.ref && !args.selector && !args.target_id) {
+          const e = new Error('browser_extract 需要 ref、selector 或 target_id 至少一个');
+          e.code = 'E_BAD_ARG';
+          e.hint = '提供 ref/selector/target_id 之一；只探测结构时用 action:"discover"。';
+          throw e;
+        }
         const sessionId = await ensureSession(args);
         if (args.out || args.format === 'csv') {
           const argv = ['extract', 'table'];
-          if (args.ref) argv.push(String(args.ref)); else argv.push('--selector', String(args.selector));
+          if (args.ref) argv.push(String(args.ref));
+          else if (args.selector) argv.push('--selector', String(args.selector));
+          else {
+            const e = new Error('out/CSV 模式需要 ref 或 selector（CLI 不支持 target_id）');
+            e.code = 'E_BAD_ARG';
+            e.hint = '去掉 out/format:"csv" 走 RPC，或改用 ref/selector。';
+            throw e;
+          }
           if (args.max_rows !== undefined) argv.push('--max-rows', String(args.max_rows));
           if (args.max_bytes !== undefined) argv.push('--max-bytes', String(args.max_bytes));
           if (args.out) argv.push('--out', String(args.out));
@@ -26,9 +51,17 @@ export function createCoreBTools({ rpc, ensureSession, withSession, parseDuratio
           argv.push('--session', sessionId);
           return runCliJson(argv);
         }
-        const params = args.ref ? { ref: String(args.ref) } : { selector: String(args.selector) };
+        const params = args.ref ? { ref: String(args.ref) } : args.selector ? { selector: String(args.selector) } : {};
         if (args.max_rows !== undefined) params.maxRows = Number(args.max_rows);
         if (args.max_bytes !== undefined) params.maxBytes = Number(args.max_bytes);
+        if (args.max_cells !== undefined) params.maxCells = Number(args.max_cells);
+        if (args.max_columns !== undefined) params.maxColumns = Number(args.max_columns);
+        if (args.cursor !== undefined) params.cursor = String(args.cursor);
+        if (args.action !== undefined) params.action = String(args.action);
+        if (args.target_id !== undefined) params.targetId = String(args.target_id);
+        if (args.item_selector !== undefined) params.itemSelector = String(args.item_selector);
+        if (args.fields !== undefined) params.fields = args.fields;
+        if (args.timeout_ms !== undefined) params.timeoutMs = Number(args.timeout_ms);
         return rpc('extract', withSession(sessionId, params));
       },
     },
@@ -40,6 +73,10 @@ export function createCoreBTools({ rpc, ensureSession, withSession, parseDuratio
         const sessionId = await ensureSession(args);
         const params = { expression: String(args.expression) };
         if (args.unverified === true) params.unverified = true;
+  // R10：evaluate 的协议 schema 声明了 awaitPromise/returnByValue，以前只声明不转发（反向死参数）。
+  // 未提供时保持省略，既不改变既有“扩展默认”的语义，也不伪造布尔值。
+        if (args.await_promise !== undefined) params.awaitPromise = args.await_promise === true;
+        if (args.return_by_value !== undefined) params.returnByValue = args.return_by_value === true;
         return rpc('evaluate', withSession(sessionId, params));
       },
     },
@@ -52,12 +89,14 @@ export function createCoreBTools({ rpc, ensureSession, withSession, parseDuratio
           out: { type: 'string' }, full_page: { type: 'boolean' }, scope: { type: 'string', enum: ['viewport', 'full', 'follow', 'current'] },
           tile_size: { type: 'integer', minimum: 256, maximum: 8192 }, stale_attempts: { type: 'integer', minimum: 1, maximum: 3 }, segmented: { type: 'boolean' },
           selector: { type: 'string' }, region: { type: ['string', 'object'] }, annotate: { type: 'boolean' }, overlap: { type: 'number' }, format: { type: 'string', enum: ['png', 'jpeg', 'webp'] }, quality: { type: 'integer', minimum: 1, maximum: 100 },
+          overwrite: { type: 'boolean' },
           session: { type: 'string' },
         },
         required: ['out'],
         additionalProperties: false,
       },
       async run(args) {
+        const target = assertOutAvailable(args.out, args.overwrite);
         const sessionId = await ensureSession(args);
         const params = withSession(sessionId, { fullPage: args.full_page === true });
         if (args.scope) params.scope = String(args.scope);
@@ -80,7 +119,6 @@ export function createCoreBTools({ rpc, ensureSession, withSession, parseDuratio
         const result = await rpc('screenshot', params, 120000);
         const dataUrl = String(result.dataUrl || '');
         const base64 = dataUrl.includes(',') ? dataUrl.slice(dataUrl.indexOf(',') + 1) : dataUrl;
-        const target = path.resolve(process.cwd(), String(args.out));
         fs.mkdirSync(path.dirname(target), { recursive: true });
         fs.writeFileSync(target, Buffer.from(base64, 'base64'));
         return { ok: true, path: target, width: result.width, height: result.height, bytes: fs.statSync(target).size, tile_size: result.tile_size ?? (Number.isFinite(params.tileSize) ? params.tileSize : null), tiles: result.tiles, segments: result.segments, complete: result.complete, longshot_id: result.longshot_id };
@@ -91,17 +129,17 @@ export function createCoreBTools({ rpc, ensureSession, withSession, parseDuratio
       description: '从落盘 tile 恢复长截图并保存到 out 路径。',
       inputSchema: {
         type: 'object',
-        properties: { longshot_id: { type: 'string' }, out: { type: 'string' }, session: { type: 'string' } },
+        properties: { longshot_id: { type: 'string' }, out: { type: 'string' }, overwrite: { type: 'boolean' }, session: { type: 'string' } },
         required: ['longshot_id', 'out'],
         additionalProperties: false,
       },
       async run(args) {
+        const target = assertOutAvailable(args.out, args.overwrite);
         const sessionId = await ensureSession(args);
         const result = await rpc('longshot.recover', withSession(sessionId, { longshotId: String(args.longshot_id) }), 120000);
         const dataUrl = String(result.dataUrl || '');
         const base64 = dataUrl.includes(',') ? dataUrl.slice(dataUrl.indexOf(',') + 1) : dataUrl;
         if (!base64) throw new Error('longshot.recover 没有返回数据');
-        const target = path.resolve(process.cwd(), String(args.out));
         fs.mkdirSync(path.dirname(target), { recursive: true });
         fs.writeFileSync(target, Buffer.from(base64, 'base64'));
         return { ok: true, path: target, width: result.width, height: result.height, tiles: result.tiles, complete: result.complete, bytes: fs.statSync(target).size };
@@ -170,12 +208,14 @@ export function createCoreBTools({ rpc, ensureSession, withSession, parseDuratio
           page_ranges: { type: 'string', description: '如 "1-3,5"' },
           margins: { type: 'object', description: '{ top, right, bottom, left }（英寸）' },
           scale: { type: 'number', minimum: 0.1, maximum: 2 },
+          overwrite: { type: 'boolean' },
           session: { type: 'string' },
         },
         required: ['out'],
         additionalProperties: false,
       },
       async run(args) {
+        const target = assertOutAvailable(args.out, args.overwrite);
         const sessionId = await ensureSession(args);
         const params = withSession(sessionId, {
           landscape: args.landscape === true,
@@ -187,7 +227,6 @@ export function createCoreBTools({ rpc, ensureSession, withSession, parseDuratio
         const result = await rpc('pdf', params, 60000);
         const base64 = String(result.base64 || '');
         if (!base64) throw new Error('pdf 没有返回数据');
-        const target = path.resolve(process.cwd(), String(args.out));
         fs.mkdirSync(path.dirname(target), { recursive: true });
         fs.writeFileSync(target, Buffer.from(base64, 'base64'));
         return { ok: true, path: target, bytes: fs.statSync(target).size };

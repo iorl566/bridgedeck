@@ -980,9 +980,10 @@ export function createRecipeCommand({
       });
       io.flags = flags;
       if (isDryRun(flags)) return outputDryRun(planned, io);
+ // 先本地校验 --out：坏路径在读取 run log（RPC）之前就被拒绝。
+      if (flags.out !== undefined) assertUsableOut(flags.out);
       const body = await callStep(planned.steps[0], io);
       if (!body.ok) return outputFailure(body);
-      if (flags.out !== undefined) assertUsableOut(flags.out);
       const { draftRecipeV2 } = await loadDraftV2();
       const maxSteps = intFlag(flags, 'max-steps', { min: 1 });
       const drafted = draftRecipeV2(name, { ...(body.result || {}), sessionId: String(sessionId) }, { maxSteps: maxSteps || 100 });

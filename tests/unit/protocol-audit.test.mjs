@@ -1,7 +1,7 @@
 // tests/unit/protocol-audit.test.mjs —— 协议面统一审计器测试。
 //
 // 覆盖：
-//   1) 默认审计通过：9 个分区、165 方法 / 9 特性 / 1166 义务 / 矩阵 5 版本；
+//   1) 默认审计通过：9 个分区、166 方法 / 15 特性 / 1172 义务 / 矩阵 5 版本；
 //   2) 报告结构、指纹确定性、渲染行、摘要、单分区查询；
 //   3) 负例：注入被篡改的矩阵报告时，matrix / risk / floor 分区必须失败；
 //   4) 缓存与 JSON 序列化（status/doctor/CI 直接消费）。
@@ -52,15 +52,15 @@ test('默认审计通过：9 个分区全部 ok', () => {
 
 test('审计计数：方法/特性/义务/夹具/矩阵/迁移阶段', () => {
   const counts = AUDIT.counts;
-  assert.equal(counts.methods, 165);
+  assert.equal(counts.methods, 166);
   assert.equal(counts.features, 15);
-  assert.equal(counts.obligations, 1166);
+  assert.equal(counts.obligations, 1172);
   assert.equal(counts.fixturePre, 21);
   assert.equal(counts.fixturePreViolated, 21);
   assert.equal(counts.fixturePost, 34);
   assert.ok(counts.fixtureContradiction >= 25);
   assert.equal(counts.matrixVersions, 5);
-  assert.equal(counts.matrixCells, 5 * 165);
+  assert.equal(counts.matrixCells, 5 * 166);
   assert.equal(counts.migrationPhases, 6);
   assert.equal(counts.sections, 9);
   assert.equal(counts.sectionsOk, 9);
@@ -75,7 +75,7 @@ test('审计报告可 JSON 往返（CI/status 直接消费）', () => {
   assert.equal(wire.sections.length, 9);
   assert.deepEqual(wire.issues, []);
   assert.equal(wire.fingerprint, AUDIT.fingerprint);
-  assert.equal(wire.counts.methods, 165);
+  assert.equal(wire.counts.methods, 166);
 });
 
 // ---------------------------------------------------------------------------
@@ -223,8 +223,8 @@ test('auditStatusRows：1 行总检查 + 每分区一行，形状与 doctor 检�
   assert.equal(rows[0].ok, true);
   assert.match(rows[0].detail, /审计通过/);
   assert.equal(rows[0].data.fingerprint, AUDIT.fingerprint);
-  assert.equal(rows[0].data.methods, 165);
-  assert.equal(rows[0].data.obligations, 1166);
+  assert.equal(rows[0].data.methods, 166);
+  assert.equal(rows[0].data.obligations, 1172);
   for (let index = 0; index < AUDIT_SECTIONS.length; index += 1) {
     const row = rows[index + 1];
     assert.equal(row.check, 'protocol.audit.' + AUDIT_SECTIONS[index]);
@@ -239,7 +239,7 @@ test('protocolSurfaceSummary：紧凑快照含事实/分区/迁移摘要，可 J
   const summary = protocolSurfaceSummary(AUDIT);
   assert.equal(summary.ok, true);
   assert.equal(summary.fingerprint, AUDIT.fingerprint);
-  assert.equal(summary.counts.methods, 165);
+  assert.equal(summary.counts.methods, 166);
   assert.equal(summary.counts.sections, 9);
   assert.equal(summary.sections.length, 9);
   assert.equal(summary.migration.from, '1.9');

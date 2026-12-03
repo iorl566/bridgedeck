@@ -5,8 +5,8 @@
     "cli/main.mjs"
   ],
   "counts": {
-    "bools": 103,
-    "values": 232,
+    "bools": 104,
+    "values": 233,
     "overlap": 0
   },
   "bools": [
@@ -67,6 +67,7 @@
     "list",
     "mcp",
     "merged",
+    "minimized",
     "mobile",
     "move",
     "no-clear",
@@ -268,6 +269,7 @@
     "quality",
     "query",
     "reason",
+    "recording",
     "ref",
     "region",
     "region-scale",
@@ -350,5 +352,5 @@
   ],
   "precedence": "bool-first",
   "overlapNames": [],
-  "hash": "7327ad24a0752abd70378dc48792c13a05ee5a6b3f2b3682868ab148fb90bc8d"
+  "hash": "23c7545b0c6f89044418b5f31ada57ecc4b3408885e617fb286e603af41607da"
 }

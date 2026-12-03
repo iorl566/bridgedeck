@@ -65,6 +65,8 @@ export function browserArgs({ profileDir, extensionDir, windowSize, newWindow = 
     `--disable-features=${features}`,
     ...(process.env.BB_E2E_FORCE_A11Y === '1' ? ['--force-renderer-accessibility'] : []),
     `--load-extension=${extensionDir}`,
+    // E2E 诊断：BB_E2E_BROWSER_LOG 指向文件时开启 Chromium 日志（含扩展 SW 的崩溃/OOM 行）。
+    ...(process.env.BB_E2E_BROWSER_LOG ? ['--enable-logging', '--v=0', `--log-file=${process.env.BB_E2E_BROWSER_LOG}`] : []),
     ...(windowSize ? [`--window-size=${windowSize}`] : []),
     ...(newWindow ? ['--new-window'] : []),
     'about:blank',

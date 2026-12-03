@@ -162,7 +162,9 @@
       const name = String(condition.attribute || '');
       return name ? el.getAttribute(name) : null;
     }
-    return el.textContent;
+    // A1：expect 的 text 口径与 read 统一用 textOf（剥离 script/style/template/noscript 与浮层子树；
+    // 实现在 70-extract.part，IIFE 内函数提升，运行时可见）。
+    return textOf(el);
   }
 
   function expectCheck(args) {

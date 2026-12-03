@@ -17,6 +17,8 @@ jobs:
           node-version: 24
       - name: Unit + architecture + performance + fault injection
         run: node --test --test-concurrency=1 "tests/unit/*.test.mjs"
+      - name: Quality gates (determinism / idempotency / explainability / antifragility)
+        run: node tools/quality/run.mjs --check --quiet
       - name: Page-lib parts sync
         run: node tools/build-page-lib.mjs --check
       - name: Source guard (syntax/placeholders)

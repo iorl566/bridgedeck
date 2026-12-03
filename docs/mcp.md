@@ -61,20 +61,21 @@ JSON/JSONC 注释与格式保留；Codex/Grok 使用 TOML，Goose/Hermes 使用 
 | --- | --- |
 | `browser_status` | daemon、浏览器与 session 状态 |
 | `browser_session_start` | 新建 session / 绑定标签页 |
-| `browser_observe` | 读取页面与 `@eN` 引用 |
-| `browser_act` | click/fill/press/drag/wheel 等动作 |
+| `browser_observe` / `browser_brief` / `browser_snapshot` | 读取页面与 `@eN` 引用 / 快照 |
+| `browser_click` / `browser_fill` / `browser_press` 等 | click/fill/press/drag/wheel 等动作 |
 | `browser_read` | 读取元素、字段、表格 |
 | `browser_extract` | 结构化提取 |
-| `browser_screenshot` | 截图 |
-| `browser_wait` | 等元素/导航 |
+| `browser_screenshot` / `browser_screenshot_read` / `browser_screenshot_release` | 截图 / 分块读取 / 释放 |
+| `browser_wait_for` / `browser_wait_ms` / `browser_wait_for_navigation` | 等元素/导航 |
 | `browser_dialog` | 对话框处理 |
-| `browser_tab` | 标签页操作 |
+| `browser_tabs` / `browser_tab_new` / `browser_tab_close` 等 | 标签页操作 |
 | `browser_window` | 窗口操作 |
-| `browser_debug` | 调试采集与证据 |
-| `browser_video` | 视频录制 |
+| `browser_debug_start` / `browser_debug_evidence` / `browser_rule_*` 等 | 调试采集与证据 |
+| `browser_record_start` / `browser_record_stop` / `browser_record_await` | 录制（含等待落盘完成） |
+| `browser_video_start` / `browser_video_stop` / `browser_video_status` 等 | 视频录制 |
 | `browser_audit` | 审计列表 |
 
-完整 51 个工具以 `initialize` / `tools/list` 返回为准。
+完整 100 个工具以 `initialize` / `tools/list` 返回为准（`tests/mcp/selftest.mjs` 断言工具数为 100）。
 
 每个工具都声明了对应的协议方法（`methods`），`tools/protocol-check.mjs` 会校验它们都在
 `lib/protocol.mjs` 的 `METHOD_EFFECT` 中；本地 CLI/文件类工具使用显式空映射。

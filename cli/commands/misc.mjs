@@ -1,5 +1,6 @@
 // cli/commands/misc.mjs —— longshot/refs 小命令。
 import { formatLongshotRecoveryLines, summarizeLongshotRecovery } from '../lib/recovery-summary.mjs';
+import { assertUsableOut } from '../lib/output-target.mjs';
 import { isDryRun } from '../lib/action-plan.mjs';
 import { dryRunIo, preflight } from '../lib/command-plans.mjs';
 
@@ -14,6 +15,8 @@ export async function longshotCommand(ctx, flags, pos) {
   if (sub !== 'recover') throw new ArgError('用法：bridge longshot recover <longshotId> --out <file>');
   const id = requirePos(pos, 2, '<longshotId>');
   if (!flags.out) throw new ArgError('longshot recover 需要 --out <file>');
+ // 先本地校验路径：坏路径不发 RPC。
+  assertUsableOut(flags.out);
   const body = await callRpc('longshot.recover', withControl(flags, { longshotId: id }), timeoutOf(flags));
   if (!body.ok) return outputFailure(body);
   const result = body.result || {};

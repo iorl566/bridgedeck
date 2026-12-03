@@ -28,7 +28,7 @@ import { attachReceipt, buildActionReceipt } from './lib/action-receipt.js';
 import { isFullRefKey } from './refs/ref-registry.js';
 import { resolveBackendId } from './refs/resolve-backend.js';
 import { execPage } from './inject.js';
-import { activeRecordings, listRecordings, startRecording, stopRecording } from './ops.js';
+import { activeRecordings, awaitRecording, listRecordings, startRecording, stopRecording } from './ops.js';
 import { debugCapabilities, debugCoverage, debugCurrent, debugDelete, debugHistory, debugHistoryDetail, debugPerformance, debugPin, debugPinned, debugRequest, debugStart, debugStop } from './debug.js';
 import { discardVideo, fetchVideo, listVideos, recoverVideo, startVideo, stopVideo, videoPrune, videoState, videoStatus } from './video.js';
 import { emulate, forgetEmulateTab } from './emulate.js';
@@ -123,9 +123,14 @@ export const HANDLERS = {
   'video.fetch': fetchVideo,
   'video.discard': discardVideo,
   'video.prune': videoPrune,
-  'record.start': (params) => startRecording({ tabId: params.tabId, screenshots: params.screenshots === true, includeAgent: params.includeAgent === true, purpose: params.purpose, redactValues: params.redactValues === true, maxPageTokens: params.maxPageTokens, traceVersion: params.traceVersion, supportsTabSwitchSteps: params.supportsTabSwitchSteps === true }),
+ // url：录制起始 URL（协议 record.start.url）。显式传入优先，缺失时由 ops.startRecording
+ // 回落到标签页当前 URL（currentUrl），不改变既有省略语义。
+  'record.start': (params) => startRecording({ tabId: params.tabId, url: params.url, screenshots: params.screenshots === true, includeAgent: params.includeAgent === true, purpose: params.purpose, redactValues: params.redactValues === true, maxPageTokens: params.maxPageTokens, traceVersion: params.traceVersion, supportsTabSwitchSteps: params.supportsTabSwitchSteps === true }),
   'record.stop': (params) => stopRecording({ tabId: params.tabId }),
   'record.status': () => activeRecordings(),
+  // A8 record.await：等录制结束/落盘完成；recording 可选（指定录制 id），缺省等当前 tab。
+  // 超时是正常结果（{ timedOut:true } 而不是抛错），所以不需要额外错误映射。
+  'record.await': (params) => awaitRecording({ tabId: params.tabId, recording: params.recording, timeoutMs: params.timeoutMs }),
   'record.list': () => listRecordings(),
   'cooperate.sync': cooperateSync,
   'cooperate.hold': cooperateHold,
@@ -209,6 +214,9 @@ const UNSERIALIZED_METHODS = new Set([
   'plan', 'step',
   'dialog.status', 'dialog.accept', 'dialog.dismiss', 'dialog.list', 'dialog.arm', 'dialog.disarm',
   'operation.await', 'operation.cancel', 'request-help', 'evaluate',
+ // A8 record.await：最长要等一个等待预算；排进同 tab 串行链会把 record.stop/record.status
+ // 堵在后面（调用方可能正要停止录制），与 operation.* 同理走非串行路径。
+  'record.await',
   'observe', 'observe-frames', 'snapshot', 'get-html', 'read', 'extract', 'extract.discover', 'extract.table', 'extract.list',
   'console', 'screenshot', 'screenshot.manual.start', 'screenshot.manual.frame', 'screenshot.manual.save',
   'network.start', 'network.stop', 'network.list', 'network.detail', 'network.replay',
@@ -221,12 +229,18 @@ const UNSERIALIZED_METHODS = new Set([
 /** 每个 tab 最近一次 observe 的行集合，供 step 计算「变化了几行」。 */
 const observationCache = new Map();
 
-/** 动作后同步观察一次：plan/step 共用，返回变化行数供 CLI 直接展示。 */
-async function observeAfterAction(tabId) {
+/**
+ * 动作后同步观察一次：plan/step 共用，返回变化行数供 CLI 直接展示。
+ * maxTokens 是 CLI/MCP 的 `--max-tokens` 预算：透传到这次 observe，让同步观察也受预算约束。
+ */
+async function observeAfterAction(tabId, maxTokens) {
   if (!Number.isInteger(tabId)) return null;
   try {
  // plan/step 的同步观察要全文，不走 unchanged（否则返回空文本）。
-    const observation = await execPage(tabId, 'observe', { probeHover: false, force: true });
+    const observeParams = { probeHover: false, force: true };
+    const budget = Number(maxTokens);
+    if (Number.isFinite(budget) && budget >= 1) observeParams.maxTokens = Math.min(20000, Math.max(1, Math.round(budget)));
+    const observation = await execPage(tabId, 'observe', observeParams);
     const lines = String(observation.observation || '').split('\n');
     const current = new Set(lines);
     const previous = observationCache.get(tabId);
@@ -292,7 +306,7 @@ async function plan(params = {}) {
   }
  // 一次调用就返回同步状态：省掉调用方"plan 完再 observe"的一次往返。
  // --fast：跳过收尾的同步观察（省一次 observe 往返；调用方自己需要时再 observe）。
-  const observation = params.observeAfter === false ? null : await observeAfterAction(Number.isInteger(params.tabId) ? params.tabId : null);
+  const observation = params.observeAfter === false ? null : await observeAfterAction(Number.isInteger(params.tabId) ? params.tabId : null, params.maxTokens);
   return {
     steps: results,
     completed: results.filter((item) => item.ok).length,
@@ -313,7 +327,7 @@ async function step(params = {}) {
   }
   const tabId = Number.isInteger(actionParams.tabId) ? actionParams.tabId : null;
   const result = await runSerialized(action.method, actionParams);
-  const observation = await observeAfterAction(tabId);
+  const observation = await observeAfterAction(tabId, params.maxTokens);
   return { action: result, observation };
 }
 

@@ -7,7 +7,7 @@ import { createPassthroughTokens } from '../../extension/src/lib/passthrough-tok
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 // headless --dump-dom 只推进约一帧 rAF，所以帧源用 rAF + setTimeout 兜底：
 // 保证 2 帧 ack 在真实浏览器 DOM 里可观测；精确的“两帧”语义由 Node 单测
-// 注入帧队列验证（tests/unit/cooperation-suppression.test.mjs）。
+// 注入帧队列验证（tests/browser/cooperation-suppression.test.mjs）。
 const frameRaf = (callback) => {
   let called = false;
   const run = () => { if (called) return; called = true; callback(); };

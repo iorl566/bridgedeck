@@ -35,7 +35,11 @@
       } else if (view === 'help') {
         helpOverlayFunc('demo-help', '请登录后点击“继续”，Agent 会在你完成后自动接管。', '', null, '需要你完成一步操作', 'zh', OVERLAY_THEME);
       } else if (view === 'takeover') {
-        installTakeover({ sessionId: 'demo-session', project: '示例项目', controller: { name: 'Agent', color: '#2f6fed' }, mode: 'ready', paused: false, borrowed: false, minimized: false }, 'zh', 50, OVERLAY_THEME);
+        const sp = new URLSearchParams(location.search);
+        const mode = sp.get('mode') || 'ready';
+        const paused = sp.get('paused') === '1';
+        installTakeover({ sessionId: 'demo-session', project: '示例项目', controller: { name: 'Agent', color: '#2f6fed' }, mode, paused, borrowed: false, minimized: false }, 'zh', 50, OVERLAY_THEME);
+        document.title = 'READY:takeover:' + mode + (paused ? ':paused' : '');
       } else if (view === 'record') {
         installRecordOverlay(Date.now(), 'zh', OVERLAY_THEME);
       } else if (view === 'longshot') {

@@ -263,7 +263,7 @@ export function cancelEvidence({ id = null, method = null, startedAt = null, now
   };
 }
 
-/** 纯函数：构造全量边界矩阵（默认 165 个目录方法）。 */
+/** 纯函数：构造全量边界矩阵（默认 166 个目录方法）。 */
 export function buildBoundaryMatrix({ methods = METHOD_NAMES, now = Date.now() } = {}) {
   const entries = (Array.isArray(methods) ? methods : []).map((method) => profileMethod(method));
   const counts = {

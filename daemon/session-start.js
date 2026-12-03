@@ -99,6 +99,11 @@ async function startSession(params, timeoutMs) {  const traceStart = Date.now();
         focus: params.focus === true,
         noFocus: params.noFocus === true,
         incognito: params.incognito === true,
+        // 窗口启动偏好：只在 true 时下发，避免给扩展塞 undefined 语义字段。
+        // minimized → windows.create({ state:'minimized' })；newTab → 扩展显式读取（复用窗口新开 tab 的
+        // 语义在 window.ensureAgent，window.newAgent 新建的窗口自带一个 tab）。
+        ...(params.minimized === true ? { minimized: true } : {}),
+        ...(params.newTab === true ? { newTab: true } : {}),
         // 会话窗口尺寸（width/height）：不合法就不传，保持浏览器默认
         ...(Number.isFinite(width) && width > 0 ? { width: Math.floor(width) } : {}),
         ...(Number.isFinite(height) && height > 0 ? { height: Math.floor(height) } : {}),

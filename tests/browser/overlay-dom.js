@@ -305,7 +305,8 @@ test('深色 token：Borrow/Toast/Help/Takeover 都跟随 data-bb-theme=dark', (
   host = document.querySelector('[data-bb-ui="takeover"]');
   assert(host.getAttribute('data-bb-theme') === 'dark', 'Takeover 未进入深色');
   const takeoverShadow = globalThis.__bbTakeoverRoots.get(host);
-  assert(getComputedStyle(takeoverShadow.querySelector('.card')).backgroundColor === expectedBackground('dark'), 'Takeover 卡片背景不是深色 token');
+  // R18：接管卡片改为 raised surface（浅色白卡/深色浮起），与借用/帮助卡片的 surface 区分层级。
+  assert(getComputedStyle(takeoverShadow.querySelector('.card')).backgroundColor === rgb(overlayThemeTokens(OVERLAY_THEME, 'dark')['--bb-surface-raised']), 'Takeover 卡片背景不是深色 raised token');
   clean();
 });
 

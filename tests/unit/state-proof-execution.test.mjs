@@ -5,7 +5,7 @@
 // 义务（lib/protocol-proof.mjs）。两份实现必须永远说同一句话，否则协议面就会出现
 // “模拟器说不能重放、义务执行器说能重放”这种互相矛盾的建议。
 //
-// 本文件对 165 个方法逐项交叉验证：
+// 本文件对 166 个方法逐项交叉验证：
 //   - simulateCall 的 outcome 与 runCallObligations 的三个硬结论；
 //   - replayDecision 与可重放义务（5 种证据组合）；
 //   - recoveryPlan 与恢复义务（每个登记恢复码 + 未知码）；
@@ -259,12 +259,12 @@ test('effectStateSummary 与义务表的 effect_state 义务分布一致', () =>
     counts[state] = (counts[state] || 0) + 1;
   }
   assert.deepEqual(summary.counts, counts);
-  assert.equal(summary.total, 165);
+  assert.equal(summary.total, 166);
 });
 
 test('recoveryCoverage 的方法数与义务表的恢复义务一致', () => {
   const coverage = recoveryCoverage();
-  assert.equal(coverage.methods, 165);
+  assert.equal(coverage.methods, 166);
   assert.equal(coverage.minPerMethod >= 1, true);
   let min = Infinity;
   let max = 0;
@@ -279,7 +279,7 @@ test('recoveryCoverage 的方法数与义务表的恢复义务一致', () => {
 
 test('proofMatrix 与方法义务矩阵逐行一致', () => {
   const rows = proofMatrix();
-  assert.equal(rows.length, 165);
+  assert.equal(rows.length, 166);
   for (const row of rows) {
     const proof = proofOf(row.method);
     assert.equal(row.preCount, proof.pre.length, row.method);
@@ -353,7 +353,7 @@ test('未知结果（E_TIMEOUT）场景：模拟结论按“是否可重放”�
   }
 });
 
-test('后置条件覆盖率：34 个后置码都在 165 方法里被用到，且义务表逐码一致', () => {
+test('后置条件覆盖率：34 个后置码都在 166 方法里被用到，且义务表逐码一致', () => {
   const used = new Set();
   for (const row of METHOD_CATALOG) for (const code of proofOf(row.method).post) used.add(code);
   for (const code of Object.keys(PROOF_POSTCONDITIONS)) assert.ok(used.has(code), code + ' 未被任何方法使用');

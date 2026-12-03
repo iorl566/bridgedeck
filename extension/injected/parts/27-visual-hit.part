@@ -1,10 +1,148 @@
   const LAYER_SCAN_LIMIT = 16;
   const LAYER_SCAN_BODY_CHILDREN = 120;
+  const STACKING_ANCESTOR_LIMIT = 40;
+
+  // ---------- 堆叠上下文：负 z-index 装饰背景不是遮挡前景 ----------
+  // 与 0.6 基线 packages/vom/src/layers.ts 的 isBehindPageNormalFlow 同口径：
+  // - html/body/main 文档壳永远不算遮挡前景；
+  // - 根堆叠上下文里的负 z-index 定位元素（及其在负 z-index 堆叠上下文里的后代）画在正常流之后；
+  // - 但 z-index:-1 背景包在正 z-index 模态壳里时，画在模态壳的层级上，仍可遮挡。
+  // 判定只读计算样式，不改 DOM、不依赖扩展侧事实。
+
+  // <stacking-context>
+  /** 纯事实判定（可单测）：chain 从自身到根，每项 { position, zIndex, rootZIndex, paintOrder }。 */
+  function behindPageNormalFlowFacts(facts) {
+    if (!facts || typeof facts !== 'object') return false;
+    const tag = String(facts.tag == null ? '' : facts.tag).trim().toLowerCase();
+    const role = String(facts.role == null ? '' : facts.role).trim().toLowerCase();
+    if (tag === 'html' || tag === 'body' || tag === 'main' || role === 'main' || role === 'rootwebarea' || role === 'webarea') return true;
+    if (facts.modal === true) return false;
+    const chain = Array.isArray(facts.chain) ? facts.chain : [];
+    let outermostZ = null;
+    let negativePaintOrder = false;
+    for (const item of chain) {
+      if (!item || typeof item !== 'object') continue;
+      if (item.rootZIndex != null && item.rootZIndex !== '' && Number.isFinite(Number(item.rootZIndex))) {
+        return Number(item.rootZIndex) < 0;
+      }
+      const position = String(item.position == null ? '' : item.position).trim().toLowerCase();
+      const zIndex = item.zIndex == null || item.zIndex === '' ? null : Number(item.zIndex);
+      if (position && position !== 'static' && Number.isFinite(zIndex)) outermostZ = zIndex;
+      if (Number(item.paintOrder) < 0) negativePaintOrder = true;
+    }
+    if (outermostZ != null) return outermostZ < 0;
+    return negativePaintOrder;
+  }
+  // </stacking-context>
+
+  function cssZIndexOf(style) {
+    const raw = String((style && style.zIndex) == null ? '' : style.zIndex).trim();
+    return /^-?\d+$/.test(raw) ? Number(raw) : null;
+  }
+
+  /** 自身到根的定位/堆叠事实（含 opacity，供渲染不透明度相乘）。 */
+  function stackingChainOf(el) {
+    const chain = [];
+    let node = el;
+    let guard = 0;
+    while (node && node.nodeType === 1 && guard < STACKING_ANCESTOR_LIMIT) {
+      let style = null;
+      try {
+        style = getComputedStyle(node);
+      } catch {
+        style = null;
+      }
+      chain.push({
+        tag: String(node.tagName || '').toLowerCase(),
+        position: style ? String(style.position || '') : '',
+        zIndex: style ? cssZIndexOf(style) : null,
+        opacity: style ? String(style.opacity || '') : '',
+      });
+      node = node.parentElement;
+      guard += 1;
+    }
+    return chain;
+  }
+
+  function pageNormalFlowFactsOf(el) {
+    if (!el || el.nodeType !== 1) return null;
+    const chain = stackingChainOf(el);
+    const own = chain[0] || { tag: '', position: '', zIndex: null };
+    let role = '';
+    try {
+      role = String((el.getAttribute && el.getAttribute('role')) || '').toLowerCase();
+    } catch {
+      role = '';
+    }
+    // 根堆叠上下文 z-index：链上最靠根、定位且有显式 z-index 的那个。
+    let rootZIndex = null;
+    for (const item of chain) {
+      if (item.position && item.position !== 'static' && item.zIndex != null) rootZIndex = item.zIndex;
+    }
+    return { tag: own.tag, role, chain, rootZIndex };
+  }
+
+  /** 祖先 opacity 相乘：组 opacity 会整体淡出子树，读回时按渲染后事实判定。 */
+  function renderedOpacityOfFacts(facts) {
+    const chain = facts && Array.isArray(facts.chain) ? facts.chain : [];
+    let product = 1;
+    for (const item of chain) {
+      const value = Number.parseFloat(item && item.opacity);
+      if (Number.isFinite(value)) product *= Math.min(1, Math.max(0, value));
+    }
+    return Math.round(product * 1000) / 1000;
+  }
+
+  /** 根壳（html/body）不裁剪：跳过它们，而不是把根壳当成 overflow 裁剪边界。 */
+  function clippedRectOf(el, rect) {
+    if (!el || !rect) return null;
+    let left = rect.left;
+    let top = rect.top;
+    let right = rect.right;
+    let bottom = rect.bottom;
+    let node = el.parentElement;
+    let guard = 0;
+    while (node && node.nodeType === 1 && guard < STACKING_ANCESTOR_LIMIT) {
+      const tag = String(node.tagName || '').toLowerCase();
+      if (tag !== 'html' && tag !== 'body') {
+        let style = null;
+        try {
+          style = getComputedStyle(node);
+        } catch {
+          style = null;
+        }
+        const overflow = style ? String(style.overflowX || '') + ' ' + String(style.overflowY || '') : '';
+        if (/(hidden|clip|auto|scroll)/.test(overflow)) {
+          const box = node.getBoundingClientRect();
+          left = Math.max(left, box.left);
+          top = Math.max(top, box.top);
+          right = Math.min(right, box.right);
+          bottom = Math.min(bottom, box.bottom);
+          if (right <= left || bottom <= top) return null;
+        }
+      }
+      node = node.parentElement;
+      guard += 1;
+    }
+    return { left, top, right, bottom, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
+  }
+
+  function isBehindPageNormalFlow(el) {
+    const facts = pageNormalFlowFactsOf(el);
+    return facts ? behindPageNormalFlowFacts(facts) : false;
+  }
+
+  function renderedOpacityOf(el) {
+    const facts = pageNormalFlowFactsOf(el);
+    return facts ? renderedOpacityOfFacts(facts) : 1;
+  }
 
   /**
    * 页面侧有序层事实（交给 lib/vom-layers.js 归一化）：
    * 只扫 top-layer（dialog/popover/fullscreen）、role=dialog 与 body 直系子节点，
    * 按 position/z-index 粗过滤，避免对整页做 computed style 扫描。
+   * 文档壳与负 z-index 装饰背景（含被负 z-index 堆叠上下文包住的后代）不入层；
+   * 被祖先 overflow 完全裁剪的层也不入层（根壳 html/body 不参与裁剪）。
    */
   function layerStackFacts() {
     const vw = window.innerWidth || 0;
@@ -25,6 +163,13 @@
         || facts.position === 'sticky'
         || (facts.zIndex != null && facts.zIndex !== 0);
       if (!interesting) return;
+      const stacking = pageNormalFlowFactsOf(el);
+      // 文档壳、负 z-index 装饰背景（含负 z-index 堆叠上下文的后代）不是遮挡前景。
+      if (stacking && behindPageNormalFlowFacts(stacking)) return;
+      if (stacking && renderedOpacityOfFacts(stacking) <= 0) return;
+      // 被祖先 overflow 裁剪到不可见的层也不入层；html/body 根壳不裁剪。
+      const visibleRect = clippedRectOf(el, el.getBoundingClientRect());
+      if (!visibleRect) return;
       seen.add(el);
       const role = roleOf(el) || '';
       out.push({
@@ -37,8 +182,18 @@
         id: el.id || null,
         role: role || null,
         name: truncate(accessibleName(el, role), 60) || null,
-        coverage: vw > 0 && vh > 0 && rect.width > 0 && rect.height > 0
-          ? Math.round((rect.width * rect.height) / (vw * vh) * 1000) / 1000
+        // 堆叠上下文根的 z-index 与渲染不透明度：扩展侧据此区分“模态内的负 z 背景”与装饰背景。
+        rootZIndex: stacking ? stacking.rootZIndex : null,
+        renderedOpacity: stacking ? renderedOpacityOfFacts(stacking) : 1,
+        // 裁剪后的可见矩形：完全被祖先裁掉时已在上面剔除。
+        visibleRect: {
+          x: Math.round(visibleRect.left),
+          y: Math.round(visibleRect.top),
+          width: Math.round(visibleRect.width),
+          height: Math.round(visibleRect.height),
+        },
+        coverage: vw > 0 && vh > 0 && visibleRect.width > 0 && visibleRect.height > 0
+          ? Math.round((visibleRect.width * visibleRect.height) / (vw * vh) * 1000) / 1000
           : null,
       });
     };
@@ -170,6 +325,9 @@
       pointerEvents: style.pointerEvents,
       inert,
       ownOverlay: isOwnOverlayNode(el),
+      // 落点是否只是画在正常流之后的装饰背景（负 z-index / 文档壳），不是真正的遮挡前景。
+      behindPageNormalFlow: isBehindPageNormalFlow(el),
+      renderedOpacity: renderedOpacityOf(el),
       // 页面侧层/affordance 事实：agent 在按坐标动作前可以判断落点会激活/输入/滚动什么。
       layer: layerFactsOf(el),
       affordance: affordanceFactsOf(el),

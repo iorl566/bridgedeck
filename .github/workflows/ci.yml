@@ -34,13 +34,16 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
-      - name: Unit tests
+      - name: Unit tests (pure Node；真实浏览器用例在 tests/browser，由 browser job 跑)
         shell: bash
         run: node --test --test-concurrency=1 tests/unit/*.test.mjs
 
-      - name: Reference mirror tests
+      - name: Browser suite split guard (pure Node)
         shell: bash
-        run: node --test tests/reference/*.test.mjs
+        run: node --test tests/browser/browser-suite-split.test.mjs
+
+      - name: Quality gates (determinism / idempotency / explainability / antifragility)
+        run: node tools/quality/run.mjs --check --quiet
 
       - name: Protocol gate
         run: node tools/protocol-check.mjs
@@ -65,6 +68,32 @@ jobs:
 
       - name: CLI smoke
         run: node cli/bridge.mjs --version
+
+  browser:
+    name: browser (windows-latest)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Node version
+        run: node --version
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Detect headless browser
+        shell: bash
+        run: |
+          node --input-type=module -e "import { findBrowser } from './tools/lib/overlay-dom-harness.mjs'; const browser = findBrowser(); console.log('browser=' + browser); if (!browser) process.exit(1);"
+
+      - name: Browser tests (真实 headless Chromium，串行)
+        shell: bash
+        run: npm run test:browser
 
   package:
     name: package (${{ matrix.platform }}-${{ matrix.arch }})

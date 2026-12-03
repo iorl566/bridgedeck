@@ -5,7 +5,7 @@
 //      validatePostconditionFixtures 必须报出具体码；
 //   2) 结构层：注入篡改的义务/义务表时，validateObligation /
 //      validateObligationTable 必须报出 id 与原因；
-//   3) 行为层：validateEngineBehavior 对真实 165 方法零问题，对未知方法报错；
+//   3) 行为层：validateEngineBehavior 对真实 166 方法零问题，对未知方法报错；
 //   4) auditObligations / obligationSnapshot 汇总通过，且全部数据可 JSON 序列化。
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -70,20 +70,20 @@ test('auditObligations：默认全量审计零问题（夹具 + 结构 + 行为�
 test('obligationSnapshot：形状、计数、夹具覆盖与 ok 标记', () => {
   const snapshot = obligationSnapshot();
   assert.equal(snapshot.ok, true);
-  assert.equal(snapshot.methods, 165);
-  assert.equal(snapshot.obligations.methods, 165);
+  assert.equal(snapshot.methods, 166);
+  assert.equal(snapshot.obligations.methods, 166);
   assert.equal(snapshot.obligations.obligations, ALL_METHODS.reduce((sum, method) => sum + obligationsFor(method).length, 0));
   assert.equal(snapshot.fixtures.preSatisfied, PRE_CODES.length);
   assert.equal(snapshot.fixtures.preViolated, PRE_CODES.length);
   assert.equal(snapshot.fixtures.postSatisfied, POST_CODES.length);
   assert.ok(snapshot.fixtures.postContradiction > 20);
-  assert.equal(snapshot.risks.counts.safe + snapshot.risks.counts.guarded + snapshot.risks.counts.risky, 165);
+  assert.equal(snapshot.risks.counts.safe + snapshot.risks.counts.guarded + snapshot.risks.counts.risky, 166);
   assert.equal(snapshot.features.length, 15);
   assert.deepEqual([...snapshot.dimensions], [...OBLIGATION_DIMENSIONS]);
   assert.deepEqual([...snapshot.stages], ['preflight', 'settle', 'replay', 'recovery']);
   assert.deepEqual(snapshot.auditErrors, []);
   const wire = JSON.parse(JSON.stringify(snapshot));
-  assert.equal(wire.methods, 165);
+  assert.equal(wire.methods, 166);
   assert.deepEqual(wire.auditErrors, []);
 });
 
@@ -178,7 +178,7 @@ test('validatePostconditionFixtures 负例：缺满足夹具 / 满足夹具判�
 // 3. 结构层校验器：单条义务
 // ---------------------------------------------------------------------------
 
-test('validateObligation：表内每条义务都自洽（165 方法全量）', () => {
+test('validateObligation：表内每条义务都自洽（166 方法全量）', () => {
   for (const method of ALL_METHODS) {
     for (const obligation of obligationsFor(method)) {
       assert.deepEqual(validateObligation(obligation), [], obligation.id);
@@ -296,7 +296,7 @@ test('validateObligationTable 负例：缺方法 / 多方法 / id 篡改 / 重�
 // 5. 行为层校验器
 // ---------------------------------------------------------------------------
 
-test('validateEngineBehavior：真实 165 方法零问题', () => {
+test('validateEngineBehavior：真实 166 方法零问题', () => {
   const issues = validateEngineBehavior();
   assert.deepEqual(issues, []);
   assert.deepEqual(validateEngineBehavior(['click', 'observe', 'video.start']), []);
@@ -322,7 +322,7 @@ test('义务值与状态机快照逐项同源（pre/post/effectState/idempotent/
   }
 });
 
-test('派生校验器与构建器互证：重新构建的 165 行全部通过结构校验', () => {
+test('派生校验器与构建器互证：重新构建的 166 行全部通过结构校验', () => {
   for (const method of ALL_METHODS) {
     const rebuilt = buildObligationsFor(method);
     for (const obligation of rebuilt) assert.deepEqual(validateObligation(obligation), [], method + ':' + obligation.id);

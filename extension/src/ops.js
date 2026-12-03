@@ -12,7 +12,19 @@ const MAX_EVENTS = 500;
 const MAX_RECORDINGS = 20;
 const MAX_SHOTS = 30;
 const SHOT_MAX_WIDTH = 320;
-const active = new Map(); // tabId -> { tabId, url, title, startedAt, events }
+// A8 record.await：轮询间隔 100–200ms（足够及时，又不会把事件循环打满）。
+const AWAIT_POLL_MS = 150;
+// 与兼容目标 tool.record_await 的 timeout_ms 缺省口径一致：30s；上限 5 分钟避免长挂。
+const AWAIT_DEFAULT_TIMEOUT_MS = 30000;
+const AWAIT_MAX_TIMEOUT_MS = 300000;
+// 录制结束后确认落盘的宽限：正常 storage.set 很快；持久化失败时不要白白耗完整个等待预算。
+const AWAIT_PERSIST_GRACE_MS = 2000;
+const active = new Map(); // tabId -> { id, tabId, url, title, startedAt, events }
+
+/** 新录制 id：start 时生成并贯穿到 stop 落盘，record.await 才能按 id 精确等待。 */
+function newRecordingId() {
+  return crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(16).slice(2);
+}
 
 /** 可选的按步骤截图：仅当录制页是当前窗口的活动标签页时截一张缩略图。 */
 async function captureStepShot(session, event) {
@@ -474,11 +486,16 @@ export async function startRecording(params = {}) {
   } catch {
     throw new Error('标签页不存在或已关闭');
   }
-  const url = String(tab.url || '');
-  if (/^(chrome|edge|about|devtools|view-source|chrome-extension):/i.test(url)) {
+  const currentUrl = String(tab.url || '');
+  if (/^(chrome|edge|about|devtools|view-source|chrome-extension):/i.test(currentUrl)) {
     throw new Error('受限页面不能录制');
   }
+ // 录制起始 URL：调用方显式传入的优先（例如 CLI/MCP 在页面还没导航完时给出的目标地址），
+ // 缺失时回落到标签页当前 URL（currentUrl，既有行为）。受限页判断仍以真实标签页 URL 为准。
+  const requestedUrl = typeof params.url === 'string' ? params.url.trim() : '';
+  const url = requestedUrl || currentUrl;
   active.set(tabId, {
+    id: newRecordingId(),
     tabId,
     windowId: tab.windowId,
     url,
@@ -514,8 +531,9 @@ export async function startRecording(params = {}) {
   }
   void clearCooperationPassthroughs(tabId);
   void showRecordOverlay(tabId, active.get(tabId).startedAt);
-  log('操作录制开始 tab=' + tabId);
-  return { ok: true, tabId, startedAt: Date.now() };
+  log('操作录制开始 tab=' + tabId + ' id=' + active.get(tabId).id);
+  // id 是 record.await（--recording）与 record.status 的稳定标识；startedAt 保持既有回包形状。
+  return { ok: true, tabId, startedAt: Date.now(), id: active.get(tabId).id };
 }
 
 export async function stopRecording(params = {}) {
@@ -577,7 +595,8 @@ export async function stopRecording(params = {}) {
   const stored = await chrome.storage.local.get(RECORDINGS_KEY);
   const list = Array.isArray(stored && stored[RECORDINGS_KEY]) ? stored[RECORDINGS_KEY] : [];
   const recording = {
-    id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
+    // 沿用 start 时生成的 id：同一条录制在 record.start/status/await/stop 里是同一个标识。
+    id: session.id || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
     tabId,
     url: session.url,
     title: session.title,
@@ -668,7 +687,136 @@ export async function deleteRecording(params = {}) {
 }
 
 export function activeRecordings() {
-  return { ok: true, active: [...active.values()].map((session) => ({ tabId: session.tabId, url: session.url, startedAt: session.startedAt, events: session.events.length })) };
+  return { ok: true, active: [...active.values()].map((session) => ({ id: session.id, tabId: session.tabId, url: session.url, startedAt: session.startedAt, events: session.events.length })) };
+}
+
+// ===========================================================================
+// A8 record.await —— 等待录制结束/落盘完成（对齐 0.6 基线 tool.record_await）
+//
+// 语义（全部不抛错，超时是正常结果而不是失败）：
+// - 指定 recording（录制 id）：等该录制结束且历史库里能查到；若它既不在活跃集合、历史库
+//   里也没有，立即返回 found:false（不假装等到了）。
+// - 省略 recording：等当前 tab 的活跃录制结束；没有活跃录制立即返回 { active:false, waitedMs:0 }。
+// - 超时：{ ok:true, timedOut:true, active:true, waitedMs }（active 表示还没等到）。
+// - 轮询间隔 AWAIT_POLL_MS，总预算受 params.timeoutMs 约束（缺省 30s，上限 5 分钟）。
+// ===========================================================================
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** 把一次等待预算归一成 [1, AWAIT_MAX_TIMEOUT_MS] 的整数毫秒。 */
+function awaitTimeoutOf(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number) || number <= 0) return AWAIT_DEFAULT_TIMEOUT_MS;
+  return Math.min(Math.max(Math.round(number), 1), AWAIT_MAX_TIMEOUT_MS);
+}
+
+/** 录制摘要：结果里只带稳定、可判定事实，不把整份 events 复制出来。 */
+function recordingSummary(recording) {
+  if (!recording || typeof recording !== 'object') return null;
+  return {
+    id: String(recording.id || ''),
+    tabId: Number.isInteger(recording.tabId) ? recording.tabId : null,
+    startedAt: Number(recording.startedAt) || null,
+    endedAt: Number(recording.endedAt) || null,
+    events: Array.isArray(recording.events) ? recording.events.length : Number(recording.events) || 0,
+  };
+}
+
+async function storedRecordingList() {
+  const stored = await chrome.storage.local.get(RECORDINGS_KEY);
+  return Array.isArray(stored && stored[RECORDINGS_KEY]) ? stored[RECORDINGS_KEY] : [];
+}
+
+function isActiveRecordingId(recordingId) {
+  for (const session of active.values()) {
+    if (session.id === recordingId) return true;
+  }
+  return false;
+}
+
+/**
+ * 在剩余预算内等历史库里出现指定录制（落盘完成）；超出预算返回 null。
+ * 预算 <= 0 时仍然读一次（stop 刚返回的常见路径已经落盘）。
+ */
+async function waitForStoredRecording(recordingId, remainingMs) {
+  const deadline = Date.now() + Math.max(0, remainingMs);
+  for (;;) {
+    const list = await storedRecordingList();
+    const hit = list.find((item) => item && item.id === recordingId);
+    if (hit) return hit;
+    if (Date.now() >= deadline) return null;
+    await sleep(Math.min(AWAIT_POLL_MS, Math.max(1, deadline - Date.now())));
+  }
+}
+
+/** 等“同一 tab、同一 startedAt”的录制出现在历史库（省略 recording 时的落盘确认）。 */
+async function waitForStoredRecordingMatch({ tabId, startedAt }, remainingMs) {
+  const deadline = Date.now() + Math.max(0, remainingMs);
+  for (;;) {
+    const list = await storedRecordingList();
+    const hit = list.find((item) => item && Number(item.tabId) === Number(tabId) && Number(item.startedAt) === Number(startedAt));
+    if (hit) return hit;
+    if (Date.now() >= deadline) return null;
+    await sleep(Math.min(AWAIT_POLL_MS, Math.max(1, deadline - Date.now())));
+  }
+}
+
+/**
+ * record.await 的扩展实现：等录制结束（并尽可能确认落盘）。
+ * @param {{tabId?:number, timeoutMs?:number, recording?:string}} params
+ */
+export async function awaitRecording(params = {}) {
+  const startedAt = Date.now();
+  const elapsed = () => Date.now() - startedAt;
+  const timeoutMs = awaitTimeoutOf(params.timeoutMs);
+  const remaining = () => Math.max(0, timeoutMs - elapsed());
+  const requestedId = typeof params.recording === 'string' ? params.recording.trim() : '';
+  const tabId = Number(params.tabId);
+
+  if (requestedId) {
+    // 指定录制：先等它从活跃集合消失，再等它落盘。
+    if (!isActiveRecordingId(requestedId)) {
+      const stored = await waitForStoredRecording(requestedId, Math.min(remaining(), AWAIT_POLL_MS));
+      if (stored) {
+        return { ok: true, active: false, found: true, waitedMs: elapsed(), recording: recordingSummary(stored) };
+      }
+      // 既不在录、也不在历史库：没有可等的对象，立即返回并如实标 found:false。
+      return { ok: true, active: false, found: false, waitedMs: elapsed(), recording: { id: requestedId } };
+    }
+    while (isActiveRecordingId(requestedId)) {
+      if (remaining() <= 0) {
+        return { ok: true, timedOut: true, active: true, waitedMs: elapsed(), recording: { id: requestedId } };
+      }
+      await sleep(Math.min(AWAIT_POLL_MS, remaining()));
+    }
+    const stored = await waitForStoredRecording(requestedId, Math.min(remaining(), AWAIT_PERSIST_GRACE_MS));
+    if (stored) return { ok: true, active: false, found: true, waitedMs: elapsed(), recording: recordingSummary(stored) };
+    // 录制已结束但落盘未在预算内完成：不谎报"落盘完成"。
+    return { ok: true, active: false, found: false, waitedMs: elapsed(), recording: { id: requestedId } };
+  }
+
+  // 省略 recording：等当前 tab 的活跃录制结束（没有就立即返回）。
+  const session = Number.isInteger(tabId) ? active.get(tabId) : null;
+  if (!session) return { ok: true, active: false, waitedMs: 0 };
+  const identity = { tabId: session.tabId, startedAt: session.startedAt };
+  while (active.has(tabId)) {
+    if (remaining() <= 0) {
+      return { ok: true, timedOut: true, active: true, tabId, waitedMs: elapsed() };
+    }
+    await sleep(Math.min(AWAIT_POLL_MS, remaining()));
+  }
+  const stored = await waitForStoredRecordingMatch(identity, Math.min(remaining(), AWAIT_PERSIST_GRACE_MS));
+  return {
+    ok: true,
+    active: false,
+    tabId,
+    waitedMs: elapsed(),
+    ...(stored
+      ? { persisted: true, recording: recordingSummary(stored) }
+      : { persisted: false }),
+  };
 }
 
 export function collectEvent(tabId, event) {

@@ -64,3 +64,48 @@ reports/gate/*.log
 # 参考对比包（本地比对用，不入库；体积大且可再下载）
 /bsk-*.zip
 /bsk-*.tar.gz
+
+# ============================================================
+# 仓库卫生（对齐 0.6 基线仓库根：只留产品与用户文档）
+# 说明：以下路径保留在本地磁盘，但从 Git 移除；node tools/repo-clean.mjs --check 校验。
+# ============================================================
+
+# 过程材料：门禁/性能实测、内部分析、阶段报告、UI 改造截图
+reports/
+docs/analysis/
+docs/assets/overlay-ui/
+docs/BSK-*.md
+docs/MIGRATION*.md
+docs/PHASE[0-9]*-*.md
+docs/RUST-MIGRATION*.md
+docs/SOAK-*.md
+docs/PERF-*.md
+docs/PERFORMANCE-*.md
+docs/BENCHMARKS.md
+docs/FUNCTION-MATRIX.md
+docs/MCP-PARAM-*.md
+docs/MCP-SURFACE.md
+docs/ERROR-CODE-ALIASES.md
+docs/COMPAT-RPC.md
+docs/REAL-SITE-REGRESSION.md
+docs/R[0-9]*-REPORT.md
+docs/OVERLAY-UI-REDESIGN.md
+docs/0.4.5-REMAINING-GAPS.md
+docs/DECISIONS*.md
+repo-clean-commands.txt
+
+# 迁移镜像：Node-only 产品（0.4.5）不再使用，本地保留作对照
+/apps/
+/crates/
+/packages/
+/.cargo/
+/Cargo.toml
+/Cargo.lock
+/pnpm-lock.yaml
+/rust-toolchain.toml
+/rustfmt.toml
+/clippy.toml
+/deny.toml
+/ci/rust/
+/tools/migration/
+/.github/workflows/rust-ci.yml

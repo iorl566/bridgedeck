@@ -424,7 +424,7 @@ TOOL_CATALOG = {
     },
     'browser_session_start': {
         'tier': 'mutate', 'approval_required': False, 'approval_always': False, 'timeout_ms': 120000,
-        'methods': ('session.start',), 'required': (), 'additional_properties': False,
+        'methods': ('session.start', 'navigate'), 'required': (), 'additional_properties': False,
         'open_world': True, 'idempotent': False,
         'props': (
             ('browser', {'type': 'string'}),
@@ -436,6 +436,8 @@ TOOL_CATALOG = {
             ('controller_color', {'type': 'string'}),
             ('width', {'type': 'integer', 'minimum': 1, 'maximum': 10000}),
             ('height', {'type': 'integer', 'minimum': 1, 'maximum': 10000}),
+            ('url', {'type': 'string', 'minLength': 1}),
+            ('wait_until', {'type': 'string', 'enum': ('load', 'domcontentloaded', 'networkidle', 'commit')}),
         ),
         'pagination': None,
     },
@@ -637,7 +639,7 @@ TOOL_CATALOG = {
         'props': (
             ('session', {'type': 'string', 'minLength': 1}),
             ('url', {'type': 'string', 'minLength': 1, 'maxLength': 8192}),
-            ('wait_until', {'type': 'string', 'enum': ('load', 'domcontentloaded', 'networkidle')}),
+            ('wait_until', {'type': 'string', 'enum': ('load', 'domcontentloaded', 'networkidle', 'commit')}),
             ('timeout_ms', {'type': 'integer', 'minimum': 1}),
         ),
         'pagination': None,
@@ -717,7 +719,7 @@ TOOL_CATALOG = {
     },
     'browser_extract': {
         'tier': 'read', 'approval_required': False, 'approval_always': False, 'timeout_ms': 60000,
-        'methods': ('extract',), 'required': ('selector',), 'additional_properties': False,
+        'methods': ('extract',), 'required': (), 'additional_properties': False,
         'open_world': True, 'idempotent': True,
         'props': (
             ('session', {'type': 'string', 'minLength': 1}),
@@ -776,6 +778,7 @@ TOOL_CATALOG = {
             ('overlap', {'type': 'number'}),
             ('format', {'type': 'string', 'enum': ('png', 'jpeg', 'webp')}),
             ('quality', {'type': 'integer', 'minimum': 1, 'maximum': 100}),
+            ('overwrite', {'type': 'boolean'}),
             ('session', {'type': 'string'}),
         ),
         'pagination': {
@@ -792,6 +795,7 @@ TOOL_CATALOG = {
         'props': (
             ('longshot_id', {'type': 'string'}),
             ('out', {'type': 'string'}),
+            ('overwrite', {'type': 'boolean'}),
             ('session', {'type': 'string'}),
         ),
         'pagination': {
@@ -838,6 +842,7 @@ TOOL_CATALOG = {
             ('page_ranges', {'type': 'string'}),
             ('margins', {'type': 'object'}),
             ('scale', {'type': 'number', 'minimum': 0.1, 'maximum': 2}),
+            ('overwrite', {'type': 'boolean'}),
             ('session', {'type': 'string'}),
         ),
         'pagination': None,
@@ -1219,6 +1224,8 @@ TOOL_CATALOG = {
             ('recording', {'type': 'string'}),
             ('timeout_ms', {'type': 'integer', 'minimum': 1}),
             ('recording_id', {'type': 'string'}),
+            ('out', {'type': 'string'}),
+            ('overwrite', {'type': 'boolean'}),
         ),
         'pagination': None,
     },
@@ -1336,7 +1343,7 @@ TOOL_CATALOG = {
         'props': (
             ('session', {'type': 'string'}),
             ('policy', {'type': 'string', 'enum': ('auto', 'strict', 'target')}),
-            ('match_text', {'type': 'string'}),
+            ('match_text', {'type': ('string', 'array'), 'maxItems': 20, 'items_type': 'string'}),
             ('context_lines', {'type': 'integer', 'minimum': 0, 'maximum': 20}),
             ('wait_for', {'type': 'string'}),
             ('wait_not', {'type': 'string'}),
@@ -1731,8 +1738,6 @@ TOOL_CATALOG = {
             ('id', {'type': 'string', 'minLength': 1}),
             ('timeout_ms', {'type': 'integer', 'minimum': 1}),
             ('operation_id', {'type': 'string', 'minLength': 1}),
-            ('out', {'type': 'string'}),
-            ('overwrite', {'type': 'boolean'}),
         ),
         'pagination': None,
     },
@@ -1816,7 +1821,7 @@ TOOL_CATALOG = {
     },
     'browser_record_await': {
         'tier': 'mutate', 'approval_required': False, 'approval_always': False, 'timeout_ms': 120000,
-        'methods': ('record.status',), 'required': (), 'additional_properties': False,
+        'methods': ('record.await',), 'required': (), 'additional_properties': False,
         'open_world': True, 'idempotent': False,
         'props': (
             ('session', {'type': 'string'}),

@@ -183,6 +183,9 @@ const METHOD_EXEMPTIONS = [
   { reason: '协作 hold：扩展/CLI 控制面方法，MCP 只暴露 cooperate.sync', methods: ['cooperate.hold'] },
   { reason: '视频内部管理：校验/丢弃由 CLI video 流程使用，工具面只覆盖 start/stop/save/list/recover', methods: ['video.discard', 'video.verify'] },
   { reason: 'trace.status：MCP 只暴露 trace start/stop，status 未做独立工具', methods: ['trace.status'] },
+  // A8：record.await 成为 MCP 工具 browser_record_await 的方法映射后，record.status 不再被任何
+  // MCP/插件工具引用；录制状态由 CLI `record status` 与 record.await/stop 的返回体承载。
+  { reason: '录制状态查询：MCP/插件工具面不单独暴露 record.status，由 CLI record status 与 record.await/stop 的返回体承载', methods: ['record.status'] },
   { reason: 'plan/操作队列内部方法：由 plan/step CLI 内部驱动', methods: ['step'] },
   { reason: 'WebMCP 实验面：尚未进入 MCP/插件工具面', methods: ['webmcp.list', 'webmcp.call'] },
   { reason: '标签页策略：租约与策略内部方法，工具面用 borrow/close 承载', methods: ['tab.policy'] },
@@ -199,10 +202,10 @@ function mcpExemptions() {
   return MCP_NAMES.filter((name) => MCP_TO_PLUGIN[name] && !Array.isArray(MCP_TO_PLUGIN[name]));
 }
 
-test('三方清单规模（真实来源）：MCP 67 工具 / 插件 37 工具 / canonical 165 方法', () => {
+test('三方清单规模（真实来源）：MCP 67 工具 / 插件 37 工具 / canonical 166 方法', () => {
   assert.equal(MCP_NAMES.length, 100, 'MCP 工具数变化：' + MCP_NAMES.length);
   assert.equal(PLUGIN_NAMES.length, 37, '插件工具数变化：' + PLUGIN_NAMES.length);
-  assert.equal(CANONICAL_METHODS.length, 165, 'canonical 方法数变化：' + CANONICAL_METHODS.length);
+  assert.equal(CANONICAL_METHODS.length, 166, 'canonical 方法数变化：' + CANONICAL_METHODS.length);
 });
 
 test('MCP 工具 ↔ 协议方法映射完整', () => {

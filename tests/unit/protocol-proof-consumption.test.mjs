@@ -381,12 +381,12 @@ test('compatibilityReport 新增 obligations/upgradePlan/matrix，既有字段�
   assert.equal(report.denied.includes('video'), true);
   // 新增段
   assert.ok(report.obligations);
-  assert.equal(report.obligations.dimensions.methods, 165);
+  assert.equal(report.obligations.dimensions.methods, 166);
   assert.ok(report.obligations.risks.counts.risky > 0);
   assert.equal(report.obligations.features.length, 15);
   assert.equal(report.upgradePlan.from, '1.8');
   assert.equal(report.upgradePlan.verdict, 'major-incompatible');
-  assert.equal(report.matrix.methods, 165);
+  assert.equal(report.matrix.methods, 166);
   assert.equal(report.matrix.monotonic, true);
   assert.equal(report.matrix.selfCheck.ok, true);
   // 全量可 JSON 序列化（status/doctor 直接输出）
@@ -396,7 +396,7 @@ test('compatibilityReport 新增 obligations/upgradePlan/matrix，既有字段�
 });
 
 test('METHOD_EFFECT 与协议版本事实未被第二轮改动（默认语义不变）', () => {
-  assert.equal(METHOD_NAMES.length, 165);
+  assert.equal(METHOD_NAMES.length, 166);
   assert.equal(FEATURE_NAMES.length, 15);
   assert.equal(compareProtocol(PROTOCOL_BASELINE, PROTOCOL_CURRENT) < 0, true);
   // 1.8 legacy 非 gated 调用继续放行；1.9 基线及以上 gated 能力放行

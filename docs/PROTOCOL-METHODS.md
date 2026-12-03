@@ -126,6 +126,7 @@
 | `plan` | mutation | session |
 | `press` | mutation | session |
 | `read` | read | session |
+| `record.await` | read | session |
 | `record.list` | read | session |
 | `record.start` | mutation | session |
 | `record.status` | read | session |
@@ -300,6 +301,7 @@ partial=结果可能部分返回；unknown=派发后可能无法证明是否生�
 | `plan` | session | control_plane | no | yes | ledger |
 | `press` | session | browser_mutation | no | yes | observe |
 | `read` | session | passive_read | no | no | none |
+| `record.await` | session | control_plane | no | no | none |
 | `record.list` | session | control_plane | no | no | none |
 | `record.start` | session | browser_mutation | no | yes | status:record.status |
 | `record.status` | session | control_plane | no | no | none |

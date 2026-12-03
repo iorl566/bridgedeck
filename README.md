@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://microsoftedge.microsoft.com/addons/detail/ieflpefpmlmmlfgmpfakaglhgmcbcnig"><img src="https://img.shields.io/badge/version-0.3.1-2f6fed" alt="version" />
+  <a href="https://microsoftedge.microsoft.com/addons/detail/ieflpefpmlmmlfgmpfakaglhgmcbcnig"><img src="https://img.shields.io/badge/version-0.4.5-2f6fed" alt="version" />
   <img src="https://img.shields.io/badge/Edge%20%E5%8A%A0%E8%BD%BD%E9%A1%B9-%E5%AE%89%E8%A3%85%E6%89%A9%E5%B1%95-2f6fed" alt="Edge 加载项" /></a>
   <a href="https://github.com/iorl566/bridgedeck/releases/latest"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-Windows%20%E5%AE%89%E8%A3%85%E5%8C%85-0b1220" alt="下载" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-64748b" alt="MIT" /></a>
@@ -24,7 +24,7 @@
   <a href="#第一个任务">第一个任务</a> ·
   <a href="#浏览器控制与隐私">隐私</a> ·
   <a href="#文档导航">文档</a> ·
-  <a href="docs/releases/0.3.1.md">更新日志</a>
+  <a href="docs/releases/0.4.5.md">更新日志</a>
 </p>
 
 **BridgeDeck 把你的 AI Agent 连接到 Chrome 或 Microsoft Edge，直接使用你已有的登录状态。** 交给它读取、点击、填表或排查问题；任务在独立的 **Agent Window** 中运行，需要时由你接手。已有标签页需要显式借用，任务结束后归还。默认只连接本机 daemon，不经过云端。
@@ -46,7 +46,7 @@ BridgeDeck 不绑定模型，也不要求换 Agent。只要能调用本地命令
 | 接入方式 | 入口 | 适合 |
 | --- | --- | --- |
 | **CLI** | `bridge` / `node cli/bridge.mjs` | Codex、Claude Code、Cursor 等能跑 Shell 的 Agent |
-| **MCP** | `node mcp/server.mjs`（92 个工具） | 支持 MCP 的客户端 |
+| **MCP** | `node mcp/server.mjs`（100 个工具） | 支持 MCP 的客户端 |
 | **DSH 插件** | `dsh-plugin/`（37 个工具） | DeepSeek Harness，带任务预览与截图结果 |
 | **Node/Python SDK** | `import { connect } from 'browser-bridge/sdk'` / `sdk/python/browser_bridge.py` | 写 Node/TypeScript 或 Python 脚本、集成测试 |
 | **内嵌技能** | `bridge install-skill` | 支持 skill 的宿主，一条命令装上使用说明 |
@@ -107,7 +107,7 @@ irm https://raw.githubusercontent.com/iorl566/bridgedeck/main/install-online.ps1
 .\install-online.ps1 -Dest D:\Apps\BridgeDeck -AddToPath
 ```
 
-也可以从 [Releases](https://github.com/iorl566/bridgedeck/releases/latest) 手动下载 `BridgeDeckSetup-0.3.1.exe` 或 `BridgeDeck-cli-0.3.1-win32-x64.zip`。安装器目前是自签名，Windows 会显示"未知发布者"；发布流水线支持 EV 签名，证书配置见 [Windows 签名](docs/windows-signing.md)。
+也可以从 [Releases](https://github.com/iorl566/bridgedeck/releases/latest) 手动下载 `BridgeDeckSetup-0.4.5.exe` 或 `BridgeDeck-cli-0.4.5-win32-x64.zip`。安装器目前是自签名，Windows 会显示"未知发布者"；发布流水线支持 EV 签名，证书配置见 [Windows 签名](docs/windows-signing.md)。
 
 ### 方案 B2：macOS / Linux
 
@@ -115,8 +115,8 @@ irm https://raw.githubusercontent.com/iorl566/bridgedeck/main/install-online.ps1
 
 ```sh
 # macOS（Apple Silicon / Intel）与 Linux（x64 / arm64）
-tar -xzf BridgeDeck-cli-0.3.1-darwin-arm64.tar.gz   # 或 darwin-x64 / linux-x64 / linux-arm64
-cd BridgeDeck-cli-0.3.1-darwin-arm64
+tar -xzf BridgeDeck-cli-0.4.5-darwin-arm64.tar.gz   # 或 darwin-x64 / linux-x64 / linux-arm64
+cd BridgeDeck-cli-0.4.5-darwin-arm64
 sh install.sh --add-to-path
 bridge status
 ```
@@ -152,7 +152,7 @@ Agent 会按指南把 CLI 与 daemon 装到用户目录（`%LOCALAPPDATA%\Bridge
 ## 打包与体积
 
 发布扩展包使用**我们自己的源码树打包**（`node tools/build-extension.mjs`）：把 `extension/` 逐文件
-校验后打成 `dist/BridgeDeck-extension-<version>.zip`（当前 **426 个文件 / 约 3.6 MB**），保持模块边界、
+校验后打成 `dist/BridgeDeck-extension-<version>.zip`（文件数与体积随构建变化，以 `dist/` 实际产物为准），保持模块边界、
 方便审核与按文件升级；`tools/verify-extension-package.mjs` 会解压校验 manifest、service worker、
 content script 与全部静态 import 引用。
 
@@ -256,11 +256,11 @@ BridgeDeck 没有必须使用的云服务，也不收集产品遥测。扩展不
 | `bridge wait-for-navigation` | （无子命令） | `read_only`（只读） | 等待页面导航完成 |
 | `bridge video` | start / stop / status / save / verify / durability / list / prune / discard / recover / info / merge / split / trim | `browser_mutation`（浏览器状态变更）<br>`read_only`（只读）<br>`daemon_state`（daemon 状态变更）<br>`local_write`（本地写入） | 录屏：开始/停止/查询/保存/校验/恢复/裁剪/合并/分段/清理 |
 | `bridge longshot` | recover | `local_write`（本地写入） | 长截图：从落盘分片恢复整图（校验 hash/缺片） |
-| `bridge record` | start / stop / status / list / export | `browser_mutation`（浏览器状态变更）<br>`read_only`（只读）<br>`local_write`（本地写入） | 操作录制：记录用户操作并导出 Trace v3 |
+| `bridge record` | start / stop / status / await / list / export | `browser_mutation`（浏览器状态变更）<br>`read_only`（只读）<br>`local_write`（本地写入） | 操作录制：记录用户操作并导出 Trace v3 |
 | `bridge debug` | start / stop / status / requests / request / console / pages / performance / aggregate / duplicates / coverage / capabilities / pinned / pin / unpin / activity / operations / operation / journal / history / har / har-import / ws / export / archive / archives / query / evidence / analyze / rule_add / rule_list / rule_enable / rule_disable / rule_remove / rule_clear / rule_export / rule_import / fetch_probe / replay | `browser_mutation`（浏览器状态变更）<br>`read_only`（只读）<br>`local_write`（本地写入） | 调试采集：请求/控制台/WS/性能/规则/HAR/证据/归档/操作审计 |
 | `bridge trace` | start / status / stop / diff / summary / view | `browser_mutation`（浏览器状态变更）<br>`read_only`（只读）<br>`local_write`（本地写入） | 性能追踪：start/stop/status 采集，summary/diff/view 离线分析 |
 
-覆盖面：16 个命令 / 111 个子命令；参数层严格校验（未知 flag / 子命令 / 枚举越界在发 RPC 前退出 2）。
+覆盖面：16 个命令 / 112 个子命令；参数层严格校验（未知 flag / 子命令 / 枚举越界在发 RPC 前退出 2）。
 支持 `--dry-run` 预检（该命令全部子命令）：`video`、`longshot`、`record`、`debug`、`trace`。
 <!-- bridge-commands:end -->
 
@@ -271,7 +271,7 @@ CLI、daemon、扩展、DSH 插件应保持同一版本使用新功能。
 推荐用一条命令完成“装新 → 试跑 → 原端口重启”：
 
 ```sh
-bridge update install --from BridgeDeck-cli-0.3.1-linux-x64.tar.gz
+bridge update install --from BridgeDeck-cli-0.4.5-linux-x64.tar.gz
 ```
 
 它会先停旧 daemon、备份当前安装、覆盖 CLI/daemon/lib，再用**原端口**启动新 daemon 并校验版本；启动失败或版本不符会自动回滚并重启旧版本。备份保留在安装目录的 `.rollback/` 下，也可以手动回滚：
@@ -287,7 +287,7 @@ bridge update install --rollback .rollback/<timestamp>/
 3. 再更新扩展（商店更新，或重新加载解压目录）；
 4. 最后更新 DSH 插件并重启 profile。
 
-商店版本会因审核滞后于仓库；本 README 描述的是当前仓库能力。版本变化见 [更新日志](docs/releases/0.3.1.md) 与 [Releases](https://github.com/iorl566/bridgedeck/releases)。
+商店版本会因审核滞后于仓库；本 README 描述的是当前仓库能力。版本变化见 [更新日志](docs/releases/0.4.5.md) 与 [Releases](https://github.com/iorl566/bridgedeck/releases)。
 
 ## 文档导航
 
@@ -325,13 +325,11 @@ node tools/e2e.mjs                  # 端到端（默认同步 docs/assets 截�
 node tools/build-extension.mjs      # 重建扩展 zip（dist/BridgeDeck-extension-<version>.zip）
 node tools/package-portable.mjs     # 当前平台便携包（Windows zip / macOS+Linux tar.gz）
 node tools/package-portable.mjs --platform linux --arch arm64   # 交叉打包（下载对应 Node 运行时）
-bash tools/build-macos-pkg.sh --stage <dir> --version 0.3.1 --out dist/x.pkg   # 仅 macOS
+bash tools/build-macos-pkg.sh --stage <dir> --version 0.4.5 --out dist/x.pkg   # 仅 macOS
 node tools/release.mjs --check      # 发布产物一致性
 ```
 
-CI 共 5 条流水线：`ci.yml`（三平台测试 + 交叉打包）、`publish-cli.yml`（手动预发布）、`release-cli.yml`、`release-extension.yml`、`release-dsh-plugin.yml`（tag 触发发布）。
-
-最近结果：运行时单测 **464/464**、参考镜像测试 **507/507**、CLI **155/155**、MCP **10/10**、DSH 插件 **26/26**、Python SDK **8/8**、protocol-check 全绿（`handlersNotInProtocol=[]`、`extensionWithoutHandler=[]`、`protocolUnclassified=[]`、`localWithoutRoute=[]`、`schemaMissing=[]`）、真实 Edge E2E **145/147 通过（2 项因借用确认安全策略跳过）**。
+CI 共 10 条流水线：`ci.yml`（三平台测试 + 交叉打包）、`quality.yml`、`real-browser-e2e.yml`、`publish-cli.yml`（手动预发布）、`release-all.yml`、`release-cli.yml`、`release-extension.yml`、`release-dsh-plugin.yml`、`release-store.yml`、`sign-release.yml`。
 
 ```text
 cli/            CLI 入口
@@ -339,19 +337,25 @@ daemon/         本机 WebSocket daemon
 extension/      MV3 扩展（src/ 为逐模块镜像）
 lib/            共享库
 mcp/            MCP server
+protocol/       协议清单与冻结产物
 sdk/            Node SDK（Playwright 风格薄封装）
 dsh-plugin/     DSH 宿主插件
 skill/          内嵌 Agent 技能
+translation/    多语言文案
+vendor/quickjs/ 运行时依赖（exec 沙箱）
+bin/            CLI 启动器
 tests/          单测与调用方自测
 tools/          E2E、构建、签名、发布校验
 docs/           用户文档与发布记录
 ```
 
+仓库只提交产品与用户文档：过程材料（`reports/`、阶段/对比报告、内部分析）、迁移镜像（`apps/`、`crates/`、`packages/` 等 0.4 基线遗留栈）与临时产物都留在本地磁盘、不入库。规则与一次性清理步骤见 [docs/repo-layout.md](docs/repo-layout.md)，校验命令 `npm run repo:check`。
+
 欢迎通过 [Issues](https://github.com/iorl566/bridgedeck/issues) 报告问题或提出建议；附浏览器证据前请先移除敏感数据。提交较大改动前建议先跑上面这组测试。
 
 ## 质量与可验证性
 
-- **测试**：单测 5,052、CLI 自检 404、MCP 自检 216、Python 181；真实 Edge E2E **222 条**（JS 与 TS 产物双栈，均含公开用例）。
+- **测试**（2026-12-03 口径）：单测 5,356、CLI 自检 404、MCP 自检 216、Python 181；真实 Edge E2E **222 条**（JS 与 TS 产物双栈，均含公开用例）。
 - **门禁**：协议 4 门禁、质量/长尾/性能预算/体量/依赖/文档/编码/模块加载等 15+ 类，全部可本地复跑。
 
 

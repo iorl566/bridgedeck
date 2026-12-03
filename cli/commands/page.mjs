@@ -33,6 +33,10 @@ function parseBooleanFlag(flags, name) {
   throw new ArgError('--' + name + ' 需要 true|false，收到 "' + raw + '"');
 }
 
+// 与 lib/schemas.mjs press.holdMs 的 maximum(60000) 一致：CLI 只做上限校验，
+// 不再按 “命令 budget - 500” 静默夹取值——超时语义统一由扩展侧 keyboard.js 给出。
+const MAX_PRESS_HOLD_MS = 60_000;
+
 export function createPageCommand({
   withControl,
   withSession,
@@ -112,7 +116,7 @@ export function createPageCommand({
 
 function normalizeWaitUntil(value) {
   if (value === undefined) return 'domcontentloaded';
-  const allowed = ['load', 'domcontentloaded', 'commit'];
+  const allowed = ['load', 'domcontentloaded', 'networkidle', 'commit'];
   const text = String(value);
   if (!allowed.includes(text)) throw new ArgError('--wait-until 只接受 ' + allowed.join('|'));
   return text;
@@ -127,16 +131,12 @@ function normalizeWaitUntil(value) {
       const url = requirePos(pos, 1, '<url>');
       const waitUntil = normalizeWaitUntil(flags['wait-until']);
  // PROTOCOL §5.2 的 navigate 没有 noFocus 参数；窗口聚焦由 session start --no-focus 决定。
- // CLI 默认在 domcontentloaded 就返回：重页面（GitHub 等）不再卡到 60s；需要完整 load 用 --wait-until load。
-      const navParams = { url };
-      if (waitUntil === 'commit') navParams.timeoutMs = 800;
-      else if (waitUntil === 'domcontentloaded') navParams.timeoutMs = 2000;
+ // wait_until 四个阶段由扩展侧真正执行；CLI 只透传参数并按阶段给超时预算：
+ // commit 3s（扩展内部最多等提交 2s），domcontentloaded/networkidle 用 --timeout，load 保持扩展默认。
+      const navParams = { url, waitUntil };
+      if (waitUntil === 'commit') navParams.timeoutMs = 3000;
+      else if (waitUntil === 'domcontentloaded' || waitUntil === 'networkidle') navParams.timeoutMs = timeoutOf(flags);
       const body = await callRpc('navigate', withControl(flags, navParams), Math.max(timeoutOf(flags), 15000));
-      if (body.ok && waitUntil === 'domcontentloaded') {
-        // 扩展的 navigate 已等待过 domcontentloaded（默认 2s 阶段预算），这里再补一次有界确认：
-        // 5s 足够覆盖慢页面，不能再用 30s（真实站点上会把任务时间整体翻倍）。
-        await callRpc('wait-for-navigation', withControl(flags, { waitUntil: 'domcontentloaded', timeoutMs: 5000 }), 8000).catch(() => null);
-      }
       return renderPageBody(body, (result) => {
         const title = result && result.title ? `（${result.title}）` : '';
         print(`已导航：${(result && result.url) || url}${title}`);
@@ -515,6 +515,8 @@ function normalizeWaitUntil(value) {
     case 'pdf': {
       const out = flags.out;
       if (!out) throw new ArgError('pdf 需要 --out <file>');
+  // 在触达 daemon 前本地拒绝坏路径（坏路径不发 RPC）。
+      assertUsableOut(out);
       const pdfParams = {};
       if (flags.pages) pdfParams.pages = String(flags.pages);
       if (flags.scale !== undefined) pdfParams.scale = Number(flags.scale);
@@ -632,6 +634,13 @@ function normalizeWaitUntil(value) {
         const format = String(flags.format).toLowerCase();
         if (!['png', 'jpeg', 'webp'].includes(format)) throw new ArgError('--format 只接受 png|jpeg|webp');
         params.format = format;
+      }
+      if (flags.quality !== undefined) {
+ // 与 lib/schemas.mjs screenshot.quality 的 1..100 对齐；只在 jpeg/webp 下由扩展生效，
+ // png + --quality 由扩展忽略且不报错（这里不追加 --quality 需要 --format 的额外限制）。
+        const quality = intFlag(flags, 'quality', { min: 1 });
+        if (quality > 100) throw new ArgError('--quality 需要 1–100 的整数');
+        params.quality = quality;
       }
       const body = await callRpc('screenshot', params, timeoutOf(flags));
       if (!body.ok) {
@@ -894,8 +903,10 @@ function normalizeWaitUntil(value) {
       let params = { key };
       if (flags['hold-ms'] !== undefined) {
         const hold = parseDurationMs(flags['hold-ms'], 0);
-        const budget = Math.max(0, timeoutOf(flags) - 500);
-        params.holdMs = Math.min(hold, budget);
+ // 原样透传 hold：不再按 timeout-500 静默夹取（旧行为会让 8s 变成小预算还回成功）；
+ // 命令超时由扩展统一返回 E_TIMEOUT，hold 期间被取消也会立刻松键。
+        if (hold > MAX_PRESS_HOLD_MS) throw new ArgError('--hold-ms 上限 ' + MAX_PRESS_HOLD_MS + 'ms');
+        params.holdMs = hold;
       }
       params = defaultInputMode(params, flags);
       if (flags.force === true) params.force = true;

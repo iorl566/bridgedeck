@@ -41,9 +41,9 @@ test('请求信封字段只有一份：目录 REQUEST_ENVELOPE_KEYS 驱动 schem
   assert.ok(validateMethodParams('no.such.method', { sessionId: '' }).length > 0);
 });
 
-test('buildSchemaKeyTable 与生成物 METHOD_SCHEMA_KEYS 完全相同（155 方法）', () => {
+test('buildSchemaKeyTable 与生成物 METHOD_SCHEMA_KEYS 完全相同（156 方法）', () => {
   const table = buildSchemaKeyTable();
-  assert.equal(Object.keys(table).length, 155);
+  assert.equal(Object.keys(table).length, 156);
   assert.deepEqual(GENERATED_SCHEMA_KEYS, JSON.parse(JSON.stringify(table)));
   for (const [method, row] of Object.entries(table)) {
     assert.ok(Array.isArray(row.required), method);
@@ -63,7 +63,7 @@ test('buildSchemaKeyTable 与生成物 METHOD_SCHEMA_KEYS 完全相同（155 方
 
 test('buildParamAliases 与生成物 PARAM_ALIASES 完全相同，且能被 normalizeParams 消费', () => {
   const aliases = buildParamAliases();
-  assert.equal(Object.keys(aliases).length, 155);
+  assert.equal(Object.keys(aliases).length, 156);
   assert.deepEqual(GENERATED_ALIASES, JSON.parse(JSON.stringify(aliases)));
   assert.equal(aliases.observe.max_tokens, 'maxTokens');
   assert.equal(aliases.observe.max_depth, 'maxDepth');
@@ -79,15 +79,15 @@ test('buildParamAliases 与生成物 PARAM_ALIASES 完全相同，且能被 norm
   assert.equal(normalizeParams('no.such.method', { a_b: 1 }).a_b, 1);
 });
 
-test('schemaDriftReport：覆盖 126 个扩展方法，无漂移', () => {
+test('schemaDriftReport：覆盖 127 个扩展方法，无漂移', () => {
   const report = schemaDriftReport();
   assert.equal(report.ok, true);
   assert.deepEqual(report.problems, []);
   assert.equal(report.methods, EXTENSION_METHODS.length);
   assert.equal(report.checked, EXTENSION_METHODS.length);
   assert.equal(report.schemas, Object.keys(METHOD_SCHEMAS).length);
-  assert.equal(report.derived.schemaKeys, 155);
-  assert.equal(report.derived.paramAliases, 155);
+  assert.equal(report.derived.schemaKeys, 156);
+  assert.equal(report.derived.paramAliases, 156);
   assert.deepEqual(report.derived.envelope, ['session', 'sessionId', 'tabId']);
   assert.deepEqual(report.derived.missing, []);
   assert.equal(report.derived.propertyCount > 600, true);
@@ -124,15 +124,15 @@ test('schemaCoverageSummary 汇总与派生计数一致', () => {
   assert.equal(summary.methods, EXTENSION_METHODS.length);
   assert.equal(summary.covered, EXTENSION_METHODS.length);
   assert.deepEqual(summary.missing, []);
-  assert.equal(summary.schemas, 155);
-  assert.equal(summary.validatedMethods, 155);
-  assert.equal(summary.aliasedMethods, 155);
+  assert.equal(summary.schemas, 156);
+  assert.equal(summary.validatedMethods, 156);
+  assert.equal(summary.aliasedMethods, 156);
   assert.deepEqual(summary.envelope, ['session', 'sessionId', 'tabId']);
   assert.equal(summary.propertyCount, Object.values(buildSchemaKeyTable()).reduce((sum, row) => sum + row.properties.length, 0));
-  // 有 key 条目的 canonical 方法 154 个；第 155 条是遗留别名 network.rule_add（daemon 内部命名）。
+  // 有 key 条目的 canonical 方法 155 个；第 156 条是遗留别名 network.rule_add（daemon 内部命名）。
   const keyTable = buildSchemaKeyTable();
   const keyed = METHOD_NAMES.filter((method) => keyTable[method]);
-  assert.equal(keyed.length, 154);
+  assert.equal(keyed.length, 155);
   assert.ok(keyTable['network.rule_add'], '遗留 network.rule_add schema 应保留');
   assert.ok(!METHOD_NAMES.includes('network.rule_add'), 'network.rule_add 不是 canonical 方法');
   for (const row of METHOD_CATALOG) {
@@ -147,9 +147,9 @@ test('schema-audit --check 退出码 0（既有门禁保持通过）', () => {
   const report = JSON.parse(result.stdout);
   assert.equal(report.ok, true);
   assert.deepEqual(report.problems, []);
-  assert.equal(report.methods, 126);
-  assert.equal(report.checked, 126);
-  assert.equal(report.schemas, 155);
+  assert.equal(report.methods, 127);
+  assert.equal(report.checked, 127);
+  assert.equal(report.schemas, 156);
   // 派生表的权威判定在 lib/schemas.mjs；schema-audit 仍是覆盖门禁，两者不冲突。
   const derived = schemaDriftReport();
   assert.equal(derived.derived.schemaKeys, report.schemas);
