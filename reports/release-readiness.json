@@ -1,6 +1,6 @@
 {
   "schema": "bridge.release-readiness/1",
-  "generatedAt": "2026-12-02T17:42:24.696Z",
+  "generatedAt": "2026-12-03T00:41:34.508Z",
   "checks": [
     {
       "id": "default-release-path-untouched",
@@ -113,13 +113,13 @@
     {
       "id": "no-stray-processes",
       "ok": true,
-      "detail": "bb-* 进程=0",
+      "detail": "bb-* 进程=1（其中 1 个来自后台 soak pid 4032）",
       "blocking": true
     },
     {
       "id": "soak-not-running",
-      "ok": true,
-      "detail": "无",
+      "ok": false,
+      "detail": "soak pid 4032 运行中",
       "blocking": false
     },
     {
