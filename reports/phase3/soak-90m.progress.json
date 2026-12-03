@@ -1,0 +1,154 @@
+{
+  "schema": "bridge.daemon-soak.progress/1",
+  "outPath": "reports\\phase3\\soak-90m.json",
+  "startedAt": "2026-12-03T00:38:39.266Z",
+  "updatedAt": "2026-12-03T00:48:52.311Z",
+  "finished": false,
+  "plan": {
+    "seconds": 5400,
+    "maxRps": 200,
+    "sampleEverySec": 600
+  },
+  "elapsedSec": 600,
+  "remainingSec": 4800,
+  "requests": 120001,
+  "failures": 0,
+  "perSecond": 200,
+  "samples": [
+    {
+      "at": 0,
+      "handles": 93,
+      "threads": 5,
+      "wsMiB": 6.25
+    },
+    {
+      "at": 100,
+      "handles": 93,
+      "threads": 5,
+      "wsMiB": 6.34
+    },
+    {
+      "at": 200,
+      "handles": 93,
+      "threads": 5,
+      "wsMiB": 6.34
+    },
+    {
+      "at": 300,
+      "handles": 93,
+      "threads": 5,
+      "wsMiB": 6.34
+    },
+    {
+      "at": 400,
+      "handles": 93,
+      "threads": 5,
+      "wsMiB": 6.34
+    },
+    {
+      "at": 500,
+      "handles": 93,
+      "threads": 5,
+      "wsMiB": 6.34
+    },
+    {
+      "at": 600,
+      "handles": 93,
+      "threads": 5,
+      "wsMiB": 6.34
+    },
+    {
+      "at": 700,
+      "handles": 93,
+      "threads": 5,
+      "wsMiB": 6.34
+    },
+    {
+      "at": 800,
+      "handles": 93,
+      "threads": 5,
+      "wsMiB": 6.34
+    },
+    {
+      "at": 900,
+      "handles": 93,
+      "threads": 5,
+      "wsMiB": 6.34
+    },
+    {
+      "at": 1000,
+      "handles": 93,
+      "threads": 5,
+      "wsMiB": 6.49
+    },
+    {
+      "at": 1100,
+      "handles": 93,
+      "threads": 5,
+      "wsMiB": 6.34
+    },
+    {
+      "at": 1200,
+      "handles": 93,
+      "threads": 5,
+      "wsMiB": 6.34
+    },
+    {
+      "at": 1300,
+      "handles": 93,
+      "threads": 5,
+      "wsMiB": 6.49
+    },
+    {
+      "at": 1400,
+      "handles": 93,
+      "threads": 5,
+      "wsMiB": 6.34
+    },
+    {
+      "at": 1500,
+      "handles": 93,
+      "threads": 5,
+      "wsMiB": 6.49
+    },
+    {
+      "at": 1600,
+      "handles": 93,
+      "threads": 5,
+      "wsMiB": 6.34
+    },
+    {
+      "at": 1700,
+      "handles": 93,
+      "threads": 5,
+      "wsMiB": 6.49
+    },
+    {
+      "at": 1800,
+      "handles": 93,
+      "threads": 5,
+      "wsMiB": 6.34
+    },
+    {
+      "at": 1900,
+      "handles": 93,
+      "threads": 5,
+      "wsMiB": 6.49
+    },
+    {
+      "at": 2000,
+      "handles": 93,
+      "threads": 5,
+      "wsMiB": 6.34
+    },
+    {
+      "at": "soak+600s",
+      "requests": 120001,
+      "failures": 0,
+      "handles": 93,
+      "threads": 3,
+      "wsMiB": 4.17
+    }
+  ],
+  "failureSamples": []
+}

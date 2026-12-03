@@ -93,3 +93,13 @@ node tools/migration/verify-all.mjs --fast
 3. 机器不要休眠；Windows 下建议关闭"睡眠/休眠"与自动更新重启。
 4. 如果被杀毒软件杀进程，`progress.json` 仍在——用它判断跑到哪一步再决定是否重跑，不要直接覆盖。
 5. `--max-rps=200` 可调：想更轻就 100（≈2,590 万次），想更密就 400（≈1 亿次）。
+
+## 六、跑完后一键摘要（新增工具）
+
+```powershell
+node tools/migration/soak-summary.mjs --in reports/phase3/soak-72h.json
+```
+
+输出：时长/`fullSoak`、请求数、失败数、RSS 起止与斜率（MiB/24h）、句柄起止与 Δ、首末小时 p99 与比值——正好对应 D5 门的判定字段。加 `--json` 可机器读取。
+
+> 说明：不同机器/版本的句柄与 RSS 基线不同（当前开发机 90 分钟实测约 93 句柄、~6 MiB 工作集、Δ0）。以**斜率与 Δ**为准，不要求绝对值。
