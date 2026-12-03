@@ -25,13 +25,22 @@ try {
     fs.copyFileSync(path.join(ROOT, 'tools', 'install-update.mjs'), path.join(stage, 'tools', 'install-update.mjs'));
   }
   fs.rmSync(out, { force: true });
-  const psPath = (value) => String(value).replace(/'/g, "''");
-  const script = `Compress-Archive -Path '${psPath(path.join(stage, '*'))}' -DestinationPath '${psPath(out)}' -Force`;
-  const packed = spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', script], { encoding: 'utf8' });
-  if (packed.status !== 0) throw new Error('Compress-Archive 失败：' + (packed.stderr || packed.stdout));
+  // 跨平台：优先 tar -a（Windows 10+/Linux/macOS 自带 bsdtar 可写 zip）；仅在 Windows 且 tar 失败时回退 PowerShell。
+  const viaTar = spawnSync('tar', ['-a', '-cf', out, '-C', stage, '.'], { encoding: 'utf8' });
+  if (viaTar.status !== 0) {
+    if (process.platform === 'win32') {
+      const psPath = (value) => String(value).replace(/'/g, "''");
+      const script = `Compress-Archive -Path '${psPath(path.join(stage, '*'))}' -DestinationPath '${psPath(out)}' -Force`;
+      const packed = spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', script], { encoding: 'utf8' });
+      if (packed.status !== 0) throw new Error('创建 zip 失败：' + (packed.error?.message || packed.stderr || packed.stdout || viaTar.error?.message || viaTar.stderr));
+    } else {
+      throw new Error('创建 zip 失败：' + (viaTar.error?.message || viaTar.stderr || viaTar.stdout));
+    }
+  }
   const listed = spawnSync('tar', ['-tf', out], { encoding: 'utf8' });
   if (listed.status !== 0) throw new Error('无法读取 zip 列表：' + (listed.stderr || listed.stdout));
-  const entries = new Set(String(listed.stdout).split(/\r?\n/).filter(Boolean));
+  // tar 可能带 './' 前缀，校验前统一归一化。
+  const entries = new Set(String(listed.stdout).split(/\r?\n/).map((line) => line.replace(/^\.\//, '')).filter(Boolean));
   for (const required of ['cli/bridge.mjs', 'daemon/server.mjs', 'mcp/server.mjs', 'install.ps1', 'vendor/quickjs/core/dist/index.mjs']) {
     if (!entries.has(required)) throw new Error('CLI bundle 缺少文件：' + required);
   }
