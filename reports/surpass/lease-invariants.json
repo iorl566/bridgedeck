@@ -1,6 +1,6 @@
 {
   "schema": "bridge.lease-invariants/1",
-  "generatedAt": "2026-12-02T17:40:20.817Z",
+  "generatedAt": "2026-12-02T17:41:58.455Z",
   "binary": {
     "path": "target\\release\\bb-daemon.exe",
     "bytes": 1829376,
@@ -24,71 +24,71 @@
   "holderHistoryTail": [
     {
       "opIndex": 170,
-      "holder": "s3b7f7439e159",
+      "holder": "s1f96b2882bd7",
       "epoch": 65,
       "waiters": [
-        "sbd459814e085"
+        "s0a0d8f718dcb"
       ],
       "sessionCount": 4
     },
     {
       "opIndex": 175,
-      "holder": "s46df728843e6",
+      "holder": "s3eb53c0cf93e",
       "epoch": 66,
       "waiters": [
-        "sbd459814e085"
+        "s0a0d8f718dcb"
       ],
       "sessionCount": 4
     },
     {
       "opIndex": 180,
-      "holder": "s46df728843e6",
+      "holder": "s3eb53c0cf93e",
       "epoch": 66,
       "waiters": [
-        "sbd459814e085"
+        "s0a0d8f718dcb"
       ],
       "sessionCount": 4
     },
     {
       "opIndex": 185,
-      "holder": "s46df728843e6",
+      "holder": "s3eb53c0cf93e",
       "epoch": 70,
       "waiters": [],
       "sessionCount": 4
     },
     {
       "opIndex": 190,
-      "holder": "s46df728843e6",
+      "holder": "s3eb53c0cf93e",
       "epoch": 70,
       "waiters": [
-        "s3b7f7439e159"
+        "s1f96b2882bd7"
       ],
       "sessionCount": 4
     },
     {
       "opIndex": 195,
-      "holder": "s4f79ef422a21",
+      "holder": "s0a1a9a8f8199",
       "epoch": 72,
       "waiters": [
-        "s3b7f7439e159"
+        "s1f96b2882bd7"
       ],
       "sessionCount": 4
     },
     {
       "opIndex": 199,
-      "holder": "s4f79ef422a21",
+      "holder": "s0a1a9a8f8199",
       "epoch": 72,
       "waiters": [
-        "s3b7f7439e159"
+        "s1f96b2882bd7"
       ],
       "sessionCount": 4
     },
     {
       "opIndex": 200,
-      "holder": "s4f79ef422a21",
+      "holder": "s0a1a9a8f8199",
       "epoch": 72,
       "waiters": [
-        "s3b7f7439e159"
+        "s1f96b2882bd7"
       ],
       "sessionCount": 4
     }
