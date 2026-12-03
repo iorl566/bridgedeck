@@ -49,8 +49,6 @@ const DOC_INTERNAL = [
   /^docs\/FUNCTION-MATRIX\.md$/,
   /^docs\/MCP-PARAM-.*\.md$/,
   /^docs\/MCP-SURFACE\.md$/,
-  /^docs\/ERROR-CODE-ALIASES\.md$/,
-  /^docs\/COMPAT-RPC\.md$/,
   /^docs\/REAL-SITE-REGRESSION\.md$/,
   /^docs\/R\d+-REPORT\.md$/,
   /^docs\/OVERLAY-UI-REDESIGN\.md$/,
