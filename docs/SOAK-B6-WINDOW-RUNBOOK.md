@@ -73,6 +73,7 @@ Get-Content reports/phase3/soak-72h.progress.json | ConvertFrom-Json | Select-Ob
 
 ```powershell
 node tools/migration/daemon-soak.mjs --json   # 若需要重算摘要
+node tools/migration/soak-summary.mjs --in reports/phase3/soak-72h.json   # D5 关键指标摘要
 node tools/migration/acceptance.mjs
 node tools/migration/final-evidence.mjs
 node tools/migration/surpass.mjs
