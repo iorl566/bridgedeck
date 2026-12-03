@@ -22,14 +22,20 @@ if (!fs.existsSync(input)) {
   process.exit(2);
 }
 const report = JSON.parse(fs.readFileSync(input, 'utf8'));
+const results = report.results || {};
+const soak = results.soak || {};
+const serial = results.serial || {};
+const leak = results.leak || {};
 const samples = Array.isArray(report.samples) ? report.samples : [];
 const first = samples[0] || {};
 const last = samples[samples.length - 1] || {};
-const seconds = Number(report.seconds ?? report.plan?.seconds ?? report.elapsedSec ?? 0);
+const seconds = Number(soak.seconds ?? report.seconds ?? report.plan?.seconds ?? report.elapsedSec ?? 0);
 const hours = seconds / 3600;
 const rssGrowth = Number(last.wsMiB ?? 0) - Number(first.wsMiB ?? 0);
 const rssSlopePer24h = hours > 0 ? (rssGrowth / hours) * 24 : null;
-const handleDelta = Number(last.handles ?? 0) - Number(first.handles ?? 0);
+const handleDelta = Number.isFinite(Number(leak.handleDelta))
+  ? Number(leak.handleDelta)
+  : Number(last.handles ?? 0) - Number(first.handles ?? 0);
 const latencies = Array.isArray(report.latencyWindows) ? report.latencyWindows : [];
 const p99 = (row) => (row && (row.p99 ?? row.p99Ms)) ?? null;
 const firstHourP99 = latencies.length ? p99(latencies[0]) : null;
@@ -37,11 +43,11 @@ const lastHourP99 = latencies.length ? p99(latencies[latencies.length - 1]) : nu
 
 const summary = {
   input: path.relative(ROOT, input),
-  fullSoak: report.fullSoak === true,
+  fullSoak: report.fullSoak === true || results.fullSoak === true,
   seconds,
   hours: Number(hours.toFixed(2)),
-  requests: Number(report.requests ?? 0),
-  failures: Number(report.failures ?? 0),
+  requests: Number(soak.requests ?? report.requests ?? 0),
+  failures: Number(soak.failures ?? report.failures ?? 0),
   samples: samples.length,
   rssStartMiB: Number(first.wsMiB ?? 0),
   rssEndMiB: Number(last.wsMiB ?? 0),
@@ -49,6 +55,10 @@ const summary = {
   handlesStart: Number(first.handles ?? 0),
   handlesEnd: Number(last.handles ?? 0),
   handleDelta,
+  threadDelta: Number.isFinite(Number(leak.threadDelta)) ? Number(leak.threadDelta) : null,
+  rpcP50Ms: serial.p50Ms ?? null,
+  rpcP99Ms: serial.p99Ms ?? null,
+  rpcFailures: Array.isArray(serial.failures) ? serial.failures.length : null,
   firstHourP99,
   lastHourP99,
   p99GrowthRatio:
@@ -65,3 +75,5 @@ console.log(`  请求 ${summary.requests}，失败 ${summary.failures}，采样�
 console.log(`  RSS ${summary.rssStartMiB} → ${summary.rssEndMiB} MiB（斜率 ${summary.rssSlopeMiBPer24h} MiB/24h）`);
 console.log(`  句柄 ${summary.handlesStart} → ${summary.handlesEnd}（Δ${summary.handleDelta}）`);
 console.log(`  首末小时 p99：${summary.firstHourP99} → ${summary.lastHourP99}（比值 ${summary.p99GrowthRatio}）`);
+if (summary.rpcP50Ms !== null) console.log(`  RPC 串行：p50 ${summary.rpcP50Ms}ms / p99 ${summary.rpcP99Ms}ms（失败 ${summary.rpcFailures}）`);
+if (summary.threadDelta !== null) console.log(`  线程 Δ${summary.threadDelta}`);

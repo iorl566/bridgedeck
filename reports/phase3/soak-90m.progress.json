@@ -2,16 +2,16 @@
   "schema": "bridge.daemon-soak.progress/1",
   "outPath": "reports\\phase3\\soak-90m.json",
   "startedAt": "2026-12-03T00:38:39.266Z",
-  "updatedAt": "2026-12-03T00:48:52.311Z",
-  "finished": false,
+  "updatedAt": "2026-12-03T02:08:52.350Z",
+  "finished": true,
   "plan": {
     "seconds": 5400,
     "maxRps": 200,
     "sampleEverySec": 600
   },
-  "elapsedSec": 600,
-  "remainingSec": 4800,
-  "requests": 120001,
+  "elapsedSec": 5401,
+  "remainingSec": 0,
+  "requests": 1079999,
   "failures": 0,
   "perSecond": 200,
   "samples": [
@@ -148,6 +148,68 @@
       "handles": 93,
       "threads": 3,
       "wsMiB": 4.17
+    },
+    {
+      "at": "soak+1200s",
+      "requests": 240003,
+      "failures": 0,
+      "handles": 93,
+      "threads": 2,
+      "wsMiB": 4.28
+    },
+    {
+      "at": "soak+1800s",
+      "requests": 357061,
+      "failures": 0,
+      "handles": 99,
+      "threads": 2,
+      "wsMiB": 5.57
+    },
+    {
+      "at": "soak+2400s",
+      "requests": 480003,
+      "failures": 0,
+      "handles": 99,
+      "threads": 3,
+      "wsMiB": 5.5
+    },
+    {
+      "at": "soak+3000s",
+      "requests": 600004,
+      "failures": 0,
+      "handles": 99,
+      "threads": 2,
+      "wsMiB": 5.45
+    },
+    {
+      "at": "soak+3600s",
+      "requests": 720005,
+      "failures": 0,
+      "handles": 101,
+      "threads": 2,
+      "wsMiB": 5.52
+    },
+    {
+      "at": "soak+4200s",
+      "requests": 840008,
+      "failures": 0,
+      "handles": 99,
+      "threads": 2,
+      "wsMiB": 5.45
+    },
+    {
+      "at": "soak+4800s",
+      "requests": 960010,
+      "failures": 0,
+      "handles": 99,
+      "threads": 2,
+      "wsMiB": 5.45
+    },
+    {
+      "at": "after-soak",
+      "handles": 99,
+      "threads": 2,
+      "wsMiB": 5.45
     }
   ],
   "failureSamples": []
