@@ -1,6 +1,6 @@
 {
   "schema": "bridge.final-verification/1",
-  "generatedAt": "2026-12-02T17:42:27.771Z",
+  "generatedAt": "2026-12-03T00:41:38.304Z",
   "repo": "浏览器桥",
   "fast": true,
   "total": 26,
@@ -52,19 +52,19 @@
       "id": "mcp-selftest",
       "ok": true,
       "detail": "== MCP 结果 == 通过 216 项，失败 0 项",
-      "elapsedMs": 5006
+      "elapsedMs": 5011
     },
     {
       "id": "node-unit-suites",
       "ok": true,
       "detail": "ok",
-      "elapsedMs": 2874
+      "elapsedMs": 3339
     },
     {
       "id": "extension-tests",
       "ok": true,
       "detail": "已知失败 1 条（已声明）",
-      "elapsedMs": 11263,
+      "elapsedMs": 12455,
       "knownFailures": 1
     },
     {

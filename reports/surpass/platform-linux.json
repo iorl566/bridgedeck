@@ -4,15 +4,15 @@
   "os": "linux",
   "arch": "x64",
   "ci": true,
-  "capturedAt": "2026-12-02T12:37:06.878Z",
+  "capturedAt": "2026-12-02T17:41:45.289Z",
   "node": "v24.22.3",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
   "build": {
     "ok": true,
     "exitCode": 0,
-    "bytes": 3285592,
-    "sha256": "157db5259fdacbbc06d3aebca4440c4173f847185d2376893bc4e04a8eb59622",
+    "bytes": 3298800,
+    "sha256": "b9e43a8a166e597dbbaed2dcf26f21b9a5a1453aa68bc4c5006340aee7076cfd",
     "version": "0.1.0",
     "smokeOk": true
   },
