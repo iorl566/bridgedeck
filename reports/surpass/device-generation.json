@@ -1,6 +1,6 @@
 {
   "schema": "bridge.device-generation/1",
-  "generatedAt": "2026-12-02T17:40:25.744Z",
+  "generatedAt": "2026-12-02T17:42:03.345Z",
   "binary": {
     "path": "target\\release\\bb-daemon.exe",
     "bytes": 1829376,
@@ -10,7 +10,7 @@
     {
       "id": "C0-initial-gen0",
       "ok": true,
-      "detail": "{\"createdAt\":1796233224358,\"deviceId\":\"dev_e8e9351a57be3e62\",\"expiresAt\":1796319624358,\"gen\":0,\"label\":\"gen\",\"pendingGen\":null,\"scope\":\"control\"}"
+      "detail": "{\"createdAt\":1796233321976,\"deviceId\":\"dev_dafe2b898e67667b\",\"expiresAt\":1796319721976,\"gen\":0,\"label\":\"gen\",\"pendingGen\":null,\"scope\":\"control\"}"
     },
     {
       "id": "C1-stage-pending-gen",
@@ -25,7 +25,7 @@
     {
       "id": "C1-crash-keeps-old-gen",
       "ok": true,
-      "detail": "{\"createdAt\":1796233224358,\"deviceId\":\"dev_e8e9351a57be3e62\",\"expiresAt\":1796319624367,\"gen\":0,\"label\":\"gen\",\"pendingGen\":1,\"scope\":\"control\"}"
+      "detail": "{\"createdAt\":1796233321976,\"deviceId\":\"dev_dafe2b898e67667b\",\"expiresAt\":1796319721985,\"gen\":0,\"label\":\"gen\",\"pendingGen\":1,\"scope\":\"control\"}"
     },
     {
       "id": "C2-commit-after-restart",
@@ -35,7 +35,7 @@
     {
       "id": "C2-gen-strictly-plus-one",
       "ok": true,
-      "detail": "{\"createdAt\":1796233224358,\"deviceId\":\"dev_e8e9351a57be3e62\",\"expiresAt\":1796319624367,\"gen\":1,\"label\":\"gen\",\"pendingGen\":null,\"scope\":\"control\"}"
+      "detail": "{\"createdAt\":1796233321976,\"deviceId\":\"dev_dafe2b898e67667b\",\"expiresAt\":1796319721985,\"gen\":1,\"label\":\"gen\",\"pendingGen\":null,\"scope\":\"control\"}"
     },
     {
       "id": "C3-stale-generation-rejected",
@@ -45,7 +45,7 @@
     {
       "id": "C2-gen-monotonic",
       "ok": true,
-      "detail": "{\"createdAt\":1796233224358,\"deviceId\":\"dev_e8e9351a57be3e62\",\"expiresAt\":1796319625093,\"gen\":2,\"label\":\"gen\",\"pendingGen\":null,\"scope\":\"control\"}"
+      "detail": "{\"createdAt\":1796233321976,\"deviceId\":\"dev_dafe2b898e67667b\",\"expiresAt\":1796319722706,\"gen\":2,\"label\":\"gen\",\"pendingGen\":null,\"scope\":\"control\"}"
     }
   ],
   "allOk": true,
