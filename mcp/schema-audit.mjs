@@ -18,7 +18,12 @@
 // 6. 动作分发：枚举 ↔ 分发表 ↔ methods 并集一致（含兼容性保留的 unrouted）；
 // 7. 运行时代码：run() 源码读取的 args.X 必须全部在 schema 里（抓死参数），
 //    源码里 rpc('<method>') 必须已登记（抓未登记调用）；
-// 8. 特性门：方法引用的 feature 必须在 FEATURE_FLOORS 里且能解析出 floor。
+// 8. 特性门：方法引用的 feature 必须在 FEATURE_FLOORS 里且能解析出 floor；
+// 9. 反向消费（R9 SCHEMA）：schema 声明的每个非通用入参必须被 run() 消费——args.X /
+//    args['X'] / 源码内出现该标识符（映射表、skip/alias 表、动态 args[key] 循环）/
+//    forwardProtocolArgs 泛化转发；否则报 runtime-arg（反向死参数）。例外只能在
+//    UNCONSUMED_ARG_ALLOWLIST 里**逐条**登记理由，禁止整工具豁免。R10 起该表只允许
+//    kind=mechanism（真由 helper/动态表消费）；kind=debt 数量必须为 0。
 //
 // 消费点：
 // - mcp/server.mjs 模块加载时 assertToolContracts()：漂移则 server 直接启动失败；
@@ -28,6 +33,7 @@
 import { METHOD_SCHEMAS } from '../lib/schemas.mjs';
 import { METHOD_EFFECT } from '../lib/protocol.mjs';
 import { FEATURE_FLOORS, METHOD_FEATURE, floorOf } from '../lib/method-catalog.mjs';
+import { snakeName } from '../lib/mcp-schemas.mjs';
 import {
   AUDIT_CODES,
   CONTRACT_TOOL_NAMES,
@@ -55,6 +61,161 @@ export const ENVELOPE_MCP_ARGS = Object.freeze(['session', 'session_id', 'tab_id
 
 export function isEnvelopeArg(arg) {
   return ENVELOPE_MCP_ARGS.includes(arg);
+}
+
+/**
+ * 反向审计的“通用键”：所有工具共有、由 server/协议统一层处理，不要求出现在单工具 run 源码里。
+ * 只允许这四个；扩大它必须在这里逐条写理由，不允许静默把业务参数塞进通用键逃过反向检查。
+ */
+export const GENERIC_MCP_ARGS = Object.freeze([
+  Object.freeze({ arg: 'session', reason: '会话信封：mcp/server.mjs 的 ensureSession/withSession 统一注入，不属于单工具业务参数' }),
+  Object.freeze({ arg: 'session_id', reason: '会话信封的 snake_case 形态，由 ensureSession 统一消费（工具 run 里通常只见到 session）' }),
+  Object.freeze({ arg: 'tab_id', reason: '标签页信封：由 ensureSession/withSession 或目标解析统一处理，只有部分工具会自己再读一次' }),
+  Object.freeze({ arg: 'timeout_ms', reason: '所有工具共有的调用预算键（mcpInputSchema 自动补）：由 server 调用预算/协议超时层统一处理，不在单工具 run 内逐条转发' }),
+]);
+const GENERIC_ARG_NAMES = new Set(GENERIC_MCP_ARGS.map((entry) => entry.arg));
+
+/**
+ * 反向白名单条目的类别：mechanism = 工具内确实消费（只是静态扫描看不到 args.X）；
+ * debt = 已知死参数（R9/M8 的临时挂账类别）。R10 起 debt 必须为 0：
+ * `mechanism` 之外不允许再有条目，新增死参数只能修转发或收缩 schema。
+ */
+export const UNCONSUMED_KINDS = Object.freeze(['mechanism', 'debt']);
+
+function mechanism(reason) {
+  return Object.freeze({ kind: 'mechanism', reason });
+}
+
+/**
+ * 反向审计白名单：**逐工具、逐入参**登记，禁止整工具豁免（'*'、true、裸字符串都会被拒）。
+ * - mechanism：run() 把整个 args 交给 helper/动态表消费，静态扫描看不到 args.X，但参数确实生效；
+ * - debt：已知死参数（R9 临时类别）。R10 已把 56 条 debt 全部改成真转发，本表不再有任何 debt；
+ *   保留该 kind 只为让校验层继续拒绝非法值，并在有人重新登记时仍能被 `mcp-unconsumed-params`
+ *   测试拦下（debt 数量必须为 0）。
+ */
+export const UNCONSUMED_ARG_ALLOWLIST = Object.freeze({
+  browser_assist_operation_await: Object.freeze({
+    id: mechanism('run 只调 baseParams(args)（mcp/tools-m6b.mjs:207-216）转发；协议 id 由 helper 内的 forwardProtocolArgs/operation_id 换算读取，run 源码里看不到 args.id。'),
+    operation_id: mechanism('run 只调 baseParams(args)；helper 内读 args.operation_id 并换算成协议 id（兼容目标字段名），run 源码里看不到 args.operation_id。'),
+  }),
+  browser_assist_operation_cancel: Object.freeze({
+    id: mechanism('run 只调 baseParams(args)（mcp/tools-m6b.mjs:207-216）转发；协议 id 由 helper 内的 forwardProtocolArgs/operation_id 换算读取，run 源码里看不到 args.id。'),
+    operation_id: mechanism('run 只调 baseParams(args)；helper 内读 args.operation_id 并换算成协议 id（兼容目标字段名），run 源码里看不到 args.operation_id。'),
+  }),
+  browser_assist_emulate: Object.freeze({
+    device: mechanism('run 把整个 args 交给 buildEmulateParams(args)（mcp/tools-m6b.mjs:109-163）统一换算；helper 内用 args.device 选 DEVICE_PRESETS 预设。'),
+    width: mechanism('buildEmulateParams 内读 args.width 与 height 一起换算成 viewport.width；run 不逐字段读取。'),
+    height: mechanism('buildEmulateParams 内读 args.height 与 width 一起换算成 viewport.height；run 不逐字段读取。'),
+    dpr: mechanism('buildEmulateParams 内读 args.dpr → viewport.deviceScaleFactor；run 不逐字段读取。'),
+    mobile: mechanism('buildEmulateParams 内读 args.mobile → viewport.mobile；run 不逐字段读取。'),
+    ua: mechanism('buildEmulateParams 内读 args.ua → userAgent；run 不逐字段读取。'),
+    timezone: mechanism('buildEmulateParams 内读 args.timezone → 线上 timezone；run 不逐字段读取。'),
+    locale: mechanism('buildEmulateParams 内读 args.locale → 线上 locale；run 不逐字段读取。'),
+    geolocation: mechanism('buildEmulateParams 内读 args.geolocation → 线上 geolocation{latitude,longitude,accuracy}；run 不逐字段读取。'),
+    touch: mechanism('buildEmulateParams 内读 args.touch → 线上 touch；run 不逐字段读取。'),
+    reset: mechanism('buildEmulateParams 内读 args.reset（与其它仿真参数互斥）；run 不逐字段读取。'),
+  }),
+  // R10：M8 登记的 56 条“已知死参数”（kind=debt）已全部清零——每一条都已在对应工具的 run() 里
+  // 按 lib/schemas.mjs 的协议 schema 真转发（camelCase 透传，未提供的保持省略）。
+  // 反向检查本身不放松：新出现“schema 声明了但 run() 不读”的参数照样直接让审计变红；
+  // 只有确实由 helper/动态表消费、静态扫描看不到 args.X 的入参才登记 kind=mechanism，并写清消费点。
+  // 禁止再挂 kind=debt：能转发就转发，转不了就收缩 schema，不许长期挂账。
+});
+
+/**
+ * 校验反向白名单。整工具豁免（'*'、true、裸字符串、缺 kind/reason）一律算问题。
+ * @returns {string[]} 问题描述；空数组 = 合法
+ */
+export function validateUnconsumedAllowlist(allowlist = UNCONSUMED_ARG_ALLOWLIST) {
+  const problems = [];
+  for (const [tool, entries] of Object.entries(allowlist || {})) {
+    if (!entries || typeof entries !== 'object' || Array.isArray(entries)) {
+      problems.push(tool + ': 条目必须是 { 入参: { kind, reason } } 对象（不允许整工具豁免）');
+      continue;
+    }
+    for (const [arg, entry] of Object.entries(entries)) {
+      if (arg === '*') {
+        problems.push(tool + '.*: 不允许整工具豁免，必须逐条列出入参');
+        continue;
+      }
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+        problems.push(tool + '.' + arg + ': 条目必须是 { kind, reason } 对象（不允许用 true/字符串整条豁免）');
+        continue;
+      }
+      if (!UNCONSUMED_KINDS.includes(entry.kind)) {
+        problems.push(tool + '.' + arg + ': kind 必须是 ' + UNCONSUMED_KINDS.join('/') + '，实际 ' + JSON.stringify(entry.kind));
+      }
+      if (typeof entry.reason !== 'string' || entry.reason.trim().length < 8) {
+        problems.push(tool + '.' + arg + ': 缺少理由（reason 必须是 ≥8 字的说明）');
+      }
+    }
+  }
+  return problems;
+}
+
+/** 去掉 run() 源码里的注释，避免“注释提过某个参数”被误判成已消费。 */
+export function stripRunComments(source) {
+  return String(source || '')
+    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .replace(/\/\/[^\n]*/g, ' ');
+}
+
+function mentionsArg(source, arg) {
+  return new RegExp('(^|[^A-Za-z0-9_$])' + arg + '(?![A-Za-z0-9_$])').test(source);
+}
+
+/**
+ * run() 里通过 forwardProtocolArgs(...) 泛化转发的 MCP 入参集合。
+ * 入参名由 lib/mcp-schemas.mjs 的 snakeName 反推（与 mcpInputSchema 同源），避免手抄映射。
+ * forwardProtocolArgs(method, args) 的第一个实参是变量时（single()/sessionTool() 闭包），
+ * 按工具声明的 methods 展开。
+ */
+export function collectForwardedMcpArgs(tool, methods = []) {
+  const source = stripRunComments(tool && tool.run);
+  if (!source.includes('forwardProtocolArgs')) return new Set();
+  const forwardedMethods = new Set();
+  for (const match of source.matchAll(/forwardProtocolArgs\(\s*(?:'([^']+)'|([A-Za-z_$][A-Za-z0-9_$]*))/g)) {
+    if (match[1]) forwardedMethods.add(match[1]);
+    else for (const method of methods) forwardedMethods.add(method);
+  }
+  const names = new Set();
+  for (const method of forwardedMethods) {
+    const schema = METHOD_SCHEMAS[method];
+    for (const protocolParam of Object.keys((schema && schema.properties) || {})) names.add(snakeName(protocolParam));
+  }
+  return names;
+}
+
+/**
+ * 单工具反向审计：schema 每个非通用入参必须被 run() 消费，或逐条登记在白名单里。
+ * @returns {{ source:string, args:Array<{arg:string,mode:string,reason?:string}>,
+ *   consumed:Array<object>, unconsumed:string[], allowlisted:Array<object>, forwarded:string[] }}
+ */
+export function auditToolArgConsumption(tool, { methods = [], allowlist = {} } = {}) {
+  const source = stripRunComments(tool && tool.run);
+  const explicit = new Map();
+  for (const match of source.matchAll(/\bargs\.([A-Za-z_][A-Za-z0-9_]*)/g)) explicit.set(match[1], 'read');
+  for (const match of source.matchAll(/\bargs\[\s*(['"])([A-Za-z_][A-Za-z0-9_]*)\1\s*\]/g)) explicit.set(match[2], 'read');
+  const forwarded = collectForwardedMcpArgs(tool, methods);
+  const entries = allowlist || {};
+  const args = [];
+  for (const arg of Object.keys((tool && tool.inputSchema && tool.inputSchema.properties) || {})) {
+    if (isEnvelopeArg(arg) || GENERIC_ARG_NAMES.has(arg)) continue;
+    if (explicit.has(arg)) args.push({ arg, mode: 'read' });
+    else if (mentionsArg(source, arg)) args.push({ arg, mode: 'dynamic' });
+    else if (forwarded.has(arg)) args.push({ arg, mode: 'forward' });
+    else if (Object.prototype.hasOwnProperty.call(entries, arg)) args.push({ arg, mode: entries[arg].kind, reason: entries[arg].reason });
+    else args.push({ arg, mode: 'unconsumed' });
+  }
+  const consumed = args.filter((item) => item.mode !== 'unconsumed');
+  return {
+    source,
+    args,
+    consumed,
+    unconsumed: args.filter((item) => item.mode === 'unconsumed').map((item) => item.arg),
+    allowlisted: args.filter((item) => item.mode === 'mechanism' || item.mode === 'debt'),
+    forwarded: [...forwarded].sort(),
+  };
 }
 
 /** 从 run() 源码里抽取所有 args.<name> 读取（不解析动态 args[key]）。 */
@@ -125,16 +286,23 @@ function rangeProblem(target, def) {
 /**
  * 审计一个工具集合。
  * @param {{ tools: Array<{name:string, inputSchema:object, run:Function, methods?:string[]}>,
- * toolMethods: Record<string,string[]>, contracts?: Record<string,object> }} input
+ * toolMethods: Record<string,string[]>, contracts?: Record<string,object>,
+ * unconsumedAllowlist?: Record<string,Record<string,{kind:string,reason:string}>> }} input
  * @returns {{ ok:boolean, errors:Array<{code:string,tool:string,message:string}>,
- * stats:object, tools:Array<object>, methodParams:Record<string,string[]> }}
+ * stats:object, tools:Array<object>, reverse:object }}
  */
-export function auditToolContracts({ tools, toolMethods, contracts = TOOL_CONTRACTS } = {}) {
+export function auditToolContracts({ tools, toolMethods, contracts = TOOL_CONTRACTS, unconsumedAllowlist = UNCONSUMED_ARG_ALLOWLIST } = {}) {
   if (!Array.isArray(tools)) throw new Error('auditToolContracts 需要 tools 数组');
   if (!toolMethods || typeof toolMethods !== 'object') throw new Error('auditToolContracts 需要 toolMethods 映射');
+  const allowlistProblems = validateUnconsumedAllowlist(unconsumedAllowlist);
+  if (allowlistProblems.length) {
+    throw new Error('反向审计白名单不合法（每个条目都必须写 kind + reason，禁止整工具豁免）：\n  - ' + allowlistProblems.join('\n  - '));
+  }
 
   const errors = [];
   const rows = [];
+  const reverseAllowed = [];
+  const staleAllowlist = [];
   const toolNames = tools.map((tool) => tool && tool.name);
   const seen = new Set();
   const stats = {
@@ -147,6 +315,10 @@ export function auditToolContracts({ tools, toolMethods, contracts = TOOL_CONTRA
     dispatchedMethods: 0,
     schemaLessMethods: 0,
     gatedMethods: 0,
+    consumedArgs: 0,
+    allowlistedMechanismArgs: 0,
+    allowlistedDebtArgs: 0,
+    unconsumedArgs: 0,
   };
 
  // 1) 集合双向：契约 ↔ 工具 ↔ 方法映射。
@@ -178,6 +350,7 @@ export function auditToolContracts({ tools, toolMethods, contracts = TOOL_CONTRA
       local: Object.keys(contract.local || {}),
       unexposed: {},
       actions: contract.actions ? Object.keys(contract.actions.map) : [],
+      unconsumed: [],
       risk: null,
     };
     rows.push(row);
@@ -389,9 +562,35 @@ export function auditToolContracts({ tools, toolMethods, contracts = TOOL_CONTRA
     for (const arg of collectRuntimeArgs(tool)) {
       if (!(arg in props)) pushError(errors, 'runtime-arg', name, 'run() 读取了 schema 未声明的参数 args.' + arg + '（死参数）');
     }
+
+ // 9) 反方向：schema 声明了但 run() 从不消费的入参（“声明了没读”死参数）。
+    //    合法例外/已知债只能逐条登记在 UNCONSUMED_ARG_ALLOWLIST；白名单按 (工具, 入参) 生效，
+    //    同一工具里没登记的新参数照样会被拦住（不允许整工具豁免）。
+    const toolAllowlist = unconsumedAllowlist[name] || {};
+    const consumption = auditToolArgConsumption(tool, { methods, allowlist: toolAllowlist });
+    const schemaArgs = new Set(Object.keys(props));
+    for (const [arg, entry] of Object.entries(toolAllowlist)) {
+      // 白名单条目对应的入参若已从 schema 里消失（收缩 schema / 并发修复），只做提示、不阻断：
+      // 陈旧条目不会让审计变红，但会出现在 report.reverse.stale 里便于清理。
+      if (!schemaArgs.has(arg)) staleAllowlist.push(Object.freeze({ tool: name, arg, reason: entry.reason }));
+    }
+    row.unconsumed = [];
+    for (const item of consumption.args) {
+      if (item.mode === 'unconsumed') {
+        stats.unconsumedArgs += 1;
+        row.unconsumed.push(item.arg);
+        pushError(errors, 'runtime-arg', name, 'schema 声明了参数 args.' + item.arg + '，但 run() 既不读取也不转发（反向死参数）');
+      } else if (item.mode === 'mechanism' || item.mode === 'debt') {
+        if (item.mode === 'mechanism') stats.allowlistedMechanismArgs += 1;
+        else stats.allowlistedDebtArgs += 1;
+        reverseAllowed.push(Object.freeze({ tool: name, arg: item.arg, kind: item.mode, reason: item.reason }));
+      } else {
+        stats.consumedArgs += 1;
+      }
+    }
   }
 
- // 9) 双向：每个工具都必须在 TOOL_METHODS 里；契约里每个工具都必须真实存在（上面已查）。
+ // 10) 双向：每个工具都必须在 TOOL_METHODS 里；契约里每个工具都必须真实存在（上面已查）。
   for (const tool of tools) {
     if (!Object.hasOwn(toolMethods, tool.name)) pushError(errors, 'method-map', tool.name, 'TOOL_METHODS 缺少该工具');
   }
@@ -401,6 +600,10 @@ export function auditToolContracts({ tools, toolMethods, contracts = TOOL_CONTRA
     errors: Object.freeze(errors),
     stats: Object.freeze(stats),
     tools: Object.freeze(rows),
+    reverse: Object.freeze({
+      allowlisted: Object.freeze(reverseAllowed),
+      stale: Object.freeze(staleAllowlist),
+    }),
     contractVersion: TOOL_CONTRACTS === contracts ? 1 : 0,
   });
 }

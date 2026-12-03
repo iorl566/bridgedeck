@@ -161,6 +161,8 @@ export const DYNAMIC_KEYS = [
   "bridge.notify.recordSaved",
   "bridge.notify.recordFailed",
   "overlay.takeover.minimize",
+  "screenshot.format.unsupported",
+  "bridge.error.cancelled",
 ];
 
 export const DYNAMIC_TEXT = {

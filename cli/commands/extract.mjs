@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ContractError, RISK } from '../lib/arg-contract.mjs';
-import { assertUsableOut } from '../lib/output-target.mjs';
+import { assertUsableOut, writeFileNoReplace } from '../lib/output-target.mjs';
 import { buildPlan, callStep, dryRunNotes, isDryRun, outputDryRun, rpcStep } from '../lib/action-plan.mjs';
 
 function toCsv(result, csvSafe) {
@@ -210,13 +210,25 @@ export function createExtractCommand({
     if (built.format === 'csv') {
       if (!flags.out) throw new ArgError('extract --format csv 需要 --out <path>');
       const file = path.resolve(process.cwd(), String(flags.out));
-      if (fs.existsSync(file) && flags.overwrite !== true) throw new ArgError('目标文件已存在：' + file + '（加 --overwrite 覆盖）');
+      const overwrite = flags.overwrite === true;
+      // 先做两处友好预检，保证“两个文件任一已存在都在动笔前失败”的顺序不变；
+      // 真正的“不覆盖”由 writeFileNoReplace 独占创建保证（并发时也不会互相覆盖）。
+      if (fs.existsSync(file) && !overwrite) throw new ArgError('目标文件已存在：' + file + '（加 --overwrite 覆盖）');
       const metaFile = file + '.meta.json';
-      if (fs.existsSync(metaFile) && flags.overwrite !== true) throw new ArgError('元数据文件已存在：' + metaFile + '（加 --overwrite 覆盖）');
+      if (fs.existsSync(metaFile) && !overwrite) throw new ArgError('元数据文件已存在：' + metaFile + '（加 --overwrite 覆盖）');
       fs.mkdirSync(path.dirname(file), { recursive: true });
-      fs.writeFileSync(file, '\ufeff' + toCsv(result, flags['csv-safe'] === true), 'utf8');
+      const makeError = (message) => new ArgError(message);
+      writeFileNoReplace(file, '\ufeff' + toCsv(result, flags['csv-safe'] === true), { overwrite, makeError });
       const meta = { path: file, metaPath: metaFile, kind: result.kind, columns: result.columns, rowCount: result.rowCount || 0, totalRows: result.totalRows, truncated: result.truncated === true, complete: result.complete !== false, coverage: result.coverage, warnings: result.warnings || [], format: 'csv', csvSafe: flags['csv-safe'] === true, generatedAt: new Date().toISOString() };
-      fs.writeFileSync(metaFile, JSON.stringify(meta, null, 2), 'utf8');
+      try {
+        writeFileNoReplace(metaFile, JSON.stringify(meta, null, 2), { overwrite, label: '元数据文件', makeError });
+      } catch (error) {
+        // .meta.json 被并发抢占：撤掉刚生成的 CSV，避免留下没有元数据的半套导出。
+        if (!overwrite && error instanceof ArgError) {
+          try { fs.rmSync(file, { force: true }); } catch { /* 清理失败不掩盖原始错误 */ }
+        }
+        throw error;
+      }
       if (isJson()) {
         emitJson({ ok: true, result: { path: file, metaPath: metaFile, rowCount: meta.rowCount, truncated: meta.truncated, coverage: result.coverage } });
         return 0;
@@ -228,9 +240,10 @@ export function createExtractCommand({
     }
     if (flags.out !== undefined) {
       const file = path.resolve(process.cwd(), String(flags.out));
-      if (fs.existsSync(file) && flags.overwrite !== true) throw new ArgError('目标文件已存在：' + file + '（加 --overwrite 覆盖）');
+      const overwrite = flags.overwrite === true;
+      if (fs.existsSync(file) && !overwrite) throw new ArgError('目标文件已存在：' + file + '（加 --overwrite 覆盖）');
       fs.mkdirSync(path.dirname(file), { recursive: true });
-      fs.writeFileSync(file, JSON.stringify(result, null, 2), 'utf8');
+      writeFileNoReplace(file, JSON.stringify(result, null, 2), { overwrite, makeError: (message) => new ArgError(message) });
       if (isJson()) { emitJson({ ok: true, result: { path: file, rowCount: result.rowCount || 0, truncated: result.truncated === true } }); return 0; }
       print('已导出 JSON → ' + file);
       return 0;

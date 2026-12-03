@@ -142,7 +142,7 @@ export function createHelpCommand({ print, VERSION, loadSchemaInfo }) {
   pair create [--ttl 10m] [--label x] [--host ip] [--scope read|control] [--replace] | devices | list | redeem <code> | renew <deviceId> [--scope read|control] | revoke <code|deviceId>
   video start [--duration 60s] [--quality standard|high] | status <id> | stop <id> | recover
   video save <id> --out <path> [--overwrite] | list | discard <id> | prune [--ttl 24h]
-  record start [--screenshots] [--include-agent] | stop | status | list | export [id] [--out <dir>] [--screenshot]
+  record start [--screenshots] [--include-agent] | stop | status | await [--recording <id>] [--timeout 30s] | list | export [id] [--out <dir>] [--screenshot]
   trace view <trace.json> [--debug <archive.json>] [--out <viewer.html>]   把 Trace v3 渲染成离线 HTML 查看器
   schema [method]   列出方法/作用域/effect/参数 schema（单一来源）
   debug start [--name <t>] [--bodies] | stop | status | export --output <file> | query --file <json> --filter <text>

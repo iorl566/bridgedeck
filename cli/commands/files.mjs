@@ -1,12 +1,27 @@
 // cli/commands/files.mjs —— download 命令（从 bridge 拆出）。
 import fs from 'node:fs';
 import path from 'node:path';
-import { assertUsableOut } from '../lib/output-target.mjs';
+import { assertUsableOut, writeFileNoReplace } from '../lib/output-target.mjs';
 import { ArgError } from '../lib/args.mjs';
 import { formatBytes } from '../lib/format.mjs';
 
+/** 把浏览器下载目录里的文件按块写进已独占打开的 fd（大文件不整块进内存）。 */
+function copyFileIntoFd(sourcePath, fd) {
+  const source = fs.openSync(String(sourcePath), 'r');
+  try {
+    const chunk = Buffer.allocUnsafe(1024 * 1024);
+    for (;;) {
+      const read = fs.readSync(source, chunk, 0, chunk.length, null);
+      if (read <= 0) break;
+      fs.writeSync(fd, chunk, 0, read);
+    }
+  } finally {
+    fs.closeSync(source);
+  }
+}
+
 export async function downloadCommand(ctx, flags, pos) {
-  const { withControl, resolveTarget, callRpc, timeoutOf, outputFailure, outputJsonBody, print, emitJson, readTransferToFile, isJson, BridgeError } = ctx;
+  const { withControl, resolveTarget, callRpc, timeoutOf, outputFailure, outputJsonBody, print, emitJson, readTransferBuffer, isJson, BridgeError } = ctx;
   const params = withControl(flags, {});
   const target = resolveTarget(flags, pos, 1, { required: false });
   if (target) Object.assign(params, target);
@@ -23,15 +38,24 @@ export async function downloadCommand(ctx, flags, pos) {
   const result = body.result || {};
   if (flags.out && result.filename) {
     const file = path.resolve(process.cwd(), String(flags.out));
-    if (fs.existsSync(file) && flags.overwrite !== true) {
+    const overwrite = flags.overwrite === true;
+    // existsSync 只用于提前给友好报错；真正的“不覆盖”由 writeFileNoReplace 的独占创建保证
+    // （并发/中断时不会覆盖已在并发中出现的同名目标，exFAT/FAT32 没有硬链接）。
+    if (fs.existsSync(file) && !overwrite) {
       throw new BridgeError('E_EXISTS', '目标文件已存在：' + file + '（加 --overwrite 覆盖）');
     }
     fs.mkdirSync(path.dirname(file), { recursive: true });
     try {
       if (result.transferId) {
-        await readTransferToFile(result.transferId, file);
+        writeFileNoReplace(file, await readTransferBuffer(result.transferId), {
+          overwrite,
+          makeError: (message) => new BridgeError('E_EXISTS', message),
+        });
       } else {
-        fs.copyFileSync(result.filename, file);
+        writeFileNoReplace(file, (fd) => copyFileIntoFd(result.filename, fd), {
+          overwrite,
+          makeError: (message) => new BridgeError('E_EXISTS', message),
+        });
       }
       result.path = file;
       if (flags.move === true && !result.transferId) {
@@ -41,6 +65,7 @@ export async function downloadCommand(ctx, flags, pos) {
         } catch { /* 删除浏览器副本失败不影响已另存的文件 */ }
       }
     } catch (error) {
+      if (error && error.code === 'E_EXISTS') throw error;
       throw new BridgeError('E_DOWNLOAD_FAILED', '写入下载文件失败：' + error.message);
     }
     if (result.transferId) {

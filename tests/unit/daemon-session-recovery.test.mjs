@@ -249,7 +249,7 @@ test('真实 daemon 进程：启动恢复 pending→unknown、status.recovery �
     assert.equal(resolved.json.result.entry.resolution.effect, 'applied');
     const after = await httpJson(port, 'POST', { method: 'ledger.status', params: {} }, token);
     assert.equal(after.json.result.pending.some((item) => item.id === pending.id), false);
-    // 165 方法分发语义未变：未知方法仍然 404。
+    // 166 方法分发语义未变：未知方法仍然 404。
     const unknownMethod = await httpJson(port, 'POST', { method: 'no.such.method', params: {} }, token);
     assert.equal(unknownMethod.status, 404);
     assert.equal(unknownMethod.json.error.code, 'E_UNKNOWN_METHOD');

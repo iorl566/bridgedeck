@@ -54,7 +54,8 @@
 ## 录制
 
 - 页面内录制浮层可拖动、计时、结束；录制器忽略浮层自身点击。
-- CLI `record start|stop|list` 与会话绑定；停止时保存事件序列。敏感输入（密码）不会记录明文。
+- CLI `record start|stop|await|list` 与会话绑定；停止时保存事件序列。敏感输入（密码）不会记录明文。
+- `record await [--recording <id>] [--timeout 30s]` 等录制结束/落盘：没有活跃录制立即返回 `active:false`，超时返回 `timedOut:true`（不算失败）；给 `--recording` 时按录制 id 等。
 
 ## 可信输入
 

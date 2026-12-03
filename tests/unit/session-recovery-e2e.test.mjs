@@ -138,7 +138,7 @@ test('真实 daemon：崩溃恢复报告 + 租约/命令边界视图 + 人工 re
     assert.deepEqual(leasesView.json.result.views, ['leases']);
     assert.equal(leasesView.json.result.leases.reclaim.dryRun, true);
 
-    // ---- status views=boundary：命令边界矩阵（165 方法） ----
+    // ---- status views=boundary：命令边界矩阵（166 方法） ----
     const boundaryView = await rpc('status', { views: ['boundary'], limit: 5 });
     assert.equal(boundaryView.json.ok, true);
     const boundary = boundaryView.json.result.boundary;

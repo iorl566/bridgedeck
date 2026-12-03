@@ -38,7 +38,9 @@ export const DEFAULT_LIMITS = Object.freeze({
   // 目标本身是 316,463 行（见 docs/上游-PARITY-PROGRAM.md §5），护栏必须高于目标才可执行，
   // 否则对标程序会被“发布护栏”而不是质量标准卡住。回归仍由 baseline.regression（±0.5%）把关。
   maxFiles: 1800,
-  maxLines: 380000,
+  // R9 起仓库实际 382k 行（新增 MCP 反向审计/夹具/决策文档）；护栏上调到 390k，
+  // 回归仍由 baseline.regression（±0.5%）把关，硬上限只防失控增长。
+  maxLines: 390000,
   maxFileLines: 8000,
   maxGeneratedFileLines: 24000,
   baselineLineGrowthRatio: 0.005,

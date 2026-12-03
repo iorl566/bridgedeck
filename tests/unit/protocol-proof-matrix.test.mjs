@@ -1,8 +1,8 @@
-// tests/unit/protocol-proof-matrix.test.mjs —— 165 方法 × 全场景的全矩阵不变量测试。
+// tests/unit/protocol-proof-matrix.test.mjs —— 166 方法 × 全场景的全矩阵不变量测试。
 //
 // protocol-proof-scenarios.test.mjs 校验“每个场景自己的语义”；
 // 本文件校验“矩阵整体”：
-//   1) 165 × 11 全矩阵结构完整、可 JSON 序列化、可确定性重放；
+//   1) 166 × 11 全矩阵结构完整、可 JSON 序列化、可确定性重放；
 //   2) 跨场景不变量（理想场景不违反、反证场景必阻断、未知结果按目录 replayable 分类）；
 //   3) 全方法下一阶段建议都能生成，且与硬结论一致；
 //   4) 全方法恢复义务在“有错误”的场景下都能给出计划或明确报告缺失。
@@ -26,8 +26,8 @@ const MATRIX = scenarioMatrix(ALL_METHODS, SCENARIO_IDS);
 // 1. 全矩阵结构
 // ---------------------------------------------------------------------------
 
-test('全矩阵：165 行 × 11 场景，单元格字段齐全', () => {
-  assert.equal(MATRIX.rows.length, 165);
+test('全矩阵：166 行 × 11 场景，单元格字段齐全', () => {
+  assert.equal(MATRIX.rows.length, 166);
   for (const row of MATRIX.rows) {
     assert.equal(row.cells && typeof row.cells === 'object', true, row.method);
     assert.equal(Object.keys(row.cells).length, SCENARIO_IDS.length, row.method);
@@ -45,7 +45,7 @@ test('全矩阵：165 行 × 11 场景，单元格字段齐全', () => {
 
 test('全矩阵：可 JSON 序列化且没有 undefined', () => {
   const wire = JSON.parse(JSON.stringify(MATRIX));
-  assert.equal(wire.rows.length, 165);
+  assert.equal(wire.rows.length, 166);
   assert.equal(wire.scenarios.length, 11);
   const text = JSON.stringify(wire);
   assert.equal(text.includes('undefined'), false);
@@ -63,11 +63,11 @@ test('全矩阵：确定性重放（两次计算深度相等）', () => {
   );
 });
 
-test('全矩阵：每场景计数总和 = 165，且计数与行数据一致', () => {
+test('全矩阵：每场景计数总和 = 166，且计数与行数据一致', () => {
   for (const scenario of SCENARIO_IDS) {
     const tally = MATRIX.counts[scenario];
     const total = Object.values(tally).reduce((sum, value) => sum + value, 0);
-    assert.equal(total, 165, scenario);
+    assert.equal(total, 166, scenario);
     const recomputed = { proven: 0, partial: 0, unknown: 0, violated: 0, inapplicable: 0 };
     for (const row of MATRIX.rows) recomputed[row.cells[scenario].verdict] += 1;
     assert.deepEqual(tally, recomputed, scenario + ' 计数与行不一致');
@@ -197,12 +197,12 @@ test('stageDistribution：ideal 场景下 settle 阶段无 violated/unknown', ()
   assert.equal(distribution.preflight.violated, 0);
 });
 
-test('stageDistribution：unknown-outcome 场景下 replay 阶段 330 条义务全部有结论', () => {
+test('stageDistribution：unknown-outcome 场景下 replay 阶段 332 条义务全部有结论', () => {
   const distribution = stageDistribution('unknown-outcome', ALL_METHODS);
-  // replay 阶段每个方法两条义务（幂等 + 可重放）⇒ 330 条
+  // replay 阶段每个方法两条义务（幂等 + 可重放）⇒ 332 条
   const total = distribution.replay.violated + distribution.replay.satisfied
     + distribution.replay.unknown + distribution.replay.unverifiable + distribution.replay.inapplicable;
-  assert.equal(total, 165 * 2);
+  assert.equal(total, 166 * 2);
   // 75 个不可重放方法的可重放义务被违反；其余违反来自非幂等义务（非阻断但计为 violated）
   assert.equal(MATRIX.counts['unknown-outcome'].violated, 75, '不可重放方法数量漂移');
   assert.ok(distribution.replay.violated >= 75);
@@ -210,9 +210,9 @@ test('stageDistribution：unknown-outcome 场景下 replay 阶段 330 条义务�
   assert.equal(distribution.preflight.violated, 0);
 });
 
-test('stageDistribution：unknown-code 场景下 recovery 阶段 violated = 165', () => {
+test('stageDistribution：unknown-code 场景下 recovery 阶段 violated = 166', () => {
   const distribution = stageDistribution('unknown-code', ALL_METHODS);
-  assert.equal(distribution.recovery.violated, 165);
+  assert.equal(distribution.recovery.violated, 166);
   assert.equal(distribution.recovery.satisfied, 0);
 });
 

@@ -14,6 +14,14 @@
   // 时间戳级归因：Agent 派发输入前登记 expectation，事件 timeStamp（performance 时基）
   // 落在 ±1.5ms 内即视为 Agent，优先于坐标/按键匹配（输入期望时钟）。
   const ATTRIBUTION_TIME_TOLERANCE_MS = 1.5;
+  // 脚本 click() 的默认激活：click 自身 isTrusted=false，但同任务内派发的
+  // input/change 可能带 trusted 标记（控件激活/表单提交链）。记录该 click，
+  // 50ms 内落回 click 目标（或其 label/后代）的 input/change 按 Agent 归因，
+  // 否则会被记成人工接管并触发自动暂停。
+  const PROGRAMMATIC_ACTIVATION_MS = 50;
+  // 裸 InputEvent（inputType 为空）且最近 500ms 没有任何真实编辑意图时，
+  // 同样视为程序化输入：只更新字段事实，不 bump human。
+  const EDIT_INTENT_WINDOW_MS = 500;
   const isTop = window.top === window;
   let blocked = false;
   let blocker = null;
@@ -23,6 +31,10 @@
   let agentUntil = 0;
   let expectation = null;
   let lastAttribution = null;
+  // 最近一次 isTrusted=false 的 click（脚本触发）与其目标，供默认激活归因使用。
+  let programmaticClick = null;
+  // 最近一次真实编辑意图（beforeinput/键盘/指针/滚轮/拖放/输入法）的时间。
+  let lastEditIntentAt = 0;
   let revision = 0;
   let authorityGeneration = 0;
   let inputClock = 0;
@@ -238,8 +250,69 @@
     bumpFrame(kind === 'keydown' ? 'keyboard' : 'pointer');
     if (activity.events.length > 32) activity.events.shift();
   };
-  const humanEvent = (kind) => (event) => {
+  // 真实编辑意图：只有 trusted 的 beforeinput/键盘/指针/滚轮/拖放/输入法才算。
+  // 真实用户输入至少伴随其中之一，用来否定“裸 InputEvent 是程序化写入”的判定。
+  const noteEditIntent = (event) => {
     if (!event || event.isTrusted !== true) return;
+    lastEditIntentAt = Date.now();
+  };
+  // 程序化输入归因：只更新字段事实（frameState 计数 + 最近归因），不 noteHuman、不 bump human。
+  const noteAgentInput = (kind, reason, target) => {
+    if (!isTop) return;
+    const now = Date.now();
+    lastAttribution = { owner: 'agent', reason, kind, skewMs: null, at: now };
+    activity.lastAgentAt = now;
+    frameState.agentAttributed = (frameState.agentAttributed || 0) + 1;
+    if (reason === 'programmatic-click') {
+      frameState.agentAttributedByProgrammaticClick = (frameState.agentAttributedByProgrammaticClick || 0) + 1;
+    } else if (reason === 'bare-input') {
+      frameState.agentAttributedByBareInput = (frameState.agentAttributedByBareInput || 0) + 1;
+    }
+    inputClock += 1;
+    // 字段事实：记下最近一次程序化输入落在哪个控件上（label 已脱敏/截断，可序列化）。
+    frameState.lastProgrammaticTarget = labelOf(target);
+  };
+  // 脚本 click() 的默认激活：同任务内（<=50ms）且期间没有真实编辑意图时，
+  // 事件目标落在 click 目标、其 label 或后代上，视为程序化激活。
+  const isProgrammaticActivation = (event) => {
+    if (!programmaticClick || !event || !event.target) return false;
+    const age = Date.now() - Number(programmaticClick.at || 0);
+    if (!(age >= 0 && age <= PROGRAMMATIC_ACTIVATION_MS)) return false;
+    // 真实 pointerdown/keydown/wheel/drop/beforeinput/composition 之后的输入仍按人工。
+    if (lastEditIntentAt > Number(programmaticClick.at || 0)) return false;
+    const clicked = programmaticClick.target;
+    const target = event.target;
+    if (!clicked || clicked.nodeType !== 1 || !target || target.nodeType !== 1) return false;
+    if (clicked === target) return true;
+    // click 目标的后代（点击容器/冒泡后落到内部控件）。
+    if (typeof clicked.contains === 'function' && clicked.contains(target)) return true;
+    // label 默认激活：点 label 会把激活转发给 label.control（或 for= 指向的控件）。
+    const control = clicked.control || null;
+    if (control && (control === target || (typeof control.contains === 'function' && control.contains(target)))) return true;
+    const labelOfTarget = typeof target.closest === 'function' ? target.closest('label') : null;
+    if (labelOfTarget && (labelOfTarget === clicked || labelOfTarget.contains(clicked))) return true;
+    const labelOfClicked = typeof clicked.closest === 'function' ? clicked.closest('label') : null;
+    return Boolean(labelOfClicked && (labelOfClicked === target || labelOfClicked.contains(target)));
+  };
+  // 裸 InputEvent：inputType 为空，且最近 500ms 没有任何真实编辑意图 → 程序化写入。
+  const isBareProgrammaticInput = (event) => {
+    if (typeof InputEvent !== 'function' || !(event instanceof InputEvent)) return false;
+    if (String(event.inputType || '') !== '') return false;
+    return !(lastEditIntentAt > 0 && Date.now() - lastEditIntentAt <= EDIT_INTENT_WINDOW_MS);
+  };
+  const humanEvent = (kind) => (event) => {
+    if (!event) return;
+    // 脚本 click() 的默认激活：同任务内派发的 input/change 按 Agent 归因（只记字段事实）。
+    if ((kind === 'input' || kind === 'change') && isProgrammaticActivation(event)) {
+      noteAgentInput(kind, 'programmatic-click', event.target);
+      return;
+    }
+    if (event.isTrusted !== true) return;
+    // 裸 InputEvent（无 inputType 且无真实编辑意图）同样是程序化输入，不计人工。
+    if (kind === 'input' && isBareProgrammaticInput(event)) {
+      noteAgentInput(kind, 'bare-input', event.target);
+      return;
+    }
     const now = Date.now();
     if (expectation && now - expectation.at <= 5000 && Array.isArray(expectation.kinds)) {
       const eventPerf = Number(event.timeStamp);
@@ -300,6 +373,16 @@
     globalThis['set' + 'Timeout'](() => host.remove(), 2000);
   };
   if (isTop) {
+    // 脚本触发的 click（isTrusted=false）先记下来：它可能在同任务内派发 trusted 的
+    // input/change（控件默认激活），归因判定要靠这条记录。
+    window.addEventListener('click', (event) => {
+      if (!event || !event.target) return;
+      if (event.isTrusted === false) programmaticClick = { at: Date.now(), target: event.target };
+    }, true);
+    // 真实编辑意图监听：出现后 500ms 内的裸 InputEvent 仍按人工处理。
+    for (const type of ['beforeinput', 'keydown', 'pointerdown', 'wheel', 'drop', 'compositionstart', 'compositionupdate']) {
+      window.addEventListener(type, noteEditIntent, true);
+    }
     window.addEventListener('pointerdown', (event) => {
       if (!event || event.isTrusted !== true || passes.size === 0) return;
       markAgentPoint(event.clientX, event.clientY);
@@ -384,6 +467,11 @@
         agentAttributed: frameState.agentAttributed || 0,
         agentAttributedByTimestamp: frameState.agentAttributedByTimestamp || 0,
         agentAttributedByCoordinate: frameState.agentAttributedByCoordinate || 0,
+        agentAttributedByProgrammaticClick: frameState.agentAttributedByProgrammaticClick || 0,
+        agentAttributedByBareInput: frameState.agentAttributedByBareInput || 0,
+        programmaticClickAt: programmaticClick ? programmaticClick.at : null,
+        editIntentAt: lastEditIntentAt,
+        lastProgrammaticTarget: frameState.lastProgrammaticTarget || null,
         timeToleranceMs: ATTRIBUTION_TIME_TOLERANCE_MS,
         attribution: lastAttribution,
         humanAttributed: frameState.humanAttributed || 0,

@@ -69,6 +69,7 @@ import { mcpInputSchema } from '../lib/mcp-schemas.mjs';
 import { forwardProtocolArgs } from './tools-input.mjs';
 import { ARG_ERROR_CODES, ToolArgumentError } from './tool-args.mjs';
 import { DEVICE_PRESETS } from '../cli/commands/emulate.mjs';
+import { assertUsableOut } from '../cli/lib/output-target.mjs';
 
 /** 操作 id（被原生对话框/下载挂起的原始 operation）：兼容目标 assist 的 operation_id。 */
 const OPERATION_ID_PROPERTY = Object.freeze({
@@ -101,6 +102,17 @@ function argError(code, path, message) {
 
 /** 空对象 schema：daemon 本地全局查询（无业务参数，也不需要会话）。 */
 const EMPTY_OBJECT_SCHEMA = Object.freeze({ type: 'object', properties: {}, additionalProperties: false });
+
+/**
+ * out 预检失败：目标已存在且未 overwrite。
+ * 与 mcp/tools-core-b.mjs 的写盘预检、cli/lib/output-target.mjs 的 E_EXISTS 语义一致。
+ */
+function outExistsError(file) {
+  const error = new Error('目标文件已存在，拒绝覆盖：' + file);
+  error.code = 'E_EXISTS';
+  error.hint = '确认要覆盖时加 overwrite:true；或改用另一个 out 路径。';
+  return error;
+}
 
 /**
  * 规范化 emulate 入参 → 扩展真实读取的线上参数（与 cli/commands/emulate.mjs 同一换算）。
@@ -195,32 +207,63 @@ export function createM6bTools({ rpc, ensureSession, withSession }) {
 
  /** operation.await/cancel 的共用实现：operation_id 换算成协议参数 id。 */
   function operationTool(method, tool, { waiting = false, output = false } = {}) {
+  // R9 M6-cancel：out/overwrite 只有 await 有落盘消费者；cancel 上它们是死参数，
+  // 因此不仅不暴露，run() 也不能读（审计按 run 源码抓死参数）。
+    const inputSchema = mcpInputSchema(method, {
+      omit: ['sessionId', 'tabId'],
+      extra: {
+        operation_id: OPERATION_ID_PROPERTY,
+        ...(output ? { out: { type: 'string' }, overwrite: { type: 'boolean' } } : {}),
+      },
+    });
+    const baseParams = (args) => {
+      const params = forwardProtocolArgs(method, args);
+ // operation_id 是兼容目标字段名；协议线上字段是 id（cli/commands/cooperate.mjs 同款）。
+      const operationId = args.operation_id !== undefined ? String(args.operation_id) : (params.id !== undefined ? String(params.id) : '');
+      if (!operationId) {
+        throw argError(ARG_ERROR_CODES.MISSING, 'operation_id', '需要 operation_id（被原生对话框/下载挂起的原始 operation id）');
+      }
+      params.id = operationId;
+      return params;
+    };
+    const applyWaitBudget = (params) => {
+ // 等待预算：扩展默认 10000ms、上限 300000ms（extension/src/operations.js:34-54）。
+      const budget = Number(params.timeoutMs);
+      const waitMs = Number.isFinite(budget) && budget > 0 ? Math.min(Math.max(Math.round(budget), 1_000), 300_000) : 10_000;
+      params.timeoutMs = waitMs;
+      return waitMs;
+    };
+    if (!output) {
+      return {
+        ...tool,
+        inputSchema,
+        async run(args) {
+          const sessionId = await ensureSession(args);
+          const params = baseParams(args);
+          if (!waiting) return rpc(method, withSession(sessionId, params), 90_000);
+          const waitMs = applyWaitBudget(params);
+          return rpc(method, withSession(sessionId, params), waitMs + 10_000);
+        },
+      };
+    }
     return {
       ...tool,
-      inputSchema: mcpInputSchema(method, {
-        omit: ['sessionId', 'tabId'],
-        extra: { operation_id: OPERATION_ID_PROPERTY, out: { type: 'string' }, overwrite: { type: 'boolean' } },
-      }),
+      inputSchema,
       async run(args) {
         const sessionId = await ensureSession(args);
-        const params = forwardProtocolArgs(method, args);
- // operation_id 是兼容目标字段名；协议线上字段是 id（cli/commands/cooperate.mjs 同款）。
-        const operationId = args.operation_id !== undefined ? String(args.operation_id) : (params.id !== undefined ? String(params.id) : '');
-        if (!operationId) {
-          throw argError(ARG_ERROR_CODES.MISSING, 'operation_id', '需要 operation_id（被原生对话框/下载挂起的原始 operation id）');
+        const params = baseParams(args);
+        const waitMs = applyWaitBudget(params);
+  // A4：out 校验前置——坏路径原来要等 operation.await RPC（最长 300s + 10s）回来才报错，
+  // 那时结果已取回却落不了盘。路径形状复用 CLI 的 assertUsableOut（空路径/目录结尾/目录/
+  // 父目录不可用），存在性检查保持与写盘一致的 E_EXISTS 语义。
+        const out = args.out === undefined || args.out === null ? '' : String(args.out);
+        let file = '';
+        if (out) {
+          file = assertUsableOut(out, 'out');
+          if (args.overwrite !== true && fs.existsSync(file)) throw outExistsError(file);
         }
-        params.id = operationId;
-        if (!waiting) {
-          return rpc(method, withSession(sessionId, params), 90_000);
-        }
- // 等待预算：扩展默认 10000ms、上限 300000ms（extension/src/operations.js:34-54）。
-        const budget = Number(params.timeoutMs);
-        const waitMs = Number.isFinite(budget) && budget > 0 ? Math.min(Math.max(Math.round(budget), 1_000), 300_000) : 10_000;
-        params.timeoutMs = waitMs;
         const result = await rpc(method, withSession(sessionId, params), waitMs + 10_000);
-        if (!output || !args.out) return result;
-        const file = path.resolve(process.cwd(), String(args.out));
-        if (fs.existsSync(file) && args.overwrite !== true) throw new Error('目标文件已存在：' + file + '（加 overwrite 覆盖）');
+        if (!out) return result;
         fs.mkdirSync(path.dirname(file), { recursive: true });
         fs.writeFileSync(file, JSON.stringify(result, null, 2), 'utf8');
         return { ok: true, out: file, bytes: Buffer.byteLength(JSON.stringify(result)) };

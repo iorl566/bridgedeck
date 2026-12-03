@@ -2,7 +2,7 @@
 // idempotent / replayable / recovery）的目录级单测。
 //
 // 断言对象：
-//   1. 165 个 canonical 方法都有完整六面，且与 owner/effect/unknown 等既有五维一致；
+//   1. 166 个 canonical 方法都有完整六面，且与 owner/effect/unknown 等既有五维一致；
 //   2. 每条前置/后置码、每个 effect_state、每个恢复码都已在目录登记；
 //   3. 族规则 100% 生效（没有被更早规则遮蔽的死规则），每个方法只命中一条规则；
 //   4. 幂等/可重放与意图账本的 NON_IDEMPOTENT 口径一致（不可重放 ⊇ 非幂等副作用）；
@@ -52,9 +52,9 @@ const VALID_EFFECT_STATES = new Set(Object.keys(PROOF_EFFECT_STATES));
 const VALID_PRE = new Set(Object.keys(PROOF_PRECONDITIONS));
 const VALID_POST = new Set(Object.keys(PROOF_POSTCONDITIONS));
 
-// 目录的 effect_state 分布（漂移即失败；数字来自 165 方法逐项统计）。
+// 目录的 effect_state 分布（漂移即失败；数字来自 166 方法逐项统计）。
 const EXPECTED_EFFECT_STATES = Object.freeze({
-  none: 59,
+  none: 60,
   page: 17,
   debugger: 13,
   session: 11,
@@ -80,9 +80,9 @@ const EXPECTED_EFFECT_STATES = Object.freeze({
 // 结构完整性
 // ---------------------------------------------------------------------------
 
-test('165 个 canonical 方法都有六面可证明性，键序与方法目录一致', () => {
-  assert.equal(METHOD_COUNT, 165);
-  assert.equal(Object.keys(METHOD_PROOF).length, 165);
+test('166 个 canonical 方法都有六面可证明性，键序与方法目录一致', () => {
+  assert.equal(METHOD_COUNT, 166);
+  assert.equal(Object.keys(METHOD_PROOF).length, 166);
   assert.deepEqual(Object.keys(METHOD_PROOF), [...METHOD_NAMES]);
   for (const row of METHOD_CATALOG) {
     const proof = METHOD_PROOF[row.method];
@@ -130,7 +130,7 @@ test('既有 METHOD_STATE 仍是五维（六面只在新增表里，不污染生
   // describeMethod 也只暴露既有字段 + floor/reconcile，不额外塞六面（保持默认输出稳定）。
   const described = describeMethod('click');
   assert.equal(Object.prototype.hasOwnProperty.call(described, 'replayable'), false);
-  assert.equal(listMethods().length, 165);
+  assert.equal(listMethods().length, 166);
 });
 
 // ---------------------------------------------------------------------------
@@ -172,7 +172,7 @@ test('effect_state：登记表 20 类，方法分布与预期一致，全部有�
     assert.equal(state, METHOD_PROOF[row.method].effectState, row.method);
   }
   assert.deepEqual(counts, EXPECTED_EFFECT_STATES);
-  assert.equal(Object.values(counts).reduce((sum, value) => sum + value, 0), 165);
+  assert.equal(Object.values(counts).reduce((sum, value) => sum + value, 0), 166);
 });
 
 test('恢复动作码：20+ 类，每个 playbook 动作都已登记，说明非空', () => {
@@ -241,9 +241,9 @@ test('单方法例外：47 条全部指向 canonical 方法，且字段合法', 
 // 幂等 / 可重放
 // ---------------------------------------------------------------------------
 
-test('幂等：99 个方法逻辑幂等；只读方法必须幂等；典型交互不幂等', () => {
-  assert.equal(IDEMPOTENT_METHODS.length, 99);
-  assert.equal(Object.values(METHOD_IDEMPOTENT).filter(Boolean).length, 99);
+test('幂等：100 个方法逻辑幂等；只读方法必须幂等；典型交互不幂等', () => {
+  assert.equal(IDEMPOTENT_METHODS.length, 100);
+  assert.equal(Object.values(METHOD_IDEMPOTENT).filter(Boolean).length, 100);
   for (const row of METHOD_CATALOG) {
     if (READ_EFFECTS.has(row.effect)) assert.equal(METHOD_IDEMPOTENT[row.method], true, row.method + ' 只读方法必须幂等');
   }
@@ -270,9 +270,9 @@ test('幂等但不自动重放：24 个变异方法逻辑幂等，但结果仍�
   }
 });
 
-test('可重放：90 个方法可证明结果，且恰好等于“非 unknown”集合', () => {
-  assert.equal(REPLAYABLE_METHODS.length, 90);
-  assert.equal(Object.values(METHOD_REPLAYABLE).filter(Boolean).length, 90);
+test('可重放：91 个方法可证明结果，且恰好等于“非 unknown”集合', () => {
+  assert.equal(REPLAYABLE_METHODS.length, 91);
+  assert.equal(Object.values(METHOD_REPLAYABLE).filter(Boolean).length, 91);
   const expected = METHOD_CATALOG.filter((row) => !row.unknown).map((row) => row.method);
   assert.deepEqual([...REPLAYABLE_METHODS].sort(), expected.sort());
   for (const row of METHOD_CATALOG) {
@@ -421,7 +421,7 @@ test('按维度派生的表与 METHOD_PROOF 完全一致', () => {
     [METHOD_RECOVERY, (item) => item.recovery],
   ];
   for (const [table, pick] of tables) {
-    assert.equal(Object.keys(table).length, 165);
+    assert.equal(Object.keys(table).length, 166);
     for (const [method, item] of byMethod) {
       assert.deepEqual(table[method], pick(item), method);
     }
@@ -528,8 +528,8 @@ test('validateMethodProofs：注入覆盖名单指向目录外方法会被抓住
 });
 
 test('规则/例外不改变方法目录：ROWS 与 METHOD_NAMES 仍然一一对应', () => {
-  assert.equal(METHOD_NAMES.length, 165);
-  assert.equal(new Set(METHOD_NAMES).size, 165);
+  assert.equal(METHOD_NAMES.length, 166);
+  assert.equal(new Set(METHOD_NAMES).size, 166);
   assert.deepEqual(METHOD_NAMES, METHOD_CATALOG.map((row) => row.method));
   // 规则全部是 {pattern,...} 数据，没有函数字段（防止有人把“判定逻辑”写成第二份代码）。
   assert.equal(PROOF_RULES.every((rule) => typeof rule === 'object'

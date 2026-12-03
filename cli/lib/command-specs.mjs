@@ -56,6 +56,14 @@ const CONTROL_FLAGS = Object.freeze({
   'wait-timeout': flag('duration', { desc: '动作内动态校验等待上限' }),
 });
 
+/**
+ * A25：动作后同步观察的 token 预算。plan/step 的同步 observe 由扩展执行，
+ * 所以 CLI 必须显式声明该 flag 才能把它透传进 RPC；上限与 observe.maxTokens 同口径。
+ */
+const OBSERVE_BUDGET_FLAGS = Object.freeze({
+  'max-tokens': flag('int', { min: 1, max: 20000, desc: '动作后同步观察的 token 预算（透传给扩展）' }),
+});
+
 const TARGET_FLAGS = Object.freeze({
   ref: text('目标引用 @eN（observe 返回）'),
   selector: text('目标 CSS selector'),
@@ -637,7 +645,7 @@ const PLAN_SPEC = Object.freeze({
   ],
   subs: Object.freeze({
     default: sub('default', {
-      usage: 'bridge plan --steps \'[{"method":"click","params":{"ref":"@e1"}}]\' | --steps-file <json> [--until-visible <selector>] [--wait-timeout-ms N] [--save-full <path>] [--fast]',
+      usage: 'bridge plan --steps \'[{"method":"click","params":{"ref":"@e1"}}]\' | --steps-file <json> [--max-tokens N] [--until-visible <selector>] [--wait-timeout-ms N] [--save-full <path>] [--fast]',
       summary: '执行多步动作计划',
       examples: [
         'bridge plan --steps \'[{"method":"fill","params":{"selector":"#kw","value":"x"}},{"method":"click","params":{"selector":"#go"}}]\'',
@@ -653,6 +661,7 @@ const PLAN_SPEC = Object.freeze({
         'wait-timeout-ms': flag('int', { min: 1, max: 25000, desc: 'until-visible 等待上限（默认 5000）' }),
         'save-full': flag('path', { desc: '把执行后的完整观察落盘' }),
         fast: bool('跳过 plan 收尾的同步观察（略快；需要时自己再 observe）'),
+        ...OBSERVE_BUDGET_FLAGS,
         ...SESSION_FLAGS,
         ...CONTROL_FLAGS,
       }),
@@ -666,7 +675,7 @@ const PLAN_SPEC = Object.freeze({
       }],
     }),
     step: sub('step', {
-      usage: 'bridge step <method> [<ref|selector>] [--value v] [--key k] [--url u] [--until-visible <selector>] [--save-full <path>] | bridge step --action <method> --params <json>',
+      usage: 'bridge step <method> [<ref|selector>] [--value v] [--key k] [--url u] [--max-tokens N] [--until-visible <selector>] [--save-full <path>] | bridge step --action <method> --params <json>',
       summary: '执行单个协议动作（等价 plan 的单步）',
       examples: [
         'bridge step focus --selector "#kw"',
@@ -691,6 +700,7 @@ const PLAN_SPEC = Object.freeze({
         'until-visible': text('执行后等待出现的目标 selector'),
         'wait-timeout-ms': flag('int', { min: 1, max: 25000, desc: 'until-visible 等待上限' }),
         'save-full': flag('path', { desc: '把执行后的完整观察落盘' }),
+        ...OBSERVE_BUDGET_FLAGS,
         ...SESSION_FLAGS,
         ...CONTROL_FLAGS,
       }),
@@ -1521,6 +1531,21 @@ const RECORD_SPEC = Object.freeze({
       positionals: { min: 0, max: 0 },
       flags: mergeFlags({ ...SESSION_FLAGS }),
     }),
+    await: planSub('await', {
+      usage: 'bridge record await [--recording <id>] [--timeout 30s] [--session <id>] [--dry-run]',
+      summary: '等待录制结束/落盘完成（超时返回 timed_out，不算失败）',
+      examples: [
+        'bridge record await',
+        'bridge record await --recording 3f2a1b',
+        'bridge record await --timeout 10s --json',
+      ],
+      risk: RISK.READ_ONLY,
+      positionals: { min: 0, max: 0 },
+      flags: mergeFlags({
+        recording: text('要等待的录制 id（省略则等当前会话标签页的活跃录制）'),
+        ...SESSION_FLAGS,
+      }),
+    }),
     list: planSub('list', {
       usage: 'bridge record list [--session <id>] [--dry-run]',
       summary: '列出历史记录',
@@ -1547,7 +1572,7 @@ const RECORD_SPEC = Object.freeze({
       }),
     }),
   }),
-  order: ['start', 'stop', 'status', 'list', 'export'],
+  order: ['start', 'stop', 'status', 'await', 'list', 'export'],
 });
 
 const TRACE_SPEC = Object.freeze({
@@ -2232,6 +2257,31 @@ export const COMMON_EXAMPLES = Object.freeze([
   'bridge trace view trace.json --dry-run',
   'bridge longshot recover ls-a1b2 --out shot.png --session a1b2',
 ]);
+
+// ---------------------------------------------------------------------------
+// 直通命令的参数声明（暂不纳入 COMMAND_SPECS 的严格校验）
+// ---------------------------------------------------------------------------
+
+/**
+ * A6：`cooperate` 是历史直通命令，未注册进 COMMAND_SPECS（注册会连带改 help/README
+ * 生成面与既有直通行为）。但 `cooperate sync` 的观察过滤参数从这里起单一来源声明：
+ * - `--match-text` 可重复（外部协议对齐，最多 20 串）；
+ * - `--context-lines` 0..20，缺省 12（外部协议对齐）。
+ * 消费方：cli/commands/cooperate.mjs 与 tests/unit/sync-filters.test.mjs。
+ */
+export const COOPERATE_SYNC_FILTER_FLAGS = Object.freeze({
+  'match-text': flag('string', {
+    repeatable: true,
+    maxItems: 20,
+    desc: '折叠观察文本：保留命中任一子串的行及其上下文（可重复，最多 20 串）',
+  }),
+  'context-lines': flag('int', {
+    min: 0,
+    max: 20,
+    default: 12,
+    desc: '命中行的上下文行数（0..20，缺省 12）',
+  }),
+});
 
 // ---------------------------------------------------------------------------
 // 解析与校验

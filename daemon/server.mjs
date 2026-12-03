@@ -66,6 +66,8 @@ import { withEffectState, annotateEffectSuccess } from './effect-state.js';
 import { createSubmit } from './submit.js';
 import { createPairingModule } from './pairing.mjs';
 import { isAllowedWhilePaused, shouldRejectRemoteTransfer, compareProtocol } from '../lib/protocol.mjs';
+// daemon.json 的 protocol 字段取自协议单一来源（lib/method-catalog.mjs），不在这里另写版本号。
+import { PROTOCOL_CURRENT } from '../lib/method-catalog.mjs';
 import { validateMethodParams } from '../lib/schemas.mjs';
 import { enforceOperationLimit } from '../lib/limits.mjs';
 import { createAuthGuard } from '../lib/auth-guard.mjs';
@@ -277,12 +279,19 @@ function log(message) {
   if (foreground) console.log(line);
 }
 
+// audit 目录只确保一次：首次 mkdir 成功后置位，后续 /rpc 不再每次付一次 mkdirSync（本机约 0.1ms/次）。
+// 目录被外部删除时，append 的 ENOENT 会重置标记并重建后重试一次（不改变追加与崩溃语义）。
+let auditDirReady = false;
+
 /** 操作审计：只记元数据（方法/耗时/会话/URL），绝不记录输入值、页面正文、截图。 */
 function audit(method, params, result, error, durationMs) {
   if (process.env.BB_AUDIT === '0') return;
   try {
     const dir = path.join(HOME_DIR, 'audit');
-    fs.mkdirSync(dir, { recursive: true });
+    if (!auditDirReady) {
+      fs.mkdirSync(dir, { recursive: true });
+      auditDirReady = true;
+    }
     const day = new Date().toISOString().slice(0, 10);
     const ts = Date.now();
     auditSeq += 1;
@@ -292,7 +301,17 @@ function audit(method, params, result, error, durationMs) {
     else if (params && typeof params.sessionId === 'string' && params.sessionId) row.sessionId = params.sessionId;
     if (params && Number.isInteger(params.tabId)) row.tabId = params.tabId;
     if (result && typeof result.url === 'string' && result.url) row.url = result.url;
-    fs.appendFileSync(path.join(dir, day + '.jsonl'), JSON.stringify(row) + '\n');
+    const file = path.join(dir, day + '.jsonl');
+    try {
+      fs.appendFileSync(file, JSON.stringify(row) + '\n');
+    } catch (err) {
+      if (!err || err.code !== 'ENOENT') throw err;
+      // 目录被外部删除：重置标记 → 重建 → 仅重试一次。
+      auditDirReady = false;
+      fs.mkdirSync(dir, { recursive: true });
+      auditDirReady = true;
+      fs.appendFileSync(file, JSON.stringify(row) + '\n');
+    }
   } catch {
     // 审计失败不影响主流程
   }
@@ -333,6 +352,8 @@ function readDaemonJson() {
 function writeDaemonJson(info) {
   ensureHomeDir();
   info.tls = TLS_ENABLED;
+  // R9/A12：落盘协议版本，CLI 快路径据此判断缓存能否复用（缺失该字段的旧文件按兼容处理）。
+  info.protocol = PROTOCOL_CURRENT;
   const tmp = path.join(HOME_DIR, `daemon.json.${process.pid}.tmp`);
   fs.writeFileSync(tmp, JSON.stringify(info), 'utf8');
   fs.renameSync(tmp, DAEMON_JSON_PATH);
@@ -2057,6 +2078,17 @@ async function findRunningDaemon() {
   return health;
 }
 
+/**
+ * 默认端口候选全失败时的归因（R9/A23）：Windows 上 WinNAT/Hyper-V（Docker/WSL 等）
+ * 会动态保留端口段，表现为 EADDRINUSE/EACCES 但 netstat 看不到占用进程。
+ * 只在“没显式 --port 且真的把候选试完”时追加，不污染用户已指定端口的原错误。
+ */
+function win32BindFailureHint() {
+  return '\n可能原因：Windows 的 WinNAT/Hyper-V 动态保留了这些端口（常见于 Docker/WSL/Hyper-V 开启时）导致的绑定失败。'
+    + '\n排查：运行 netsh int ipv4 show excludedportrange protocol=tcp 查看 TCP 保留端口段。'
+    + '\n建议：换一个未被保留的端口显式启动 daemon start --foreground --port <port>（也可先停掉占用/保留该端口的服务再重试）。';
+}
+
 /** 依次尝试候选端口（显式 --port 只试它；否则 BB_PORT → 52900..52909）。 */
 async function listenOnCandidatePort(explicitPort) {
   const candidates = [];
@@ -2070,6 +2102,7 @@ async function listenOnCandidatePort(explicitPort) {
     if (!candidates.includes(port)) candidates.push(port);
   }
   let lastError = null;
+  let exhaustedCandidates = true;
   for (const port of candidates) {
     const server = createHttpServer();
     try {
@@ -2079,10 +2112,19 @@ async function listenOnCandidatePort(explicitPort) {
       lastError = err;
       try { server.close(); } catch { /* 忽略 */ }
       // 显式 --port 或权限错误时直接报错，不偷偷换端口。
-      if (explicitPort || (err && err.code === 'EACCES')) break;
+      if (explicitPort || (err && err.code === 'EACCES')) {
+        exhaustedCandidates = false;
+        break;
+      }
     }
   }
-  throw new BridgeError('E_LISTEN', `无法监听 127.0.0.1（已尝试 ${candidates.join(', ')}）：${lastError && lastError.message ? lastError.message : 'unknown'}`);
+  const detail = lastError && lastError.message ? lastError.message : 'unknown';
+  let message = `无法监听 127.0.0.1（已尝试 ${candidates.join(', ')}）：${detail}`;
+  // 只有默认候选全试完（没有因显式 --port / EACCES 提前退出）才做 WinNAT 归因。
+  if (!explicitPort && exhaustedCandidates && process.platform === 'win32') {
+    message += win32BindFailureHint();
+  }
+  throw new BridgeError('E_LISTEN', message);
 }
 
 const autoUpdate = createAutoUpdate({ HOME_DIR, VERSION, fs, path, crypto, spawnSync, fetchManifest, fetchArtifact, verifyReleaseSignature, RELEASE_PUBLIC_KEY, readUpdateState, writeUpdateState, log });

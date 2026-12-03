@@ -1,4 +1,4 @@
-// tests/unit/state-machine-matrix.test.mjs —— 165 方法 × 恢复码 的穷举矩阵测试。
+// tests/unit/state-machine-matrix.test.mjs —— 166 方法 × 恢复码 的穷举矩阵测试。
 //
 // 目标不是再抄一遍目录，而是证明“六面语义在笛卡尔积上自洽”：
 //   1. 每个方法 × 恢复集里的每个错误码，recoveryPlan 都返回结构合法的计划；
@@ -59,10 +59,10 @@ const SAFE_NEW_CALL_ACTIONS = new Set([
 const ALL_PLAN_CASES = METHOD_NAMES.flatMap((method) => METHOD_RECOVERY[method].map((code) => ({ method, code })));
 
 // ---------------------------------------------------------------------------
-// 笛卡尔积：165 方法 × 各自恢复码
+// 笛卡尔积：166 方法 × 各自恢复码
 // ---------------------------------------------------------------------------
 
-test('恢复矩阵规模：165 方法 × 各自的恢复码，覆盖 101 个错误码', () => {
+test('恢复矩阵规模：166 方法 × 各自的恢复码，覆盖 101 个错误码', () => {
   assert.equal(ALL_PLAN_CASES.length, METHOD_NAMES.reduce((sum, method) => sum + METHOD_RECOVERY[method].length, 0));
   assert.ok(ALL_PLAN_CASES.length >= 2000, '矩阵规模异常：' + ALL_PLAN_CASES.length);
   const codes = new Set(ALL_PLAN_CASES.map((item) => item.code));
@@ -289,9 +289,9 @@ test('recoverySeveritySummary：29 可恢复 / 49 需人工 / 29 致命，可恢
 // proofMatrix / listMethodProofs / METHOD_PROOF 三视图
 // ---------------------------------------------------------------------------
 
-test('proofMatrix：165 行，字段与六面快照一致', () => {
+test('proofMatrix：166 行，字段与六面快照一致', () => {
   const matrix = proofMatrix();
-  assert.equal(matrix.length, 165);
+  assert.equal(matrix.length, 166);
   assert.deepEqual(matrix.map((row) => row.method), METHOD_NAMES);
   for (const row of matrix) {
     const described = describeMethodProof(row.method);
@@ -335,7 +335,7 @@ test('三视图一致：listMethodProofs / proofMatrix / METHOD_PROOF', () => {
 // replayDecision 与恢复计划联动（每个方法）
 // ---------------------------------------------------------------------------
 
-test('replayDecision：165 方法在 UNKNOWN 下的结论与 retryAllowed 语义一致', () => {
+test('replayDecision：166 方法在 UNKNOWN 下的结论与 retryAllowed 语义一致', () => {
   for (const method of METHOD_NAMES) {
     const decision = replayDecision(method, { effectState: 'unknown' });
     const plan = recoveryPlan(method, 'E_TIMEOUT', { effectState: 'unknown' });
@@ -349,8 +349,8 @@ test('replayDecision：165 方法在 UNKNOWN 下的结论与 retryAllowed 语义
 
 test('replaySummary 与逐方法六面一致（无隐藏清单）', () => {
   const summary = replaySummary();
-  assert.equal(summary.total, 165);
-  assert.equal(summary.idempotent.length + (165 - summary.idempotent.length), 165);
+  assert.equal(summary.total, 166);
+  assert.equal(summary.idempotent.length + (166 - summary.idempotent.length), 166);
   assert.deepEqual([...summary.replayable].sort(), METHOD_NAMES.filter((method) => describeMethodProof(method).replayable).sort());
   assert.deepEqual([...summary.idempotent].sort(), METHOD_NAMES.filter((method) => describeMethodProof(method).idempotent).sort());
   for (const method of summary.notReplayable) {
@@ -365,9 +365,9 @@ test('replaySummary 与逐方法六面一致（无隐藏清单）', () => {
 
 test('stateMachineSnapshot：与各专项入口一致', () => {
   const snapshot = stateMachineSnapshot();
-  assert.equal(snapshot.total, 165);
-  assert.equal(snapshot.effectStates.total, 165);
-  assert.equal(snapshot.recovery.methods, 165);
+  assert.equal(snapshot.total, 166);
+  assert.equal(snapshot.effectStates.total, 166);
+  assert.equal(snapshot.recovery.methods, 166);
   assert.equal(snapshot.replay.counts.idempotent, replaySummary().counts.idempotent);
   assert.equal(snapshot.playbookCodes, Object.keys(RECOVERY_PLAYBOOK).length);
   assert.equal(snapshot.profiles, Object.keys(RECOVERY_PROFILES).length);
@@ -376,7 +376,7 @@ test('stateMachineSnapshot：与各专项入口一致', () => {
 
 test('recoveryCoverage：与方法恢复集实测一致', () => {
   const coverage = recoveryCoverage();
-  assert.equal(coverage.methods, 165);
+  assert.equal(coverage.methods, 166);
   assert.equal(coverage.methodVisibleCodes, new Set(ALL_PLAN_CASES.map((item) => item.code)).size);
   assert.equal(coverage.minPerMethod, Math.min(...METHOD_NAMES.map((method) => METHOD_RECOVERY[method].length)));
   assert.equal(coverage.maxPerMethod, Math.max(...METHOD_NAMES.map((method) => METHOD_RECOVERY[method].length)));

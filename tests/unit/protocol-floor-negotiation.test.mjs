@@ -7,7 +7,7 @@
 //   3) explainNegotiation / negotiate / compatibilityReport：对 1.8、1.9、未知、
 //      更高 minor/major 给出可解释结论；
 //   4) lib/protocol.mjs 的版本分带/偏斜/协商判定；
-//   5) 165 个方法 × 多个对端版本：gate 放行集合必须与“features 全部满足”的定义一致，
+//   5) 166 个方法 × 多个对端版本：gate 放行集合必须与“features 全部满足”的定义一致，
 //      且没有任何既有错误码被改名/新增。
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -318,7 +318,7 @@ test('protocolGate 拒绝：可降级调用带可执行降级，不可降级调�
   assert.equal(video.data.degradation, null);
 });
 
-test('protocolGate：允许多方法跨版本行为与 featuresForCall 完全一致（165 方法全量）', () => {
+test('protocolGate：允许多方法跨版本行为与 featuresForCall 完全一致（166 方法全量）', () => {
   const peers = [CURRENT, OLD, UNKNOWN_PEER, { protocol: '1.10' }, { protocol: '1.7' }, { protocol: '2.0' }];
   let checked = 0;
   for (const row of METHOD_CATALOG) {

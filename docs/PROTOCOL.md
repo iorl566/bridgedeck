@@ -1379,6 +1379,7 @@ IndexedDB `bb-videos`；`recordingId` 由 SW 生成并贯穿 offscreen/SW，停�
 | `record start` | 注入记录器，采集人工 click/input/change/导航/文本 diff/媒体进度/hover 停留；默认过滤 Agent 动作，`--include-agent` 可包含 |
 | `record stop` | 停止并落库（最多 20 条历史），返回事件条数 |
 | `record status` | 进行中的录制与事件数 |
+| `record await` | 等录制结束/落盘完成（对齐 兼容目标 `tool.record_await`）：省略 `--recording` 时等当前会话标签页的活跃录制，给 id 时等该条录制；无活跃录制立即返回 `active:false`，超时返回 `timedOut:true`（不是失败），结果带 `waitedMs` |
 | `record list` | 历史记录（id/事件数/时间/标题） |
 
 与扩展「操作录制」页共用同一套 `ops` 模块与存储。

@@ -1,6 +1,7 @@
 // cli/commands/audit.mjs —— `bridge audit list|export|prune|clear`（本地 JSONL 审计）。
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertUsableOut } from '../lib/output-target.mjs';
 
 export function createAuditCommand({
   auditDir,
@@ -76,6 +77,8 @@ export function createAuditCommand({
 
   function exportAudit(flags) {
     if (flags.out === undefined) throw new ArgError('audit export 需要 --out <file>');
+    // 坏 --out 在读审计/写文件之前本地拒绝（E_BAD_ARG）。
+    assertUsableOut(flags.out);
     const since = parseSince(flags.since);
     const format = flags.format === 'json' ? 'json' : 'jsonl';
     const entries = readEntries(since);

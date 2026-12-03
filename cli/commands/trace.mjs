@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { isDryRun } from '../lib/action-plan.mjs';
 import { dryRunIo, preflight } from '../lib/command-plans.mjs';
+import { assertUsableOut } from '../lib/output-target.mjs';
 import {
   formatTraceDiffLines,
   formatTraceStatusLines,
@@ -42,6 +43,8 @@ export async function traceCommand(ctx, flags, pos) {
     return 0;
   }
   if (sub === 'stop') {
+ // 在触达 daemon 前本地拒绝坏路径（坏路径不发 RPC、不落盘）。
+    if (flags.out !== undefined) assertUsableOut(flags.out);
     const body = await callRpc('trace.stop', withControl(flags, {}), Math.max(timeoutOf(flags), 30000));
     if (!body.ok) return outputFailure(body);
     const result = body.result || {};
@@ -133,6 +136,8 @@ export async function traceCommand(ctx, flags, pos) {
   if (sub !== 'view') throw new ArgError('用法：bridge trace start|stop|status [--out trace.json] | bridge trace view <trace.json> [--out <viewer.html>]');
   const file = pos[2] || (flags.file !== undefined ? String(flags.file) : '');
   if (!file) throw new ArgError('trace view 需要 <trace.json>');
+ // 在读取/渲染前先本地校验 --out：坏路径不白读大 trace、不写半截文件。
+  if (flags.out !== undefined) assertUsableOut(flags.out);
   const source = path.resolve(process.cwd(), file);
   let raw;
   try {

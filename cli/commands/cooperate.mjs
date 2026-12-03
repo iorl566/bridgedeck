@@ -2,6 +2,35 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { assertUsableOut } from '../lib/output-target.mjs';
+import { COOPERATE_SYNC_FILTER_FLAGS } from '../lib/command-specs.mjs';
+
+/**
+ * A6：`--match-text` 可重复（外部协议对齐）。cli/main.mjs 的 parseArgs 只把 REPEATABLE_FLAGS
+ * 里的 flag 收集成数组，match-text 目前只保留最后一次；这里从原始 argv 回扫补齐全部出现
+ * （含 `--match-text=值` 写法），解析器已经给出数组时直接采用。空串按“未给”处理。
+ */
+function collectMatchText(flags) {
+  const values = [];
+  const parsed = flags['match-text'];
+  if (Array.isArray(parsed)) values.push(...parsed);
+  else {
+    const argv = Array.isArray(process.argv) ? process.argv.slice(2) : [];
+    for (let index = 0; index < argv.length; index += 1) {
+      const arg = String(argv[index]);
+      if (arg === '--match-text') {
+        if (index + 1 < argv.length) {
+          values.push(argv[index + 1]);
+          index += 1;
+        }
+        continue;
+      }
+      const prefix = '--match-text=';
+      if (arg.startsWith(prefix)) values.push(arg.slice(prefix.length));
+    }
+    if (!values.length && parsed !== undefined) values.push(parsed);
+  }
+  return values.map((value) => String(value)).filter((value) => value !== '');
+}
 
 export function createCooperateCommands(ctx) {
   const { callRpc, withControl, timeoutOf, outputFailure, outputJsonBody, print, isJson, intFlag, parseDurationMs, ArgError, BridgeError, requirePos } = ctx;
@@ -12,8 +41,18 @@ async function cmdCooperate(flags, pos) {
       const params = withControl(flags, {});
       if (flags.policy !== undefined) params.policy = String(flags.policy);
       if (flags['probe-hover'] === true) params.probeHover = true;
-      if (flags['match-text'] !== undefined) params.matchText = String(flags['match-text']);
-      if (flags['context-lines'] !== undefined) params.contextLines = intFlag(flags, 'context-lines', { min: 0 });
+      const matchText = collectMatchText(flags);
+      const maxMatchText = COOPERATE_SYNC_FILTER_FLAGS['match-text'].maxItems;
+      if (matchText.length > maxMatchText) throw new ArgError('--match-text 最多 ' + maxMatchText + ' 个');
+      // 单串仍发 string（旧扩展的 foldObservation 直接 String(needle)，保持向后兼容）；
+      // 多串发 string[]，由扩展侧逐个匹配。
+      if (matchText.length) params.matchText = matchText.length === 1 ? matchText[0] : matchText;
+      if (flags['context-lines'] !== undefined) {
+        const bounds = COOPERATE_SYNC_FILTER_FLAGS['context-lines'];
+        const contextLines = intFlag(flags, 'context-lines', { min: bounds.min });
+        if (contextLines > bounds.max) throw new ArgError('--context-lines 必须在 ' + bounds.min + '..' + bounds.max);
+        params.contextLines = contextLines;
+      }
       const body = await callRpc('cooperate.sync', params, timeoutOf(flags));
       if (!body.ok) return outputFailure(body);
       if (isJson()) return outputJsonBody(body);
@@ -63,7 +102,7 @@ async function cmdCooperate(flags, pos) {
       if (result.context_id) print('context_id: ' + result.context_id);
       return 0;
     }
-    throw new ArgError('用法：bridge cooperate sync [--policy auto|strict] [--probe-hover] | cooperate wait');
+    throw new ArgError('用法：bridge cooperate sync [--policy auto|strict] [--probe-hover] [--match-text <t> ...] [--context-lines 0..20] | cooperate wait');
   }
 async function cmdOperation(flags, pos) {
     const sub = pos[1];

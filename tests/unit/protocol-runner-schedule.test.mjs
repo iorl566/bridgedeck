@@ -48,13 +48,13 @@ test('riskGrid：1.8 与 1.9 的放行/风险数字', () => {
   const grid = riskGrid({});
   const at198 = grid.rows.find((row) => row.version === '1.8');
   const at199 = grid.rows.find((row) => row.version === '1.9');
-  assert.equal(at198.allowed, 136);
+  assert.equal(at198.allowed, 137);
   assert.equal(at198.requiresResolve, 61);
   assert.equal(at198.gated, 0);
-  assert.equal(at199.allowed, 165);
+  assert.equal(at199.allowed, 166);
   assert.equal(at199.risky, 51);
   assert.equal(at199.guarded, 24);
-  assert.equal(at199.safe, 90);
+  assert.equal(at199.safe, 91);
   assert.equal(at199.requiresResolve, 75);
   assert.equal(at199.gated, 29);
 });
@@ -76,7 +76,7 @@ test('riskGrid：自定义方法与版本子集', () => {
 
 test('riskMethodsAt：按风险分组且只包含该版本可调用方法', () => {
   const at198 = riskMethodsAt('1.8');
-  assert.equal(at198.counts.safe + at198.counts.guarded + at198.counts.risky, 136);
+  assert.equal(at198.counts.safe + at198.counts.guarded + at198.counts.risky, 137);
   for (const method of at198.risky) assert.equal(proofOf(method).idempotent, false);
   for (const method of at198.guarded) {
     assert.equal(proofOf(method).replayable, false);

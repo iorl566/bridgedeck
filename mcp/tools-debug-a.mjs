@@ -17,6 +17,38 @@ export function createDebugATools({ rpc, ensureSession, withSession, parseDurati
         const params = withSession(sessionId, {});
         if (args.name) params.name = String(args.name);
         if (args.bodies === true) params.bodies = true;
+  // R10：debug.start 的协议 schema（lib/schemas.mjs:853）声明了 24 个 DebugParams 风格字段，
+  // 以前 run 只转发 name/bodies（反向死参数）。这里按协议 schema 逐条 camelCase 透传，
+  // 类型与 lib/schemas.mjs 对齐；未提供的保持省略，不改变既有 name/bodies 的省略语义。
+        const forward = {
+          id: ['id', String],
+          action: ['action', String],
+          run_id: ['runId', String],
+          since: ['since', Number],
+          limit: ['limit', Number],
+          part: ['part', String],
+          offset: ['offset', Number],
+          max_chars: ['maxChars', Number],
+          pointer: ['pointer', String],
+          rule: ['rule', (value) => value],
+          replay: ['replay', (value) => value],
+          budget: ['budget', Number],
+          slow_ms: ['slowMs', Number],
+          window_ms: ['windowMs', Number],
+          include_controlled: ['includeControlled', (value) => value === true],
+          url: ['url', String],
+          method: ['method', String],
+          resource_type: ['resourceType', String],
+          status: ['status', Number],
+          state: ['state', String],
+          kind: ['kind', String],
+          fields: ['fields', (value) => value],
+          wait_ms: ['waitMs', Number],
+          command_id: ['commandId', String],
+        };
+        for (const [arg, [param, cast]] of Object.entries(forward)) {
+          if (args[arg] !== undefined) params[param] = cast(args[arg]);
+        }
         return rpc('debug.start', params);
       },
     },
@@ -26,7 +58,12 @@ export function createDebugATools({ rpc, ensureSession, withSession, parseDurati
       inputSchema: mcpInputSchema('debug.stop'),
       async run(args) {
         const sessionId = await ensureSession(args);
-        return rpc('debug.stop', withSession(sessionId, {}));
+        const params = withSession(sessionId, {});
+  // R10：debug.stop 的协议 schema 有 trace/traceOrigin（扩展 debug.js:419-422 读取 trace 做覆盖率/
+  // 关联），以前 run 只发空参数（反向死参数）。trace 可能是对象或 JSON 字符串，按原样透传。
+        if (args.trace !== undefined) params.trace = args.trace;
+        if (args.trace_origin !== undefined) params.traceOrigin = Number(args.trace_origin);
+        return rpc('debug.stop', params);
       },
     },
     {

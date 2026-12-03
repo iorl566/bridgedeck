@@ -1,10 +1,11 @@
-// cli/commands/record.mjs —— `bridge record start|stop|status|list|export`。
+// cli/commands/record.mjs —— `bridge record start|stop|status|await|list|export`。
 //
 // Trace v3 构建器按需动态 import；文件写入/表格/JSON 输出由 bridge 注入。
 import fs from 'node:fs';
 import path from 'node:path';
 import { isDryRun } from '../lib/action-plan.mjs';
 import { dryRunIo, preflight } from '../lib/command-plans.mjs';
+import { assertUsableOut } from '../lib/output-target.mjs';
 
 export function createRecordCommand({
   withControl,
@@ -32,6 +33,29 @@ export function createRecordCommand({
     const { buildTraceV3 } = await import('../../lib/trace-v3.mjs');
 
     const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+ /** --out 是 trace 目录（不是文件）：已存在目录是正常目标（可重复导出、覆盖 trace.json）；
+  *  已存在的普通文件与不可用的父目录要在触达 daemon 前以 E_BAD_ARG 拒绝（目录语义不套用文件型
+  *  assertUsableOut 的“目录即非法”，其余父目录/空路径规则复用同一实现）。 */
+    function outError(message) {
+      const error = new ArgError(message);
+      error.code = 'E_BAD_ARG';
+      error.hint = '换成已存在目录下的目录路径，或先创建父目录。';
+      error.usage = '--out <dir>';
+      return error;
+    }
+    function assertUsableTraceOut(out) {
+      const text = out === undefined || out === null ? '' : String(out);
+      if (!text.trim()) throw outError('--out 需要非空目录路径');
+      const target = path.resolve(process.cwd(), text);
+      let stat = null;
+      try { stat = fs.statSync(target); } catch { /* 不存在：下面按父目录规则校验 */ }
+      if (stat && stat.isDirectory()) return target;
+      if (stat) throw outError('--out 指向已存在的文件，需要目录路径：' + text);
+      assertUsableOut(target);
+      return target;
+    }
+    const outFlagOf = (flags) => (flags.out === undefined ? 'trace' : flags.out);
 
  /** 把一条录制写成 Trace v3 目录（trace.json + states/*.txt）；export 与 --blocking 共用。 */
     async function writeTraceExport(recording, outDir, flags, session) {
@@ -80,6 +104,8 @@ export function createRecordCommand({
       };
     }
     if (sub === 'start') {
+      // 阻塞式导出才读 --out：坏路径在任何 RPC（navigate/list/start）之前本地拒绝。
+      if (flags.blocking === true) assertUsableTraceOut(outFlagOf(flags));
       if (flags.url !== undefined) {
         const nav = await callRpc('navigate', { ...session, url: String(flags.url) }, timeoutOf(flags));
         if (!nav.ok) return outputFailure(nav);
@@ -147,6 +173,32 @@ export function createRecordCommand({
       for (const item of active) print('记录中：tab ' + item.tabId + '，' + item.events + ' 条事件');
       return 0;
     }
+    if (sub === 'await') {
+      // A8 record.await：等待录制结束/落盘完成。--timeout 是本次等待预算（缺省 30s），
+      // 同时作为 RPC 超时（多留 5s 给 daemon 往返），避免客户端先于协议等待超时。
+      const waitMs = flags.timeout !== undefined ? timeoutOf(flags) : 30000;
+      const params = { ...session, timeoutMs: waitMs };
+      if (flags.recording !== undefined) params.recording = String(flags.recording);
+      const body = await callRpc('record.await', params, waitMs + 5000);
+      if (!body.ok) return outputFailure(body);
+      if (isJson()) return outputJsonBody(body);
+      const result = body.result || {};
+      const waited = Number(result.waitedMs) || 0;
+      if (result.timedOut === true) {
+        print('仍在录制：已等待 ' + waited + 'ms，录制尚未结束（可延长 --timeout 再等）');
+        return 0;
+      }
+      if (result.found === false && result.recording && result.recording.id) {
+        print('没有找到该录制：' + result.recording.id);
+        return 0;
+      }
+      if (result.active === false && result.recording && result.recording.id) {
+        print('录制已结束：' + result.recording.id + '（' + (result.recording.events || 0) + ' 条事件，等待 ' + waited + 'ms）');
+        return 0;
+      }
+      print('(没有进行中的记录)');
+      return 0;
+    }
     if (sub === 'list') {
       const body = await callRpc('record.list', session, timeoutOf(flags));
       if (!body.ok) return outputFailure(body);
@@ -165,6 +217,8 @@ export function createRecordCommand({
       return 0;
     }
     if (sub === 'export') {
+      // 坏 --out 在 record.list RPC 与 mkdir/写盘之前本地拒绝。
+      assertUsableTraceOut(outFlagOf(flags));
       const body = await callRpc('record.list', session, timeoutOf(flags));
       if (!body.ok) return outputFailure(body);
       const recordings = (body.result && body.result.recordings) || [];
@@ -180,6 +234,6 @@ export function createRecordCommand({
       return 0;
     }
 
-    throw new ArgError('用法：bridge record start|stop|status|list|export [id] [--out <dir>]');
+    throw new ArgError('用法：bridge record start|stop|status|await|list|export [id] [--out <dir>]');
   };
 }

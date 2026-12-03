@@ -6,7 +6,7 @@ import { log } from './log.js';
 import { execPage } from './inject.js';
 import { getTab, sleep } from './tabs.js';
 import { hideTakeover, resumeTakeover, showTakeover } from './takeover.js';
-import { closeOverlay, openOverlay } from './overlay-state.js';
+import { clearOverlayProbe, closeOverlay, openOverlay, setOverlayProbe } from './overlay-state.js';
 import { clearActionNotification, notifyActionRequest } from './action-notifications.js';
 import { helpOverlayFunc } from './overlay-ui.js';
 import { overlayTexts } from './overlay-texts.js';
@@ -95,6 +95,9 @@ export async function requestHelp(params = {}) {
   }
   await hideTakeover(tabId, { preserveState: true }).catch(() => {});
   openOverlay(tabId, 'help', { priority: 50 });
+  // BFCache 恢复对账：请求已有答案/超时/清理后（settled）浮层就该收起，仍等待人工时保持。
+  let settled = false;
+  setOverlayProbe(tabId, 'help', () => !settled);
   try {
     const overlayLang = await readUiLang();
     await injectBanner(tabId, helpOverlayFunc, [requestId, reason, highlightTarget, highlightRect, String(params.title || ''), overlayLang, OVERLAY_THEME, overlayTexts(overlayLang), extraTargets]);
@@ -114,6 +117,7 @@ export async function requestHelp(params = {}) {
     } finally {
       stopCriteriaPolling = true;
     }
+    settled = true;
     clearActionNotification('help', requestId);
     try { await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, func: () => { const n = document.getElementById('__bb_help_host'); if (n) n.remove(); const h = document.getElementById('__bb_help_highlight'); if (h) h.remove(); document.querySelectorAll('[data-bb-help-extra]').forEach((el) => el.remove()); } }); } catch { /* 页面可能已关闭 */ }
  // 用户点“完成并交还控制权”（或完成条件满足）＝明确把控制权交回 Agent：
@@ -126,6 +130,8 @@ export async function requestHelp(params = {}) {
     await showTakeover(tabId, {}).catch(() => {});
     return { action: answer.action === 'done' ? 'done' : answer.action === 'skip' ? 'skip' : 'timeout', note: typeof answer.note === 'string' ? answer.note : '' };
   } finally {
+    settled = true;
+    clearOverlayProbe(tabId, 'help');
     closeOverlay(tabId, 'help');
   }
 }

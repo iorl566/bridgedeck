@@ -89,7 +89,7 @@ test('真仓库 collectChecks：七项一致性检查全绿', { timeout: 120000,
     assert.equal(typeof item.label, 'string');
   }
   const methodCheck = result.checks.find((item) => item.id === 'methods.surface');
-  assert.equal(methodCheck.data.catalogCount, 165);
+  assert.equal(methodCheck.data.catalogCount, 166);
 });
 
 test('checkVersionConsistency：版本四方一致；任一漂移失败', () => {
@@ -149,7 +149,7 @@ test('checkProtocolVersions：daemon/目录/生成物一致；漂移或基线倒
   assert.match(inverted.detail, /高于当前协议/);
 });
 
-test('checkMethodSurface：165 方法四处一致；生成物/文档任一漂移失败', () => {
+test('checkMethodSurface：166 方法四处一致；生成物/文档任一漂移失败', () => {
   const pass = checkMethodSurface({
     catalogCount: METHOD_COUNT,
     catalogNames: METHOD_NAMES,
@@ -159,7 +159,7 @@ test('checkMethodSurface：165 方法四处一致；生成物/文档任一漂移
     docs: DOCS,
   });
   assert.equal(pass.ok, true, pass.detail);
-  assert.match(pass.detail, /165 方法/);
+  assert.match(pass.detail, /166 方法/);
 
   const fewer = checkMethodSurface({
     catalogCount: METHOD_COUNT,

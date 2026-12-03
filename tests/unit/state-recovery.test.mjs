@@ -3,7 +3,7 @@
 // 断言对象：
 //   1. RECOVERY_PLAYBOOK 的 107 个错误码全部来自 lib/error-codes.mjs 的登记表，
 //      动作/严重度/重试次数自洽，并与 ERROR_RECOVERY.retry 口径交叉一致；
-//   2. 22 个恢复族覆盖 165 个方法，方法的恢复集 = 族的错误码集合；
+//   2. 22 个恢复族覆盖 166 个方法，方法的恢复集 = 族的错误码集合；
 //   3. recoveryPlan / recoveryForError / replayDecision 在典型场景下给出
 //      “能不能重试、要不要人、要不要先 ledger resolve”的确定结论；
 //   4. effect_state=none / 派发前错误码可以安全重试；非幂等 + 结果未知必须 resolve；
@@ -131,9 +131,9 @@ test('恢复族：22 个族非空、错误码已登记且都有 playbook', () =>
   }
 });
 
-test('恢复面覆盖：165 方法、101 个方法可见码、单方法 7~34 个候选', () => {
+test('恢复面覆盖：166 方法、101 个方法可见码、单方法 7~34 个候选', () => {
   const coverage = recoveryCoverage();
-  assert.equal(coverage.methods, 165);
+  assert.equal(coverage.methods, 166);
   assert.equal(coverage.playbookCodes, 107);
   assert.equal(coverage.methodVisibleCodes, 101);
   assert.equal(coverage.profiles, 22);
@@ -152,7 +152,7 @@ test('恢复面覆盖：165 方法、101 个方法可见码、单方法 7~34 个
 
 test('recoveryMatrix：方法→码、码→方法两张视图与目录一致', () => {
   const matrix = recoveryMatrix();
-  assert.equal(Object.keys(matrix.byMethod).length, 165);
+  assert.equal(Object.keys(matrix.byMethod).length, 166);
   assert.equal(Object.keys(matrix.byCode).length, 101);
   for (const method of METHOD_NAMES) {
     assert.deepEqual([...matrix.byMethod[method]], [...METHOD_RECOVERY[method]], method);
@@ -393,12 +393,12 @@ test('effectStateOf / isIdempotent / isReplayable：与六面表一致，未知�
 
 test('replaySummary：幂等/可重放计数与六面目录一致', () => {
   const summary = replaySummary();
-  assert.equal(summary.total, 165);
-  assert.equal(summary.counts.idempotent, 99);
-  assert.equal(summary.counts.replayable, 90);
+  assert.equal(summary.total, 166);
+  assert.equal(summary.counts.idempotent, 100);
+  assert.equal(summary.counts.replayable, 91);
   assert.equal(summary.counts.mutatingIdempotent, 24);
-  assert.equal(summary.idempotent.length, 99);
-  assert.equal(summary.replayable.length, 90);
+  assert.equal(summary.idempotent.length, 100);
+  assert.equal(summary.replayable.length, 91);
   assert.equal(summary.notReplayable.length, 75);
   assert.deepEqual([...summary.idempotent].sort(), METHOD_NAMES.filter((method) => isIdempotent(method)).sort());
   assert.deepEqual([...summary.replayable].sort(), METHOD_NAMES.filter((method) => isReplayable(method)).sort());
@@ -437,11 +437,11 @@ test('proofObligations：成功路径 / 错误路径 / 无输入三种形态', (
 
 test('stateMachineSnapshot：六面/恢复/审计汇总一次给全', () => {
   const snapshot = stateMachineSnapshot();
-  assert.equal(snapshot.total, 165);
+  assert.equal(snapshot.total, 166);
   assert.deepEqual([...snapshot.dimensions], [...PROOF_DIMENSIONS]);
-  assert.equal(snapshot.effectStates.total, 165);
-  assert.equal(snapshot.replay.counts.replayable, 90);
-  assert.equal(snapshot.recovery.methods, 165);
+  assert.equal(snapshot.effectStates.total, 166);
+  assert.equal(snapshot.replay.counts.replayable, 91);
+  assert.equal(snapshot.recovery.methods, 166);
   assert.equal(snapshot.playbookCodes, 107);
   assert.equal(snapshot.profiles, 22);
   assert.equal(snapshot.families, 69);
@@ -458,9 +458,9 @@ test('auditMethodStateMachine：真实目录零错误；返回数组便于门禁
   assert.equal(RECOVERY_ACTIONS['resolve-ledger'], PROOF_RECOVERY_ACTIONS['resolve-ledger']);
 });
 
-test('listMethodProofs：165 条、结构与目录同序', () => {
+test('listMethodProofs：166 条、结构与目录同序', () => {
   const rows = listMethodProofs();
-  assert.equal(rows.length, 165);
+  assert.equal(rows.length, 166);
   assert.deepEqual(rows.map((row) => row.method), METHOD_NAMES);
   for (const row of rows) {
     assert.equal(typeof row.effectState, 'string');

@@ -340,6 +340,13 @@ export async function groupAgentWindowTabs(windowId) {
 export async function newAgentWindow(params = {}) {
   const noFocus = !focusRequested(params);
   const incognito = params.incognito === true;
+ // minimized：daemon 的 session.start --minimized 让新 Agent 窗口直接最小化启动（state:'minimized'），
+ // 避免每开一个会话就闪一次窗口；此时也不再把焦点抢回来。
+  const minimized = params.minimized === true;
+ // newTab：daemon 的 session.start/open --reuse-window 会下发；但 window.newAgent 每次都新建窗口，
+ // 新窗口自带一个 about:blank tab（复用已有窗口时新开 tab 的语义在 window.ensureAgent 里，见上方），
+ // 这里不再额外开 tab，否则每建一次窗口就留一个永久 about:blank。显式读取并记录，避免参数成死参。
+  const newTab = params.newTab === true;
   if (incognito) {
     let allowed = true;
     try { allowed = await chrome.extension.isAllowedIncognitoAccess(); } catch { allowed = true; }
@@ -350,7 +357,7 @@ export async function newAgentWindow(params = {}) {
   let created;
   try {
     created = await withTimeout(
-      chrome.windows.create({ url: 'about:blank', type: 'normal', incognito, focused: !noFocus }),
+      chrome.windows.create({ url: 'about:blank', type: 'normal', incognito, focused: minimized ? false : !noFocus, ...(minimized ? { state: 'minimized' } : {}) }),
       10000,
       'windows.create',
     );
@@ -379,6 +386,7 @@ export async function newAgentWindow(params = {}) {
  // 浮层是可见性提示，不阻塞会话返回；注入失败不影响后续动作。
   showTakeover(tab.id, { name: 'BridgeDeck' }).catch(() => {});
   groupAgentWindowTabs(windowId).catch(() => {});
+  log(`新建 agent 窗口 windowId=${windowId} minimized=${minimized} newTab=${newTab}`);
   return { tabId: tab.id, windowId, incognito: created.incognito === true };
 }
 
@@ -686,9 +694,20 @@ export async function windowResize(params = {}) {
     throw bridgeError('E_BAD_ARG', 'window.resize 需要正的 width/height');
   }
   const tab = await getTab(tabId);
+  const targetWidth = Math.round(width);
+  const targetHeight = Math.round(height);
   try {
-    const updated = await chrome.windows.update(tab.windowId, { width: Math.round(width), height: Math.round(height) });
-    return { ok: true, width: updated && updated.width, height: updated && updated.height, constrained: Boolean(updated && (updated.width !== Math.round(width) || updated.height !== Math.round(height))) };
+    const updated = await chrome.windows.update(tab.windowId, { width: targetWidth, height: targetHeight });
+    // 分数缩放（如 125%）下 Chrome 会回 1101 而不是 1100：任一轴差 ≤2px 视为未受限。
+    const actualWidth = updated && updated.width;
+    const actualHeight = updated && updated.height;
+    const constrained = Boolean(updated) && (
+      !Number.isFinite(actualWidth)
+      || !Number.isFinite(actualHeight)
+      || Math.abs(actualWidth - targetWidth) > 2
+      || Math.abs(actualHeight - targetHeight) > 2
+    );
+    return { ok: true, width: actualWidth, height: actualHeight, constrained };
   } catch (error) {
     throw mapChromeError(error, '调整窗口大小失败');
   }

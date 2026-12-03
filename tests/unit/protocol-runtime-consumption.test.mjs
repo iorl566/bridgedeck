@@ -231,13 +231,13 @@ test('compatibilityReport 作为 status/doctor 的单入口快照（不再各自
 // ---------------------------------------------------------------------------
 
 test('生成物仍只含既有五维：METHOD_STATE 每行恰好 5 个键', () => {
-  assert.equal(Object.keys(METHOD_STATE).length, 165);
+  assert.equal(Object.keys(METHOD_STATE).length, 166);
   for (const row of METHOD_CATALOG) {
     const keys = Object.keys(METHOD_STATE[row.method]).sort();
     assert.deepEqual(keys, ['effect', 'owner', 'partial', 'reconcile', 'unknown'], row.method);
   }
-  // METHOD_EFFECT 仍然 165 项且与目录逐项一致（既有协议事实不变）
-  assert.equal(Object.keys(METHOD_EFFECT_TABLE).length, 165);
+  // METHOD_EFFECT 仍然 166 项且与目录逐项一致（既有协议事实不变）
+  assert.equal(Object.keys(METHOD_EFFECT_TABLE).length, 166);
   for (const row of METHOD_CATALOG) assert.equal(METHOD_EFFECT_TABLE[row.method], row.effect);
   assert.deepEqual(METHOD_NAMES, METHOD_CATALOG.map((row) => row.method));
 });
@@ -247,8 +247,8 @@ test('docs/PROTOCOL-METHODS.md 的状态机表仍是 6 列（五维快照，不�
   const rows = docs.split('\n').map((line) => line.trim())
     .filter((line) => line.startsWith('| `'))
     .map((line) => line.split('|').map((cell) => cell.trim()).slice(1, -1));
-  assert.equal(rows.filter((cells) => cells.length === 6).length, 165, '状态机表行数漂移');
-  assert.equal(rows.filter((cells) => cells.length === 3).length, 172, '方法索引行数漂移');
+  assert.equal(rows.filter((cells) => cells.length === 6).length, 166, '状态机表行数漂移');
+  assert.equal(rows.filter((cells) => cells.length === 3).length, 173, '方法索引行数漂移');
   assert.equal(rows.filter((cells) => cells.length === 4).length, 15, '特性门表行数漂移');
   assert.match(docs, /partial=结果可能部分返回/);
 });

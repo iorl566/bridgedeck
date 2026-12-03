@@ -49,6 +49,12 @@ function maybeStreamCapture(result, input = {}) {
 }
 
 const CAPTURE_INTERVAL_MS = 550; // captureVisibleTab 限速约 2 次/秒
+/**
+ * captureVisible 整段重试的硬预算（常量对象便于测试注入更小值，生产默认不变）。
+ * 窗口不可见/被遮挡时单次 captureVisibleTab 会挂到超时，3 次尝试的退避最坏能拖到 30s+，
+ * 正好吃掉 MCP tools/call 的 30s 调用预算；这里给整段一个总上限（默认 12s）。
+ */
+export const CAPTURE_VISIBLE_LIMITS = { totalMs: 12000, attemptMs: 10000, attempts: 3 };
 const MAX_FULL_PAGE_FRAMES = 8;
 const MAX_CANVAS_HEIGHT = 16000;
 const MAX_SINGLE_CAPTURE_HEIGHT = 12000;
@@ -240,18 +246,175 @@ async function bitmapToDataUrl(bitmap) {
   return blobToDataUrl(await canvas.convertToBlob({ type: 'image/png' }));
 }
 
+// ---------------------------------------------------------------------------
+// M3-shot：format/quality 由 viewport / region / element / 分块整页四个分支共同消费。
+// 规则：format 取 png|jpeg|webp；quality 只在 jpeg/webp 下生效，png + quality 忽略且不报错。
+// ---------------------------------------------------------------------------
+const SHOT_FORMATS = new Set(['png', 'jpeg', 'webp']);
+const SHOT_MIME = { png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp' };
+const DEFAULT_SHOT_QUALITY = 80;
+
+/**
+ * 归一化截图编码参数。
+ * 非法 format 直接 E_BAD_ARG：静默退回 png 会让调用方拿到意外格式却仍以为成功。
+ * @returns {{ format: string, quality: number|null, mime: string }}
+ */
+function resolveShotEncoding(params = {}) {
+  const raw = params && params.format != null ? String(params.format).toLowerCase() : 'png';
+  if (!SHOT_FORMATS.has(raw)) {
+    throw bridgeError('E_BAD_ARG', 'screenshot format 只接受 png|jpeg|webp，收到 "' + String(params.format) + '"');
+  }
+  let quality = null;
+  if (raw !== 'png' && params && params.quality != null) {
+    const value = Number(params.quality);
+    if (Number.isFinite(value)) quality = Math.max(1, Math.min(100, Math.round(value)));
+  }
+  return { format: raw, quality, mime: SHOT_MIME[raw] };
+}
+
+/** CDP Page.captureScreenshot 的编码参数（png 不带 quality）。 */
+function cdpEncoding(shot) {
+  const options = { format: shot.format };
+  if (shot.format !== 'png' && shot.quality != null) options.quality = shot.quality;
+  return options;
+}
+
+/** OffscreenCanvas.convertToBlob 的编码参数（quality 是 0..1，CDP 用 1..100）。 */
+function canvasEncoding(shot) {
+  const options = { type: shot.mime };
+  if (shot.format !== 'png') {
+    const quality = shot.quality != null ? shot.quality : DEFAULT_SHOT_QUALITY;
+    options.quality = Math.max(0.01, Math.min(1, quality / 100));
+  }
+  return options;
+}
+
+/** dataUrl 的实际 MIME → format；判定以数据本身为准，不回读请求参数。 */
+function dataUrlFormat(dataUrl) {
+  const match = /^data:([^;,]+)/i.exec(String(dataUrl || ''));
+  const mime = match ? match[1].toLowerCase() : '';
+  if (mime === 'image/jpeg' || mime === 'image/jpg') return 'jpeg';
+  if (mime === 'image/webp') return 'webp';
+  if (mime === 'image/png') return 'png';
+  return '';
+}
+
+/** 把编码后的 Blob 序列化成带正确 MIME 的 dataUrl（blobToDataUrl 固定写 image/png）。 */
+async function blobToTypedDataUrl(blob, mime) {
+  const buffer = new Uint8Array(await blob.arrayBuffer());
+  const chunk = 0x8000;
+  let binary = '';
+  for (let i = 0; i < buffer.length; i += chunk) {
+    binary += String.fromCharCode.apply(null, buffer.subarray(i, i + chunk));
+  }
+  return 'data:' + mime + ';base64,' + btoa(binary);
+}
+
+/** 读任意格式截图的宽高：png 走 IHDR，jpeg/webp 解码后取尺寸。 */
+async function shotSize(dataUrl) {
+  if (dataUrlFormat(dataUrl) === 'png') return pngSize(dataUrl);
+  try {
+    const bitmap = await createImageBitmap(await (await fetch(dataUrl)).blob());
+    try {
+      return { width: bitmap.width, height: bitmap.height };
+    } finally {
+      bitmap.close();
+    }
+  } catch {
+    return { width: 0, height: 0 };
+  }
+}
+
+/** 结果补“实际编码格式”：分块/回退路径可能降级成 png，不能照抄请求参数。 */
+function withShotFormat(result, shot) {
+  if (!result || typeof result !== 'object') return result;
+  const actual = dataUrlFormat(result.dataUrl) || result.format || shot.format;
+  return result.format === actual ? result : { ...result, format: actual };
+}
+
+// 页面被隐藏/不可读回时底层 CDP 失败的共同特征（与 0.6 基线一致，统一归为 page_hidden）。
+const PAGE_HIDDEN_PATTERN = /hidden|not visible|readback|not attached/i;
+
+/**
+ * 统一的 page_hidden 错误（E_PAGE_ERROR）。窗口最小化与页面不可见走得是同一个语义，
+ * 上层不必再从 "image readback failed" 之类的底层文案里猜。
+ * @param {string} [via] 'cdp'（单张 CDP）| 'tiled'（分块）| undefined（窗口最小化）
+ * @param {any} [cause] 原始失败，仅作为证据放进 data.cause
+ */
+function pageHiddenError(via, cause) {
+  const data = {
+    reason: 'page_hidden',
+    hint: '恢复窗口后重试，或对显式 focus 的会话截图',
+  };
+  if (via) data.via = via;
+  if (cause) data.cause = String((cause && cause.message) || cause);
+  return bridgeError('E_PAGE_ERROR', '窗口已最小化，无法整页截图（page_hidden）', data);
+}
+
+/** 把底层 "hidden / not visible / readback / not attached" 失败转成 page_hidden；不匹配返回 null。 */
+function toPageHiddenError(error, via) {
+  if (!PAGE_HIDDEN_PATTERN.test(String((error && error.message) || error || ''))) return null;
+  return pageHiddenError(via, error);
+}
+
+/** 本错误是否已经带有 page_hidden 语义（用于避免回退路径把它重新糊成 E_INTERNAL）。 */
+function isPageHiddenError(error) {
+  return Boolean(error) && Boolean(error.data) && error.data.reason === 'page_hidden';
+}
+
+/**
+ * 整页截图的可见性前置闸门（与 0.6 基线一致：page_hidden）：
+ * chrome.tabs.get → chrome.windows.get，窗口 state === "minimized" 时直接拒绝，
+ * 而不是等 captureScreenshot / captureVisibleTab 报模糊的 readback 失败。
+ * windows.get 失败时降级继续（窗口可能已关闭，交给后续调用报真实错误）。
+ */
+async function assertPageVisibleForCapture(tabId) {
+  let tab = null;
+  try {
+    tab = await chrome.tabs.get(tabId);
+  } catch (error) {
+    log('整页截图前置检查：读取 tab 失败，降级继续（' + ((error && error.message) || error) + '）');
+    return;
+  }
+  const windowId = tab && tab.windowId;
+  if (windowId == null) return;
+  let targetWindow = null;
+  try {
+    targetWindow = await chrome.windows.get(windowId);
+  } catch (error) {
+    log('整页截图前置检查：读取窗口失败，降级继续（' + ((error && error.message) || error) + '）');
+    return;
+  }
+  if (targetWindow && targetWindow.state === 'minimized') throw pageHiddenError();
+}
+
+/** captureVisibleTab 只支持 png/jpeg；webp 在回退路径降级为 png，结果 format 如实反映。 */
+function visibleEncoding(shot) {
+  if (shot && shot.format === 'jpeg') {
+    return shot.quality != null ? { format: 'jpeg', quality: shot.quality } : { format: 'jpeg' };
+  }
+  return { format: 'png' };
+}
+
 /**
  * 抓当前可见区域。窗口未聚焦、或页面刚重绘时 captureVisibleTab 会偶发
  * "image readback failed"，因此按退避重试几次；非渲染类错误（如窗口已关闭）直接抛。
+ * 整段重试共享一个总预算：剩余预算耗尽立刻抛最后一次错误，不把 MCP 的调用预算拖穿。
  */
-async function captureVisible(windowId) {
+async function captureVisible(windowId, shot = null) {
+  const limits = CAPTURE_VISIBLE_LIMITS;
+  const maxAttempts = Math.max(1, Math.floor(Number(limits.attempts) || 1));
+  const attemptCap = Number.isFinite(limits.attemptMs) && limits.attemptMs > 0 ? limits.attemptMs : 10000;
+  const deadline = Date.now() + (Number.isFinite(limits.totalMs) && limits.totalMs > 0 ? limits.totalMs : 12000);
   let lastError = null;
-  for (let attempt = 0; attempt < 3; attempt += 1) {
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) break;
     try {
  // 窗口最小化/被遮挡/桌面锁定时 captureVisibleTab 可能既不回包也不报错：加硬超时。
       return await withTimeout(
-        chrome.tabs.captureVisibleTab(windowId, { format: 'png' }),
-        10000,
+        chrome.tabs.captureVisibleTab(windowId, shot ? visibleEncoding(shot) : { format: 'png' }),
+        Math.min(remaining, attemptCap),
         'captureVisibleTab',
       );
     } catch (error) {
@@ -260,15 +423,21 @@ async function captureVisible(windowId) {
       if (!/readback|failed to capture|MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND|quota/i.test(message)) break;
       log(`截图失败第 ${attempt + 1} 次（${message}），置前后重试`);
       if (/MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND|quota/i.test(message)) {
-        await sleep(1200 + CAPTURE_INTERVAL_MS * attempt);
+        const quotaWait = 1200 + CAPTURE_INTERVAL_MS * attempt;
+        if (Date.now() + quotaWait >= deadline) break; // 预算不够睡完退避：立刻按最后一次错误收尾
+        await sleep(quotaWait);
         continue;
       }
+      const updateBudget = Math.min(3000, deadline - Date.now());
+      if (updateBudget <= 0) break;
       try {
-        await withTimeout(chrome.windows.update(windowId, { state: 'normal' }), 3000, 'windows.update');
+        await withTimeout(chrome.windows.update(windowId, { state: 'normal' }), updateBudget, 'windows.update');
       } catch {
  // 窗口可能已关闭，交给下面统一报错
       }
-      await sleep(700 + CAPTURE_INTERVAL_MS * attempt); // 也避免撞上 captureVisibleTab 的 2 次/秒配额
+      const retryWait = 700 + CAPTURE_INTERVAL_MS * attempt; // 也避免撞上 captureVisibleTab 的 2 次/秒配额
+      if (Date.now() + retryWait >= deadline) break; // 预算耗尽：不再退避重试
+      await sleep(retryWait);
     }
   }
   throw mapChromeError(
@@ -278,6 +447,8 @@ async function captureVisible(windowId) {
 }
 
 async function captureFullPage(tab, options = {}) {
+  // 回退整页路径同样消费 format/quality（最终画布编码），否则 --format jpeg 会回退成 png。
+  const shot = resolveShotEncoding(options);
   if (options.growth === true) {
     await execPage(tab.id, 'auto-scroll', {}).catch(() => {});
   }
@@ -288,7 +459,7 @@ async function captureFullPage(tab, options = {}) {
     throw error;
   }
   if (!metrics || !Number.isFinite(metrics.scrollHeight) || metrics.scrollHeight <= metrics.innerHeight + 4) {
-    return captureSingle(tab);
+    return captureSingle(tab, shot);
   }
 
   const scale = Number.isFinite(metrics.dpr) && metrics.dpr > 0 ? metrics.dpr : 1;
@@ -362,7 +533,7 @@ async function captureFullPage(tab, options = {}) {
   } finally {
     await execPage(tab.id, 'scroll-to-y', { y: metrics.scrollY || 0 }).catch(() => {});
   }
-  if (!viewport) return captureSingle(tab);
+  if (!viewport) return captureSingle(tab, shot);
 
  // 帧数被上限截断时按实际已捕获的高度出图，避免底部留白
   const layout = layoutCanvas(frames.map((frame) => ({ drawY: frame.drawY, bitmapHeight: frame.bitmap.height })), {
@@ -391,8 +562,8 @@ async function captureFullPage(tab, options = {}) {
     context.drawImage(frame.bitmap, 0, placement.drawY);
     frame.bitmap.close();
   }
-  const blob = await canvas.convertToBlob({ type: 'image/png' });
-  const dataUrl = await blobToDataUrl(blob);
+  const blob = await canvas.convertToBlob(canvasEncoding(shot));
+  const dataUrl = await blobToTypedDataUrl(blob, shot.mime);
   log(`整页截图拼合 ${frames.length} 帧，尺寸 ${width}x${height}`);
   await persistLongshotCapture({ url: tab.url || '', width, height, frames: chunks });
   const afterMetrics = await execPage(tab.id, 'page-metrics', {}).catch(() => null);
@@ -403,13 +574,14 @@ async function captureFullPage(tab, options = {}) {
   }
   return {
     dataUrl, width, height,
+    format: dataUrlFormat(dataUrl) || shot.format,
     stale: freshness.stale === true,
     stale_retries: options.__staleRetry === true ? 1 : 0,
     fixedBands: Array.isArray(metrics.fixedBands) ? metrics.fixedBands.length : 0,
   };
 }
 
-async function captureElement(tab, params) {
+async function captureElement(tab, params, shot = resolveShotEncoding(params)) {
   const rect = await execPage(tab.id, 'element-rect', {
     ref: params.ref,
     selector: params.selector,
@@ -433,24 +605,54 @@ async function captureElement(tab, params) {
   const context = canvas.getContext('2d');
   context.drawImage(bitmap, sx, sy, sw, sh, 0, 0, sw, sh);
   bitmap.close();
-  const croppedBlob = await canvas.convertToBlob({ type: 'image/png' });
-  const croppedUrl = await blobToDataUrl(croppedBlob);
+  // 元素裁剪产物按请求 format 编码（png 忽略 quality，jpeg/webp 生效）。
+  const croppedBlob = await canvas.convertToBlob(canvasEncoding(shot));
+  const croppedUrl = await blobToTypedDataUrl(croppedBlob, shot.mime);
   return {
     dataUrl: croppedUrl,
     width: sw,
     height: sh,
+    format: shot.format,
     clipped: Math.round(rect.width * dpr) > sw || Math.round(rect.height * dpr) > sh,
   };
 }
 
-async function captureSingle(tab) {
-  const dataUrl = await captureVisible(tab.windowId);
-  const size = pngSize(dataUrl);
-  return { dataUrl, width: size.width, height: size.height };
+async function captureSingle(tab, shot = resolveShotEncoding({})) {
+  const dataUrl = await captureVisible(tab.windowId, shot);
+  const size = await shotSize(dataUrl);
+  return { dataUrl, width: size.width, height: size.height, format: dataUrlFormat(dataUrl) || shot.format };
+}
+
+/**
+ * region 编码：CDP 先拍 PNG，再按请求 format 重新编码。
+ * 不从 CDP 直出 jpeg/webp 的原因：clip 直出在不同 Chrome 版本上对 quality 的落地不一致，
+ * 统一“PNG 采样 → Canvas 编码”才能保证 region 与 element 的 format/quality 行为一致。
+ */
+async function encodeRegionShot(pngBase64, shot) {
+  const sourceUrl = 'data:image/png;base64,' + pngBase64;
+  if (shot.format === 'png') {
+    // 默认路径保持原样：PNG 直出，不做无谓的重编码。
+    const size = pngSize(sourceUrl);
+    return { dataUrl: sourceUrl, width: size.width, height: size.height, format: 'png' };
+  }
+  const bitmap = await createImageBitmap(await (await fetch(sourceUrl)).blob());
+  try {
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+    canvas.getContext('2d').drawImage(bitmap, 0, 0);
+    const blob = await canvas.convertToBlob(canvasEncoding(shot));
+    return {
+      dataUrl: await blobToTypedDataUrl(blob, shot.mime),
+      width: bitmap.width,
+      height: bitmap.height,
+      format: shot.format,
+    };
+  } finally {
+    bitmap.close();
+  }
 }
 
 /** 按视口 CSS 像素区域截图（Canvas/任意像素区域）。 */
-async function captureRegion(tab, region, scale) {
+async function captureRegion(tab, region, scale, shot = resolveShotEncoding({})) {
   const x = Math.max(0, Number(region.x) || 0);
   const y = Math.max(0, Number(region.y) || 0);
   const width = Math.max(1, Number(region.width) || 1);
@@ -462,21 +664,20 @@ async function captureRegion(tab, region, scale) {
     captureBeyondViewport: true,
   }), 10000, 'Page.captureScreenshot region');
   if (!result || typeof result.data !== 'string' || !result.data) throw bridgeError('E_INTERNAL', '区域截图没有返回数据');
-  const dataUrl = 'data:image/png;base64,' + result.data;
-  const size = pngSize(dataUrl);
-  return { dataUrl, width: size.width, height: size.height };
+  return encodeRegionShot(result.data, shot);
 }
 
 /** 超长/超宽页面：单次 captureScreenshot 会超出纹理/内存上限，按 8000px 网格分块拍再拼。
  * 支持分数 DPR：tile 边界按设备像素推进，裁剪坐标用 CSS 像素（x/scale），
  * 绘制时按设备像素拉伸，避免 1px 接缝；同时重绘固定顶栏与固定页脚。 */
 /** CDP 截图：不受窗口焦点影响，后台标签页也能拍；失败时由调用方回退。 */
-async function captureViaCdp(tab, params) {
+async function captureViaCdp(tab, params, shot = resolveShotEncoding(params)) {
   const tabId = tab.id;
   const dbg = await withTimeout(acquire(tabId, 'screenshot'), 5000, 'debugger.attach');
   try {
-    let options = { format: 'png' };
+    let options = cdpEncoding(shot);
     let visualRegion = null;
+    let regionCapture = false;
     if (params.visualIndex != null) {
  // 视觉候选截图：只拍候选区域，自动放大到够看，并把坐标语义改成"区域相对"。
       const scan = await execPage(tabId, 'visual-scan', {}).catch(() => null);
@@ -493,7 +694,7 @@ async function captureViaCdp(tab, params) {
       const zoom = Math.min(4, Math.max(1, Math.ceil(360 / Math.max(width, 1))));
       visualRegion = { candidate, scrollX, scrollY };
       options = {
-        format: 'png',
+        ...cdpEncoding(shot),
         captureBeyondViewport: true,
         clip: {
           x: candidate.rect.x + scrollX,
@@ -509,23 +710,34 @@ async function captureViaCdp(tab, params) {
       const width = Math.max(1, Number(params.region.width) || 1);
       const height = Math.max(1, Number(params.region.height) || 1);
       const zoom = Math.min(8, Math.max(1, Number(params.scale) || 1));
+      // region 统一“先 PNG 再编码”，与 element 走同一套 format/quality 语义。
       options = { format: 'png', captureBeyondViewport: true, clip: { x, y, width, height, scale: zoom } };
+      regionCapture = true;
     } else if (params.fullPage === true) {
       const metrics = await execPage(tabId, 'page-metrics', {});
       const width = Math.max(1, Math.round(metrics.scrollWidth || metrics.innerWidth));
       const height = Math.max(1, Math.round(metrics.scrollHeight));
       if (height > MAX_SINGLE_CAPTURE_HEIGHT || width > MAX_SINGLE_CAPTURE_WIDTH) {
+        // 分块入口：窗口最小化直接给 page_hidden（在开启焦点仿真之前）。
+        await assertPageVisibleForCapture(tabId);
         const emulateFocus = params.focus !== true;
         if (emulateFocus) await cdpSend(tabId, 'Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => {});
         try {
-          return await captureTiledFullPage(tabId, tab.url || '', width, height, metrics.dpr, 0, { segmented: params.segmented !== false, tileSize: params.tileSize, staleAttempts: params.staleAttempts });
+          // 分块整页：format/quality 交给每个 tile 的采集（tile 编码 + 拼接产物都用同一格式）。
+          const tiled = await captureTiledFullPage(tabId, tab.url || '', width, height, metrics.dpr, 0, {
+            segmented: params.segmented !== false,
+            tileSize: params.tileSize,
+            staleAttempts: params.staleAttempts,
+            format: shot.format,
+            ...(shot.quality != null ? { quality: shot.quality } : {}),
+          });
+          return withShotFormat(tiled, shot);
         } finally {
           if (emulateFocus) await cdpSend(tabId, 'Emulation.setFocusEmulationEnabled', { enabled: false }).catch(() => {});
         }
       }
       options = {
-        format: ['jpeg', 'webp'].includes(params.format) ? params.format : 'png',
-        ...(params.format === 'jpeg' && Number.isFinite(Number(params.quality)) ? { quality: Math.max(1, Math.min(100, Number(params.quality))) } : {}),
+        ...cdpEncoding(shot),
         captureBeyondViewport: true,
         clip: { x: 0, y: 0, width, height, scale: 1 },
       };
@@ -536,19 +748,19 @@ async function captureViaCdp(tab, params) {
       if (!rect || rect.width <= 0 || rect.height <= 0) {
         throw bridgeError('E_NOT_FOUND', '元素没有可截图的区域（尺寸为 0 或不可见）');
       }
-      let shot = null;
-    for (let attempt = 0; attempt < 2 && !shot; attempt += 1) {
+      let shotData = null;
+    for (let attempt = 0; attempt < 2 && !shotData; attempt += 1) {
       try {
-        shot = await withTimeout(cdpSend(tabId, 'Page.captureScreenshot', { format: 'png' }), 8000, 'Page.captureScreenshot');
+        shotData = await withTimeout(cdpSend(tabId, 'Page.captureScreenshot', { format: 'png' }), 8000, 'Page.captureScreenshot');
       } catch (error) {
         if (attempt === 1) throw error;
         await sleep(400);
       }
     }
-      if (!shot || typeof shot.data !== 'string' || !shot.data) {
+      if (!shotData || typeof shotData.data !== 'string' || !shotData.data) {
         throw bridgeError('E_INTERNAL', 'Page.captureScreenshot 没有返回数据');
       }
-      const blob = await (await fetch('data:image/png;base64,' + shot.data)).blob();
+      const blob = await (await fetch('data:image/png;base64,' + shotData.data)).blob();
       const bitmap = await createImageBitmap(blob);
       const dpr = Number(rect.dpr) > 0 ? Number(rect.dpr) : 1;
       const sx = Math.max(0, Math.round(rect.x * dpr));
@@ -562,9 +774,17 @@ async function captureViaCdp(tab, params) {
       const canvas = new OffscreenCanvas(sw, sh);
       canvas.getContext('2d').drawImage(bitmap, sx, sy, sw, sh, 0, 0, sw, sh);
       bitmap.close();
-      const cropped = await canvas.convertToBlob({ type: 'image/png' });
-      return { dataUrl: await blobToDataUrl(cropped), width: sw, height: sh, via: 'cdp' };
+      const cropped = await canvas.convertToBlob(canvasEncoding(shot));
+      return {
+        dataUrl: await blobToTypedDataUrl(cropped, shot.mime),
+        width: sw,
+        height: sh,
+        via: 'cdp',
+        format: shot.format,
+      };
     }
+    // 单张整页入口：与分块入口同一道可见性闸门，且必须在开启焦点仿真之前。
+    if (params.fullPage === true) await assertPageVisibleForCapture(tabId);
     let result = null;
     const emulatedFocus = params.fullPage === true && params.focus !== true;
     if (emulatedFocus) await cdpSend(tabId, 'Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => {});
@@ -573,7 +793,11 @@ async function captureViaCdp(tab, params) {
         try {
           result = await withTimeout(cdpSend(tabId, 'Page.captureScreenshot', options), 8000, 'Page.captureScreenshot');
         } catch (error) {
-          if (attempt === 1) throw error;
+          if (attempt === 1) {
+            // 页面隐藏/不可读回：统一成 page_hidden，避免上层只看到 E_INTERNAL。
+            const hidden = params.fullPage === true ? toPageHiddenError(error, 'cdp') : null;
+            throw hidden || error;
+          }
           await sleep(400);
         }
       }
@@ -583,8 +807,16 @@ async function captureViaCdp(tab, params) {
     if (!result || typeof result.data !== 'string' || !result.data) {
       throw bridgeError('E_INTERNAL', 'Page.captureScreenshot 没有返回数据');
     }
-    let dataUrl = 'data:image/png;base64,' + result.data;
-    const size = pngSize(dataUrl);
+    let dataUrl;
+    let size;
+    if (regionCapture) {
+      const encoded = await encodeRegionShot(result.data, shot);
+      dataUrl = encoded.dataUrl;
+      size = { width: encoded.width, height: encoded.height };
+    } else {
+      dataUrl = 'data:' + shot.mime + ';base64,' + result.data;
+      size = await shotSize(dataUrl);
+    }
     if (params.fullPage === true) {
       await persistLongshotCapture({
         url: tab.url || '',
@@ -620,6 +852,7 @@ async function captureViaCdp(tab, params) {
         width: size.width,
         height: size.height,
         via: 'cdp',
+        format: dataUrlFormat(dataUrl) || shot.format,
         capture_id: captureId,
         capture_mode: 'visual-region',
         visual: {
@@ -657,6 +890,7 @@ async function captureViaCdp(tab, params) {
             width: size.width,
             height: size.height,
             via: 'cdp',
+            format: dataUrlFormat(dataUrl) || shot.format,
             capture_skipped: 'geometry-changed',
             profile: profile || undefined,
           };
@@ -679,6 +913,7 @@ async function captureViaCdp(tab, params) {
           width: size.width,
           height: size.height,
           via: 'cdp',
+          format: dataUrlFormat(dataUrl) || shot.format,
           capture_id: captureId,
           profile: profile || undefined,
           visual_refs: params.annotate === true ? visual.refs.map((item) => ({
@@ -695,7 +930,7 @@ async function captureViaCdp(tab, params) {
         };
       }
     }
-    return { dataUrl, width: size.width, height: size.height, via: 'cdp' };
+    return { dataUrl, width: size.width, height: size.height, via: 'cdp', format: dataUrlFormat(dataUrl) || shot.format };
   } finally {
     await release(tabId, 'screenshot').catch(() => {});
   }
@@ -706,10 +941,15 @@ async function takeScreenshotRaw(input = {}) {
   const params = input.scope === 'viewport' ? { ...input, fullPage: false } : input;
   const tabId = params.tabId;
   if (!Number.isInteger(tabId)) throw bridgeError('E_BAD_ARG', 'screenshot 需要 tabId');
+  // format 非法要在触达浏览器之前就拒绝；quality 只 jpeg/webp 生效（png 忽略，不报错）。
+  const shot = resolveShotEncoding(params);
   const tab = await getTab(tabId);
   try {
-    return await captureViaCdp(tab, params);
+    return await captureViaCdp(tab, params, shot);
   } catch (error) {
+    // page_hidden 是确定性拒绝，不能回退到 captureVisibleTab 再糊成别的错误。
+    if (isPageHiddenError(error)) throw error;
+    if (error && error.code === 'E_BAD_ARG') throw error;
     lastCdpFailure = String((error && error.message) || error);
     log('CDP 截图失败，回退 captureVisibleTab：' + lastCdpFailure);
   }
@@ -760,10 +1000,10 @@ async function takeScreenshotRaw(input = {}) {
   }
 
   try {
-    if (params.region && typeof params.region === 'object') return await captureRegion(tab, params.region, params.scale);
-    if (params.ref || params.selector) return await captureElement(tab, params);
+    if (params.region && typeof params.region === 'object') return await captureRegion(tab, params.region, params.scale, shot);
+    if (params.ref || params.selector) return await captureElement(tab, params, shot);
     if (params.fullPage === true) return await captureFullPage(tab, params);
-    return await captureSingle(tab);
+    return await captureSingle(tab, shot);
   } finally {
     if (activated && previousActiveId != null) {
       try {

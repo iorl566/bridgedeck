@@ -28,10 +28,10 @@ import { TOOLS } from '../../mcp/server.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-test('单一目录：165 个 canonical 方法、15 个 feature floor、五维状态齐全', () => {
-  assert.equal(METHOD_COUNT, 165);
-  assert.equal(METHOD_CATALOG.length, 165);
-  assert.equal(new Set(METHOD_CATALOG.map((row) => row.method)).size, 165);
+test('单一目录：166 个 canonical 方法、15 个 feature floor、五维状态齐全', () => {
+  assert.equal(METHOD_COUNT, 166);
+  assert.equal(METHOD_CATALOG.length, 166);
+  assert.equal(new Set(METHOD_CATALOG.map((row) => row.method)).size, 166);
   const owners = new Set(METHOD_CATALOG.map((row) => row.owner));
   for (const row of METHOD_CATALOG) assert.ok(owners.has(row.owner), row.method + ' owner 缺失');
   assert.deepEqual([...owners].sort(), ['instance', 'local', 'session']);
@@ -41,7 +41,7 @@ test('单一目录：165 个 canonical 方法、15 个 feature floor、五维状
   for (const [method, feature] of Object.entries(METHOD_FEATURE)) {
     assert.equal(METHOD_FEATURE_FLOOR[method], FEATURE_FLOORS[feature], method);
   }
-  assert.equal(Object.keys(METHOD_STATE).length, 165);
+  assert.equal(Object.keys(METHOD_STATE).length, 166);
   assert.equal(METHOD_PARTIAL.length, 12);
   assert.equal(METHOD_UNKNOWN.length, 75);
   assert.equal(PROTOCOL_BASELINE, '1.9');
@@ -62,15 +62,15 @@ test('真实仓库审计通过：catalog 与手工表/生成物/文档/MCP 映�
   const report = auditSingleSource(inputs);
   assert.deepEqual(report.differences, [], JSON.stringify(report.differences.slice(0, 5)));
   assert.equal(report.ok, true);
-  assert.equal(report.counts.methods, 165);
+  assert.equal(report.counts.methods, 166);
   assert.equal(report.counts.floors, 15);
   assert.equal(report.counts.gatedMethods, 29);
   assert.equal(report.counts.mcpTools, TOOLS.length);
-  assert.equal(report.counts.states, 165);
+  assert.equal(report.counts.states, 166);
   assert.equal(report.counts.partial, 12);
   assert.equal(report.counts.unknown, 75);
-  assert.equal(report.counts.schemaKeys, 155);
-  assert.equal(report.counts.paramAliases, 155);
+  assert.equal(report.counts.schemaKeys, 156);
+  assert.equal(report.counts.paramAliases, 156);
   assert.deepEqual(report.counts.runtimeMethodLiterals, { protocol: 0, methods: 1 });
   assert.equal(parseDocsIndex('| `click` | mutation | session |').length, 1);
   // 每个审计段都必须真实执行（空 inputs 不产生段，防止“跳过即通过”）。
@@ -84,22 +84,22 @@ test('真实仓库审计通过：catalog 与手工表/生成物/文档/MCP 映�
   assert.equal(typeof inputs.runtime.sources.methods, 'string');
   assert.equal(typeof inputs.runtime.sources.catalog, 'string');
   assert.equal(inputs.runtime.frozen.methodEffect, true);
-  assert.equal(inputs.runtime.methodCount, 165);
+  assert.equal(inputs.runtime.methodCount, 166);
   assert.deepEqual(report.differences.filter((item) => item.scope.startsWith('runtime')), []);
 });
 
-test('审计 CLI --json：可运行、退出码 0、报告 165/15/29 + 状态/schema/运行时计数', () => {
+test('审计 CLI --json：可运行、退出码 0、报告 166/15/29 + 状态/schema/运行时计数', () => {
   const result = spawnSync(process.execPath, ['tools/protocol-single-source.mjs', '--json'], { cwd: ROOT, encoding: 'utf8' });
   assert.equal(result.status, 0, String(result.stderr || ''));
   const report = JSON.parse(result.stdout);
   assert.equal(report.ok, true);
-  assert.equal(report.counts.methods, 165);
+  assert.equal(report.counts.methods, 166);
   assert.equal(report.counts.floors, 15);
   assert.equal(report.counts.mcpTools, TOOLS.length);
-  assert.equal(report.counts.states, 165);
+  assert.equal(report.counts.states, 166);
   assert.equal(report.counts.gatedMethods, 29);
-  assert.equal(report.counts.schemaKeys, 155);
-  assert.equal(report.counts.paramAliases, 155);
+  assert.equal(report.counts.schemaKeys, 156);
+  assert.equal(report.counts.paramAliases, 156);
   assert.deepEqual(report.counts.runtimeMethodLiterals, { protocol: 0, methods: 1 });
   assert.equal(report.differences.length, 0);
   const runtimeCheck = report.checks.find((check) => check.name === 'runtime');

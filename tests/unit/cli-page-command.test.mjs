@@ -8,7 +8,7 @@ function makeCommand(handler) {
   const cmd = createPageCommand({
     withControl: (flags, base) => ({ session: 's1', ...base }),
     withSession: (flags, base) => ({ session: 's1', ...base }),
-    callRpc: async (method, params) => handler(method, params),
+    callRpc: async (method, params, timeoutMs) => handler(method, params, timeoutMs),
     timeoutOf: () => 5000,
     renderPageBody: (body, render) => { render(body.result || {}); return 0; },
     resolveTarget: (flags, pos, index) => (flags.selector ? { selector: String(flags.selector) } : null),
@@ -33,15 +33,31 @@ function makeCommand(handler) {
   return { cmd, printed };
 }
 
-test('navigate 发送 url 并打印', async () => {
+test('navigate 发送 url + waitUntil，CLI 不再补 wait-for-navigation', async () => {
   const calls = [];
   const { cmd, printed } = makeCommand((method, params) => { calls.push({ method, params }); return { ok: true, result: { url: 'https://x', title: 'T' } }; });
   assert.equal(await cmd('navigate', {}, ['navigate', 'https://x']), 0);
   const nav = calls.find((item) => item.method === 'navigate');
   assert.ok(nav, 'navigate 必须发送 navigate RPC');
   assert.equal(nav.params.url, 'https://x');
-  assert.ok(calls.some((item) => item.method === 'wait-for-navigation'), 'domcontentloaded 后应等待导航提交');
+  // 默认 domcontentloaded 的等待现在由扩展 navigate 真正执行：CLI 只透传 waitUntil，
+  // 不再额外补一次 wait-for-navigation（旧特判已删）。
+  assert.equal(nav.params.waitUntil, 'domcontentloaded', 'CLI 必须把 waitUntil 透传给扩展');
+  assert.ok(!calls.some((item) => item.method === 'wait-for-navigation'), 'domcontentloaded 不再由 CLI 补 wait-for-navigation');
   assert.match(printed.join('\n'), /已导航：https:\/\/x/);
+});
+
+test('navigate --wait-until 四值透传并按阶段给超时预算', async () => {
+  for (const [waitUntil, expectedBudget] of [['networkidle', 5000], ['commit', 3000], ['load', undefined]]) {
+    const calls = [];
+    const { cmd } = makeCommand((method, params) => { calls.push({ method, params }); return { ok: true, result: {} }; });
+    assert.equal(await cmd('navigate', { 'wait-until': waitUntil }, ['navigate', 'https://x']), 0);
+    const nav = calls.find((item) => item.method === 'navigate');
+    assert.equal(nav.params.waitUntil, waitUntil, waitUntil + ' 未透传');
+    // domcontentloaded/networkidle 用 --timeout（这里 timeoutOf=5000），commit 固定 3000，load 保持扩展默认。
+    assert.equal(nav.params.timeoutMs, expectedBudget, waitUntil + ' 的超时预算不符');
+    assert.ok(!calls.some((item) => item.method === 'wait-for-navigation'), waitUntil + ' 不应再补 wait-for-navigation');
+  }
 });
 
 test('未注册命令抛 ArgError', async () => {

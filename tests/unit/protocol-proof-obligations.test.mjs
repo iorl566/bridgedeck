@@ -1,10 +1,10 @@
 // tests/unit/protocol-proof-obligations.test.mjs —— 可执行 proof obligations 的行为面测试。
 //
 // 覆盖：
-//   1) 义务表的派生形状（165 方法 × 六维 / id 稳定 / 冻结 / JSON 安全）；
+//   1) 义务表的派生形状（166 方法 × 六维 / id 稳定 / 冻结 / JSON 安全）；
 //   2) 六种义务种类的判定语义（pre / post / effect-state / 幂等 / 可重放 / 恢复）；
 //   3) runCallObligations 的三个硬结论（canDispatch / canClaimSuccess / canAutoReplay）
-//      与 hasRecoveryPlan 在 165 个方法上的单调一致性；
+//      与 hasRecoveryPlan 在 166 个方法上的单调一致性；
 //   4) 静态摘要、特性聚合、风险画像、核验计划、拒绝解释的可用性。
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -90,8 +90,8 @@ test('义务维度/种类/阶段/verdict 常量顺序稳定且冻结', () => {
   }
 });
 
-test('义务表恰好覆盖 165 个方法且每个方法六维齐全', () => {
-  assert.equal(Object.keys(METHOD_OBLIGATIONS).length, 165);
+test('义务表恰好覆盖 166 个方法且每个方法六维齐全', () => {
+  assert.equal(Object.keys(METHOD_OBLIGATIONS).length, 166);
   assert.deepEqual(Object.keys(METHOD_OBLIGATIONS), ALL_METHODS);
   for (const method of ALL_METHODS) {
     const list = obligationsFor(method);
@@ -258,7 +258,7 @@ test('前置义务：未提供上下文是 unknown 而不是 violated（缺证�
   assert.equal(checkPrecondition(code, { session: { active: true } }).state, 'satisfied');
 });
 
-test('前置义务：理想上下文下 165 方法全部 satisfied，且 canDispatch=true', () => {
+test('前置义务：理想上下文下 166 方法全部 satisfied，且 canDispatch=true', () => {
   for (const method of ALL_METHODS) {
     const run = preflightCall(method, SATISFIED_CONTEXT);
     assert.equal(run.canDispatch, true, method + ' 理想上下文仍禁止派发');
@@ -270,7 +270,7 @@ test('前置义务：理想上下文下 165 方法全部 satisfied，且 canDisp
   }
 });
 
-test('前置义务：任一前置反证都会关闭派发（165 方法 × 每个 pre）', () => {
+test('前置义务：任一前置反证都会关闭派发（166 方法 × 每个 pre）', () => {
   for (const method of ALL_METHODS) {
     const proof = proofOf(method);
     for (const code of proof.pre) {
@@ -333,7 +333,7 @@ test('后置义务：语义性后置只能 unverifiable，不能伪装成功', (
   assert.equal(verifyPostcondition('page.mutated', {}).state, 'unverifiable');
 });
 
-test('后置义务：全量证据下 165 方法 canClaimSuccess=true', () => {
+test('后置义务：全量证据下 166 方法 canClaimSuccess=true', () => {
   for (const method of ALL_METHODS) {
     const run = settleCall(method, FULL_POST_RESULT, { effectState: 'none' });
     assert.equal(run.canClaimSuccess, true, method + ' 全量后置证据仍禁止声明成功');
@@ -437,10 +437,10 @@ test('可重放义务：结果可证明未生效时所有方法都允许重放',
   }
 });
 
-test('可重放义务：unknown 结果下 90 个可重放方法放行、75 个必须 resolve', () => {
+test('可重放义务：unknown 结果下 91 个可重放方法放行、75 个必须 resolve', () => {
   const replayable = ALL_METHODS.filter((method) => proofOf(method).replayable);
   const blocked = ALL_METHODS.filter((method) => !proofOf(method).replayable);
-  assert.equal(replayable.length, 90);
+  assert.equal(replayable.length, 91);
   assert.equal(blocked.length, 75);
   for (const method of replayable) {
     assert.equal(replayObligations(method, { dispatched: true, effectState: 'unknown', code: 'E_TIMEOUT' }).canAutoReplay, true, method);
@@ -455,7 +455,7 @@ test('可重放义务：unknown 结果下 90 个可重放方法放行、75 个�
 // 8. 恢复义务
 // ---------------------------------------------------------------------------
 
-test('恢复义务：165 方法目录内每个恢复码都有可执行计划', () => {
+test('恢复义务：166 方法目录内每个恢复码都有可执行计划', () => {
   for (const method of ALL_METHODS) {
     const proof = proofOf(method);
     for (const code of proof.recovery) {
@@ -496,7 +496,7 @@ test('恢复义务：需要人工介入的代码仍算有计划（但理由里�
 // 9. 整次调用：三个硬结论
 // ---------------------------------------------------------------------------
 
-test('runCallObligations：165 方法在盲证据下不违反、不禁止派发', () => {
+test('runCallObligations：166 方法在盲证据下不违反、不禁止派发', () => {
   for (const method of ALL_METHODS) {
     const run = runCallObligations(method);
     assert.equal(run.known, true);
@@ -552,7 +552,7 @@ test('callVerdictLine：一行摘要包含三个硬结论', () => {
 // 10. 静态摘要与特性聚合
 // ---------------------------------------------------------------------------
 
-test('obligationSummary：165 方法摘要与目录逐项一致', () => {
+test('obligationSummary：166 方法摘要与目录逐项一致', () => {
   for (const method of ALL_METHODS) {
     const proof = proofOf(method);
     const summary = obligationSummary(method);
@@ -573,10 +573,10 @@ test('obligationSummary：165 方法摘要与目录逐项一致', () => {
   assert.equal(unknown.risk, 'risky');
 });
 
-test('obligationRiskSummary：安全/受控/高危三类计数总和为 165', () => {
+test('obligationRiskSummary：安全/受控/高危三类计数总和为 166', () => {
   const risk = obligationRiskSummary();
-  assert.equal(risk.counts.safe + risk.counts.guarded + risk.counts.risky, 165);
-  assert.equal(risk.counts.safe, 90);
+  assert.equal(risk.counts.safe + risk.counts.guarded + risk.counts.risky, 166);
+  assert.equal(risk.counts.safe, 91);
   assert.equal(risk.safe.length, risk.counts.safe);
   assert.equal(risk.guarded.length, risk.counts.guarded);
   assert.equal(risk.risky.length, risk.counts.risky);
@@ -588,9 +588,9 @@ test('obligationRiskSummary：安全/受控/高危三类计数总和为 165', ()
   for (const method of risk.risky) assert.equal(proofOf(method).idempotent, false);
 });
 
-test('obligationMatrix：165 行且行字段与摘要一致', () => {
+test('obligationMatrix：166 行且行字段与摘要一致', () => {
   const rows = obligationMatrix();
-  assert.equal(rows.length, 165);
+  assert.equal(rows.length, 166);
   for (const row of rows) {
     const summary = obligationSummary(row.method);
     assert.equal(row.risk, summary.risk);
@@ -606,11 +606,11 @@ test('obligationDimensionSummary：维度义务总数 = 各方法义务数之和
   const summary = obligationDimensionSummary();
   const expected = ALL_METHODS.reduce((sum, method) => sum + obligationsFor(method).length, 0);
   assert.equal(summary.obligations, expected);
-  assert.equal(summary.methods, 165);
-  assert.equal(summary.totals.pre, 330);
-  assert.equal(summary.totals.post, 176);
-  assert.equal(summary.methodsWith.pre, 165);
-  assert.equal(summary.methodsWith.recovery, 165);
+  assert.equal(summary.methods, 166);
+  assert.equal(summary.totals.pre, 331);
+  assert.equal(summary.totals.post, 177);
+  assert.equal(summary.methodsWith.pre, 166);
+  assert.equal(summary.methodsWith.recovery, 166);
 });
 
 test('featureObligations：15 个特性聚合与目录方法集一致，且可 JSON 序列化', () => {
@@ -636,7 +636,7 @@ test('featureObligations：15 个特性聚合与目录方法集一致，且可 J
   assert.equal(featureObligations('video').scope, 'method-list');
 });
 
-test('verificationPlan：165 方法的核验项等于后置条件且带核验手段', () => {
+test('verificationPlan：166 方法的核验项等于后置条件且带核验手段', () => {
   for (const method of ALL_METHODS) {
     const plan = verificationPlan(method);
     const proof = proofOf(method);

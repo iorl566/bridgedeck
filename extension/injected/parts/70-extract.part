@@ -115,6 +115,25 @@
     return info;
   }
 
+  // A1：读取口径的可见文本。克隆后剥离脚本/样式/模板/无脚本回退与 BridgeDeck 浮层子树，
+  // 再折叠空白；只在克隆体上删除，原 DOM 不变。克隆失败时退回原始 textContent。
+  const TEXT_STRIP_SELECTOR = 'script,style,template,noscript,[data-bb-overlay]';
+
+  function textOf(el) {
+    if (!el) return '';
+    let clone;
+    try { clone = el.cloneNode ? el.cloneNode(true) : null; } catch { clone = null; }
+    if (!clone) return normalizeText(el.textContent || '');
+    try {
+      if (typeof clone.querySelectorAll === 'function') {
+        for (const node of clone.querySelectorAll(TEXT_STRIP_SELECTOR)) {
+          if (node && typeof node.remove === 'function') node.remove();
+        }
+      }
+    } catch { /* 克隆体不支持查询时按原文本输出 */ }
+    return normalizeText(clone.textContent || '');
+  }
+
   function readFieldsFrom(el, fields) {
     const out = {};
     for (const field of fields) {
@@ -122,7 +141,7 @@
       const key = String(field.key || field.name || 'field');
       const read = String(field.read || 'text');
       if (read === 'value') {
-        out[key] = sensitiveField(el) ? '********' : ('value' in el ? el.value : normalizeText(el.textContent || ''));
+        out[key] = sensitiveField(el) ? '********' : ('value' in el ? el.value : textOf(el));
       } else if (read === 'attribute') {
         const name = String(field.attribute || '');
         out[key] = name
@@ -131,7 +150,7 @@
       } else if (read === 'checked') {
         out[key] = el.checked === true;
       } else {
-        out[key] = normalizeText(el.textContent || '');
+        out[key] = textOf(el);
       }
     }
     return out;
@@ -176,6 +195,12 @@
     if (select && select.selectedOptions && select.selectedOptions.length) {
       const option = select.selectedOptions[0];
       return applyTextTransform(select, normalizeText(option.textContent || option.label || ''));
+    }
+    // input/textarea 的值不在 textContent 里，按可见文本口径取 value 并套同一 text-transform。
+    const field = cell && cell.querySelector ? cell.querySelector('input,textarea') : null;
+    if (field) {
+      const value = normalizeText(field.value == null ? '' : field.value);
+      if (value) return applyTextTransform(field, value);
     }
     return applyTextTransform(cell, normalizeText(cell.textContent || ''));
   }

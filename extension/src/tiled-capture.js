@@ -55,13 +55,81 @@ const MAX_TILED_WIDTH = 40000;
 const MAX_TOTAL_TILED_HEIGHT = MAX_TILED_HEIGHT * 4;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function blobToDataUrl(blob) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result || ''));
-    reader.onerror = () => reject(reader.error || new Error('读取截图 Blob 失败'));
-    reader.readAsDataURL(blob);
-  });
+// 页面被隐藏/不可读回时底层 CDP 失败的共同特征（与 screenshot.js 的 page_hidden 同口径）。
+const PAGE_HIDDEN_PATTERN = /hidden|not visible|readback|not attached/i;
+
+/** 统一的 page_hidden 错误：分块路径用 data.via='tiled' 标出策略来源。 */
+function pageHiddenError(cause) {
+  const data = {
+    reason: 'page_hidden',
+    hint: '恢复窗口后重试，或对显式 focus 的会话截图',
+    via: 'tiled',
+  };
+  if (cause) data.cause = String((cause && cause.message) || cause);
+  // E_PAGE_ERROR 在协议/daemon 侧（lib/error-codes.mjs）已登记，但扩展 errors.js 的
+  // KNOWN_CODES 尚未收录，bridgeError 会降级成 E_INTERNAL；page_hidden 必须保留原码。
+  const error = bridgeError('E_PAGE_ERROR', '窗口已最小化，无法整页截图（page_hidden）', data);
+  error.code = 'E_PAGE_ERROR';
+  return error;
+}
+
+/** 匹配 hidden/not visible/readback/not attached 就转成 page_hidden；不匹配返回 null。 */
+function toPageHiddenError(error) {
+  if (!PAGE_HIDDEN_PATTERN.test(String((error && error.message) || error || ''))) return null;
+  return pageHiddenError(error);
+}
+
+// ---------------------------------------------------------------------------
+// M3-shot：分块整页同样消费 format/quality。
+// 每个 tile 的 Page.captureScreenshot 与 convertToBlob 都用同一编码；png 忽略 quality。
+// ---------------------------------------------------------------------------
+const TILED_FORMATS = new Set(['png', 'jpeg', 'webp']);
+const TILED_MIME = { png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp' };
+const DEFAULT_TILED_QUALITY = 80;
+
+/** 归一化分块采集的编码参数（非法 format 退回 png；quality 只对 jpeg/webp 生效）。 */
+function resolveTiledEncoding(options = {}) {
+  const raw = options && options.format != null ? String(options.format).toLowerCase() : 'png';
+  const format = TILED_FORMATS.has(raw) ? raw : 'png';
+  let quality = null;
+  if (format !== 'png' && options && options.quality != null) {
+    const value = Number(options.quality);
+    if (Number.isFinite(value)) quality = Math.max(1, Math.min(100, Math.round(value)));
+  }
+  return { format, quality, mime: TILED_MIME[format] };
+}
+
+/** CDP Page.captureScreenshot 的编码参数（png 不带 quality）。 */
+function tileCaptureOptions(encoding) {
+  const options = { format: encoding.format };
+  if (encoding.format !== 'png' && encoding.quality != null) options.quality = encoding.quality;
+  return options;
+}
+
+/** OffscreenCanvas.convertToBlob 的编码参数（quality 是 0..1，CDP 用 1..100）。 */
+function tileBlobOptions(encoding) {
+  const options = { type: encoding.mime };
+  if (encoding.format !== 'png') {
+    const quality = encoding.quality != null ? encoding.quality : DEFAULT_TILED_QUALITY;
+    options.quality = Math.max(0.01, Math.min(1, quality / 100));
+  }
+  return options;
+}
+
+/** CDP 返回的 base64 按实际编码拼 dataUrl（不能固定写 image/png）。 */
+function tileDataUrl(base64, encoding) {
+  return 'data:' + encoding.mime + ';base64,' + base64;
+}
+
+/** 把编码后的 Blob 序列化成带正确 MIME 的 dataUrl（本地 blobToDataUrl 固定写 png）。 */
+async function blobToTypedDataUrl(blob, mime) {
+  const buffer = new Uint8Array(await blob.arrayBuffer());
+  const chunk = 0x8000;
+  let binary = '';
+  for (let i = 0; i < buffer.length; i += chunk) {
+    binary += String.fromCharCode.apply(null, buffer.subarray(i, i + chunk));
+  }
+  return 'data:' + mime + ';base64,' + btoa(binary);
 }
 
 function newLongshotId() {
@@ -103,6 +171,9 @@ async function redrawSegmentBand(options) {
       bitmap.close();
     }
   } catch (error) {
+    // 页面隐藏/不可读回是确定性拒绝：不能按“固定带重绘失败（忽略）”吞掉。
+    const hidden = toPageHiddenError(error);
+    if (hidden) throw hidden;
     log('固定带重绘失败（忽略）：' + ((error && error.message) || error));
     return 0;
   } finally {
@@ -118,6 +189,7 @@ async function redrawSegmentBand(options) {
  * - 结束前读回分片 hash 校验，不一致的分片重取一次（refetch），仍不一致则标记失败证据。
  */
 async function captureSegments(tabId, tabUrl, budgetPlan, tileSize, options, captureId) {
+  const encoding = resolveTiledEncoding(options);
   const scale = budgetPlan.dpr;
   const deviceWidth = budgetPlan.deviceWidth;
   const deviceHeight = budgetPlan.deviceHeight;
@@ -164,15 +236,21 @@ async function captureSegments(tabId, tabUrl, budgetPlan, tileSize, options, cap
     context.fillRect(0, 0, deviceWidth, segment.drawHeight);
     const rects = tileRectsForSegment(segment, tileSize);
     const hashes = await mapWithConcurrency(rects, tileConcurrency, async (rect) => {
-      const result = await withTimeout(cdpSend(tabId, 'Page.captureScreenshot', {
-        format: 'png',
-        captureBeyondViewport: true,
-        clip: { x: rect.cssX, y: rect.cssY, width: rect.cssWidth, height: rect.cssHeight, scale },
-      }), 15000, 'Page.captureScreenshot segment');
+      let result = null;
+      try {
+        result = await withTimeout(cdpSend(tabId, 'Page.captureScreenshot', {
+          ...tileCaptureOptions(encoding),
+          captureBeyondViewport: true,
+          clip: { x: rect.cssX, y: rect.cssY, width: rect.cssWidth, height: rect.cssHeight, scale },
+        }), 15000, 'Page.captureScreenshot segment');
+      } catch (error) {
+        // 页面隐藏/不可读回：统一成 page_hidden，避免上层只看到 E_INTERNAL。
+        throw toPageHiddenError(error) || error;
+      }
       if (!result || typeof result.data !== 'string' || !result.data) {
         throw bridgeError('E_INTERNAL', '分段截图没有返回数据（y=' + rect.deviceY + '）');
       }
-      const blob = await (await fetch('data:image/png;base64,' + result.data)).blob();
+      const blob = await (await fetch(tileDataUrl(result.data, encoding))).blob();
       const bytes = new Uint8Array(await blob.arrayBuffer());
       const bitmap = await createImageBitmap(blob);
       try {
@@ -191,15 +269,15 @@ async function captureSegments(tabId, tabUrl, budgetPlan, tileSize, options, cap
     if (segment.fixedBottom > 0) {
       fixedBottom = await redrawSegmentBand({ tabId, metrics, edge: 'bottom', segment, context, width: deviceWidth });
     }
-    const pngBlob = await canvas.convertToBlob({ type: 'image/png' });
-    const pngBytes = new Uint8Array(await pngBlob.arrayBuffer());
+    const encodedBlob = await canvas.convertToBlob(tileBlobOptions(encoding));
+    const encodedBytes = new Uint8Array(await encodedBlob.arrayBuffer());
     return {
       tiles: hashes.length,
       fixedTop,
       fixedBottom,
-      pngBlob,
-      bytes: pngBytes.byteLength,
-      hash: hashLongshotBytes(pngBytes),
+      blob: encodedBlob,
+      bytes: encodedBytes.byteLength,
+      hash: hashLongshotBytes(encodedBytes),
     };
   };
 
@@ -213,7 +291,7 @@ async function captureSegments(tabId, tabUrl, budgetPlan, tileSize, options, cap
         height: segment.drawHeight,
         drawY: segment.drawY,
         hash: rendered.hash,
-        blob: rendered.pngBlob,
+        blob: rendered.blob,
       });
       persistedSegments += 1;
     } catch (error) {
@@ -238,7 +316,7 @@ async function captureSegments(tabId, tabUrl, budgetPlan, tileSize, options, cap
     });
     const rendered = await renderSegment(segment);
     tilesTotal += rendered.tiles;
-    const dataUrl = await blobToDataUrl(rendered.pngBlob);
+    const dataUrl = await blobToTypedDataUrl(rendered.blob, encoding.mime);
     const wire = segmentPlanWire(segment);
     segments.push({
       ...wire,
@@ -280,7 +358,7 @@ async function captureSegments(tabId, tabUrl, budgetPlan, tileSize, options, cap
         await persistSegment(segment, rendered);
         const record = segments.find((item) => item.index === segment.index);
         if (record) {
-          record.dataUrl = await blobToDataUrl(rendered.pngBlob);
+          record.dataUrl = await blobToTypedDataUrl(rendered.blob, encoding.mime);
           record.fixedTop = rendered.fixedTop;
           record.fixedBottom = rendered.fixedBottom;
         }
@@ -294,6 +372,8 @@ async function captureSegments(tabId, tabUrl, budgetPlan, tileSize, options, cap
       };
     }
   } catch (error) {
+    // 重取分片时页面隐藏/不可读回同样是确定性拒绝，不能降级成“标记未校验”。
+    if (error && error.data && error.data.reason === 'page_hidden') throw error;
     verification = { checked: 0, mismatched: 0, refetched: 0, hashVerified: false, error: (error && error.message) || String(error) };
     log('分片读回校验失败（标记未校验）：' + verification.error);
   }
@@ -357,6 +437,7 @@ async function captureSegments(tabId, tabUrl, budgetPlan, tileSize, options, cap
     width: deviceWidth,
     height: deviceHeight,
     via: 'cdp',
+    format: encoding.format,
     tiled: tilesTotal,
     tile_size: tileSize,
     full_page: true,
@@ -387,6 +468,7 @@ async function captureSegments(tabId, tabUrl, budgetPlan, tileSize, options, cap
  * 与 0.3.0 行为一致，只是把固定带计算换成 planFixedBands（同一公式），并写入 manifest/状态机。
  */
 async function captureSingleTiled(tabId, tabUrl, width, height, scale, tileSize, options, attempt, maxStaleAttempts, longshotId) {
+  const encoding = resolveTiledEncoding(options);
   let deviceWidth = Math.max(1, Math.min(Math.ceil(Number(width) * scale), MAX_TILED_WIDTH));
   let deviceHeight = Math.max(1, Math.min(Math.ceil(Number(height) * scale), MAX_TILED_HEIGHT));
   let canvas = new OffscreenCanvas(deviceWidth, deviceHeight);
@@ -402,14 +484,14 @@ async function captureSingleTiled(tabId, tabUrl, width, height, scale, tileSize,
     try {
       const off = new OffscreenCanvas(bitmap.width, bitmap.height);
       off.getContext('2d').drawImage(bitmap, 0, 0);
-      const png = await off.convertToBlob({ type: 'image/png' });
-      const pngBytes = new Uint8Array(await png.arrayBuffer());
-      const hash = hashLongshotBytes(pngBytes);
-      if (await saveLongshotTile(longshotId, { ...tile, index: tileSeq, hash, blob: png })) {
+      const encoded = await off.convertToBlob(tileBlobOptions(encoding));
+      const encodedBytes = new Uint8Array(await encoded.arrayBuffer());
+      const hash = hashLongshotBytes(encodedBytes);
+      if (await saveLongshotTile(longshotId, { ...tile, index: tileSeq, hash, blob: encoded })) {
         tileRecords.push({
           index: tileSeq,
           offset: Math.max(0, Math.round(Number(tile.drawY) || 0)),
-          bytes: pngBytes.byteLength,
+          bytes: encodedBytes.byteLength,
           hash,
           width: Math.max(0, Math.round(Number(tile.width) || 0)),
           height: Math.max(0, Math.round(Number(tile.height) || 0)),
@@ -444,15 +526,21 @@ async function captureSingleTiled(tabId, tabUrl, width, height, scale, tileSize,
       const tileHeight = Math.min(tileSize, targetHeight - y);
       for (let x = 0; x < targetWidth; x += tileSize) {
         const tileWidth = Math.min(tileSize, targetWidth - x);
-        const result = await withTimeout(cdpSend(tabId, 'Page.captureScreenshot', {
-          format: 'png',
-          captureBeyondViewport: true,
-          clip: { x: x / scale, y: y / scale, width: tileWidth / scale, height: tileHeight / scale, scale },
-        }), 15000, 'Page.captureScreenshot tile');
+        let result = null;
+        try {
+          result = await withTimeout(cdpSend(tabId, 'Page.captureScreenshot', {
+            ...tileCaptureOptions(encoding),
+            captureBeyondViewport: true,
+            clip: { x: x / scale, y: y / scale, width: tileWidth / scale, height: tileHeight / scale, scale },
+          }), 15000, 'Page.captureScreenshot tile');
+        } catch (error) {
+          // 页面隐藏/不可读回：统一成 page_hidden，避免上层只看到 E_INTERNAL。
+          throw toPageHiddenError(error) || error;
+        }
         if (!result || typeof result.data !== 'string' || !result.data) {
           throw bridgeError('E_INTERNAL', '分块截图没有返回数据（tile x=' + x + ' y=' + y + '）');
         }
-        const blob = await (await fetch('data:image/png;base64,' + result.data)).blob();
+        const blob = await (await fetch(tileDataUrl(result.data, encoding))).blob();
         const bitmap = await createImageBitmap(blob);
         const key = x + ',' + y;
         const hash = hashBitmap(bitmap);
@@ -515,12 +603,17 @@ async function captureSingleTiled(tabId, tabUrl, width, height, scale, tileSize,
             }
           }
         } catch (error) {
+          // 页面隐藏/不可读回是确定性拒绝：固定顶栏/页脚失败不能当成“忽略”。
+          const hidden = toPageHiddenError(error);
+          if (hidden) throw hidden;
           log('固定顶栏/页脚重绘失败（忽略）：' + ((error && error.message) || error));
         } finally {
           await execPage(tabId, 'scroll-to-y', { y: originalY }).catch(() => {});
         }
       }
     } catch (error) {
+      // 内层转好的 page_hidden 不能被“固定带测量失败（忽略）”吞掉。
+      if (error && error.data && error.data.reason === 'page_hidden') throw error;
       log('固定带测量失败（忽略）：' + ((error && error.message) || error));
     }
     return { fixedTop, fixedFooter, measured };
@@ -591,8 +684,8 @@ async function captureSingleTiled(tabId, tabUrl, width, height, scale, tileSize,
   }
   longshotRuns.transition(longshotId, LONGSHOT_EVENTS.CAPTURE_PROGRESS, { tiles, segments: 1 });
   longshotRuns.transition(longshotId, LONGSHOT_EVENTS.STITCH_BEGIN, { tiles, segments: 1 });
-  const blob = await canvas.convertToBlob({ type: 'image/png' });
-  const dataUrl = await blobToDataUrl(blob);
+  const blob = await canvas.convertToBlob(tileBlobOptions(encoding));
+  const dataUrl = await blobToTypedDataUrl(blob, encoding.mime);
   log('分块截图 ' + tiles + ' 块，尺寸 ' + deviceWidth + 'x' + deviceHeight + '（dpr ' + scale + '，顶栏 ' + bands.fixedTop + '，页脚 ' + bands.fixedFooter + '）');
   await persistLongshotCapture({ id: longshotId, url: tabUrl || '', width: deviceWidth, height: deviceHeight, frames: [{ dataUrl, width: deviceWidth, height: deviceHeight, drawY: 0 }] });
 
@@ -628,7 +721,7 @@ async function captureSingleTiled(tabId, tabUrl, width, height, scale, tileSize,
     longshotRuns.transition(longshotId, LONGSHOT_EVENTS.FAIL, { reason: String(seal.code).toLowerCase() });
   }
   return {
-    dataUrl, width: deviceWidth, height: deviceHeight, via: 'cdp', tiled: tiles, tile_size: tileSize, full_page: true,
+    dataUrl, width: deviceWidth, height: deviceHeight, via: 'cdp', format: encoding.format, tiled: tiles, tile_size: tileSize, full_page: true,
     fixedFooter: bands.fixedFooter, fixedTop: bands.fixedTop, dpr: scale,
     stale: freshness.stale === true,
     stale_repairs: staleRepairs,
@@ -644,6 +737,7 @@ async function captureSingleTiled(tabId, tabUrl, width, height, scale, tileSize,
 }
 
 export async function captureTiledFullPage(tabId, tabUrl, width, height, dprInput, attempt = 0, options = {}) {
+  const encoding = resolveTiledEncoding(options);
   const budgetPlan = estimateLongshotBudget({
     scrollWidth: width,
     scrollHeight: height,
@@ -681,6 +775,8 @@ export async function captureTiledFullPage(tabId, tabUrl, width, height, dprInpu
     }
     return {
       ...result,
+      // 返回体必须带实际编码格式：调用方（CLI/MCP）要据此决定落盘扩展名与 MIME。
+      format: (result && result.format) || encoding.format,
       budget: budgetReport(budgetPlan),
       degraded: budgetPlan.degraded === true,
       truncated: budgetPlan.truncated === true,

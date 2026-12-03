@@ -54,7 +54,17 @@ export function createWindowCommand({
     if (flags.session !== undefined) params.session = String(flags.session);
     const body = await callRpc('window.resize', params, timeoutOf(flags));
     if (!body.ok) return outputFailure(body);
-    if (isJson()) return outputJsonBody(body);
+    const result = body.result || {};
+    const constrained = result.constrained === true;
+    if (isJson()) {
+      outputJsonBody(body);
+      return constrained ? 2 : 0;
+    }
+    if (constrained) {
+      print('窗口已被系统约束到 ' + result.width + 'x' + result.height + '（工作区上限）');
+      print('提示：bridge window <tab> --json 可看实际尺寸');
+      return 2;
+    }
     print('ok');
     return 0;
   };

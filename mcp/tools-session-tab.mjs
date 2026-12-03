@@ -102,7 +102,16 @@ export function createSessionTabTools({ rpc, state = {} }) {
       async run(args) {
         const params = { tabId: Number(args.tab_id) };
         if (typeof args.confirm === 'boolean') params.confirm = args.confirm;
-        return rpc('tab.borrow', params, 90000);
+  // R10：tab.borrow 的协议 schema 有 confirmationTimeoutMs（扩展 lib/cooperate-control.js:516-523
+  // 读取它作为借用确认闸门的等待上限），以前 run 只固定等 90s 且不转发入参（反向死参数）。
+  // 本机 RPC 预算跟着确认上限走，避免确认还没超时就被 MCP 侧先掐断。
+        let confirmationTimeoutMs = null;
+        if (args.confirmation_timeout_ms !== undefined) {
+          confirmationTimeoutMs = Number(args.confirmation_timeout_ms);
+          params.confirmationTimeoutMs = confirmationTimeoutMs;
+        }
+        const timeoutMs = confirmationTimeoutMs === null ? 90000 : Math.max(90000, confirmationTimeoutMs + 10000);
+        return rpc('tab.borrow', params, timeoutMs);
       },
     },
     {

@@ -1414,11 +1414,149 @@
    */
   const LAYER_SCAN_LIMIT = 16;
   const LAYER_SCAN_BODY_CHILDREN = 120;
+  const STACKING_ANCESTOR_LIMIT = 40;
+
+  // ---------- 堆叠上下文：负 z-index 装饰背景不是遮挡前景 ----------
+  // 与 0.6 基线 packages/vom/src/layers.ts 的 isBehindPageNormalFlow 同口径：
+  // - html/body/main 文档壳永远不算遮挡前景；
+  // - 根堆叠上下文里的负 z-index 定位元素（及其在负 z-index 堆叠上下文里的后代）画在正常流之后；
+  // - 但 z-index:-1 背景包在正 z-index 模态壳里时，画在模态壳的层级上，仍可遮挡。
+  // 判定只读计算样式，不改 DOM、不依赖扩展侧事实。
+
+  // <stacking-context>
+  /** 纯事实判定（可单测）：chain 从自身到根，每项 { position, zIndex, rootZIndex, paintOrder }。 */
+  function behindPageNormalFlowFacts(facts) {
+    if (!facts || typeof facts !== 'object') return false;
+    const tag = String(facts.tag == null ? '' : facts.tag).trim().toLowerCase();
+    const role = String(facts.role == null ? '' : facts.role).trim().toLowerCase();
+    if (tag === 'html' || tag === 'body' || tag === 'main' || role === 'main' || role === 'rootwebarea' || role === 'webarea') return true;
+    if (facts.modal === true) return false;
+    const chain = Array.isArray(facts.chain) ? facts.chain : [];
+    let outermostZ = null;
+    let negativePaintOrder = false;
+    for (const item of chain) {
+      if (!item || typeof item !== 'object') continue;
+      if (item.rootZIndex != null && item.rootZIndex !== '' && Number.isFinite(Number(item.rootZIndex))) {
+        return Number(item.rootZIndex) < 0;
+      }
+      const position = String(item.position == null ? '' : item.position).trim().toLowerCase();
+      const zIndex = item.zIndex == null || item.zIndex === '' ? null : Number(item.zIndex);
+      if (position && position !== 'static' && Number.isFinite(zIndex)) outermostZ = zIndex;
+      if (Number(item.paintOrder) < 0) negativePaintOrder = true;
+    }
+    if (outermostZ != null) return outermostZ < 0;
+    return negativePaintOrder;
+  }
+  // </stacking-context>
+
+  function cssZIndexOf(style) {
+    const raw = String((style && style.zIndex) == null ? '' : style.zIndex).trim();
+    return /^-?\d+$/.test(raw) ? Number(raw) : null;
+  }
+
+  /** 自身到根的定位/堆叠事实（含 opacity，供渲染不透明度相乘）。 */
+  function stackingChainOf(el) {
+    const chain = [];
+    let node = el;
+    let guard = 0;
+    while (node && node.nodeType === 1 && guard < STACKING_ANCESTOR_LIMIT) {
+      let style = null;
+      try {
+        style = getComputedStyle(node);
+      } catch {
+        style = null;
+      }
+      chain.push({
+        tag: String(node.tagName || '').toLowerCase(),
+        position: style ? String(style.position || '') : '',
+        zIndex: style ? cssZIndexOf(style) : null,
+        opacity: style ? String(style.opacity || '') : '',
+      });
+      node = node.parentElement;
+      guard += 1;
+    }
+    return chain;
+  }
+
+  function pageNormalFlowFactsOf(el) {
+    if (!el || el.nodeType !== 1) return null;
+    const chain = stackingChainOf(el);
+    const own = chain[0] || { tag: '', position: '', zIndex: null };
+    let role = '';
+    try {
+      role = String((el.getAttribute && el.getAttribute('role')) || '').toLowerCase();
+    } catch {
+      role = '';
+    }
+    // 根堆叠上下文 z-index：链上最靠根、定位且有显式 z-index 的那个。
+    let rootZIndex = null;
+    for (const item of chain) {
+      if (item.position && item.position !== 'static' && item.zIndex != null) rootZIndex = item.zIndex;
+    }
+    return { tag: own.tag, role, chain, rootZIndex };
+  }
+
+  /** 祖先 opacity 相乘：组 opacity 会整体淡出子树，读回时按渲染后事实判定。 */
+  function renderedOpacityOfFacts(facts) {
+    const chain = facts && Array.isArray(facts.chain) ? facts.chain : [];
+    let product = 1;
+    for (const item of chain) {
+      const value = Number.parseFloat(item && item.opacity);
+      if (Number.isFinite(value)) product *= Math.min(1, Math.max(0, value));
+    }
+    return Math.round(product * 1000) / 1000;
+  }
+
+  /** 根壳（html/body）不裁剪：跳过它们，而不是把根壳当成 overflow 裁剪边界。 */
+  function clippedRectOf(el, rect) {
+    if (!el || !rect) return null;
+    let left = rect.left;
+    let top = rect.top;
+    let right = rect.right;
+    let bottom = rect.bottom;
+    let node = el.parentElement;
+    let guard = 0;
+    while (node && node.nodeType === 1 && guard < STACKING_ANCESTOR_LIMIT) {
+      const tag = String(node.tagName || '').toLowerCase();
+      if (tag !== 'html' && tag !== 'body') {
+        let style = null;
+        try {
+          style = getComputedStyle(node);
+        } catch {
+          style = null;
+        }
+        const overflow = style ? String(style.overflowX || '') + ' ' + String(style.overflowY || '') : '';
+        if (/(hidden|clip|auto|scroll)/.test(overflow)) {
+          const box = node.getBoundingClientRect();
+          left = Math.max(left, box.left);
+          top = Math.max(top, box.top);
+          right = Math.min(right, box.right);
+          bottom = Math.min(bottom, box.bottom);
+          if (right <= left || bottom <= top) return null;
+        }
+      }
+      node = node.parentElement;
+      guard += 1;
+    }
+    return { left, top, right, bottom, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
+  }
+
+  function isBehindPageNormalFlow(el) {
+    const facts = pageNormalFlowFactsOf(el);
+    return facts ? behindPageNormalFlowFacts(facts) : false;
+  }
+
+  function renderedOpacityOf(el) {
+    const facts = pageNormalFlowFactsOf(el);
+    return facts ? renderedOpacityOfFacts(facts) : 1;
+  }
 
   /**
    * 页面侧有序层事实（交给 lib/vom-layers.js 归一化）：
    * 只扫 top-layer（dialog/popover/fullscreen）、role=dialog 与 body 直系子节点，
    * 按 position/z-index 粗过滤，避免对整页做 computed style 扫描。
+   * 文档壳与负 z-index 装饰背景（含被负 z-index 堆叠上下文包住的后代）不入层；
+   * 被祖先 overflow 完全裁剪的层也不入层（根壳 html/body 不参与裁剪）。
    */
   function layerStackFacts() {
     const vw = window.innerWidth || 0;
@@ -1439,6 +1577,13 @@
         || facts.position === 'sticky'
         || (facts.zIndex != null && facts.zIndex !== 0);
       if (!interesting) return;
+      const stacking = pageNormalFlowFactsOf(el);
+      // 文档壳、负 z-index 装饰背景（含负 z-index 堆叠上下文的后代）不是遮挡前景。
+      if (stacking && behindPageNormalFlowFacts(stacking)) return;
+      if (stacking && renderedOpacityOfFacts(stacking) <= 0) return;
+      // 被祖先 overflow 裁剪到不可见的层也不入层；html/body 根壳不裁剪。
+      const visibleRect = clippedRectOf(el, el.getBoundingClientRect());
+      if (!visibleRect) return;
       seen.add(el);
       const role = roleOf(el) || '';
       out.push({
@@ -1451,8 +1596,18 @@
         id: el.id || null,
         role: role || null,
         name: truncate(accessibleName(el, role), 60) || null,
-        coverage: vw > 0 && vh > 0 && rect.width > 0 && rect.height > 0
-          ? Math.round((rect.width * rect.height) / (vw * vh) * 1000) / 1000
+        // 堆叠上下文根的 z-index 与渲染不透明度：扩展侧据此区分“模态内的负 z 背景”与装饰背景。
+        rootZIndex: stacking ? stacking.rootZIndex : null,
+        renderedOpacity: stacking ? renderedOpacityOfFacts(stacking) : 1,
+        // 裁剪后的可见矩形：完全被祖先裁掉时已在上面剔除。
+        visibleRect: {
+          x: Math.round(visibleRect.left),
+          y: Math.round(visibleRect.top),
+          width: Math.round(visibleRect.width),
+          height: Math.round(visibleRect.height),
+        },
+        coverage: vw > 0 && vh > 0 && visibleRect.width > 0 && visibleRect.height > 0
+          ? Math.round((visibleRect.width * visibleRect.height) / (vw * vh) * 1000) / 1000
           : null,
       });
     };
@@ -1584,6 +1739,9 @@
       pointerEvents: style.pointerEvents,
       inert,
       ownOverlay: isOwnOverlayNode(el),
+      // 落点是否只是画在正常流之后的装饰背景（负 z-index / 文档壳），不是真正的遮挡前景。
+      behindPageNormalFlow: isBehindPageNormalFlow(el),
+      renderedOpacity: renderedOpacityOf(el),
       // 页面侧层/affordance 事实：agent 在按坐标动作前可以判断落点会激活/输入/滚动什么。
       layer: layerFactsOf(el),
       affordance: affordanceFactsOf(el),
@@ -2978,6 +3136,164 @@
     return false;
   }
 
+  // ---------- 富文本空态 / ProseMirror 占位装饰 / caret 接受 ----------
+  // 与 30-resolve.part 的 editableNormalizedText 同一口径：占位 widget 与 separator 不是内容，
+  // 单个尾随 br 也容忍；但非空文本、真实图片、多个 br 仍按“有值”处理。
+  // fill 的清空决策（fill-focus 的 hadValue）与读回（fill-verify）都用这一份空态。
+
+  // <prosemirror-empty>
+  /**
+   * 纯事实空态判定（可单测；口径对齐 0.6 基线 FILL_EMPTY_DECORATED_PARAGRAPH_FUNCTION）：
+   * text 是归一化文本，images 是真实图片数（不含 separator），breaks 是 br 总数。
+   */
+  function editorEmptyFacts(facts) {
+    const input = facts && typeof facts === 'object' ? facts : {};
+    const text = String(input.text == null ? '' : input.text).trim();
+    const images = Number(input.images) || 0;
+    const breaks = Number(input.breaks) || 0;
+    const decorated = input.decorated === true;
+    if (text) return { empty: false, decorated: false, reason: 'editor-not-empty' };
+    if (images > 0) return { empty: false, decorated: false, reason: 'editor-image' };
+    if (breaks > 1) return { empty: false, decorated: false, reason: 'editor-multiple-breaks' };
+    return { empty: true, decorated, reason: decorated ? 'editor-empty-decorated' : 'editor-empty' };
+  }
+  // </prosemirror-empty>
+
+  /** ProseMirror 空段落的占位装饰白名单：只允许空文本 / 单个 br / 占位 widget / 无 src 的 separator。 */
+  function decoratedEditorParagraphOf(el) {
+    if (!el || typeof el.matches !== 'function' || !el.matches('.ProseMirror')) return false;
+    if (el.childNodes.length !== 1) return false;
+    const paragraph = el.firstChild;
+    if (!paragraph || paragraph.nodeType !== 1 || String(paragraph.nodeName).toUpperCase() !== 'P') return false;
+    let hasWidget = false;
+    let breaks = 0;
+    for (const child of Array.from(paragraph.childNodes)) {
+      if (child.nodeType === 3) {
+        if (child.length !== 0) return false;
+        continue;
+      }
+      if (child.nodeType !== 1) return false;
+      if (String(child.nodeName).toUpperCase() === 'BR') {
+        breaks += 1;
+        if (breaks > 1) return false;
+      } else if (child.matches('.ProseMirror-widget[contenteditable="false"]')) {
+        hasWidget = true;
+      } else if (!(child.matches('img.ProseMirror-separator') && !child.hasAttribute('src') && !child.alt)) {
+        return false;
+      }
+    }
+    return hasWidget;
+  }
+
+  /** 富文本结构事实：归一化文本 / 真实图片数 / br 数 / 是否 ProseMirror 占位空段落。 */
+  function editorStructureOf(el) {
+    const normalized = editableNormalizedText(el);
+    const sentinel = normalized === '[image]' || normalized === '[breaks]';
+    let images = 0;
+    let breaks = 0;
+    let decorated = false;
+    try {
+      images = Array.from(el.querySelectorAll('img'))
+        .filter((img) => !(img.classList && img.classList.contains('ProseMirror-separator'))).length;
+      breaks = el.querySelectorAll('br').length;
+      decorated = decoratedEditorParagraphOf(el);
+    } catch {
+      images = 0;
+      breaks = 0;
+      decorated = false;
+    }
+    return { text: sentinel ? '' : normalized, images, breaks, decorated };
+  }
+
+  /** 控件统一空态：input/textarea 看 value，富文本走归一化文本 + ProseMirror 白名单。 */
+  function fillEmptyStateOf(el) {
+    if (!el) return { empty: true, decorated: false, reason: 'editor-empty', text: '' };
+    if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
+      const value = String(el.value == null ? '' : el.value);
+      return { empty: value.length === 0, decorated: false, reason: value.length ? 'existing-value' : 'empty-simple-input', text: value };
+    }
+    if (el.isContentEditable !== true) return { empty: true, decorated: false, reason: 'editor-empty', text: '' };
+    const structure = editorStructureOf(el);
+    return { ...editorEmptyFacts(structure), text: structure.text, images: structure.images, breaks: structure.breaks };
+  }
+
+  // <prosemirror-caret>
+  /**
+   * 纯事实 caret 接受判定（可单测）：
+   * 空编辑器的 ProseMirror 归一化 caret（anchorNode 落在该段落内）可接受；
+   * 非空文本、真实图片、多个 br 或 caret 不在编辑器/段落内仍拒绝。
+   */
+  function caretAcceptedFacts(emptyState, selection, editor) {
+    const state = emptyState && typeof emptyState === 'object' ? emptyState : {};
+    if (state.empty !== true) return { accepted: false, reason: state.reason || 'editor-not-empty' };
+    if (!selection || typeof selection !== 'object') return { accepted: false, reason: 'no-selection' };
+    if (selection.isCollapsed !== true) return { accepted: false, reason: 'caret-not-collapsed' };
+    const anchorNode = selection.anchorNode;
+    if (!anchorNode) return { accepted: false, reason: 'caret-outside-editor' };
+    if (editor && typeof editor.contains === 'function' && !editor.contains(anchorNode)) {
+      return { accepted: false, reason: 'caret-outside-editor' };
+    }
+    if (state.decorated === true) {
+      const paragraph = editor && editor.firstChild ? editor.firstChild : null;
+      if (!paragraph) return { accepted: false, reason: 'caret-outside-paragraph' };
+      const inParagraph = paragraph === anchorNode
+        || (typeof paragraph.contains === 'function' && paragraph.contains(anchorNode));
+      if (!inParagraph) return { accepted: false, reason: 'caret-outside-paragraph' };
+    }
+    return { accepted: true, reason: 'caret-accepted' };
+  }
+  // </prosemirror-caret>
+
+  /**
+   * fill 的 caret 接受（DOM 外壳）：空编辑器的 ProseMirror 归一化 caret（anchorNode 落在该段落内）可接受。
+   */
+  function fillCaretStateOf(el, emptyState) {
+    const state = emptyState || fillEmptyStateOf(el);
+    const base = {
+      editorEmpty: state.empty === true,
+      decorated: state.decorated === true,
+      accepted: false,
+      collapsed: false,
+      reason: '',
+    };
+    if (!state.empty) return { ...base, reason: state.reason || 'editor-not-empty' };
+    const doc = el.ownerDocument || document;
+    let selection = null;
+    try {
+      selection = doc.getSelection();
+    } catch {
+      selection = null;
+    }
+    if (!selection) return { ...base, reason: 'no-selection' };
+    const verdict = caretAcceptedFacts(state, selection, el);
+    return { ...base, accepted: verdict.accepted, collapsed: selection.isCollapsed === true, reason: verdict.reason };
+  }
+
+  /** 空富文本编辑器：把 caret 放到占位段落内（ProseMirror 能接受的落点）；非空编辑器不动。 */
+  function placeEditorCaret(el, emptyState) {
+    const state = emptyState || fillEmptyStateOf(el);
+    if (!state.empty || el.isContentEditable !== true) return false;
+    const doc = el.ownerDocument || document;
+    let selection = null;
+    try {
+      selection = doc.getSelection();
+    } catch {
+      selection = null;
+    }
+    if (!selection) return false;
+    try {
+      const range = doc.createRange();
+      const target = state.decorated && el.firstChild && el.firstChild.nodeType === 1 ? el.firstChild : el;
+      range.selectNodeContents(target);
+      range.collapse(false);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   function fillFastTarget(args) {
     const el = resolveElement(args);
     if (!el) pageError('E_NOT_FOUND', '页面没有可填写元素');
@@ -2988,6 +3304,7 @@
     if (el.disabled === true || el.readOnly === true) pageError('E_TARGET_NOT_FILLABLE', '目标已禁用或只读');
     const textLike = isCe || tag === 'textarea' || (tag === 'input' && ['', 'text', 'search', 'url', 'tel', 'email', 'password', 'number'].includes(type));
     if (!textLike) return { ok: true, textLike: false, reason: 'programmatic-only', inputType: type };
+    const emptyState = fillEmptyStateOf(el);
     const box = el.getBoundingClientRect();
     const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
     const ownOverlay = !!(hit && hit.closest && hit.closest('[id^="__bb_"]'));
@@ -3002,12 +3319,29 @@
     if (occluding) {
       try { el.focus({ preventScroll: false }); } catch { /* 忽略 */ }
       try { if (args.noClear !== true && typeof el.select === 'function') el.select(); } catch { /* 忽略 */ }
-      return { ok: true, textLike: true, occluded: true, reason: 'occluded', focused: isElementFocused(el) };
+      return { ok: true, textLike: true, occluded: true, reason: 'occluded', focused: isElementFocused(el), hadValue: emptyState.empty !== true };
     }
     markAgentInput();
     try { el.focus({ preventScroll: false }); } catch { /* 忽略 */ }
+    // 只有焦点真的落在目标上才放 caret：ProseMirror 空占位段落需要段落内落点。
+    if (isElementFocused(el)) placeEditorCaret(el, emptyState);
     try { if (args.noClear !== true && typeof el.select === 'function') el.select(); } catch { /* 忽略 */ }
-    return { ok: true, textLike: true, tag: tag, type: type, focused: isElementFocused(el), hadValue: String(el.value == null ? '' : el.value).length > 0 };
+    const caret = isCe ? fillCaretStateOf(el, emptyState) : null;
+    return {
+      ok: true,
+      textLike: true,
+      tag: tag,
+      type: type,
+      focused: isElementFocused(el),
+      hadValue: emptyState.empty !== true,
+      ...(caret ? {
+        editorEmpty: caret.editorEmpty,
+        editorDecorated: caret.decorated,
+        editorEmptyReason: emptyState.reason,
+        caretAccepted: caret.accepted,
+        caretReason: caret.reason,
+      } : {}),
+    };
   }
 
   function normalizeFillExpected(el, expected) {
@@ -3021,8 +3355,27 @@
     const el = resolveElement(args);
     const expected = normalizeFillExpected(el, typeof args.expected === 'string' ? args.expected : '');
     const sensitive = el ? sensitiveField(el) : false;
-    const actual = el ? String(el.value != null ? el.value : (el.isContentEditable ? editableNormalizedText(el) : normalizeText(el.textContent || ''))) : '';
-    return { ok: true, sensitive: sensitive, value: sensitive ? null : actual, expected_value: sensitive ? null : expected, formatted: actual !== expected, matches: actual === expected };
+    // 与 fill-focus 的清空决策同一份空态：ProseMirror 占位段落按空处理，避免读回 '[image]'/空白差异。
+    const emptyState = el ? fillEmptyStateOf(el) : null;
+    const readText = el
+      ? (el.isContentEditable ? editableNormalizedText(el) : normalizeText(el.textContent || ''))
+      : '';
+    const actual = el
+      ? String(el.value != null ? el.value : (emptyState && emptyState.empty ? '' : readText))
+      : '';
+    return {
+      ok: true,
+      sensitive: sensitive,
+      value: sensitive ? null : actual,
+      expected_value: sensitive ? null : expected,
+      formatted: actual !== expected,
+      matches: actual === expected,
+      ...(emptyState ? {
+        editorEmpty: emptyState.empty === true,
+        editorDecorated: emptyState.decorated === true,
+        editorEmptyReason: emptyState.reason,
+      } : {}),
+    };
   }
 
   function assertRowAnchor(el, args) {
@@ -3205,7 +3558,9 @@
       const name = String(condition.attribute || '');
       return name ? el.getAttribute(name) : null;
     }
-    return el.textContent;
+    // A1：expect 的 text 口径与 read 统一用 textOf（剥离 script/style/template/noscript 与浮层子树；
+    // 实现在 70-extract.part，IIFE 内函数提升，运行时可见）。
+    return textOf(el);
   }
 
   function expectCheck(args) {
@@ -3656,6 +4011,25 @@
     return info;
   }
 
+  // A1：读取口径的可见文本。克隆后剥离脚本/样式/模板/无脚本回退与 BridgeDeck 浮层子树，
+  // 再折叠空白；只在克隆体上删除，原 DOM 不变。克隆失败时退回原始 textContent。
+  const TEXT_STRIP_SELECTOR = 'script,style,template,noscript,[data-bb-overlay]';
+
+  function textOf(el) {
+    if (!el) return '';
+    let clone;
+    try { clone = el.cloneNode ? el.cloneNode(true) : null; } catch { clone = null; }
+    if (!clone) return normalizeText(el.textContent || '');
+    try {
+      if (typeof clone.querySelectorAll === 'function') {
+        for (const node of clone.querySelectorAll(TEXT_STRIP_SELECTOR)) {
+          if (node && typeof node.remove === 'function') node.remove();
+        }
+      }
+    } catch { /* 克隆体不支持查询时按原文本输出 */ }
+    return normalizeText(clone.textContent || '');
+  }
+
   function readFieldsFrom(el, fields) {
     const out = {};
     for (const field of fields) {
@@ -3663,7 +4037,7 @@
       const key = String(field.key || field.name || 'field');
       const read = String(field.read || 'text');
       if (read === 'value') {
-        out[key] = sensitiveField(el) ? '********' : ('value' in el ? el.value : normalizeText(el.textContent || ''));
+        out[key] = sensitiveField(el) ? '********' : ('value' in el ? el.value : textOf(el));
       } else if (read === 'attribute') {
         const name = String(field.attribute || '');
         out[key] = name
@@ -3672,7 +4046,7 @@
       } else if (read === 'checked') {
         out[key] = el.checked === true;
       } else {
-        out[key] = normalizeText(el.textContent || '');
+        out[key] = textOf(el);
       }
     }
     return out;
@@ -3717,6 +4091,12 @@
     if (select && select.selectedOptions && select.selectedOptions.length) {
       const option = select.selectedOptions[0];
       return applyTextTransform(select, normalizeText(option.textContent || option.label || ''));
+    }
+    // input/textarea 的值不在 textContent 里，按可见文本口径取 value 并套同一 text-transform。
+    const field = cell && cell.querySelector ? cell.querySelector('input,textarea') : null;
+    if (field) {
+      const value = normalizeText(field.value == null ? '' : field.value);
+      if (value) return applyTextTransform(field, value);
     }
     return applyTextTransform(cell, normalizeText(cell.textContent || ''));
   }

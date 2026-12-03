@@ -8,7 +8,7 @@
  *   lib/method-state-machine.mjs tri-state pre/post checks, replay decision,
  *                                recovery plans, simulation
  *
- * The catalog is fixed (165 methods), so part of the corpus is exhaustive over
+ * The catalog is fixed (166 methods), so part of the corpus is exhaustive over
  * it; the generated part varies versions, parameter flags, contexts and RPC
  * result shapes. All assertions target documented state transitions (tri-state
  * honesty, replay safety, feature-floor monotonicity), not literal snapshots.
@@ -420,7 +420,7 @@ export const area = {
     }),
     defineProperty({
       id: 'protocol-state/method-proof-catalog',
-      title: '方法证明目录：165 条全部通过校验、审计无 issue、六个维度齐全',
+      title: '方法证明目录：166 条全部通过校验、审计无 issue、六个维度齐全',
       area: 'protocol-state',
       gen: constant('catalog'),
       consumes: [CATALOG_PROOFS, STATE_AUDIT, { file: 'lib/method-state-machine.mjs', symbol: 'listMethodProofs' }],

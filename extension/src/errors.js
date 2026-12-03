@@ -49,6 +49,8 @@ const KNOWN_CODES = new Set([
   'E_OBSCURED',
   'E_TARGET_MISMATCH',
   'E_CAPTURE_STALE',
+  'E_PAGE_ERROR',
+  'E_SESSION_BUSY',
 ]);
 
 /** 构造带错误码的 Error。 */

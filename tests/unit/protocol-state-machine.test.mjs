@@ -1,7 +1,7 @@
 // tests/unit/protocol-state-machine.test.mjs —— 方法状态机五维（owner/effect/partial/unknown/reconcile）。
 //
 // 断言对象：
-//  1. lib/method-catalog.mjs 是五维唯一源，165 个方法都有完整状态；
+//  1. lib/method-catalog.mjs 是五维唯一源，166 个方法都有完整状态；
 //  2. 不变量：partial 只出现在只读方法；unknown 只出现在需要回执的变异；reconcile 与 unknown 匹配；
 //  3. 生成物 extension/src/generated/protocol.js 必须与目录逐项相同（只由生成器产出）；
 //  4. docs/PROTOCOL-METHODS.md 的索引/特性门/状态机三张表都完整。
@@ -57,11 +57,11 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const DOCS_TEXT = fs.readFileSync(path.join(ROOT, 'docs', 'PROTOCOL-METHODS.md'), 'utf8');
 const READ_EFFECTS = new Set(['passive_read', 'read']);
 
-test('165 个方法都有五维状态，且与 owner/effect 手工表一致', () => {
-  assert.equal(METHOD_COUNT, 165);
-  assert.equal(METHOD_CATALOG.length, 165);
-  assert.equal(Object.keys(METHOD_STATE).length, 165);
-  assert.equal(METHOD_CATALOG.filter((row) => row.owner).length, 165);
+test('166 个方法都有五维状态，且与 owner/effect 手工表一致', () => {
+  assert.equal(METHOD_COUNT, 166);
+  assert.equal(METHOD_CATALOG.length, 166);
+  assert.equal(Object.keys(METHOD_STATE).length, 166);
+  assert.equal(METHOD_CATALOG.filter((row) => row.owner).length, 166);
   for (const row of METHOD_CATALOG) {
     const state = METHOD_STATE[row.method];
     assert.ok(state, row.method + ' 缺少状态行');
@@ -200,7 +200,7 @@ test('生成物五维表与目录逐项相同（只允许生成器写）', () =>
   assert.deepEqual([...GENERATED_PARTIAL].sort(), [...METHOD_PARTIAL].sort());
   assert.deepEqual([...GENERATED_UNKNOWN].sort(), [...METHOD_UNKNOWN].sort());
   assert.deepEqual(GENERATED_RECONCILE, JSON.parse(JSON.stringify(METHOD_RECONCILE)));
-  assert.equal(Object.keys(GENERATED_STATE).length, 165);
+  assert.equal(Object.keys(GENERATED_STATE).length, 166);
   for (const method of METHOD_NAMES) {
     assert.deepEqual(generatedMethodState(method), JSON.parse(JSON.stringify(methodStateOf(method))), method);
   }
@@ -224,12 +224,12 @@ test('生成物特性表与目录相同：15 floor / 8 个方法级特性 / 29 g
   assert.equal(GENERATED_CURRENT, '2.0');
 });
 
-test('docs/PROTOCOL-METHODS.md：索引 172 行 / 特性门 15 行 / 状态机 165 行', () => {
+test('docs/PROTOCOL-METHODS.md：索引 173 行 / 特性门 15 行 / 状态机 166 行', () => {
   const tables = DOCS_TEXT.split('\n').map((line) => line.trim()).filter((line) => line.startsWith('| `'));
   const cells = tables.map((line) => line.split('|').map((cell) => cell.trim()).slice(1, -1));
-  assert.equal(cells.filter((row) => row.length === 3).length, 172, '方法索引行数');
+  assert.equal(cells.filter((row) => row.length === 3).length, 173, '方法索引行数');
   assert.equal(cells.filter((row) => row.length === 4).length, 15, '特性门行数');
-  assert.equal(cells.filter((row) => row.length === 6).length, 165, '状态机行数');
+  assert.equal(cells.filter((row) => row.length === 6).length, 166, '状态机行数');
   const stateRows = cells.filter((row) => row.length === 6).map((row) => row[0].replace(/^`|`$/g, ''));
   assert.deepEqual([...stateRows].sort(), [...METHOD_NAMES].sort());
   for (const feature of FEATURE_NAMES) {
@@ -241,8 +241,8 @@ test('docs/PROTOCOL-METHODS.md：索引 172 行 / 特性门 15 行 / 状态机 1
 
 test('listMethods/describeMethod 暴露五维，状态对象不可变', () => {
   const rows = listMethods();
-  assert.equal(rows.length, 165);
-  assert.equal(new Set(rows.map((row) => row.method)).size, 165);
+  assert.equal(rows.length, 166);
+  assert.equal(new Set(rows.map((row) => row.method)).size, 166);
   for (const entry of rows) {
     assert.equal(typeof entry.partial, 'boolean', entry.method);
     assert.equal(typeof entry.unknown, 'boolean', entry.method);

@@ -73,7 +73,7 @@ test('默认版本集合从目录派生：legacy/baseline/current/ahead/aheadMaj
 
 test('normalizeRunnerOptions：默认全量、自定义子集去重、比较器可注入', () => {
   const defaults = normalizeRunnerOptions();
-  assert.equal(defaults.methods.length, 165);
+  assert.equal(defaults.methods.length, 166);
   assert.equal(defaults.features.length, 15);
   assert.deepEqual([...defaults.versions], [...defaultRunnerVersions()]);
   assert.equal(defaults.compare, compareProtocol);
@@ -181,22 +181,22 @@ test('methodGateAt / featureGateAt：注入比较器时不依赖真实版本解�
 // 3. 完整矩阵
 // ---------------------------------------------------------------------------
 
-test('runCompatibilityMatrix：5 版本 × 165 方法 × 15 特性，结构完整', () => {
+test('runCompatibilityMatrix：5 版本 × 166 方法 × 15 特性，结构完整', () => {
   const report = runCompatibilityMatrix({});
   assert.equal(report.reportVersion, RUNNER_REPORT_VERSION);
   assert.deepEqual([...report.versions], ['1.8', '1.9', '2.0', '2.1', '3.0']);
-  assert.equal(report.methods.length, 165);
+  assert.equal(report.methods.length, 166);
   assert.equal(report.features.length, 15);
   assert.equal(report.baseline, PROTOCOL_BASELINE);
   assert.equal(report.current, PROTOCOL_CURRENT);
-  assert.equal(report.methodRows.length, 165);
+  assert.equal(report.methodRows.length, 166);
   assert.equal(report.featureRows.length, 15);
   assert.equal(report.methodRows[0].cells['1.9'].state, 'allowed');
   assert.ok(report.summary.includes('5 版本'));
   assert.match(report.fingerprint, /^[0-9a-f]{8}$/);
   const wire = JSON.parse(JSON.stringify(report));
   assert.equal(wire.versions.length, 5);
-  assert.equal(wire.methodRows.length, 165);
+  assert.equal(wire.methodRows.length, 166);
 });
 
 test('runCompatibilityMatrix：方法格与真实 protocolGate（空参数）逐格一致', () => {
@@ -223,25 +223,25 @@ test('runCompatibilityMatrix：特性格与 featureShortfall 定义的可用性�
   }
 });
 
-test('runCompatibilityMatrix：1.8 放行 136 方法 / 拒绝 29 个 gated；基线/当前计数正确', () => {
+test('runCompatibilityMatrix：1.8 放行 137 方法 / 拒绝 29 个 gated；基线/当前计数正确', () => {
   const report = runCompatibilityMatrix({});
-  assert.deepEqual(report.counts['1.8'].methods, { allowed: 136, denied: 29, unknown: 0 });
-  assert.deepEqual(report.counts['1.9'].methods, { allowed: 165, denied: 0, unknown: 0 });
+  assert.deepEqual(report.counts['1.8'].methods, { allowed: 137, denied: 29, unknown: 0 });
+  assert.deepEqual(report.counts['1.9'].methods, { allowed: 166, denied: 0, unknown: 0 });
   assert.deepEqual(report.counts['1.8'].features, { allowed: 0, denied: 15, unknown: 0 });
   assert.deepEqual(report.counts['1.9'].features, { allowed: 15, denied: 0, unknown: 0 });
-  assert.equal(report.counts['2.0'].methods.allowed, 165);
+  assert.equal(report.counts['2.0'].methods.allowed, 166);
   assert.deepEqual(report.counts['2.0'].features, { allowed: 15, denied: 0, unknown: 0 });
-  assert.equal(report.counts['2.1'].methods.allowed, 165);
-  assert.equal(report.counts['3.0'].methods.allowed, 165);
+  assert.equal(report.counts['2.1'].methods.allowed, 166);
+  assert.equal(report.counts['3.0'].methods.allowed, 166);
 });
 
 test('runCompatibilityMatrix：风险画像只统计该版本可调用方法', () => {
   const report = runCompatibilityMatrix({});
   const at198 = report.obligations['1.8'];
   const at199 = report.obligations['1.9'];
-  assert.equal(at198.allowed, 136);
-  assert.equal(at199.allowed, 165);
-  assert.equal(at199.safe + at199.guarded + at199.risky, 165);
+  assert.equal(at198.allowed, 137);
+  assert.equal(at199.allowed, 166);
+  assert.equal(at199.safe + at199.guarded + at199.risky, 166);
   assert.equal(at199.requiresResolve, 75);
   assert.equal(at199.gated, 29);
   // 1.8 少掉的 29 个 gated 方法里既有 risky 也有 safe：风险画像必须随放行集合变化
@@ -423,7 +423,7 @@ test('validateMatrixReport：默认矩阵零问题；runnerSelfCheck 通过', ()
   const check = runnerSelfCheck({});
   assert.equal(check.ok, true);
   assert.equal(check.issues.length, 0);
-  assert.equal(check.methods, 165);
+  assert.equal(check.methods, 166);
   assert.equal(check.features, 15);
   assert.equal(check.monotonic, true);
   assert.match(check.summary, /自检通过/);
@@ -533,7 +533,7 @@ test('methodSupportProfile：gated 方法基线放行、无门方法全放行', 
 test('allowedMethodsAt / deniedMethodsAt：与 gated 方法集合精确互补', () => {
   const at198 = allowedMethodsAt('1.8');
   const denied198 = deniedMethodsAt('1.8');
-  assert.equal(at198.length, 136);
+  assert.equal(at198.length, 137);
   assert.equal(denied198.length, 29);
   assert.deepEqual(denied198.map((item) => item.method).sort(), gatedMethods());
   for (const item of denied198) {
@@ -541,7 +541,7 @@ test('allowedMethodsAt / deniedMethodsAt：与 gated 方法集合精确互补', 
     assert.ok(item.feature);
     assert.match(item.reason, /1\.9/);
   }
-  assert.equal(allowedMethodsAt('1.9').length, 165);
+  assert.equal(allowedMethodsAt('1.9').length, 166);
   assert.equal(deniedMethodsAt('1.9').length, 0);
   assert.equal(allowedMethodsAt('x').length, 0);
 });
@@ -561,7 +561,7 @@ test('describeVersions：分带/方向/计数/结论', () => {
   assert.equal(byVersion['1.9'].verdict, 'compatible');
   assert.equal(byVersion['1.8'].verdict, 'incompatible');
   for (const row of rows) {
-    assert.equal(row.methodsAllowed + row.methodsDenied, 165);
+    assert.equal(row.methodsAllowed + row.methodsDenied, 166);
     assert.equal(row.featuresAllowed + row.featuresDenied, 15);
     assert.ok(row.obligations);
   }
@@ -580,7 +580,7 @@ test('featureFloorTable：15 行 floor 与方法清单，供文档/校验复用'
 
 test('compatibilitySnapshot：压缩报告可 JSON 序列化且自检通过', () => {
   const snapshot = compatibilitySnapshot();
-  assert.equal(snapshot.methods, 165);
+  assert.equal(snapshot.methods, 166);
   assert.equal(snapshot.features, 15);
   assert.equal(snapshot.monotonic, true);
   assert.equal(snapshot.monotonicity.violations, 0);

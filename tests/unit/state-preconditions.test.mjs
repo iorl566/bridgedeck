@@ -2,7 +2,7 @@
 //
 // 覆盖目标：
 //   1. 21 个前置条件码各有 satisfied/violated/unknown 三态判定，未知码安全；
-//   2. 165 个方法在“全满足上下文”下都能 proven；缺证据时是 unknown 而不是 violated；
+//   2. 166 个方法在“全满足上下文”下都能 proven；缺证据时是 unknown 而不是 violated；
 //   3. 34 个后置条件码都有显式判定，未知码不冒充“已登记”；
 //   4. verifyPostconditions / proofObligations 在真实 RPC 结果形态下给出诚实结论
 //      （RPC 证明不了的语义性后置条件必须 unverifiable）；
@@ -32,7 +32,7 @@ import { METHOD_NAMES, METHOD_PROOF } from '../../lib/method-catalog.mjs';
 
 /**
  * 满足所有前置条件的“理想上下文”：每个事实都给 true/具体值。
- * 用途：证明 165 个方法用到的每个前置码都有可满足语义（不是永远 unknown 的死码）。
+ * 用途：证明 166 个方法用到的每个前置码都有可满足语义（不是永远 unknown 的死码）。
  */
 const FULL_CONTEXT = Object.freeze({
   daemon: true,
@@ -196,7 +196,7 @@ test('normalizeContext：畸形输入不抛错，事实保持 undefined（unknow
 // checkPreconditions
 // ---------------------------------------------------------------------------
 
-test('checkPreconditions：理想上下文下 165 个方法全部 proven', () => {
+test('checkPreconditions：理想上下文下 166 个方法全部 proven', () => {
   for (const method of METHOD_NAMES) {
     const result = checkPreconditions(method, FULL_CONTEXT);
     assert.equal(result.known, true, method);
@@ -334,7 +334,7 @@ test('verifyPostconditions：真实方法结果下的结论诚实且 ok=无违�
   assert.deepEqual(unknownMethod.checks, []);
 });
 
-test('verifyPostconditions：165 个方法在空结果/全证据结果下都不抛错', () => {
+test('verifyPostconditions：166 个方法在空结果/全证据结果下都不抛错', () => {
   const evidence = Object.freeze({
     ok: true, tabId: 1, sessionId: 's', windowId: 1, removed: true, closed: true,
     created: true, updated: true, stopped: true, path: '/tmp/x', saved: true, artifact: 'a',
@@ -375,10 +375,10 @@ test('effectStateOf / describeEffectState：20 类全部可解释，未知安全
   assert.equal(effectStateOf('no.such.method'), null);
 });
 
-test('effectStateSummary：165 方法与六面表一致', () => {
+test('effectStateSummary：166 方法与六面表一致', () => {
   const summary = effectStateSummary();
-  assert.equal(summary.total, 165);
-  assert.equal(Object.values(summary.counts).reduce((sum, value) => sum + value, 0), 165);
+  assert.equal(summary.total, 166);
+  assert.equal(Object.values(summary.counts).reduce((sum, value) => sum + value, 0), 166);
   for (const [state, count] of Object.entries(summary.counts)) {
     assert.ok(EFFECT_STATES[state], state + ' 未登记');
     assert.equal(count, METHOD_NAMES.filter((method) => METHOD_PROOF[method].effectState === state).length, state);
@@ -421,9 +421,9 @@ test('proofObligations：错误输入时同时给出重放判定与恢复计划'
   assert.equal(unknownOutcome.recovery.requiresResolve, true);
 });
 
-test('listMethodProofs：165 条且与目录同序（判定器消费的快照结构）', () => {
+test('listMethodProofs：166 条且与目录同序（判定器消费的快照结构）', () => {
   const rows = listMethodProofs();
-  assert.equal(rows.length, 165);
+  assert.equal(rows.length, 166);
   assert.deepEqual(rows.map((row) => row.method), METHOD_NAMES);
   for (const row of rows) {
     assert.equal(row.effectState, METHOD_PROOF[row.method].effectState);
@@ -437,7 +437,7 @@ test('listMethodProofs：165 条且与目录同序（判定器消费的快照结
 // 健壮性：任何方法 × 任何畸形输入都不抛
 // ---------------------------------------------------------------------------
 
-test('健壮性：165 方法 × 畸形上下文/结果 不抛错', () => {
+test('健壮性：166 方法 × 畸形上下文/结果 不抛错', () => {
   const weirdContexts = [undefined, null, 0, '', [], 'x', { session: 1 }, { params: [] }, { target: 'x' }, FULL_CONTEXT];
   const weirdResults = [undefined, null, 0, '', [], 'x', {}, { removed: 'yes' }, { tabId: 0 }, { committed: 1 }];
   for (const method of METHOD_NAMES) {

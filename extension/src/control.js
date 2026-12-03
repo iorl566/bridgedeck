@@ -24,14 +24,37 @@ const TAB_METHODS = new Set([
 
 const states = new Map(); // tabId -> { policy, contextId, observationId, generation, strictUsed }
 
+// A6（对齐外部协议语义）：cooperate.sync 的观察文本过滤。
+// - match_text 支持单串或多串（数组逐个匹配，命中任一即保留该行窗口）；
+// - context_lines 缺省 12（显式传 0 仍是 0），上限 20；
+// - 行序与“同一行只出现一次”的去重语义不变，返回结构（foldObservation 的字符串）不变。
+const DEFAULT_SYNC_CONTEXT_LINES = 12;
+const MAX_SYNC_CONTEXT_LINES = 20;
+
+/** 归一化 match_text：string / string[] 都收，去掉空串（对齐外部协议的 nonempty 约束）。 */
+function syncNeedles(needle) {
+  const raw = Array.isArray(needle) ? needle : [needle];
+  const needles = [];
+  for (const value of raw) {
+    if (value === undefined || value === null) continue;
+    const text = String(value);
+    if (text !== '') needles.push(text.toLowerCase());
+  }
+  return needles;
+}
+
 function foldObservation(text, needle, contextLines) {
-  if (!needle) return text;
+  const needles = syncNeedles(needle);
+  if (!needles.length) return text;
   const lines = String(text || '').split('\n');
-  const context = Math.min(Math.max(Number(contextLines) || 0, 0), 20);
+  const requested = contextLines === undefined || contextLines === null || contextLines === ''
+    ? DEFAULT_SYNC_CONTEXT_LINES
+    : Number(contextLines);
+  const context = Math.min(Math.max(Number.isFinite(requested) ? requested : DEFAULT_SYNC_CONTEXT_LINES, 0), MAX_SYNC_CONTEXT_LINES);
   const keep = new Set();
-  const lowered = String(needle).toLowerCase();
   lines.forEach((line, index) => {
-    if (!line.toLowerCase().includes(lowered)) return;
+    const loweredLine = line.toLowerCase();
+    if (!needles.some((needleText) => loweredLine.includes(needleText))) return;
     for (let offset = -context; offset <= context; offset += 1) {
       const target = index + offset;
       if (target >= 0 && target < lines.length) keep.add(target);
@@ -53,6 +76,23 @@ function foldObservation(text, needle, contextLines) {
   });
   if (omitted) out.push('… (' + omitted + ' lines omitted)');
   return out.join('\n');
+}
+
+// M2-sync：cooperate.sync 的返回体预算。max_tokens 之前只是 schema 声明、扩展无人消费；
+// 这里按 4 字符≈1 token 对**折叠后的观察文本**做近似裁剪，并回填 budget 证据。
+// budget.chars 是返回文本（截断后）的字符数；truncated 表示本次是否发生截断。
+const BUDGET_CHARS_PER_TOKEN = 4;
+
+function applyObservationBudget(reply, maxTokens) {
+  const tokens = Number(maxTokens);
+  if (!Number.isFinite(tokens) || tokens <= 0) return reply;
+  const budget = Math.max(1, Math.floor(tokens));
+  const text = reply && reply.observation && typeof reply.observation.text === 'string' ? reply.observation.text : '';
+  const limit = budget * BUDGET_CHARS_PER_TOKEN;
+  const truncated = text.length > limit;
+  if (truncated) reply.observation.text = text.slice(0, limit);
+  reply.budget = { maxTokens: budget, truncated, chars: truncated ? limit : text.length };
+  return reply;
 }
 
 function uuid() {
@@ -294,7 +334,7 @@ export async function cooperateSync(params = {}) {
     humanInput: snapshot.human,
     borrow: snapshot.borrow,
   });
-  return {
+  const reply = {
     control_policy: state.policy,
     held: takeover && takeover.paused === true,
     human_edits_since_sync: humanEdits,
@@ -362,6 +402,8 @@ export async function cooperateSync(params = {}) {
       refs: state.refSignatures.size,
     },
   };
+  // 既有字段原样保留；只有调用方给了 max_tokens 才追加 budget 证据并裁剪文本。
+  return applyObservationBudget(reply, params.maxTokens);
 }
 
 /** cooperate.wait：等到人工停止操作（默认立即返回当前状态）。 */
@@ -420,6 +462,29 @@ export async function cooperateWait(params = {}) {
     }
     await sleep(250);
   }
+}
+
+/**
+ * 校验“调用方显式提供的 context”（read 等只读方法用）：
+ * - 未提供：直接放行（read 不进门禁，保留“不协作也能读”）；
+ * - 提供了但没有上下文状态 / 与当前 contextId 不一致：E_CONTEXT_STALE（与动作同一判定）；
+ * - 不写 strictUsed：只读动作不能消耗 strict 的一次性令牌。
+ */
+export function validateProvidedContext(state, context) {
+  if (context == null) return;
+  if (!state || state.contextId == null) {
+    throw bridgeError('E_CONTEXT_STALE', 'context 已失效（页面导航或会话重建），请重新 cooperate sync');
+  }
+  if (String(context) !== state.contextId) {
+    throw bridgeError('E_CONTEXT_STALE', 'context 已失效（页面变化或已重新 sync），请重新 cooperate sync');
+  }
+}
+
+/** read 的 context 校验入口：只在调用方显式传 context 时生效。 */
+export function checkReadContext(params = {}) {
+  const tabId = params.tabId;
+  if (!Number.isInteger(tabId)) return;
+  validateProvidedContext(states.get(tabId), params.context);
 }
 
 /** 动作前的授权校验：context / observation / controller 状态 / 借用确认。 */

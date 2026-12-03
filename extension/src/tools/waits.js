@@ -16,6 +16,24 @@ import {
 /** 进行中的 wait-for-element，可被 operation cancel 中止。 */
 const activeWaits = new Map();
 
+// wait-for-element 的轮询间隔最小/最大值：太密会把页面命令打满，太疏会拖慢命中。
+const MIN_WAIT_ELEMENT_POLL_MS = 20;
+const MAX_WAIT_ELEMENT_POLL_MS = 2000;
+
+/**
+ * wait-for-element 的 pollMs：默认沿用 WAIT_ELEMENT_POLL_MS（既有行为），
+ * 调用方给了就夹在 20..2000ms 内；非法值回落默认值而不是报错。
+ *
+ * @param {unknown} value 协议参数 params.pollMs。
+ * @returns {number} 轮询间隔（毫秒）。
+ */
+export function normalizePollMs(value) {
+  if (value === undefined || value === null || value === '') return WAIT_ELEMENT_POLL_MS;
+  const ms = Number(value);
+  if (!Number.isFinite(ms)) return WAIT_ELEMENT_POLL_MS;
+  return Math.min(MAX_WAIT_ELEMENT_POLL_MS, Math.max(MIN_WAIT_ELEMENT_POLL_MS, Math.round(ms)));
+}
+
 export function cancelWait(operationId) {
   const entry = activeWaits.get(String(operationId));
   if (!entry) return { ok: false, error: '未知等待操作：' + operationId };
@@ -70,6 +88,8 @@ export async function waitForElement(params = {}) {
     ? params.operationId
     : 'wait-' + (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()));
   const timeoutMs = boundedTimeout(params.timeoutMs, DEFAULT_ELEMENT_TIMEOUT_MS);
+ // poll_ms：轮询间隔按调用方给的夹取（默认 WAIT_ELEMENT_POLL_MS）。
+  const pollMs = normalizePollMs(params.pollMs);
   const startedAt = Date.now();
   const deadline = startedAt + timeoutMs;
   const entry = { cancelled: false };
@@ -117,7 +137,7 @@ export async function waitForElement(params = {}) {
           timedOut: true,
         };
       }
-      await sleep(WAIT_ELEMENT_POLL_MS);
+      await sleep(pollMs);
     }
   } finally {
     activeWaits.delete(operationId);

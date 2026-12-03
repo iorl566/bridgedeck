@@ -1,7 +1,7 @@
 // tests/unit/state-simulation.test.mjs —— 调用模拟器（preflight → settle 状态机）单测。
 //
 // simulateCall 是“无 I/O 的 dry-run”：CLI/MCP 可以用它在真正派发前判断
-// “前置条件是否本地已证伪 / 失败是否可重试 / 成功能否证明”，测试用它把 165 个方法
+// “前置条件是否本地已证伪 / 失败是否可重试 / 成功能否证明”，测试用它把 166 个方法
 // 走一遍确定性路径，防止六面规则与恢复计划互相矛盾。
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -132,10 +132,10 @@ test('simulateCall：无结果无错误 → dispatched-pending；未知方法安
 });
 
 // ---------------------------------------------------------------------------
-// 165 方法全量
+// 166 方法全量
 // ---------------------------------------------------------------------------
 
-test('165 方法：理想上下文 + 全证据结果 → 不出现 blocked/contradiction', () => {
+test('166 方法：理想上下文 + 全证据结果 → 不出现 blocked/contradiction', () => {
   for (const method of METHOD_NAMES) {
     const simulated = simulateCall(method, { context: FULL_CONTEXT, result: EVIDENCE_RESULT });
     assert.equal(simulated.known, true, method);
@@ -145,7 +145,7 @@ test('165 方法：理想上下文 + 全证据结果 → 不出现 blocked/contr
   }
 });
 
-test('165 方法：E_TIMEOUT 的 known/unknown 分类与 replayable 完全一致', () => {
+test('166 方法：E_TIMEOUT 的 known/unknown 分类与 replayable 完全一致', () => {
   for (const method of METHOD_NAMES) {
     const simulated = simulateCall(method, { context: FULL_CONTEXT, error: { code: 'E_TIMEOUT' } });
     const canReplay = describeMethodProof(method).replayable;
@@ -155,7 +155,7 @@ test('165 方法：E_TIMEOUT 的 known/unknown 分类与 replayable 完全一致
   }
 });
 
-test('165 方法：派发前错误码（E_STALE_REF/E_NO_SESSION/E_BAD_ARG）一律 failed-known', () => {
+test('166 方法：派发前错误码（E_STALE_REF/E_NO_SESSION/E_BAD_ARG）一律 failed-known', () => {
   for (const method of METHOD_NAMES) {
     for (const code of ['E_STALE_REF', 'E_NO_SESSION', 'E_BAD_ARG']) {
       const simulated = simulateCall(method, { context: FULL_CONTEXT, error: { code } });
@@ -166,7 +166,7 @@ test('165 方法：派发前错误码（E_STALE_REF/E_NO_SESSION/E_BAD_ARG）一
   }
 });
 
-test('165 方法：simulateCall 与 checkPreconditions/verifyPostconditions 结果一致', () => {
+test('166 方法：simulateCall 与 checkPreconditions/verifyPostconditions 结果一致', () => {
   for (const method of METHOD_NAMES) {
     const pre = checkPreconditions(method, FULL_CONTEXT);
     const post = verifyPostconditions(method, EVIDENCE_RESULT);
@@ -179,7 +179,7 @@ test('165 方法：simulateCall 与 checkPreconditions/verifyPostconditions 结�
   }
 });
 
-test('165 方法：模拟结论与 recoveryPlan/replayDecision 在失败路径上不矛盾', () => {
+test('166 方法：模拟结论与 recoveryPlan/replayDecision 在失败路径上不矛盾', () => {
   for (const method of METHOD_NAMES) {
     const error = { code: 'E_DISCONNECTED' };
     const simulated = simulateCall(method, { context: FULL_CONTEXT, error });

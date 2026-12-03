@@ -1,7 +1,7 @@
 // tests/unit/protocol-version-matrix.test.mjs —— 版本 × 方法 × 特性 的穷举矩阵。
 //
 // 目标：
-//   1. gateMatrix 覆盖 4 个可解析版本 × 165 方法，放行集合必须等于 featureShortfall 定义；
+//   1. gateMatrix 覆盖 4 个可解析版本 × 166 方法，放行集合必须等于 featureShortfall 定义；
 //   2. 单调性：同 major 内更高 minor 不应丢失能力（1.7 ⊆ 1.8 ⊆ 1.9 ⊆ 1.10）；
 //   3. 对每个版本 × 每个特性触发调用：negotiationPlan 的 allowed/degraded/blocked
 //      与 degradationOfCall + protocolGate 完全一致；
@@ -69,11 +69,11 @@ const DEgRADABLE = Object.freeze(FEATURE_NAMES.filter((feature) => FEATURE_FALLB
 // gateMatrix：版本 × 方法
 // ---------------------------------------------------------------------------
 
-test('gateMatrix：4 版本 × 165 方法，放行集合与 featureShortfall 定义完全一致', () => {
+test('gateMatrix：4 版本 × 166 方法，放行集合与 featureShortfall 定义完全一致', () => {
   const matrix = gateMatrix(MONOTONIC_SET);
   assert.deepEqual([...matrix.versions], [...MONOTONIC_SET]);
-  assert.equal(matrix.methods.length, 165);
-  assert.equal(matrix.rows.length, 165);
+  assert.equal(matrix.methods.length, 166);
+  assert.equal(matrix.rows.length, 166);
   assert.deepEqual(matrix.rows.map((row) => row.method), METHOD_NAMES);
   for (const row of matrix.rows) {
     const features = featuresForCall(row.method, {});
@@ -85,10 +85,10 @@ test('gateMatrix：4 版本 × 165 方法，放行集合与 featureShortfall 定
     assert.equal(row.allowed, MONOTONIC_SET.filter((version) => row.cells[version]).length);
     assert.equal(row.floor, METHOD_FEATURE[row.method] ? FEATURE_FLOORS[METHOD_FEATURE[row.method]] : null, row.method);
   }
-  assert.deepEqual(matrix.counts['1.7'], { allowed: 136, denied: 29 });
-  assert.deepEqual(matrix.counts['1.8'], { allowed: 136, denied: 29 });
-  assert.deepEqual(matrix.counts['1.9'], { allowed: 165, denied: 0 });
-  assert.deepEqual(matrix.counts['1.10'], { allowed: 165, denied: 0 });
+  assert.deepEqual(matrix.counts['1.7'], { allowed: 137, denied: 29 });
+  assert.deepEqual(matrix.counts['1.8'], { allowed: 137, denied: 29 });
+  assert.deepEqual(matrix.counts['1.9'], { allowed: 166, denied: 0 });
+  assert.deepEqual(matrix.counts['1.10'], { allowed: 166, denied: 0 });
 });
 
 test('gateMatrix：单调性成立——同 major 更高 minor 不丢能力，且无违反项', () => {
@@ -341,7 +341,7 @@ test('全量：版本 × 特性触发，negotiate 的 missing/floor 与闸门逐
   }
 });
 
-test('全量：165 方法 × 9 版本，protocolGate 放行 ⇔ features 全满足（无特例）', () => {
+test('全量：166 方法 × 9 版本，protocolGate 放行 ⇔ features 全满足（无特例）', () => {
   let checked = 0;
   for (const version of VERSIONS) {
     const peer = { protocol: version };

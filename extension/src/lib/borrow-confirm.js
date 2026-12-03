@@ -194,7 +194,10 @@ export function createBorrowGate(options = {}) {
       ? String(answerInput.decision)
       : (answerInput.allow === true ? 'allow' : 'deny');
     const allowed = decision === 'allow' && answerInput.allow !== false;
-    const status = allowed ? BORROW_STATUS.CONFIRMED : decision === 'timeout' ? BORROW_STATUS.TIMEOUT : BORROW_STATUS.DENIED;
+    // 浮层倒计时到点会回 {allow:false,timedOut:true}（见 overlay-ui.js 的 finish(false,true)）；
+    // 这类“用户没点”必须结算成 TIMEOUT，而不是 DENIED，否则 CLI 会把超时报成拒绝。
+    const timedOut = answerInput.timedOut === true;
+    const status = allowed ? BORROW_STATUS.CONFIRMED : (timedOut || decision === 'timeout') ? BORROW_STATUS.TIMEOUT : BORROW_STATUS.DENIED;
     record.status = status;
     record.decision = decision;
     record.resolvedAt = now();

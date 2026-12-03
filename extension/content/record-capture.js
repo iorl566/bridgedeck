@@ -13,6 +13,32 @@
   let sending = false;
   let lastNavUrl = '';
 
+  // 启动状态查询的本地围栏（S2）：文档/iframe 注入时只查一次 bb.record.status，
+  // 但回包可能迟到——期间若录制已被 stop（或又有更新的查询），迟到回包不得把采集器
+  // 重新拉起来。每次查询分配本地递增 queryId；stop/deactivate 推进 activeRecordRequestId
+  // 并置 recordStatusStopped，回包只在 queryId 仍等于 activeRecordRequestId 且未停止时生效。
+  let recordStatusQueryId = 0;
+  let activeRecordRequestId = 0;
+  let recordStatusStopped = false;
+  const beginRecordStatusQuery = () => {
+    recordStatusQueryId += 1;
+    activeRecordRequestId = recordStatusQueryId;
+    recordStatusStopped = false;
+    return activeRecordRequestId;
+  };
+  const invalidateRecordStatusQueries = () => {
+    recordStatusStopped = true;
+    activeRecordRequestId = 0;
+  };
+  const isCurrentRecordStatusQuery = (queryId, reply) => {
+    // 已停止：任何在途回包都作废（先判停止态，再判 queryId）。
+    if (recordStatusStopped) return false;
+    if (Number(queryId) !== activeRecordRequestId) return false;
+    // worker 侧若已带 requestId 与 stopped 集合，也在这里对账（旧协议没有这两个字段）。
+    if (reply && reply.requestId != null && Array.isArray(reply.stopped) && reply.stopped.includes(reply.requestId)) return false;
+    return true;
+  };
+
   const on = (target, type, handler, options) => {
     target.addEventListener(type, handler, options);
     listeners.push(() => target.removeEventListener(type, handler, options));
@@ -292,7 +318,11 @@
       startedAt: Number(options.startedAt) || Date.now(),
       includeAgent: options.includeAgent === true,
       documentId: options.documentId || null,
+      requestId: options.requestId != null ? options.requestId : null,
     };
+    // 显式激活/恢复成功：作废更早的启动状态查询，避免迟到回包或重复 start。
+    activeRecordRequestId = 0;
+    recordStatusStopped = false;
     connectRecordPort();
     pending = [];
     sending = false;
@@ -570,6 +600,8 @@
   };
 
   const stop = () => {
+    // 停止即作废在途的启动状态查询：迟到回包不得把采集器重新拉起来。
+    invalidateRecordStatusQueries();
     if (!state || !state.active) return { ok: true, events: 0 };
     state.active = false;
     cancelDwell();
@@ -608,10 +640,13 @@
   });
 
   // 导航/新 iframe 注入时，如果该 tab 仍在录制则自动恢复。
+  // 回包必须仍对应当前 queryId 且期间没有 stop/deactivate，否则丢弃（迟到回包自弃）。
+  const statusQueryId = beginRecordStatusQuery();
   try {
-    chrome.runtime.sendMessage({ type: 'bb.record.status' }, (reply) => {
+    chrome.runtime.sendMessage({ type: 'bb.record.status', queryId: statusQueryId }, (reply) => {
       if (chrome.runtime.lastError) return;
-      if (reply && reply.active === true) start({ startedAt: reply.startedAt });
+      if (!isCurrentRecordStatusQuery(statusQueryId, reply)) return;
+      if (reply && reply.active === true) start({ startedAt: reply.startedAt, requestId: reply.requestId });
     });
   } catch {
     // worker 暂不可达时忽略

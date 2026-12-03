@@ -132,6 +132,7 @@ export const METHOD_EFFECT = {
   "video.verify": "read",
   "video.discard": "browser_mutation",
   "record.status": "control_plane",
+  "record.await": "control_plane",
   "network.replay": "browser_mutation",
   "network.waterfall": "passive_read",
   "debug.capabilities": "control_plane",
@@ -251,6 +252,7 @@ export const METHODS = [
   "plan",
   "press",
   "read",
+  "record.await",
   "record.list",
   "record.start",
   "record.status",
@@ -527,6 +529,7 @@ export const SESSION_METHODS = new Set([
   "plan",
   "press",
   "read",
+  "record.await",
   "record.list",
   "record.start",
   "record.status",
@@ -661,6 +664,7 @@ export const EXT_METHODS = new Set([
   "plan",
   "press",
   "read",
+  "record.await",
   "record.list",
   "record.start",
   "record.status",
@@ -717,7 +721,7 @@ export const EXT_METHODS = new Set([
   "window.newAgent",
   "window.resize"
 ]);
-export const METHOD_COUNT = 165;
+export const METHOD_COUNT = 166;
 export const METHOD_OWNER = {
   "session.start": "local",
   "session.start_tracked": "local",
@@ -850,6 +854,7 @@ export const METHOD_OWNER = {
   "video.verify": "session",
   "video.discard": "session",
   "record.status": "session",
+  "record.await": "session",
   "network.replay": "session",
   "network.waterfall": "session",
   "debug.capabilities": "session",
@@ -2371,6 +2376,16 @@ export const METHOD_STATE = {
       "method": null
     }
   },
+  "record.await": {
+    "owner": "session",
+    "effect": "control_plane",
+    "partial": false,
+    "unknown": false,
+    "reconcile": {
+      "strategy": "none",
+      "method": null
+    }
+  },
   "network.replay": {
     "owner": "session",
     "effect": "browser_mutation",
@@ -2935,6 +2950,7 @@ export const METHOD_RECONCILE = {
   "video.verify": "none",
   "video.discard": "status:video.list",
   "record.status": "none",
+  "record.await": "none",
   "network.replay": "observe",
   "network.waterfall": "none",
   "debug.capabilities": "none",
@@ -4492,6 +4508,16 @@ export const METHOD_SCHEMA_KEYS = {
       "timeoutMs"
     ]
   },
+  "record.await": {
+    "required": [],
+    "properties": [
+      "recording",
+      "session",
+      "sessionId",
+      "tabId",
+      "timeoutMs"
+    ]
+  },
   "cooperate.sync": {
     "required": [],
     "properties": [
@@ -4752,6 +4778,8 @@ export const METHOD_SCHEMA_KEYS = {
       "height",
       "incognito",
       "minIntervalMs",
+      "minimized",
+      "newTab",
       "noFocus",
       "requestId",
       "scope",
@@ -4775,6 +4803,8 @@ export const METHOD_SCHEMA_KEYS = {
       "height",
       "incognito",
       "minIntervalMs",
+      "minimized",
+      "newTab",
       "noFocus",
       "requestId",
       "scope",
@@ -5631,6 +5661,11 @@ export const PARAM_ALIASES = {
     "tab_id": "tabId",
     "timeout_ms": "timeoutMs"
   },
+  "record.await": {
+    "session_id": "sessionId",
+    "tab_id": "tabId",
+    "timeout_ms": "timeoutMs"
+  },
   "cooperate.sync": {
     "context_lines": "contextLines",
     "match_text": "matchText",
@@ -5754,6 +5789,7 @@ export const PARAM_ALIASES = {
     "control_mode": "controlMode",
     "deny_domains": "denyDomains",
     "min_interval_ms": "minIntervalMs",
+    "new_tab": "newTab",
     "no_focus": "noFocus",
     "request_id": "requestId",
     "session_id": "sessionId",
@@ -5764,6 +5800,7 @@ export const PARAM_ALIASES = {
     "control_mode": "controlMode",
     "deny_domains": "denyDomains",
     "min_interval_ms": "minIntervalMs",
+    "new_tab": "newTab",
     "no_focus": "noFocus",
     "request_id": "requestId",
     "session_id": "sessionId",

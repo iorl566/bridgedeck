@@ -1,11 +1,15 @@
 // src/record-overlay.js —— 页面内“正在录制你的操作”浮层
 import { log } from './log.js';
-import { closeOverlay, isCapturing, openOverlay } from './overlay-state.js';
+import { clearOverlayProbe, closeOverlay, isCapturing, openOverlay, setOverlayProbe } from './overlay-state.js';
 import { OVERLAY_THEME } from './overlay-theme.js';
 import { overlayTexts, overlayA11yTexts } from './overlay-texts.js';
 // 统一执行期状态 chip（录制/截图中/录制视频）由 status-chip 提供；录制浮层保持自身实现，
 // video/longshot 可复用同一组件。
 export { installStatusChip } from './status-chip.js';
+
+// 本模块自己的活跃录制 tab 集合：录制浮层由 showRecordOverlay/hideRecordOverlay 成对管理，
+// BFCache 对账时据此判断“录制浮层是否仍然有效”（录制结束时不能把浮层唤醒回来）。
+const activeRecordTabs = new Set();
 
 export function installRecordOverlay(startedAt, lang, theme, texts, a11y) {
   const BASE = lang === 'en'
@@ -123,6 +127,10 @@ async function readUiLang() {
 export async function showRecordOverlay(tabId, startedAt = Date.now()) {
   if (isCapturing(tabId)) return;
   openOverlay(tabId, 'record', { priority: 5 });
+  // BFCache 恢复对账：录制仍在进行时保留浮层，已结束（hide/清理）时收起。
+  const id = Number(tabId);
+  activeRecordTabs.add(id);
+  setOverlayProbe(id, 'record', () => activeRecordTabs.has(id));
   try {
     const lang = await readUiLang();
     await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, func: installRecordOverlay, args: [Number(startedAt) || Date.now(), lang, OVERLAY_THEME, overlayTexts(lang), overlayA11yTexts(lang)] });
@@ -132,9 +140,13 @@ export async function showRecordOverlay(tabId, startedAt = Date.now()) {
 }
 
 export async function hideRecordOverlay(tabId) {
-  closeOverlay(tabId, 'record');
+  const id = Number(tabId);
+  // 先落“不再活跃”，再做 DOM 清理：对账若在清理 await 期间到达，只会收起、不会复活。
+  activeRecordTabs.delete(id);
+  clearOverlayProbe(id, 'record');
+  closeOverlay(id, 'record');
   try {
-    await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, func: () => { const n = document.getElementById('__bb_record_host'); if (n) n.remove(); } });
+    await chrome.scripting.executeScript({ target: { tabId: id, frameIds: [0] }, func: () => { const n = document.getElementById('__bb_record_host'); if (n) n.remove(); } });
   } catch {
  // 页面可能已关闭
   }

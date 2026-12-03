@@ -7,7 +7,7 @@ export const READ_ACTIONS = new Set([
   'actionable', 'status', 'tab.list', 'window.list', 'session.list',
   'dialog.status', 'dialog.list', 'console', 'network.list', 'network.detail',
   'debug.current', 'debug.history', 'debug.pinned', 'debug.capabilities',
-  'video.status', 'video.list', 'video.verify', 'record.status', 'record.list',
+  'video.status', 'video.list', 'video.verify', 'record.status', 'record.list', 'record.await',
   'settings.get', 'cooperate.sync', 'cooperate.wait', 'request-help', 'tab.policy', 'webmcp.list',
 ]);
 

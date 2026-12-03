@@ -147,15 +147,15 @@ test('findMethodLiteralGroups：嵌套组各自报出，对象字面量/数组/S
   assert.deepEqual(nested.map((group) => group.open).sort(), ['(', '[', '{'].sort());
 });
 
-test('findMethodLiteralGroups：恢复“收口前 165 项 METHOD_EFFECT”会被 165 项证据抓住', () => {
+test('findMethodLiteralGroups：恢复“收口前 166 项 METHOD_EFFECT”会被 166 项证据抓住', () => {
   const tableSource = 'const METHOD_EFFECT = {\n'
     + METHOD_CATALOG.map((row) => '  ' + JSON.stringify(row.method) + ': 1,').join('\n')
     + '\n};';
   const groups = findMethodLiteralGroups(tableSource, METHOD_NAMES, { minEntries: 8 });
   assert.equal(groups.length, 1);
-  assert.equal(groups[0].entries, 165);
+  assert.equal(groups[0].entries, 166);
   assert.deepEqual(groups[0].methods.slice(0, 3), METHOD_NAMES.slice(0, 3));
-  assert.equal(countMethodLiterals(tableSource, METHOD_NAMES).length, 165);
+  assert.equal(countMethodLiterals(tableSource, METHOD_NAMES).length, 166);
 });
 
 test('手工表检测不误报：注释/正则/模板插值都不是手工表', () => {
@@ -220,7 +220,7 @@ test('runtime 段不能“缺少输入就跳过即通过”：空 runtime 会被
 // ---------------------------------------------------------------------------
 
 const validRuntimeTemplate = () => ({
-  methodCount: 165,
+  methodCount: 166,
   sources: {
     protocol: "import { FILE_TRANSFER_METHODS, METHOD_EFFECT_TABLE } from './method-catalog.mjs';\nexport const METHOD_EFFECT = METHOD_EFFECT_TABLE;",
     methods: "import { OWNER_METHODS } from './method-catalog.mjs';\nimport { METHOD_EFFECT } from './protocol.mjs';\nexport const LOCAL_METHODS = new Set([...OWNER_METHODS.local]);",

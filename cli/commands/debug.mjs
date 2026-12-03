@@ -8,6 +8,7 @@ import { parseHarReplayEntries, findHarReplayEntry } from '../../lib/har-replay.
 import { isDryRun } from '../lib/action-plan.mjs';
 import { dryRunIo, preflight } from '../lib/command-plans.mjs';
 import { formatBytes } from '../lib/format.mjs';
+import { assertUsableOut } from '../lib/output-target.mjs';
 import {
   formatDebugAnalyzeLines,
   formatDebugArchiveLines,
@@ -161,6 +162,8 @@ export function createDebugCommand({
     const file = pos[2] || (flags.file !== undefined ? String(flags.file) : '');
     if (!file) throw new ArgError('debug har-import 需要 <har.json>');
     if (!flags.output) throw new ArgError('debug har-import 需要 --output <archive.json>');
+    // 坏输出路径在读取 HAR / 写归档之前本地拒绝。
+    assertUsableOut(flags.output, '--output');
     let har;
     try {
       har = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), file), 'utf8'));
@@ -177,6 +180,8 @@ export function createDebugCommand({
   }
 
   if (sub === 'ws') {
+    // 坏 --output 在触达 daemon 前本地拒绝（可选输出，不给路径时跳过）。
+    if (flags.output) assertUsableOut(flags.output, '--output');
     const body = await callRpc('debug.current', session, timeoutOf(flags));
     if (!body.ok) return outputFailure(body);
     const result = body.result || {};
@@ -207,6 +212,8 @@ export function createDebugCommand({
 
   if (sub === 'har') {
     if (!flags.output) throw new ArgError('debug har 需要 --output <file>');
+    // 坏 --output 在触达 daemon 前本地拒绝。
+    assertUsableOut(flags.output, '--output');
     const snapshotBody = await callRpc('debug.current', session, timeoutOf(flags));
     if (!snapshotBody.ok) return outputFailure(snapshotBody);
     const snapshot = snapshotBody.result || {};
@@ -625,6 +632,8 @@ export function createDebugCommand({
 
   if (sub === 'rule_export') {
     if (!flags.output) throw new ArgError('debug rule_export 需要 --output <file>');
+    // 坏 --output 在触达 daemon 前本地拒绝。
+    assertUsableOut(flags.output, '--output');
     const body = await callRpc('debug.rule_export', session, timeoutOf(flags));
     if (!body.ok) return outputFailure(body);
     const target = path.resolve(process.cwd(), String(flags.output));
@@ -654,6 +663,8 @@ export function createDebugCommand({
 
   if (sub === 'export') {
     if (!flags.output) throw new ArgError('debug export 需要 --output <file>');
+    // 坏 --output 在触达 daemon 前本地拒绝。
+    assertUsableOut(flags.output, '--output');
     const body = await callRpc('debug.current', session, timeoutOf(flags));
     if (!body.ok) return outputFailure(body);
     const target = path.resolve(process.cwd(), String(flags.output));
@@ -730,6 +741,8 @@ export function createDebugCommand({
 
   if (sub === 'archive') {
     if (!flags.output) throw new ArgError('debug archive 需要 --output <file>');
+    // 坏 --output 在触达 daemon 前本地拒绝。
+    assertUsableOut(flags.output, '--output');
     const body = await callRpc('debug.current', session, timeoutOf(flags));
     if (!body.ok) return outputFailure(body);
     const budget = {};
@@ -836,6 +849,8 @@ export function createDebugCommand({
   }
 
   if (sub === 'evidence') {
+    // 坏 --output 在触达 daemon 前本地拒绝（可选输出；--file 模式下也不写坏路径）。
+    if (flags.output) assertUsableOut(flags.output, '--output');
     let snapshot;
     let operations = [];
     if (flags.file) {

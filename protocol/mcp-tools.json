@@ -14,8 +14,8 @@
     "toolsWithoutMethod": 0,
     "listEntries": 100
   },
-  "schemaHash": "636fe0a02d1cdc2adf79222e1101252ef3f67c2f6500154f4a71aa0383fecc92",
-  "listHash": "1599bbe81c59c8f1ece89f9d7331c9f1f5a85e99095a5f9c4cff3bba335301c8",
+  "schemaHash": "280b2262dfdc122a1dcce9143bbe1e3cdf79e49f21ba52899e0ec993f39fdb96",
+  "listHash": "c03aa34f565826a72ef3b029577a8bb4282e7f601b4f4cdbb706b2ea5335f92c",
   "methodsUsed": [
     [],
     [],
@@ -169,13 +169,13 @@
       "read"
     ],
     [
+      "record.await"
+    ],
+    [
       "record.list"
     ],
     [
       "record.start"
-    ],
-    [
-      "record.status"
     ],
     [
       "record.stop"
@@ -220,7 +220,8 @@
       "session.request_status"
     ],
     [
-      "session.start"
+      "session.start",
+      "navigate"
     ],
     [
       "session.stop",
@@ -342,9 +343,10 @@
       "index": 2,
       "name": "browser_session_start",
       "method": [
-        "session.start"
+        "session.start",
+        "navigate"
       ],
-      "description": "创建新的浏览器会话并返回 sessionId。",
+      "description": "创建新的浏览器会话并返回 sessionId；可选 url 会在 start 后导航（wait_until 同 navigate）。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -373,6 +375,19 @@
           },
           "tab": {
             "type": "number"
+          },
+          "url": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "wait_until": {
+            "enum": [
+              "load",
+              "domcontentloaded",
+              "networkidle",
+              "commit"
+            ],
+            "type": "string"
           },
           "width": {
             "maximum": 10000,
@@ -1018,7 +1033,8 @@
             "enum": [
               "load",
               "domcontentloaded",
-              "networkidle"
+              "networkidle",
+              "commit"
             ],
             "type": "string"
           }
@@ -1229,6 +1245,7 @@
             "type": "boolean"
           },
           "context": {
+            "description": "strict 策略下的合作上下文令牌；提供时由扩展校验（不匹配回 E_CONTEXT_STALE），不改变返回文本。",
             "type": "string"
           },
           "fields": {
@@ -1364,9 +1381,6 @@
             "type": "integer"
           }
         },
-        "required": [
-          "selector"
-        ],
         "type": "object"
       },
       "tier": null,
@@ -1449,6 +1463,9 @@
           "overlap": {
             "type": "number"
           },
+          "overwrite": {
+            "type": "boolean"
+          },
           "quality": {
             "maximum": 100,
             "minimum": 1,
@@ -1513,6 +1530,9 @@
           },
           "out": {
             "type": "string"
+          },
+          "overwrite": {
+            "type": "boolean"
           },
           "session": {
             "type": "string"
@@ -1621,6 +1641,9 @@
           },
           "out": {
             "type": "string"
+          },
+          "overwrite": {
+            "type": "boolean"
           },
           "page_ranges": {
             "description": "如 \"1-3,5\"",
@@ -2717,10 +2740,18 @@
       "method": [
         "video.stop"
       ],
-      "description": "停止视频录制。",
+      "description": "停止视频录制；带 out 时复用 CLI video save 把录制写成本地文件（overwrite 覆盖已存在文件）。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "out": {
+            "description": "保存到本地路径（给 out 时必须同时给 recording/recording_id）",
+            "type": "string"
+          },
+          "overwrite": {
+            "description": "目标文件已存在时覆盖",
+            "type": "boolean"
+          },
           "recording": {
             "type": "string"
           },
@@ -3088,7 +3119,7 @@
       "method": [
         "cooperate.sync"
       ],
-      "description": "签发 context/observation 收据。",
+      "description": "签发 context/observation 收据。match_text 支持单串或多串（多串命中任一即折叠）。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -3098,7 +3129,14 @@
             "type": "integer"
           },
           "match_text": {
-            "type": "string"
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "type": [
+              "string",
+              "array"
+            ]
           },
           "max_tokens": {
             "minimum": 1,
@@ -4368,12 +4406,6 @@
             "minLength": 1,
             "type": "string"
           },
-          "out": {
-            "type": "string"
-          },
-          "overwrite": {
-            "type": "boolean"
-          },
           "session": {
             "minLength": 1,
             "type": "string"
@@ -4612,9 +4644,9 @@
       "index": 99,
       "name": "browser_record_await",
       "method": [
-        "record.status"
+        "record.await"
       ],
-      "description": "等待录制结束/落盘完成（对应 record_await 语义）：轮询 record.status 直到不再录制或超时。返回最终状态并附 waited_ms；超时返回 timed_out=true，不会谎报\"已完成\"。",
+      "description": "等待录制结束/落盘完成（对应协议 record.await，对齐 record_await 语义）：等待当前会话标签页的活跃录制结束。返回最终状态并附 waited_ms；超时返回 timed_out=true，不会谎报\"已完成\"。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -4756,7 +4788,7 @@
         "readOnlyHint": false,
         "title": "开始会话"
       },
-      "description": "创建新的浏览器会话并返回 sessionId。",
+      "description": "创建新的浏览器会话并返回 sessionId；可选 url 会在 start 后导航（wait_until 同 navigate）。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -4785,6 +4817,19 @@
           },
           "tab": {
             "type": "number"
+          },
+          "url": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "wait_until": {
+            "enum": [
+              "load",
+              "domcontentloaded",
+              "networkidle",
+              "commit"
+            ],
+            "type": "string"
           },
           "width": {
             "maximum": 10000,
@@ -5743,7 +5788,8 @@
             "enum": [
               "load",
               "domcontentloaded",
-              "networkidle"
+              "networkidle",
+              "commit"
             ],
             "type": "string"
           }
@@ -6055,6 +6101,7 @@
             "type": "boolean"
           },
           "context": {
+            "description": "strict 策略下的合作上下文令牌；提供时由扩展校验（不匹配回 E_CONTEXT_STALE），不改变返回文本。",
             "type": "string"
           },
           "fields": {
@@ -6215,9 +6262,6 @@
             "type": "integer"
           }
         },
-        "required": [
-          "selector"
-        ],
         "type": "object"
       },
       "name": "browser_extract",
@@ -6346,6 +6390,9 @@
           "overlap": {
             "type": "number"
           },
+          "overwrite": {
+            "type": "boolean"
+          },
           "quality": {
             "maximum": 100,
             "minimum": 1,
@@ -6437,6 +6484,9 @@
           },
           "out": {
             "type": "string"
+          },
+          "overwrite": {
+            "type": "boolean"
           },
           "session": {
             "type": "string"
@@ -6620,6 +6670,9 @@
           },
           "out": {
             "type": "string"
+          },
+          "overwrite": {
+            "type": "boolean"
           },
           "page_ranges": {
             "description": "如 \"1-3,5\"",
@@ -8389,10 +8442,18 @@
         "readOnlyHint": false,
         "title": "停止录制视频"
       },
-      "description": "停止视频录制。",
+      "description": "停止视频录制；带 out 时复用 CLI video save 把录制写成本地文件（overwrite 覆盖已存在文件）。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "out": {
+            "description": "保存到本地路径（给 out 时必须同时给 recording/recording_id）",
+            "type": "string"
+          },
+          "overwrite": {
+            "description": "目标文件已存在时覆盖",
+            "type": "boolean"
+          },
           "recording": {
             "type": "string"
           },
@@ -8993,7 +9054,7 @@
         "readOnlyHint": true,
         "title": "协作同步"
       },
-      "description": "签发 context/observation 收据。",
+      "description": "签发 context/observation 收据。match_text 支持单串或多串（多串命中任一即折叠）。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -9003,7 +9064,14 @@
             "type": "integer"
           },
           "match_text": {
-            "type": "string"
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "type": [
+              "string",
+              "array"
+            ]
           },
           "max_tokens": {
             "minimum": 1,
@@ -10945,12 +11013,6 @@
             "minLength": 1,
             "type": "string"
           },
-          "out": {
-            "type": "string"
-          },
-          "overwrite": {
-            "type": "boolean"
-          },
           "session": {
             "minLength": 1,
             "type": "string"
@@ -11362,7 +11424,7 @@
         "readOnlyHint": false,
         "title": "等待录制结束"
       },
-      "description": "等待录制结束/落盘完成（对应 record_await 语义）：轮询 record.status 直到不再录制或超时。返回最终状态并附 waited_ms；超时返回 timed_out=true，不会谎报\"已完成\"。",
+      "description": "等待录制结束/落盘完成（对应协议 record.await，对齐 record_await 语义）：等待当前会话标签页的活跃录制结束。返回最终状态并附 waited_ms；超时返回 timed_out=true，不会谎报\"已完成\"。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {

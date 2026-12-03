@@ -66,6 +66,24 @@ export class CdpReadTimeoutError extends Error {
   }
 }
 
+/** AbortSignal 触发的取消错误（DOMException AbortError 或 signal.reason）。 */
+export function isAbortError(error) {
+  return Boolean(error) && (error.name === 'AbortError' || error.code === 'ABORT_ERR');
+}
+
+/**
+ * 取消命令时按“是否已经派发”分类副作用状态：未派发 → none（可证明页面没动），
+ * 已派发被取消 → unknown（不能声称干净）。
+ *
+ * @param {boolean} dispatched 取消发生时底层命令是否已经派发。
+ * @returns {{ effect_state: 'none' | 'unknown', dispatched: boolean, phase: string }}
+ */
+export function cancelledEffectState(dispatched) {
+  return dispatched === true
+    ? { effect_state: 'unknown', dispatched: true, phase: 'execution' }
+    : { effect_state: 'none', dispatched: false, phase: 'precondition' };
+}
+
 /**
  * @param {unknown} error Value thrown by a read.
  * @returns {{ data?: { reason: string, phase?: string, method?: string, process?: string } }}
@@ -122,9 +140,12 @@ export class CdpReadGate {
  * @param {() => Promise<any>} run Starts the native command.
  * @param {number} [timeoutMs] Deadline in milliseconds.
  * @param {AbortSignal} [signal] Cancels the caller's wait, not the command.
+ * @param {boolean} [blockGateOnAbort] Whether an abort trips the read blocker.
+ *   A hanging `Runtime.evaluate` (awaitPromise) is cancelled by the caller, not
+ *   by an unresponsive renderer, so aborting it must not trap later reads.
  * @returns {Promise<any>} Command result, or a timeout/abort rejection.
  */
-  run(target, method, run, timeoutMs, signal) {
+  run(target, method, run, timeoutMs, signal, blockGateOnAbort = true) {
     signal?.throwIfAborted();
     let sessions = this.tabs.get(target.tabId);
     if (!sessions) this.tabs.set(target.tabId, (sessions = new Map()));
@@ -148,7 +169,11 @@ export class CdpReadGate {
       },
     });
     if (!signal) return work;
-    return waitForAbort(work, signal, () => blockUntilSettled(CdpReadTimeoutError.stillPending(method, target.tabId, target.sessionId)));
+    return waitForAbort(work, signal, () => {
+      if (blockGateOnAbort && GUARDED_READS.has(method)) {
+        blockUntilSettled(CdpReadTimeoutError.stillPending(method, target.tabId, target.sessionId));
+      }
+    });
   }
 
  /**
@@ -178,6 +203,8 @@ async function waitForAbort(work, signal, onAbort) {
       work,
       new Promise((_, reject) => {
         abort = () => {
+ // 取消只结束等待：原生命令仍可能迟到 settle，必须吞掉它的 reject 而不是抛 unhandledRejection。
+          void work.catch(() => {});
           onAbort?.();
           reject(signal.reason ?? new DOMException('Operation aborted', 'AbortError'));
         };
@@ -235,6 +262,7 @@ export async function runCdpCommand(target, method, run, timeoutMs = method === 
       pending,
       new Promise((_, reject) => {
         deadline = setTimeout(() => {
+          void pending.catch(() => {});
           timedOut = true;
           console.warn('[bb cdp] read timed out', details());
           const error = new CdpReadTimeoutError(method, target.tabId, timeoutMs, target.sessionId);
