@@ -263,6 +263,7 @@ async function main() {
       expectedRequests: Math.round(SECONDS * MAX_RPS),
       // 内部 RPC 审计在长稳里关闭：100rps×72h≈2,600 万行会写爆磁盘；审计路径由单测与短稳覆盖。
       audit: 'disabled-in-soak',
+      daemonIdle: 'disabled-via-BB_DAEMON_IDLE=0',
     },
     daemon: { pid: null, exited: false, exitCode: null, signal: null, log: null },
     samples: [],
@@ -303,7 +304,9 @@ async function main() {
     const logStream = fs.createWriteStream(daemonLog, { flags: 'a' });
     child = spawn(NODE, [DAEMON, '--foreground', '--port', String(port)], {
       cwd: ROOT,
-      env: { ...process.env, BB_HOME: home, BB_NO_PROBE: '1', BB_AUDIT: '0', BB_DAEMON_TRACE: '0' },
+      // BB_DAEMON_IDLE=0：0.4.5 daemon 默认“无会话/扩展实例时启动后 10 分钟空闲退出”，
+      // 而 soak 只发只读 RPC（不算活动），不关掉会在第 600 秒整退出（2026-12-17 实测）。
+      env: { ...process.env, BB_HOME: home, BB_NO_PROBE: '1', BB_AUDIT: '0', BB_DAEMON_TRACE: '0', BB_DAEMON_IDLE: '0' },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     child.stdout.on('data', (chunk) => logStream.write(chunk));
