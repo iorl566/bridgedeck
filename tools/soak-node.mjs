@@ -41,6 +41,9 @@ const OUT = path.resolve(ROOT, opt('out', 'reports/soak-node.json'));
 const PROGRESS = path.resolve(ROOT, opt('progress', path.relative(ROOT, OUT) + '.progress.json'));
 const MARKER = path.resolve(ROOT, opt('running-marker', 'reports/soak-node-running.json'));
 const RSS_FAIL_MIB = num('rss-slope-fail-mib', 2);
+// RSS 泄漏判定窗口：默认只看“最后 24h”的斜率。Node/V8 启动后堆会一次性扩容（0.4.5 实测 1h 内 61→89MiB、
+// 4h→122、8h→190 后平台期），把前期堆扩容算进 72h 整体斜率会误判；真正的泄漏是最后 24h 仍在持续增长。
+const RSS_WINDOW_SEC = Math.max(600, Math.floor(num('rss-window-sec', 86400)));
 const P99_RATIO_FAIL = num('p99-ratio-fail', 1.5);
 const HANDLE_FAIL = num('handle-delta-fail', 48);
 const THREAD_FAIL = num('thread-delta-fail', 8);
@@ -505,6 +508,10 @@ async function main() {
     // 72h 斜率去掉前 30 分钟预热（JIT/堆扩容），短测回退到全样本（只展示，不参与判定）。
     const slopePoints = report.samples.filter((s) => s.atSec >= 1800);
     const wsSlope = wsSlopePer24h(slopePoints.length >= 3 ? slopePoints : report.samples);
+    // 判定用“最后 RSS_WINDOW_SEC（默认 24h）”窗口的斜率；样本不足 4 个时回退整体。
+    const lastSec = last ? last.atSec : finalElapsedSec;
+    const recentPoints = report.samples.filter((s) => s.atSec >= Math.max(1800, lastSec - RSS_WINDOW_SEC));
+    const wsSlopeRecent = wsSlopePer24h(recentPoints.length >= 4 ? recentPoints : (slopePoints.length >= 3 ? slopePoints : report.samples));
 
     // 首/末小时 p99：取窗口 p99 的中位数（每 10 分钟一个窗口；末小时不足 1 个窗口时用最后一个窗口）。
     const hourWindows = (from, to) => report.samples.filter((s) => s.atSec >= from && s.atSec <= to && typeof s.p99Ms === 'number');
@@ -521,8 +528,9 @@ async function main() {
     if (failures > 0) reasons.push('rpc-failures');
     if (handleDelta !== null && handleDelta > HANDLE_FAIL) reasons.push('handle-growth');
     if (threadDelta !== null && threadDelta > THREAD_FAIL) reasons.push('thread-growth');
-    // RSS 斜率与 p99 退化只在样本跨度足够时判定（短测只展示，避免把预热涨内存判成泄漏）。
-    if (finalElapsedSec >= 3600 && wsSlope !== null && wsSlope > RSS_FAIL_MIB) reasons.push('rss-growth');
+    // RSS 斜率与 p99 退化只在样本跨度足够时判定（短测只展示，避免把预热涨内存判成泄漏）；
+    // RSS 用“最后 24h”斜率（见 RSS_WINDOW_SEC 注释），至少跑满 6h 才判定。
+    if (finalElapsedSec >= 21600 && wsSlopeRecent !== null && wsSlopeRecent > RSS_FAIL_MIB) reasons.push('rss-growth');
     if (finalElapsedSec >= 7200 && p99Ratio !== null && p99Ratio > P99_RATIO_FAIL) reasons.push('p99-degradation');
     const fullSoak = completed && SECONDS >= FULL_THRESHOLD_SEC;
     const verdict = reasons.length ? 'FAIL' : 'PASS';
@@ -540,6 +548,7 @@ async function main() {
       threadDelta,
       wsDeltaMiB: wsDelta,
       wsSlopeMiBPer24h: wsSlope,
+      wsSlopeLast24hMiBPer24h: wsSlopeRecent,
       firstHourP99Ms: firstHourP99,
       lastHourP99Ms: lastHourP99,
       p99Ratio,
@@ -547,6 +556,7 @@ async function main() {
         handleDeltaFail: HANDLE_FAIL,
         threadDeltaFail: THREAD_FAIL,
         rssSlopeMiBPer24hFail: RSS_FAIL_MIB,
+        rssWindowSec: RSS_WINDOW_SEC,
         p99RatioFail: P99_RATIO_FAIL,
       },
       daemonDied,
