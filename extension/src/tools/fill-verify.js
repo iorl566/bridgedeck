@@ -65,6 +65,14 @@ function stepEvidence(steps, vias) {
  * 空且简单 input 只算 1 步 insertText；已有值 / 复杂控件（contenteditable 等）
  * 走 focus→clear→insert，最多 3 步；programmatic 控件（select/date 等）由页面库
  * 一次写入/选择，记为 focus→set-value→commit 3 步（select 的中间步是 match-option）。
+ *
+ * 0.7 对齐（value-aware）：传 `value` 时按“写入值”规划，供真实 fill 路径消费：
+ * - 空值 + 本就有值：只清空、不 insert（富文本走 editor-delete，原生走 native-clear）；
+ * - 空值 + 本就为空：什么都不做（不再对空编辑器做无意义清空）；
+ * - 富文本非空覆盖：先用选区整段选中（editor-select），交给 insertText 替换，
+ *   不再用 Ctrl+A（Draft.js 等自管模型编辑器要靠 beforeinput 收到替换）；
+ * - 富文本追加（--no-clear）：focus→insert，caret 由 fill-focus 放到末尾；
+ * 不传 `value` 时保持 0.6 既有语义（旧调用方/夹具不受影响）。
  */
 export function planFillSteps(facts = {}) {
   const input = facts && typeof facts === 'object' ? facts : {};
@@ -107,6 +115,138 @@ export function planFillSteps(facts = {}) {
  // kind 保持既有对外语义（rich-text/text-control）；更细的控件类型放 control_kind。
   const kind = rich ? 'rich-text' : 'text-control';
   const controlKind = control.kind;
+ // 值感知规划（0.7）：只有调用方显式给了 value 才启用，未给时沿用 0.6 既有步骤。
+  const valueAware = Object.prototype.hasOwnProperty.call(input, 'value') && input.value !== undefined;
+  if (valueAware) {
+    const value = String(input.value);
+    const hadValue = input.hadValue === true;
+    if (noClear) {
+      if (value === '') {
+        return {
+          strategy: 'fast',
+          steps: ['focus'],
+          step_count: 1,
+          needs_clear: false,
+          clear_via: null,
+          insert_text_calls: 0,
+          reason: 'no-clear-empty',
+          kind,
+          control_kind: controlKind,
+          path: 'trusted-insert',
+          step_evidence: stepEvidence(['focus'], ['element-focus']),
+        };
+      }
+      return {
+        strategy: 'fast',
+        steps: ['focus', 'insert'],
+        step_count: 2,
+        needs_clear: false,
+        clear_via: null,
+        insert_text_calls: 1,
+        reason: 'no-clear',
+        kind,
+        control_kind: controlKind,
+        path: 'trusted-insert',
+        step_evidence: stepEvidence(['focus', 'insert'], ['element-focus', 'cdp-insertText']),
+      };
+    }
+    if (value === '') {
+      if (!hadValue) {
+        return {
+          strategy: 'fast',
+          steps: ['focus'],
+          step_count: 1,
+          needs_clear: false,
+          clear_via: null,
+          insert_text_calls: 0,
+          reason: 'already-empty',
+          kind,
+          control_kind: controlKind,
+          path: 'trusted-insert',
+          step_evidence: stepEvidence(['focus'], ['element-focus']),
+        };
+      }
+      const clearVia = rich ? 'editor-delete' : 'native-clear';
+      return {
+        strategy: 'fast',
+        steps: ['focus', 'clear'],
+        step_count: 2,
+        needs_clear: true,
+        clear_via: clearVia,
+        insert_text_calls: 0,
+        reason: rich ? 'contenteditable-clear' : 'existing-value-clear',
+        kind,
+        control_kind: controlKind,
+        path: 'trusted-insert',
+        step_evidence: stepEvidence(
+          ['focus', 'clear'],
+          ['element-focus', rich ? 'page-lib:fill-clear-editor' : 'page-lib:fill-clear-native'],
+        ),
+      };
+    }
+    if (rich) {
+      if (!hadValue) {
+        return {
+          strategy: 'fast',
+          steps: ['focus', 'insert'],
+          step_count: 2,
+          needs_clear: false,
+          clear_via: null,
+          insert_text_calls: 1,
+          reason: 'editor-empty',
+          kind,
+          control_kind: controlKind,
+          path: 'trusted-insert',
+          step_evidence: stepEvidence(['focus', 'insert'], ['element-focus', 'cdp-insertText']),
+        };
+      }
+      // 非空替换：不删节点、不 Ctrl+A，整段选中后 insertText 覆盖（Draft.js 等编辑器收到 beforeinput）。
+      return {
+        strategy: 'fast',
+        steps: ['focus', 'clear', 'insert'],
+        step_count: 3,
+        needs_clear: true,
+        clear_via: 'editor-select',
+        insert_text_calls: 1,
+        reason: 'contenteditable-replace',
+        kind,
+        control_kind: controlKind,
+        path: 'trusted-insert',
+        step_evidence: stepEvidence(
+          ['focus', 'clear', 'insert'],
+          ['element-focus', 'page-lib:fill-select-contents', 'cdp-insertText'],
+        ),
+      };
+    }
+    if (!hadValue) {
+      return {
+        strategy: 'fast',
+        steps: ['insert'],
+        step_count: 1,
+        needs_clear: false,
+        clear_via: null,
+        insert_text_calls: 1,
+        reason: 'empty-simple-input',
+        kind: 'text-control',
+        control_kind: controlKind,
+        path: 'trusted-insert',
+        step_evidence: stepEvidence(['insert'], ['cdp-insertText']),
+      };
+    }
+    return {
+      strategy: 'fast',
+      steps: ['focus', 'clear', 'insert'],
+      step_count: 3,
+      needs_clear: true,
+      clear_via: 'page-select',
+      insert_text_calls: 1,
+      reason: 'existing-value',
+      kind,
+      control_kind: controlKind,
+      path: 'trusted-insert',
+      step_evidence: stepEvidence(['focus', 'clear', 'insert'], ['element-focus', 'page-select', 'cdp-insertText']),
+    };
+  }
   if (noClear) {
     return {
       strategy: 'fast',
@@ -206,5 +346,9 @@ export function fillVerifyFields(verified) {
 }
 
 export function fillVerifyTargets(params) {
-  return params.ref ? { ref: params.ref } : (params.selector ? { selector: params.selector } : {});
+  const target = params.ref ? { ref: params.ref } : (params.selector ? { selector: params.selector } : {});
+  // 0.7 对齐（iframe 目标）：ref 可能是子帧本地 ref，必须把 dispatch 解析出的 frameId 一起带给页面库，
+  // 否则 fill-focus/fill-verify/point 会落到主 frame（错帧或 E_STALE_REF）。
+  if (Number.isInteger(params.frameId)) target.frameId = params.frameId;
+  return target;
 }

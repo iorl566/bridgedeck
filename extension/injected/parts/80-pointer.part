@@ -33,18 +33,174 @@
     return grid;
   }
 
-  function tableExtract(table, maxRows, budget, offset) {
+  // ---- 双表合并：Element Plus / Element UI / antd 固定表头把一张表渲染成“表头表 + 表体表” ----
+  // 对齐 0.7 基线 extract/collector.ts 的 pairSplitBody / splitBodyOf / splitTableOf：
+  // 表头表（所有行都在 THEAD）后面只隔着空/隐藏包装的下一张表是表体表（无 thead/caption、首行无 TH），
+  // 且表头按 colSpan/rowSpan 排版后列数对齐（允许表体多一个空的滚动条 gutter 列）时，读作一张表。
+  const SPLIT_IGNORED_TAGS = 'script,style,template,noscript';
+  const SPLIT_BREAK_TAGS = 'input,select,textarea,button,img,svg,canvas,video,iframe,object,embed';
+
+  function splitStyleOf(el) {
+    const view = el.ownerDocument && el.ownerDocument.defaultView ? el.ownerDocument.defaultView : window;
+    try { return view.getComputedStyle(el); } catch { return null; }
+  }
+
+  /** 祖先链上 display:none / opacity:0 视为整棵子树不渲染（visibility 可被后代恢复，另行判断）。 */
+  function splitSubtreeHidden(el) {
+    let node = el;
+    for (let guard = 0; node && node.nodeType === 1 && guard < 200; guard += 1) {
+      if (node.hasAttribute && node.hasAttribute('data-bb-overlay')) return true;
+      const style = splitStyleOf(node);
+      if (style && (style.display === 'none' || Number.parseFloat(style.opacity) === 0)) return true;
+      const parent = node.parentElement;
+      if (parent) { node = parent; continue; }
+      const root = node.getRootNode ? node.getRootNode() : null;
+      node = root && root.host ? root.host : null;
+    }
+    return false;
+  }
+
+  function splitVisibilityHidden(el) {
+    const style = splitStyleOf(el);
+    return Boolean(style && (style.visibility === 'hidden' || style.visibility === 'collapse'));
+  }
+
+  /** 表头/表体表的可见性口径与 discover 一致（自身/祖先隐藏或零尺寸都算隐藏）。 */
+  function splitTableHidden(el) {
+    return !isVisible(el);
+  }
+
+  function splitAfter(node) {
+    for (let current = node; current; current = current.parentNode) {
+      if (current.nextSibling) return current.nextSibling;
+    }
+    return null;
+  }
+
+  function splitPresentational(el) {
+    const role = el && el.getAttribute ? String(el.getAttribute('role') || '').toLowerCase() : '';
+    return role === 'presentation' || role === 'none';
+  }
+
+  /** 表头表必须所有行都在 THEAD：自带 tbody 的表是普通表格，不能和后面的表配对。 */
+  function splitHeadRows(head) {
+    const rows = Array.from(head.rows || []);
+    if (!rows.length) return null;
+    for (const row of rows) {
+      if (!row.parentElement || row.parentElement.tagName !== 'THEAD') return null;
+    }
+    return rows;
+  }
+
+  /** 表头表 → 配对的表体表；不配对返回 null。返回 { head, body, gutters, width }。 */
+  function pairSplitBody(head) {
+    if (!head || head.tagName !== 'TABLE' || splitPresentational(head)) return null;
+    const headRows = splitHeadRows(head);
+    if (!headRows) return null;
+    let body = null;
+    for (let node = splitAfter(head), visits = 0; node && !body; visits += 1) {
+      if (visits === 64) return null;
+      if (node.nodeType === 1) {
+        if (node.tagName === 'TABLE') {
+          body = node;
+          break;
+        }
+        if (splitSubtreeHidden(node) || (node.matches && node.matches(SPLIT_IGNORED_TAGS))) {
+          node = splitAfter(node);
+        } else if (node.matches && node.matches(SPLIT_BREAK_TAGS)) {
+          // 两表之间夹着可见的交互/媒体内容：不是同一个组件，保持分开。
+          return null;
+        } else {
+          node = node.firstChild || splitAfter(node);
+        }
+        continue;
+      }
+      if (node.nodeType === 3) {
+        const parent = node.parentElement;
+        if (/\S/.test(node.nodeValue || '') && parent && !splitSubtreeHidden(parent) && !splitVisibilityHidden(parent)) return null;
+      }
+      node = splitAfter(node);
+    }
+    if (!body || body.tagName !== 'TABLE' || splitPresentational(body) || body.tHead || body.caption) return null;
+    if (splitTableHidden(head) || splitTableHidden(body)) return null;
+    const first = body.rows && body.rows[0];
+    if (!first || !first.cells || !first.cells.length) return null;
+    let width = 0;
+    for (const cell of first.cells) {
+      if (cell.tagName === 'TH') return null;
+      width += Math.max(1, cell.colSpan || 1);
+    }
+    const gutters = new Set();
+    const covered = [];
+    for (const row of headRows) {
+      let column = 0;
+      for (const cell of row.cells) {
+        while ((covered[column] || 0) > 0) column += 1;
+        const colSpan = Math.max(1, cell.colSpan || 1);
+        const rowSpan = cell.rowSpan === 0 ? Number.POSITIVE_INFINITY : Math.max(1, cell.rowSpan || 1);
+        const end = column + colSpan;
+        if (end > width + 1) return null;
+        if (end > width) {
+          // 表头允许比表体多一列，但只能是表体列之外的空白 gutter（滚动条占位）。
+          if (column < width || /\S/.test(normalizeText(cell.textContent || ''))) return null;
+          gutters.add(cell);
+        }
+        for (; column < end; column += 1) covered[column] = rowSpan;
+      }
+      for (let index = 0; index < covered.length; index += 1) covered[index] -= 1;
+    }
+    if (covered.length < width) return null;
+    return { head: head, body: body, gutters: gutters, width: width };
+  }
+
+  /** 从表体表反向找前一张表并核对配对关系（支持 --selector .el-table__body）。 */
+  function splitTableOf(table) {
+    if (!table || table.tagName !== 'TABLE') return null;
+    const own = pairSplitBody(table);
+    if (own || table.tHead) return own;
+    let node = table;
+    for (let visits = 0; node && visits < 64; visits += 1) {
+      if (node.previousSibling) {
+        node = node.previousSibling;
+        while (node.lastChild && !(node.nodeType === 1 && node.tagName === 'TABLE')) node = node.lastChild;
+      } else {
+        node = node.parentNode;
+      }
+      if (node && node.nodeType === 1 && node.tagName === 'TABLE') {
+        const pair = pairSplitBody(node);
+        return pair && pair.body === table ? pair : null;
+      }
+    }
+    return null;
+  }
+
+  /** 剔除 gutter 单元格后的伪行（tableCellGrid 只读 row.cells）。 */
+  function tableRowsWithoutGutters(rows, gutters) {
+    if (!gutters || !gutters.size) return rows;
+    return rows.map(function (row) {
+      return { cells: Array.from(row.cells || []).filter(function (cell) { return !gutters.has(cell); }) };
+    });
+  }
+
+  function tableExtract(table, maxRows, budget, offset, split) {
     const start = Number.isFinite(offset) ? Math.max(0, Math.floor(offset)) : 0;
-    const headRows = table.tHead ? Array.from(table.tHead.rows) : [];
-    const bodyRows = table.tBodies && table.tBodies.length
-      ? Array.from(table.tBodies).flatMap(function (body) { return Array.from(body.rows); })
-      : Array.from(table.rows || []).filter(function (row) { return headRows.indexOf(row) < 0; });
+    const headTable = split ? split.head : table;
+    const headRows = headTable.tHead ? Array.from(headTable.tHead.rows) : [];
+    let bodyRows;
+    if (split) {
+      bodyRows = Array.from(split.body.rows || []);
+    } else if (table.tBodies && table.tBodies.length) {
+      bodyRows = Array.from(table.tBodies).flatMap(function (body) { return Array.from(body.rows); });
+    } else {
+      bodyRows = Array.from(table.rows || []).filter(function (row) { return headRows.indexOf(row) < 0; });
+    }
     let headerRows = headRows;
     if (!headerRows.length && bodyRows.length && rowIsHeader(bodyRows[0])) {
       headerRows = [bodyRows.shift()];
     }
-    const headGrid = tableCellGrid(headerRows);
-    const bodyGrid = tableCellGrid(bodyRows);
+    const gutters = split ? split.gutters : null;
+    const headGrid = tableCellGrid(tableRowsWithoutGutters(headerRows, gutters));
+    const bodyGrid = tableCellGrid(tableRowsWithoutGutters(bodyRows, gutters));
     let width = 0;
     for (const row of headGrid) width = Math.max(width, row.length);
     for (const row of bodyGrid) width = Math.max(width, row.length);
@@ -80,7 +236,8 @@
     }
     const warnings = [];
     if (!headerRows.length) warnings.push('未找到表头，列名用 cN 代替');
-    const declared = declaredRowCount(table, 'table');
+    // 合并双表时按 0.7 基线 口径只读表头表（归一后的根）的 aria-rowcount；表体表的声明数不参与。
+    const declared = declaredRowCount(headTable, 'table');
     const hasMore = start + rows.length < bodyGrid.length;
     return withCoverage({
       kind: 'table',

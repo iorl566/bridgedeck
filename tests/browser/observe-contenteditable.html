@@ -1,0 +1,45 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>OBS_CE_PENDING</title></head>
+<body>
+<div id="fixture">
+  <h1>Rich editor</h1>
+  <!-- 0.7 对齐（#20/#23）：无 role 的 contenteditable 编辑宿主应作为 textbox 暴露 ref；
+       内部段落/格式词不再被当 button；contenteditable=false 的内嵌控件保留 ref。 -->
+  <div id="editor" contenteditable="true" aria-label="Comment"><p>hello <strong>world</strong></p><button contenteditable="false" id="attach">Remove</button></div>
+</div>
+<script src="/extension/injected/page-lib.js"></script>
+<script>
+(async () => {
+  const checks = [];
+  const failed = [];
+  const api = window.__BB_PAGE__;
+  const call = (name, args) => api.handle(name, args || {});
+  const check = (name, ok, detail) => { checks.push(name); if (!ok) failed.push(name + ': ' + detail); };
+
+  const first = await call('observe', {});
+  const text = first && first.ok && first.result ? (first.result.observation || '') : '';
+  const lines = text.split(/\r?\n/);
+  const textboxLine = lines.find((line) => /- textbox "Comment"/.test(line)) || '';
+  check('editor-is-textbox-with-ref', /\[@e\d+\]/.test(textboxLine), text);
+  check('editor-has-no-nested-button-for-words', !lines.some((line) => /- button[^\n]*(hello|world|strong)/i.test(line)), text);
+  const removeLine = lines.find((line) => /- button "Remove"/.test(line)) || '';
+  check('non-editable-inner-button-keeps-ref', /\[@e\d+\]/.test(removeLine), text);
+  const paragraphLine = lines.find((line) => /- paragraph: hello world/.test(line)) || '';
+  check('inner-paragraph-kept-as-text', !!paragraphLine, text);
+  const buttonLines = lines.filter((line) => /- button\b/.test(line));
+  check('only-inner-non-editable-button', buttonLines.length === 1, JSON.stringify(buttonLines));
+  // 第一次 observe 后再次 observe 走 unchanged 快路（不返回全文）；invalidate 后重新出全文与 ref。
+  const second = await call('observe', {});
+  check('second-unchanged', !!(second && second.ok && second.result && second.result.unchanged === true), JSON.stringify(second && second.result && second.result.unchanged));
+  const invalidated = await call('invalidate-observation', {});
+  check('invalidate-ok', !!(invalidated && invalidated.ok && invalidated.result === true), JSON.stringify(invalidated));
+  const third = await call('observe', {});
+  const text3 = third && third.ok && third.result ? (third.result.observation || '') : '';
+  check('third-full-again', /- textbox "Comment"[^\n]*\[@e\d+\]/.test(text3), text3);
+  check('refs-count-two', Number(third && third.result && third.result.refs) === 2, String(third && third.result && third.result.refs));
+
+  document.title = failed.length ? ('OBS_CE_FAIL:' + failed.join(' | ')) : ('OBS_CE_OK:' + checks.length);
+})();
+</script>
+</body>
+</html>

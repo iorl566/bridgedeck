@@ -17,9 +17,9 @@ import { pageAction } from './page-action.js';
 import { requireTabId } from './shared.js';
 import { inputFocusCache, recentFillFocus } from './state.js';
 import { classifyFillControl, fillPlanFields, fillVerifyFields, fillVerifyTargets, planFillSteps } from './fill-verify.js';
-import { beginInput, trustedKey } from './keyboard.js';
+import { beginInput, resolvePressKey, trustedKey } from './keyboard.js';
 import { guardActionRowAnchor, inputEventStamp, trustedClickPoint } from './pointer-primitives.js';
-import { retryTarget, ensureInputFocus, trustedFocusPoint } from './action-common.js';
+import { retryTarget, ensureInputFocus } from './action-common.js';
 import { armCooperationExpectation } from '../cooperation.js';
 
 const rawFill = pageAction('fill');
@@ -31,6 +31,125 @@ function fillObserved(plan, parts = {}) {
     if (parts[step] !== undefined) observed[step] = parts[step];
   }
   return observed;
+}
+
+/** 目标所在 frame：dispatch 已把帧 alias 还原成 {frameId, ref}；主 frame 缺省 0。 */
+function frameOf(params) {
+  return params && Number.isInteger(params.frameId) ? params.frameId : 0;
+}
+
+/** fill/press 的目标：ref/selector（fill）/text（press 的页面内文本目标）；都不给则 null。 */
+function actionTargetOf(params, { withText = false } = {}) {
+  if (!params) return null;
+  if (params.ref) return { ref: params.ref };
+  if (params.selector) return { selector: params.selector };
+  if (withText && params.text) return { text: params.text };
+  return null;
+}
+
+/**
+ * 读取 fill-focus 的准备事实（页面库返回 {ok:true, result} 被 execPage 解包后即 prep）。
+ * 保留旧的 `raw.value` 兼容形态。
+ */
+async function readFillFocus(tabId, args, frameId) {
+  const raw = await execPage(tabId, 'fill-focus', args, frameId);
+  return raw && raw.value && typeof raw.value === 'object' ? raw.value : raw;
+}
+
+/**
+ * 后台标签页里 focus() 已落到目标，但渲染器还没真正拿到焦点（iframe body 编辑宿主最典型）：
+ * 用一次空按键把焦点送达（对齐 0.7 flushBackgroundFocus）；失败时由调用方回退 trusted 路径。
+ */
+async function flushBackgroundFocus(tabId) {
+  try {
+    await cdpSend(tabId, 'Input.dispatchKeyEvent', { type: 'rawKeyDown', commands: [] });
+    await cdpSend(tabId, 'Input.dispatchKeyEvent', { type: 'keyUp' }).catch(() => {});
+  } catch { /* 忽略：由后续 hasFocus 复核决定是否回退 */ }
+}
+
+/**
+ * 按规划执行清空/选区/写入/读回（0.7 语义）：
+ * - editor-select：只整段选中（不删节点），随后 insertText 覆盖；
+ * - editor-delete：选区 + execCommand('delete')，让富文本编辑器收到 deleteContentBackward；
+ * - native-clear：原生 value setter 清空 + input；
+ * - value 为空时只清空、不 insertText；空编辑器不清空。
+ */
+async function writeFillValue(tabId, params, target, frameId, tx, prep, focusVia) {
+  const value = String(params.value === undefined ? '' : params.value);
+  // 0.7：--no-clear 追加的期望值是“写入前文本 + 新值”；敏感字段不回传 before，退回仅新值。
+  const appendBase = params.noClear === true && prep && prep.hadValue === true && typeof prep.before === 'string' ? prep.before : '';
+  const expected = appendBase + value;
+  const isContentEditable = prep && prep.textLike === true && prep.tag !== 'input' && prep.tag !== 'textarea';
+  const plan = planFillSteps({
+    textLike: prep.textLike,
+    tag: prep.tag,
+    inputType: prep.inputType || prep.type,
+    isContentEditable,
+    hadValue: prep.hadValue,
+    noClear: params.noClear === true,
+    value,
+  });
+  let clock = null;
+  let inserted = false;
+  if (plan.needs_clear) {
+    if (plan.clear_via === 'editor-select') {
+      // 仅选区，不改动页面；选区没覆盖全部内容时立即停止（effect 仍为 none，可安全回退/重试）。
+      const selection = await execPage(tabId, 'fill-select-contents', target, frameId);
+      if (!selection || selection.selected !== true || selection.coversContents !== true) {
+        throw bridgeError('E_NOT_ACTIONABLE', '富文本编辑器未选中全部内容，已停止输入（避免把新值追加到旧内容后）', {
+          phase: 'fill-clear',
+          reason: 'selection-not-covered',
+          dispatched: false,
+        });
+      }
+    } else if (plan.clear_via === 'editor-delete' || plan.clear_via === 'native-clear') {
+      if (tx) tx.markDispatched({ phase: 'fill-clear', via: plan.clear_via });
+      const command = plan.clear_via === 'editor-delete' ? 'fill-clear-editor' : 'fill-clear-native';
+      const cleared = await execPage(tabId, command, target, frameId);
+      if (plan.clear_via === 'editor-delete' && cleared && cleared.empty === false && cleared.afterLength > 0) {
+        throw bridgeError('E_NOT_ACTIONABLE', '富文本编辑器清空后仍有内容，已停止输入', {
+          phase: 'fill-clear',
+          reason: 'editor-not-empty-after-clear',
+          dispatched: true,
+        });
+      }
+    } else if (plan.clear_via === 'keyboard') {
+      // 旧版路径（仅当未走 value-aware 规划时才可能出现）：保留 Ctrl+A 行为。
+      if (tx) tx.markDispatched({ phase: 'fill-clear', via: 'keyboard' });
+      await trustedKey(tabId, 'Control+a');
+    }
+  }
+  if (plan.insert_text_calls > 0 && value !== '') {
+    const endInput = beginInput(tabId, 'fill');
+    try {
+      await acquire(tabId, 'input');
+      try {
+        clock = inputEventStamp(tabId, 'fill-insert');
+        // 预写已落盘，且从这里开始输入已发往页面：之后任何失败都必须按 UNKNOWN 收口。
+        if (tx) tx.markDispatched({ phase: 'fill-insert', plan: plan.steps });
+        await cdpSend(tabId, 'Input.insertText', { text: value });
+        inserted = true;
+      } finally {
+        await release(tabId, 'input').catch(() => {});
+      }
+    } finally {
+      endInput();
+    }
+  }
+  const verified = await execPage(tabId, 'fill-verify', { ...target, expected }, frameId).catch(() => null);
+  const observed = fillObserved(plan, {
+    focus: {
+      focused: prep.focused === true,
+      occluded: prep.occluded === true,
+      hasFocus: prep.hasFocus !== false,
+      ...(focusVia ? { via: focusVia } : {}),
+      // 空富文本才用 caretAccepted 判定（非空替换由 fill-select-contents 的选区覆盖校验负责）。
+      ...(isContentEditable && prep.hadValue !== true ? { caretAccepted: prep.caretAccepted !== false } : {}),
+    },
+    ...(plan.needs_clear ? { clear: { via: plan.clear_via, ok: true } } : {}),
+    ...(inserted ? { insert: { matches: verified ? verified.matches === true : null, value_length: value.length } } : {}),
+  });
+  return { plan, observed, verified, clock, value, inserted };
 }
 
 /**
@@ -66,7 +185,7 @@ async function probeFillControl(params) {
   const tabId = requireTabId(params);
   const target = fillVerifyTargets(params);
   if (!target.ref && !target.selector) return null;
-  const signature = await execPage(tabId, 'node-signature', target).catch(() => null);
+  const signature = await execPage(tabId, 'node-signature', target, frameOf(params)).catch(() => null);
   if (!signature || signature.present !== true) return null;
   return {
     tag: String(signature.tag || '').toLowerCase(),
@@ -80,9 +199,9 @@ async function selectProgrammaticFill(params, tx) {
   const target = fillVerifyTargets(params);
   const value = String(params.value === undefined ? '' : params.value);
   const plan = planFillSteps({ textLike: false, tag: 'select' });
-  const selection = await execPage(tabId, 'select', { ...target, value });
+  const selection = await execPage(tabId, 'select', { ...target, value }, frameOf(params));
   if (tx) tx.markDispatched({ phase: 'select-commit' });
-  const verified = await execPage(tabId, 'fill-verify', { ...target, expected: value }).catch(() => null);
+  const verified = await execPage(tabId, 'fill-verify', { ...target, expected: value }, frameOf(params)).catch(() => null);
   const observed = fillObserved(plan, {
     focus: { ok: true, via: 'element-focus' },
     'match-option': {
@@ -112,7 +231,7 @@ async function dateProgrammaticFill(params, inputType, tx) {
   const plan = planFillSteps({ textLike: false, tag: 'input', inputType });
   const result = await rawFill(params);
   if (tx) tx.markDispatched({ phase: 'date-commit', inputType });
-  const verified = await execPage(tabId, 'fill-verify', { ...target, expected: value }).catch(() => null);
+  const verified = await execPage(tabId, 'fill-verify', { ...target, expected: value }, frameOf(params)).catch(() => null);
   const observed = fillObserved(plan, {
     focus: { ok: true, via: 'element-focus' },
     'set-value': { input_type: String(inputType || ''), value_length: value.length, actual: verified && verified.value != null ? String(verified.value).slice(0, 40) : null },
@@ -136,7 +255,7 @@ async function legacyProgrammaticFill(params, fast, tx) {
   const verified = await execPage(Number(params.tabId), 'fill-verify', {
     ...fillVerifyTargets(params),
     expected: String(params.value === undefined ? '' : params.value),
-  }).catch(() => null);
+  }, frameOf(params)).catch(() => null);
   const plan = planFillSteps({ textLike: false, inputType: fast && fast.inputType });
   const observed = fillObserved(plan, {
     focus: { ok: true, via: 'element-focus' },
@@ -155,8 +274,9 @@ async function legacyProgrammaticFill(params, fast, tx) {
 
 async function trustedFillFast(params, tx) {
   const tabId = requireTabId(params);
-  const target = params.ref ? { ref: params.ref } : (params.selector ? { selector: params.selector } : null);
+  const target = actionTargetOf(params);
   if (!target) return null;
+  const frameId = frameOf(params);
   const now = Date.now();
   const cachedFocus = inputFocusCache.get(tabId);
   if (!cachedFocus || now - cachedFocus > 1000) {
@@ -164,59 +284,39 @@ async function trustedFillFast(params, tx) {
     if (!focused) return null;
     inputFocusCache.set(tabId, now);
   }
-  const raw = await execPage(tabId, 'fill-focus', { ...target, noClear: params.noClear === true }).catch((error) => { throw error; });
-  const prep = raw && raw.value && typeof raw.value === 'object' ? raw.value : raw;
+  const focusArgs = { ...target, noClear: params.noClear === true };
+  let prep = await readFillFocus(tabId, focusArgs, frameId);
   if (prep && prep.textLike === false) return { __programmatic: true, reason: prep.reason || 'programmatic-only', inputType: prep.inputType || '' };
   if (!prep || prep.textLike !== true) return null;
+ // 0.7 对齐（iframe body 编辑宿主）：文档没有焦点时 activeElement 仍会报告 body。
+ // fill-focus 已显式 focus()；若 hasFocus 仍为 false，先冲刷一次后台焦点再复核，仍不行就回退 trusted 路径。
+  if (prep.focused !== false && prep.hasFocus === false) {
+    await flushBackgroundFocus(tabId);
+    prep = await readFillFocus(tabId, focusArgs, frameId);
+    if (!prep || prep.textLike !== true) return null;
+  }
  // 焦点没有真正落到目标上（常见于 closed shadow / 页面抢焦点）：不要 insertText 到错误元素，回退 trusted 点选路径。
   if (prep.focused === false) return null;
+  if (prep.hasFocus === false) return null;
   if (prep.occluded === true && params.force !== true) {
     throw bridgeError('E_NOT_ACTIONABLE', '目标被遮挡（occluded），可用 --force 强制填写');
   }
+  const isContentEditable = prep.tag !== 'input' && prep.tag !== 'textarea';
+ // 空富文本编辑器：caret 没落到编辑器（含 ProseMirror 占位段落）内时不要 insertText，回退 trusted 路径。
+ // 非空替换由 fill-select-contents 校验收选区覆盖全部内容，不依赖空态 caret。
+  if (isContentEditable && prep.hadValue !== true && prep.caretAccepted === false) return null;
 
-  const value = String(params.value === undefined ? '' : params.value);
- // 空且简单 input 只 insertText 一次；已有值/富文本走 focus→clear→insert，最多 3 步。
-  const plan = planFillSteps({
-    textLike: prep.textLike,
-    tag: prep.tag,
-    inputType: prep.inputType || prep.type,
-    isContentEditable: prep.tag !== 'input' && prep.tag !== 'textarea',
-    hadValue: prep.hadValue,
-    noClear: params.noClear === true,
-  });
   const lease = acquireInputLease(tabId, 'trusted:fill');
   try {
- // 富文本没有 el.select()，只能键盘清空；普通输入框的 clear 由 fill-focus 完成。
-    if (plan.needs_clear && plan.clear_via === 'keyboard') await trustedKey(tabId, 'Control+a');
-    const endInput = beginInput(tabId, 'fill');
-    let clock = null;
-    try {
-      await acquire(tabId, 'input');
-      try {
-        clock = inputEventStamp(tabId, 'fill-insert');
- // 预写已落盘，且从这里开始输入已发往页面：之后任何失败都必须按 UNKNOWN 收口。
-        if (tx) tx.markDispatched({ phase: 'fill-insert', plan: plan.steps });
-        await cdpSend(tabId, 'Input.insertText', { text: value });
-      } finally {
-        await release(tabId, 'input').catch(() => {});
-      }
-    } finally {
-      endInput();
-    }
-    const verified = await execPage(tabId, 'fill-verify', { ...target, expected: value }).catch(() => null);
-    const observed = fillObserved(plan, {
-      focus: { focused: prep.focused === true, occluded: prep.occluded === true },
-      ...(plan.needs_clear ? { clear: { via: plan.clear_via, ok: true } } : {}),
-      insert: { matches: verified ? verified.matches === true : null, value_length: value.length },
-    });
+    const result = await writeFillValue(tabId, params, target, frameId, tx, prep, 'element-focus');
     return {
       ok: true,
       trusted: true,
       fast: true,
       ...committedEffect(),
-      ...fillPlanFields({ ...plan, observed }),
-      ...(clock ? { input_clock: { epoch: clock.epoch, seq: clock.seq, timestamp: clock.timestamp } } : {}),
-      ...fillVerifyFields(verified),
+      ...fillPlanFields({ ...result.plan, observed: result.observed }),
+      ...(result.clock ? { input_clock: { epoch: result.clock.epoch, seq: result.clock.seq, timestamp: result.clock.timestamp } } : {}),
+      ...fillVerifyFields(result.verified),
     };
   } finally {
     releaseInputLease(tabId, lease.token);
@@ -225,16 +325,21 @@ async function trustedFillFast(params, tx) {
 
 async function trustedFill(params, fallback, tx) {
   const tabId = requireTabId(params);
+  const frameId = frameOf(params);
+  const target = actionTargetOf(params);
+  if (!target) return fallback(params);
   const now = Date.now();
   const cachedFocus = inputFocusCache.get(tabId);
   if (!cachedFocus || now - cachedFocus > 1000) {
     const focused = await ensureInputFocus(tabId, params);
     if (focused) inputFocusCache.set(tabId, now);
   }
-  const point = await trustedFocusPoint(tabId, params);
-  if (!point) return fallback(params);
+ // 给了目标就必须解析成功：非法 selector / 缺失目标 / 失效 ref 直接抛出（0.7：目标错误不能吞掉后把输入发给当前焦点）。
+  const point = await execPage(tabId, 'point', target, frameId);
+  if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return fallback(params);
   const lease = acquireInputLease(tabId, 'trusted:fill');
   let pointerMoves = null;
+  let prep = null;
   try {
     await acquire(tabId, 'input');
     try {
@@ -246,15 +351,18 @@ async function trustedFill(params, fallback, tx) {
       }
       setup.push(cdpSend(tabId, 'Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => {}));
       await Promise.all(setup);
-      const clickResult = await trustedClickPoint(tabId, point, { human: params.human === true });
-      pointerMoves = clickResult && clickResult.moves ? clickResult.moves : null;
-      if (params.noClear !== true) {
-        await trustedKey(tabId, 'Control+a');
-      } else {
-        await trustedKey(tabId, 'End');
+ // iframe 目标的 point 是 frame-local 坐标，不能直接当顶层坐标点击：由下面的 fill-focus 在 frame 内聚焦。
+      if (frameId === 0) {
+        const clickResult = await trustedClickPoint(tabId, point, { human: params.human === true });
+        pointerMoves = clickResult && clickResult.moves ? clickResult.moves : null;
       }
-      if (tx) tx.markDispatched({ phase: 'fill-insert-direct' });
-      await cdpSend(tabId, 'Input.insertText', { text: String(params.value === undefined ? '' : params.value) });
+ // 点击/聚焦后重新读目标事实（控件类型 / hadValue / 焦点），再按 value-aware 规划执行写入。
+      const focusArgs = { ...target, noClear: params.noClear === true };
+      prep = await readFillFocus(tabId, focusArgs, frameId);
+      if (prep && prep.textLike === true && prep.hasFocus === false) {
+        await flushBackgroundFocus(tabId);
+        prep = await readFillFocus(tabId, focusArgs, frameId);
+      }
     } finally {
       if (!isTabArmed(tabId)) void cdpSend(tabId, 'Emulation.setFocusEmulationEnabled', { enabled: false }).catch(() => {});
       await release(tabId, 'input').catch(() => {});
@@ -262,57 +370,63 @@ async function trustedFill(params, fallback, tx) {
   } finally {
     releaseInputLease(tabId, lease.token);
   }
-  const fillTarget = fillVerifyTargets(params);
-  const verified = await execPage(tabId, 'fill-verify', {
-    ...fillTarget,
-    expected: String(params.value === undefined ? '' : params.value),
-  }).catch(() => null);
+  if (!prep || prep.textLike !== true) return fallback(params);
+  const result = await writeFillValue(tabId, params, target, frameId, tx, prep, frameId === 0 ? 'trusted-click' : 'frame-focus');
+  const basePlan = result.plan;
   const plan = {
+    ...basePlan,
     strategy: 'trusted',
-    steps: params.noClear === true ? ['focus', 'insert'] : ['focus', 'clear', 'insert'],
-    step_count: params.noClear === true ? 2 : 3,
-    needs_clear: params.noClear !== true,
-    clear_via: params.noClear === true ? null : 'keyboard',
-    kind: 'text-control',
-    control_kind: 'text-control',
     path: 'trusted-click-insert',
-    step_evidence: (params.noClear === true ? ['focus', 'insert'] : ['focus', 'clear', 'insert']).map((step) => ({
+    step_evidence: basePlan.steps.map((step) => ({
       step,
-      via: step === 'focus' ? 'trusted-click' : step === 'clear' ? 'keyboard:Control+a' : 'cdp-insertText',
+      via: step === 'focus'
+        ? (frameId === 0 ? 'trusted-click' : 'page-lib:focus')
+        : step === 'clear'
+          ? (basePlan.clear_via === 'page-select' ? 'page-select' : (basePlan.clear_via === 'keyboard' ? 'keyboard:Control+a' : 'page-lib:' + basePlan.clear_via))
+          : step === 'insert' ? 'cdp-insertText' : step,
     })),
   };
-  plan.observed = fillObserved(plan, {
-    focus: { focused: true, via: 'trusted-click' },
-    ...(plan.needs_clear ? { clear: { via: plan.clear_via, ok: true } } : {}),
-    insert: { matches: verified ? verified.matches === true : null, value_length: String(params.value === undefined ? '' : params.value).length },
-  });
+  plan.observed = result.observed;
   return {
     ok: true,
     trusted: true,
     ...committedEffect(),
     ...fillPlanFields(plan),
     ...(pointerMoves ? { pointer_moves: pointerMoves } : {}),
-    ...fillVerifyFields(verified),
+    ...fillVerifyFields(result.verified),
   };
 }
 
 async function trustedPress(params, fallback, tx) {
   const tabId = requireTabId(params);
+  const frameId = frameOf(params);
+  const key = String(params.key == null ? '' : params.key);
+ // 0.7 对齐：先校验按键（未知 key 在触碰页面/目标之前就报 E_BAD_ARG），再解析目标。
+  const descriptor = resolvePressKey(key, params.modifiers);
+  const target = actionTargetOf(params, { withText: true });
+  if (target) {
+ // 0.7 对齐：press 只聚焦目标（不再先派发 mouse click，避免 --ref @button 触发 click 副作用）；
+ // 目标解析失败（E_BAD_ARG / E_NOT_FOUND / E_STALE_REF）直接抛出，绝不把按键发给当前焦点。
+    await execPage(tabId, 'focus', target, frameId);
+  }
   await ensureInputFocus(tabId, params);
-  const recent = recentFillFocus.get(tabId);
-  const skipClick = Boolean(params.ref && recent && recent.ref === params.ref && Date.now() - recent.at < 3000);
-  const point = skipClick ? null : await trustedFocusPoint(tabId, params);
   const lease = acquireInputLease(tabId, 'trusted:press');
   try {
     await acquire(tabId, 'input');
     try {
       await cdpSend(tabId, 'Page.setWebLifecycleState', { state: 'active' }).catch(() => {});
       await cdpSend(tabId, 'Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => {});
-      if (point) await trustedClickPoint(tabId, point, { human: params.human === true });
-      await armCooperationExpectation(tabId, { kinds: ['pointer', 'key', 'focus', 'scroll'], key: String(params.key) }).catch(() => {});
-      if (tx) tx.markDispatched({ phase: 'press-key', key: String(params.key) });
-      await trustedKey(tabId, String(params.key), params.holdMs);
-      return { ok: true, trusted: true, ...committedEffect() };
+      await armCooperationExpectation(tabId, { kinds: ['pointer', 'key', 'focus', 'scroll'], key }).catch(() => {});
+      if (tx) tx.markDispatched({ phase: 'press-key', key });
+      const pressed = await trustedKey(tabId, key, params.holdMs, { modifiers: params.modifiers });
+      return {
+        ok: true,
+        trusted: true,
+        ...committedEffect(),
+        key: pressed && pressed.key !== undefined ? pressed.key : descriptor.key,
+        code: pressed && pressed.code !== undefined ? pressed.code : descriptor.code,
+        modifiers: pressed && Array.isArray(pressed.modifiers) ? pressed.modifiers : descriptor.modifierNames.slice(),
+      };
     } finally {
       if (!isTabArmed(tabId)) void cdpSend(tabId, 'Emulation.setFocusEmulationEnabled', { enabled: false }).catch(() => {});
       await release(tabId, 'input').catch(() => {});
@@ -336,7 +450,7 @@ export async function fill(params = {}) {
           const verified = await execPage(params.tabId, 'fill-verify', {
             ...fillVerifyTargets(params),
             expected: String(params.value === undefined ? '' : params.value),
-          }).catch(() => null);
+          }, frameOf(params)).catch(() => null);
           return { ...result, ...fillVerifyFields(verified) };
         }
         return result;
@@ -350,7 +464,8 @@ export async function fill(params = {}) {
             if (detected && detected.tag === 'select') return selectProgrammaticFill(params, tx);
             throw error;
           }
-          if (error && ['E_INPUT_BUSY', 'E_NOT_ACTIONABLE', 'E_BAD_ARG', 'E_OPTION_NOT_FOUND', 'E_OPTION_AMBIGUOUS'].includes(error.code)) throw error;
+ // 0.7 对齐：目标解析/选区类错误必须原样暴露给调用方，不能被回退吞掉（尤其 iframe 目标不能错帧重试）。
+          if (error && ['E_INPUT_BUSY', 'E_NOT_ACTIONABLE', 'E_BAD_ARG', 'E_NOT_FOUND', 'E_STALE_REF', 'E_OPTION_NOT_FOUND', 'E_OPTION_AMBIGUOUS'].includes(error.code)) throw error;
           if (error && error.data && error.data.cause === 'clock_regression') throw error;
  // 已经 insertText 过：结果未知，禁止回退成第二次输入（会重复写入）。
           if (tx && tx.effectState === 'unknown') throw error;
@@ -369,7 +484,8 @@ export async function fill(params = {}) {
           return fast;
         }
         const result = await trustedFill(params, rawFill, tx).catch((error) => {
-          if (error && error.code === 'E_INPUT_BUSY') throw error;
+ // 目标解析/语义错误不再退回合成 fill：保持 frame 语义并把真实错误交给调用方。
+          if (error && ['E_INPUT_BUSY', 'E_BAD_ARG', 'E_NOT_FOUND', 'E_STALE_REF', 'E_NOT_ACTIONABLE'].includes(error.code)) throw error;
           if (error && error.data && error.data.cause === 'clock_regression') throw error;
           if (tx && tx.effectState === 'unknown') throw error;
           return rawFill(params);
@@ -399,7 +515,9 @@ export async function press(params = {}) {
     const result = await retryTarget(params, () => {
       if (!params || params.trusted !== true) return rawPress(params);
       const run = () => trustedPress(params, rawPress, tx).catch((error) => {
-        if (error && error.code === 'E_INPUT_BUSY') throw error;
+ // 0.7 对齐：按键/目标解析错误直接暴露（非法 selector → E_BAD_ARG、缺失目标 → E_NOT_FOUND、失效 ref → E_STALE_REF），
+ // 不再回退成“把按键发给当前焦点”的合成路径；只有可信输入通道本身失败才回退。
+        if (error && ['E_INPUT_BUSY', 'E_BAD_ARG', 'E_NOT_FOUND', 'E_STALE_REF', 'E_NOT_ACTIONABLE'].includes(error.code)) throw error;
         if (tx && tx.effectState === 'unknown') throw error;
         return rawPress(params);
       });

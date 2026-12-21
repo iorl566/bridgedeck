@@ -268,17 +268,37 @@ test('文件存储：begin/checkpoint 产生真实 fsync 计数与 snapshot', ()
   assert.throws(() => reopened.begin('click', {}, { tabId: 2 }), (error) => error.code === 'E_LEDGER_PENDING');
 });
 
-test('WAL 写入失败降级：内存态仍生效，durability.degraded 留证据', () => {
+test('WAL 写入失败 fail-closed：begin 回滚并拒绝派发，durability.degraded 留证据', () => {
   const storage = createMemoryLedgerStorage({ failAppendAfter: 0 });
   const ledger = new IntentLedger({ storage });
-  const entry = ledger.begin('click', {}, { tabId: 13 });
-  assert.ok(entry.id, '写入失败不阻断动作派发');
+  // BSK 0.7 对齐：预写失败时不能带着未落账的意图派发动作；begin 抛 E_LEDGER_WAL_IO 并回滚内存条目。
+  assert.throws(
+    () => ledger.begin('click', { ref: '@e1' }, { tabId: 13, sessionId: 's13' }),
+    (error) => {
+      assert.equal(error.code, 'E_LEDGER_WAL_IO');
+      assert.equal(error.data.reason, 'intent_wal_write_failed');
+      assert.equal(error.data.effect_state, 'none');
+      assert.equal(error.data.dispatched, false);
+      assert.equal(error.data.method, 'click');
+      assert.equal(error.data.tabId, 13);
+      assert.equal(error.data.sessionId, 's13');
+      assert.equal(error.data.walError.code, 'E_LEDGER_WAL_IO');
+      return true;
+    },
+  );
   assert.equal(ledger.durability.degraded, true);
   assert.equal(ledger.durability.lastError.code, 'E_LEDGER_WAL_IO');
+  // 回滚：不留下 active 条目，也不写 finish/UNKNOWN（不会误冻结标签页）。
+  assert.equal(ledger.entries.length, 0);
+  assert.equal(ledger.status().pending.length, 0);
+  assert.equal(ledger.checkReplay('click', { tabId: 13 }).ok, true);
+  // 存储恢复后，同一账本重试 begin 成功（seq 前进不影响）。
+  storage.setFailAppendAfter(Infinity);
+  const entry = ledger.begin('click', { ref: '@e1' }, { tabId: 13, sessionId: 's13' });
+  assert.ok(entry.id);
+  assert.equal(entry.state, 'active');
+  ledger.finish(entry, 'done');
   assert.equal(ledger.entries.length, 1);
-  // 内存态仍然拦截重放。
-  ledger.finish(entry, 'unknown');
-  assert.throws(() => ledger.begin('click', {}, { tabId: 13 }), (error) => error.code === 'E_LEDGER_PENDING');
 });
 
 test('reconcile：恢复后的非幂等 unknown 不被自动和解，显式 confirmed 才清障', () => {

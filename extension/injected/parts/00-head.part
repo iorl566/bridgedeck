@@ -18,7 +18,7 @@
   'use strict';
 
   const KEY = '__BB_PAGE__';
-  const LIB_VERSION = 53;
+  const LIB_VERSION = 54;
   if (globalThis[KEY] && globalThis[KEY].version >= LIB_VERSION) return;
 
   const NAME_MAX = 80;

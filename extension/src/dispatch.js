@@ -1,9 +1,15 @@
 // src/dispatch.js —— 命令分发：方法表 + 同一 tabId 串行
 import { bridgeError, toWireError } from './errors.js';
-import { beginCooperationPassthrough, endCooperationPassthrough } from './cooperation.js';
+import { beginCooperationPassthrough, endCooperationPassthrough, forgetCooperation } from './cooperation.js';
 import { showTargetMarker } from './target-marker-client.js';
 import { checkTabPolicy } from './tab-policy.js';
-import { getTakeoverState } from './takeover.js';
+import { getTakeoverState, setTakeoverState, clearTakeoverState } from './takeover.js';
+import { forgetOverlaySuppression } from './overlay-suppress.js';
+import { clearObservationCache } from './tools/observation.js';
+import { clearFrameAliases } from './tools/frames.js';
+import { clearInputLeases } from './input-lease.js';
+import { forgetPointerPosition } from './tools/interaction.js';
+import { removeControlledTab } from './controlled-tabs.js';
 import { normalizeCompatParams } from './lib/compat-params.js';
 import { cancelWait, observe, observeSmart, observeFrames, resolveFrameAlias, shadowClick, shadowRead, snapshot, getHtml, click, clickBackend, hover, fill, actionable, press, select, focus, scrollTo, evaluate, consoleEntries, navigate, reload, goBack, goForward, waitMs, waitForElement, waitForNavigationCmd, read, extract, extractDiscover, extractList, extractTable, drag, wheel, blur, upload, visualScan } from './actions.js';
 import { normalizeParams } from './generated/protocol.js';
@@ -11,17 +17,19 @@ import { ensureAgent, newAgentWindow, windowClose, sleep, tabList, tabNew, tabCl
 import { tabBorrow, tabReturn } from './tabs-borrow.js';
 import { controlHint, requestHelp } from './tabs-help.js';
 import { settingsGet, settingsSet } from './settings.js';
-import { clickByImage, screenshotRead, screenshotRelease, takeScreenshot } from './screenshot.js';
-import { ruleAdd, ruleClear, ruleExport, ruleImport, ruleList, ruleRemove, ruleSetEnabled } from './rules.js';
+import { clickByImage, forgetScreenshotTab, screenshotRead, screenshotRelease, takeScreenshot } from './screenshot.js';
+import { forgetRules, ruleAdd, ruleClear, ruleExport, ruleImport, ruleList, ruleRemove, ruleSetEnabled } from './rules.js';
 import { fetchProbe } from './fetch-probe.js';
 import { download } from './files.js';
 import { manualFrame, manualSave, manualStart } from './quick.js';
 import { dialogAccept, dialogArm, dialogDisarm, dialogDismiss, dialogHandle, dialogList, dialogStatus, forgetDialogTab } from './dialogs.js';
 import { awaitOperation, cancelOperation } from './operations.js';
-import { checkControl, checkControlRevision, cooperateHandback, cooperateHold, cooperateSync, cooperateWait, TAB_METHODS } from './control.js';
-import { controlGeneration } from './control-generation.js';
+import { checkControl, checkControlRevision, cooperateHandback, cooperateHold, cooperateSync, cooperateWait, TAB_METHODS, forgetControl } from './control.js';
+import { clearControlGeneration, controlGeneration } from './control-generation.js';
+import { clearHumanState } from './human-state.js';
+import { forgetDebugEvents } from './debug-events.js';
 import { needsReceipt } from './lib/receipt-methods.js';
-import { refRegistry } from './tools/state.js';
+import { refRegistry, shadowRefs, recentFillFocus, inputFocusCache } from './tools/state.js';
 import { verifyVideo } from './video.js';
 import { webmcpCall, webmcpList } from './tools/webmcp.js';
 import { attachReceipt, buildActionReceipt } from './lib/action-receipt.js';
@@ -498,6 +506,107 @@ export function forgetAgentInput(tabId) {
   agentInputWindows.delete(id);
   passthroughTokens.delete(id);
   tabChains.delete(id);
+}
+
+/**
+ * Chrome 标签页替换（tabs.onReplaced）：把按 tabId 记账的 Agent 输入窗口/透传令牌/串行链迁到新 id。
+ * 新 tab 上的命令必须排在旧 tab 未结束的串行链之后，避免替换瞬间同页面并发执行两条命令。
+ */
+export function replaceAgentInput(addedTabId, removedTabId) {
+  const added = Number(addedTabId);
+  const removed = Number(removedTabId);
+  if (!Number.isInteger(added) || !Number.isInteger(removed)
+    || added <= 0 || removed <= 0 || added === removed) return;
+  for (const map of [agentInputWindows, passthroughTokens, tabChains]) {
+    if (!map || !map.has(removed)) continue;
+    const moved = map.get(removed);
+    map.delete(removed);
+    if (!map.has(added)) map.set(added, moved);
+  }
+}
+
+/**
+ * 清理某个 tab 的全部扩展内缓存：control.js 状态、受控集合、输入租约/观察/帧/引用/接管/
+ * 对话框/协作/模拟/覆盖层/规则/Agent 输入窗口等。tab 关闭后这些 id 不会再用，留着只会泄漏；
+ * tab-policy/tab-alias 不在关闭时删除，继续沿用它们“重启后按 URL 对账”的既有策略。
+ */
+export function forgetTabCaches(tabId) {
+  if (!Number.isInteger(tabId)) return;
+  clearInputLeases(tabId);
+  clearObservationCache(tabId);
+  clearFrameAliases(tabId);
+  shadowRefs.delete(tabId);
+  recentFillFocus.delete(tabId);
+  inputFocusCache.delete(tabId);
+  forgetAgentInput(tabId);
+  forgetPointerPosition(tabId);
+  forgetScreenshotTab(tabId);
+  clearTakeoverState(tabId);
+  forgetDialogTab(tabId);
+  // 控制状态（cooperate context/observation/revision）必须清掉：关闭的 tab 重新打开不能被旧上下文命中。
+  forgetControl(tabId);
+  forgetCooperation(tabId);
+  forgetEmulateTab(tabId);
+  forgetOverlaySuppression(tabId);
+  clearControlGeneration(tabId);
+  clearHumanState(tabId);
+  try { forgetDebugEvents(tabId); } catch { /* 忽略 */ }
+  forgetNetworkTab(tabId).catch(() => {});
+  try { forgetRules(tabId); } catch { /* 规则清理失败不阻断 */ }
+  try {
+    refRegistry.byTab.delete(tabId);
+    refRegistry.generations.delete(tabId);
+    refRegistry.documents.delete(tabId);
+  } catch { /* 忽略 */ }
+  removeControlledTab(tabId).catch(() => {});
+}
+
+/**
+ * Chrome 标签页替换（prerender / Memory Saver）：同文档的按 tabId 状态原地搬到新 id（先写新、再删旧），
+ * 不能迁移的缓存清掉旧 id 让新 tab 重新采集；control.js 的 cooperate context/observation 不迁移，
+ * 新 tab 必须重新 sync 才签发（fail-closed，避免旧 observation/context 被替换后的页面复用）。
+ */
+export function migrateTabCaches(addedTabId, removedTabId) {
+  if (!Number.isInteger(addedTabId) || !Number.isInteger(removedTabId)
+    || addedTabId <= 0 || removedTabId <= 0 || addedTabId === removedTabId) return;
+  for (const map of [shadowRefs, recentFillFocus, inputFocusCache]) {
+    if (!map || !map.has(removedTabId)) continue;
+    map.set(addedTabId, map.get(removedTabId));
+    map.delete(removedTabId);
+  }
+  try {
+    for (const map of [refRegistry.byTab, refRegistry.generations, refRegistry.documents]) {
+      if (!map || !map.has(removedTabId)) continue;
+      map.set(addedTabId, map.get(removedTabId));
+      map.delete(removedTabId);
+    }
+  } catch { /* 忽略 */ }
+  // 接管/暂停状态跟着同一页面走；显式 handback 记录不搬（旧 tab 已不存在）。
+  try {
+    const takeover = getTakeoverState(removedTabId);
+    if (takeover && Object.keys(takeover).length) {
+      setTakeoverState(addedTabId, takeover);
+      clearTakeoverState(removedTabId);
+    }
+  } catch { /* 忽略 */ }
+  // 新 tab 上的命令必须排在旧 tab 未结束的命令之后（串行链/输入窗口/透传令牌）。
+  try { replaceAgentInput(addedTabId, removedTabId); } catch { /* 忽略 */ }
+  // 无法迁移的按 tab 缓存：清掉旧 id，新 tab 重新观察/登记。
+  clearObservationCache(removedTabId);
+  clearFrameAliases(removedTabId);
+  clearInputLeases(removedTabId);
+  forgetDialogTab(removedTabId);
+  forgetPointerPosition(removedTabId);
+  forgetScreenshotTab(removedTabId);
+  forgetControl(removedTabId);
+  forgetCooperation(removedTabId);
+  forgetEmulateTab(removedTabId);
+  forgetOverlaySuppression(removedTabId);
+  clearControlGeneration(removedTabId);
+  clearHumanState(removedTabId);
+  try { forgetDebugEvents(removedTabId); } catch { /* 忽略 */ }
+  forgetNetworkTab(removedTabId).catch(() => {});
+  try { forgetRules(removedTabId); } catch { /* 忽略 */ }
 }
 
 const passthroughTokens = new Map();

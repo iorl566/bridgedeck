@@ -1,17 +1,18 @@
 // src/bridge.js —— service worker 生命周期、命令处理、alarm 兜底重连、弹窗消息、页面守卫
 import { BridgeSocket } from './ws-client.js';
-import { runSerialized, isAgentInputWindow, forgetAgentInput } from './dispatch.js';
+import { runSerialized, isAgentInputWindow, forgetTabCaches, migrateTabCaches } from './dispatch.js';
 import { toWireError } from './errors.js';
 import { redactUrl } from './redact.js';
 import { recordAudit, listAudit, clearAudit } from './audit.js';
 import { showRecordOverlay, hideRecordOverlay } from './record-overlay.js';
 import { listCredentials, revokeAllCredentials, revokeCredential } from './transport/local-credentials.js';
 import { showTakeover, hideTakeover, setTakeoverState, getTakeoverState, clearTakeoverState, applyDaemonTakeoverState, syncControlHintsVisible } from './takeover.js';
+import { replaceControlledTab } from './controlled-tabs.js';
 import { capture, hideManualOverlay, manualFrame, manualSave, manualStart, popupState, saveDataUrl, saveDataUrlImage, showManualOverlay } from './quick.js';
 import { readSettings, subscribeSettings, writeSettings } from './settings.js';
 import { setCooperationBlocked } from './cooperation.js';
 import { showTargetMarker } from './target-marker-client.js';
-import { consumeSelfCreated, markControlledTab, markSelfCreated, readAgentWindows, isSelfCreatedWindow, refreshTakeoverForTab } from './tabs.js';
+import { consumeSelfCreated, markControlledTab, markSelfCreated, readAgentWindows, isSelfCreatedWindow, refreshTakeoverForTab, migrateTabState } from './tabs.js';
 import { rehomeBorrowUi } from './borrow-ui.js';
 import { resolveHumanDecision } from './human-decisions.js';
 import { clearActionNotification, clearActionNotificationById, getActionNotification, notifyActionRequest, systemNotification } from './action-notifications.js';
@@ -21,16 +22,9 @@ import { noteNavigation } from './control.js';
 import { controlGeneration } from './control-generation.js';
 import { reconcileOverlays } from './overlay-state.js';
 import { installRecordPorts } from './record-ports.js';
-import { forgetPointerPosition } from './tools/interaction.js';
-import { forgetScreenshotTab } from './screenshot.js';
 import { replayDebugCommand } from './replay.js';
 import { handleRecordEvent } from './record-events.js';
-import { clearInputLeases } from './input-lease.js';
-import { clearObservationCache } from './tools/observation.js';
-import { clearFrameAliases } from './tools/frames.js';
-import { shadowRefs, recentFillFocus, inputFocusCache } from './tools/state.js';
-import { forgetDialogTab } from './dialogs.js';
-import { forgetRules, reinjectRules } from './rules.js';
+import { reinjectRules } from './rules.js';
 import { ruleAdd, ruleClear, ruleExport, ruleImport, ruleList } from './rules.js';
 
 import { activeRecordings, collectEvent, deleteRecording, listRecordings, reattach, recordTabSwitch, startRecording, stopRecording } from './ops.js';
@@ -944,19 +938,48 @@ function registerListeners() {
 
  // tab 关闭事件上报 daemon（PROTOCOL.md §3.4）
   chrome.tabs.onRemoved.addListener((tabId, removeInfo) => {
-    log('tab 关闭 tabId=' + tabId + ' windowId=' + (removeInfo && removeInfo.windowId));
-    clearInputLeases(tabId);
-    clearObservationCache(tabId);
-    clearFrameAliases(tabId);
-    shadowRefs.delete(tabId);
-    recentFillFocus.delete(tabId);
-    inputFocusCache.delete(tabId);
-    forgetAgentInput(tabId);
-    forgetPointerPosition(tabId);
-    forgetScreenshotTab(tabId);
-    clearTakeoverState(tabId);
-    forgetDialogTab(tabId);
-    getClient().sendJson({ type: 'event', event: 'tab-removed', params: { tabId } });
+    const windowId = removeInfo && Number.isInteger(removeInfo.windowId) ? removeInfo.windowId : null;
+    const isWindowClosing = Boolean(removeInfo && removeInfo.isWindowClosing === true);
+    log('tab 关闭 tabId=' + tabId + ' windowId=' + (windowId === null ? '?' : windowId) + (isWindowClosing ? ' isWindowClosing' : ''));
+    // 清理该 tab 的所有死缓存（control 状态 / 受控集合 / 输入租约 / 观察/帧/引用/接管/对话框等）。
+    forgetTabCaches(tabId);
+    getClient().sendJson({ type: 'event', event: 'tab-removed', params: { tabId, ...(windowId === null ? {} : { windowId }), isWindowClosing } });
+  });
+
+  // Chrome 标签页替换（prerender / Memory Saver 的 tabs.onReplaced）：扩展先迁移本地状态，
+  // 再通知 daemon 迁移 session.tabId / IntentLedger 冻结 / runLog / 租约 / 队列键。
+  chrome.tabs.onReplaced?.addListener((addedTabId, removedTabId) => {
+    Promise.resolve()
+      .then(async () => {
+        if (!Number.isInteger(addedTabId) || !Number.isInteger(removedTabId)
+          || addedTabId <= 0 || removedTabId <= 0 || addedTabId === removedTabId) {
+          log('忽略非法 tab 替换事件 added=' + addedTabId + ' removed=' + removedTabId);
+          return;
+        }
+        migrateTabCaches(addedTabId, removedTabId);
+        // 受控集合 / tab 策略 / 别名 / 移动追踪：先写新 id，再清旧 id。
+        await Promise.allSettled([
+          replaceControlledTab(removedTabId, addedTabId),
+          migrateTabState(removedTabId, addedTabId),
+        ]);
+        // 事件不带 session_id：daemon 按连接实例 owner + removedTabId 解析受影响的会话（含共享会话）。
+        let info = null;
+        try { info = await chrome.tabs.get(addedTabId); } catch { info = null; }
+        const nextWindowId = info && Number.isInteger(info.windowId) ? info.windowId : undefined;
+        getClient().sendJson({
+          type: 'event',
+          event: 'tab-replaced',
+          params: {
+            removedTabId,
+            addedTabId,
+            ...(nextWindowId === undefined ? {} : { windowId: nextWindowId }),
+            ...(info && typeof info.url === 'string' ? { url: info.url } : {}),
+            ...(info && typeof info.title === 'string' ? { title: info.title } : {}),
+          },
+        });
+        log('tab 替换：' + removedTabId + ' → ' + addedTabId + '（已迁移扩展缓存并通知 daemon）');
+      })
+      .catch((error) => warn('tab 替换处理失败', error && error.message));
   });
 
   installMessageBridge();

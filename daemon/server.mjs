@@ -958,6 +958,8 @@ async function handleWsCall(instance, msg) {
 
 const handleExtensionEvent = createExtensionEventHandler({
   normalizeSettings, log, humanEventSeen, sessions, sendInstanceEvent, stopSession: (...args) => sessionStop.stopSession(...args), aliases, releaseTransfersForSession: (...args) => transferOps.releaseTransfersForSession(...args), sessionState, sessionQueue, tabQueue, saveSessions, sessionLeases,
+  // 标签生命周期（tab-replaced / tab-closed）：账本冻结迁移需要 intentLedger，控制权/预占随 tabId 迁移需要 tabControl/tabReservations。
+  intentLedger, tabControl, tabReservations,
 });
 
 function handleExtensionMessage(instance, msg) {

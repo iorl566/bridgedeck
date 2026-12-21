@@ -51,6 +51,19 @@
           return ok(fillFastTarget(input));
         case 'fill-verify':
           return ok(fillVerify(input));
+        case 'fill-select-contents':
+          // 0.7：富文本替换前整段选中编辑器内容（不删节点），随后 insertText 覆盖。
+          return ok(fillSelectContents(input));
+        case 'fill-clear-editor':
+          // 0.7：空值清空富文本——选区 + execCommand('delete')，让自管模型编辑器收到 beforeinput/input。
+          return ok(await fillClearEditor(input));
+        case 'fill-clear-native':
+          // 0.7：空值清空原生 input/textarea——原生 value setter + input 事件。
+          return ok(fillClearNative(input));
+        case 'invalidate-observation':
+          // 0.7：hover 等不产生 DOM mutation 却改变显示的动作之后，丢弃 unchanged 快路基线。
+          state.lastObservation = null;
+          return ok(true);
         case 'focus':
           return ok(actionFocus(input));
         case 'scroll-to':

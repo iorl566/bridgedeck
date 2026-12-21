@@ -51,6 +51,8 @@
     el.dispatchEvent(new MouseEvent('pointerenter', { ...common, bubbles: false }));
     el.dispatchEvent(new MouseEvent('mouseenter', { ...common, bubbles: false }));
     el.dispatchEvent(new MouseEvent('mousemove', common));
+    // 0.7 对齐：hover 可能只改显示（CSS :hover 菜单）而不产生 DOM mutation；丢弃 unchanged 基线，下一次 observe 必须重采。
+    state.lastObservation = null;
     return { ok: true };
   }
 
@@ -210,11 +212,48 @@
       }
     }
     if (el.isContentEditable) {
-      const nextText = noClear ? String(el.textContent || '') + args.value : args.value;
-      el.textContent = nextText;
-      el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: args.value }));
-      el.dispatchEvent(new Event('change', { bubbles: true }));
-      return { ok: true };
+      // 0.7 对齐：不再直接改 textContent（Draft.js 等自管模型编辑器会与 DOM 脱节）。
+      // 空值：选区 + execCommand('delete')；非空：选中全部（--no-clear 折叠到末尾）+ execCommand('insertText')，
+      // 让编辑器收到 beforeinput/input（insertText / deleteContentBackward），像用户选中后输入一样。
+      if (el.parentElement && el.parentElement.isContentEditable === true) {
+        pageError('E_TARGET_NOT_FILLABLE', '目标不是编辑宿主：请填写可编辑区域的根节点（editor root），而不是内部段落或 span');
+      }
+      const doc = el.ownerDocument || document;
+      const beforeText = editableNormalizedText(el);
+      const text = String(args.value);
+      if (noClear && text === '') return { ok: true, via: 'noop', synthetic: true, changed: false };
+      const selection = typeof doc.getSelection === 'function' ? doc.getSelection() : null;
+      let ranged = false;
+      try {
+        const range = doc.createRange();
+        range.selectNodeContents(el);
+        if (noClear) range.collapse(false);
+        if (selection) {
+          selection.removeAllRanges();
+          selection.addRange(range);
+          ranged = true;
+        }
+      } catch {
+        ranged = false;
+      }
+      let via = 'exec-command';
+      let applied = false;
+      if (ranged) {
+        try {
+          applied = text === '' ? doc.execCommand('delete') === true : doc.execCommand('insertText', false, text) === true;
+        } catch {
+          applied = false;
+        }
+      }
+      if (!applied) {
+        // 极少数环境没有选区/execCommand：退回旧的 textContent 写入，至少保证可见文本正确。
+        const nextText = noClear ? String(el.textContent || '') + text : text;
+        el.textContent = nextText;
+        el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: text === '' ? 'deleteContentBackward' : 'insertText', data: text === '' ? null : text }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+        via = 'text-content-fallback';
+      }
+      return { ok: true, via, synthetic: true, changed: editableNormalizedText(el) !== beforeText };
     }
     if (!('value' in el)) {
       pageError('E_BAD_ARG', '目标元素不支持 fill（既不是输入控件也不是 contenteditable）');

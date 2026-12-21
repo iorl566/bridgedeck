@@ -18,7 +18,7 @@
   'use strict';
 
   const KEY = '__BB_PAGE__';
-  const LIB_VERSION = 53;
+  const LIB_VERSION = 54;
   if (globalThis[KEY] && globalThis[KEY].version >= LIB_VERSION) return;
 
   const NAME_MAX = 80;
@@ -598,6 +598,14 @@
     const explicit = normalizeText(el.getAttribute('role') || '').toLowerCase().split(/\s+/)[0];
     if (explicit === 'none' || explicit === 'presentation') return null;
     if (explicit) return explicit;
+    // 0.7 对齐（#20/#23）：contenteditable 编辑宿主作为 textbox，让 observe 给出可 fill 的 @eN；
+    // 编辑器内部的段落/格式标签只保留标签语义（p→paragraph 等），不再走下面的按钮启发式
+    // （否则带 tabindex/btn 类名的可编辑块会被误判成 button，编辑器本身反而没有 ref）。
+    // contenteditable="false" 的内嵌控件 isContentEditable=false，仍走常规分支保留 ref。
+    if (el.isContentEditable === true) {
+      if (el.parentElement && el.parentElement.isContentEditable === true) return TAG_ROLES[el.tagName] || null;
+      return 'textbox';
+    }
     const tag = el.tagName;
     if (tag === 'INPUT') {
       const type = normalizeText(el.getAttribute('type') || 'text').toLowerCase();
@@ -2761,7 +2769,8 @@
       try {
         el = document.querySelector(args.selector);
       } catch {
-        pageError('E_BAD_ARG', `无效的 CSS 选择器: ${args.selector}`);
+        // 0.7 对齐：非法 CSS 选择器统一 E_BAD_ARG（不是 CDP 失败）；补英文关键字便于对端按 0.7 基线 文案检索。
+        pageError('E_BAD_ARG', `无效的 CSS 选择器（invalid CSS selector）: ${args.selector}`);
       }
       if (!el) pageError('E_NOT_FOUND', `找不到匹配选择器的元素: ${args.selector}`);
       if (!el.isConnected) pageError('E_NOT_FOUND', `元素已脱离文档: ${args.selector}`);
@@ -2842,6 +2851,8 @@
     el.dispatchEvent(new MouseEvent('pointerenter', { ...common, bubbles: false }));
     el.dispatchEvent(new MouseEvent('mouseenter', { ...common, bubbles: false }));
     el.dispatchEvent(new MouseEvent('mousemove', common));
+    // 0.7 对齐：hover 可能只改显示（CSS :hover 菜单）而不产生 DOM mutation；丢弃 unchanged 基线，下一次 observe 必须重采。
+    state.lastObservation = null;
     return { ok: true };
   }
 
@@ -3001,11 +3012,48 @@
       }
     }
     if (el.isContentEditable) {
-      const nextText = noClear ? String(el.textContent || '') + args.value : args.value;
-      el.textContent = nextText;
-      el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: args.value }));
-      el.dispatchEvent(new Event('change', { bubbles: true }));
-      return { ok: true };
+      // 0.7 对齐：不再直接改 textContent（Draft.js 等自管模型编辑器会与 DOM 脱节）。
+      // 空值：选区 + execCommand('delete')；非空：选中全部（--no-clear 折叠到末尾）+ execCommand('insertText')，
+      // 让编辑器收到 beforeinput/input（insertText / deleteContentBackward），像用户选中后输入一样。
+      if (el.parentElement && el.parentElement.isContentEditable === true) {
+        pageError('E_TARGET_NOT_FILLABLE', '目标不是编辑宿主：请填写可编辑区域的根节点（editor root），而不是内部段落或 span');
+      }
+      const doc = el.ownerDocument || document;
+      const beforeText = editableNormalizedText(el);
+      const text = String(args.value);
+      if (noClear && text === '') return { ok: true, via: 'noop', synthetic: true, changed: false };
+      const selection = typeof doc.getSelection === 'function' ? doc.getSelection() : null;
+      let ranged = false;
+      try {
+        const range = doc.createRange();
+        range.selectNodeContents(el);
+        if (noClear) range.collapse(false);
+        if (selection) {
+          selection.removeAllRanges();
+          selection.addRange(range);
+          ranged = true;
+        }
+      } catch {
+        ranged = false;
+      }
+      let via = 'exec-command';
+      let applied = false;
+      if (ranged) {
+        try {
+          applied = text === '' ? doc.execCommand('delete') === true : doc.execCommand('insertText', false, text) === true;
+        } catch {
+          applied = false;
+        }
+      }
+      if (!applied) {
+        // 极少数环境没有选区/execCommand：退回旧的 textContent 写入，至少保证可见文本正确。
+        const nextText = noClear ? String(el.textContent || '') + text : text;
+        el.textContent = nextText;
+        el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: text === '' ? 'deleteContentBackward' : 'insertText', data: text === '' ? null : text }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+        via = 'text-content-fallback';
+      }
+      return { ok: true, via, synthetic: true, changed: editableNormalizedText(el) !== beforeText };
     }
     if (!('value' in el)) {
       pageError('E_BAD_ARG', '目标元素不支持 fill（既不是输入控件也不是 contenteditable）');
@@ -3032,74 +3080,105 @@
     return { ok: true };
   }
 
-  function parseKey(rawKey) {
-    const parts = String(rawKey || '').split('+').map((part) => part.trim()).filter(Boolean);
-    const main = parts.pop() || '';
-    const modifiers = { ctrlKey: false, altKey: false, shiftKey: false, metaKey: false };
-    for (const part of parts) {
-      const lower = part.toLowerCase();
-      if (lower === 'ctrl' || lower === 'control') modifiers.ctrlKey = true;
-      else if (lower === 'alt' || lower === 'option') modifiers.altKey = true;
-      else if (lower === 'shift') modifiers.shiftKey = true;
-      else if (lower === 'meta' || lower === 'win' || lower === 'cmd' || lower === 'super') modifiers.metaKey = true;
-    }
-    const aliases = {
-      space: ' ',
-      spacebar: ' ',
-      esc: 'Escape',
-      escape: 'Escape',
-      enter: 'Enter',
-      return: 'Enter',
-      tab: 'Tab',
-      backspace: 'Backspace',
-      del: 'Delete',
-      delete: 'Delete',
-      insert: 'Insert',
-      up: 'ArrowUp',
-      down: 'ArrowDown',
-      left: 'ArrowLeft',
-      right: 'ArrowRight',
-      arrowup: 'ArrowUp',
-      arrowdown: 'ArrowDown',
-      arrowleft: 'ArrowLeft',
-      arrowright: 'ArrowRight',
-      home: 'Home',
-      end: 'End',
-      pageup: 'PageUp',
-      pagedown: 'PageDown',
-    };
-    const lower = main.toLowerCase();
-    const key = aliases[lower] || main;
-    // US 布局标点的物理 code：快捷键常检查 event.code，不能把 '/' 直接当 code。
-    const punctuation = {
-      '`': 'Backquote', '~': 'Backquote',
-      '-': 'Minus', '_': 'Minus',
-      '=': 'Equal', '+': 'Equal',
-      '[': 'BracketLeft', '{': 'BracketLeft',
-      ']': 'BracketRight', '}': 'BracketRight',
-      '\\': 'Backslash', '|': 'Backslash',
-      ';': 'Semicolon', ':': 'Semicolon',
-      "'": 'Quote', '"': 'Quote',
-      ',': 'Comma', '<': 'Comma',
-      '.': 'Period', '>': 'Period',
-      '/': 'Slash', '?': 'Slash',
-    };
-    const shiftedPunctuation = '~_+{}|:"<>?';
-    let code = '';
-    if (/^[a-z]$/i.test(key)) code = `Key${key.toUpperCase()}`;
-    else if (/^\d$/.test(key)) code = `Digit${key}`;
-    else if (key === ' ') code = 'Space';
-    else if (/^F([1-9]|1[0-2])$/i.test(key)) code = key.toUpperCase();
-    else if (punctuation[key]) {
-      code = punctuation[key];
-      if (shiftedPunctuation.includes(key)) modifiers.shiftKey = true;
-    } else code = key;
-    return { key, code, modifiers };
+  // <press-key>
+  // 与 extension/src/tools/keyboard.js 同口径的 US 布局按键解析（纯函数，可单测；对齐 0.7 基线）。
+  // 关键：Shift+a → key 'A'、Shift+1 → '!'、Shift+; → ':'，但物理 code 仍是原键（KeyA/Digit1/Semicolon）。
+  const PRESS_SHIFTED_DIGITS = {
+    '1': '!', '2': '@', '3': '#', '4': '$', '5': '%', '6': '^', '7': '&', '8': '*', '9': '(', '0': ')',
+  };
+  const PRESS_SHIFTED_BASE = {
+    '`': '~', '-': '_', '=': '+', '[': '{', ']': '}', '\\': '|', ';': ':', "'": '"', ',': '<', '.': '>', '/': '?',
+  };
+  const PRESS_PUNCTUATION = {
+    '`': 'Backquote', '~': 'Backquote',
+    '-': 'Minus', '_': 'Minus',
+    '=': 'Equal', '+': 'Equal',
+    '[': 'BracketLeft', '{': 'BracketLeft',
+    ']': 'BracketRight', '}': 'BracketRight',
+    '\\': 'Backslash', '|': 'Backslash',
+    ';': 'Semicolon', ':': 'Semicolon',
+    "'": 'Quote', '"': 'Quote',
+    ',': 'Comma', '<': 'Comma',
+    '.': 'Period', '>': 'Period',
+    '/': 'Slash', '?': 'Slash',
+  };
+  const PRESS_KEY_ALIASES = {
+    space: ' ', spacebar: ' ', esc: 'Escape', escape: 'Escape', enter: 'Enter', return: 'Enter',
+    tab: 'Tab', backspace: 'Backspace', del: 'Delete', delete: 'Delete', insert: 'Insert',
+    up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight',
+    arrowup: 'ArrowUp', arrowdown: 'ArrowDown', arrowleft: 'ArrowLeft', arrowright: 'ArrowRight',
+    home: 'Home', end: 'End', pageup: 'PageUp', pagedown: 'PageDown',
+  };
+  function pressModifierOf(token) {
+    const lower = String(token == null ? '' : token).trim().toLowerCase();
+    if (lower === 'ctrl' || lower === 'control') return 'ctrl';
+    if (lower === 'alt' || lower === 'option' || lower === 'opt') return 'alt';
+    if (lower === 'shift') return 'shift';
+    if (lower === 'meta' || lower === 'cmd' || lower === 'command' || lower === 'win' || lower === 'super') return 'meta';
+    return null;
   }
+  function parseKey(rawKey, explicitModifiers) {
+    const raw = String(rawKey == null ? '' : rawKey);
+    const parts = raw.split('+').map((part) => part.trim()).filter((part) => part.length > 0);
+    // 末尾 '+' 仅当前面全是修饰键时是基础键（Shift++ / Ctrl+Shift++）。
+    if (/\+\s*\+\s*$/.test(raw) && parts.length > 0 && parts.every((part) => pressModifierOf(part))) parts.push('+');
+    const flags = { ctrlKey: false, altKey: false, shiftKey: false, metaKey: false };
+    const modifierNames = [];
+    const setModifier = (name) => {
+      flags[name + 'Key'] = true;
+      if (!modifierNames.includes(name)) modifierNames.push(name);
+    };
+    let main = '';
+    if (parts.length <= 1) {
+      main = parts.length === 1 ? parts[0] : raw.trim();
+    } else {
+      let base = null;
+      for (const part of parts) {
+        const mod = pressModifierOf(part);
+        if (mod) setModifier(mod);
+        else base = part;
+      }
+      main = base == null ? parts[parts.length - 1] : base;
+    }
+    const extra = Array.isArray(explicitModifiers) ? explicitModifiers : [];
+    for (const token of extra) {
+      const mod = pressModifierOf(token);
+      if (mod) setModifier(mod);
+    }
+    const lower = main.toLowerCase();
+    let key = Object.prototype.hasOwnProperty.call(PRESS_KEY_ALIASES, lower) ? PRESS_KEY_ALIASES[lower] : main;
+    let code = '';
+    if (/^[a-z]$/i.test(key)) {
+      const upper = key.toUpperCase();
+      key = flags.shiftKey ? upper : key;
+      code = 'Key' + upper;
+    } else if (/^\d$/.test(key)) {
+      code = 'Digit' + key;
+      if (flags.shiftKey) key = PRESS_SHIFTED_DIGITS[key] || key;
+    } else if (key === ' ') {
+      code = 'Space';
+    } else if (/^F([1-9]|1[0-2])$/i.test(key)) {
+      key = key.toUpperCase();
+      code = key;
+    } else if (Object.prototype.hasOwnProperty.call(PRESS_PUNCTUATION, key)) {
+      code = PRESS_PUNCTUATION[key];
+      if (flags.shiftKey && Object.prototype.hasOwnProperty.call(PRESS_SHIFTED_BASE, key)) key = PRESS_SHIFTED_BASE[key];
+    } else if (key.length === 1) {
+      // 无物理键位的单字符（!、@ 等）：按字面输出，不伪造 code（对齐 0.7）。
+      code = '';
+    } else {
+      // 兼容旧行为：未收录的多字符键名按字面 code 派发。
+      code = key;
+    }
+    return { key, code, modifiers: flags, modifierNames };
+  }
+  // </press-key>
 
   async function actionPress(args) {
     if (typeof args.key !== 'string' || !args.key) pageError('E_BAD_ARG', 'press 需要 key');
-    const hasTarget = Boolean(args.ref || args.selector);
+    // 0.7 对齐：先校验/解析按键，再解析目标（未知键不会先触碰目标）。
+    const parsed = parseKey(args.key, args.modifiers);
+    const hasTarget = Boolean(args.ref || args.selector || args.text);
     const target = hasTarget ? resolveElement(args) : document.activeElement || document.body;
     if (hasTarget) {
       scrollIntoView(target);
@@ -3112,7 +3191,7 @@
       if (!target.isConnected) pageError('E_NOT_ACTIONABLE', '目标在聚焦时被替换（detached）');
     }
     if (!target) pageError('E_NOT_FOUND', '页面没有可聚焦元素');
-    const { key, code, modifiers } = parseKey(args.key);
+    const { key, code, modifiers, modifierNames } = parsed;
     const init = { key, code, bubbles: true, cancelable: true, composed: true, ...modifiers };
     const down = new KeyboardEvent('keydown', init);
     const keypressable = key.length === 1 || key === 'Enter';
@@ -3122,7 +3201,27 @@
     target.dispatchEvent(down);
     if (press) target.dispatchEvent(press);
     target.dispatchEvent(up);
-    return { ok: true };
+    // 回包与可信路径同口径：实际派发的 key/code/modifiers（对齐 0.7 press 回包）。
+    return { ok: true, key, code, modifiers: modifierNames };
+  }
+
+  /** 非空富文本 --no-clear 追加：把选区折叠到编辑器末尾（不选中内容、不清空）。 */
+  function placeEditorCaretAtEnd(el) {
+    if (!el) return false;
+    const doc = el.ownerDocument || document;
+    let selection = null;
+    try { selection = doc.getSelection(); } catch { selection = null; }
+    if (!selection) return false;
+    try {
+      const range = doc.createRange();
+      range.selectNodeContents(el);
+      range.collapse(false);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   /** 与 src/tools/focus-state.js 同语义：document.activeElement 只看 shadow host，必须逐层查 shadow root。 */
@@ -3301,10 +3400,20 @@
     const type = String(el.type || '').toLowerCase();
     const isCe = el.isContentEditable === true;
     if (tag !== 'input' && tag !== 'textarea' && !isCe) pageError('E_TARGET_NOT_FILLABLE', '目标不可填写');
+    // 0.7 对齐：contenteditable 只接受编辑宿主（editor root）；内部段落/span（如 Draft.js 段落）不是 fill 目标。
+    if (isCe && el.parentElement && el.parentElement.isContentEditable === true) {
+      pageError('E_TARGET_NOT_FILLABLE', '目标不是编辑宿主：请填写可编辑区域的根节点（editor root），而不是内部段落或 span');
+    }
     if (el.disabled === true || el.readOnly === true) pageError('E_TARGET_NOT_FILLABLE', '目标已禁用或只读');
     const textLike = isCe || tag === 'textarea' || (tag === 'input' && ['', 'text', 'search', 'url', 'tel', 'email', 'password', 'number'].includes(type));
     if (!textLike) return { ok: true, textLike: false, reason: 'programmatic-only', inputType: type };
     const emptyState = fillEmptyStateOf(el);
+    // 追加（--no-clear）时期望值 = 写入前文本 + 新值（0.7）：把写入前文本带回扩展用于 fill-verify；
+    // 敏感字段（password / 敏感 autocomplete）不回传，避免把旧密码带出页面。
+    const beforeText = tag === 'input' || tag === 'textarea'
+      ? String(el.value == null ? '' : el.value)
+      : (isCe ? editableNormalizedText(el) : '');
+    const beforeField = sensitiveField(el) ? {} : { before: beforeText };
     const box = el.getBoundingClientRect();
     const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
     const ownOverlay = !!(hit && hit.closest && hit.closest('[id^="__bb_"]'));
@@ -3316,15 +3425,38 @@
       const iy = Math.max(0, Math.min(box.bottom, hb.bottom) - Math.max(box.top, hb.top));
       occluding = (ix * iy) / Math.max(1, box.width * box.height) > 0.9;
     }
+    const doc = el.ownerDocument || document;
+    // 0.7 对齐（iframe body 编辑宿主）：文档没有焦点时 activeElement 仍会报告 body，
+    // 不能据此认为编辑宿主已聚焦，必须显式 focus()；同时把 hasFocus 回报给扩展（决定是否需要后台冲刷焦点）。
+    const idleBody = el === doc.body && typeof doc.hasFocus === 'function' && doc.hasFocus() !== true;
+    const hadFocus = isElementFocused(el);
+    const hasFocus = () => (typeof doc.hasFocus === 'function' ? doc.hasFocus() === true : true);
     if (occluding) {
-      try { el.focus({ preventScroll: false }); } catch { /* 忽略 */ }
+      if ((!hadFocus || idleBody) && typeof el.focus === 'function') {
+        try { el.focus({ preventScroll: false }); } catch { /* 忽略 */ }
+      }
       try { if (args.noClear !== true && typeof el.select === 'function') el.select(); } catch { /* 忽略 */ }
-      return { ok: true, textLike: true, occluded: true, reason: 'occluded', focused: isElementFocused(el), hadValue: emptyState.empty !== true };
+      return { ok: true, textLike: true, occluded: true, reason: 'occluded', focused: isElementFocused(el), hasFocus: hasFocus(), hadValue: emptyState.empty !== true, ...beforeField };
     }
     markAgentInput();
-    try { el.focus({ preventScroll: false }); } catch { /* 忽略 */ }
+    if (!hadFocus || idleBody) {
+      try { el.focus({ preventScroll: false }); } catch { /* 忽略 */ }
+    }
     // 只有焦点真的落在目标上才放 caret：ProseMirror 空占位段落需要段落内落点。
-    if (isElementFocused(el)) placeEditorCaret(el, emptyState);
+    if (isElementFocused(el)) {
+      placeEditorCaret(el, emptyState);
+      // --no-clear 追加（0.7 Step1）：原生控件把 caret 放到 value 末尾；非空富文本把选区折叠到编辑器末尾。
+      if (args.noClear === true) {
+        if (tag === 'input' || tag === 'textarea') {
+          try {
+            const end = String(el.value == null ? '' : el.value).length;
+            if (typeof el.setSelectionRange === 'function') el.setSelectionRange(end, end);
+          } catch { /* number/date 等不支持 selection 的 input */ }
+        } else if (isCe && emptyState.empty !== true) {
+          placeEditorCaretAtEnd(el);
+        }
+      }
+    }
     try { if (args.noClear !== true && typeof el.select === 'function') el.select(); } catch { /* 忽略 */ }
     const caret = isCe ? fillCaretStateOf(el, emptyState) : null;
     return {
@@ -3333,7 +3465,9 @@
       tag: tag,
       type: type,
       focused: isElementFocused(el),
+      hasFocus: hasFocus(),
       hadValue: emptyState.empty !== true,
+      ...beforeField,
       ...(caret ? {
         editorEmpty: caret.editorEmpty,
         editorDecorated: caret.decorated,
@@ -3376,6 +3510,117 @@
         editorEmptyReason: emptyState.reason,
       } : {}),
     };
+  }
+
+  /**
+   * 0.7 富文本替换：选中编辑器全部内容并校验“选区覆盖全部内容、起止都在编辑器内”。
+   * 只改选区、不改 DOM；扩展在 insertText 前调用，确保 Draft.js 等自管模型编辑器把新值当作替换。
+   */
+  function fillSelectContents(args) {
+    const el = resolveElement(args);
+    if (!el || el.isContentEditable !== true) pageError('E_TARGET_NOT_FILLABLE', '目标不是 contenteditable 编辑宿主');
+    if (el.parentElement && el.parentElement.isContentEditable === true) pageError('E_TARGET_NOT_FILLABLE', '目标不是编辑宿主：请填写可编辑区域的根节点（editor root）');
+    if (el.isConnected !== true) pageError('E_NOT_ACTIONABLE', '目标已脱离文档');
+    const doc = el.ownerDocument || document;
+    const root = typeof el.getRootNode === 'function' ? el.getRootNode() : doc;
+    if (root.activeElement !== el) pageError('E_NOT_ACTIONABLE', '编辑宿主没有焦点，无法选中内容', { reason: 'focus-lost', dispatched: false });
+    let selection = null;
+    try { selection = doc.getSelection(); } catch { selection = null; }
+    if (!selection) pageError('E_NOT_ACTIONABLE', '文档没有可用的选区');
+    const range = doc.createRange();
+    range.selectNodeContents(el);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    const current = selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
+    let collapsed = true;
+    let covers = false;
+    if (current) {
+      collapsed = current.collapsed === true;
+      if (!collapsed && el.contains(current.startContainer) && el.contains(current.endContainer)) {
+        let outside = '';
+        try {
+          const head = doc.createRange();
+          head.selectNodeContents(el);
+          head.setEnd(current.startContainer, current.startOffset);
+          const tail = doc.createRange();
+          tail.selectNodeContents(el);
+          tail.setStart(current.endContainer, current.endOffset);
+          outside = head.toString() + tail.toString();
+        } catch {
+          outside = '\u0001';
+        }
+        covers = /\S/.test(outside) === false;
+      }
+    }
+    return {
+      ok: true,
+      selected: collapsed !== true,
+      collapsed,
+      coversContents: covers === true,
+      focused: true,
+      textLength: editableNormalizedText(el).length,
+    };
+  }
+
+  /**
+   * 0.7 富文本空值清空：选区整段选中 + execCommand('delete')。
+   * 让自管模型编辑器收到 beforeinput/input（deleteContentBackward）；不直接删 DOM 节点。
+   * 等两拍微任务再读回（对齐 0.7 FILL_CLEAR_FUNCTION 后 revalidate 的时机，给 React/Draft 重渲染留一拍）。
+   */
+  async function fillClearEditor(args) {
+    const el = resolveElement(args);
+    if (!el || el.isContentEditable !== true) pageError('E_TARGET_NOT_FILLABLE', '目标不是 contenteditable 编辑宿主');
+    if (el.parentElement && el.parentElement.isContentEditable === true) pageError('E_TARGET_NOT_FILLABLE', '目标不是编辑宿主：请填写可编辑区域的根节点（editor root）');
+    if (el.isConnected !== true) pageError('E_NOT_ACTIONABLE', '目标已脱离文档');
+    const doc = el.ownerDocument || document;
+    const root = typeof el.getRootNode === 'function' ? el.getRootNode() : doc;
+    if (root.activeElement !== el) pageError('E_NOT_ACTIONABLE', '编辑宿主没有焦点，无法清空', { reason: 'focus-lost', dispatched: false });
+    const before = editableNormalizedText(el);
+    let deleted = false;
+    let selection = null;
+    try { selection = doc.getSelection(); } catch { selection = null; }
+    if (selection) {
+      try {
+        const range = doc.createRange();
+        range.selectNodeContents(el);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        deleted = doc.execCommand('delete') === true;
+      } catch {
+        deleted = false;
+      }
+    }
+    await Promise.resolve();
+    await Promise.resolve();
+    const after = editableNormalizedText(el);
+    return {
+      ok: true,
+      deleted,
+      cleared: before !== '' && after === '',
+      beforeLength: before.length,
+      afterLength: after.length,
+      empty: fillEmptyStateOf(el).empty === true,
+      value: after,
+    };
+  }
+
+  /**
+   * 0.7 原生输入框空值清空：原生 value setter（绕过 React/Vue 的 value 劫持）+ input 事件。
+   * 只派发 input（change 由既有流程/读回负责，避免多派一次）。
+   */
+  function fillClearNative(args) {
+    const el = resolveElement(args);
+    const tag = el && el.tagName ? el.tagName.toLowerCase() : '';
+    if (tag !== 'input' && tag !== 'textarea') pageError('E_TARGET_NOT_FILLABLE', '目标不是输入控件');
+    if (el.disabled === true || el.readOnly === true) pageError('E_TARGET_NOT_FILLABLE', '目标已禁用或只读');
+    const proto = tag === 'textarea' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    const descriptor = Object.getOwnPropertyDescriptor(proto, 'value');
+    const before = String(el.value == null ? '' : el.value);
+    if (descriptor && typeof descriptor.set === 'function') descriptor.set.call(el, '');
+    else el.value = '';
+    const after = String(el.value == null ? '' : el.value);
+    el.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+    return { ok: true, cleared: before !== '', value: after, empty: after === '' };
   }
 
   function assertRowAnchor(el, args) {
@@ -4146,18 +4391,174 @@
     return grid;
   }
 
-  function tableExtract(table, maxRows, budget, offset) {
+  // ---- 双表合并：Element Plus / Element UI / antd 固定表头把一张表渲染成“表头表 + 表体表” ----
+  // 对齐 0.7 基线 extract/collector.ts 的 pairSplitBody / splitBodyOf / splitTableOf：
+  // 表头表（所有行都在 THEAD）后面只隔着空/隐藏包装的下一张表是表体表（无 thead/caption、首行无 TH），
+  // 且表头按 colSpan/rowSpan 排版后列数对齐（允许表体多一个空的滚动条 gutter 列）时，读作一张表。
+  const SPLIT_IGNORED_TAGS = 'script,style,template,noscript';
+  const SPLIT_BREAK_TAGS = 'input,select,textarea,button,img,svg,canvas,video,iframe,object,embed';
+
+  function splitStyleOf(el) {
+    const view = el.ownerDocument && el.ownerDocument.defaultView ? el.ownerDocument.defaultView : window;
+    try { return view.getComputedStyle(el); } catch { return null; }
+  }
+
+  /** 祖先链上 display:none / opacity:0 视为整棵子树不渲染（visibility 可被后代恢复，另行判断）。 */
+  function splitSubtreeHidden(el) {
+    let node = el;
+    for (let guard = 0; node && node.nodeType === 1 && guard < 200; guard += 1) {
+      if (node.hasAttribute && node.hasAttribute('data-bb-overlay')) return true;
+      const style = splitStyleOf(node);
+      if (style && (style.display === 'none' || Number.parseFloat(style.opacity) === 0)) return true;
+      const parent = node.parentElement;
+      if (parent) { node = parent; continue; }
+      const root = node.getRootNode ? node.getRootNode() : null;
+      node = root && root.host ? root.host : null;
+    }
+    return false;
+  }
+
+  function splitVisibilityHidden(el) {
+    const style = splitStyleOf(el);
+    return Boolean(style && (style.visibility === 'hidden' || style.visibility === 'collapse'));
+  }
+
+  /** 表头/表体表的可见性口径与 discover 一致（自身/祖先隐藏或零尺寸都算隐藏）。 */
+  function splitTableHidden(el) {
+    return !isVisible(el);
+  }
+
+  function splitAfter(node) {
+    for (let current = node; current; current = current.parentNode) {
+      if (current.nextSibling) return current.nextSibling;
+    }
+    return null;
+  }
+
+  function splitPresentational(el) {
+    const role = el && el.getAttribute ? String(el.getAttribute('role') || '').toLowerCase() : '';
+    return role === 'presentation' || role === 'none';
+  }
+
+  /** 表头表必须所有行都在 THEAD：自带 tbody 的表是普通表格，不能和后面的表配对。 */
+  function splitHeadRows(head) {
+    const rows = Array.from(head.rows || []);
+    if (!rows.length) return null;
+    for (const row of rows) {
+      if (!row.parentElement || row.parentElement.tagName !== 'THEAD') return null;
+    }
+    return rows;
+  }
+
+  /** 表头表 → 配对的表体表；不配对返回 null。返回 { head, body, gutters, width }。 */
+  function pairSplitBody(head) {
+    if (!head || head.tagName !== 'TABLE' || splitPresentational(head)) return null;
+    const headRows = splitHeadRows(head);
+    if (!headRows) return null;
+    let body = null;
+    for (let node = splitAfter(head), visits = 0; node && !body; visits += 1) {
+      if (visits === 64) return null;
+      if (node.nodeType === 1) {
+        if (node.tagName === 'TABLE') {
+          body = node;
+          break;
+        }
+        if (splitSubtreeHidden(node) || (node.matches && node.matches(SPLIT_IGNORED_TAGS))) {
+          node = splitAfter(node);
+        } else if (node.matches && node.matches(SPLIT_BREAK_TAGS)) {
+          // 两表之间夹着可见的交互/媒体内容：不是同一个组件，保持分开。
+          return null;
+        } else {
+          node = node.firstChild || splitAfter(node);
+        }
+        continue;
+      }
+      if (node.nodeType === 3) {
+        const parent = node.parentElement;
+        if (/\S/.test(node.nodeValue || '') && parent && !splitSubtreeHidden(parent) && !splitVisibilityHidden(parent)) return null;
+      }
+      node = splitAfter(node);
+    }
+    if (!body || body.tagName !== 'TABLE' || splitPresentational(body) || body.tHead || body.caption) return null;
+    if (splitTableHidden(head) || splitTableHidden(body)) return null;
+    const first = body.rows && body.rows[0];
+    if (!first || !first.cells || !first.cells.length) return null;
+    let width = 0;
+    for (const cell of first.cells) {
+      if (cell.tagName === 'TH') return null;
+      width += Math.max(1, cell.colSpan || 1);
+    }
+    const gutters = new Set();
+    const covered = [];
+    for (const row of headRows) {
+      let column = 0;
+      for (const cell of row.cells) {
+        while ((covered[column] || 0) > 0) column += 1;
+        const colSpan = Math.max(1, cell.colSpan || 1);
+        const rowSpan = cell.rowSpan === 0 ? Number.POSITIVE_INFINITY : Math.max(1, cell.rowSpan || 1);
+        const end = column + colSpan;
+        if (end > width + 1) return null;
+        if (end > width) {
+          // 表头允许比表体多一列，但只能是表体列之外的空白 gutter（滚动条占位）。
+          if (column < width || /\S/.test(normalizeText(cell.textContent || ''))) return null;
+          gutters.add(cell);
+        }
+        for (; column < end; column += 1) covered[column] = rowSpan;
+      }
+      for (let index = 0; index < covered.length; index += 1) covered[index] -= 1;
+    }
+    if (covered.length < width) return null;
+    return { head: head, body: body, gutters: gutters, width: width };
+  }
+
+  /** 从表体表反向找前一张表并核对配对关系（支持 --selector .el-table__body）。 */
+  function splitTableOf(table) {
+    if (!table || table.tagName !== 'TABLE') return null;
+    const own = pairSplitBody(table);
+    if (own || table.tHead) return own;
+    let node = table;
+    for (let visits = 0; node && visits < 64; visits += 1) {
+      if (node.previousSibling) {
+        node = node.previousSibling;
+        while (node.lastChild && !(node.nodeType === 1 && node.tagName === 'TABLE')) node = node.lastChild;
+      } else {
+        node = node.parentNode;
+      }
+      if (node && node.nodeType === 1 && node.tagName === 'TABLE') {
+        const pair = pairSplitBody(node);
+        return pair && pair.body === table ? pair : null;
+      }
+    }
+    return null;
+  }
+
+  /** 剔除 gutter 单元格后的伪行（tableCellGrid 只读 row.cells）。 */
+  function tableRowsWithoutGutters(rows, gutters) {
+    if (!gutters || !gutters.size) return rows;
+    return rows.map(function (row) {
+      return { cells: Array.from(row.cells || []).filter(function (cell) { return !gutters.has(cell); }) };
+    });
+  }
+
+  function tableExtract(table, maxRows, budget, offset, split) {
     const start = Number.isFinite(offset) ? Math.max(0, Math.floor(offset)) : 0;
-    const headRows = table.tHead ? Array.from(table.tHead.rows) : [];
-    const bodyRows = table.tBodies && table.tBodies.length
-      ? Array.from(table.tBodies).flatMap(function (body) { return Array.from(body.rows); })
-      : Array.from(table.rows || []).filter(function (row) { return headRows.indexOf(row) < 0; });
+    const headTable = split ? split.head : table;
+    const headRows = headTable.tHead ? Array.from(headTable.tHead.rows) : [];
+    let bodyRows;
+    if (split) {
+      bodyRows = Array.from(split.body.rows || []);
+    } else if (table.tBodies && table.tBodies.length) {
+      bodyRows = Array.from(table.tBodies).flatMap(function (body) { return Array.from(body.rows); });
+    } else {
+      bodyRows = Array.from(table.rows || []).filter(function (row) { return headRows.indexOf(row) < 0; });
+    }
     let headerRows = headRows;
     if (!headerRows.length && bodyRows.length && rowIsHeader(bodyRows[0])) {
       headerRows = [bodyRows.shift()];
     }
-    const headGrid = tableCellGrid(headerRows);
-    const bodyGrid = tableCellGrid(bodyRows);
+    const gutters = split ? split.gutters : null;
+    const headGrid = tableCellGrid(tableRowsWithoutGutters(headerRows, gutters));
+    const bodyGrid = tableCellGrid(tableRowsWithoutGutters(bodyRows, gutters));
     let width = 0;
     for (const row of headGrid) width = Math.max(width, row.length);
     for (const row of bodyGrid) width = Math.max(width, row.length);
@@ -4193,7 +4594,8 @@
     }
     const warnings = [];
     if (!headerRows.length) warnings.push('未找到表头，列名用 cN 代替');
-    const declared = declaredRowCount(table, 'table');
+    // 合并双表时按 0.7 基线 口径只读表头表（归一后的根）的 aria-rowcount；表体表的声明数不参与。
+    const declared = declaredRowCount(headTable, 'table');
     const hasMore = start + rows.length < bodyGrid.length;
     return withCoverage({
       kind: 'table',
@@ -4438,7 +4840,7 @@
   const DISCOVER_PREVIEW_COLUMNS = 8;
   const DISCOVER_MAX_DEPTH = 4;
 
-  function discoverPreview(node, kind, columns, previewColumns) {
+  function discoverPreview(node, kind, columns, previewColumns, split) {
     const labels = [];
     const sample = [];
     if (kind === 'table') {
@@ -4448,6 +4850,21 @@
         if (firstRow) {
           for (const cell of gridRowCells(firstRow).slice(0, previewColumns)) sample.push(truncate(normalizeText(cell.textContent || ''), 80));
         }
+      } else if (split) {
+        // 合并双表：列名来自表头表（跳过 gutter），样例行来自表体表首行（跳过 gutter）。
+        const headRows = split.head.tHead ? Array.from(split.head.tHead.rows) : [];
+        const grid = tableCellGrid(tableRowsWithoutGutters(headRows, split.gutters));
+        for (let c = 0; c < Math.min(columns, previewColumns); c += 1) {
+          const parts = [];
+          for (const row of grid) {
+            const value = normalizeText(row[c] || '');
+            if (value && parts[parts.length - 1] !== value) parts.push(value);
+          }
+          labels.push(truncate(parts.join(' / ') || ('c' + (c + 1)), 60));
+        }
+        const bodyGrid = tableCellGrid(tableRowsWithoutGutters(Array.from(split.body.rows || []), split.gutters));
+        const cells = bodyGrid[0] || [];
+        for (let c = 0; c < Math.min(cells.length, previewColumns); c += 1) sample.push(truncate(normalizeText(cells[c] || ''), 80));
       } else {
         const headRows = node.tHead && node.tHead.rows.length ? Array.from(node.tHead.rows) : Array.from(node.rows || []).slice(0, 1);
         const grid = tableCellGrid(headRows);
@@ -4492,13 +4909,21 @@
       }
     };
     collect(document, 0);
+    // 双表组件：表体表已通过前面的表头表列出，不再单独算一个 target。
+    const merged = new Set();
     for (const node of nodes) {
       if (found.length >= maxTargets) {
         truncated = true;
         break;
       }
+      if (merged.has(node)) continue;
       if (!isVisible(node)) continue;
       if (node.closest('table') && node.tagName !== 'TABLE' && node.tagName !== 'UL' && node.tagName !== 'OL') continue;
+      let split = null;
+      if (node.tagName === 'TABLE') {
+        split = pairSplitBody(node);
+        if (split) merged.add(split.body);
+      }
       scanned += 1;
       seq += 1;
       const kind = node.tagName === 'TABLE' || node.getAttribute('role') === 'table' || isGridNode(node) ? 'table' : 'list';
@@ -4508,6 +4933,14 @@
         if (isGridNode(node)) {
           rows = gridDataRows(node).length;
           columns = gridHeaderCells(node).length;
+        } else if (split) {
+          // 合并后：行数取表体表，列数取表头/表体（剔除 gutter）的实际列。
+          rows = split.body.rows ? split.body.rows.length : 0;
+          const bodyGrid = tableCellGrid(tableRowsWithoutGutters(Array.from(split.body.rows || []), split.gutters));
+          const headGrid = tableCellGrid(tableRowsWithoutGutters(split.head.tHead ? Array.from(split.head.tHead.rows) : [], split.gutters));
+          columns = 0;
+          for (const row of headGrid) columns = Math.max(columns, row.length);
+          for (const row of bodyGrid) columns = Math.max(columns, row.length);
         } else {
           const bodyRows = node.tBodies && node.tBodies.length ? Array.from(node.tBodies[0].rows) : Array.from(node.rows || []);
           rows = bodyRows.length;
@@ -4527,7 +4960,7 @@
         label: truncate(label, 60),
         rows: rows,
         columns: columns,
-        preview: discoverPreview(node, kind, columns, previewColumns),
+        preview: discoverPreview(node, kind, columns, previewColumns, split),
       });
     }
     return {
@@ -4676,6 +5109,48 @@
     return result;
   }
 
+  /** 表目标归一：表体表反查配对并归一到表头表；普通表保持原样。 */
+  function tableExtractAt(table, maxRows, budget, offset) {
+    const split = splitTableOf(table);
+    if (split) return tableExtract(split.head, maxRows, budget, offset, split);
+    return tableExtract(table, maxRows, budget, offset, null);
+  }
+
+  /**
+   * 容器内按文档序找原生表（含 open shadow root，与 discover 的 collect 同口径）。
+   * 成对的双表只算一个候选（返回表头表），隐藏/布局表跳过。
+   */
+  function tablesIn(root) {
+    const out = [];
+    if (!root || !root.querySelectorAll) return out;
+    const all = [];
+    const seen = new Set();
+    const walk = (scope) => {
+      for (const table of scope.querySelectorAll('table')) {
+        if (!seen.has(table)) { seen.add(table); all.push(table); }
+      }
+      for (const host of scope.querySelectorAll('*')) {
+        if (host.shadowRoot) walk(host.shadowRoot);
+      }
+    };
+    walk(root);
+    const merged = new Set();
+    for (const table of all) {
+      if (merged.has(table) || splitPresentational(table) || !isVisible(table)) continue;
+      const split = pairSplitBody(table);
+      if (split) merged.add(split.body);
+      out.push(table);
+    }
+    return out;
+  }
+
+  /** 容器本身就是/包含列表时返回列表根，供未指定 subcommand 的 extract 兼容旧行为。 */
+  function listRootIn(root) {
+    if (!root || root.nodeType !== 1) return null;
+    if (root.matches && root.matches('ul,ol,[role=list],li,[role=listitem]')) return root;
+    return root.querySelector ? root.querySelector('ul,ol,[role=list],li,[role=listitem]') : null;
+  }
+
   function actionExtract(args) {
     const budget = extractBudgetOf(args);
     const maxRows = budget.maxRows;
@@ -4695,19 +5170,36 @@
     }
     if (args.target != null && args.target !== '') {
       const node = extractTarget(args.target);
-      if (node.tagName === 'TABLE') return tableExtract(node, maxRows, budget, offset);
+      if (node.tagName === 'TABLE') return tableExtractAt(node, maxRows, budget, offset);
       if (isGridNode(node)) return gridExtract(node, maxRows, budget, offset);
       return listExtract(node, maxRows, budget, offset);
     }
+    const scoped = Boolean(args.ref || args.selector);
     let root = null;
-    if (args.ref || args.selector) root = resolveElement(args);
-    else root = document.querySelector('table') || document.querySelector('[role="grid"], [role="treegrid"], .ag-root') || document.querySelector('ul,ol,[role=list]');
+    if (scoped) {
+      root = resolveElement(args);
+    } else {
+      root = document.querySelector('table') || document.querySelector('[role="grid"], [role="treegrid"], .ag-root') || document.querySelector('ul,ol,[role=list]');
+    }
     if (!root) pageError('E_NOT_FOUND', '页面没有可导出的表格或列表');
-    if (root.tagName === 'TABLE') return tableExtract(root, maxRows, budget, offset);
+    if (root.tagName === 'TABLE') return tableExtractAt(root, maxRows, budget, offset);
     if (isGridNode(root)) return gridExtract(root, maxRows, budget, offset);
-    const table = root.querySelector ? root.querySelector('table') : null;
-    if (table) return tableExtract(table, maxRows, budget, offset);
-    return listExtract(root, maxRows, budget, offset);
+    if (!scoped) {
+      // 未指定 selector/ref/target：沿用旧行为取页面第一张表（双表组件会合并），没有表再当列表导出。
+      const firstTable = root.querySelector ? root.querySelector('table') : null;
+      if (firstTable) return tableExtractAt(firstTable, maxRows, budget, offset);
+      return listExtract(root, maxRows, budget, offset);
+    }
+    // 点名了容器（.el-table 之类的组件根或任意 wrapper）：容器里的表（成对双表算一张）才是目标。
+    const tables = tablesIn(root);
+    if (tables.length > 1) {
+      pageError('E_OPTION_AMBIGUOUS', '目标容器内有多张表格，请缩小 selector 或先用 extract discover 选 target', { reason: 'extract_target_ambiguous' });
+    }
+    if (tables.length === 1) return tableExtractAt(tables[0], maxRows, budget, offset);
+    // 容器里没有表但本身/内部有列表：沿用旧行为把 root 当列表容器导出（兼容 extract --selector）。
+    if (listRootIn(root)) return listExtract(root, maxRows, budget, offset);
+    // 容器里既没有表也没有列表：不再静默落成空列表（0.7 基线: extract_structure_invalid）。
+    pageError('E_PAGE_ERROR', '目标不是可导出的表格或列表：selector/ref 需指向 table，或指向包含一张表/列表的容器', { reason: 'extract_structure_invalid' });
   }
 
   // ===========================================================================
@@ -5041,6 +5533,19 @@ const beforeY = window.scrollY;
           return ok(fillFastTarget(input));
         case 'fill-verify':
           return ok(fillVerify(input));
+        case 'fill-select-contents':
+          // 0.7：富文本替换前整段选中编辑器内容（不删节点），随后 insertText 覆盖。
+          return ok(fillSelectContents(input));
+        case 'fill-clear-editor':
+          // 0.7：空值清空富文本——选区 + execCommand('delete')，让自管模型编辑器收到 beforeinput/input。
+          return ok(await fillClearEditor(input));
+        case 'fill-clear-native':
+          // 0.7：空值清空原生 input/textarea——原生 value setter + input 事件。
+          return ok(fillClearNative(input));
+        case 'invalidate-observation':
+          // 0.7：hover 等不产生 DOM mutation 却改变显示的动作之后，丢弃 unchanged 快路基线。
+          state.lastObservation = null;
+          return ok(true);
         case 'focus':
           return ok(actionFocus(input));
         case 'scroll-to':

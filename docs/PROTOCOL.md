@@ -142,10 +142,13 @@ daemon → 扩展：
 * 扩展收到未知 method：回 `E_UNKNOWN_METHOD`。
 * 单实例并发命令不设上限，但扩展应按 tabId 串行执行同一 tab 的命令（实现里用 `Map<tabId, Promise>` 链）。
 
-### 3.4 扩展 → daemon 事件（可选用，MVP 只有一条）
+### 3.4 扩展 → daemon 事件
 ```json
-{ "type": "event", "event": "tab-removed", "params": { "tabId": 123 } }
+{ "type": "event", "event": "tab-removed", "params": { "tabId": 123, "windowId": 456, "isWindowClosing": false } }
+{ "type": "event", "event": "tab-replaced", "params": { "removedTabId": 123, "addedTabId": 124 } }
 ```
+* `tab-removed`（兼容别名 `tab-closed` / `session.tab_closed`）：daemon 校验 owner（只处理当前连接实例的会话）与正整数 tabId；同一 tab 上的会话（含共享参与者）逐个释放并清死缓存；重复事件幂等。`isWindowClosing=true` 表示窗口整体关闭，daemon 仍逐个清理（避免会话泄漏）。
+* `tab-replaced`（别名 `session.tab_replaced`，来自 `chrome.tabs.onReplaced`，prerender / Memory Saver 替换）：daemon 先迁移 Intent WAL 冻结（`IntentLedger.replaceTab`，写 `replace` 帧并落盘），再迁移 `session.tabId/windowId/url/title`、runLog、租约、tab 控制/预占与队列键并 `saveSessions({immediate:true})`；替换后旧 tab 的 `UNKNOWN` 冻结继续命中新 tab（`checkReplay(addedTabId)` 仍返回 `E_LEDGER_PENDING`）。扩展侧先迁移按 tabId 的缓存（受控集合/策略/别名/引用/接管/输入窗口等）再发事件；迁移失败保留旧状态并告警。
 
 ---
 
@@ -985,7 +988,7 @@ bridge click @e3 --trusted      # 后台派发原生输入（无需置前）
 * 目标标签在前台时显示模态确认；目标在后台时在当前活动标签显示右下角 Toast，不抢前台；多个后台请求可堆叠。
 * `borrowConfirm: true` 时，扩展在目标标签页顶部注入确认条（固定定位、白底、两个按钮，
   60s 无响应视为拒绝），用户点「允许」才完成借用；拒绝回 `E_BORROW_DENIED`，超时回 `E_BORROW_TIMEOUT`。同一标签页已由其他会话借用/确认中时回 `E_BORROW_CONFLICT`。
-* 借用期间该 tab 的关闭事件会通知 daemon（`event: tab-removed`），session 随之失效。
+* 借用期间该 tab 的关闭事件会通知 daemon（`event: tab-removed`，含 `windowId`/`isWindowClosing`），session 随之失效；Chrome 标签替换（prerender/Memory Saver）发 `tab-replaced`，daemon 把会话、runLog 与 Intent WAL 冻结迁到新 tabId（见 §3.4）。
 
 ### 16.2 人工协助
 

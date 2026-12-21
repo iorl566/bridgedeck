@@ -187,7 +187,8 @@
       try {
         el = document.querySelector(args.selector);
       } catch {
-        pageError('E_BAD_ARG', `无效的 CSS 选择器: ${args.selector}`);
+        // 0.7 对齐：非法 CSS 选择器统一 E_BAD_ARG（不是 CDP 失败）；补英文关键字便于对端按 0.7 基线 文案检索。
+        pageError('E_BAD_ARG', `无效的 CSS 选择器（invalid CSS selector）: ${args.selector}`);
       }
       if (!el) pageError('E_NOT_FOUND', `找不到匹配选择器的元素: ${args.selector}`);
       if (!el.isConnected) pageError('E_NOT_FOUND', `元素已脱离文档: ${args.selector}`);

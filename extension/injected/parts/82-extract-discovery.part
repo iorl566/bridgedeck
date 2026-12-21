@@ -1,4 +1,4 @@
-  function discoverPreview(node, kind, columns, previewColumns) {
+  function discoverPreview(node, kind, columns, previewColumns, split) {
     const labels = [];
     const sample = [];
     if (kind === 'table') {
@@ -8,6 +8,21 @@
         if (firstRow) {
           for (const cell of gridRowCells(firstRow).slice(0, previewColumns)) sample.push(truncate(normalizeText(cell.textContent || ''), 80));
         }
+      } else if (split) {
+        // 合并双表：列名来自表头表（跳过 gutter），样例行来自表体表首行（跳过 gutter）。
+        const headRows = split.head.tHead ? Array.from(split.head.tHead.rows) : [];
+        const grid = tableCellGrid(tableRowsWithoutGutters(headRows, split.gutters));
+        for (let c = 0; c < Math.min(columns, previewColumns); c += 1) {
+          const parts = [];
+          for (const row of grid) {
+            const value = normalizeText(row[c] || '');
+            if (value && parts[parts.length - 1] !== value) parts.push(value);
+          }
+          labels.push(truncate(parts.join(' / ') || ('c' + (c + 1)), 60));
+        }
+        const bodyGrid = tableCellGrid(tableRowsWithoutGutters(Array.from(split.body.rows || []), split.gutters));
+        const cells = bodyGrid[0] || [];
+        for (let c = 0; c < Math.min(cells.length, previewColumns); c += 1) sample.push(truncate(normalizeText(cells[c] || ''), 80));
       } else {
         const headRows = node.tHead && node.tHead.rows.length ? Array.from(node.tHead.rows) : Array.from(node.rows || []).slice(0, 1);
         const grid = tableCellGrid(headRows);
@@ -52,13 +67,21 @@
       }
     };
     collect(document, 0);
+    // 双表组件：表体表已通过前面的表头表列出，不再单独算一个 target。
+    const merged = new Set();
     for (const node of nodes) {
       if (found.length >= maxTargets) {
         truncated = true;
         break;
       }
+      if (merged.has(node)) continue;
       if (!isVisible(node)) continue;
       if (node.closest('table') && node.tagName !== 'TABLE' && node.tagName !== 'UL' && node.tagName !== 'OL') continue;
+      let split = null;
+      if (node.tagName === 'TABLE') {
+        split = pairSplitBody(node);
+        if (split) merged.add(split.body);
+      }
       scanned += 1;
       seq += 1;
       const kind = node.tagName === 'TABLE' || node.getAttribute('role') === 'table' || isGridNode(node) ? 'table' : 'list';
@@ -68,6 +91,14 @@
         if (isGridNode(node)) {
           rows = gridDataRows(node).length;
           columns = gridHeaderCells(node).length;
+        } else if (split) {
+          // 合并后：行数取表体表，列数取表头/表体（剔除 gutter）的实际列。
+          rows = split.body.rows ? split.body.rows.length : 0;
+          const bodyGrid = tableCellGrid(tableRowsWithoutGutters(Array.from(split.body.rows || []), split.gutters));
+          const headGrid = tableCellGrid(tableRowsWithoutGutters(split.head.tHead ? Array.from(split.head.tHead.rows) : [], split.gutters));
+          columns = 0;
+          for (const row of headGrid) columns = Math.max(columns, row.length);
+          for (const row of bodyGrid) columns = Math.max(columns, row.length);
         } else {
           const bodyRows = node.tBodies && node.tBodies.length ? Array.from(node.tBodies[0].rows) : Array.from(node.rows || []);
           rows = bodyRows.length;
@@ -87,7 +118,7 @@
         label: truncate(label, 60),
         rows: rows,
         columns: columns,
-        preview: discoverPreview(node, kind, columns, previewColumns),
+        preview: discoverPreview(node, kind, columns, previewColumns, split),
       });
     }
     return {
@@ -236,6 +267,48 @@
     return result;
   }
 
+  /** 表目标归一：表体表反查配对并归一到表头表；普通表保持原样。 */
+  function tableExtractAt(table, maxRows, budget, offset) {
+    const split = splitTableOf(table);
+    if (split) return tableExtract(split.head, maxRows, budget, offset, split);
+    return tableExtract(table, maxRows, budget, offset, null);
+  }
+
+  /**
+   * 容器内按文档序找原生表（含 open shadow root，与 discover 的 collect 同口径）。
+   * 成对的双表只算一个候选（返回表头表），隐藏/布局表跳过。
+   */
+  function tablesIn(root) {
+    const out = [];
+    if (!root || !root.querySelectorAll) return out;
+    const all = [];
+    const seen = new Set();
+    const walk = (scope) => {
+      for (const table of scope.querySelectorAll('table')) {
+        if (!seen.has(table)) { seen.add(table); all.push(table); }
+      }
+      for (const host of scope.querySelectorAll('*')) {
+        if (host.shadowRoot) walk(host.shadowRoot);
+      }
+    };
+    walk(root);
+    const merged = new Set();
+    for (const table of all) {
+      if (merged.has(table) || splitPresentational(table) || !isVisible(table)) continue;
+      const split = pairSplitBody(table);
+      if (split) merged.add(split.body);
+      out.push(table);
+    }
+    return out;
+  }
+
+  /** 容器本身就是/包含列表时返回列表根，供未指定 subcommand 的 extract 兼容旧行为。 */
+  function listRootIn(root) {
+    if (!root || root.nodeType !== 1) return null;
+    if (root.matches && root.matches('ul,ol,[role=list],li,[role=listitem]')) return root;
+    return root.querySelector ? root.querySelector('ul,ol,[role=list],li,[role=listitem]') : null;
+  }
+
   function actionExtract(args) {
     const budget = extractBudgetOf(args);
     const maxRows = budget.maxRows;
@@ -255,19 +328,36 @@
     }
     if (args.target != null && args.target !== '') {
       const node = extractTarget(args.target);
-      if (node.tagName === 'TABLE') return tableExtract(node, maxRows, budget, offset);
+      if (node.tagName === 'TABLE') return tableExtractAt(node, maxRows, budget, offset);
       if (isGridNode(node)) return gridExtract(node, maxRows, budget, offset);
       return listExtract(node, maxRows, budget, offset);
     }
+    const scoped = Boolean(args.ref || args.selector);
     let root = null;
-    if (args.ref || args.selector) root = resolveElement(args);
-    else root = document.querySelector('table') || document.querySelector('[role="grid"], [role="treegrid"], .ag-root') || document.querySelector('ul,ol,[role=list]');
+    if (scoped) {
+      root = resolveElement(args);
+    } else {
+      root = document.querySelector('table') || document.querySelector('[role="grid"], [role="treegrid"], .ag-root') || document.querySelector('ul,ol,[role=list]');
+    }
     if (!root) pageError('E_NOT_FOUND', '页面没有可导出的表格或列表');
-    if (root.tagName === 'TABLE') return tableExtract(root, maxRows, budget, offset);
+    if (root.tagName === 'TABLE') return tableExtractAt(root, maxRows, budget, offset);
     if (isGridNode(root)) return gridExtract(root, maxRows, budget, offset);
-    const table = root.querySelector ? root.querySelector('table') : null;
-    if (table) return tableExtract(table, maxRows, budget, offset);
-    return listExtract(root, maxRows, budget, offset);
+    if (!scoped) {
+      // 未指定 selector/ref/target：沿用旧行为取页面第一张表（双表组件会合并），没有表再当列表导出。
+      const firstTable = root.querySelector ? root.querySelector('table') : null;
+      if (firstTable) return tableExtractAt(firstTable, maxRows, budget, offset);
+      return listExtract(root, maxRows, budget, offset);
+    }
+    // 点名了容器（.el-table 之类的组件根或任意 wrapper）：容器里的表（成对双表算一张）才是目标。
+    const tables = tablesIn(root);
+    if (tables.length > 1) {
+      pageError('E_OPTION_AMBIGUOUS', '目标容器内有多张表格，请缩小 selector 或先用 extract discover 选 target', { reason: 'extract_target_ambiguous' });
+    }
+    if (tables.length === 1) return tableExtractAt(tables[0], maxRows, budget, offset);
+    // 容器里没有表但本身/内部有列表：沿用旧行为把 root 当列表容器导出（兼容 extract --selector）。
+    if (listRootIn(root)) return listExtract(root, maxRows, budget, offset);
+    // 容器里既没有表也没有列表：不再静默落成空列表（0.7 基线: extract_structure_invalid）。
+    pageError('E_PAGE_ERROR', '目标不是可导出的表格或列表：selector/ref 需指向 table，或指向包含一张表/列表的容器', { reason: 'extract_structure_invalid' });
   }
 
   // ===========================================================================

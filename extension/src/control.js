@@ -102,10 +102,46 @@ function uuid() {
 function ensure(tabId) {
   let state = states.get(tabId);
   if (!state) {
-    state = { policy: 'target', contextId: null, observationId: null, generation: 0, strictUsed: new Set(), refSignatures: new Map() };
+    state = {
+      policy: 'target',
+      contextId: null,
+      observationId: null,
+      generation: 0,
+      strictUsed: new Set(),
+      refSignatures: new Map(),
+      // 上次成功 sync 的全文（0.7 对齐）：页面库走 unchanged 快路时不回文本，用这份缓存补齐 observation.text。
+      syncCache: null,
+      // hover/emulate 后页面可能改版而 DOM revision 未变：下一次 sync 强制重新采集。
+      forceSync: false,
+    };
     states.set(tabId, state);
   }
   return state;
+}
+
+/**
+ * hover/emulate 成功后调用：CSS `:hover` 可以只改显示不产生 DOM mutation，
+ * 旧的 observation 令牌不能继续为动作背书（对齐 0.7 基线：hover/emulate 清掉 baseline）。
+ * - observationId 置空 → 带旧 --observation 的动作返回 E_OBSERVATION_STALE；
+ * - contextId 保留 → 带 ref 的定向动作仍可用（不要求先 sync）；
+ * - forceSync → 下一次 cooperate.sync 强制重新采集（不依赖页面库是否支持失效命令）。
+ */
+export function noteObservationStale(tabId) {
+  if (!Number.isInteger(tabId)) return;
+  const state = states.get(tabId);
+  if (!state) return;
+  state.observationId = null;
+  state.observationStaleAt = Date.now();
+  state.forceSync = true;
+  log('observation 已失效（等待重新 cooperate sync）tab=' + tabId);
+}
+
+/** 页面库 unchanged 快路只回标记不回全文：从本轮结果里取全文，取不到返回 null（需要 hydrate/重采）。 */
+function observationTextOf(observation) {
+  if (!observation || typeof observation !== 'object') return null;
+  if (observation.unchanged === true) return null;
+  if (typeof observation.observation !== 'string') return null;
+  return observation.observation;
 }
 
 // takeover 的显示状态由 takeover.js 持有；通过注册读取避免 cooperation ↔ takeover 循环依赖。
@@ -256,7 +292,49 @@ export async function cooperateSync(params = {}) {
       : state.policy;
   state.policy = requested;
   await ensureSessionContentScripts(tabId).catch(() => {});
-  const observation = await execPage(tabId, 'observe', { probeHover: params.probeHover === true });
+ // hover/emulate 之后强制重新采集；页面库 unchanged 快路不回全文时用上次 sync 的缓存补齐（0.7 对齐）。
+  const forceSync = state.forceSync === true;
+  let observation = await execPage(tabId, 'observe', {
+    probeHover: params.probeHover === true,
+    ...(forceSync ? { force: true } : {}),
+  });
+  let observedText = observationTextOf(observation);
+  let hydratedFromCache = false;
+  if (observedText == null) {
+    const cached = state.syncCache;
+    const observedUrl = observation && typeof observation.url === 'string' ? observation.url : '';
+    const cacheUsable = Boolean(cached && typeof cached.text === 'string'
+      && (!observedUrl || !cached.url || cached.url === observedUrl));
+    if (cacheUsable) {
+      observedText = cached.text;
+      hydratedFromCache = true;
+    } else {
+  // 没有可用缓存（首次 sync / 导航后 / URL 已变）：强制重采一次全文，绝不返回空文本。
+      observation = await execPage(tabId, 'observe', { probeHover: params.probeHover === true, force: true });
+      observedText = observationTextOf(observation);
+      if (observedText == null) observedText = String((observation && observation.observation) || '');
+    }
+  }
+  state.forceSync = false;
+  const pageUrl = observation && observation.url
+    ? observation.url
+    : ((state.syncCache && state.syncCache.url) || '');
+  const pageTitle = observation && observation.title
+    ? observation.title
+    : ((state.syncCache && state.syncCache.title) || '');
+  if (!hydratedFromCache) {
+    state.syncCache = {
+      text: observedText,
+      url: pageUrl,
+      title: pageTitle,
+      refs: observation && typeof observation.refs === 'number' ? observation.refs : 0,
+      at: Date.now(),
+    };
+  } else if (state.syncCache) {
+    state.syncCache.at = Date.now();
+    if (pageUrl && !state.syncCache.url) state.syncCache.url = pageUrl;
+  }
+  if (!observation || typeof observation !== 'object') observation = {};
   const media = await execPage(tabId, 'media-progress', {}).catch(() => null);
  // 协作读取：字段/媒体/焦点/文本尾部；内容脚本不可用时返回 null，不阻断 sync。
   const cooperation = await readCooperationFrames(tabId).catch(() => null);
@@ -272,7 +350,7 @@ export async function cooperateSync(params = {}) {
   state.observedAt = Date.now();
   state.revision = Number.isInteger(observation.revision) ? observation.revision : null;
  // DOM revision 走 revision-chain：同文档取 max，换文档按文档重置（不是回退）。
-  const revisionRecord = observeControlRevisions(tabId, { revision: state.revision, document: observation.url || '' });
+  const revisionRecord = observeControlRevisions(tabId, { revision: state.revision, document: pageUrl || '' });
  // controller 状态对齐：暂停 → held；借用中的用户标签页 → borrowed；其余 → agent。
   const takeoverBefore = getTakeoverState(tabId);
   const controlledBefore = await readControlledTabs().catch(() => []);
@@ -377,14 +455,15 @@ export async function cooperateSync(params = {}) {
       staleSide: snapshot.revisions.staleSide,
       four: authorityFour,
     },
-    url: observation.url,
-    title: observation.title,
+    url: pageUrl,
+    title: pageTitle,
     media,
     cooperation,
+    ...(hydratedFromCache ? { unchanged: true } : {}),
     evidence: {
       observedAt: state.observedAt,
-      url: observation.url,
-      title: observation.title,
+      url: pageUrl,
+      title: pageTitle,
       refs: observation.refs,
       generation: state.generation,
       contextId: state.contextId,
@@ -393,8 +472,10 @@ export async function cooperateSync(params = {}) {
     },
     observation: {
       observation_id: state.observationId,
-      text: foldObservation(observation.observation, params.matchText, params.contextLines),
+      text: foldObservation(observedText, params.matchText, params.contextLines),
       refs: observation.refs,
+      // 页面库走 unchanged 快路时用本 tab 上次全文补齐：显式标记，消费方可区分“缓存全文”与“本次重采”。
+      ...(hydratedFromCache ? { unchanged: true, hydrated: true } : {}),
     },
     node_scope: {
       ...summarizeNodeSignatures([...state.refSignatures.values()]),
@@ -575,6 +656,9 @@ export function noteNavigation(tabId) {
   if (!state) return;
   state.contextId = null;
   state.observationId = null;
+  // 文档已替换：上一页的 sync 缓存不能拿来 hydrate 新页面。
+  state.syncCache = null;
+  state.forceSync = false;
   state.generation = bumpControlGeneration(tabId);
  // 文档替换：frameEpoch + epoch 一起推进；DOM revision 由下一次 observe 按文档重置。
   bumpRevisions(tabId, { frameEpoch: 1, epoch: 1 });

@@ -307,6 +307,14 @@
     const explicit = normalizeText(el.getAttribute('role') || '').toLowerCase().split(/\s+/)[0];
     if (explicit === 'none' || explicit === 'presentation') return null;
     if (explicit) return explicit;
+    // 0.7 对齐（#20/#23）：contenteditable 编辑宿主作为 textbox，让 observe 给出可 fill 的 @eN；
+    // 编辑器内部的段落/格式标签只保留标签语义（p→paragraph 等），不再走下面的按钮启发式
+    // （否则带 tabindex/btn 类名的可编辑块会被误判成 button，编辑器本身反而没有 ref）。
+    // contenteditable="false" 的内嵌控件 isContentEditable=false，仍走常规分支保留 ref。
+    if (el.isContentEditable === true) {
+      if (el.parentElement && el.parentElement.isContentEditable === true) return TAG_ROLES[el.tagName] || null;
+      return 'textbox';
+    }
     const tag = el.tagName;
     if (tag === 'INPUT') {
       const type = normalizeText(el.getAttribute('type') || 'text').toLowerCase();

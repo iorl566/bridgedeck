@@ -1,71 +1,102 @@
-  function parseKey(rawKey) {
-    const parts = String(rawKey || '').split('+').map((part) => part.trim()).filter(Boolean);
-    const main = parts.pop() || '';
-    const modifiers = { ctrlKey: false, altKey: false, shiftKey: false, metaKey: false };
-    for (const part of parts) {
-      const lower = part.toLowerCase();
-      if (lower === 'ctrl' || lower === 'control') modifiers.ctrlKey = true;
-      else if (lower === 'alt' || lower === 'option') modifiers.altKey = true;
-      else if (lower === 'shift') modifiers.shiftKey = true;
-      else if (lower === 'meta' || lower === 'win' || lower === 'cmd' || lower === 'super') modifiers.metaKey = true;
-    }
-    const aliases = {
-      space: ' ',
-      spacebar: ' ',
-      esc: 'Escape',
-      escape: 'Escape',
-      enter: 'Enter',
-      return: 'Enter',
-      tab: 'Tab',
-      backspace: 'Backspace',
-      del: 'Delete',
-      delete: 'Delete',
-      insert: 'Insert',
-      up: 'ArrowUp',
-      down: 'ArrowDown',
-      left: 'ArrowLeft',
-      right: 'ArrowRight',
-      arrowup: 'ArrowUp',
-      arrowdown: 'ArrowDown',
-      arrowleft: 'ArrowLeft',
-      arrowright: 'ArrowRight',
-      home: 'Home',
-      end: 'End',
-      pageup: 'PageUp',
-      pagedown: 'PageDown',
-    };
-    const lower = main.toLowerCase();
-    const key = aliases[lower] || main;
-    // US 布局标点的物理 code：快捷键常检查 event.code，不能把 '/' 直接当 code。
-    const punctuation = {
-      '`': 'Backquote', '~': 'Backquote',
-      '-': 'Minus', '_': 'Minus',
-      '=': 'Equal', '+': 'Equal',
-      '[': 'BracketLeft', '{': 'BracketLeft',
-      ']': 'BracketRight', '}': 'BracketRight',
-      '\\': 'Backslash', '|': 'Backslash',
-      ';': 'Semicolon', ':': 'Semicolon',
-      "'": 'Quote', '"': 'Quote',
-      ',': 'Comma', '<': 'Comma',
-      '.': 'Period', '>': 'Period',
-      '/': 'Slash', '?': 'Slash',
-    };
-    const shiftedPunctuation = '~_+{}|:"<>?';
-    let code = '';
-    if (/^[a-z]$/i.test(key)) code = `Key${key.toUpperCase()}`;
-    else if (/^\d$/.test(key)) code = `Digit${key}`;
-    else if (key === ' ') code = 'Space';
-    else if (/^F([1-9]|1[0-2])$/i.test(key)) code = key.toUpperCase();
-    else if (punctuation[key]) {
-      code = punctuation[key];
-      if (shiftedPunctuation.includes(key)) modifiers.shiftKey = true;
-    } else code = key;
-    return { key, code, modifiers };
+  // <press-key>
+  // 与 extension/src/tools/keyboard.js 同口径的 US 布局按键解析（纯函数，可单测；对齐 0.7 基线）。
+  // 关键：Shift+a → key 'A'、Shift+1 → '!'、Shift+; → ':'，但物理 code 仍是原键（KeyA/Digit1/Semicolon）。
+  const PRESS_SHIFTED_DIGITS = {
+    '1': '!', '2': '@', '3': '#', '4': '$', '5': '%', '6': '^', '7': '&', '8': '*', '9': '(', '0': ')',
+  };
+  const PRESS_SHIFTED_BASE = {
+    '`': '~', '-': '_', '=': '+', '[': '{', ']': '}', '\\': '|', ';': ':', "'": '"', ',': '<', '.': '>', '/': '?',
+  };
+  const PRESS_PUNCTUATION = {
+    '`': 'Backquote', '~': 'Backquote',
+    '-': 'Minus', '_': 'Minus',
+    '=': 'Equal', '+': 'Equal',
+    '[': 'BracketLeft', '{': 'BracketLeft',
+    ']': 'BracketRight', '}': 'BracketRight',
+    '\\': 'Backslash', '|': 'Backslash',
+    ';': 'Semicolon', ':': 'Semicolon',
+    "'": 'Quote', '"': 'Quote',
+    ',': 'Comma', '<': 'Comma',
+    '.': 'Period', '>': 'Period',
+    '/': 'Slash', '?': 'Slash',
+  };
+  const PRESS_KEY_ALIASES = {
+    space: ' ', spacebar: ' ', esc: 'Escape', escape: 'Escape', enter: 'Enter', return: 'Enter',
+    tab: 'Tab', backspace: 'Backspace', del: 'Delete', delete: 'Delete', insert: 'Insert',
+    up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight',
+    arrowup: 'ArrowUp', arrowdown: 'ArrowDown', arrowleft: 'ArrowLeft', arrowright: 'ArrowRight',
+    home: 'Home', end: 'End', pageup: 'PageUp', pagedown: 'PageDown',
+  };
+  function pressModifierOf(token) {
+    const lower = String(token == null ? '' : token).trim().toLowerCase();
+    if (lower === 'ctrl' || lower === 'control') return 'ctrl';
+    if (lower === 'alt' || lower === 'option' || lower === 'opt') return 'alt';
+    if (lower === 'shift') return 'shift';
+    if (lower === 'meta' || lower === 'cmd' || lower === 'command' || lower === 'win' || lower === 'super') return 'meta';
+    return null;
   }
+  function parseKey(rawKey, explicitModifiers) {
+    const raw = String(rawKey == null ? '' : rawKey);
+    const parts = raw.split('+').map((part) => part.trim()).filter((part) => part.length > 0);
+    // 末尾 '+' 仅当前面全是修饰键时是基础键（Shift++ / Ctrl+Shift++）。
+    if (/\+\s*\+\s*$/.test(raw) && parts.length > 0 && parts.every((part) => pressModifierOf(part))) parts.push('+');
+    const flags = { ctrlKey: false, altKey: false, shiftKey: false, metaKey: false };
+    const modifierNames = [];
+    const setModifier = (name) => {
+      flags[name + 'Key'] = true;
+      if (!modifierNames.includes(name)) modifierNames.push(name);
+    };
+    let main = '';
+    if (parts.length <= 1) {
+      main = parts.length === 1 ? parts[0] : raw.trim();
+    } else {
+      let base = null;
+      for (const part of parts) {
+        const mod = pressModifierOf(part);
+        if (mod) setModifier(mod);
+        else base = part;
+      }
+      main = base == null ? parts[parts.length - 1] : base;
+    }
+    const extra = Array.isArray(explicitModifiers) ? explicitModifiers : [];
+    for (const token of extra) {
+      const mod = pressModifierOf(token);
+      if (mod) setModifier(mod);
+    }
+    const lower = main.toLowerCase();
+    let key = Object.prototype.hasOwnProperty.call(PRESS_KEY_ALIASES, lower) ? PRESS_KEY_ALIASES[lower] : main;
+    let code = '';
+    if (/^[a-z]$/i.test(key)) {
+      const upper = key.toUpperCase();
+      key = flags.shiftKey ? upper : key;
+      code = 'Key' + upper;
+    } else if (/^\d$/.test(key)) {
+      code = 'Digit' + key;
+      if (flags.shiftKey) key = PRESS_SHIFTED_DIGITS[key] || key;
+    } else if (key === ' ') {
+      code = 'Space';
+    } else if (/^F([1-9]|1[0-2])$/i.test(key)) {
+      key = key.toUpperCase();
+      code = key;
+    } else if (Object.prototype.hasOwnProperty.call(PRESS_PUNCTUATION, key)) {
+      code = PRESS_PUNCTUATION[key];
+      if (flags.shiftKey && Object.prototype.hasOwnProperty.call(PRESS_SHIFTED_BASE, key)) key = PRESS_SHIFTED_BASE[key];
+    } else if (key.length === 1) {
+      // 无物理键位的单字符（!、@ 等）：按字面输出，不伪造 code（对齐 0.7）。
+      code = '';
+    } else {
+      // 兼容旧行为：未收录的多字符键名按字面 code 派发。
+      code = key;
+    }
+    return { key, code, modifiers: flags, modifierNames };
+  }
+  // </press-key>
 
   async function actionPress(args) {
     if (typeof args.key !== 'string' || !args.key) pageError('E_BAD_ARG', 'press 需要 key');
-    const hasTarget = Boolean(args.ref || args.selector);
+    // 0.7 对齐：先校验/解析按键，再解析目标（未知键不会先触碰目标）。
+    const parsed = parseKey(args.key, args.modifiers);
+    const hasTarget = Boolean(args.ref || args.selector || args.text);
     const target = hasTarget ? resolveElement(args) : document.activeElement || document.body;
     if (hasTarget) {
       scrollIntoView(target);
@@ -78,7 +109,7 @@
       if (!target.isConnected) pageError('E_NOT_ACTIONABLE', '目标在聚焦时被替换（detached）');
     }
     if (!target) pageError('E_NOT_FOUND', '页面没有可聚焦元素');
-    const { key, code, modifiers } = parseKey(args.key);
+    const { key, code, modifiers, modifierNames } = parsed;
     const init = { key, code, bubbles: true, cancelable: true, composed: true, ...modifiers };
     const down = new KeyboardEvent('keydown', init);
     const keypressable = key.length === 1 || key === 'Enter';
@@ -88,7 +119,27 @@
     target.dispatchEvent(down);
     if (press) target.dispatchEvent(press);
     target.dispatchEvent(up);
-    return { ok: true };
+    // 回包与可信路径同口径：实际派发的 key/code/modifiers（对齐 0.7 press 回包）。
+    return { ok: true, key, code, modifiers: modifierNames };
+  }
+
+  /** 非空富文本 --no-clear 追加：把选区折叠到编辑器末尾（不选中内容、不清空）。 */
+  function placeEditorCaretAtEnd(el) {
+    if (!el) return false;
+    const doc = el.ownerDocument || document;
+    let selection = null;
+    try { selection = doc.getSelection(); } catch { selection = null; }
+    if (!selection) return false;
+    try {
+      const range = doc.createRange();
+      range.selectNodeContents(el);
+      range.collapse(false);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   /** 与 src/tools/focus-state.js 同语义：document.activeElement 只看 shadow host，必须逐层查 shadow root。 */
@@ -267,10 +318,20 @@
     const type = String(el.type || '').toLowerCase();
     const isCe = el.isContentEditable === true;
     if (tag !== 'input' && tag !== 'textarea' && !isCe) pageError('E_TARGET_NOT_FILLABLE', '目标不可填写');
+    // 0.7 对齐：contenteditable 只接受编辑宿主（editor root）；内部段落/span（如 Draft.js 段落）不是 fill 目标。
+    if (isCe && el.parentElement && el.parentElement.isContentEditable === true) {
+      pageError('E_TARGET_NOT_FILLABLE', '目标不是编辑宿主：请填写可编辑区域的根节点（editor root），而不是内部段落或 span');
+    }
     if (el.disabled === true || el.readOnly === true) pageError('E_TARGET_NOT_FILLABLE', '目标已禁用或只读');
     const textLike = isCe || tag === 'textarea' || (tag === 'input' && ['', 'text', 'search', 'url', 'tel', 'email', 'password', 'number'].includes(type));
     if (!textLike) return { ok: true, textLike: false, reason: 'programmatic-only', inputType: type };
     const emptyState = fillEmptyStateOf(el);
+    // 追加（--no-clear）时期望值 = 写入前文本 + 新值（0.7）：把写入前文本带回扩展用于 fill-verify；
+    // 敏感字段（password / 敏感 autocomplete）不回传，避免把旧密码带出页面。
+    const beforeText = tag === 'input' || tag === 'textarea'
+      ? String(el.value == null ? '' : el.value)
+      : (isCe ? editableNormalizedText(el) : '');
+    const beforeField = sensitiveField(el) ? {} : { before: beforeText };
     const box = el.getBoundingClientRect();
     const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
     const ownOverlay = !!(hit && hit.closest && hit.closest('[id^="__bb_"]'));
@@ -282,15 +343,38 @@
       const iy = Math.max(0, Math.min(box.bottom, hb.bottom) - Math.max(box.top, hb.top));
       occluding = (ix * iy) / Math.max(1, box.width * box.height) > 0.9;
     }
+    const doc = el.ownerDocument || document;
+    // 0.7 对齐（iframe body 编辑宿主）：文档没有焦点时 activeElement 仍会报告 body，
+    // 不能据此认为编辑宿主已聚焦，必须显式 focus()；同时把 hasFocus 回报给扩展（决定是否需要后台冲刷焦点）。
+    const idleBody = el === doc.body && typeof doc.hasFocus === 'function' && doc.hasFocus() !== true;
+    const hadFocus = isElementFocused(el);
+    const hasFocus = () => (typeof doc.hasFocus === 'function' ? doc.hasFocus() === true : true);
     if (occluding) {
-      try { el.focus({ preventScroll: false }); } catch { /* 忽略 */ }
+      if ((!hadFocus || idleBody) && typeof el.focus === 'function') {
+        try { el.focus({ preventScroll: false }); } catch { /* 忽略 */ }
+      }
       try { if (args.noClear !== true && typeof el.select === 'function') el.select(); } catch { /* 忽略 */ }
-      return { ok: true, textLike: true, occluded: true, reason: 'occluded', focused: isElementFocused(el), hadValue: emptyState.empty !== true };
+      return { ok: true, textLike: true, occluded: true, reason: 'occluded', focused: isElementFocused(el), hasFocus: hasFocus(), hadValue: emptyState.empty !== true, ...beforeField };
     }
     markAgentInput();
-    try { el.focus({ preventScroll: false }); } catch { /* 忽略 */ }
+    if (!hadFocus || idleBody) {
+      try { el.focus({ preventScroll: false }); } catch { /* 忽略 */ }
+    }
     // 只有焦点真的落在目标上才放 caret：ProseMirror 空占位段落需要段落内落点。
-    if (isElementFocused(el)) placeEditorCaret(el, emptyState);
+    if (isElementFocused(el)) {
+      placeEditorCaret(el, emptyState);
+      // --no-clear 追加（0.7 Step1）：原生控件把 caret 放到 value 末尾；非空富文本把选区折叠到编辑器末尾。
+      if (args.noClear === true) {
+        if (tag === 'input' || tag === 'textarea') {
+          try {
+            const end = String(el.value == null ? '' : el.value).length;
+            if (typeof el.setSelectionRange === 'function') el.setSelectionRange(end, end);
+          } catch { /* number/date 等不支持 selection 的 input */ }
+        } else if (isCe && emptyState.empty !== true) {
+          placeEditorCaretAtEnd(el);
+        }
+      }
+    }
     try { if (args.noClear !== true && typeof el.select === 'function') el.select(); } catch { /* 忽略 */ }
     const caret = isCe ? fillCaretStateOf(el, emptyState) : null;
     return {
@@ -299,7 +383,9 @@
       tag: tag,
       type: type,
       focused: isElementFocused(el),
+      hasFocus: hasFocus(),
       hadValue: emptyState.empty !== true,
+      ...beforeField,
       ...(caret ? {
         editorEmpty: caret.editorEmpty,
         editorDecorated: caret.decorated,
@@ -342,6 +428,117 @@
         editorEmptyReason: emptyState.reason,
       } : {}),
     };
+  }
+
+  /**
+   * 0.7 富文本替换：选中编辑器全部内容并校验“选区覆盖全部内容、起止都在编辑器内”。
+   * 只改选区、不改 DOM；扩展在 insertText 前调用，确保 Draft.js 等自管模型编辑器把新值当作替换。
+   */
+  function fillSelectContents(args) {
+    const el = resolveElement(args);
+    if (!el || el.isContentEditable !== true) pageError('E_TARGET_NOT_FILLABLE', '目标不是 contenteditable 编辑宿主');
+    if (el.parentElement && el.parentElement.isContentEditable === true) pageError('E_TARGET_NOT_FILLABLE', '目标不是编辑宿主：请填写可编辑区域的根节点（editor root）');
+    if (el.isConnected !== true) pageError('E_NOT_ACTIONABLE', '目标已脱离文档');
+    const doc = el.ownerDocument || document;
+    const root = typeof el.getRootNode === 'function' ? el.getRootNode() : doc;
+    if (root.activeElement !== el) pageError('E_NOT_ACTIONABLE', '编辑宿主没有焦点，无法选中内容', { reason: 'focus-lost', dispatched: false });
+    let selection = null;
+    try { selection = doc.getSelection(); } catch { selection = null; }
+    if (!selection) pageError('E_NOT_ACTIONABLE', '文档没有可用的选区');
+    const range = doc.createRange();
+    range.selectNodeContents(el);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    const current = selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
+    let collapsed = true;
+    let covers = false;
+    if (current) {
+      collapsed = current.collapsed === true;
+      if (!collapsed && el.contains(current.startContainer) && el.contains(current.endContainer)) {
+        let outside = '';
+        try {
+          const head = doc.createRange();
+          head.selectNodeContents(el);
+          head.setEnd(current.startContainer, current.startOffset);
+          const tail = doc.createRange();
+          tail.selectNodeContents(el);
+          tail.setStart(current.endContainer, current.endOffset);
+          outside = head.toString() + tail.toString();
+        } catch {
+          outside = '\u0001';
+        }
+        covers = /\S/.test(outside) === false;
+      }
+    }
+    return {
+      ok: true,
+      selected: collapsed !== true,
+      collapsed,
+      coversContents: covers === true,
+      focused: true,
+      textLength: editableNormalizedText(el).length,
+    };
+  }
+
+  /**
+   * 0.7 富文本空值清空：选区整段选中 + execCommand('delete')。
+   * 让自管模型编辑器收到 beforeinput/input（deleteContentBackward）；不直接删 DOM 节点。
+   * 等两拍微任务再读回（对齐 0.7 FILL_CLEAR_FUNCTION 后 revalidate 的时机，给 React/Draft 重渲染留一拍）。
+   */
+  async function fillClearEditor(args) {
+    const el = resolveElement(args);
+    if (!el || el.isContentEditable !== true) pageError('E_TARGET_NOT_FILLABLE', '目标不是 contenteditable 编辑宿主');
+    if (el.parentElement && el.parentElement.isContentEditable === true) pageError('E_TARGET_NOT_FILLABLE', '目标不是编辑宿主：请填写可编辑区域的根节点（editor root）');
+    if (el.isConnected !== true) pageError('E_NOT_ACTIONABLE', '目标已脱离文档');
+    const doc = el.ownerDocument || document;
+    const root = typeof el.getRootNode === 'function' ? el.getRootNode() : doc;
+    if (root.activeElement !== el) pageError('E_NOT_ACTIONABLE', '编辑宿主没有焦点，无法清空', { reason: 'focus-lost', dispatched: false });
+    const before = editableNormalizedText(el);
+    let deleted = false;
+    let selection = null;
+    try { selection = doc.getSelection(); } catch { selection = null; }
+    if (selection) {
+      try {
+        const range = doc.createRange();
+        range.selectNodeContents(el);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        deleted = doc.execCommand('delete') === true;
+      } catch {
+        deleted = false;
+      }
+    }
+    await Promise.resolve();
+    await Promise.resolve();
+    const after = editableNormalizedText(el);
+    return {
+      ok: true,
+      deleted,
+      cleared: before !== '' && after === '',
+      beforeLength: before.length,
+      afterLength: after.length,
+      empty: fillEmptyStateOf(el).empty === true,
+      value: after,
+    };
+  }
+
+  /**
+   * 0.7 原生输入框空值清空：原生 value setter（绕过 React/Vue 的 value 劫持）+ input 事件。
+   * 只派发 input（change 由既有流程/读回负责，避免多派一次）。
+   */
+  function fillClearNative(args) {
+    const el = resolveElement(args);
+    const tag = el && el.tagName ? el.tagName.toLowerCase() : '';
+    if (tag !== 'input' && tag !== 'textarea') pageError('E_TARGET_NOT_FILLABLE', '目标不是输入控件');
+    if (el.disabled === true || el.readOnly === true) pageError('E_TARGET_NOT_FILLABLE', '目标已禁用或只读');
+    const proto = tag === 'textarea' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    const descriptor = Object.getOwnPropertyDescriptor(proto, 'value');
+    const before = String(el.value == null ? '' : el.value);
+    if (descriptor && typeof descriptor.set === 'function') descriptor.set.call(el, '');
+    else el.value = '';
+    const after = String(el.value == null ? '' : el.value);
+    el.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+    return { ok: true, cleared: before !== '', value: after, empty: after === '' };
   }
 
   function assertRowAnchor(el, args) {

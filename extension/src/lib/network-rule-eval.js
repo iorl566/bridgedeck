@@ -448,6 +448,170 @@ export function preflightRules(rules, options = {}) {
   };
 }
 
+// ---------------------------------------------------------------------------
+// 调试规则的 CORS / preflight 评估（对齐 0.7 基线：跨域 mock 要像真实端点一样答 CORS）
+//
+// 背景：CDP Fetch 路径（rules.js handleFulfillPaused）直接伪造响应，浏览器仍会做 CORS
+// 校验。跨域 mock 不补 Access-Control-* 会被页面读成 TypeError: Failed to fetch；预检
+// （OPTIONS + Access-Control-Request-Method）又会被当成一次规则命中。这里提供与 0.7 基线
+// network-control 同口径的纯函数：预检识别、mock/预检响应头、Fetch 路径的规则命中判定。
+// ---------------------------------------------------------------------------
+
+/** 大小写不敏感读请求/响应头；CDP 里是 {name:value}，测试也允许 [{name,value}]。 */
+export function headerValue(headers, name) {
+  const wanted = String(name || '').toLowerCase();
+  if (!headers || typeof headers !== 'object') return undefined;
+  if (Array.isArray(headers)) {
+    const hit = headers.find((item) => item && String(item.name || '').toLowerCase() === wanted);
+    return hit === undefined ? undefined : String(hit.value == null ? '' : hit.value);
+  }
+  for (const [key, value] of Object.entries(headers)) {
+    if (key.toLowerCase() === wanted) return value == null ? undefined : String(value);
+  }
+  return undefined;
+}
+
+/**
+ * CORS 预检请求（OPTIONS + Access-Control-Request-Method）返回被请求的方法（大写）；
+ * 其它请求返回 null，按普通请求处理。
+ */
+export function preflightMethod(request) {
+  const method = String((request && request.method) || '').toUpperCase();
+  if (method !== 'OPTIONS') return null;
+  const asked = headerValue(request && request.headers, 'access-control-request-method');
+  const value = asked == null ? '' : asked.trim().toUpperCase();
+  return value || null;
+}
+
+/**
+ * 跨域 mock 响应需要补的 CORS 头（0.7 基线 mockCorsHeaders）：
+ * 无 Origin、同源、或规则自己设置了 access-control-allow-origin 时不补。
+ */
+export function mockCorsHeaders(request, headers) {
+  const ruleHeaders = headers && typeof headers === 'object' ? headers : {};
+  const origin = headerValue(request && request.headers, 'origin');
+  if (!origin) return {};
+  if (headerValue(ruleHeaders, 'access-control-allow-origin') !== undefined) return {};
+  try {
+    if (new URL(String((request && request.url) || '')).origin === origin) return {};
+  } catch {
+    return {};
+  }
+  const exposed = Object.keys(ruleHeaders).filter((name) => !name.toLowerCase().startsWith('access-control-'));
+  return {
+    'access-control-allow-origin': origin,
+    'access-control-allow-credentials': 'true',
+    ...(exposed.length ? { 'access-control-expose-headers': exposed.join(', ') } : {}),
+  };
+}
+
+/**
+ * mock/block 规则自己应答预检时的响应头（0.7 基线 preflightHeaders）：
+ * 回显请求的 Origin / 被请求方法 / 请求头，max-age 0 避免规则撤掉后仍被缓存放行。
+ */
+export function preflightCorsHeaders(request, method) {
+  const origin = headerValue(request && request.headers, 'origin');
+  const requested = headerValue(request && request.headers, 'access-control-request-headers');
+  return [
+    { name: 'access-control-allow-origin', value: origin || '*' },
+    { name: 'access-control-allow-credentials', value: 'true' },
+    { name: 'access-control-allow-methods', value: String(method || 'GET').toUpperCase() },
+    ...(requested ? [{ name: 'access-control-allow-headers', value: requested }] : []),
+    { name: 'access-control-max-age', value: '0' },
+  ];
+}
+
+/** 与 rules.js 的 wildcardToRegExp 同口径（* 通配、大小写不敏感）。 */
+export function wildcardToRegExp(pattern) {
+  const parts = String(pattern == null ? '*' : pattern)
+    .split('*')
+    .map((part) => part.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&'));
+  return new RegExp('^' + parts.join('.*') + '$', 'i');
+}
+
+/**
+ * CDP Fetch / 页面 hook 的 resourceType → DNR resourceTypes 候选。
+ * 页面内 fetch/XHR 包裹只覆盖 xmlhttprequest；未知类型返回空数组（带 resourceTypes 的规则不命中）。
+ */
+export function fetchResourceTypeTokens(resourceType) {
+  const value = String(resourceType == null ? '' : resourceType).trim().toLowerCase();
+  if (!value) return ['xmlhttprequest'];
+  switch (value) {
+    case 'xhr':
+    case 'fetch':
+    case 'xmlhttprequest':
+      return ['xmlhttprequest'];
+    case 'document':
+      return ['main_frame', 'sub_frame'];
+    case 'stylesheet':
+    case 'css':
+      return ['stylesheet'];
+    case 'image':
+      return ['image'];
+    case 'media':
+      return ['media'];
+    case 'font':
+      return ['font'];
+    case 'script':
+      return ['script'];
+    case 'websocket':
+      return ['websocket'];
+    case 'webtransport':
+      return ['webtransport'];
+    case 'ping':
+      return ['ping'];
+    case 'cspviolationreport':
+    case 'csp_report':
+      return ['csp_report'];
+    default:
+      return ['other'];
+  }
+}
+
+/**
+ * Fetch / 页面 hook 路径的规则命中判定：URL matcher + requestMethods + resourceTypes。
+ * preflight 时用 Access-Control-Request-Method 作为方法（由调用方传入 options.requestedMethod）；
+ * 未配置 requestMethods/resourceTypes 的规则保持"只看 URL"的旧行为。
+ */
+export function ruleMatchesRequest(rule, request, options = {}) {
+  if (!rule || typeof rule !== 'object' || rule.enabled === false) return { matched: false, reason: 'disabled' };
+  const url = String((request && request.url) || '');
+  let matcher = rule.matcher && typeof rule.matcher.test === 'function' ? rule.matcher : null;
+  if (!matcher && rule.urlPattern != null) {
+    try {
+      matcher = wildcardToRegExp(rule.urlPattern);
+    } catch {
+      return { matched: false, reason: 'url' };
+    }
+  }
+  if (matcher && !matcher.test(url)) return { matched: false, reason: 'url' };
+  const requested = options.requestedMethod != null ? options.requestedMethod : (request && request.method);
+  const method = String(requested == null ? 'GET' : requested).trim().toLowerCase();
+  const requestMethods = Array.isArray(rule.requestMethods)
+    ? rule.requestMethods.map((item) => String(item).toLowerCase())
+    : [];
+  if (requestMethods.length && !requestMethods.includes(method)) {
+    return { matched: false, reason: 'request-method' };
+  }
+  const resourceTypes = Array.isArray(rule.resourceTypes)
+    ? rule.resourceTypes.map((item) => String(item).toLowerCase())
+    : [];
+  const excludedResourceTypes = Array.isArray(rule.excludedResourceTypes)
+    ? rule.excludedResourceTypes.map((item) => String(item).toLowerCase())
+    : [];
+  if (resourceTypes.length || excludedResourceTypes.length) {
+    const tokens = fetchResourceTypeTokens(options.resourceType);
+    if (!tokens.length) return { matched: false, reason: 'resource-type' };
+    if (resourceTypes.length && !tokens.some((token) => resourceTypes.includes(token))) {
+      return { matched: false, reason: 'resource-type' };
+    }
+    if (excludedResourceTypes.some((token) => tokens.includes(token))) {
+      return { matched: false, reason: 'excluded-resource-type' };
+    }
+  }
+  return { matched: true, reason: 'matched' };
+}
+
 /** 批量评估：每条规则命中多少个样例请求。 */
 export function evaluateBatch(rules, requests) {
   const list = Array.isArray(rules) ? rules : [];

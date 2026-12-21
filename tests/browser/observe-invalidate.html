@@ -1,0 +1,59 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>OBS_INVALIDATE_PENDING</title>
+<style>
+  #menu { display: none; }
+  #trigger:hover + #menu { display: block; }
+  body.hovered #menu { display: block; }
+</style>
+</head>
+<body>
+<div id="fixture">
+  <h1>Menu demo</h1>
+  <button id="trigger">Menu</button>
+  <div id="menu" role="menu"><button id="item-a" role="menuitem">Item A</button></div>
+</div>
+<script src="/extension/injected/page-lib.js"></script>
+<script>
+(async () => {
+  const checks = [];
+  const failed = [];
+  const api = window.__BB_PAGE__;
+  const call = (name, args) => api.handle(name, args || {});
+  const check = (name, ok, detail) => { checks.push(name); if (!ok) failed.push(name + ': ' + detail); };
+
+  // 1) 首次 observe 返回全文；连续第二次走 unchanged 快路（只回标记、不回文本）。
+  const first = await call('observe', {});
+  check('first-full', !!(first && first.ok && typeof first.result.observation === 'string' && first.result.observation.length > 0), JSON.stringify(first));
+  check('first-not-unchanged', !!first && first.result.unchanged !== true, JSON.stringify(first && first.result));
+  const second = await call('observe', {});
+  check('second-unchanged', !!(second && second.ok && second.result.unchanged === true), JSON.stringify(second));
+  check('second-no-text', !!second && second.result.observation === undefined, JSON.stringify(second && second.result));
+
+  // 2) invalidate-observation 之后，即使 DOM 没变也必须返回全文（对应 hover 后的重新采集）。
+  const invalidated = await call('invalidate-observation', {});
+  check('invalidate-ok', !!(invalidated && invalidated.ok && invalidated.result === true), JSON.stringify(invalidated));
+  const third = await call('observe', {});
+  check('third-full', !!(third && third.ok && typeof third.result.observation === 'string' && third.result.observation.length > 0), JSON.stringify(third));
+  check('third-not-unchanged', !!third && third.result.unchanged !== true, JSON.stringify(third && third.result));
+
+  // 3) 合成 hover 动作成功后同样丢弃基线（actionHover 末尾置 lastObservation=null）：
+  //    下一次 observe 必须是全文（菜单节点可能因 :hover 显示而不产生 DOM mutation）。
+  await call('observe', {});
+  const unchangedAgain = await call('observe', {});
+  check('pre-hover-unchanged', !!unchangedAgain && unchangedAgain.result.unchanged === true, JSON.stringify(unchangedAgain && unchangedAgain.result));
+  const hovered = await call('hover', { selector: '#trigger' });
+  check('hover-ok', !!(hovered && hovered.ok === true), JSON.stringify(hovered));
+  const afterHover = await call('observe', {});
+  check('after-hover-full', !!(afterHover && afterHover.ok && typeof afterHover.result.observation === 'string' && afterHover.result.observation.length > 0), JSON.stringify(afterHover));
+  check('after-hover-not-unchanged', !!afterHover && afterHover.result.unchanged !== true, JSON.stringify(afterHover && afterHover.result));
+
+  // 4) force 仍强制重采（不被失效逻辑影响）。
+  const forced = await call('observe', { force: true });
+  check('force-full', !!(forced && forced.ok && typeof forced.result.observation === 'string' && forced.result.observation.length > 0), JSON.stringify(forced));
+
+  document.title = failed.length ? 'OBS_INVALIDATE_FAIL:' + failed.join(' | ') : 'OBS_INVALIDATE_OK:' + checks.length;
+})().catch((error) => {
+  document.title = 'OBS_INVALIDATE_ERROR:' + String((error && error.message) || error);
+});
+</script>
+</body></html>

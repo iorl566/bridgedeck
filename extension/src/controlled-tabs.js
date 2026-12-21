@@ -35,3 +35,24 @@ export async function markControlledTab(tabId) {
   if (!list.includes(tabId)) await writeControlledTabs([...list, tabId]);
 }
 
+/** 取消某个 tab 的受控标记（tab 关闭/替换后清死缓存，避免 id 复用误判受控）。 */
+export async function removeControlledTab(tabId) {
+  if (!Number.isInteger(tabId)) return [];
+  const list = await readControlledTabs();
+  if (!list.includes(tabId)) return list;
+  return writeControlledTabs(list.filter((id) => id !== tabId));
+}
+
+/** Chrome 标签页替换（tabs.onReplaced）：受控标记从 removed 迁到 added（先写新 id 再删旧 id）。 */
+export async function replaceControlledTab(removedTabId, addedTabId) {
+  if (!Number.isInteger(removedTabId) || !Number.isInteger(addedTabId)
+    || removedTabId <= 0 || addedTabId <= 0 || removedTabId === addedTabId) {
+    return readControlledTabs();
+  }
+  const list = await readControlledTabs();
+  // 只有旧 tab 确实是受控标签时才迁移；否则新 tab 保持原状（不能被顺手标记成受控）。
+  if (!list.includes(removedTabId)) return list;
+  const next = [...new Set(list.filter((id) => id !== removedTabId && id !== addedTabId).concat([addedTabId]))];
+  return writeControlledTabs(next);
+}
+

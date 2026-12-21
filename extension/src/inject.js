@@ -11,7 +11,7 @@ import { ensureSessionContentScripts } from './content-inject.js';
 
 const MAIN_FRAME = 0;
 /** 页面能力库版本；必须与 injected/page-lib.js 的 LIB_VERSION 同步。 */
-const PAGE_LIB_VERSION = 53;
+const PAGE_LIB_VERSION = 54;
 
 // evaluate 专用的读门：Runtime.evaluate 被调用方取消时只结束等待，
 // 不把该 tab 的读门关死（后续 observe/click 必须还能用）。

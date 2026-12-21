@@ -25,9 +25,33 @@ import {
 } from './pointer-primitives.js';
 import { retryTarget, ensureInputFocus } from './action-common.js';
 import { withImageDrag } from './visual-drag.js';
+import { log } from '../log.js';
+import { clearObservationCache } from './observation.js';
+import { noteObservationStale } from '../control.js';
 
 const rawClick = pageAction('click');
 const rawHover = pageAction('hover');
+
+/**
+ * hover 成功后让观察失效（0.7 对齐）：CSS `:hover` 可以只改显示不产生 DOM mutation，
+ * 页面库 unchanged 快路会把旧观察当成最新，菜单项因此没有 ref。
+ * 扩展侧观察缓存、control 的 observation 令牌与页面库 baseline 一起失效；
+ * 页面库不支持失效命令时由 control 的 forceSync 兜底（下一次 sync 强制重采）。
+ */
+async function invalidateHoverObservation(params) {
+  const tabId = params && Number.isInteger(params.tabId) ? params.tabId : null;
+  if (tabId == null) return false;
+  clearObservationCache(tabId);
+  noteObservationStale(tabId);
+  const frameId = Number.isInteger(params.frameId) ? params.frameId : 0;
+  try {
+    await execPage(tabId, 'invalidate-observation', {}, frameId);
+    return true;
+  } catch (error) {
+    log('hover 后页面库观察基线失效失败（下一次 sync 会强制重采）：' + ((error && error.message) || error));
+    return false;
+  }
+}
 
 async function trustedOrFallback(kind, params, fallback) {
   const tabId = requireTabId(params);
@@ -474,17 +498,24 @@ export async function drag(params = {}) {
 
 export async function hover(params = {}) {
   const rowGuard = await guardRowAnchorForAction(params);
-  const { tx, degraded, recovered } = await beginJournaledTransaction({ method: 'hover', params, phase: 'pointer' });
+ // 0.7 对齐：hover 默认走可信鼠标（真实 mouseMoved 才能激活 CSS :hover）；显式 trusted:false / --synthetic 才走页面内合成事件。
+  const effective = params && params.trusted === undefined ? { ...params, trusted: true } : params;
+  const { tx, degraded, recovered } = await beginJournaledTransaction({ method: 'hover', params: effective, phase: 'pointer' });
   try {
-    const result = await retryTarget(params, () => {
-      if (params && params.trusted === true && Number.isInteger(params.tabId)) {
-        return withForegroundTab(params.tabId, () => withOverlaysHidden(params.tabId, () => trustedOrFallback('hover', params, rawHover)), { focus: focusRequested(params) });
+    const result = await retryTarget(effective, () => {
+      if (effective && effective.trusted === true && Number.isInteger(effective.tabId)) {
+        return withForegroundTab(effective.tabId, () => withOverlaysHidden(effective.tabId, () => trustedOrFallback('hover', effective, rawHover)), { focus: focusRequested(effective) });
       }
-      return trustedOrFallback('hover', params, rawHover);
+      return trustedOrFallback('hover', effective, rawHover);
     });
+ // 只有 hover 成功后才失效旧观察；失败/超时不失效（页面状态未按预期变化，旧观察仍可能有效）。
+    const invalidated = await invalidateHoverObservation(effective).catch(() => false);
     await tx.commit({ details: { via: result && result.via ? result.via : null } });
     return {
       ...result,
+      // 旧 observation 令牌已失效（hover 后需重新 cooperate sync 才能拿菜单项/新 ref）；定向动作不受影响。
+      observation_stale: true,
+      ...(invalidated ? { observation_invalidated: true } : {}),
       ...tx.fields(),
       ...(degraded ? { journal_degraded: true } : {}),
       ...(recovered.length ? { journal_recovered: recovered } : {}),

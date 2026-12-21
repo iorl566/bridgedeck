@@ -608,6 +608,50 @@ export async function tabAlias(params = {}) {
   return result;
 }
 
+/**
+ * Chrome 标签页替换（tabs.onReplaced）：迁移按 tabId 记录的持久状态。
+ * - tab-policy / tab-alias 只能走公开 API：同 URL 时它们的对账逻辑会把记录跟到新 tab，
+ *   这里再把仍挂在旧 id 上的策略/别名显式搬到新 id（URL 变化时由对账逻辑决定是否保留）；
+ * - expectedTabMoves 清掉旧 id 的未完成移动记录，避免残留 waiter；
+ * - 受控集合（controlledTabs）由 controlled-tabs.js 的 replaceControlledTab 单独迁移。
+ * 返回结构化结果供调用方记录日志；任何单项失败都不阻断替换处理。
+ */
+export async function migrateTabState(removedTabId, addedTabId) {
+  const removed = Number(removedTabId);
+  const added = Number(addedTabId);
+  if (!Number.isInteger(removed) || !Number.isInteger(added) || removed <= 0 || added <= 0 || removed === added) {
+    return { ok: false, reason: 'bad_tab_ids' };
+  }
+  // 新近自建的 tab 被替换：保留短 TTL 的“自建”归属，页面守卫/归属判定不会把新 id 当外部标签。
+  try { if (consumeSelfCreated(removed)) markSelfCreated(added); } catch { /* 忽略 */ }
+  let policyMoved = false;
+  try {
+    const policy = await getTabPolicy(removed);
+    const hasPolicy = Boolean(policy && (policy.readOnly === true || policy.keepOpen === true
+      || (Array.isArray(policy.allowedOrigins) && policy.allowedOrigins.length > 0)));
+    if (hasPolicy) {
+      await setTabPolicy(added, {
+        readOnly: policy.readOnly === true,
+        allowedOrigins: policy.allowedOrigins || [],
+        keepOpen: policy.keepOpen === true,
+      });
+      clearTabPolicy(removed);
+      policyMoved = true;
+    }
+  } catch { /* 策略迁移失败不阻断替换处理 */ }
+  let aliasesMoved = 0;
+  try {
+    const aliases = await listTabAliases();
+    for (const [alias, tabId] of Object.entries(aliases || {})) {
+      if (Number(tabId) !== removed) continue;
+      const result = await setTabAlias(added, alias);
+      if (result && result.ok === true) aliasesMoved += 1;
+    }
+  } catch { /* 别名迁移失败不阻断替换处理 */ }
+  try { expectedTabMoves.forget(removed); } catch { /* 忽略 */ }
+  return { ok: true, removedTabId: removed, addedTabId: added, policyMoved, aliasesMoved };
+}
+
 /** tab.close */
 export async function tabClose(params = {}) {
   const tabId = params.tabId;

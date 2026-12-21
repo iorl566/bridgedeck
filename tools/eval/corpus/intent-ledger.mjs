@@ -541,7 +541,7 @@ export const area = {
     }),
     defineProperty({
       id: 'intent-ledger/durability-degraded',
-      title: 'WAL 追加失败时保留内存状态并留下 degraded 证据',
+      title: 'WAL 追加失败时 fail-closed（拒绝派发并回滚）且留下 degraded 证据',
       area: 'intent-ledger',
       gen: record({ tabId: tabIdGen, method: oneOf([constant('click'), constant('fill')]) }),
       consumes: [BEGIN, STORAGE],
@@ -549,14 +549,24 @@ export const area = {
         const clock = createManualClock();
         const storage = createMemoryLedgerStorage({ failAppendAfter: 0 });
         const ledger = new IntentLedger({ storage, now: clock.now, fsync: false });
-        const entry = ledger.begin(method, { ref: '@e1' }, { tabId });
-        assert(entry && entry.state === 'active', '追加失败后内存状态丢失');
+        let error = null;
+        try {
+          ledger.begin(method, { ref: '@e1' }, { tabId });
+        } catch (caught) {
+          error = caught;
+        }
+        // 0.7 对齐：预写失败必须 fail-closed（不再保留 active 条目继续派发）。
+        assert(error, 'WAL 追加失败必须 fail-closed 抛错');
+        assertEqual(error.code, 'E_LEDGER_WAL_IO', 'fail-closed 错误码不符');
+        assertEqual(error.data && error.data.reason, 'intent_wal_write_failed', 'fail-closed reason 不符');
+        assertEqual(error.data && error.data.dispatched, false, 'dispatched 应为 false');
+        assertEqual(error.data && error.data.effect_state, 'none', 'effect_state 应为 none');
         assertEqual(ledger.durability.degraded, true, '追加失败没有标记 degraded');
         assert(ledger.durability.lastError, '追加失败没有 lastError 证据');
         assertEqual(ledger.durability.lastError.code, 'E_LEDGER_WAL_IO', 'degraded 错误码不符');
         const stats = ledger.stats();
-        assertEqual(stats.entries.total, 1, 'stats 条目数不符');
-        assertEqual(stats.entries.active, 1, 'stats active 数不符');
+        assertEqual(stats.entries.total, 0, 'fail-closed 回滚后不应留下条目');
+        assertEqual(stats.entries.active, 0, 'fail-closed 回滚后不应有 active 条目');
         ledger.flush();
         return true;
       },

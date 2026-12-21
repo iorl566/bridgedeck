@@ -3,7 +3,14 @@ import { bridgeError } from './errors.js';
 import { acquire, onEvent, release, send as cdpSend } from './debugger.js';
 import { log } from './log.js';
 import { recordDebugEvent } from './debug-events.js';
-import { conditionFromRule, preflightRules } from './lib/network-rule-eval.js';
+import {
+  conditionFromRule,
+  mockCorsHeaders,
+  preflightCorsHeaders,
+  preflightMethod,
+  preflightRules,
+  ruleMatchesRequest,
+} from './lib/network-rule-eval.js';
 
 const store = new Map(); // tabId -> rules[]
 let nextRuleId = 0;
@@ -179,15 +186,64 @@ async function stopFetchRules(tabId) {
   await release(tabId, 'rules-fetch').catch(() => {});
 }
 
+const DEFAULT_MOCK_HEADERS = { 'content-type': 'application/javascript; charset=utf-8' };
+
+/** Fetch 路径的规则查找：URL + requestMethods + resourceTypes；preflight 用被请求的方法。 */
+function findPausedRule(list, request, { method, resourceType, actions }) {
+  return list.find((item) => (
+    item.enabled !== false
+    && actions.includes(item.action)
+    && ruleMatchesRequest(item, { url: String(request.url || ''), method, headers: request.headers }, {
+      requestedMethod: method,
+      resourceType,
+    }).matched
+  )) || null;
+}
+
+/** 规则响应头统一小写键：mockCorsHeaders 的 expose 与该路径的输出都用同一份键。 */
+function lowercasedHeaders(headers) {
+  const out = {};
+  for (const [name, value] of Object.entries(headers || {})) out[String(name).toLowerCase()] = String(value);
+  return out;
+}
+
 async function handleFulfillPaused(tabId, event) {
   fetchPaused.set(tabId, (fetchPaused.get(tabId) || 0) + 1);
   const seen = fetchUrls.get(tabId) || [];
-  const url = event && event.request ? String(event.request.url || '') : '';
+  const request = event && event.request ? event.request : {};
+  const url = String(request.url || '');
   if (seen.length < 10) seen.push(url);
   fetchUrls.set(tabId, seen);
   const list = store.get(tabId) || [];
-  const rule = list.find((item) => item.enabled !== false && item.matcher && item.matcher.test(url) && (item.action === 'fulfill' || item.action === 'modify'));
+  const resourceType = event && event.resourceType ? String(event.resourceType) : '';
+  // 预检是浏览器在跨域请求前问的一句话，不是规则命中：mock/block 规则自己答 204（不计 hit），
+  // modify 规则不拦预检，交给真实端点回 CORS（0.7 基线）。
+  const preflight = preflightMethod(request);
   try {
+    if (preflight) {
+      const asked = findPausedRule(list, request, {
+        method: preflight,
+        resourceType,
+        actions: ['fulfill', 'block', 'modify'],
+      });
+      if (!asked || asked.action === 'modify') {
+        await cdpSend(tabId, 'Fetch.continueRequest', { requestId: event.requestId });
+        return;
+      }
+      await cdpSend(tabId, 'Fetch.fulfillRequest', {
+        requestId: event.requestId,
+        responseCode: 204,
+        responseHeaders: preflightCorsHeaders(request, preflight),
+        body: '',
+      });
+      return;
+    }
+    const method = String(request.method || 'GET').toUpperCase();
+    const rule = findPausedRule(list, request, {
+      method,
+      resourceType,
+      actions: ['fulfill', 'modify'],
+    });
     if (!rule) {
       await cdpSend(tabId, 'Fetch.continueRequest', { requestId: event.requestId });
       return;
@@ -201,11 +257,15 @@ async function handleFulfillPaused(tabId, event) {
       await cdpSend(tabId, 'Fetch.continueRequest', overrides);
       return;
     }
+    const ruleHeaders = lowercasedHeaders(rule.headers || DEFAULT_MOCK_HEADERS);
+    // 跨域 mock：规则没自己设 ACAO 时补 origin/credentials/expose，否则页面读成 Failed to fetch。
+    const headers = { ...mockCorsHeaders(request, ruleHeaders), ...ruleHeaders };
+    const responseBody = String(request.method || '').toUpperCase() === 'HEAD' ? '' : rule.body;
     await cdpSend(tabId, 'Fetch.fulfillRequest', {
       requestId: event.requestId,
       responseCode: rule.status || 200,
-      responseHeaders: toHeaders(rule.headers || { 'content-type': 'application/javascript; charset=utf-8' }),
-      body: base64Of(rule.body),
+      responseHeaders: toHeaders(headers),
+      body: base64Of(responseBody),
     });
   } catch (error) {
     fetchError.set(tabId, String((error && error.message) || error));
@@ -279,14 +339,26 @@ function installHook(rules) {
     const parts = String(pattern || '*').split('*').map((part) => part.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&'));
     return new RegExp('^' + parts.join('.*') + '$', 'i');
   }
-  function findRule(url) {
-    return (window.__bbRules || []).find((rule) => toRegExp(rule.urlPattern).test(String(url)));
+  // 页面内 fetch/XHR 都属于 xmlhttprequest；requestMethods/resourceTypes 与 Fetch 路径同口径过滤。
+  function ruleMatches(rule, url, method) {
+    if (!toRegExp(rule.urlPattern).test(String(url))) return false;
+    var methods = Array.isArray(rule.requestMethods) ? rule.requestMethods : [];
+    if (methods.length && methods.indexOf(String(method || 'GET').toLowerCase()) < 0) return false;
+    var types = Array.isArray(rule.resourceTypes) ? rule.resourceTypes : [];
+    if (types.length && types.indexOf('xmlhttprequest') < 0 && types.indexOf('fetch') < 0) return false;
+    var excluded = Array.isArray(rule.excludedResourceTypes) ? rule.excludedResourceTypes : [];
+    if (excluded.indexOf('xmlhttprequest') >= 0 || excluded.indexOf('fetch') >= 0) return false;
+    return true;
+  }
+  function findRule(url, method) {
+    return (window.__bbRules || []).find((rule) => ruleMatches(rule, url, method));
   }
 
   const originalFetch = window.fetch;
   window.fetch = function (input, init) {
     const url = typeof input === 'string' ? input : input && input.url;
-    const rule = findRule(url);
+    const method = String((init && init.method) || (input && input.method) || 'GET');
+    const rule = findRule(url, method);
     if (rule) {
       rule.hits = (rule.hits || 0) + 1;
       if (rule.action === 'block') return Promise.reject(new TypeError('Failed to fetch'));
@@ -311,7 +383,7 @@ function installHook(rules) {
     const xhr = new OriginalXhr();
     const open = xhr.open;
     xhr.open = function (method, url, ...rest) {
-      const rule = findRule(url);
+      const rule = findRule(url, method);
       xhr.__bbRule = rule || null;
       if (rule) {
         rule.hits = (rule.hits || 0) + 1;
@@ -356,6 +428,9 @@ async function inject(tabId) {
     body: item.body,
     url: item.url,
     method: item.method,
+    requestMethods: item.requestMethods,
+    resourceTypes: item.resourceTypes,
+    excludedResourceTypes: item.excludedResourceTypes,
   }));
   try {
     await chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', func: installHook, args: [rules] });

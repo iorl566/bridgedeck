@@ -1,0 +1,115 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>RICH_FILL_PENDING</title></head>
+<body>
+<div id="fixture">
+  <div id="draft" contenteditable="true"><p>hello</p></div>
+  <div id="empty" contenteditable="true"></div>
+  <div id="prose" class="ProseMirror" contenteditable="true"><p><span class="ProseMirror-widget" contenteditable="false"></span><img class="ProseMirror-separator"><br></p></div>
+  <input id="native" value="old">
+  <textarea id="ta"></textarea>
+</div>
+<script src="/extension/injected/page-lib.js"></script>
+<script>
+(async () => {
+  const checks = [];
+  const failed = [];
+  const before = [];
+  document.addEventListener('input', (event) => before.push(event.inputType), true);
+  const api = window.__BB_PAGE__;
+  const call = (name, args) => api.handle(name, args || {});
+  const check = (name, ok, detail) => { checks.push(name); if (!ok) failed.push(name + ': ' + detail); };
+  const exec = (value) => document.execCommand('insertText', false, value);
+
+  // 1) 编辑宿主校验：内部段落不是 fill 目标
+  let inner = await call('fill-focus', { selector: '#draft p' });
+  check('inner-paragraph-rejected', inner && inner.ok === false && inner.error.code === 'E_TARGET_NOT_FILLABLE', JSON.stringify(inner));
+
+  // 2) 富文本非空替换：整段选中 + insertText；beforeinput=insertText；verify 匹配
+  let focus = await call('fill-focus', { selector: '#draft' });
+  const prep = focus && focus.result;
+  check('draft-focus', !!prep && prep.textLike === true && prep.hadValue === true && prep.focused === true, JSON.stringify(focus));
+  check('draft-hasFocus', !!prep && prep.hasFocus === true, JSON.stringify(prep && { hasFocus: prep.hasFocus }));
+  check('draft-before', !!prep && prep.before === 'hello', JSON.stringify(prep && prep.before));
+  let sel = await call('fill-select-contents', { selector: '#draft' });
+  check('select-contents', !!sel && sel.ok && sel.result.selected === true && sel.result.coversContents === true, JSON.stringify(sel));
+  before.length = 0;
+  exec('bye');
+  let verify = await call('fill-verify', { selector: '#draft', expected: 'bye' });
+  check('replace-verify', !!verify && verify.result.matches === true && verify.result.formatted === false, JSON.stringify(verify));
+  check('replace-input', before.includes('insertText'), JSON.stringify(before));
+  check('replace-text', document.getElementById('draft').textContent === 'bye', document.getElementById('draft').textContent);
+
+  // 3) 空值删除：选区 + execCommand('delete')；beforeinput=deleteContentBackward；verify 匹配 ''
+  focus = await call('fill-focus', { selector: '#draft' });
+  check('draft-refocus-hadValue', !!focus && focus.result.hadValue === true, JSON.stringify(focus && focus.result));
+  before.length = 0;
+  let cleared = await call('fill-clear-editor', { selector: '#draft' });
+  check('clear-editor', !!cleared && cleared.ok && cleared.result.empty === true && cleared.result.afterLength === 0, JSON.stringify(cleared));
+  check('clear-input', before.includes('deleteContentBackward'), JSON.stringify(before));
+  verify = await call('fill-verify', { selector: '#draft', expected: '' });
+  check('clear-verify', !!verify && verify.result.matches === true, JSON.stringify(verify));
+
+  // 4) 空编辑器：先判空（hadValue=false、caret 可接受），不清空、直接 insertText
+  focus = await call('fill-focus', { selector: '#empty' });
+  const emptyPrep = focus && focus.result;
+  check('empty-focus', !!emptyPrep && emptyPrep.hadValue === false && emptyPrep.caretAccepted === true, JSON.stringify(focus));
+  let emptyVerify = await call('fill-verify', { selector: '#empty', expected: '' });
+  check('empty-verify', !!emptyVerify && emptyVerify.result.matches === true, JSON.stringify(emptyVerify));
+  before.length = 0;
+  exec('hello');
+  emptyVerify = await call('fill-verify', { selector: '#empty', expected: 'hello' });
+  check('empty-insert-verify', !!emptyVerify && emptyVerify.result.matches === true, JSON.stringify(emptyVerify));
+  check('empty-insert-input', before.includes('insertText'), JSON.stringify(before));
+
+  // 5) ProseMirror 占位空段落：hadValue=false + caret 可接受（落在占位段落内）
+  focus = await call('fill-focus', { selector: '#prose' });
+  const prosePrep = focus && focus.result;
+  check('prose-focus', !!prosePrep && prosePrep.hadValue === false && prosePrep.caretAccepted === true, JSON.stringify(focus));
+  before.length = 0;
+  exec('hi');
+  let proseVerify = await call('fill-verify', { selector: '#prose', expected: 'hi' });
+  check('prose-insert-verify', !!proseVerify && proseVerify.result.matches === true, JSON.stringify(proseVerify));
+
+  // 6) 原生 input 清空：原生 setter + input 事件，只派发一次 input
+  const input = document.getElementById('native');
+  let inputEvents = 0;
+  input.addEventListener('input', () => { inputEvents += 1; });
+  focus = await call('fill-focus', { selector: '#native' });
+  check('native-focus', !!focus && focus.result.hadValue === true && focus.result.tag === 'input', JSON.stringify(focus));
+  cleared = await call('fill-clear-native', { selector: '#native' });
+  check('native-clear', !!cleared && cleared.ok && cleared.result.empty === true && input.value === '', JSON.stringify(cleared));
+  check('native-clear-input-event', inputEvents === 1, 'events=' + inputEvents);
+  verify = await call('fill-verify', { selector: '#native', expected: '' });
+  check('native-clear-verify', !!verify && verify.result.matches === true, JSON.stringify(verify));
+
+  // 7) 原生 --no-clear：caret 放到末尾（setSelectionRange）
+  input.value = 'abc';
+  focus = await call('fill-focus', { selector: '#native', noClear: true });
+  check('native-append-focus', !!focus && focus.result.hadValue === true, JSON.stringify(focus && focus.result));
+  check('native-append-caret-end', input.selectionStart === 3 && input.selectionEnd === 3, input.selectionStart + '..' + input.selectionEnd);
+  exec('X');
+  verify = await call('fill-verify', { selector: '#native', expected: 'abcX' });
+  check('native-append-verify', !!verify && verify.result.matches === true, JSON.stringify(verify));
+
+  // 8) 合成 fill（--synthetic / 回退路径）：内容走 execCommand，不再 textContent=
+  document.getElementById('draft').textContent = 'Draft';
+  before.length = 0;
+  let synth = await call('fill', { selector: '#draft', value: 'New' });
+  check('synth-replace', !!synth && synth.ok === true && synth.result.via === 'exec-command' && document.getElementById('draft').textContent === 'New', JSON.stringify(synth));
+  check('synth-replace-input', before.includes('insertText'), JSON.stringify(before));
+  before.length = 0;
+  synth = await call('fill', { selector: '#draft', value: '' });
+  check('synth-empty', !!synth && synth.ok === true && synth.result.via === 'exec-command' && document.getElementById('draft').textContent === '', JSON.stringify(synth));
+  check('synth-empty-input', before.includes('deleteContentBackward'), JSON.stringify(before));
+  synth = await call('fill', { selector: '#draft', value: 'A' });
+  before.length = 0;
+  synth = await call('fill', { selector: '#draft', value: 'B', noClear: true });
+  check('synth-append', !!synth && synth.ok === true && document.getElementById('draft').textContent === 'AB', JSON.stringify({ synth, text: document.getElementById('draft').textContent }));
+  check('synth-append-input', before.includes('insertText'), JSON.stringify(before));
+
+  document.title = failed.length ? 'RICH_FILL_FAIL:' + failed.join(' | ') : 'RICH_FILL_OK:' + checks.length;
+})().catch((error) => {
+  document.title = 'RICH_FILL_ERROR:' + String((error && error.message) || error);
+});
+</script>
+</body></html>

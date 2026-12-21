@@ -2,7 +2,7 @@
 import { bridgeError } from '../errors.js';
 import { evalInMain, execPage } from '../inject.js';
 import { sleep } from '../tabs.js';
-import { isTabArmed } from '../debugger.js';
+import { isTabArmed, send as cdpSend } from '../debugger.js';
 import { focusRequested } from '../lib/focus-policy.js';
 
 const TARGET_RETRY_CODES = new Set(['E_NOT_FOUND', 'E_STALE_REF']);

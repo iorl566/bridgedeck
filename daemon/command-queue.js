@@ -230,6 +230,9 @@ export function createCommandQueue({ limits = {}, now = () => Date.now(), log = 
   const baseQueue = sessionQueue || createSessionQueue({ capacity: cfg.capacity });
   const perSession = new Map();
   const tabs = new Map();
+  // 标签页被 Chrome 替换（prerender/Memory Saver）后，旧 tabKey 的排队/在途命令要迁到新 tabKey：
+  // 用别名把旧键解析到新键，已持有旧键 release 闭包的 worker 完成时仍能清掉新键的 holder 并唤醒队列。
+  const tabKeyAliases = new Map();
   const totals = {
     dispatch: 0,
     completed: 0,
@@ -279,6 +282,11 @@ export function createCommandQueue({ limits = {}, now = () => Date.now(), log = 
       perSession.set(sessionId, state);
     }
     return state;
+  }
+
+  function resolveTabKey(tabKey) {
+    const raw = String(tabKey == null ? '' : tabKey);
+    return tabKeyAliases.get(raw) || raw;
   }
 
   function ensureTab(tabKey) {
@@ -340,7 +348,8 @@ export function createCommandQueue({ limits = {}, now = () => Date.now(), log = 
   }
 
   // —— tab 公平轮转 ——
-  function pumpTab(tabKey) {
+  function pumpTab(rawTabKey) {
+    const tabKey = resolveTabKey(rawTabKey);
     const tab = tabs.get(tabKey);
     if (!tab || tab.holder) return;
     if (!tab.waiters.length) {
@@ -371,15 +380,18 @@ export function createCommandQueue({ limits = {}, now = () => Date.now(), log = 
     waiter.resolve(() => {
       if (released) return;
       released = true;
-      const current = tabs.get(tabKey);
+      // 标签页可能在持有期间被替换：释放时按别名解析到当前键，避免新键上的 holder 永远不清。
+      const currentKey = resolveTabKey(tabKey);
+      const current = tabs.get(currentKey);
       if (!current) return;
       if (current.holder === waiter.sessionId) current.holder = null;
-      pumpTab(tabKey);
-      if (current.closed && !current.waiters.length && !current.holder) tabs.delete(tabKey);
+      pumpTab(currentKey);
+      if (current.closed && !current.waiters.length && !current.holder) tabs.delete(currentKey);
     });
   }
 
-  function acquireTabTurn(tabKey, sessionId) {
+  function acquireTabTurn(rawTabKey, sessionId) {
+    const tabKey = resolveTabKey(rawTabKey);
     const tab = ensureTab(tabKey);
     if (tab.closed) throw new QueueLimitError('E_SESSION_STOPPED', '标签页队列已停止（' + tabKey + '）', { tabKey, reason: 'tab-closed' });
     tab.accepted += 1;
@@ -445,7 +457,7 @@ export function createCommandQueue({ limits = {}, now = () => Date.now(), log = 
     if (typeof run !== 'function') throw new TypeError('command queue dispatch 需要 run 函数');
     totals.dispatch += 1;
     const sid = sessionId == null || sessionId === '' ? null : String(sessionId);
-    const key = tabKey == null || tabKey === '' ? null : String(tabKey);
+    const key = tabKey == null || tabKey === '' ? null : resolveTabKey(String(tabKey));
     if (!sid) return runDirect({ state: null, method, run, bypassed: false });
     const state = ensureSession(sid);
     if (bypass === true) return runDirect({ state, method, run, bypassed: true });
@@ -518,6 +530,41 @@ export function createCommandQueue({ limits = {}, now = () => Date.now(), log = 
     }
   }
 
+  /**
+   * Chrome 标签页替换：把旧 tabKey 的排队/在途状态迁到新 tabKey（daemon 收到 tab-replaced 时调用）。
+   * - 旧键登记别名，正在运行命令的 release 闭包完成时仍能清掉新键 holder 并唤醒等待者；
+   * - 新键已有状态时合并 waiters（按到达顺序）并保留各自 holder 语义，不丢命令；
+   * - 幂等：同一 from→to 重复调用直接返回。
+   */
+  function replaceTabKey(fromKey, toKey) {
+    const from = String(fromKey == null ? '' : fromKey);
+    const to = String(toKey == null ? '' : toKey);
+    if (!from || !to || from === to) return { ok: false, reason: 'bad_keys', from, to };
+    if (tabKeyAliases.get(from) === to) return { ok: true, from, to, idempotent: true, moved: false };
+    const source = tabs.get(from);
+    tabKeyAliases.set(from, to);
+    if (!source) return { ok: true, from, to, adopted: true, moved: false };
+    const target = tabs.get(to);
+    if (!target) {
+      tabs.delete(from);
+      source.tabKey = to;
+      tabs.set(to, source);
+      return { ok: true, from, to, moved: true, merged: false };
+    }
+ // 新键已存在（替换期间已有命令按新 tabId 入队）：合并等待队列；holder 以新键为准，新键空闲时接管旧键 holder。
+    if (source.holder && !target.holder) {
+      target.holder = source.holder;
+      target.holderSince = source.holderSince;
+    }
+    for (const waiter of source.waiters) {
+      if (!target.waiters.includes(waiter)) target.waiters.push(waiter);
+    }
+    target.waiters.sort((a, b) => (a.acceptedAt || 0) - (b.acceptedAt || 0));
+    target.accepted += source.accepted || 0;
+    tabs.delete(from);
+    return { ok: true, from, to, moved: true, merged: true };
+  }
+
   /** 兼容 lib session-queue 的 API：健康检查/旧调用点仍按 sessionId 入队。 */
   function enqueue(sessionId, task) {
     return dispatch({ sessionId, run: task });
@@ -527,10 +574,11 @@ export function createCommandQueue({ limits = {}, now = () => Date.now(), log = 
   function drop(key) {
     const text = String(key == null ? '' : key);
     if (text.startsWith('tab:')) {
-      const tab = tabs.get(text);
+      const resolved = resolveTabKey(text);
+      const tab = tabs.get(resolved);
       if (tab) {
         tab.closed = true;
-        if (!tab.holder && !tab.waiters.length) tabs.delete(text);
+        if (!tab.holder && !tab.waiters.length) tabs.delete(resolved);
       }
       return;
     }
@@ -644,6 +692,7 @@ export function createCommandQueue({ limits = {}, now = () => Date.now(), log = 
     dispatch,
     enqueue,
     drop,
+    replaceTabKey,
     snapshot,
     diagnostics,
     sessionState,
