@@ -1,4 +1,4 @@
-﻿//! `flows` 命令组：plan / step / view / trace / dialog / operation / refs / replay / recipe / debug。
+//! `flows` 命令组：plan / step / view / trace / dialog / operation / refs / replay / recipe / debug。
 //!
 //! 对应 Node `cli/commands/plan.mjs`、`dialog.mjs`、`misc.mjs`、`debug.mjs`、
 //! `cli/lib/trace-replay.mjs` 等。
@@ -115,7 +115,93 @@ fn view(args: &Args) -> Result<i32, ArgError> {
         .text("file")
         .or_else(|| args.command_args().first().map(String::as_str))
     else {
-        return Call::with_control(args, "view", "view")?.send_with(args, |body| body.to_string());
+        // 观察缓存的分页/检索（Node 侧由 daemon 缓存提供；这里用 CLI 写入的本地缓存）。
+        let session = args
+            .flags
+            .text("session")
+            .filter(|value| !value.is_empty())
+            .ok_or_else(|| {
+                ArgError::with_code(
+                    "E_NO_SESSION",
+                    "没有匹配的会话；先 bridge session start",
+                )
+            })?;
+        let safe: String = session
+            .chars()
+            .map(|character| {
+                if character.is_ascii_alphanumeric() || character == '-' || character == '_' {
+                    character
+                } else {
+                    '_'
+                }
+            })
+            .collect();
+        let path = bb_client::discovery::resolve_home()
+            .join("observations")
+            .join(format!("{safe}.json"));
+        let cached: Value = std::fs::read_to_string(&path)
+            .ok()
+            .and_then(|text| serde_json::from_str(&text).ok())
+            .filter(|value: &Value| value.get("observation").and_then(Value::as_str).is_some())
+            .ok_or_else(|| {
+                ArgError::with_code(
+                    "E_NO_SESSION",
+                    "没有匹配的会话；先 bridge session start",
+                )
+            })?;
+        let observation = cached
+            .get("observation")
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        let all: Vec<&str> = observation.split('\n').collect();
+        let total = all.len();
+        let grep = args.flags.text("grep").filter(|value| !value.is_empty());
+        let filtered: Vec<&str> = match grep {
+            Some(needle) => all
+                .iter()
+                .copied()
+                .filter(|line| line.contains(needle))
+                .collect(),
+            None => all.clone(),
+        };
+        let matched = filtered.len();
+        let offset = args
+            .flags
+            .text("offset")
+            .and_then(|value| value.trim().parse::<usize>().ok())
+            .unwrap_or(0);
+        let limit = args
+            .flags
+            .text("limit")
+            .and_then(|value| value.trim().parse::<usize>().ok())
+            .filter(|value| *value > 0)
+            .unwrap_or(200);
+        let end = (offset + limit).min(matched);
+        let lines: Vec<&str> = if offset < matched {
+            filtered[offset..end].to_vec()
+        } else {
+            Vec::new()
+        };
+        let result = json!({
+            "url": cached.get("url").cloned().unwrap_or(json!("")),
+            "at": cached.get("at").cloned().unwrap_or(json!(0)),
+            "total": total,
+            "matched": matched,
+            "offset": offset,
+            "limit": limit,
+            "lines": lines,
+        });
+        if args.json {
+            crate::output::emit_page_success("view", &json!({"ok": true, "result": result}));
+        } else {
+            let url = cached.get("url").and_then(Value::as_str).unwrap_or("");
+            let at = cached.get("at").and_then(Value::as_u64).unwrap_or(0);
+            println!("url: {url}");
+            println!("缓存时间: {at}，共 {total} 行，命中 {matched} 行");
+            println!();
+            println!("{}", lines.join("\n"));
+        }
+        return Ok(0);
     };
     let path = std::path::Path::new(name);
     let resolved = if path.is_absolute() {

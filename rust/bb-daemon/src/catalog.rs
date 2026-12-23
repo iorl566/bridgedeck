@@ -75,8 +75,15 @@ pub fn contains(method: &str) -> bool {
 pub struct MethodMeta {
     /// `local` / `session` / `instance`（Node `methods[].owner`）。
     pub owner: String,
+    /// 副作用分级（`passive_read` / `browser_mutation` / `transient_input` / `control_plane`）。
+    pub effect: String,
     /// `schema.required`（缺省为空）。
     pub required: Vec<String>,
+}
+
+/// 方法的副作用分级（来自冻结目录；未知方法返回空串）。
+pub fn effect(method: &str) -> &'static str {
+    meta(method).map(|meta| meta.effect.as_str()).unwrap_or("")
 }
 
 /// 查一个方法的元数据；不存在返回 `None`。
@@ -95,6 +102,11 @@ pub fn meta(method: &str) -> Option<&'static MethodMeta> {
                     .and_then(serde_json::Value::as_str)
                     .unwrap_or("session")
                     .to_string();
+                let effect = item
+                    .get("effect")
+                    .and_then(serde_json::Value::as_str)
+                    .unwrap_or("")
+                    .to_string();
                 let required = item
                     .get("schema")
                     .and_then(|schema| schema.get("required"))
@@ -106,7 +118,14 @@ pub fn meta(method: &str) -> Option<&'static MethodMeta> {
                             .collect()
                     })
                     .unwrap_or_default();
-                map.insert(name.to_string(), MethodMeta { owner, required });
+                map.insert(
+                    name.to_string(),
+                    MethodMeta {
+                        owner,
+                        effect,
+                        required,
+                    },
+                );
             }
         }
         map

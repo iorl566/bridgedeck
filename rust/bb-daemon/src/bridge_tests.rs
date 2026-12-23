@@ -50,9 +50,12 @@ fn instance_method_without_extension_reports_no_browser() {
 }
 
 #[test]
-fn unknown_error_code_maps_to_internal() {
-    assert_eq!(le("E_SOMETHING_NEW"), "E_INTERNAL");
-    assert_eq!(le("E_NO_SESSION"), "E_NO_SESSION");
+fn extension_error_codes_pass_through() {
+    // 扩展返回的错误码应原样透传（含新码），不能被压平成 E_INTERNAL。
+    let response = RpcResponse::error(200, "E_SOMETHING_NEW", "x");
+    assert_eq!(response.payload["error"]["code"], "E_SOMETHING_NEW");
+    let response = RpcResponse::error(200, "E_CURSOR_STALE", "x");
+    assert_eq!(response.payload["error"]["code"], "E_CURSOR_STALE");
 }
 
 #[test]

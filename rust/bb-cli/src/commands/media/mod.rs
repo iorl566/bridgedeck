@@ -1,4 +1,4 @@
-﻿//! `media` 命令组：截图 / PDF / 长截图 / 录制 / 视频。
+//! `media` 命令组：截图 / PDF / 长截图 / 录制 / 视频。
 //!
 //! 对应 Node `cli/commands/page.mjs`（screenshot/pdf）、`misc.mjs`（longshot.recover）、
 //! `video.mjs`（video.*）、`record.mjs`（record.*）。
@@ -8,10 +8,17 @@
 //!
 //! `record export` 读取录制并在本机写出 Trace v3 目录（`trace.json` + `states/*.txt`），
 //! `--dry-run` 只打印预检计划（不触达 daemon、不写文件）。`record export` 的 Trace 构建、
-//! 序列化与目录写入由 `bb-trace` 完成；`video save/merge/split/trim/info` 仍明确报
-//! `E_UNSUPPORTED_CAPABILITY`（不假装成功）。
+//! 序列化与目录写入由 `bb-trace` 完成。
+//!
+//! `video save/merge/split/trim/info` 的本地媒体处理由 `bb-media` 完成（packet 级
+//! remux/裁剪/分段/合并/探测，不重编码），本模块的 `video_local` 负责参数、落盘、
+//! 输出与错误口径；`video` 的其余 RPC 子命令继续走原有代理路径。
 
 use serde_json::{json, Map, Value};
+
+mod longshot_recovery;
+mod video_local;
+mod video_recovery;
 
 use crate::args::{ArgError, Args};
 use crate::commands::common::Call;
@@ -284,15 +291,12 @@ fn longshot(args: &Args) -> Result<i32, ArgError> {
             format!("bridge longshot 没有子命令 \"{sub}\""),
         ));
     }
-    let longshot_id = args
-        .flags
-        .text("longshot-id")
-        .or_else(|| args.command_args().get(1).map(String::as_str))
-        .ok_or_else(|| ArgError::new("longshot recover 需要 <longshotId>"))?;
-    Call::with_control(args, "longshot", "longshot.recover")?
-        .insert("longshotId", Value::String(longshot_id.to_string()))
-        .text_flag(args, "out", "out")
-        .send_with(args, |body| body.to_string())
+    // 本地恢复：RPC 取回 dataUrl → 本地写 PNG → 分类/警告/下一步摘要；
+    // `--dry-run` 只列 longshot.recover + 写 PNG 两步，不触达 daemon。
+    if args.flags.enabled("dry-run") {
+        return longshot_recovery::run_dry(args);
+    }
+    longshot_recovery::run(args)
 }
 
 fn video(args: &Args) -> Result<i32, ArgError> {
@@ -302,6 +306,14 @@ fn video(args: &Args) -> Result<i32, ArgError> {
                 .with_hint("用法：bridge video <子命令>；用 bridge help video 查看每个子命令的参数。"),
         );
     };
+    // 本地媒体处理 + 所有子命令的 --dry-run 预检在 video_local；其余 RPC 子命令保持原代理路径。
+    if video_local::handles(sub, args) {
+        return video_local::run(args, sub);
+    }
+    // `video recover` 需要把扩展的恢复证据归一成文本/JSON 摘要（只做加法）。
+    if sub == "recover" {
+        return video_recovery::run(args);
+    }
     let method: &'static str = match sub {
         "start" => "video.start",
         "stop" => "video.stop",
@@ -312,12 +324,6 @@ fn video(args: &Args) -> Result<i32, ArgError> {
         "discard" => "video.discard",
         "verify" => "video.verify",
         "fetch" => "video.fetch",
-        // 本地媒体处理（需要 FFmpeg 一类的工具链）→ 明确拒绝而不是假装成功
-        "save" | "merge" | "split" | "trim" | "info" => {
-            return Err(ArgError::unsupported(format!(
-                "video {sub} 在 Rust CLI 中尚未实现（本地媒体处理属后续切片）"
-            )))
-        }
         other => {
             return Err(ArgError::with_code(
                 "E_BAD_SUBCOMMAND",

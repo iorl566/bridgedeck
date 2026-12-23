@@ -8,38 +8,39 @@ use crate::error::Failure;
 use crate::tools::contract;
 use crate::transport::RpcTransport;
 use serde_json::{json, Value};
-use std::cell::RefCell;
+use std::sync::Mutex;
 
 /// 可注入的假传输：记录调用并回放固定结果。
 struct MockTransport {
-    calls: RefCell<Vec<(String, Value, u64)>>,
+    calls: Mutex<Vec<(String, Value, u64)>>,
     response: Result<Value, Failure>,
 }
 
 impl MockTransport {
     fn ok(value: Value) -> Self {
         Self {
-            calls: RefCell::new(Vec::new()),
+            calls: Mutex::new(Vec::new()),
             response: Ok(value),
         }
     }
 
     fn err(code: &str, message: &str) -> Self {
         Self {
-            calls: RefCell::new(Vec::new()),
+            calls: Mutex::new(Vec::new()),
             response: Err(Failure::new(code, message)),
         }
     }
 
     fn calls(&self) -> Vec<(String, Value, u64)> {
-        self.calls.borrow().clone()
+        self.calls.lock().unwrap_or_else(|error| error.into_inner()).clone()
     }
 }
 
 impl RpcTransport for MockTransport {
     fn call(&self, method: &str, params: &Value, timeout_ms: u64) -> Result<Value, Failure> {
         self.calls
-            .borrow_mut()
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
             .push((method.to_string(), params.clone(), timeout_ms));
         self.response.clone()
     }
@@ -340,13 +341,89 @@ fn approval_always_tool_is_gated_without_env() {
 }
 
 #[test]
-fn tools_call_with_absent_arguments_uses_empty_object() {
-    let transport = MockTransport::ok(json!({"ok": true}));
+fn cancel_notification_stops_call_and_forwards_to_daemon() {
+    let transport = MockTransport::ok(json!({
+        "inflight": [
+            {"id": "cmd-1", "method": "observe", "startedAt": 10},
+            {"id": "cmd-2", "method": "click", "startedAt": 20}
+        ]
+    }));
+    let srv = server(&transport);
+    let call = std::sync::Arc::new(crate::inflight::InFlightCall::new(
+        "browser_observe",
+        &["observe".to_string()],
+        Some(json!("tok")),
+        true,
+        "observe",
+    ));
+    srv.in_flight
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
+        .insert(crate::inflight::request_key(&json!(9002)), call.clone());
+
+    let notifications = srv.cancel_request(&json!({"requestId": 9002, "reason": "用户取消"}));
+    assert_eq!(notifications.len(), 1);
+    assert_eq!(notifications[0]["method"], "notifications/progress");
+    assert_eq!(notifications[0]["params"]["progressToken"], "tok");
+    let message = notifications[0]["params"]["message"].as_str().unwrap();
+    assert!(message.contains("已取消"), "{message}");
+    assert!(message.contains("用户取消"), "{message}");
+    assert_eq!(
+        notifications[0]["params"]["_meta"]["browser-bridge/progress"]["phase"],
+        "final"
+    );
+    assert!(call.cancelled());
+    assert!(!call.finish(), "已取消的调用不能再回响应");
+
+    let calls = transport.calls();
+    let methods: Vec<&str> = calls.iter().map(|(method, _, _)| method.as_str()).collect();
+    assert_eq!(methods, vec!["inflight.list", "command.cancel"]);
+    assert_eq!(calls[0].1, json!({}));
+    assert_eq!(calls[1].1, json!({"id": "cmd-1"}), "只取消匹配方法的在途命令");
+    // 幂等：重复取消不重复转发、不重复发通知。
+    assert!(srv
+        .cancel_request(&json!({"requestId": 9002, "reason": "again"}))
+        .is_empty());
+    assert_eq!(transport.calls().len(), 2);
+    // 未知请求静默忽略。
+    assert!(srv.cancel_request(&json!({"requestId": 123456})).is_empty());
+    assert_eq!(transport.calls().len(), 2);
+}
+
+#[test]
+fn cancel_after_finish_is_ignored() {
+    let transport = MockTransport::ok(json!({}));
+    let srv = server(&transport);
+    let call = std::sync::Arc::new(crate::inflight::InFlightCall::new(
+        "browser_observe",
+        &["observe".to_string()],
+        Some(json!("tok")),
+        true,
+        "observe",
+    ));
+    srv.in_flight
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
+        .insert(crate::inflight::request_key(&json!(7)), call.clone());
+    assert!(call.finish(), "先完成的调用可以回响应");
+    assert!(srv.cancel_request(&json!({"requestId": 7})).is_empty());
+    assert!(transport.calls().is_empty(), "已完成的调用不转发取消");
+}
+
+#[test]
+fn tools_call_establishes_default_session_and_injects_it() {
+    // Node 语义：没有显式 session 时先 session.start，再把会话注入协议参数。
+    let transport = MockTransport::ok(json!({"sessionId": "s-auto"}));
     let srv = server(&transport);
     let outcome = srv.handle_line(
         r#"{"jsonrpc":"2.0","id":13,"method":"tools/call","params":{"name":"browser_observe"}}"#,
     );
     let result = result_of(&outcome);
     assert_eq!(result["isError"], false);
-    assert_eq!(transport.calls()[0].1, json!({}));
+    let calls = transport.calls();
+    assert_eq!(calls.len(), 2);
+    assert_eq!(calls[0].0, "session.start");
+    assert_eq!(calls[0].1, json!({}));
+    assert_eq!(calls[1].0, "observe");
+    assert_eq!(calls[1].1, json!({"session": "s-auto"}));
 }

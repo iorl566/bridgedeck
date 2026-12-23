@@ -22,17 +22,22 @@
 //! 约束：`src/` 单文件 ≤ 400 行。
 
 pub mod auth;
+pub mod batch;
 pub mod bridge;
 pub mod catalog;
 pub mod cli;
+pub mod command_stats;
 pub mod control_context;
 pub mod crypto;
 pub mod daemon;
+pub mod doctor_report;
 pub mod entry;
 pub mod extension;
 pub mod handover;
 pub mod http;
 pub mod intent_wal;
+pub mod lease_ops;
+pub mod ledger_report;
 pub mod local_auth;
 pub mod local_ops;
 pub mod lockfile;
@@ -52,6 +57,7 @@ pub mod tab_control;
 pub mod tls;
 pub mod transfer;
 pub mod update_check;
+pub mod views;
 pub mod ws;
 pub mod ws_crypto;
 

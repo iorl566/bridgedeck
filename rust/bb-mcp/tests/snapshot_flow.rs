@@ -62,6 +62,7 @@ impl FakeDaemon {
                         calls_thread.lock().unwrap().push(payload.clone());
                         let method = payload.get("method").and_then(Value::as_str).unwrap_or("");
                         let result = match method {
+                            "session.start" => json!({"sessionId": "s-fake"}),
                             "observe" => json!({
                                 "session": "s-fake",
                                 "url": "https://a.test/",
@@ -211,12 +212,24 @@ fn observe_snapshot_subscription_notifications_and_restart_restore() {
     );
     assert_eq!(first_run.code, Some(0), "stderr={}", first_run.stderr);
 
-    // fake daemon 收到 observe（工具透传；本实现不做会话注入）。
+    // 第一次 observe 前先建默认会话；第二次复用同一会话（session.start 只发一次）。
     assert_eq!(
         daemon.methods(),
-        vec!["observe".to_string(), "observe".to_string()]
+        vec![
+            "session.start".to_string(),
+            "observe".to_string(),
+            "observe".to_string()
+        ]
     );
     assert_eq!(daemon.calls.lock().unwrap()[0]["params"], json!({}));
+    assert_eq!(
+        daemon.calls.lock().unwrap()[1]["params"],
+        json!({"session": "s-fake"})
+    );
+    assert_eq!(
+        daemon.calls.lock().unwrap()[2]["params"],
+        json!({"session": "s-fake"})
+    );
 
     // 两次 observe：第一次推 s-fake + latest，取消 latest 后只推 s-fake。
     assert_eq!(

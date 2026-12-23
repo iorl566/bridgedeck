@@ -8,22 +8,25 @@
 //! `tools/call`：未知工具 → 校验 → 审批闸门 → 透传 `method[0]` → 包装结果；成功后回填
 //! 观察/证据/时间线快照并推送 `notifications/resources/updated`（同一事件源）。
 
-use std::cell::RefCell;
+use std::collections::HashMap;
 use std::io::{BufRead, Write};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Instant;
 
 use serde_json::{json, Map, Value};
 
 use crate::approval::{self, ApprovalSettings};
 use crate::args;
-use crate::config::Runtime;
-use crate::error::Failure;
+use crate::config::{env_value, Runtime};
 use crate::graph::ResourceGraph;
+use crate::inflight::InFlightCall;
+use crate::ledger::ApprovalLedger;
+use crate::local_effects::{LocalEffect, LocalPlan, LocalPlanKind};
 use crate::resources::{RecordResult, ResourceRegistry};
 use crate::result;
 use crate::rpc::{self, Decoded, Request};
 use crate::subscriptions::SubscriptionRegistry;
-use crate::tools::{Contract, Tool};
+use crate::tools::Contract;
 use crate::transport::RpcTransport;
 
 /// 会话级可变状态。
@@ -36,6 +39,10 @@ pub(crate) struct State {
     pub(crate) last_resource_graph: Option<ResourceGraph>,
     /// 上一次 subscribe/unsubscribe 回执时的订阅条目（diff 的上一次条目）。
     pub(crate) last_subscriptions: Vec<Value>,
+    /// 当前默认会话（`BB_SESSION` 或 `session.start` 的结果）。
+    pub(crate) session_id: Option<String>,
+    /// 会话作用域（`BB_SESSION_SCOPE`）；按 scope 解析默认会话。
+    pub(crate) session_scope: Option<String>,
 }
 
 impl State {
@@ -45,6 +52,8 @@ impl State {
             subscriptions: SubscriptionRegistry::new(runtime.subscription_limits.clone()),
             last_resource_graph: None,
             last_subscriptions: Vec::new(),
+            session_id: env_value("BB_SESSION"),
+            session_scope: env_value("BB_SESSION_SCOPE"),
         }
     }
 }
@@ -55,7 +64,11 @@ pub struct Server<'a> {
     pub(crate) transport: &'a dyn RpcTransport,
     pub(crate) approval: ApprovalSettings,
     pub(crate) runtime: Runtime,
-    pub(crate) state: RefCell<State>,
+    pub(crate) state: Mutex<State>,
+    /// 审批哈希链账本（内存、有界）。
+    pub(crate) ledger: Mutex<ApprovalLedger>,
+    /// 在途 `tools/call`（`notifications/cancelled` 用）。
+    pub(crate) in_flight: Mutex<HashMap<String, Arc<InFlightCall>>>,
 }
 
 /// 一条输入行处理完的产物。
@@ -124,19 +137,46 @@ impl<'a> Server<'a> {
         runtime: Runtime,
     ) -> Self {
         let state = State::new(&runtime);
+        let ledger = ApprovalLedger::new(runtime.approval_audit_enabled, crate::ledger::MAX_ENTRIES);
         Self {
             contract,
             transport,
             approval,
             runtime,
-            state: RefCell::new(state),
+            state: Mutex::new(state),
+            ledger: Mutex::new(ledger),
+            in_flight: Mutex::new(HashMap::new()),
         }
+    }
+
+    /// 取会话状态锁（锁中毒时继续使用已有值，避免一次 panic 永久不可用）。
+    pub(crate) fn state(&self) -> MutexGuard<'_, State> {
+        self.state.lock().unwrap_or_else(|error| error.into_inner())
+    }
+
+    /// 取审批账本锁。
+    pub(crate) fn ledger_lock(&self) -> MutexGuard<'_, ApprovalLedger> {
+        self.ledger
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
     }
 
     /// 处理一行 stdio 文本（解码 + 分派；空行/通知/噪声不回帧）。
     pub fn handle_line(&self, text: &str) -> Outcome {
         match rpc::decode_line(text) {
-            Decoded::Empty | Decoded::Ignore | Decoded::Notification { .. } => Outcome::silent(),
+            Decoded::Empty | Decoded::Ignore => Outcome::silent(),
+            Decoded::Notification { method, params } => {
+                if method == "notifications/cancelled" {
+                    let notifications = self.cancel_request(&params);
+                    Outcome {
+                        message: None,
+                        notifications,
+                        exit: false,
+                    }
+                } else {
+                    Outcome::silent()
+                }
+            }
             Decoded::Invalid {
                 id,
                 rpc_code,
@@ -167,7 +207,7 @@ impl<'a> Server<'a> {
             "completion/complete" => self.completion_complete(id, &request.params),
             "shutdown" | "exit" => {
                 {
-                    let mut state = self.state.borrow_mut();
+                    let mut state = self.state();
                     state.subscriptions.clear(&request.method);
                     state.last_subscriptions = Vec::new();
                 }
@@ -181,7 +221,8 @@ impl<'a> Server<'a> {
         }
     }
 
-    /// `tools/call`：校验 → 审批 → 透传 `method[0]` → 回填快照 → 包装结果。
+    /// `tools/call`：校验 → 审批（记账/回执）→ 路由（会话注入/参数换算）→ 在途登记 →
+    /// 调 daemon → 回填快照 → 包装结果。被取消的调用不回响应。
     fn tools_call(&self, request: &Request) -> Outcome {
         let params = &request.params;
         let name = js_string_of(params.get("name"));
@@ -198,28 +239,128 @@ impl<'a> Server<'a> {
                 result::validation_failure(tool, &errors),
             ));
         }
-        if let Some(gate) = approval::gate_result(tool, params, &self.approval) {
+        // 审批闸门 + 账本/回执（需要审批的工具才产生审计字段）。
+        let policy_meta = self
+            .contract
+            .list_entry(&name)
+            .and_then(|entry| entry.get("_meta"))
+            .and_then(|meta| meta.get("browser-bridge/policy"));
+        let policy_view = approval::PolicyView::from_meta(policy_meta);
+        let decision = {
+            let mut ledger = self.ledger_lock();
+            approval::decide(tool, params, &self.approval, &mut ledger, &policy_view)
+        };
+        if !decision.allowed {
+            let gate = decision
+                .gate
+                .clone()
+                .unwrap_or_else(|| result::unknown_tool(&name));
             return Outcome::reply(rpc::result_message(&request.id, gate));
         }
-        let Some(method) = tool.primary_method() else {
-            return Outcome::reply(rpc::result_message(
-                &request.id,
-                self.unsupported_local(tool),
-            ));
-        };
+        let mut approval_meta: Vec<(&'static str, Value)> = Vec::new();
+        if decision.required {
+            approval_meta.push(("browser-bridge/approval-audit", decision.record.clone()));
+            if let Some(receipt) = &decision.receipt {
+                approval_meta.push(("browser-bridge/approval-receipt", receipt.clone()));
+            }
+        }
         let started = Instant::now();
-        let policy = crate::progress::policy_for(self.contract, &tool.name, &self.runtime);
+        let progress_policy = crate::progress::policy_for(self.contract, &tool.name, &self.runtime);
         let token = crate::progress::token_from(params);
-        let mut progress = policy.as_ref().map(|policy| {
-            crate::progress::ProgressSession::new(policy, token, self.runtime.progress_enabled)
+        let mut progress = progress_policy.as_ref().map(|policy| {
+            crate::progress::ProgressSession::new(
+                policy,
+                token.clone(),
+                self.runtime.progress_enabled,
+            )
         });
+        // 需要本地读盘/写盘/CLI 的工具先走本地计划；其余走通用 RPC 路由。
+        let planned = match self.plan_local_tool(tool, &arguments) {
+            Some(result) => result,
+            None => self.resolve_route(tool, &arguments).map(|route| LocalPlan {
+                kind: LocalPlanKind::Rpc {
+                    method: route.method,
+                    params: route.params,
+                    timeout_ms: route.timeout_ms,
+                },
+                effect: match route.out {
+                    Some(out) => LocalEffect::OperationOut(out),
+                    None => LocalEffect::None,
+                },
+            }),
+        };
+        let plan = match planned {
+            Ok(plan) => plan,
+            Err(failure) => {
+                let elapsed = elapsed_ms(started);
+                let mut progress_notifications: Vec<Value> = Vec::new();
+                if let Some(session) = progress.as_mut() {
+                    if let Some(notification) = session.fail(failure.normalized_code(), elapsed) {
+                        progress_notifications.push(notification);
+                    }
+                }
+                let mut value = result::failure(&failure, tool, elapsed);
+                if let Some(session) = &progress {
+                    insert_meta(
+                        &mut value,
+                        "browser-bridge/progress",
+                        session.result_meta(elapsed),
+                    );
+                }
+                apply_approval_meta(&mut value, &approval_meta);
+                return Outcome::reply_with(
+                    rpc::result_message(&request.id, value),
+                    progress_notifications,
+                );
+            }
+        };
+        // 在途登记：取消通知按请求 id 找到这次调用。
+        let key = crate::inflight::request_key(&request.id);
+        let progress_enabled = progress
+            .as_ref()
+            .map(|session| session.enabled)
+            .unwrap_or(false);
+        let progress_class = progress
+            .as_ref()
+            .map(|session| session.class.clone())
+            .unwrap_or_default();
+        let call = Arc::new(InFlightCall::new(
+            &tool.name,
+            &tool.methods,
+            token.clone(),
+            progress_enabled,
+            &progress_class,
+        ));
+        self.in_flight
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .insert(key.clone(), Arc::clone(&call));
         let mut progress_notifications: Vec<Value> = Vec::new();
         if let Some(session) = progress.as_mut() {
             if let Some(notification) = session.start(0) {
                 progress_notifications.push(notification);
             }
         }
-        match self.transport.call(method, &arguments, tool.timeout_ms()) {
+        let transport_result = match &plan.kind {
+            LocalPlanKind::Rpc {
+                method,
+                params,
+                timeout_ms,
+            } => self.transport.call(method, params, *timeout_ms),
+            LocalPlanKind::Cli { args } => crate::local_effects::run_cli_json(args),
+            LocalPlanKind::Value(value) => Ok(value.clone()),
+        };
+        // 先判定终局：已取消 → 丢弃结果、不回响应；取消处理方已发出最终进度通知。
+        let finished = call.finish();
+        self.in_flight
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .remove(&key);
+        if !finished {
+            return Outcome::silent();
+        }
+        let result = transport_result.and_then(|payload| self.apply_local_effect(plan.effect, payload));
+        match result {
             Ok(payload) => {
                 let elapsed = elapsed_ms(started);
                 if let Some(session) = progress.as_mut() {
@@ -238,6 +379,7 @@ impl<'a> Server<'a> {
                         session.result_meta(elapsed),
                     );
                 }
+                apply_approval_meta(&mut value, &approval_meta);
                 let mut notifications = progress_notifications;
                 notifications.extend(resource_notifications);
                 Outcome::reply_with(rpc::result_message(&request.id, value), notifications)
@@ -257,6 +399,7 @@ impl<'a> Server<'a> {
                         session.result_meta(elapsed),
                     );
                 }
+                apply_approval_meta(&mut value, &approval_meta);
                 Outcome::reply_with(
                     rpc::result_message(&request.id, value),
                     progress_notifications,
@@ -272,7 +415,7 @@ impl<'a> Server<'a> {
         arguments: &Value,
         payload: &Value,
     ) -> (Option<RecordResult>, Vec<Value>) {
-        let mut state = self.state.borrow_mut();
+        let mut state = self.state();
         let recorded = state
             .resources
             .record_tool_result(tool_name, arguments, payload);
@@ -298,23 +441,19 @@ impl<'a> Server<'a> {
         (Some(recorded), notifications)
     }
 
-    /// 本地工具（没有协议方法）明确拒绝，而不是假装执行成功。
-    fn unsupported_local(&self, tool: &Tool) -> Value {
-        let failure = Failure::new(
-            "E_UNSUPPORTED_CAPABILITY",
-            format!(
-                "工具 {} 没有协议方法映射（本地工具）；bb-mcp 尚未实现本地执行",
-                tool.name
-            ),
-        );
-        result::failure(&failure, tool, 0)
-    }
 }
 
 /// 往 `tools/call` 结果的 `_meta` 里写一个字段。
 fn insert_meta(value: &mut Value, key: &str, field: Value) {
     if let Some(meta) = value.get_mut("_meta").and_then(Value::as_object_mut) {
         meta.insert(key.to_string(), field);
+    }
+}
+
+/// 把审批审计/回执字段写进结果 `_meta`（read/mutate 工具传空列表，不产生噪声）。
+fn apply_approval_meta(value: &mut Value, entries: &[(&'static str, Value)]) {
+    for (key, field) in entries {
+        insert_meta(value, key, field.clone());
     }
 }
 
@@ -410,34 +549,220 @@ fn js_number(number: &serde_json::Number) -> String {
     }
 }
 
-/// stdio 读循环：一行一条消息；stdout 只写协议消息（flush 每条），EOF 结束。
-pub fn serve(
-    mut input: impl BufRead,
-    mut output: impl Write,
-    server: &Server<'_>,
-) -> std::io::Result<()> {
-    let mut buffer = Vec::new();
-    loop {
-        buffer.clear();
-        if input.read_until(b'\n', &mut buffer)? == 0 {
-            break;
+impl Server<'_> {
+    /// 处理 `notifications/cancelled`：停止等待并 best-effort 转发 daemon 取消。
+    ///
+    /// 返回要写出的最终进度通知（没有令牌/未命中/已完成时为空）。未知请求静默忽略。
+    pub fn cancel_request(&self, params: &Value) -> Vec<Value> {
+        let Some(request_id) = params.get("requestId") else {
+            return Vec::new();
+        };
+        let key = crate::inflight::request_key(request_id);
+        let call = {
+            let inflight = self
+                .in_flight
+                .lock()
+                .unwrap_or_else(|error| error.into_inner());
+            inflight.get(&key).cloned()
+        };
+        let Some(call) = call else {
+            return Vec::new();
+        };
+        let reason = match params.get("reason") {
+            None | Some(Value::Null) => String::new(),
+            Some(Value::String(text)) => text.clone(),
+            Some(value) => js_string_of(Some(value)),
+        };
+        // 已完成/已取消：不重复发通知、不重复转发。
+        if !call.cancel(&reason) {
+            return Vec::new();
         }
-        let text = String::from_utf8_lossy(&buffer);
-        let outcome = server.handle_line(&text);
-        for notification in &outcome.notifications {
-            output.write_all(rpc::serialize(notification).as_bytes())?;
+        self.cancel_remote(&call);
+        call.cancel_notification(&reason).into_iter().collect()
+    }
+
+    /// 向 daemon 转发取消：`inflight.list` → 按方法筛选 → `command.cancel` 最近 N 个。
+    /// 任何一步失败都忽略（取消是通知，不能把 server 打挂）。
+    fn cancel_remote(&self, call: &InFlightCall) {
+        let disabled = env_value("BB_MCP_CANCEL_REMOTE")
+            .map(|value| {
+                matches!(
+                    value.to_ascii_lowercase().as_str(),
+                    "off" | "0" | "false" | "disabled"
+                )
+            })
+            .unwrap_or(false);
+        if disabled || call.methods.is_empty() {
+            return;
         }
-        if let Some(message) = &outcome.message {
-            output.write_all(rpc::serialize(message).as_bytes())?;
-        }
-        if !outcome.notifications.is_empty() || outcome.message.is_some() {
-            output.flush()?;
-        }
-        if outcome.exit {
-            break;
+        let limit = env_value("BB_MCP_CANCEL_MAX")
+            .and_then(|value| value.parse::<u64>().ok())
+            .filter(|value| *value >= 1)
+            .map(|value| value.min(8) as usize)
+            .unwrap_or(3);
+        let Ok(listed) = self.transport.call("inflight.list", &json!({}), 3_000) else {
+            return;
+        };
+        let rows: Vec<Value> = match &listed {
+            Value::Array(items) => items.clone(),
+            Value::Object(bag) => ["inflight", "commands", "entries"]
+                .iter()
+                .find_map(|key| bag.get(*key).and_then(Value::as_array).cloned())
+                .unwrap_or_default(),
+            _ => Vec::new(),
+        };
+        let mut matched: Vec<Value> = rows
+            .into_iter()
+            .filter(|row| {
+                row.get("method")
+                    .and_then(Value::as_str)
+                    .map(|method| call.methods.iter().any(|wanted| wanted == method))
+                    .unwrap_or(false)
+            })
+            .collect();
+        let started = |row: &Value| row.get("startedAt").and_then(Value::as_f64).unwrap_or(0.0);
+        matched.sort_by(|left, right| {
+            started(right)
+                .partial_cmp(&started(left))
+                .unwrap_or(std::cmp::Ordering::Equal)
+        });
+        for row in matched.into_iter().take(limit) {
+            let Some(id) = row.get("id") else {
+                continue;
+            };
+            let _ = self
+                .transport
+                .call("command.cancel", &json!({"id": id}), 2_000);
         }
     }
-    Ok(())
+}
+
+/// 读循环交给执行线程的一项工作。
+enum Work {
+    /// 一条 JSON-RPC 请求（按到达顺序串行执行）。
+    Request(Request),
+    /// 一条非法信封（在队列里回错误帧，保持相对顺序）。
+    Invalid {
+        id: Value,
+        rpc_code: i64,
+        message: String,
+    },
+}
+
+/// stdio 读循环：一行一条消息；stdout 只写协议消息（flush 每条），EOF 结束。
+///
+/// 所有请求按到达顺序交给执行线程串行处理（与同步读循环的输出顺序一致）；
+/// 读线程只额外直接处理 `notifications/cancelled`，因此可以在 `tools/call` 阻塞在
+/// daemon 调用期间立即停止等待、转发取消并发出最终进度通知。写 stdout 用互斥锁串行化
+/// （每条消息一次完整写入），保证帧不交错。
+pub fn serve(
+    mut input: impl BufRead,
+    output: impl Write + Send,
+    server: &Server<'_>,
+) -> std::io::Result<()> {
+    let output = Mutex::new(output);
+    let write_error: Mutex<Option<std::io::Error>> = Mutex::new(None);
+    let stopped = std::sync::atomic::AtomicBool::new(false);
+    std::thread::scope(|scope| -> std::io::Result<()> {
+        let output = &output;
+        let write_error = &write_error;
+        let stopped = &stopped;
+        let (sender, receiver) = std::sync::mpsc::channel::<Work>();
+        let executor = scope.spawn(move || {
+            for work in receiver {
+                let outcome = match work {
+                    Work::Request(request) => server.handle_request(&request),
+                    Work::Invalid {
+                        id,
+                        rpc_code,
+                        message,
+                    } => Outcome::reply(rpc::error_message(&id, rpc_code, &message)),
+                };
+                write_outcome(output, write_error, &outcome);
+                if outcome.exit {
+                    stopped.store(true, std::sync::atomic::Ordering::SeqCst);
+                    break;
+                }
+            }
+        });
+        let mut buffer = Vec::new();
+        loop {
+            if stopped.load(std::sync::atomic::Ordering::SeqCst) {
+                break;
+            }
+            buffer.clear();
+            if input.read_until(b'\n', &mut buffer)? == 0 {
+                break;
+            }
+            let text = String::from_utf8_lossy(&buffer);
+            match rpc::decode_line(&text) {
+                Decoded::Empty | Decoded::Ignore => {}
+                // 取消通知由读线程直接处理：不能被排在在途调用后面。
+                Decoded::Notification { method, params } => {
+                    if method == "notifications/cancelled" {
+                        let notifications = server.cancel_request(&params);
+                        let outcome = Outcome {
+                            message: None,
+                            notifications,
+                            exit: false,
+                        };
+                        write_outcome(output, write_error, &outcome);
+                    }
+                }
+                Decoded::Invalid {
+                    id,
+                    rpc_code,
+                    message,
+                } => {
+                    let _ = sender.send(Work::Invalid {
+                        id,
+                        rpc_code,
+                        message,
+                    });
+                }
+                Decoded::Request(request) => {
+                    let _ = sender.send(Work::Request(request));
+                }
+            }
+        }
+        drop(sender);
+        let _ = executor.join();
+        Ok(())
+    })?;
+    let error = write_error
+        .into_inner()
+        .unwrap_or_else(|error| error.into_inner());
+    match error {
+        Some(error) => Err(error),
+        None => Ok(()),
+    }
+}
+
+/// 把一条 outcome 的通知与主响应按顺序写出（锁内完成一次完整帧写入 + flush）。
+fn write_outcome<W: Write>(
+    output: &Mutex<W>,
+    errors: &Mutex<Option<std::io::Error>>,
+    outcome: &Outcome,
+) {
+    if outcome.notifications.is_empty() && outcome.message.is_none() {
+        return;
+    }
+    let mut guard = output.lock().unwrap_or_else(|error| error.into_inner());
+    let written = (|| -> std::io::Result<()> {
+        for notification in &outcome.notifications {
+            guard.write_all(rpc::serialize(notification).as_bytes())?;
+        }
+        if let Some(message) = &outcome.message {
+            guard.write_all(rpc::serialize(message).as_bytes())?;
+        }
+        guard.flush()
+    })();
+    if let Err(error) = written {
+        let mut slot = errors.lock().unwrap_or_else(|error| error.into_inner());
+        if slot.is_none() {
+            *slot = Some(error);
+        }
+    }
 }
 
 /// `tools/list` 的 result（条目原样来自冻结契约）。

@@ -3,6 +3,12 @@
 version = 4
 
 [[package]]
+name = "anyhow"
+version = "1.0.105"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2cb931c189b85683d69a5cfad41d4d418671e1ac413dd209f3f2fc31e3cfd902"
+
+[[package]]
 name = "bb-audit"
 version = "0.4.6"
 dependencies = [
@@ -16,6 +22,7 @@ name = "bb-cli"
 version = "0.4.6"
 dependencies = [
  "bb-client",
+ "bb-media",
  "bb-quickjs",
  "bb-trace",
  "fs2",
@@ -39,6 +46,7 @@ dependencies = [
  "bb-audit",
  "fs2",
  "rustls",
+ "serde",
  "serde_json",
  "thiserror",
 ]
@@ -49,6 +57,14 @@ version = "0.4.6"
 dependencies = [
  "bb-client",
  "serde_json",
+]
+
+[[package]]
+name = "bb-media"
+version = "0.4.6"
+dependencies = [
+ "mp4box",
+ "serde",
 ]
 
 [[package]]
@@ -137,6 +153,16 @@ name = "memchr"
 version = "2.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
+
+[[package]]
+name = "mp4box"
+version = "0.14.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7ae7aaf77bec45241eb7d6b94913d42542e5d9718a9551b3e2c3f98893913d5a"
+dependencies = [
+ "anyhow",
+ "serde",
+]
 
 [[package]]
 name = "once_cell"

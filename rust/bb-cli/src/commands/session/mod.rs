@@ -10,7 +10,7 @@
 //! 未做（报告里标注）：`--dry-run` 计划输出、`open --observe` 的二次 observe、
 //! `agent brief` 的三步编排、`pair.redeem/revoke` 的本地文件交互。
 
-use serde_json::Value;
+use serde_json::{json, Value};
 
 use crate::args::{ArgError, Args};
 use crate::commands::common::Call;
@@ -119,9 +119,15 @@ fn session(args: &Args) -> Result<i32, ArgError> {
                     .bool_flag(args, "keep", "keep")
                     .send_with(args, |_| "ok".to_string());
             }
-            Call::with_control(args, "session", "session.stop")?
-                .text_flag(args, "session", "session")
-                .send_with(args, |_| "ok".to_string())
+            // 位置参数 `<sessionId>` 优先（Node `pos[2] || flags.session`）。
+            let positional = args.command_args().get(1).cloned();
+            let mut call = Call::with_control(args, "session", "session.stop")?;
+            if let Some(session) = positional {
+                call = call.insert("session", Value::String(session));
+            } else {
+                call = call.text_flag(args, "session", "session");
+            }
+            call.send_with(args, |_| "ok".to_string())
         }
         "list" => Call::with_control(args, "session", "session.list")?
             .subcommand("list")
@@ -650,13 +656,79 @@ fn browsers(args: &Args) -> Result<i32, ArgError> {
 }
 
 fn cancel(args: &Args) -> Result<i32, ArgError> {
+    // 通用取消入口（Node `cmdCancel`）：--rpc-id / --request-id / --operation-id
+    // 走 daemon 的 `cancel` RPC；未知 id 回 cancelled:false（不报错）。
+    let mut generic = serde_json::Map::new();
+    if let Some(value) = args.flags.text("rpc-id") {
+        generic.insert("rpc_id".to_string(), Value::String(value.to_string()));
+    }
+    if let Some(value) = args.flags.text("request-id") {
+        generic.insert("request_id".to_string(), Value::String(value.to_string()));
+    }
+    if let Some(value) = args.flags.text("operation-id") {
+        generic.insert("operation_id".to_string(), Value::String(value.to_string()));
+    }
+    if !generic.is_empty() {
+        let timeout = args.timeout_ms()?;
+        match crate::rpc::call("cancel", &Value::Object(generic), timeout) {
+            Ok(body) if body.get("ok").and_then(Value::as_bool) == Some(true) => {
+                if args.json {
+                    crate::output::emit_page_success("cancel", &body);
+                } else if !args.quiet {
+                    let result = body.get("result").cloned().unwrap_or_else(|| json!({}));
+                    let id = result
+                        .get("id")
+                        .or_else(|| result.get("rpc_id"))
+                        .or_else(|| result.get("request_id"))
+                        .or_else(|| result.get("operation_id"))
+                        .and_then(Value::as_str)
+                        .unwrap_or("(unknown)");
+                    if result.get("cancelled").and_then(Value::as_bool) == Some(true) {
+                        println!(
+                            "{}：{id}",
+                            if result.get("forwarded").and_then(Value::as_bool) == Some(true) {
+                                "已转发取消"
+                            } else {
+                                "已取消"
+                            }
+                        );
+                    } else {
+                        let reason = result
+                            .get("reason")
+                            .and_then(Value::as_str)
+                            .map(|value| format!("（{value}）"))
+                            .unwrap_or_default();
+                        println!("没有进行中的命令可取消：{id}{reason}");
+                    }
+                }
+                return Ok(0);
+            }
+            Ok(body) => {
+                if args.json {
+                    crate::output::emit_daemon_failure("cancel", &body);
+                } else {
+                    crate::output::print_daemon_failure(&body);
+                }
+                return Ok(1);
+            }
+            Err(error) => {
+                if args.json {
+                    crate::output::emit_client_failure("cancel", &error);
+                } else {
+                    crate::output::print_text_error(error.code(), &error.to_string());
+                }
+                return Ok(1);
+            }
+        }
+    }
     let command_id = args
         .flags
-        .text("command-id")
+        .text("id")
+        .or_else(|| args.flags.text("command-id"))
         .or_else(|| args.command_args().first().map(String::as_str))
         .ok_or_else(|| ArgError::new("缺少参数 <commandId>"))?;
     Call::with_control(args, "cancel", "command.cancel")?
-        .insert("commandId", Value::String(command_id.to_string()))
+        .insert("id", Value::String(command_id.to_string()))
         .send_with(args, |_| "ok".to_string())
 }
 
@@ -813,8 +885,81 @@ fn agent(args: &Args) -> Result<i32, ArgError> {
     if args.flags.text("session").is_none() {
         return Err(ArgError::new("agent brief 需要 --session <id>"));
     }
-    // Node: agent brief = observe + dialog.status 的编排；这里先做 observe（编排属后续切片）
-    Call::with_control(args, "agent", "observe")?.send_with(args, |body| body.to_string())
+    // Node: agent brief = observe + dialog.status 的编排；先 observe，再按页面事实给出下一步。
+    let session = args
+        .flags
+        .text("session")
+        .map(str::to_string)
+        .unwrap_or_default();
+    let call = Call::with_control(args, "agent", "observe")?
+        .insert("maxTokens", json!(1200))
+        .insert("probeHover", Value::Bool(false));
+    call.send_with_mut(args, |body| {
+        let observation = body.get("result").cloned().unwrap_or_else(|| json!({}));
+        let url = observation
+            .get("url")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        let title = observation
+            .get("title")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        let text = observation
+            .get("observation")
+            .or_else(|| observation.get("text"))
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        let refs = observation.get("refs").and_then(Value::as_u64).unwrap_or(0);
+        let truncated = observation
+            .get("truncated")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        let mut next = vec![
+            json!("click @eN"),
+            json!("fill @eN --value <text>"),
+            json!("observe"),
+        ];
+        if truncated {
+            next.push(json!("observe --cursor <cursor>"));
+        }
+        let brief = json!({
+            "session": session,
+            "page": {"url": url, "title": title},
+            "observation": {
+                "text": text,
+                "refs": refs,
+                "truncated": truncated,
+                "cursor": observation.get("cursor").cloned().unwrap_or(Value::Null),
+                "generation": observation.get("generation").cloned().unwrap_or(Value::Null),
+            },
+            "dialog": null,
+            "next": next,
+            "hint": "使用 @eN ref 操作；导航后旧 ref 失效，重新 observe。",
+        });
+        if let Some(object) = body.as_object_mut() {
+            object.insert("result".to_string(), brief.clone());
+        }
+        format!(
+            "agent brief · {}\n  url   {}\n  refs  {}{}\n\n{}\n\n下一步：{}",
+            if title.is_empty() { "(无标题)" } else { &title },
+            url,
+            refs,
+            if truncated { "（观察已截断）" } else { "" },
+            text,
+            brief
+                .get("next")
+                .and_then(Value::as_array)
+                .map(|items| items
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .collect::<Vec<_>>()
+                    .join(" / "))
+                .unwrap_or_default()
+        )
+    })
 }
 
 #[cfg(test)]

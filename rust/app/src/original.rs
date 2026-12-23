@@ -51,6 +51,11 @@ fn resolve(word: &str) -> OsString {
 
 fn log() -> Option<std::fs::File> {
     let path = std::env::var_os(FALLBACK_LOG)?;
+    if let Some(parent) = std::path::Path::new(&path).parent() {
+        if !parent.as_os_str().is_empty() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+    }
     std::fs::OpenOptions::new()
         .create(true)
         .append(true)

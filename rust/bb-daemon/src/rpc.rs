@@ -155,10 +155,77 @@ pub fn handle_rpc_body(state: &DaemonState, body: &[u8]) -> RpcResponse {
     response
 }
 
+fn error_with_data(code: &str, message: &str, data: Value) -> RpcResponse {
+    RpcResponse {
+        status: 200,
+        payload: json!({"ok": false, "error": {"code": code, "message": message, "data": data}}),
+        raw_body: None,
+        shutdown: false,
+    }
+}
+
+fn limit_of(params: &Value, fallback: usize) -> usize {
+    params
+        .get("limit")
+        .and_then(Value::as_u64)
+        .filter(|value| *value > 0)
+        .map(|value| value as usize)
+        .unwrap_or(fallback)
+}
+
 /// 派发已通过鉴权 + JSON 解析 + 方法名提取的请求（不含审计）。
 fn dispatch(state: &DaemonState, method: &str, params: &Value) -> RpcResponse {
     match method {
-        "status" => RpcResponse::ok_raw(state.status_payload_text()),
+        // 默认 status 走预序列化快路径；显式 views/doctor 才叠加增量视图。
+        "status" => {
+            if crate::views::requested(params) {
+                RpcResponse::ok(crate::views::build_status(state, params))
+            } else {
+                RpcResponse::ok_raw(state.status_payload_text())
+            }
+        }
+        // settings.* 由扩展持有：与 Node 一样转发到已连接扩展（无扩展 → E_NO_BROWSER）。
+        "settings.get" | "settings.set" => crate::bridge::forward(state, method, params),
+        "ledger.status" => RpcResponse::ok(crate::ledger_report::status(state, params)),
+        "ledger.resolve" => match crate::ledger_report::resolve(state, params) {
+            Ok(value) => RpcResponse::ok(value),
+            Err(error) => match error.data {
+                Some(data) => error_with_data(&error.code, &error.message, data),
+                None => RpcResponse::error(200, &error.code, &error.message),
+            },
+        },
+        "batch.plan" => match state.batch().plan(state, params) {
+            Ok(value) => RpcResponse::ok(value),
+            Err(error) => RpcResponse::error(200, &error.code, &error.message),
+        },
+        "batch.start" => match state.batch().start(state, params) {
+            Ok(value) => RpcResponse::ok(value),
+            Err(error) => RpcResponse::error(200, &error.code, &error.message),
+        },
+        "batch.status" => {
+            let batch_id = params.get("batchId").and_then(Value::as_str).unwrap_or("");
+            match state.batch().status(batch_id) {
+                Some(value) => RpcResponse::ok(value),
+                None => RpcResponse::error(200, "E_NOT_FOUND", &format!("没有这个批次：{batch_id}")),
+            }
+        }
+        "batch.list" => {
+            let limit = limit_of(params, 20);
+            let state_filter = params.get("state").and_then(Value::as_str);
+            RpcResponse::ok(state.batch().list(state_filter, limit))
+        }
+        "batch.cancel" => {
+            let batch_id = params.get("batchId").and_then(Value::as_str).unwrap_or("");
+            RpcResponse::ok(state.batch().cancel(batch_id))
+        }
+        "batch.quota" => RpcResponse::ok(state.batch().quota(state, limit_of(params, 50))),
+        "lease.report" => {
+            let strategy = params.get("strategy").and_then(Value::as_str);
+            let limit = params.get("limit").and_then(Value::as_u64).map(|value| value as usize);
+            let include_clean = params.get("includeClean").and_then(Value::as_bool) == Some(true);
+            RpcResponse::ok(crate::lease_ops::report(state, strategy, limit, include_clean))
+        }
+        "lease.arbitrate" => RpcResponse::ok(crate::lease_ops::arbitrate(state, params)),
         "daemon.stop" => {
             let mut response = RpcResponse::ok(json!({"ok": true}));
             response.shutdown = true;
@@ -178,7 +245,6 @@ fn dispatch(state: &DaemonState, method: &str, params: &Value) -> RpcResponse {
             Ok(result) => RpcResponse::ok(result),
             Err(error) => RpcResponse::error(200, "E_INTERNAL", &error),
         },
-        "ledger.status" => RpcResponse::ok(state.intent_wal().status()),
         "session.start" | "session.start_tracked" => crate::bridge::start_session(state, params),
         "session.stop" => crate::bridge::stop_session(state, params, false),
         "session.stop_all" => crate::bridge::stop_session(state, params, true),

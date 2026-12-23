@@ -15,11 +15,16 @@ use crate::args::{ArgError, Args};
 use crate::commands::common::Call;
 use crate::output;
 
+mod batch_cli;
+mod daemon_cli;
+pub use daemon_cli::render_status_views;
 mod doctor;
 mod exec_cmd;
 mod install_skill;
+mod lease_cli;
 mod mcp_install;
 mod recipe_cmd;
+mod tables;
 mod update_cmd;
 mod update_install;
 pub mod update_state;
@@ -321,6 +326,12 @@ fn daemon(args: &Args) -> Result<i32, ArgError> {
         .map(String::as_str)
         .unwrap_or("");
     match sub {
+        "ledger" => daemon_cli::ledger(args),
+        "transfer" => daemon_cli::transfer(args),
+        "queue" => daemon_cli::queue(args),
+        "doctor" => daemon_cli::doctor(args),
+        "batch" => batch_cli::run(args),
+        "lease" => lease_cli::run(args),
         "status" => daemon_status(args),
         "start" => daemon_start(args, false),
         "restart" => daemon_start(args, true),
@@ -625,48 +636,314 @@ fn daemon_start(args: &Args, restart: bool) -> Result<i32, ArgError> {
     Ok(0)
 }
 
-fn settings(args: &Args) -> Result<i32, ArgError> {
-    let is_set = args.command_args().first().map(String::as_str) == Some("set");
-    if !is_set {
-        return Call::with_control(args, "settings", "settings.get")?
-            .send_with(args, |body| body.to_string());
+/// `--allow-help/--page-guard/--control-hint` 的 on|off 解析（Node `parseOnOff`）。
+fn parse_on_off(value: &str, name: &str) -> Result<bool, ArgError> {
+    match value.trim().to_ascii_lowercase().as_str() {
+        "on" | "true" | "1" | "yes" => Ok(true),
+        "off" | "false" | "0" | "no" => Ok(false),
+        other => Err(ArgError::new(format!(
+            "--{name} 需要 on|off，收到 \"{other}\""
+        ))),
     }
-    let mut params = serde_json::Map::new();
-    for (flag, key) in [
-        ("label", "label"),
-        ("allow-help", "allowHelp"),
-        ("control-hint", "controlHint"),
-        ("page-guard", "pageGuard"),
-        ("long-shot", "longShot"),
-        ("daemon-url", "daemonUrl"),
-        ("daemon-token", "daemonToken"),
-    ] {
-        if let Some(value) = args.flags.text(flag) {
-            params.insert(key.to_string(), Value::String(value.to_string()));
+}
+
+fn format_settings(settings: &Value) -> String {
+    let on_off = |value: Option<&Value>| {
+        if value.and_then(Value::as_bool) == Some(false) {
+            "off"
+        } else {
+            "on"
+        }
+    };
+    let label = settings
+        .get("instanceLabel")
+        .and_then(Value::as_str)
+        .filter(|value| !value.is_empty())
+        .unwrap_or("（未命名）");
+    [
+        format!("实例名      {label}"),
+        format!("借用前确认  {}", on_off(settings.get("borrowConfirm"))),
+        format!("人工协助    {}", on_off(settings.get("allowHelp"))),
+        format!("页面守卫    {}", on_off(settings.get("pageGuard"))),
+        format!(
+            "长截图默认  {}",
+            settings
+                .get("longShotMode")
+                .and_then(Value::as_str)
+                .filter(|value| !value.is_empty())
+                .unwrap_or("auto")
+        ),
+    ]
+    .join("\n")
+}
+
+fn settings_rpc(args: &Args, method: &str, params: Value) -> Result<i32, ArgError> {
+    let timeout = args.timeout_ms()?;
+    match crate::rpc::call(method, &params, timeout) {
+        Ok(body) if body.get("ok").and_then(Value::as_bool) == Some(true) => {
+            if args.json {
+                output::emit_page_success("settings", &body);
+            } else if !args.quiet {
+                let settings = body
+                    .pointer("/result/settings")
+                    .cloned()
+                    .unwrap_or_else(|| json!({}));
+                if method == "settings.set" {
+                    println!("已保存：{}", format_settings(&settings));
+                } else {
+                    println!("{}", format_settings(&settings));
+                }
+            }
+            Ok(0)
+        }
+        Ok(body) => {
+            if args.json {
+                output::emit_daemon_failure("settings", &body);
+            } else {
+                output::print_daemon_failure(&body);
+            }
+            Ok(1)
+        }
+        Err(error) => {
+            if args.json {
+                output::emit_client_failure("settings", &error);
+            } else {
+                output::print_text_error(error.code(), &error.to_string());
+            }
+            Ok(1)
         }
     }
-    Call::with_control(args, "settings", "settings.set")?
-        .insert("settings", Value::Object(params))
-        .send_with(args, |body| body.to_string())
+}
+
+fn settings(args: &Args) -> Result<i32, ArgError> {
+    let sub = args.command_args().first().map(String::as_str);
+    if sub != Some("set") {
+        return settings_rpc(args, "settings.get", json!({}));
+    }
+    // 人工开关：借用前确认只能在扩展设置页改；CLI/Agent 一侧本地拒绝（不触达 daemon）。
+    if args.flags.is_set("borrow-confirm") {
+        let message =
+            "借用前确认只能在浏览器扩展的设置页修改，Agent/CLI 一侧不可改（安全策略要求）";
+        if args.json {
+            output::emit_daemon_failure(
+                "settings",
+                &json!({
+                    "ok": false,
+                    "error": {"code": "E_FORBIDDEN", "bbCode": "E_FORBIDDEN", "message": message},
+                }),
+            );
+        } else {
+            output::print_text_error("E_FORBIDDEN", message);
+        }
+        return Ok(1);
+    }
+    let mut patch = serde_json::Map::new();
+    if let Some(value) = args.flags.text("label") {
+        patch.insert("instanceLabel".to_string(), json!(value));
+    }
+    if let Some(value) = args.flags.text("allow-help") {
+        patch.insert("allowHelp".to_string(), json!(parse_on_off(value, "allow-help")?));
+    }
+    if let Some(value) = args.flags.text("page-guard") {
+        patch.insert("pageGuard".to_string(), json!(parse_on_off(value, "page-guard")?));
+    }
+    if let Some(value) = args.flags.text("control-hint") {
+        patch.insert("controlHint".to_string(), json!(parse_on_off(value, "control-hint")?));
+    }
+    if let Some(value) = args.flags.text("daemon-url") {
+        patch.insert("daemonUrl".to_string(), json!(value));
+    }
+    if let Some(value) = args.flags.text("daemon-token") {
+        patch.insert("daemonToken".to_string(), json!(value));
+    }
+    if let Some(value) = args.flags.text("long-shot") {
+        if value != "auto" && value != "manual" {
+            return Err(ArgError::new("--long-shot 需要 auto|manual"));
+        }
+        patch.insert("longShotMode".to_string(), json!(value));
+    }
+    if patch.is_empty() {
+        return Err(ArgError::new(
+            "settings set 至少给一个：--label/--allow-help/--control-hint/--page-guard/--long-shot",
+        ));
+    }
+    settings_rpc(args, "settings.set", json!({"patch": Value::Object(patch)}))
+}
+
+fn ledger_record_text(entry: &Value) -> String {
+    let tab = entry
+        .get("tabId")
+        .and_then(Value::as_u64)
+        .map(|value| value.to_string())
+        .unwrap_or_else(|| "-".to_string());
+    format!(
+        "  {}  {}  tab={}  {}  {}",
+        entry.get("id").and_then(Value::as_str).unwrap_or("-"),
+        entry.get("method").and_then(Value::as_str).unwrap_or("-"),
+        tab,
+        entry.get("state").and_then(Value::as_str).unwrap_or("?"),
+        entry
+            .get("at")
+            .map(|value| match value {
+                Value::String(text) => text.clone(),
+                other => other.to_string(),
+            })
+            .unwrap_or_default()
+    )
 }
 
 fn ledger(args: &Args) -> Result<i32, ArgError> {
-    let sub = args.command_args().first().map(String::as_str);
+    let sub = args.command_args().first().map(String::as_str).unwrap_or("status");
     match sub {
-        Some("resolve") => {
+        "status" => {
+            let limit = args
+                .flags
+                .text("limit")
+                .and_then(|value| value.trim().parse::<i64>().ok())
+                .unwrap_or(20);
+            let mut params = serde_json::Map::new();
+            params.insert("action".to_string(), json!("status"));
+            params.insert("limit".to_string(), json!(limit));
+            if let Some(session) = args.flags.text("session") {
+                params.insert("session_id".to_string(), json!(session));
+            }
+            if let Some(tab) = args.flags.text("tab-id") {
+                if let Ok(tab) = tab.trim().parse::<u64>() {
+                    params.insert("tab_id".to_string(), json!(tab));
+                }
+            }
+            let timeout = args.timeout_ms()?;
+            let body = match crate::rpc::call("ledger.request", &Value::Object(params), timeout) {
+                Ok(body) => body,
+                Err(error) => {
+                    if args.json {
+                        output::emit_client_failure("ledger", &error);
+                    } else {
+                        output::print_text_error(error.code(), &error.to_string());
+                    }
+                    return Ok(1);
+                }
+            };
+            if body.get("ok").and_then(Value::as_bool) != Some(true) {
+                if args.json {
+                    output::emit_daemon_failure("ledger", &body);
+                } else {
+                    output::print_daemon_failure(&body);
+                }
+                return Ok(1);
+            }
+            if args.json {
+                output::emit_page_success("ledger", &body);
+                return Ok(0);
+            }
+            if !args.quiet {
+                let result = body.get("result").cloned().unwrap_or_else(|| json!({}));
+                let pending = result
+                    .get("pending")
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default();
+                if pending.is_empty() {
+                    println!("账本：没有待确认的变异操作");
+                } else {
+                    println!("待确认（同标签页的新变异操作会被拦截）：");
+                    for entry in &pending {
+                        println!("{}", ledger_record_text(entry));
+                    }
+                }
+                let recent: Vec<Value> = result
+                    .get("recent")
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default()
+                    .into_iter()
+                    .take(8)
+                    .collect();
+                if !recent.is_empty() {
+                    println!("最近记录：");
+                    for entry in &recent {
+                        println!(
+                            "  {}  {}  {}  {}",
+                            entry.get("id").and_then(Value::as_str).unwrap_or("-"),
+                            entry.get("method").and_then(Value::as_str).unwrap_or("-"),
+                            entry.get("state").and_then(Value::as_str).unwrap_or("?"),
+                            entry
+                                .get("at")
+                                .map(|value| match value {
+                                    Value::String(text) => text.clone(),
+                                    other => other.to_string(),
+                                })
+                                .unwrap_or_default()
+                        );
+                    }
+                }
+            }
+            Ok(0)
+        }
+        "resolve" => {
             let id = args
                 .command_args()
                 .get(1)
                 .cloned()
                 .or_else(|| args.flags.text("id").map(str::to_string))
-                .ok_or_else(|| ArgError::new("缺少参数 <id>"))?;
-            Call::with_control(args, "ledger", "ledger.resolve")?
-                .insert("id", Value::String(id))
-                .text_flag(args, "outcome", "outcome")
-                .send_with(args, |body| body.to_string())
+                .filter(|value| !value.trim().is_empty())
+                .ok_or_else(|| {
+                    ArgError::new("用法：bridge ledger resolve <id> [--outcome abandoned|done]")
+                })?;
+            let outcome = args
+                .flags
+                .text("outcome")
+                .map(str::to_string)
+                .unwrap_or_else(|| "abandoned".to_string());
+            let mut params = serde_json::Map::new();
+            params.insert("action".to_string(), json!("resolve"));
+            params.insert("operation_id".to_string(), json!(id));
+            params.insert("outcome".to_string(), json!(outcome));
+            if let Some(session) = args.flags.text("session") {
+                params.insert("session_id".to_string(), json!(session));
+            }
+            if let Some(tab) = args.flags.text("tab-id") {
+                if let Ok(tab) = tab.trim().parse::<u64>() {
+                    params.insert("tab_id".to_string(), json!(tab));
+                }
+            }
+            let timeout = args.timeout_ms()?;
+            let body = match crate::rpc::call("ledger.request", &Value::Object(params), timeout) {
+                Ok(body) => body,
+                Err(error) => {
+                    if args.json {
+                        output::emit_client_failure("ledger", &error);
+                    } else {
+                        output::print_text_error(error.code(), &error.to_string());
+                    }
+                    return Ok(1);
+                }
+            };
+            if body.get("ok").and_then(Value::as_bool) != Some(true) {
+                if args.json {
+                    output::emit_daemon_failure("ledger", &body);
+                } else {
+                    output::print_daemon_failure(&body);
+                }
+                return Ok(1);
+            }
+            if args.json {
+                output::emit_page_success("ledger", &body);
+                return Ok(0);
+            }
+            if !args.quiet {
+                let settled = body
+                    .pointer("/result/entry/outcome")
+                    .and_then(Value::as_str)
+                    .unwrap_or(&outcome)
+                    .to_string();
+                println!("账本记录 {id} 已确认（{settled}），同标签页已解锁");
+            }
+            Ok(0)
         }
-        _ => Call::with_control(args, "ledger", "ledger.status")?
-            .send_with(args, |body| body.to_string()),
+        _ => Err(ArgError::new(
+            "用法：bridge ledger status | bridge ledger resolve <id> [--outcome abandoned|done]",
+        )),
     }
 }
 

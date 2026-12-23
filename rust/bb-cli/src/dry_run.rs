@@ -382,13 +382,39 @@ fn plan_plan(args: &Args) -> Option<Value> {
 
 fn extract_plan(args: &Args) -> Option<Value> {
     let selector = args.flags.text("selector")?.to_string();
+    let mut params = serde_json::Map::new();
+    params.insert("selector".to_string(), json!(selector));
+    for (flag, key) in [
+        ("max-rows", "maxRows"),
+        ("max-columns", "maxColumns"),
+        ("max-cells", "maxCells"),
+        ("max-bytes", "maxBytes"),
+    ] {
+        if let Some(raw) = args.flags.text(flag) {
+            if let Ok(value) = raw.trim().parse::<u64>() {
+                params.insert(key.to_string(), json!(value));
+            }
+        }
+    }
+    for (flag, key) in [
+        ("cursor", "cursor"),
+        ("item-selector", "itemSelector"),
+        ("format", "format"),
+    ] {
+        if let Some(value) = args.flags.text(flag) {
+            params.insert(key.to_string(), json!(value));
+        }
+    }
+    if args.flags.enabled("csv-safe") {
+        params.insert("csvSafe".to_string(), json!(true));
+    }
     Some(plan_value(
         "extract",
         json!("default"),
         "read_only",
         vec![rpc_step(
             "extract",
-            json!({"selector": selector}),
+            Value::Object(params),
             "导出表格/列表（extract）",
             json!({"kind": "extract", "name": selector}),
             "read_only",

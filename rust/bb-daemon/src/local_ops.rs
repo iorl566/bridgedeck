@@ -81,6 +81,43 @@ fn cancel_response(state: &DaemonState, params: &Value) -> RpcResponse {
     }
 }
 
+/// `command.cancel`：按 command id 取消在途命令（未知 id → E_NOT_FOUND，与 Node `cancelInflight` 一致）。
+fn command_cancel_response(state: &DaemonState, params: &Value) -> RpcResponse {
+    let key = params
+        .get("id")
+        .or_else(|| params.get("rpc_id"))
+        .or_else(|| params.get("rpcId"))
+        .and_then(|value| match value {
+            Value::String(text) if !text.trim().is_empty() => Some(text.trim().to_string()),
+            Value::Number(number) => Some(number.to_string()),
+            _ => None,
+        });
+    let Some(key) = key else {
+        return bad_arg("command.cancel 需要 id");
+    };
+    match state.inflight_cancel(&key) {
+        Some(entry) => {
+            if let Some(session) = entry.session.as_deref() {
+                if let Some(handle) = state.instance_for_session(session) {
+                    crate::bridge::cancel_inflight(state, &handle, entry.call_id);
+                }
+            }
+            RpcResponse::ok(json!({
+                "accepted": true,
+                "forwarded": true,
+                "id": key,
+                "method": entry.method,
+                "boundary": {
+                    "allowed": true,
+                    "reason": "cancel-forwarded",
+                    "requiresResolve": true,
+                },
+            }))
+        }
+        None => RpcResponse::error(200, "E_NOT_FOUND", &format!("没有这个在途命令：{key}")),
+    }
+}
+
 /// P3：session.run_log —— 返回该会话最近的可回放步骤。
 fn run_log_response(state: &DaemonState, params: &Value) -> RpcResponse {
     let session = params
@@ -106,6 +143,27 @@ fn run_log_response(state: &DaemonState, params: &Value) -> RpcResponse {
     }))
 }
 
+/// E_BAD_ARG + data（通用账本入口的 `allowedActions` 等证据）。
+fn bad_arg_with_data(message: &str, data: Value) -> RpcResponse {
+    RpcResponse {
+        status: 200,
+        payload: json!({
+            "ok": false,
+            "error": {"code": "E_BAD_ARG", "message": message, "data": data},
+        }),
+        raw_body: None,
+        shutdown: false,
+    }
+}
+
+/// 把 `ledger_report::resolve` 的错误映射成 RPC 信封（保留 data.allowedOutcomes）。
+fn resolve_error_response(error: crate::ledger_report::ResolveError) -> RpcResponse {
+    match error.data {
+        Some(data) => bad_arg_with_data(&error.message, data),
+        None => RpcResponse::error(200, &error.code, &error.message),
+    }
+}
+
 /// P3：ledger.request —— 意图账本查询/人工确认。
 fn ledger_request_response(state: &DaemonState, params: &Value) -> RpcResponse {
     let action = params
@@ -115,8 +173,75 @@ fn ledger_request_response(state: &DaemonState, params: &Value) -> RpcResponse {
         .filter(|value| !value.is_empty())
         .unwrap_or("status");
     match action {
-        "status" => RpcResponse::ok(json!({"ok": true, "result": state.intent_wal().status()})),
+        "status" => RpcResponse::ok(crate::ledger_report::request_status(state, params)),
         "resolve" => {
+            // 通用账本入口的 resolve：operation_id（单条，带结论）优先；ids 走人工两段式；
+            // 旧的 id/target + note 语义保持兼容（0.3.0 / 既有调用方）。
+            if params.get("ids").is_some_and(Value::is_array) {
+                return match crate::ledger_report::resolve(state, params) {
+                    Ok(value) => {
+                        let legacy = state.intent_wal().status();
+                        let mut result = value;
+                        result["action"] = json!("resolve");
+                        result["result"] = legacy["counts"].clone();
+                        RpcResponse::ok(result)
+                    }
+                    Err(error) => resolve_error_response(error),
+                };
+            }
+            let operation_id = params
+                .get("operation_id")
+                .or_else(|| params.get("operationId"))
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|value| !value.is_empty())
+                .map(str::to_string);
+            if let Some(operation_id) = operation_id {
+                let outcome = params
+                    .get("outcome")
+                    .and_then(Value::as_str)
+                    .unwrap_or("abandoned");
+                let by = params.get("by").and_then(Value::as_str);
+                let dry_run = params.get("dryRun").and_then(Value::as_bool) == Some(true)
+                    || params.get("dry_run").and_then(Value::as_bool) == Some(true);
+                let session_id = params
+                    .get("session_id")
+                    .or_else(|| params.get("sessionId"))
+                    .or_else(|| params.get("session"))
+                    .and_then(Value::as_str);
+                if dry_run {
+                    let plan = crate::ledger_report::resolve(
+                        state,
+                        &json!({"id": operation_id, "outcome": outcome, "by": by, "dryRun": true}),
+                    );
+                    return match plan {
+                        Ok(mut value) => {
+                            value["action"] = json!("resolve");
+                            value["session_id"] = json!(session_id);
+                            value["dry_run"] = Value::Bool(true);
+                            RpcResponse::ok(value)
+                        }
+                        Err(error) => resolve_error_response(error),
+                    };
+                }
+                return match state.intent_wal().resolve_outcome(&operation_id, outcome, by) {
+                    Ok(entry) => {
+                        let legacy = state.intent_wal().status();
+                        let mut payload = json!({
+                            "action": "resolve",
+                            "session_id": session_id,
+                            "operation_id": operation_id,
+                            "resolved_count": 1,
+                            "resolved": [entry.clone()],
+                            "entry": entry,
+                        });
+                        payload["result"] = legacy["counts"].clone();
+                        payload["counts"] = legacy["counts"].clone();
+                        RpcResponse::ok(payload)
+                    }
+                    Err((code, message)) => RpcResponse::error(200, &code, &message),
+                };
+            }
             let id = params
                 .get("id")
                 .or_else(|| params.get("target"))
@@ -124,7 +249,11 @@ fn ledger_request_response(state: &DaemonState, params: &Value) -> RpcResponse {
                 .map(str::trim)
                 .filter(|value| !value.is_empty());
             let Some(id) = id else {
-                return bad_arg("ledger.request resolve 需要 id");
+                return RpcResponse::error(
+                    200,
+                    "E_BAD_ARG",
+                    "ledger.request resolve 需要 operation_id、tab_id、session_id 或 all=true",
+                );
             };
             let note = params.get("note").and_then(Value::as_str);
             match state.intent_wal().resolve(id, note) {
@@ -132,10 +261,9 @@ fn ledger_request_response(state: &DaemonState, params: &Value) -> RpcResponse {
                 Err(message) => bad_arg(&message),
             }
         }
-        other => RpcResponse::error(
-            200,
-            "E_BAD_ARG",
+        other => bad_arg_with_data(
             &format!("ledger.request 不支持 action '{other}'；可用：status|resolve"),
+            json!({"allowedActions": ["status", "resolve"]}),
         ),
     }
 }
@@ -262,6 +390,7 @@ pub fn dispatch(state: &DaemonState, method: &str, params: &Value) -> Option<Rpc
     let response = match method {
         "browsers" => RpcResponse::ok(json!({"browsers": state.extensions()})),
         "cancel" => cancel_response(state, params),
+        "command.cancel" => command_cancel_response(state, params),
         "session.list" => RpcResponse::ok(json!({"sessions": []})),
         "session.stop_all" => RpcResponse::ok(json!({
             "ok": true, "stopped": [], "failed": [], "count": 0
@@ -326,11 +455,22 @@ fn request_response(result: Result<Value, crate::start_journal::RequestError>) -
     }
 }
 
-/// transfer.* 结果 → RPC 信封。
+/// transfer.* 结果 → RPC 信封（错误附带 data 时保留）。
 fn transfer_response(result: Result<Value, crate::transfer::TransferError>) -> RpcResponse {
     match result {
         Ok(value) => RpcResponse::ok(value),
-        Err(error) => RpcResponse::error(200, error.code(), error.message()),
+        Err(error) => match error.data() {
+            Some(data) => RpcResponse {
+                status: 200,
+                payload: json!({
+                    "ok": false,
+                    "error": {"code": error.code(), "message": error.message(), "data": data},
+                }),
+                raw_body: None,
+                shutdown: false,
+            },
+            None => RpcResponse::error(200, error.code(), error.message()),
+        },
     }
 }
 

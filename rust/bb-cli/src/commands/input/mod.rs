@@ -7,7 +7,7 @@
 //! 刻意未做（在报告里标注）：`fill --secret`（密钥解析）、`healAction` 自愈重试、
 //! `defaultInputMode` 的 human/synthetic/trusted 组合、`drag --modifiers` 的修饰键数组化。
 
-use serde_json::Value;
+use serde_json::{json, Value};
 
 use crate::args::{ArgError, Args};
 use crate::commands::common::{self, Call};
@@ -113,9 +113,26 @@ fn drag(args: &Args) -> Result<i32, ArgError> {
             "drag 需要 <from>，或改用 --capture 配 --image-x/--image-y（视觉坐标拖拽）",
         ));
     }
-    let mut call = Call::with_control(args, "drag", "drag")?.target_optional(args, 0)?;
+    let mut call = Call::with_control(args, "drag", "drag")?;
+    if let Some(from) = args.command_args().first() {
+        call = call.insert(
+            "from",
+            if from.starts_with('@') {
+                json!({"ref": from})
+            } else {
+                json!({"selector": from})
+            },
+        );
+    }
     if let Some(origin) = args.flags.text("to") {
-        call = call.insert("to", Value::String(origin.to_string()));
+        call = call.insert(
+            "to",
+            if origin.starts_with('@') {
+                json!({"ref": origin})
+            } else {
+                json!({"selector": origin})
+            },
+        );
     }
     if let Some(button) = args.flags.text("button") {
         let lowered = button.to_ascii_lowercase();
@@ -127,7 +144,28 @@ fn drag(args: &Args) -> Result<i32, ArgError> {
         call = call.insert("button", Value::String(lowered));
     }
     if let Some(modifiers) = args.flags.text("modifiers") {
-        call = call.insert("modifiers", Value::String(modifiers.to_string()));
+        let mut bits = 0_u64;
+        for raw in modifiers
+            .split(['+', ',', ' '])
+            .filter(|item| !item.is_empty())
+        {
+            let bit = match raw.to_ascii_lowercase().as_str() {
+                "alt" => 1,
+                "ctrl" | "control" => 2,
+                "meta" | "cmd" | "command" => 4,
+                "shift" => 8,
+                other => {
+                    return Err(ArgError::new(format!(
+                        "未知修饰键：{other}（可用 alt/ctrl/meta/shift）"
+                    )));
+                }
+            };
+            bits |= bit;
+        }
+        call = call.insert("modifiers", Value::from(bits));
+    }
+    if args.flags.enabled("html5") {
+        call = call.insert("trusted", Value::Bool(true));
     }
     call = call
         .bool_flag(args, "html5", "html5")
@@ -135,6 +173,8 @@ fn drag(args: &Args) -> Result<i32, ArgError> {
         .duration_flag(args, "hold", "holdMs", 0)?
         .duration_flag(args, "duration", "durationMs", 0)?
         .int_flag(args, "steps", "steps")?
+        .int_flag(args, "dx", "dx")?
+        .int_flag(args, "dy", "dy")?
         .int_flag(args, "delta-x", "deltaX")?
         .int_flag(args, "delta-y", "deltaY")?;
     for (flag, key) in [

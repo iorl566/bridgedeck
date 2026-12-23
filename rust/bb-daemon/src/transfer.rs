@@ -43,6 +43,8 @@ pub enum TransferError {
     State(String),
     /// 配额拒绝（E_TRANSFER_LIMIT，消息里带 reason/limit，便于 CLI 解释）。
     Limit(String),
+    /// `E_TRANSFER_STATE` + 结构化证据（例如失败清理 `data.released=true`）。
+    StateData(String, Value),
 }
 
 impl TransferError {
@@ -52,7 +54,7 @@ impl TransferError {
             TransferError::NotFound(_) => "E_TRANSFER_NOT_FOUND",
             TransferError::Offset(_) => "E_TRANSFER_OFFSET",
             TransferError::Incomplete(_) => "E_TRANSFER_INCOMPLETE",
-            TransferError::State(_) => "E_TRANSFER_STATE",
+            TransferError::State(_) | TransferError::StateData(_, _) => "E_TRANSFER_STATE",
             TransferError::Limit(_) => "E_TRANSFER_LIMIT",
         }
     }
@@ -64,7 +66,16 @@ impl TransferError {
             | TransferError::Offset(message)
             | TransferError::Incomplete(message)
             | TransferError::State(message)
+            | TransferError::StateData(message, _)
             | TransferError::Limit(message) => message,
+        }
+    }
+
+    /// 错误附带的 `data`（无则 `None`）。
+    pub fn data(&self) -> Option<Value> {
+        match self {
+            TransferError::StateData(_, data) => Some(data.clone()),
+            _ => None,
         }
     }
 
@@ -426,7 +437,7 @@ impl TransferStore {
             "received": entry.received,
             "byteSize": entry.byte_size,
             "remaining": entry.byte_size.saturating_sub(entry.received),
-            "mode": if resume { "resume" } else { "append" },
+            "mode": if resume && overlap > 0 { "replay" } else { "append" },
             "verifiedBytes": verified_bytes,
             "resumes": entry.resume_count,
         }))
@@ -472,9 +483,10 @@ impl TransferStore {
                 if let Some(parent) = path.parent() {
                     let _ = std::fs::remove_dir_all(parent);
                 }
-                return Err(TransferError::State(format!(
-                    "整文件摘要不匹配（已释放 {removed_id}）"
-                )));
+                return Err(TransferError::StateData(
+                    format!("整文件摘要不匹配（已释放 {removed_id}）"),
+                    json!({"released": true, "transferId": removed_id}),
+                ));
             }
             entry.verified = true;
             entry.checksum = digest.clone();
@@ -605,6 +617,142 @@ impl TransferStore {
     /// 是否为空的判断（clippy：len 需要配套 is_empty）。
     pub fn is_empty(&self) -> bool {
         self.len() == 0
+    }
+
+    /// 传输域公共视图（`status views=transfers` / `bridge daemon transfer` / doctor 消费）。
+    ///
+    /// 字段与 `daemon/transfer-policy.js` 的 `buildTransferSnapshot` 相同：计数、配额、
+    /// 每会话用量与条目列表（不含 staging 真实路径）。
+    pub fn view(&self, limit: usize) -> Value {
+        const IDLE_TTL_MS: u64 = 10 * 60 * 1000;
+        const FINISHED_TTL_MS: u64 = 10 * 60 * 1000;
+        let now = now_ms();
+        let max = if limit == 0 { 20 } else { limit };
+        let policy = self.policy;
+        let entries = self
+            .entries
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        let mut views: Vec<Value> = Vec::new();
+        let mut active = 0_u64;
+        let mut reserved_bytes = 0_u64;
+        let mut received_bytes = 0_u64;
+        let mut by_session: std::collections::BTreeMap<String, (u64, u64, u64)> =
+            std::collections::BTreeMap::new();
+        for entry in entries.values() {
+            let session_id = if entry.session_id.is_empty() {
+                "(none)".to_string()
+            } else {
+                entry.session_id.clone()
+            };
+            let slot = by_session.entry(session_id).or_insert((0, 0, 0));
+            slot.2 += entry.received;
+            received_bytes += entry.received;
+            if !entry.finished {
+                active += 1;
+                reserved_bytes += entry.byte_size;
+                slot.0 += 1;
+                slot.1 += entry.byte_size;
+                slot.2 += 0;
+            }
+            let percent = if entry.byte_size > 0 {
+                ((entry.received as f64 / entry.byte_size as f64) * 1000.0).round() / 10.0
+            } else {
+                0.0
+            };
+            let last_at = entry.last_activity_at;
+            views.push(json!({
+                "transferId": entry.id,
+                "sessionId": if entry.session_id.is_empty() { Value::Null } else { Value::String(entry.session_id.clone()) },
+                "name": entry.name,
+                "byteSize": entry.byte_size,
+                "received": entry.received,
+                "remaining": entry.byte_size.saturating_sub(entry.received),
+                "percent": percent,
+                "finished": entry.finished,
+                "direction": "upload",
+                "createdAt": entry.created_at,
+                "lastActivityAt": last_at,
+                "ageMs": now.saturating_sub(entry.created_at),
+                "idleMs": now.saturating_sub(last_at),
+                "verified": entry.verified,
+                "checksum": entry.checksum.as_deref().map(|value| value.chars().take(16).collect::<String>()),
+            }));
+        }
+        views.sort_by(|left, right| {
+            right["createdAt"]
+                .as_u64()
+                .unwrap_or(0)
+                .cmp(&left["createdAt"].as_u64().unwrap_or(0))
+        });
+        let total = views.len() as u64;
+        let finished = views.iter().filter(|item| item["finished"] == true).count() as u64;
+        let sessions: Vec<Value> = by_session
+            .iter()
+            .map(|(session_id, (session_active, session_reserved, session_received))| {
+                json!({
+                    "sessionId": session_id,
+                    "active": session_active,
+                    "reservedBytes": session_reserved,
+                    "receivedBytes": session_received,
+                })
+            })
+            .collect();
+        let usage_percent = if policy.max_total_bytes > 0 {
+            ((reserved_bytes as f64 / policy.max_total_bytes as f64) * 1000.0).round() / 10.0
+        } else {
+            0.0
+        };
+        let slots_percent = if policy.max_concurrent > 0 {
+            ((active as f64 / policy.max_concurrent as f64) * 1000.0).round() / 10.0
+        } else {
+            0.0
+        };
+        let truncated = views.len() > max;
+        views.truncate(max);
+        json!({
+            "at": now,
+            "counts": {
+                "total": total,
+                "active": active,
+                "finished": finished,
+                "uploads": total,
+                "downloads": 0,
+                "sessions": sessions.len(),
+            },
+            "bytes": {
+                "reserved": reserved_bytes,
+                "received": received_bytes,
+                "totalDeclared": entries.values().map(|entry| entry.byte_size).sum::<u64>(),
+            },
+            "quota": {
+                "maxConcurrent": policy.max_concurrent,
+                "maxTotalBytes": policy.max_total_bytes,
+                "maxPerSession": policy.max_per_session,
+                "maxSessionBytes": policy.max_session_bytes,
+                "idleTtlMs": IDLE_TTL_MS,
+                "finishedTtlMs": FINISHED_TTL_MS,
+                "usagePercent": usage_percent,
+                "slotsPercent": slots_percent,
+            },
+            "sessions": sessions,
+            "transfers": views,
+            "truncated": truncated,
+            "counters": {
+                "quotaRejected": 0,
+                "checksumFailed": 0,
+                "sweepRemoved": 0,
+                "rejectReasons": {},
+            },
+            "policy": {
+                "maxConcurrent": policy.max_concurrent,
+                "maxTotalBytes": policy.max_total_bytes,
+                "maxPerSession": policy.max_per_session,
+                "maxSessionBytes": policy.max_session_bytes,
+                "idleTtlMs": IDLE_TTL_MS,
+                "finishedTtlMs": FINISHED_TTL_MS,
+            },
+        })
     }
 
     /// 传输条目快照（不含真实路径），供 status 视图使用。

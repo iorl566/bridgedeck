@@ -57,8 +57,8 @@ fn no_daemon_maps_to_node_message_and_e_daemon() {
 
 #[test]
 fn corrupted_daemon_json_also_maps_to_e_daemon() {
-    // Node 的 daemonInfo() 对坏 JSON 返回 null，随后报同一条 E_DAEMON；这里对齐该行为
-    // （bb-client 内部仍保留 E_CONFIG_INVALID 的精确诊断，但不出现在对外码里）。
+    // Node 的 daemonInfo() 对坏 JSON 返回 null，随后报同一条 E_DAEMON；这里沿用该行为
+    // （bb-client 仍保留 E_CONFIG_INVALID 的精确诊断，但不出现在对外码里）。
     let error = ClientError::BadJson {
         path: PathBuf::from("C:/tmp/bb-home/daemon.json"),
         detail: "expected value".to_string(),
@@ -79,6 +79,65 @@ fn capability_errors_keep_their_own_code() {
     });
     assert_eq!(failure.code, "E_UNSUPPORTED_CAPABILITY");
     assert!(failure.message.contains("tls:true"));
+}
+
+#[test]
+fn lenient_daemon_json_accepts_port_and_token_only() {
+    let home = std::env::temp_dir().join(format!(
+        "bb-mcp-transport-lenient-{}",
+        std::process::id()
+    ));
+    let _ = std::fs::remove_dir_all(&home);
+    std::fs::create_dir_all(&home).expect("temp home");
+    std::fs::write(
+        home.join("daemon.json"),
+        r#"{"port":45678,"token":"abc"}"#,
+    )
+    .expect("write daemon.json");
+    let info = read_daemon_info(&home).expect("port/token 足够");
+    assert_eq!(info.port, 45678);
+    assert_eq!(info.token(), "abc");
+    // 缺失/坏 JSON/缺字段都按 Node 的 daemonInfo()==null 处理。
+    std::fs::write(home.join("daemon.json"), "{not json").expect("bad json");
+    assert_eq!(read_daemon_info(&home).unwrap_err().code, "E_DAEMON");
+    std::fs::write(home.join("daemon.json"), r#"{"port":45678}"#).expect("no token");
+    assert_eq!(read_daemon_info(&home).unwrap_err().code, "E_DAEMON");
+    let _ = std::fs::remove_dir_all(&home);
+}
+
+#[test]
+fn chunked_rpc_response_is_decoded() {
+    // Node 的 http 服务端默认 chunked；MCP 必须能解析，而不是报不支持。
+    let body = r#"{"ok":true,"result":{"daemon":"fake"}}"#;
+    let raw = format!(
+        "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ntransfer-encoding: chunked\r\nconnection: close\r\n\r\n{:x}\r\n{}\r\n0\r\n\r\n",
+        body.len(),
+        body
+    );
+    let parsed = parse_rpc_response(raw.as_bytes()).expect("chunked should parse");
+    assert_eq!(parsed["result"]["daemon"], "fake");
+}
+
+#[test]
+fn content_length_rpc_response_is_decoded() {
+    let body = r#"{"ok":true,"result":{"a":1}}"#;
+    let raw = format!(
+        "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\n\r\n{}",
+        body.len(),
+        body
+    );
+    let parsed = parse_rpc_response(raw.as_bytes()).expect("content-length");
+    assert_eq!(parsed["result"]["a"], 1);
+}
+
+#[test]
+fn rpc_http_errors_map_to_stable_codes() {
+    let raw = b"HTTP/1.1 401 Unauthorized\r\ncontent-length: 2\r\n\r\n{}";
+    assert_eq!(parse_rpc_response(raw).unwrap_err().code, "E_AUTH");
+    let raw = b"HTTP/1.1 200 OK\r\ncontent-type: text/plain\r\ncontent-length: 5\r\n\r\nhello";
+    assert_eq!(parse_rpc_response(raw).unwrap_err().code, "E_DAEMON");
+    let raw = b"HTTP/1.1 200 OK\r\ntransfer-encoding: chunked\r\n\r\nzz\r\n";
+    assert_eq!(parse_rpc_response(raw).unwrap_err().code, "E_DAEMON");
 }
 
 #[test]

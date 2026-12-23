@@ -102,7 +102,13 @@ fn spawn_and_wait(home: &Path) -> Result<(), String> {
         .ok_or_else(|| "找不到 daemon 入口（bb multicall 或同目录 bb-daemon）".to_string())?;
     let mut args = role_prefix;
     args.push("--port".to_string());
-    args.push("0".to_string());
+    // 尊重 BB_PORT（宿主/验收指定端口）；未指定时由系统分配空闲端口。
+    let port = std::env::var("BB_PORT")
+        .ok()
+        .and_then(|value| value.trim().parse::<u16>().ok())
+        .filter(|value| *value > 0)
+        .unwrap_or(0);
+    args.push(port.to_string());
     args.push("--foreground".to_string());
     let extra_env = [
         ("BB_HOME_RS", home.as_os_str().to_os_string()),

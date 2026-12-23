@@ -24,27 +24,73 @@ fn fail(id: &Value, code: i64, message: &str) -> Outcome {
 }
 
 impl Server<'_> {
-    /// `initialize`：能力面与现有实现一致，运行时字段回填。
+    /// `initialize`：能力面与现有实现一致，运行时字段回填（含审批账本当前状态）。
     pub(crate) fn initialize(&self, params: &Value) -> Value {
         let requested = params.get("protocolVersion").and_then(Value::as_str);
         let negotiated = rpc::negotiate(requested);
-        let state = self.state.borrow();
-        capabilities::initialize_with_registry(
-            &self.runtime,
-            &self.approval,
-            &negotiated,
-            &state.resources,
-        )
+        let mut result = {
+            let state = self.state();
+            capabilities::initialize_with_registry(
+                &self.runtime,
+                &self.approval,
+                &negotiated,
+                &state.resources,
+            )
+        };
+        let ledger = self.ledger_lock();
+        if let Some(audit) = result
+            .pointer_mut("/capabilities/experimental/browser-bridge/approval-audit")
+            .and_then(Value::as_object_mut)
+        {
+            audit.insert("enabled".to_string(), json!(ledger.enabled()));
+            audit.insert("ledger".to_string(), ledger.meta());
+        }
+        result
     }
 
-    /// `tools/list`。
+    /// `tools/list`：条目来自冻结契约；列表级账本/审批/进度状态按当前进程回填。
     pub(crate) fn tools_list(&self) -> Value {
-        crate::server::tool_list_result(self.contract)
+        let mut result = crate::server::tool_list_result(self.contract);
+        let ledger_meta = self.ledger_lock().meta();
+        if let Some(meta) = result.get_mut("_meta").and_then(Value::as_object_mut) {
+            if let Some(audit) = meta
+                .get_mut("browser-bridge/approval-audit")
+                .and_then(Value::as_object_mut)
+            {
+                audit.insert("ledger".to_string(), ledger_meta);
+            }
+            if let Some(approval) = meta
+                .get_mut("browser-bridge/approval")
+                .and_then(Value::as_object_mut)
+            {
+                approval.insert("envEnforced".to_string(), json!(self.approval.enforced));
+                approval.insert(
+                    "envDisabled".to_string(),
+                    json!(crate::approval::is_disabled(
+                        self.runtime.approval_value.as_deref()
+                    )),
+                );
+            }
+            if let Some(progress) = meta
+                .get_mut("browser-bridge/progress")
+                .and_then(Value::as_object_mut)
+            {
+                progress.insert(
+                    "enabled".to_string(),
+                    json!(self.runtime.progress_enabled),
+                );
+                progress.insert(
+                    "maxNotifications".to_string(),
+                    json!(self.runtime.progress_max_notifications),
+                );
+            }
+        }
+        result
     }
 
     /// `resources/list`：过滤/排序/分页 + 索引/新鲜度/关系图/订阅覆盖。
     pub(crate) fn resources_list(&self, id: &Value, params: &Value) -> Outcome {
-        let mut state = self.state.borrow_mut();
+        let mut state = self.state();
         let now = now_ms();
         let rows = state.resources.list();
         let graph_value = graph::build(&rows);
@@ -196,7 +242,7 @@ impl Server<'_> {
     /// `resources/read`。
     pub(crate) fn resources_read(&self, id: &Value, params: &Value) -> Outcome {
         let now = now_ms();
-        let state = self.state.borrow();
+        let state = self.state();
         match state
             .resources
             .read(params.get("uri").unwrap_or(&Value::Null), now)
@@ -245,7 +291,7 @@ impl Server<'_> {
             }
         };
         let base_uri = parsed.base_uri.clone();
-        let mut state = self.state.borrow_mut();
+        let mut state = self.state();
         let now = now_ms();
         let report = if subscribe {
             state.subscriptions.subscribe(&base_uri)
@@ -336,7 +382,7 @@ impl Server<'_> {
 
     /// `completion/complete`。
     pub(crate) fn completion_complete(&self, id: &Value, params: &Value) -> Outcome {
-        let state = self.state.borrow();
+        let state = self.state();
         let catalog = Catalog {
             skill_references: state.resources.skill_references(),
             sessions: state.resources.known_session_ids(),

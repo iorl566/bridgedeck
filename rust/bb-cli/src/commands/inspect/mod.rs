@@ -11,7 +11,7 @@
 //! 未做（报告里标注）：`get-html --out` 落盘、observe 的文本渲染（只给精简文本）、
 //! `refs`（Node 侧未找到对应 RPC 方法，先不猜）。
 
-use serde_json::Value;
+use serde_json::{json, Value};
 
 use crate::args::{ArgError, Args};
 use crate::commands::common::Call;
@@ -40,13 +40,73 @@ fn observe(args: &Args, visual_only: bool) -> Result<i32, ArgError> {
         .bool_flag(args, "closed-shadow", "closedShadow")
         .bool_flag(args, "vom", "vom")
         .bool_flag(args, "ax", "ax")
-        .bool_flag(args, "facts", "facts");
+        .bool_flag(args, "facts", "facts")
+        .bool_flag(args, "vom-deep", "vomDeep")
+        .bool_flag(args, "vom-tree", "vomTree")
+        .bool_flag(args, "vom-rank", "vomRank")
+        .bool_flag(args, "vom-explain", "vomExplain")
+        .bool_flag(args, "vom-exclude-hidden", "vomExcludeHidden")
+        .bool_flag(args, "vom-group-context", "vomGroupContext")
+        .bool_flag(args, "actions", "actions")
+        .bool_flag(args, "debug-surfaces", "debugSurfaces")
+        .bool_flag(args, "force", "force")
+        .bool_flag(args, "fallback-ax", "fallbackAx")
+        .bool_flag(args, "compare-ax", "compareAx")
+        .bool_flag(args, "cdp-frames", "cdpFrames")
+        .bool_flag(args, "delta", "delta")
+        .text_flag(args, "cursor", "cursor")
+        .text_flag(args, "baseline", "baseline")
+        .text_flag(args, "vom-profile", "vomProfile")
+        .text_flag(args, "vom-billing-model", "vomBillingModel")
+        .text_flag(args, "pipeline", "pipeline")
+        .int_flag(args, "max-tokens", "maxTokens")?
+        .int_flag(args, "max-depth", "maxDepth")?
+        .int_flag(args, "vom-top", "vomTop")?
+        .int_flag(args, "vom-max-nodes", "vomMaxNodes")?
+        .int_flag(args, "vom-max-tokens", "vomMaxTokens")?
+        .int_flag(args, "vom-per-group", "vomPerGroup")?
+        .int_flag(args, "vom-group-tokens", "vomGroupTokens")?
+        .int_flag(args, "vom-semantic-max-groups", "vomSemanticMaxGroups")?
+        .int_flag(args, "vom-semantic-max-tokens", "vomSemanticMaxTokens")?
+        .int_flag(args, "deep-max-tokens", "deepMaxTokens")?;
+    if let Some(score) = args.flags.text("vom-min-score") {
+        if let Ok(number) = score.trim().parse::<f64>() {
+            call = call.insert("vomMinScore", serde_json::json!(number));
+        }
+    }
+    if let Some(score) = args.flags.text("vom-semantic-min-score") {
+        if let Ok(number) = score.trim().parse::<f64>() {
+            call = call.insert("vomSemanticMinScore", serde_json::json!(number));
+        }
+    }
+    if let Some(weights) = args.flags.text("vom-weights") {
+        let mut map = serde_json::Map::new();
+        for pair in weights.split(',').filter(|item| !item.trim().is_empty()) {
+            let mut parts = pair.splitn(2, '=');
+            let key = parts.next().unwrap_or("").trim();
+            let value = parts
+                .next()
+                .and_then(|raw| raw.trim().parse::<f64>().ok())
+                .ok_or_else(|| {
+                    ArgError::new(format!(
+                        "--vom-weights 需要 key=number 形式（逗号分隔），收到 \"{weights}\""
+                    ))
+                })?;
+            if !key.is_empty() {
+                map.insert(key.to_string(), serde_json::json!(value));
+            }
+        }
+        call = call.insert("vomWeights", Value::Object(map));
+    }
+    if args.flags.text("find").is_some() || args.flags.text("start-line").is_some() || args.flags.enabled("full") {
+        call = call.insert("force", Value::Bool(true));
+    }
     if visual_only {
         call = call.insert("visualOnly", Value::Bool(true));
     }
     call.send_with_mut(args, |body| {
         let mut result = body.get("result").cloned().unwrap_or(Value::Null);
-        let observation = result
+        let full_observation = result
             .get("observation")
             .or_else(|| result.get("text"))
             .and_then(Value::as_str)
@@ -65,6 +125,67 @@ fn observe(args: &Args, visual_only: bool) -> Result<i32, ArgError> {
             .unwrap_or("")
             .to_string();
         let refs = result.get("refs").and_then(Value::as_u64).unwrap_or(0);
+        let all_lines: Vec<&str> = full_observation.split('\n').collect();
+        let mut observation = full_observation.clone();
+        let mut search: Option<Value> = None;
+        let mut matched_lines: Option<Vec<String>> = None;
+        let mut line_range: Option<Value> = None;
+        if let Some(find) = args.flags.text("find").filter(|value| !value.is_empty()) {
+            let context = args
+                .flags
+                .text("context-lines")
+                .and_then(|value| value.trim().parse::<usize>().ok())
+                .unwrap_or(0);
+            let needle = find.to_lowercase();
+            let matches: Vec<usize> = all_lines
+                .iter()
+                .enumerate()
+                .filter(|(_, line)| line.to_lowercase().contains(&needle))
+                .map(|(index, _)| index)
+                .collect();
+            let mut selected: Vec<usize> = Vec::new();
+            for index in &matches {
+                let start = index.saturating_sub(context);
+                let end = (*index + context).min(all_lines.len().saturating_sub(1));
+                for line in start..=end {
+                    if !selected.contains(&line) {
+                        selected.push(line);
+                    }
+                }
+            }
+            selected.sort_unstable();
+            let matched: Vec<String> = selected
+                .iter()
+                .map(|index| all_lines[*index].to_string())
+                .collect();
+            observation = matched.join("\n");
+            search = Some(json!({
+                "query": find,
+                "totalMatches": matches.len(),
+                "contextLines": context,
+            }));
+            matched_lines = Some(matched);
+        } else if let Some(start) = args
+            .flags
+            .text("start-line")
+            .and_then(|value| value.trim().parse::<usize>().ok())
+        {
+            let start = start.max(1);
+            let total = all_lines.len();
+            let count = args
+                .flags
+                .text("line-count")
+                .and_then(|value| value.trim().parse::<usize>().ok())
+                .unwrap_or_else(|| total.saturating_sub(start - 1));
+            let begin = (start - 1).min(total);
+            let end = (begin + count).min(total);
+            observation = all_lines[begin..end].join("\n");
+            line_range = Some(json!({
+                "startLine": start,
+                "totalLines": total,
+                "endLine": end,
+            }));
+        }
         let mut saved_to: Option<String> = None;
         if let Some(out) = args.flags.text("save-full") {
             let raw = std::path::PathBuf::from(out);
@@ -85,7 +206,7 @@ fn observe(args: &Args, visual_only: bool) -> Result<i32, ArgError> {
                         .unwrap_or("observation"),
                     std::process::id()
                 ));
-                std::fs::write(&temp, &observation)?;
+                std::fs::write(&temp, &full_observation)?;
                 if let Err(error) = std::fs::rename(&temp, &target) {
                     let _ = std::fs::remove_file(&temp);
                     return Err(error);
@@ -96,12 +217,59 @@ fn observe(args: &Args, visual_only: bool) -> Result<i32, ArgError> {
                 saved_to = Some(target.display().to_string());
             }
         }
-        if let Some(saved_to) = &saved_to {
-            if let Some(object) = result.as_object_mut() {
+        if let Some(object) = result.as_object_mut() {
+            object.insert("observation".to_string(), Value::String(observation.clone()));
+            if let Some(search) = &search {
+                object.insert("search".to_string(), search.clone());
+            }
+            if let Some(matched) = &matched_lines {
+                object.insert("matchedLines".to_string(), json!(matched));
+            }
+            if let Some(range) = &line_range {
+                object.insert("lineRange".to_string(), range.clone());
+            }
+            if let Some(saved_to) = &saved_to {
                 object.insert("savedTo".to_string(), Value::String(saved_to.clone()));
             }
-            if let Some(object) = body.as_object_mut() {
-                object.insert("result".to_string(), result.clone());
+        }
+        if let Some(object) = body.as_object_mut() {
+            object.insert("result".to_string(), result.clone());
+        }
+        // 观察缓存（供 `bridge view` 本地分页/检索）：按会话写入 BB_HOME/observations。
+        if let Some(session) = args.flags.text("session").filter(|value| !value.is_empty()) {
+            let at = result
+                .get("at")
+                .and_then(Value::as_u64)
+                .unwrap_or_else(|| {
+                    std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .map(|duration| duration.as_millis() as u64)
+                        .unwrap_or(0)
+                });
+            let directory = bb_client::discovery::resolve_home().join("observations");
+            if std::fs::create_dir_all(&directory).is_ok() {
+                let safe: String = session
+                    .chars()
+                    .map(|character| {
+                        if character.is_ascii_alphanumeric() || character == '-' || character == '_' {
+                            character
+                        } else {
+                            '_'
+                        }
+                    })
+                    .collect();
+                let payload = json!({
+                    "session": session,
+                    "url": url,
+                    "title": title,
+                    "at": at,
+                    "refs": refs,
+                    "observation": full_observation,
+                });
+                let _ = std::fs::write(
+                    directory.join(format!("{safe}.json")),
+                    payload.to_string(),
+                );
             }
         }
         let mut lines = Vec::new();
@@ -168,9 +336,27 @@ fn evaluate(args: &Args) -> Result<i32, ArgError> {
         .map(str::to_string)
         .or_else(|| args.command_args().first().cloned())
         .ok_or_else(|| ArgError::new("evaluate 需要 <code> 或 --code <js>"))?;
-    Call::with_control(args, "evaluate", "evaluate")?
+    let mut call = Call::with_control(args, "evaluate", "evaluate")?
         .insert("expression", Value::String(code))
-        .bool_flag(args, "unverified", "unverified")
+        .bool_flag(args, "unverified", "unverified");
+    for (flag, key) in [
+        ("await-promise", "awaitPromise"),
+        ("return-by-value", "returnByValue"),
+    ] {
+        if let Some(raw) = args.flags.text(flag) {
+            match raw.trim() {
+                "true" => call = call.insert(key, Value::Bool(true)),
+                "false" => call = call.insert(key, Value::Bool(false)),
+                other => {
+                    return Err(ArgError::with_code(
+                        "E_ARG_USAGE",
+                        format!("--{flag} 只接受 true|false，收到 \"{other}\""),
+                    ));
+                }
+            }
+        }
+    }
+    call
         .send_with(args, |body| {
             let value = body.get("result").and_then(|result| result.get("value"));
             match value {
@@ -308,6 +494,8 @@ fn extract(args: &Args) -> Result<i32, ArgError> {
         .int_flag(args, "max-rows", "maxRows")?
         .int_flag(args, "max-columns", "maxColumns")?
         .int_flag(args, "max-cells", "maxCells")?
+        .int_flag(args, "max-bytes", "maxBytes")?
+        .text_flag(args, "cursor", "cursor")
         .text_flag(args, "item-selector", "itemSelector");
     call = call.target_optional(args, 1)?;
     let format = args

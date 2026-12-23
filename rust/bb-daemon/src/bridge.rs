@@ -109,6 +109,41 @@ pub fn is_extension_method(method: &str) -> bool {
         .unwrap_or(false)
 }
 
+/// 变异方法：浏览器状态/瞬时输入，及会话状态机里需要账本的覆盖项（与当前 CLI 口径一致）。
+fn is_mutating(method: &str) -> bool {
+    matches!(
+        catalog::effect(method),
+        "transient_input" | "browser_mutation"
+    ) || matches!(
+        method,
+        "session.start"
+            | "session.start_tracked"
+            | "session.stop"
+            | "session.rebind"
+            | "session.pause"
+            | "plan"
+    )
+}
+
+/// 成功回包标注 `effectState=committed`（业务失败/只读方法保持原样）。
+fn annotate_effect_success(result: &mut Value, method: &str) {
+    if !is_mutating(method) {
+        return;
+    }
+    let Some(object) = result.as_object_mut() else {
+        return;
+    };
+    if object.get("ok").and_then(Value::as_bool) == Some(false)
+        || object.get("failed").and_then(Value::as_bool) == Some(true)
+        || object.contains_key("failedAt")
+        || object.contains_key("effectState")
+        || object.contains_key("effect_state")
+    {
+        return;
+    }
+    object.insert("effectState".to_string(), json!("committed"));
+}
+
 /// 通知扩展取消一条在途命令。
 pub(crate) fn cancel_inflight(
     state: &DaemonState,
@@ -194,7 +229,7 @@ pub fn call_extension(
                     .and_then(Value::as_str)
                     .unwrap_or("扩展返回失败")
                     .to_string();
-                Err(RpcResponse::error(200, le(&code), &text))
+                Err(RpcResponse::error(200, &code, &text))
             }
         }
         Err(std::sync::mpsc::RecvTimeoutError::Timeout) => Err(RpcResponse::error(
@@ -315,6 +350,8 @@ pub fn start_session(state: &DaemonState, params: &Value) -> RpcResponse {
             "shared": true,
             "ownerSession": owner.get("sessionId").cloned().unwrap_or(Value::Null),
             "state": "ready",
+            "phase": "active",
+            "startedAt": crate::state::now_ms(),
             "controlMode": "auto",
             "at": crate::state::now_ms(),
         });
@@ -361,6 +398,8 @@ pub fn start_session(state: &DaemonState, params: &Value) -> RpcResponse {
             "borrowed": true,
             "shared": false,
             "state": "ready",
+            "phase": "active",
+            "startedAt": crate::state::now_ms(),
             "controlMode": "auto",
             "at": crate::state::now_ms(),
         });
@@ -423,6 +462,8 @@ pub fn start_session(state: &DaemonState, params: &Value) -> RpcResponse {
         "borrowed": false,
         "shared": false,
         "state": "ready",
+        "phase": "active",
+        "startedAt": crate::state::now_ms(),
         "controlMode": "auto",
         "at": crate::state::now_ms(),
     });
@@ -574,17 +615,13 @@ pub fn forward(state: &DaemonState, method: &str, params: &Value) -> RpcResponse
     };
 
     // 能力降级（与 Node 一致）：扩展未声明 frames 时，`observe-frames` 退回主文档 `observe`。
-    let method = if method == "observe-frames"
+    let downgraded = method == "observe-frames"
         && !handle
             .info
             .get("capabilities")
             .and_then(Value::as_array)
-            .is_some_and(|items| items.iter().any(|item| item.as_str() == Some("frames")))
-    {
-        "observe"
-    } else {
-        method
-    };
+            .is_some_and(|items| items.iter().any(|item| item.as_str() == Some("frames")));
+    let method = if downgraded { "observe" } else { method };
 
     // 2.5) Node daemon 语义：按 session 解析出 tabId 并注入给扩展
     // （扩展不做会话管理；CLI 传 --session 时由 daemon 补 tabId）。
@@ -601,6 +638,12 @@ pub fn forward(state: &DaemonState, method: &str, params: &Value) -> RpcResponse
                 object.insert("tabId".to_string(), Value::Number(tab_id.into()));
             }
         }
+    }
+
+    // 扩展不需要会话字段：与当前 daemon 一致，注入 tabId 后剥离 session/sessionId。
+    if let Some(object) = forward_params.as_object_mut() {
+        object.remove("session");
+        object.remove("sessionId");
     }
 
     // 3) 执行策略（P2）：deadline / outcome / 超时取消
@@ -636,13 +679,18 @@ pub fn forward(state: &DaemonState, method: &str, params: &Value) -> RpcResponse
     } else {
         session.map(|session_id| state.session_queue(session_id))
     };
+    let queue_started = std::time::Instant::now();
     let _queue_guard = match queue.as_ref().map(|queue| queue.acquire(priority)) {
         Some(Some(guard)) => Some(guard),
         Some(None) => {
-            return RpcResponse::error(200, "E_QUEUE_FULL", "会话命令队列已满（背压），请稍后重试")
+            state
+                .command_stats()
+                .rejected(session, "E_QUEUE_FULL", "queue-full", method);
+            return RpcResponse::error(200, "E_QUEUE_FULL", "会话命令队列已满（背压），请稍后重试");
         }
         None => None,
     };
+    let queue_wait_ms = u64::try_from(queue_started.elapsed().as_millis()).unwrap_or(u64::MAX);
     // priority 是 daemon 侧调度提示，不转发给扩展。
     if let Some(object) = forward_params.as_object_mut() {
         object.remove("priority");
@@ -752,6 +800,13 @@ pub fn forward(state: &DaemonState, method: &str, params: &Value) -> RpcResponse
     if let Some(object) = forward_params.as_object_mut() {
         object.remove("planRefs");
     }
+    // 队列诊断：命令即将真正写帧，记一次 dispatch（含排队等待 / tab 公平性）。
+    let tab_key = session_tab
+        .as_ref()
+        .map(|(_, tab_id)| format!("tab:{tab_id}"));
+    state
+        .command_stats()
+        .dispatch(session, tab_key.as_deref(), queue_wait_ms);
     let receiver = state.register_pending(call_id);
     // 扩展（apps/extension/src/daemon/ws.ts）只认 `type:'cmd'`；id 用数字，扩展的
     // normalizeId 会把它转成字符串回传，resolve 侧两种都接受。
@@ -781,8 +836,45 @@ pub fn forward(state: &DaemonState, method: &str, params: &Value) -> RpcResponse
         Ok(message) => {
             let ok = message.get("ok").and_then(Value::as_bool) == Some(true);
             if ok {
-                let result = message.get("result").cloned().unwrap_or(Value::Null);
+                let mut result = message.get("result").cloned().unwrap_or(Value::Null);
+                annotate_effect_success(&mut result, method);
                 bind_session_if_needed(state, method, params, &handle.instance_id, &result);
+                // 能力降级响应补证据（与 Node `effectiveMethod !== method` 分支同形）。
+                if downgraded {
+                    if let Some(object) = result.as_object_mut() {
+                        let url = object
+                            .get("url")
+                            .and_then(Value::as_str)
+                            .unwrap_or("")
+                            .to_string();
+                        let title = object
+                            .get("title")
+                            .and_then(Value::as_str)
+                            .unwrap_or("")
+                            .to_string();
+                        let refs = object.get("refs").cloned().unwrap_or(json!(0));
+                        let observation = object
+                            .get("observation")
+                            .and_then(Value::as_str)
+                            .unwrap_or("")
+                            .to_string();
+                        object.insert("downgraded".to_string(), Value::Bool(true));
+                        object.insert(
+                            "frames".to_string(),
+                            json!([{
+                                "frameId": 0, "url": url, "title": title,
+                                "refs": refs, "observation": observation,
+                            }]),
+                        );
+                        object.insert("text".to_string(), Value::String(observation));
+                    }
+                }
+                // navigate/observe 等结果里的 url/title 回写 session（status/session.list 可读）。
+                if let Some(session_id) = session {
+                    let url = result.get("url").and_then(Value::as_str);
+                    let title = result.get("title").and_then(Value::as_str);
+                    state.update_session_url_title(session_id, url, title);
+                }
                 RpcResponse::ok(result)
             } else {
                 let code = message
@@ -797,7 +889,7 @@ pub fn forward(state: &DaemonState, method: &str, params: &Value) -> RpcResponse
                     .and_then(Value::as_str)
                     .unwrap_or("扩展返回失败")
                     .to_string();
-                RpcResponse::error(200, le(&code), &text)
+                RpcResponse::error(200, &code, &text)
             }
         }
         Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
@@ -821,6 +913,10 @@ pub fn forward(state: &DaemonState, method: &str, params: &Value) -> RpcResponse
     } else {
         response
     };
+    state.command_stats().finish(
+        session,
+        response.payload.get("ok").and_then(Value::as_bool) == Some(true),
+    );
 
     // P3：WAL 终态 + 会话运行日志。
     if wal_active {
@@ -980,36 +1076,6 @@ fn split_origin_path(url: &str) -> (String, String) {
         path.truncate(index);
     }
     (origin, path)
-}
-
-/// 错误码来自扩展（动态字符串），但 `RpcResponse::error` 要求 `&'static str`；
-/// 这里把动态码映射到一个静态表里（未登记的码统一落到 `E_INTERNAL`）。
-fn le(code: &str) -> &'static str {
-    const KNOWN: &[&str] = &[
-        "E_BAD_ARG",
-        "E_NO_SESSION",
-        "E_NO_BROWSER",
-        "E_TIMEOUT",
-        "E_UNKNOWN_METHOD",
-        "E_UNSUPPORTED_CAPABILITY",
-        "E_NO_TARGET",
-        "E_NAMESPACE_MISMATCH",
-        "E_AMBIGUOUS",
-        "E_STALE_REF",
-        "E_NOT_FOUND",
-        "E_ACTION_BLOCKED",
-        "E_DIALOG_PENDING",
-        "E_CONTROL_DENIED",
-        "E_CONTROL_CONTEXT_INVALID",
-        "E_POLICY_DENIED",
-        "E_CANCELLED",
-        "E_INTERNAL",
-    ];
-    KNOWN
-        .iter()
-        .find(|known| **known == code)
-        .copied()
-        .unwrap_or("E_INTERNAL")
 }
 
 /// `dependsOn`（决策区域依赖）：只接受本 daemon 发放过的 observation id（不消费）。

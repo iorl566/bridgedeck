@@ -21,7 +21,35 @@ pub fn run(args: &Args) -> i32 {
             return 2;
         }
     };
-    match rpc::call("status", &Value::Object(Map::new()), timeout_ms) {
+    let mut params = Map::new();
+    if let Some(raw) = args.flags.text("views").filter(|value| !value.is_empty()) {
+        let views: Vec<Value> = raw
+            .split(',')
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(|value| Value::String(value.to_string()))
+            .collect();
+        params.insert("views".to_string(), Value::Array(views));
+        if let Some(limit) = args.flags.text("limit") {
+            match limit.trim().parse::<i64>() {
+                Ok(value) if value > 0 => {
+                    params.insert("limit".to_string(), Value::from(value));
+                }
+                _ => {
+                    let error = crate::args::ArgError::new("--limit 需要正整数");
+                    if args.json {
+                        output::emit_arg_failure(Some("status"), &error);
+                    }
+                    output::print_arg_error(&error);
+                    return 2;
+                }
+            }
+        }
+        if let Some(strategy) = args.flags.text("strategy") {
+            params.insert("strategy".to_string(), Value::String(strategy.to_string()));
+        }
+    }
+    match rpc::call("status", &Value::Object(params), timeout_ms) {
         Ok(body) => render(&body, args),
         Err(error) => {
             if args.json {
@@ -102,6 +130,11 @@ fn human_text(result: &Value) -> String {
         lines.push("  (无进行中命令)".to_string());
     } else {
         lines.push(indent(&inflight_table(&inflight)));
+    }
+    // 显式 --views 时追加增量视图段落；默认 status 没有 views 字段，不会走到这里。
+    let views_text = crate::commands::state_ops::render_status_views(result);
+    if !views_text.is_empty() {
+        lines.push(views_text);
     }
     lines.join("\n")
 }

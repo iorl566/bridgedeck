@@ -78,17 +78,22 @@ fn upload(args: &Args) -> Result<i32, ArgError> {
             ArgError::new(format!("读取文件失败：{}（{error}）", file_path.display()))
         })?;
         total += bytes.len();
-        if bytes.len() > 4 * 1024 * 1024 {
-            return Err(ArgError::with_code(
-                "E_UNSUPPORTED_CAPABILITY",
-                "Rust CLI 暂不支持 >4MB 的上传（需 daemon staging）；请用 Node CLI 或拆分文件",
-            ));
-        }
         let name = file_path
             .file_name()
             .map(|value| value.to_string_lossy().to_string())
             .unwrap_or_else(|| entry.clone());
         let mime = guess_mime(&name);
+        if bytes.len() > 4 * 1024 * 1024 {
+            // 大文件走 daemon transfer 分块上传，避免把整文件塞进一次 JSON RPC。
+            let transfer_id = stage_upload(args, &name, &bytes)?;
+            let mut entry = json!({"name": name, "mime": mime, "transferId": transfer_id});
+            if bytes.len() <= 8 * 1024 * 1024 {
+                entry["base64"] = json!(crate::dataurl::encode_base64(&bytes));
+            }
+            files.push(entry);
+            paths.push(Value::Null);
+            continue;
+        }
         let absolute = std::path::absolute(file_path)
             .map(|path| path.display().to_string())
             .unwrap_or_else(|_| entry.clone());
@@ -112,6 +117,101 @@ fn upload(args: &Args) -> Result<i32, ArgError> {
         call = call.insert("mode", Value::String("drop".to_string()));
     }
     call.send_with(args, |_| "ok".to_string())
+}
+
+fn rpc_ok(method: &str, params: Value, timeout_ms: u64) -> Result<Value, ArgError> {
+    match crate::rpc::call(method, &params, timeout_ms) {
+        Ok(body) if body.get("ok").and_then(Value::as_bool) == Some(true) => {
+            Ok(body.get("result").cloned().unwrap_or(Value::Null))
+        }
+        Ok(body) => {
+            let code = body
+                .pointer("/error/code")
+                .and_then(Value::as_str)
+                .unwrap_or("E_TRANSFER_STATE");
+            let message = body
+                .pointer("/error/message")
+                .and_then(Value::as_str)
+                .unwrap_or("传输失败");
+            let stable = if code == "E_TRANSFER_OFFSET" {
+                "E_TRANSFER_OFFSET"
+            } else {
+                "E_TRANSFER_STATE"
+            };
+            Err(ArgError::with_code(
+                stable,
+                format!("{code}：{message}"),
+            ))
+        }
+        Err(error) => Err(ArgError::with_code(
+            "E_TRANSFER_STATE",
+            format!("{method} 失败：{error}"),
+        )),
+    }
+}
+
+/// 大文件分块上传：transfer.begin → transfer.chunk* → transfer.finish（失败时释放）。
+fn stage_upload(args: &Args, name: &str, bytes: &[u8]) -> Result<String, ArgError> {
+    let mut begin = serde_json::Map::new();
+    if let Some(session) = args.flags.text("session") {
+        begin.insert("session".to_string(), json!(session));
+    }
+    begin.insert("name".to_string(), json!(name));
+    begin.insert("byteSize".to_string(), json!(bytes.len()));
+    let started = rpc_ok("transfer.begin", Value::Object(begin), 30_000)?;
+    let transfer_id = started
+        .get("transferId")
+        .and_then(Value::as_str)
+        .ok_or_else(|| ArgError::with_code("E_TRANSFER_STATE", "transfer.begin 未返回 transferId"))?
+        .to_string();
+    let chunk_size = started
+        .get("chunkSize")
+        .and_then(Value::as_u64)
+        .filter(|value| *value > 0)
+        .unwrap_or(1024 * 1024) as usize;
+    let mut offset = 0usize;
+    let result = (|| -> Result<(), ArgError> {
+        while offset < bytes.len() {
+            let end = (offset + chunk_size).min(bytes.len());
+            let chunk = &bytes[offset..end];
+            let written = rpc_ok(
+                "transfer.chunk",
+                json!({
+                    "transferId": transfer_id,
+                    "offset": offset,
+                    "dataBase64": crate::dataurl::encode_base64(chunk),
+                }),
+                60_000,
+            )?;
+            let next = written
+                .get("nextOffset")
+                .and_then(Value::as_u64)
+                .ok_or_else(|| ArgError::with_code("E_TRANSFER_OFFSET", "transfer.chunk 未返回 nextOffset"))?
+                as usize;
+            if next != offset + chunk.len() {
+                return Err(ArgError::with_code(
+                    "E_TRANSFER_OFFSET",
+                    format!("transfer.chunk nextOffset 不连续：{next}"),
+                ));
+            }
+            offset = next;
+        }
+        rpc_ok(
+            "transfer.finish",
+            json!({"transferId": transfer_id}),
+            30_000,
+        )?;
+        Ok(())
+    })();
+    if let Err(error) = result {
+        let _ = crate::rpc::call(
+            "transfer.release",
+            &json!({"transferId": transfer_id}),
+            10_000,
+        );
+        return Err(error);
+    }
+    Ok(transfer_id)
 }
 
 fn guess_mime(name: &str) -> &'static str {
@@ -164,7 +264,8 @@ fn emulate(args: &Args) -> Result<i32, ArgError> {
 fn click_backend(args: &Args) -> Result<i32, ArgError> {
     let backend_id = args
         .flags
-        .text("backend-id")
+        .text("backend")
+        .or_else(|| args.flags.text("backend-id"))
         .or_else(|| args.command_args().first().map(String::as_str))
         .ok_or_else(|| ArgError::new("缺少参数 <backendId>"))?;
     let parsed = backend_id

@@ -13,9 +13,8 @@
 //! 3. 都没有 → `None`（不猜）。
 //!
 //! ## 超时
-//! Node 的 `policyFor` 是 `TOOL_TIMEOUTS[name] || TIER_TIMEOUTS[tier]`；单工具覆盖表没有冻结
-//! 进 JSON，Rust 侧**不手写工具名表**，因此 阶段 2 只用分档超时（这是与 Node 的一处已知差异，
-//! 见 crate 文档与交付说明）。
+//! Node 的 `policyFor` 是 `TOOL_TIMEOUTS[name] || TIER_TIMEOUTS[tier]`；单工具超时取
+//! `tools/list` 冻结条目里的 `policy.timeoutMs`（不手写工具名表），缺失时回落到 tier 分档。
 
 use std::sync::LazyLock;
 
@@ -92,6 +91,9 @@ pub struct Tool {
     pub approval_always: bool,
     /// 由 `effectTable` 派生的 tier（与 Node `policyFor` 同口径）。
     pub tier: Option<Tier>,
+    /// 单工具超时（毫秒）：优先取 `tools/list` 条目里冻结的 `policy.timeoutMs`
+    /// （Node `TOOL_TIMEOUTS` 派生结果），缺失时回落到 tier 分档。
+    pub per_tool_timeout_ms: u64,
 }
 
 impl Tool {
@@ -101,9 +103,13 @@ impl Tool {
             .map_or(Value::Null, |tier| Value::from(tier.as_str()))
     }
 
-    /// 分档超时（毫秒）；tier 未知时回 read 档（与 Node 必有 tier 不同，属防御）。
+    /// 工具超时（毫秒）：冻结的单工具值优先，tier 未知且无单工具值时回 read 档。
     pub fn timeout_ms(&self) -> u64 {
-        self.tier.map_or(60_000, Tier::timeout_ms)
+        if self.per_tool_timeout_ms > 0 {
+            self.per_tool_timeout_ms
+        } else {
+            self.tier.map_or(60_000, Tier::timeout_ms)
+        }
     }
 
     /// 是否需要人工审批（与 Node `policy.approvalRequired` 一致）。
@@ -177,6 +183,22 @@ impl Contract {
             .get("listMeta")
             .cloned()
             .filter(|value| !value.is_null());
+        // 单工具超时以 `tools/list` 冻结条目里的 `policy.timeoutMs` 为准（Node 同一来源）。
+        for tool in &mut tools {
+            if let Some(entry) = list_entries
+                .iter()
+                .find(|entry| entry.get("name").and_then(Value::as_str) == Some(tool.name.as_str()))
+            {
+                if let Some(timeout) = entry
+                    .get("_meta")
+                    .and_then(|meta| meta.get("browser-bridge/policy"))
+                    .and_then(|policy| policy.get("timeoutMs"))
+                    .and_then(Value::as_u64)
+                {
+                    tool.per_tool_timeout_ms = timeout;
+                }
+            }
+        }
         Ok(Self {
             schema,
             schema_hash,
@@ -190,6 +212,13 @@ impl Contract {
     /// 按名称查工具（95 条线性查找足够快，且不需要额外索引）。
     pub fn tool(&self, name: &str) -> Option<&Tool> {
         self.tools.iter().find(|tool| tool.name == name)
+    }
+
+    /// 按名称查 `tools/list` 冻结条目（含 `_meta["browser-bridge/policy"]`）。
+    pub fn list_entry(&self, name: &str) -> Option<&Value> {
+        self.list_entries
+            .iter()
+            .find(|entry| entry.get("name").and_then(Value::as_str) == Some(name))
     }
 
     /// 方法 → 协议效果（`passive_read` 等；未登记为 `None`）。
@@ -248,6 +277,7 @@ fn parse_tool(row: &Value, effects: &Map<String, Value>) -> Result<Tool, String>
         policy_tier,
         approval_always,
         tier,
+        per_tool_timeout_ms: 0,
     })
 }
 

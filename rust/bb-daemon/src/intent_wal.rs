@@ -308,6 +308,449 @@ impl IntentWal {
     }
 }
 
+/// epoch 毫秒 → UTC ISO 时间（与 Node `new Date(ms).toISOString()` 同形）。
+pub fn iso_time(ms: i64) -> String {
+    let seconds = ms.div_euclid(1_000);
+    let millis = ms.rem_euclid(1_000);
+    let days = seconds.div_euclid(86_400);
+    let time_of_day = seconds.rem_euclid(86_400);
+    let (year, month, day) = civil_from_days(days);
+    let hour = time_of_day / 3_600;
+    let minute = (time_of_day % 3_600) / 60;
+    let second = time_of_day % 60;
+    format!("{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}.{millis:03}Z")
+}
+
+fn civil_from_days(days: i64) -> (i64, u32, u32) {
+    let shifted = days + 719_468;
+    let era = if shifted >= 0 {
+        shifted
+    } else {
+        shifted - 146_096
+    } / 146_097;
+    let day_of_era = shifted - era * 146_097;
+    let year_of_era =
+        (day_of_era - day_of_era / 1_460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
+    let year = year_of_era + era * 400;
+    let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
+    let month_prime = (5 * day_of_year + 2) / 153;
+    let day = day_of_year - (153 * month_prime + 2) / 5 + 1;
+    let month = if month_prime < 10 {
+        month_prime + 3
+    } else {
+        month_prime - 9
+    };
+    let year = if month <= 2 { year + 1 } else { year };
+    (
+        year,
+        u32::try_from(month).unwrap_or(1),
+        u32::try_from(day).unwrap_or(1),
+    )
+}
+
+/// 允许的 resolve 结论（与 Node `LEDGER_RESOLVE_OUTCOMES` 一致）。
+pub const RESOLVE_OUTCOMES: [&str; 6] = [
+    "confirmed",
+    "not-applied",
+    "applied",
+    "none",
+    "abandoned",
+    "reconciled",
+];
+
+/// 归一化 resolve 结论；未知返回 `None`。
+pub fn normalize_outcome(outcome: &str) -> Option<&'static str> {
+    let value = outcome.trim().to_ascii_lowercase();
+    RESOLVE_OUTCOMES
+        .iter()
+        .find(|item| **item == value)
+        .copied()
+}
+
+/// 显式二选一（confirmed / not-applied / applied / none）。
+pub fn is_explicit_outcome(outcome: &str) -> bool {
+    matches!(normalize_outcome(outcome), Some("confirmed" | "not-applied" | "applied" | "none"))
+}
+
+fn empty_wal_stats() -> Value {
+    json!({
+        "lines": 0, "parsed": 0, "corrupted": 0, "tornTail": false,
+        "duplicates": 0, "outOfOrder": 0, "legacy": 0, "lastSeq": 0,
+        "corruptSamples": [], "snapshotEntries": 0,
+    })
+}
+
+impl IntentWal {
+    fn wal_line_stats(&self) -> (Value, u64, u64) {
+        let Ok(text) = fs::read_to_string(&self.path) else {
+            return (empty_wal_stats(), 0, 0);
+        };
+        let lines = text.lines().filter(|line| !line.trim().is_empty()).count();
+        let mut parsed = 0_usize;
+        let mut corrupted = 0_usize;
+        let mut intents = 0_u64;
+        let mut terminals = 0_u64;
+        for line in text.lines().filter(|line| !line.trim().is_empty()) {
+            match serde_json::from_str::<Value>(line) {
+                Ok(value) => {
+                    parsed += 1;
+                    match value.get("type").and_then(Value::as_str) {
+                        Some("intent") => intents += 1,
+                        Some("result") | Some("resolve") => terminals += 1,
+                        _ => {}
+                    }
+                }
+                Err(_) => corrupted += 1,
+            }
+        }
+        let stats = json!({
+            "lines": lines, "parsed": parsed, "corrupted": corrupted, "tornTail": false,
+            "duplicates": 0, "outOfOrder": 0, "legacy": 0, "lastSeq": 0,
+            "corruptSamples": [], "snapshotEntries": 0,
+        });
+        (stats, intents, terminals)
+    }
+
+    fn durability(&self, appends: u64) -> Value {
+        json!({
+            "fsync": true, "appends": appends, "syncs": appends, "degraded": false,
+            "lastError": Value::Null, "snapshotAt": 0, "recoveredAt": 0,
+        })
+    }
+
+    /// Node 形状的条目：intent + 终态 → `{id, at, method, tabId, sessionId, keys, target, state, ...}`。
+    fn entry_view(&self, id: &str, intent: &Value, terminal: Option<&Value>) -> Value {
+        let at_ms = intent.get("at").and_then(Value::as_i64).unwrap_or(0);
+        let boot = intent
+            .get("boot")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        let recovered = terminal.is_none() && boot != self.boot;
+        let age_ms = crate::state::now_ms().saturating_sub(at_ms);
+        let state = match terminal {
+            Some(terminal) => match terminal.get("type").and_then(Value::as_str) {
+                Some("resolve") => "resolved",
+                _ => match terminal.get("state").and_then(Value::as_str) {
+                    Some("settled") => "done",
+                    Some("failed") => "failed",
+                    other => other.unwrap_or("done"),
+                },
+            },
+            None if boot == self.boot => {
+                if age_ms > 15_000 {
+                    "stale"
+                } else {
+                    "active"
+                }
+            }
+            None => "unknown",
+        };
+        let mut keys: Vec<String> = intent
+            .get("target")
+            .and_then(Value::as_object)
+            .map(|object| object.keys().cloned().collect())
+            .unwrap_or_default();
+        keys.sort();
+        let mut entry = json!({
+            "id": id,
+            "at": iso_time(at_ms),
+            "method": intent.get("method").cloned().unwrap_or(Value::Null),
+            "tabId": intent.get("tabId").cloned().unwrap_or(Value::Null),
+            "sessionId": intent.get("session").cloned().unwrap_or(Value::Null),
+            "keys": keys,
+            "target": intent.get("target").cloned().unwrap_or(Value::Null),
+            "state": state,
+            "nonIdempotent": true,
+            "replayBlocked": recovered,
+            "recovered": recovered,
+        });
+        if let Some(terminal) = terminal {
+            if let Some(at) = terminal.get("at").and_then(Value::as_i64) {
+                entry["finishedAt"] = json!(iso_time(at));
+            }
+            if let Some(code) = terminal.get("code").and_then(Value::as_str) {
+                entry["code"] = json!(code);
+            }
+            if let Some(outcome) = terminal.get("outcome").and_then(Value::as_str) {
+                entry["outcome"] = json!(outcome);
+            }
+            if let Some(by) = terminal.get("by").and_then(Value::as_str) {
+                entry["by"] = json!(by);
+            }
+            if let Some(note) = terminal.get("note").and_then(Value::as_str) {
+                entry["note"] = json!(note);
+            }
+        }
+        entry
+    }
+
+    /// 全部条目（含终态），按记录顺序。
+    pub fn node_entries(&self) -> Vec<Value> {
+        let (intents, terminals) = self.replay();
+        let mut rows: Vec<(i64, Value)> = intents
+            .iter()
+            .map(|(id, intent)| {
+                let at = intent.get("at").and_then(Value::as_i64).unwrap_or(0);
+                (at, self.entry_view(id, intent, terminals.get(id)))
+            })
+            .collect();
+        rows.sort_by_key(|(at, _)| *at);
+        rows.into_iter().map(|(_, row)| row).collect()
+    }
+
+    /// Node `intentLedger.status()` 的默认载荷（pending/recent/recovery/wal/durability）。
+    pub fn node_status(&self, limit: usize) -> Value {
+        let entries = self.node_entries();
+        let pending: Vec<Value> = entries
+            .iter()
+            .filter(|entry| {
+                matches!(
+                    entry.get("state").and_then(Value::as_str),
+                    Some("active" | "stale" | "unknown")
+                )
+            })
+            .cloned()
+            .collect();
+        let max = limit.max(1);
+        let recent: Vec<Value> = entries.iter().rev().take(max).cloned().collect();
+        let (wal, _intents, _terminals) = self.wal_line_stats();
+        let appends = wal.get("lines").and_then(Value::as_u64).unwrap_or(0);
+        let durability = self.durability(appends);
+        // 启动恢复摘要：上次进程遗留的 dispatched（本次视角为 unknown/recovered）数量。
+        let count_state = |name: &str| {
+            pending
+                .iter()
+                .filter(|entry| entry.get("state").and_then(Value::as_str) == Some(name))
+                .count()
+        };
+        let recovered = pending
+            .iter()
+            .filter(|entry| entry.get("recovered") == Some(&Value::Bool(true)))
+            .count();
+        let blocked = pending
+            .iter()
+            .filter(|entry| entry.get("replayBlocked") == Some(&Value::Bool(true)))
+            .count();
+        let recovery = json!({
+            "at": iso_time(crate::state::now_ms()),
+            "reason": "daemon-restart",
+            "recovered": recovered,
+            "unknown": count_state("unknown"),
+            "stale": count_state("stale"),
+            "replayBlocked": blocked,
+            "entries": [],
+            "wal": wal.clone(),
+            "durability": durability.clone(),
+        });
+        json!({
+            "staleMs": 15000,
+            "pending": pending,
+            "recent": recent,
+            "recovery": recovery,
+            "wal": wal,
+            "durability": durability,
+        })
+    }
+
+    /// 人工 resolve 单条（带结论/by）；返回 Node 形状条目。错误为 `(code, message)`。
+    pub fn resolve_outcome(
+        &self,
+        id: &str,
+        outcome: &str,
+        by: Option<&str>,
+    ) -> Result<Value, (String, String)> {
+        let normalized = normalize_outcome(outcome);
+        let Some(normalized) = normalized else {
+            return Err((
+                "E_BAD_ARG".to_string(),
+                format!("未知的 resolve 结论：{outcome}（允许：{}）", RESOLVE_OUTCOMES.join("|")),
+            ));
+        };
+        let (intents, terminals) = self.replay();
+        let Some(intent) = intents.get(id) else {
+            return Err((
+                "E_NOT_FOUND".to_string(),
+                format!("没有这个账本记录：{id}"),
+            ));
+        };
+        let boot = intent
+            .get("boot")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        let recovered = !terminals.contains_key(id) && boot != self.boot;
+        if recovered && !is_explicit_outcome(normalized) {
+            return Err((
+                "E_LEDGER_RESOLVE_REQUIRED".to_string(),
+                format!(
+                    "账本记录 {id} 是崩溃恢复后的非幂等动作，结果未知，不能用 \"{outcome}\" 解锁；请确认页面状态后 resolve confirmed|not-applied"
+                ),
+            ));
+        }
+        if let Some(existing) = terminals.get(id) {
+            if existing.get("type").and_then(Value::as_str) == Some("resolve") {
+                let previous = existing
+                    .get("outcome")
+                    .and_then(Value::as_str)
+                    .unwrap_or("abandoned");
+                let same = normalize_outcome(previous).map(|value| value == normalized) == Some(true)
+                    || previous == outcome;
+                if same {
+                    let mut entry = self.entry_view(id, intent, Some(existing));
+                    entry["duplicate"] = Value::Bool(true);
+                    entry["duplicateResolve"] = Value::Bool(true);
+                    return Ok(entry);
+                }
+                return Err((
+                    "E_LEDGER_RESOLVE_CONFLICT".to_string(),
+                    format!("账本记录 {id} 已用 \"{previous}\" 结算，不能用 \"{outcome}\" 改写"),
+                ));
+            }
+        }
+        self.append(&json!({
+            "type": "resolve",
+            "id": id,
+            "state": "reconciled",
+            "outcome": normalized,
+            "note": by.unwrap_or("manual-resolve"),
+            "by": by,
+            "at": crate::state::now_ms(),
+        }))
+        .map_err(|error| {
+            (
+                "E_LEDGER_IO".to_string(),
+                format!("写 WAL 失败：{error}"),
+            )
+        })?;
+        let (intents, terminals) = self.replay();
+        let intent = intents.get(id).cloned().unwrap_or(Value::Null);
+        Ok(self.entry_view(id, &intent, terminals.get(id)))
+    }
+
+    /// 批量和解（`ledger.resolve {all|tabId, outcome, dryRun}`）。
+    pub fn reconcile_entries(
+        &self,
+        tab_id: Option<u64>,
+        all: bool,
+        outcome: &str,
+        by: Option<&str>,
+        dry_run: bool,
+    ) -> Value {
+        let status = self.node_status(500);
+        let pending = status
+            .get("pending")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        let normalized = normalize_outcome(outcome).unwrap_or("reconciled");
+        let explicit = is_explicit_outcome(normalized);
+        let scoped: Vec<Value> = pending
+            .into_iter()
+            .filter(|entry| {
+                all || entry.get("tabId").and_then(Value::as_u64) == tab_id
+            })
+            .collect();
+        let mut eligible: Vec<Value> = Vec::new();
+        let mut protected: Vec<Value> = Vec::new();
+        let mut active: Vec<Value> = Vec::new();
+        for entry in &scoped {
+            let state = entry.get("state").and_then(Value::as_str).unwrap_or("");
+            if state == "active" {
+                active.push(entry.clone());
+                continue;
+            }
+            let recovered = entry.get("recovered").and_then(Value::as_bool) == Some(true);
+            let non_idempotent = entry.get("nonIdempotent").and_then(Value::as_bool) == Some(true);
+            if recovered && non_idempotent && !explicit {
+                let mut row = entry.clone();
+                row["reason"] = json!("explicit-outcome-required");
+                protected.push(row);
+                continue;
+            }
+            eligible.push(entry.clone());
+        }
+        let tab_ids: Vec<u64> = if all {
+            let mut ids: Vec<u64> = scoped
+                .iter()
+                .filter_map(|entry| entry.get("tabId").and_then(Value::as_u64))
+                .collect();
+            ids.sort_unstable();
+            ids.dedup();
+            ids
+        } else {
+            tab_id.into_iter().collect()
+        };
+        let requested = json!({
+            "tabId": tab_id,
+            "all": all,
+            "outcome": normalized,
+            "explicit": explicit,
+            "by": by,
+            "dryRun": dry_run,
+        });
+        let mut report = json!({
+            "ok": true,
+            "at": iso_time(crate::state::now_ms()),
+            "requested": requested,
+            "tabIds": tab_ids,
+            "candidates": scoped.len(),
+            "eligible": eligible.len(),
+            "protected": protected,
+            "active": active,
+            "resolved": 0,
+            "skipped": protected.len() + active.len(),
+            "perTab": [],
+        });
+        if dry_run {
+            report["dryRun"] = Value::Bool(true);
+            report["wouldResolve"] = json!(eligible.len());
+            return report;
+        }
+        let mut resolved = 0_u64;
+        let mut per_tab: Vec<Value> = Vec::new();
+        for id in tab_ids {
+            let mut count = 0_u64;
+            for entry in &eligible {
+                if entry.get("tabId").and_then(Value::as_u64) == Some(id)
+                    && entry.get("id").and_then(Value::as_str).is_some()
+                {
+                    if let Some(entry_id) = entry.get("id").and_then(Value::as_str) {
+                        if self.resolve_outcome(entry_id, normalized, by).is_ok() {
+                            count += 1;
+                        }
+                    }
+                }
+            }
+            resolved += count;
+            per_tab.push(json!({"tabId": id, "resolved": count}));
+        }
+        // 没有 tabId 的条目（按 all 和解时）也要处理。
+        for entry in &eligible {
+            if entry.get("tabId").and_then(Value::as_u64).is_none() {
+                if let Some(entry_id) = entry.get("id").and_then(Value::as_str) {
+                    if self.resolve_outcome(entry_id, normalized, by).is_ok() {
+                        resolved += 1;
+                    }
+                }
+            }
+        }
+        let after = self.node_status(500);
+        let remaining_pending = after
+            .get("pending")
+            .and_then(Value::as_array)
+            .map(|items| items.len())
+            .unwrap_or(0);
+        report["resolved"] = json!(resolved);
+        report["perTab"] = Value::Array(per_tab);
+        report["remaining"] = json!({
+            "pending": remaining_pending,
+            "eligible": 0,
+            "protected": 0,
+            "active": 0,
+        });
+        report
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

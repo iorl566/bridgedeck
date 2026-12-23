@@ -8,9 +8,14 @@
 //!
 //! 差异（如实记录）：Node 的拦截文本里用 `TOOL_TITLES` 的中文标题；该表没有冻结进
 //! `protocol/mcp-tools.json`，Rust 侧不手写工具名表，因此标题位置回落到工具名。
+//!
+//! 本文件还实现 `decideApproval` 的决策/记账/回执部分（账本本体见 [`crate::ledger`]）：
+//! 需要审批的调用（无论放行/拦截/未强制而放行）都进账本；确认放行签发回执；
+//! read/mutate 工具不记账（保持结果里没有审批噪声字段）。
 
 use serde_json::{json, Value};
 
+use crate::ledger::{params_digest, AppendInput, ApprovalLedger};
 use crate::tools::Tool;
 
 /// 审批参数键：放在 MCP `tools/call` 的 `params._meta` 里（不污染工具入参 schema）。
@@ -119,6 +124,147 @@ pub fn gate_result(tool: &Tool, params: &Value, settings: &ApprovalSettings) -> 
             "browser-bridge/retry": APPROVAL_RETRY,
         },
     }))
+}
+
+/// 冻结的 `tools/list` 条目里 `_meta["browser-bridge/policy"]` 的派生视图。
+#[derive(Debug, Clone, Default)]
+pub struct PolicyView {
+    /// 审批分级（none / confirm / mandatory）。
+    pub grade: Option<String>,
+    /// 风险等级（low / medium / high / critical）。
+    pub risk_band: Option<String>,
+    /// 风险分（0..100）。
+    pub risk_score: Option<Value>,
+    /// 升级策略（none / confirm / manual-review / mandatory）。
+    pub escalation: Option<String>,
+    /// 是否要求操作者说明理由。
+    pub requires_reason: bool,
+}
+
+impl PolicyView {
+    /// 从 `tools/list` 条目的策略元数据读取（没有则全为缺省）。
+    pub fn from_meta(policy: Option<&Value>) -> Self {
+        let Some(policy) = policy else {
+            return Self::default();
+        };
+        Self {
+            grade: policy
+                .get("approvalGrade")
+                .and_then(Value::as_str)
+                .map(str::to_string),
+            risk_band: policy
+                .get("approvalRiskBand")
+                .and_then(Value::as_str)
+                .map(str::to_string),
+            risk_score: policy.get("approvalRiskScore").cloned(),
+            escalation: policy
+                .get("approvalEscalation")
+                .and_then(Value::as_str)
+                .map(str::to_string),
+            requires_reason: policy
+                .get("approvalRequiresReason")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+        }
+    }
+}
+
+/// 一次 `tools/call` 的审批决策结果。
+#[derive(Debug, Clone)]
+pub struct Decision {
+    /// 是否放行（被拦截时为 false）。
+    pub allowed: bool,
+    /// 拦截时回给客户端的 gate 负载（带 `browser-bridge/approval-audit`）。
+    pub gate: Option<Value>,
+    /// 审批审计记录（`browser-bridge/approval-audit`）。
+    pub record: Value,
+    /// 确认放行时的回执（`browser-bridge/approval-receipt`）。
+    pub receipt: Option<Value>,
+    /// 是否需要审批（read/mutate 为 false，不往结果里加审计字段）。
+    pub required: bool,
+}
+
+/// 审批决策主入口：复用 [`gate_result`] 决定是否拦截，并把需要审批的决策写入账本。
+///
+/// 与现有实现一致：
+/// - 需要审批且被拦截 → `denied`；`approvalAlways` 或 mandatory 升级 → `denied-mandatory`，
+///   其余 → `denied-enforced`；
+/// - 已确认且恒审批 → `mandatory-approved`；已确认 → `approved`；未强制拦截 → `bypassed`；
+/// - 只有 approved / mandatory-approved 签发回执；回执不含参数明文。
+pub fn decide(
+    tool: &Tool,
+    params: &Value,
+    settings: &ApprovalSettings,
+    ledger: &mut ApprovalLedger,
+    policy: &PolicyView,
+) -> Decision {
+    let gate = gate_result(tool, params, settings);
+    let required = required(tool);
+    let confirmed = required && gate.is_none() && is_confirmed(params);
+    let always = tool.approval_always;
+    let (decision, reason) = if !required {
+        ("not-required", "not-required")
+    } else if gate.is_some() {
+        if always || policy.escalation.as_deref() == Some("mandatory") {
+            ("denied", "denied-mandatory")
+        } else {
+            ("denied", "denied-enforced")
+        }
+    } else if confirmed && always {
+        ("mandatory-approved", "approved-mandatory")
+    } else if confirmed {
+        ("approved", "approved-confirmed")
+    } else {
+        ("bypassed", "bypassed-not-enforced")
+    };
+    let entry = if required {
+        ledger.append(AppendInput {
+            tool: tool.name.clone(),
+            grade: policy.grade.clone().unwrap_or_else(|| "none".to_string()),
+            decision: decision.to_string(),
+            reason_code: reason.to_string(),
+            tier: tool.tier.map(|tier| tier.as_str().to_string()),
+            risk_band: policy.risk_band.clone(),
+            params_digest: Some(params_digest(params)),
+        })
+    } else {
+        None
+    };
+    let receipt = entry.as_ref().and_then(|entry| {
+        if decision == "approved" || decision == "mandatory-approved" {
+            Some(entry.receipt())
+        } else {
+            None
+        }
+    });
+    let record = json!({
+        "tool": tool.name,
+        "grade": policy.grade.clone(),
+        "decision": decision,
+        "reasonCode": reason,
+        "enforced": gate.is_some(),
+        "escalation": policy.escalation.clone(),
+        "requiresReason": policy.requires_reason,
+        "riskBand": policy.risk_band.clone(),
+        "riskScore": policy.risk_score.clone(),
+        "receiptId": receipt.as_ref().map(|value| value["id"].clone()),
+        "ledgerSeq": entry.as_ref().map(|entry| entry.seq),
+        "chainHead": entry.as_ref().map(|entry| entry.hash.clone()),
+        "confirmed": confirmed,
+    });
+    let mut gate = gate;
+    if let Some(value) = gate.as_mut() {
+        if let Some(meta) = value.get_mut("_meta").and_then(Value::as_object_mut) {
+            meta.insert("browser-bridge/approval-audit".to_string(), record.clone());
+        }
+    }
+    Decision {
+        allowed: gate.is_none(),
+        gate,
+        record,
+        receipt,
+        required,
+    }
 }
 
 #[cfg(test)]

@@ -113,6 +113,10 @@ pub struct DaemonState {
     /// 会话串行锁：同一会话的命令按顺序执行（P2 queue）。
     session_locks:
         std::sync::Mutex<std::collections::HashMap<String, std::sync::Arc<std::sync::Mutex<()>>>>,
+    /// 命令队列诊断统计（`status views=queues` / `bridge daemon queue`）。
+    command_stats: crate::command_stats::CommandStats,
+    /// 批处理会话 + 配额（`batch.*`）。
+    batch: crate::batch::BatchStore,
 }
 
 impl DaemonState {
@@ -153,6 +157,8 @@ impl DaemonState {
             rate_limiter: crate::rate_limit::RpcRateLimiter::from_env(),
             contexts: crate::control_context::ContextRegistry::new(),
             session_queues: std::sync::Mutex::new(std::collections::HashMap::new()),
+            command_stats: crate::command_stats::CommandStats::new(),
+            batch: crate::batch::BatchStore::new(),
         }
     }
 
@@ -164,6 +170,32 @@ impl DaemonState {
     /// 意图账本 WAL。
     pub fn intent_wal(&self) -> &crate::intent_wal::IntentWal {
         &self.intent_wal
+    }
+
+    /// 命令队列诊断统计。
+    pub fn command_stats(&self) -> &crate::command_stats::CommandStats {
+        &self.command_stats
+    }
+
+    /// 批处理会话/配额存储。
+    pub fn batch(&self) -> &crate::batch::BatchStore {
+        &self.batch
+    }
+
+    /// 更新会话记录里的 url/title（navigate 结果回写；与 Node `route.session.url` 同语义）。
+    pub fn update_session_url_title(&self, session_id: &str, url: Option<&str>, title: Option<&str>) {
+        let mut records = self
+            .session_records
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        if let Some(record) = records.get_mut(session_id).and_then(Value::as_object_mut) {
+            if let Some(url) = url.filter(|value| !value.is_empty()) {
+                record.insert("url".to_string(), Value::String(url.to_string()));
+            }
+            if let Some(title) = title.filter(|value| !value.is_empty()) {
+                record.insert("title".to_string(), Value::String(title.to_string()));
+            }
+        }
     }
 
     /// Tab 控制权/租约。

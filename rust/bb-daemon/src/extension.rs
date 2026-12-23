@@ -32,6 +32,8 @@ pub fn run(state: &DaemonState, stream: &mut TcpStream) {
     let mut greeted = false;
     let mut auth = crate::auth::AuthSession::new();
     let mut auth_token: Option<String> = None;
+    // 分片消息重组：跨多次 TCP 读取保留；浏览器会按分片发送较大的 `call-res`。
+    let mut fragments: Vec<u8> = Vec::new();
 
     loop {
         let mut chunk = [0u8; 4096];
@@ -70,18 +72,33 @@ pub fn run(state: &DaemonState, stream: &mut TcpStream) {
         loop {
             let decoded = match decode_frame(&buffer) {
                 Ok(Some(value)) => value,
+                // 帧还没收全（TCP 分片/大响应）：回到外层继续读，不能当连接结束。
                 Ok(None) => break,
                 Err(WsError::TooLarge) => {
+                    trace_ws(state, "decode-error too-large");
                     send_close(stream, 4009, "frame too large");
                     return;
                 }
-                Err(_) => {
+                Err(error) => {
+                    trace_ws(state, &format!("decode-error {error:?}"));
                     send_close(stream, 1002, "protocol error");
                     return;
                 }
             };
             let (frame, consumed) = decoded;
             buffer.drain(..consumed);
+            trace_ws(
+                state,
+                &format!(
+                    "frame opcode={:?} fin={} len={}",
+                    frame.opcode, frame.fin, frame.payload.len()
+                ),
+            );
+            if matches!(frame.opcode, OpCode::Text | OpCode::Continuation) {
+                let end = frame.payload.len().min(100);
+                let preview = String::from_utf8_lossy(&frame.payload[..end]);
+                trace_ws(state, &format!("  preview={preview}"));
+            }
 
             match frame.opcode {
                 OpCode::Close => {
@@ -103,18 +120,45 @@ pub fn run(state: &DaemonState, stream: &mut TcpStream) {
                 }
                 OpCode::Pong => {}
                 OpCode::Text => {
-                    if let Some(id) = handle_text(
-                        state,
-                        stream,
-                        &frame.payload,
-                        &mut registered_id,
-                        &mut greeted,
-                        &mut auth,
-                        &mut auth_token,
-                    ) {
-                        if id {
-                            // 已注册（hello 或 hello-ack 已发）
-                        }
+                    if !fragments.is_empty() {
+                        send_close(stream, 1002, "unexpected text frame during fragmentation");
+                        return;
+                    }
+                    if frame.fin {
+                        let _ = handle_text(
+                            state,
+                            stream,
+                            &frame.payload,
+                            &mut registered_id,
+                            &mut greeted,
+                            &mut auth,
+                            &mut auth_token,
+                        );
+                    } else {
+                        fragments = frame.payload;
+                    }
+                }
+                OpCode::Continuation => {
+                    if fragments.is_empty() {
+                        send_close(stream, 1002, "unexpected continuation frame");
+                        return;
+                    }
+                    fragments.extend_from_slice(&frame.payload);
+                    if fragments.len() > crate::ws::MAX_FRAME_BYTES {
+                        send_close(stream, 4009, "frame too large");
+                        return;
+                    }
+                    if frame.fin {
+                        let payload = std::mem::take(&mut fragments);
+                        let _ = handle_text(
+                            state,
+                            stream,
+                            &payload,
+                            &mut registered_id,
+                            &mut greeted,
+                            &mut auth,
+                            &mut auth_token,
+                        );
                     }
                 }
                 _ => {}
@@ -148,6 +192,21 @@ fn protocol_major_supported(raw: Option<&Value>) -> bool {
 /// 4. 失败 → `hello-error E_AUTH_FAILED` + close 4003。
 ///
 /// 未开认证时保持旧行为（hello-ack.localAuth.state = "unpaired"）；严格模式（local.trust strict=true）
+/// 调试追踪：记录 WS 帧与解析结果到 `BB_WS_TRACE` 或 `<home>/ws-trace.log`（仅排障用）。
+fn trace_ws(state: &DaemonState, line: &str) {
+    use std::io::Write;
+    let path = std::env::var_os("BB_WS_TRACE")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| state.home().join("ws-trace.log"));
+    if let Ok(mut file) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+    {
+        let _ = writeln!(file, "{line}");
+    }
+}
+
 /// 下未认证的 hello 直接 `E_PAIR_REQUIRED`。
 fn handle_text(
     state: &DaemonState,
@@ -159,7 +218,29 @@ fn handle_text(
     auth_token: &mut Option<String>,
 ) -> Option<bool> {
     let text = std::str::from_utf8(payload).ok()?;
-    let message: Value = serde_json::from_str(text).ok()?;
+    // 观察/VOM 响应可能超过 serde_json 默认的 128 层嵌套上限；关闭该上限再解析。
+    let mut deserializer = serde_json::Deserializer::from_str(text);
+    deserializer.disable_recursion_limit();
+    let message = match <Value as serde::Deserialize>::deserialize(&mut deserializer) {
+        Ok(message) => message,
+        Err(error) => {
+            trace_ws(
+                state,
+                &format!("parse-error len={} error={error}", payload.len()),
+            );
+            return None;
+        }
+    };
+    if message.get("type").and_then(Value::as_str) == Some("call-res") {
+        trace_ws(
+            state,
+            &format!(
+            "call-res len={} id={} ok={}",
+            payload.len(),
+            message.get("id").cloned().unwrap_or(Value::Null),
+            message.get("ok").cloned().unwrap_or(Value::Null)
+        ));
+    }
     match message.get("type").and_then(Value::as_str)? {
         "hello" => {
             if !protocol_major_supported(message.get("protocol")) {

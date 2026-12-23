@@ -41,9 +41,47 @@ fn video_requires_subcommand() {
 }
 
 #[test]
-fn video_local_processing_is_explicitly_unsupported() {
-    let error = video(&parsed(&["video", "merge"])).expect_err("应明确拒绝");
-    assert_eq!(error.code, "E_UNSUPPORTED_CAPABILITY");
+fn video_merge_requires_out_before_touching_files() {
+    let args = parsed(&["video", "merge", "a.mp4", "b.mp4"]);
+    let error = super::video_local::required_flag(&args, "out", "video merge 需要 --out <file>")
+        .expect_err("缺 --out 应报错");
+    assert_eq!(error.code, "E_ARG_USAGE");
+    assert_eq!(error.message, "video merge 需要 --out <file>");
+}
+
+#[test]
+fn video_merge_requires_two_inputs() {
+    let args = parsed(&["video", "merge", "a.mp4", "--out", "out.mp4"]);
+    let error = super::video_local::validate_merge_inputs(&args).expect_err("单输入应报错");
+    assert_eq!(error.code, "E_ARG_USAGE");
+    assert_eq!(error.message, "video merge 需要至少两个输入文件");
+}
+
+#[test]
+fn video_info_requires_input() {
+    let args = parsed(&["video", "info"]);
+    let error = super::video_local::require_pos(&args, 1, "video info 需要输入文件")
+        .expect_err("缺输入应报错");
+    assert_eq!(error.code, "E_ARG_USAGE");
+    assert_eq!(error.message, "缺少参数 video info 需要输入文件");
+}
+
+#[test]
+fn video_trim_rejects_missing_out_parent() {
+    let error = super::video_local::assert_usable_out("no-such-dir/out.mp4", "--out")
+        .expect_err("父目录不存在应报 E_BAD_ARG");
+    assert_eq!(error.code, "E_BAD_ARG");
+    assert!(error.message.contains("父目录不存在或不是目录"), "{}", error.message);
+    assert_eq!(error.usage.as_deref(), Some("--out <path>"));
+}
+
+#[test]
+fn video_split_requires_out_dir() {
+    let args = parsed(&["video", "split", "in.mp4"]);
+    let error = super::video_local::required_flag(&args, "out-dir", "video split 需要 --out-dir <dir>")
+        .expect_err("缺 --out-dir 应报错");
+    assert_eq!(error.code, "E_ARG_USAGE");
+    assert_eq!(error.message, "video split 需要 --out-dir <dir>");
 }
 
 #[test]
