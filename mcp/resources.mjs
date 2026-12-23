@@ -1,6 +1,6 @@
 // mcp/resources.mjs —— MCP resources（只读、按需读取、可分页）与 resources/templates。
 //
-// 目标（W5-A 第 1 项）：把「页面观察快照 / 调试证据 / 调试 journal / 技能文档 / 本地状态」
+// 目标：把「页面观察快照 / 调试证据 / 调试 journal / 技能文档 / 本地状态」
 // 暴露成 MCP resources，让客户端按需拉取大块文本，而不是塞进 tools/call 的返回里；
 // 同时给大文本一个可续读的分页协议（?limit=&cursor=），避免一次打满 MCP 通道。
 //
@@ -629,7 +629,7 @@ export function createResourceRegistry({
   const persistenceDir = snapshotPersistence ? snapshotPersistence.dir : null;
 
  // -------------------------------------------------------------------------
- // 快照更新事件（W7-C）：每次记录/淘汰/过期剪枝都产生一个 update 事件，事件里给出
+ // 快照更新事件：每次记录/淘汰/过期剪枝都产生一个 update 事件，事件里给出
  // 语义上“内容已变化”的 baseUri 列表；server 把它转成 resources/updated 通知。
  // 事件只描述事实（哪些 URI 变了、因为什么动作），不关心客户端是否订阅。
  // -------------------------------------------------------------------------

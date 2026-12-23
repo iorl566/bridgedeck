@@ -1,7 +1,7 @@
 // lib/video-persist-view.js —— 录制持久化的“结果视图”层（纯函数，video.js 的结果字段都从这里来）。
 //
 // 背景：video.js 是 0.3.0 的录制编排入口，职责已经很多（tabCapture/offscreen/debugger/降级/
-// 恢复）。第十批-D 要把“分片日记 + 帧校验 + 预算”的证据接进 start/stop/verify/recover/status，
+// 恢复）。要把“分片日记 + 帧校验 + 预算”的证据接进 start/stop/verify/recover/status，
 // 如果直接把视图拼装写在 video.js 里，会同时踩两件事：
 // 1) extension/src 有 1100 行/文件的复杂度预算（architecture-guards.test.mjs）；
 // 2) 视图逻辑（字段取舍、截断、record 缺字段时的回退）无法在 Node 单测里覆盖。
@@ -24,7 +24,7 @@ import {
   persistenceFromRecord,
   sealPersistence,
 } from './video-persist.js';
-// 第十一批-E：视图层只加字段地接四块证据（帧时间轴 / 转码 / 封装 / 分片存储压缩）。
+// 视图层只加字段地接四块证据（帧时间轴 / 转码 / 封装 / 分片存储压缩）。
 import { reconcileVideoFrames, videoFrameWire, planVideoFrameRepair } from './video-frame-reconcile.js';
 import { planVideoTranscode, transcodeBudgetWire } from './video-transcode-budget.js';
 import { planVideoMux, muxBudgetWire } from './video-mux-budget.js';
@@ -86,7 +86,7 @@ function durationOfSession(session, frames, segments, options) {
 }
 
 /**
- * 第十一批-E：视频持久化会话的派生证据（帧时间轴 / 转码 / 封装 / 存储 / 日记瘦身）。
+ * 视频持久化会话的派生证据（帧时间轴 / 转码 / 封装 / 存储 / 日记瘦身）。
  * 纯读取 session 已有字段；任一块失败只置 null，不抛。
  */
 function videoEvidenceOf(session, options = {}) {
@@ -159,7 +159,7 @@ export function persistenceBrief(session) {
   const frames = Array.isArray(session.frames) ? session.frames : [];
   const report = frames.length ? frameReport(frames, { planRepair: false }) : null;
   const journal = summarizeJournal(session.journal, { maxListed: 4 });
- // 第十一批-E：帧时间轴/封装/存储证据（只加字段；老会话没有 segments 时给稳定降级值）。
+ // 帧时间轴/封装/存储证据（只加字段；老会话没有 segments 时给稳定降级值）。
   const evidence = videoEvidenceOf(session, {});
   const evidenceWire = videoEvidenceWire(evidence);
   return {
@@ -175,7 +175,7 @@ export function persistenceBrief(session) {
     frames_fps: report ? report.fps.fps : 0,
     seal_ok: session.seal ? session.seal.ok === true : null,
     seal_digest: session.seal ? String(session.seal.digest || '').slice(0, 16) : null,
- // 第十一批-E 新增：帧级对账 / 封装预算 / 分片存储预算 / 重编计划（没有数据时为 null）。
+ // 新增：帧级对账 / 封装预算 / 分片存储预算 / 重编计划（没有数据时为 null）。
     frame_axis: evidenceWire ? evidenceWire.frames : null,
     mux_budget: evidenceWire ? evidenceWire.mux : null,
     segment_budget: evidenceWire ? evidenceWire.storage : null,
@@ -254,7 +254,7 @@ export function persistenceVerifyView(record, options = {}) {
   try {
     const session = persistenceFromRecord({ ...source, recordingId: source.recordingId || source.id || '' }, { now });
     if (!session) return null;
- // 第十一批-E：verify 视图只加字段地带“帧时间轴/转码/封装/存储”证据（record 缺尺寸时转码为 null）。
+ // verify 视图只加字段地带“帧时间轴/转码/封装/存储”证据（record 缺尺寸时转码为 null）。
     const evidence = videoEvidenceOf(session, {
       durationMs: options.durationMs != null ? options.durationMs : source.durationMs,
       fps: options.fps != null ? options.fps : source.fps,

@@ -1,4 +1,4 @@
-// cli/lib/plan-shorthand.mjs —— 0.7.1 对齐（#10）：`plan -- fill @e1 'Ada' click @e2` 与 `plan --stdin`。
+// cli/lib/plan-shorthand.mjs —— `plan -- fill @e1 'Ada' click @e2` 与 `plan --stdin`。
 // 纯解析（无 I/O）：把简洁动作 token/脚本文本转成 plan 的 steps 数组（{method, params}）。
 // 支持动作：click / hover / focus / scroll-to / fill / select / press / navigate / evaluate /
 // wait-for-element（以及别名 goto→navigate）。复杂参数（modifiers、noClear、values…）仍走 JSON。

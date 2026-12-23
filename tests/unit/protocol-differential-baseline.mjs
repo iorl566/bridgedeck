@@ -1,6 +1,6 @@
 // tests/unit/protocol-differential-baseline.mjs
 //
-// 收口前（W6-E 之前）的协议运行时逐项事实快照。手工表曾分散在
+// 收口前的协议运行时逐项事实快照。手工表曾分散在
 // lib/protocol.mjs（METHOD_EFFECT）与 lib/methods.mjs（LOCAL/SESSION/INSTANCE/
 // SESSION_QUEUE_BYPASS/MUTATING）中；本夹具冻结那一刻的值，供收口后的
 // 运行时派生逐项差分：方法数 / owner / effect / floor / mutating / 五维状态。

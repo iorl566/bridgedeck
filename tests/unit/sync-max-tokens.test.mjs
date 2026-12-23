@@ -1,4 +1,4 @@
-// cooperate.sync 的 max_tokens 消费点（R9 M2-sync）：
+// cooperate.sync 的 max_tokens 消费点：
 // 扩展按 4 字符≈1 token 对**折叠后的观察文本**做近似裁剪，并在返回里追加 budget 证据；
 // 既有字段不变，且没传 max_tokens 时不加预算证据。
 import test from 'node:test';

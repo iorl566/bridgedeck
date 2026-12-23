@@ -150,7 +150,7 @@
     return snapshot;
   }
 
-  // F17（0.7.1 Fixed #17）：密码字段判定统一入口。与扩展侧
+  // 密码字段判定统一入口。与扩展侧
   // extension/src/lib/sensitive-autocomplete.js 同口径；页面内不能 import，故镜像一份。
   // - 当前 type=password / 曾经是 password（页面点“显示密码”改成 text）/ 记录标记；
   // - autocomplete 敏感 token（current-password / new-password / one-time-code / cc-* 等）；
@@ -164,7 +164,7 @@
   const SENSITIVE_AUTOCOMPLETE_FRAGMENTS = ['password', 'token', 'secret', 'one-time-code'];
   const PASSWORD_LIKE_TOKENS = ['password', 'passwd', 'passcode', 'passphrase', 'pwd'];
   // pass 作末词或后接确认/word 词时算密码词：current_pass / userPass / db-pass / pass1 /
-  // pass_confirmation / pass_word；by-pass / byPass 视为 bypass 保留（与 F19 evidence 规则同口径）。
+  // pass_confirmation / pass_word；by-pass / byPass 视为 bypass 保留（与网络脱敏证据规则同口径）。
   const PASS_CONFIRM_WORDS = new Set(['confirm', 'confirmation', 'confirmed', 'check', 'repeat', 'retype', 'verify', 'again']);
   const PASS_WORD_PARTS = new Set(['word', 'words', 'phrase']);
   const PASS_KEEP_PREFIXES = new Set(['by']);

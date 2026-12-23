@@ -387,7 +387,7 @@ async function runTests() {
     ['view 文件模式不接受 --grep', ['view', 'notes.txt', '--grep', 'x'], 'E_ARG_CONFLICT'],
     ['session 未知子命令', ['session', 'frobnicate'], 'E_BAD_SUBCOMMAND'],
     ['tab 缺子命令', ['tab'], 'E_BAD_SUBCOMMAND'],
-    // W7：video/longshot/record/debug/trace 的严格契约（与 E2E 的调用形状逐条对齐）
+    // video/longshot/record/debug/trace 的严格契约（与 E2E 的调用形状逐条对齐）
     ['video start 不接受 --ref', ['video', 'start', '--ref', '@e1'], 'E_UNKNOWN_FLAG'],
     ['video save 缺 --out', ['video', 'save', 'rec-1'], 'E_ARG_MISSING'],
     ['video split --parts 0 越界', ['video', 'split', 'f.webm', '--out-dir', 'd', '--parts', '0'], 'E_ARG_RANGE'],
@@ -1035,7 +1035,7 @@ async function runTests() {
     JSON.stringify(ledgerBulkDry && ledgerBulkDry.result),
   );
 
-  // ---- 第十批 F：租约所有权视图 / 命令边界矩阵 / 崩溃恢复报告 / 人工 resolve 两段式 ----
+  // ---- 租约所有权视图 / 命令边界矩阵 / 崩溃恢复报告 / 人工 resolve 两段式 ----
   const leaseView = await directRpc('status', { views: ['leases'], limit: 5 });
   check(
     'status views=leases 返回 tab 所有权矩阵/冲突/回收计划（dryRun）',
@@ -1340,7 +1340,7 @@ async function runTests() {
   );
 
   // -------------------------------------------------------------------------
-  section('7c-3. 第十一批 G：批处理会话/配额 + 跨会话租约裁决 + CLI schema/表格/退出码');
+  section('7c-3. 批处理会话/配额 + 跨会话租约裁决 + CLI schema/表格/退出码');
   const sessionsBaseline = (await directRpc('status', {})).result.sessions.length;
 
   // ---- 默认 status 载荷不变（新增视图不得污染默认字段集）----
@@ -1661,7 +1661,7 @@ async function runTests() {
   );
 
   // -------------------------------------------------------------------------
-  section('7c-4. M6-P0②：通用 cancel / ledger.request + CLI 参数对齐（兼容基线）');
+  section('7c-4. 通用 cancel / ledger.request + CLI 参数兼容');
   const genericCancelUnknown = await directRpc('cancel', { rpc_id: 'no-such-rpc-selftest' });
   check(
     'cancel { rpc_id } 进入 daemon LOCAL 路由且未知 id 回 cancelled:false（兼容语义，不报错）',
@@ -1723,7 +1723,7 @@ async function runTests() {
     `${cliLedgerStatusCompat.code} ${cliLedgerStatusCompat.stdout.slice(0, 300)}`,
   );
 
-  // CLI 参数对齐：兼容基线的 6 组参数都能被解析，并在参数层拒绝非法取值（退出码 2）。
+  // CLI 参数兼容：6 组参数都能被解析，并在参数层拒绝非法取值（退出码 2）。
   const cliClickBadButton = await runCli(['click', '--ref', '@e1', '--button', 'bogus', '--json']);
   check(
     'bridge click --button 只接受 left|middle|right（非法值退出 2）',
@@ -1782,26 +1782,26 @@ async function runTests() {
     cliOpenWaitWithoutUrl.code === 2,
     `${cliOpenWaitWithoutUrl.code} ${cliOpenWaitWithoutUrl.stdout}${cliOpenWaitWithoutUrl.stderr}`,
   );
-  const schemaClickM6 = await runCli(['schema', 'click', '--json']);
-  const schemaReadM6 = await runCli(['schema', 'read', '--json']);
-  const schemaDragM6 = await runCli(['schema', 'drag', '--json']);
-  const schemaEvalM6 = await runCli(['schema', 'evaluate', '--json']);
-  const schemaExtractM6 = await runCli(['schema', 'extract', '--json']);
+  const schemaClickCompat = await runCli(['schema', 'click', '--json']);
+  const schemaReadCompat = await runCli(['schema', 'read', '--json']);
+  const schemaDragCompat = await runCli(['schema', 'drag', '--json']);
+  const schemaEvalCompat = await runCli(['schema', 'evaluate', '--json']);
+  const schemaExtractCompat = await runCli(['schema', 'extract', '--json']);
   check(
     'schema 暴露新参数：click.button/clickCount、drag.observationId/button、evaluate.awaitPromise/returnByValue、read.maxNodes、extract.maxColumns',
-    Boolean(schemaClickM6.code === 0 && schemaReadM6.code === 0 && schemaDragM6.code === 0
-      && schemaEvalM6.code === 0 && schemaExtractM6.code === 0
-      && jsonOf(schemaClickM6).result.schema.properties.button
-      && jsonOf(schemaClickM6).result.schema.properties.clickCount
-      && jsonOf(schemaDragM6).result.schema.properties.observationId
-      && jsonOf(schemaDragM6).result.schema.properties.button
-      && jsonOf(schemaEvalM6).result.schema.properties.awaitPromise
-      && jsonOf(schemaEvalM6).result.schema.properties.returnByValue
-      && jsonOf(schemaReadM6).result.schema.properties.maxNodes
-      && jsonOf(schemaExtractM6).result.schema.properties.maxColumns),
+    Boolean(schemaClickCompat.code === 0 && schemaReadCompat.code === 0 && schemaDragCompat.code === 0
+      && schemaEvalCompat.code === 0 && schemaExtractCompat.code === 0
+      && jsonOf(schemaClickCompat).result.schema.properties.button
+      && jsonOf(schemaClickCompat).result.schema.properties.clickCount
+      && jsonOf(schemaDragCompat).result.schema.properties.observationId
+      && jsonOf(schemaDragCompat).result.schema.properties.button
+      && jsonOf(schemaEvalCompat).result.schema.properties.awaitPromise
+      && jsonOf(schemaEvalCompat).result.schema.properties.returnByValue
+      && jsonOf(schemaReadCompat).result.schema.properties.maxNodes
+      && jsonOf(schemaExtractCompat).result.schema.properties.maxColumns),
     JSON.stringify({
-      click: Object.keys((jsonOf(schemaClickM6).result || {}).schema.properties || {}),
-      read: Object.keys((jsonOf(schemaReadM6).result || {}).schema.properties || {}),
+      click: Object.keys((jsonOf(schemaClickCompat).result || {}).schema.properties || {}),
+      read: Object.keys((jsonOf(schemaReadCompat).result || {}).schema.properties || {}),
     }),
   );
 

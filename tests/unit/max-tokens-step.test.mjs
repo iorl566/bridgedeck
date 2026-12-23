@@ -1,5 +1,5 @@
 // tests/unit/max-tokens-step.test.mjs
-// A25：`--max-tokens` 必须进入 plan/step 的“动作后同步观察”预算（不能是死参数）。
+// `--max-tokens` 必须进入 plan/step 的“动作后同步观察”预算（不能是死参数）。
 //
 // 现状链路：CLI 的 plan/step 把任务交给扩展的 plan/step RPC；动作后的同步 observe
 // 由扩展执行。因此 CLI 侧要做的、也是本测试锁住的是：

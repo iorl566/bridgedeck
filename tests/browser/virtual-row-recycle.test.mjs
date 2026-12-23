@@ -1,4 +1,4 @@
-// F23（0.7.1 对齐 #23）真实 headless 夹具：池化虚拟列表滚动回收后，同一 ref 的
+// 真实 headless 夹具：池化虚拟列表滚动回收后，同一 ref 的
 // click/fill/select 在改页面之前被拒绝（E_TARGET_MISMATCH / virtual_row_recycled），
 // row-anchor 探针读到新行身份；同记录仅布局漂移时身份字段不变；重新 observe 后恢复。
 // 依赖已构建的 extension/injected/page-lib.js（先运行 npm run build:page-lib）。

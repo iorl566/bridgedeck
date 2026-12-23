@@ -25,7 +25,7 @@ export const SCHEMA = 'bb.phase-backup/1';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_ROOT = path.resolve(HERE, '..', '..');
 // 快照放 .tmp/：既被 .gitignore 忽略，也被 scale-report / deps-audit 等统计口径排除，
-// 否则每存一次回退点就会把仓库规模门禁推高（R6 实测踩过）。
+// 否则每存一次回退点就会把仓库规模门禁推高（实测踩过）。
 const STORE_REL = path.join('.tmp', 'phase-backups');
 const PHASE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 

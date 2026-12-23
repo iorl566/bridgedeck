@@ -1,4 +1,4 @@
-// 负 z-index 装饰背景 / 文档壳 / 祖先 opacity 相乘：遮挡前景与渲染事实（site S5 / global A09）。
+// 负 z-index 装饰背景 / 文档壳 / 祖先 opacity 相乘：遮挡前景与渲染事实。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

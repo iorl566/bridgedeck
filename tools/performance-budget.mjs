@@ -2,7 +2,7 @@
 // tools/performance-budget.mjs —— 性能预算门禁（数据驱动 + 可更新基线）。
 //
 // 为什么需要它：0.3.0 之前只有零散的“单测里 assert elapsed < 2000ms”式断言，既没有统一
-// 基线，也没有内存预算，CI 上跑不跑全凭心情。W4 起把四条真实热路径的 latency/内存预算
+// 基线，也没有内存预算，CI 上跑不跑全凭心情。现在把四条真实热路径的 latency/内存预算
 // 收进同一个门禁：
 //   observe       —— VOM 评分 → 排序 → 预算裁剪（extension/src/lib/vom-weights.js、vom-budget.js）
 //   vom.billing   —— o200k token 计费（extension/src/lib/vom-billing.js + vendor 词表）

@@ -1,6 +1,6 @@
 // mcp/recovery-playbook.mjs —— 错误恢复“剧本”（playbook）/ 多步恢复计划 / 有状态恢复会话。
 //
-// 目标（第十一批-C ④：错误恢复 playbook）：
+// 目标（错误恢复 playbook）：
 // mcp/error-map.mjs 已经能给“这个错误可不可重试、等多久”的建议，但真实恢复往往不是
 // “原地重试”一步：
 // - E_STALE_REF 要先重新 observe 再重试，盲目重放会点错元素；

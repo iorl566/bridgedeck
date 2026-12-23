@@ -22,11 +22,13 @@
     }
     // 有些站点把真正的按钮嵌在外层 custom button 里（例如 SSO 登录按钮），
     // 直接 el.click() 只触发外层，页面不会提交。优先点击视口中心命中的子元素。
+    // 影子树内容在 document 命中会 retarget 到 host，需逐层 shadowRoot 命中，
+    // 并按组合树（含 slotted / 嵌套 shadow）判断子元素归属。
     let target = el;
     try {
       const rect = el.getBoundingClientRect();
-      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
-      if (hit && hit !== el && el.contains(hit) && typeof hit.click === 'function' && !(hit.closest && hit.closest('[id^="__bb_"]'))) {
+      const hit = deepElementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      if (hit && hit !== el && composedHitRelation(el, hit) === 'descendant' && typeof hit.click === 'function' && !(hit.closest && hit.closest('[id^="__bb_"]'))) {
         target = hit;
       }
     } catch {
@@ -51,7 +53,7 @@
     el.dispatchEvent(new MouseEvent('pointerenter', { ...common, bubbles: false }));
     el.dispatchEvent(new MouseEvent('mouseenter', { ...common, bubbles: false }));
     el.dispatchEvent(new MouseEvent('mousemove', common));
-    // 0.7 对齐：hover 可能只改显示（CSS :hover 菜单）而不产生 DOM mutation；丢弃 unchanged 基线，下一次 observe 必须重采。
+    // hover 可能只改显示（CSS :hover 菜单）而不产生 DOM mutation；丢弃 unchanged 基线，下一次 observe 必须重采。
     state.lastObservation = null;
     return { ok: true };
   }
@@ -212,7 +214,7 @@
       }
     }
     if (el.isContentEditable) {
-      // 0.7 对齐：不再直接改 textContent（自管模型编辑器会与 DOM 脱节）。
+      // 不再直接改 textContent（自管模型编辑器会与 DOM 脱节）。
       // 空值：选区 + execCommand('delete')；非空：选中全部（--no-clear 折叠到末尾）+ execCommand('insertText')，
       // 让编辑器收到 beforeinput/input（insertText / deleteContentBackward），像用户选中后输入一样。
       if (el.parentElement && el.parentElement.isContentEditable === true) {

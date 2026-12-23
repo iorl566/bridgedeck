@@ -1,4 +1,4 @@
-// 录制启动查询围栏：已停止的录制不得被迟到的 bb.record.status 回包复活（S2）。
+// 录制启动查询围栏：已停止的录制不得被迟到的 bb.record.status 回包复活。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

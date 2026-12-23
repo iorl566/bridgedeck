@@ -1,4 +1,4 @@
-/* ui/page-brand.css —— 页面级品牌头与留白（对齐兼容目标的页面观感）。 */
+/* ui/page-brand.css —— 页面级品牌头与留白。 */
 .page { max-width: 1100px; margin: 0 auto; padding: 26px 34px 56px; }
 .page-header {
   display: flex;

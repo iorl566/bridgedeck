@@ -1,6 +1,6 @@
-// tests/unit/intent-ledger-fail-closed.test.mjs —— Intent WAL 预写失败 fail-closed（C#12 / 0.7 基线）。
+// tests/unit/intent-ledger-fail-closed.test.mjs —— Intent WAL 预写失败 fail-closed。
 //
-// 0.7 基线对齐点：变更动作派发前必须先把 begin 帧落盘；写失败时拒绝派发、回滚内存条目，
+// 变更动作派发前必须先把 begin 帧落盘；写失败时拒绝派发、回滚内存条目，
 // 返回 E_LEDGER_WAL_IO + { reason: 'intent_wal_write_failed', effect_state: 'none', dispatched: false }，
 // 不写 finish、不污染 UNKNOWN；而 finish 阶段写失败仍只留 degraded 证据、不抛错（已派发的动作不能回滚成假象）。
 import test from 'node:test';

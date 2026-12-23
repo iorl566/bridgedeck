@@ -1,6 +1,6 @@
 // src/lib/longshot-store.js —— 长截图分片/分块持久化（IndexedDB），避免所有帧只留内存。
 //
-// v3：新增 manifests（分片索引 manifest，等价兼容目标 index.json）。tiled-capture 每落一段就写
+// v3：新增 manifests（分片索引 manifest，等价既有 index.json）。tiled-capture 每落一段就写
 // 一次 manifest，longshot-recover 读 manifest + tiles 做断点恢复；清理时按 TTL 回收过期
 // capture 的 frames/tiles/manifest，避免配额累积。
 import { pruneLongshotManifests as pruneManifestList } from './longshot-manifest.js';

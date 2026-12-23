@@ -21,7 +21,7 @@ export const DEBUG_REDACT_VERSION = 1;
  * 注意：这里只保留“固定词根”规则；密码类字段名（pass、password、current_pass、
  * userPass、db-pass、pass1、new_password2、pass_confirmation…）由 redact.js 的
  * isPasswordFieldName 按字段名分段精确判定，避免把 passport、bypass、pass_through
- * 这类只含 pass 的普通词整值抹掉（F19，0.7.1 基线）。
+ * 这类只含 pass 的普通词整值抹掉。
  */
 export const SECRET_KEY_RE = /(?:secret|token|authori[sz]ation|cookie|api[-_]?key|access[-_]?key|private[-_]?key|client[-_]?secret|session[-_]?id|sessionid|otp|one[-_]?time[-_]?code|csrf|xsrf|credential|bearer|密码|口令|令牌|密钥|凭证)/i;
 

@@ -1,6 +1,6 @@
-// daemon/request-context.js —— RPC 调用上下文（兼容目标 0.5.0 通用 `cancel { rpc_id }` 的锚点）。
+// daemon/request-context.js —— RPC 调用上下文（通用 `cancel { rpc_id }` 的锚点）。
 //
-// 背景：兼容目标 的通用 cancel 按**调用方视角**的 rpc_id 取消进行中的请求。我方 daemon→扩展
+// 背景：通用 cancel 按**调用方视角**的 rpc_id 取消进行中的请求。我方 daemon→扩展
 // 的命令 id 是 daemon 自己生成的 UUID（inflight Map 的 key），调用方看不到。为了让
 // `cancel { rpc_id }` 真实可用，传输层（daemon/rpc.js）在每次 dispatch 外面 run 一个
 // AsyncLocalStorage 上下文，把调用方给的 rpc_id 带下去；daemon/server.mjs 的 sendCommand
@@ -8,7 +8,7 @@
 //
 // 边界（刻意不做的事）：
 // - 不改变 inflight.list / status 的默认载荷（entry.rpcId 只在 daemon 内部使用）；
-// - 不伪造取消：找不到 in-flight 时 cancel 回 cancelled:false（与 兼容目标 “RPC 本身不报错”一致）；
+// - 不伪造取消：找不到 in-flight 时 cancel 回 cancelled:false（“RPC 本身不报错”）；
 // - 不跨请求泄漏：AsyncLocalStorage 随 dispatch 结束回收，随机 rpc_id 不会污染别的调用。
 import { AsyncLocalStorage } from 'node:async_hooks';
 

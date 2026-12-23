@@ -1,4 +1,4 @@
-// lib/video-mux-budget.js —— 视频封装（mux/fMP4 分片）预算与对齐（纯函数；第十一批-E）。
+// lib/video-mux-budget.js —— 视频封装（mux/fMP4 分片）预算与对齐（纯函数）。
 //
 // 背景：录制产物最终要封装成可播放文件（MP4/WebM）。0.3.0 的封装只做“把分片拼起来”，
 // 没有回答：

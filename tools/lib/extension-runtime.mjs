@@ -2,7 +2,7 @@
 //
 // 运行时入口来自：manifest（background/content scripts/popup/options）、所有 HTML 的
 // module script、page-hooks 的 files: 注入、new URL(..., import.meta.url) 等。
-// 参考镜像已物理移到 reference/extension-mirror/；extension/ 里若再出现不可达 JS，
+// 仅参考模块已移出 extension/；extension/ 里若再出现不可达 JS，
 // 构建/测试会失败，要求先接运行时或移出 extension/。
 import fs from 'node:fs';
 import path from 'node:path';
@@ -144,7 +144,7 @@ export function collectRuntimeFiles(root = EXTENSION_ROOT) {
   return runtime;
 }
 
-/** 读取参考镜像声明；返回 { path: group }。 */
+/** 读取仅参考模块声明（reference-only.json）；返回 { path: group }。 */
 export function readReferenceOnly(root = EXTENSION_ROOT) {
   const file = path.join(root, 'reference-only.json');
   if (!fs.existsSync(file)) return {};

@@ -1,6 +1,6 @@
 // mcp/resource-graph.mjs —— MCP resources 的关系图谱层（节点 / 边 / 子图 / 差量 / 硬审计）。
 //
-// 目标（第十一批-C ①：resource graph 与订阅 diff）：
+// 目标（resource graph 与订阅 diff）：
 // resources/list 只能给“一行一个 URI”的平铺集合。真实使用时客户端真正想知道的是关系：
 // “这个会话的观察/证据/journal 是同一组”、“latest 是哪一个会话的别名”、“技能参考属于
 // 哪份主文档”、“我刚收到 updated 通知，还应该读哪些相关资源”。本模块把这些关系显式化成

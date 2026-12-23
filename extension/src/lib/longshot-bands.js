@@ -81,7 +81,7 @@ export function normalizeBand(band, fallbackIndex = 0, options = {}) {
     top,
     bottom,
     selector: String(value.selector || ''),
- // 兼容目标给固定带带过 id/role 证据；没有就留空串，wire 里保持一致形状。
+ // 固定带可能带 id/role 证据；没有就留空串，wire 里保持一致形状。
     role: String(value.role || ''),
     kind: 'none',
   };

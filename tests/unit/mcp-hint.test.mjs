@@ -1,7 +1,7 @@
-// tests/unit/mcp-hint.test.mjs —— R9/A24：MCP 报错提示要指向 MCP 工具，而不是 CLI 命令。
+// tests/unit/mcp-hint.test.mjs —— MCP 报错提示要指向 MCP 工具，而不是 CLI 命令。
 //
-// 背景（reports/gap/global.json: A24，P2）：daemon 未运行时 mcp/server.mjs 的报错文案是
-// “先运行 bridge status”——把 MCP 客户端支使去跑 CLI。R9 决策：改为指向 browser_status /
+// 背景：daemon 未运行时 mcp/server.mjs 的报错文案是
+// “先运行 bridge status”——把 MCP 客户端支使去跑 CLI。现在改为指向 browser_status /
 // 恢复剧本（tools/call 失败时 _meta['browser-bridge/recovery'] 的首步就是 browser_status）。
 // 这里起真的 MCP stdio server（临时 BB_HOME，无 daemon.json），走 initialize + tools/call 看文案。
 import test from 'node:test';

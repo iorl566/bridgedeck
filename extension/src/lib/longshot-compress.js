@@ -2,7 +2,7 @@
 //
 // 背景：长截图落盘 = 每段一张 PNG（IndexedDB）+ manifest（JSON）+ 可选 dataURL（storage.session）。
 // 0.3.0 没有“体积预算”概念：段一律 PNG、manifest 全量 JSON，超大页一次能写几十 MB，
-// 写满配额后分片半途失败，恢复侧只剩半张图。第十一批-E 把压缩/预算收敛成纯函数：
+// 写满配额后分片半途失败，恢复侧只剩半张图。把压缩/预算收敛成纯函数：
 // * estimatePngBytes()/estimateEncodedBytes() —— 按像素/熵/格式/质量估算体积（不真编码）；
 // * chooseFrameEncoding() —— 在字节预算内选 PNG/WebP/JPEG 与质量档；
 // * dedupeFrames() —— 相同 hash 的帧只存一份（段落重复/白屏页常见）；

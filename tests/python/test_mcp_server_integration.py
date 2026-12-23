@@ -141,7 +141,7 @@ class McpServerIntegrationTest(unittest.TestCase):
         self.assertEqual(payload["tool"], "browser_status")
 
     def test_08_resources_subscribe_and_unsubscribe(self):
-        # W7-C 能力升级：subscribe=true，订阅返回 _meta 报告；URI 级精确匹配。
+        # 能力升级：subscribe=true，订阅返回 _meta 报告；URI 级精确匹配。
         self.assertTrue(self.client.supports_resource_subscriptions())
         report = self.client.subscribe_resource("bridge://observation/latest")
         self.assertEqual(report.get("uri"), "bridge://observation/latest")

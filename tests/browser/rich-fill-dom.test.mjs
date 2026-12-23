@@ -1,4 +1,4 @@
-// B#17 / B#20 真实 DOM 夹具：加载 extension/injected/page-lib.js（需先构建 page-lib），
+// 真实 DOM 夹具：加载 extension/injected/page-lib.js（需先构建 page-lib），
 // 在真实 Chromium 里验证 fill-focus 编辑宿主/空态/hasFocus、fill-select-contents、
 // fill-clear-editor（execCommand delete）、fill-clear-native 与合成 fill 的 execCommand 路径。
 import test from 'node:test';

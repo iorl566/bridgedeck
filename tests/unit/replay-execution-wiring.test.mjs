@@ -1,4 +1,4 @@
-// tests/unit/replay-execution-wiring.test.mjs —— 第二轮接线：真实命令路径附加执行/观测/边界/矩阵字段。
+// tests/unit/replay-execution-wiring.test.mjs —— 真实命令路径附加执行/观测/边界/矩阵字段。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -70,7 +70,7 @@ function traceEntries() {
 // 版本 / 能力
 // ---------------------------------------------------------------------------
 
-test('第二轮导出：执行/边界/观测/矩阵版本与字段名', () => {
+test('新增导出：执行/边界/观测/矩阵版本与字段名', () => {
   assert.equal(R.REPLAY_EXECUTION_VERSION, 2);
   assert.equal(R.REPLAY_EXECUTION_FIELD, 'replayExecution');
   assert.equal(R.REPLAY_BOUNDARY_EXECUTION_VERSION, 2);
@@ -394,7 +394,7 @@ test('replayFailureMatrixCommand：默认全本地注入、POST 计划标记副�
   assert.equal(again.digest, matrix.digest);
 });
 
-test('buildReplayField：不传新字段时键集与第一轮一致；传了新字段才出现', () => {
+test('buildReplayField：不传新字段时键集与既有实现一致；传了新字段才出现', () => {
   const plan = R.planNetworkReplay({ tabId: 1, id: 3, overrides: { url: 'https://a.test/api' } });
   const plain = R.buildReplayField(plan, { executed: true });
   assert.equal('execution' in plain, false);
@@ -422,9 +422,9 @@ test('buildReplayField：不传新字段时键集与第一轮一致；传了新�
 // 源码守卫
 // ---------------------------------------------------------------------------
 
-test('接线层：第二轮 lib 全部被静态消费，无动态 import/时钟/随机', () => {
-  // 第十二批为文件预算把执行包装拆到 replay-execution.js；两份都是“接线层”，
-  // 四个第二轮 lib 必须由它们之一静态消费（不得动态 import/挂钟/随机）。
+test('接线层：新增 lib 全部被静态消费，无动态 import/时钟/随机', () => {
+  // 为控制文件体量把执行包装拆到 replay-execution.js；两份都是“接线层”，
+  // 四个新增 lib 必须由它们之一静态消费（不得动态 import/挂钟/随机）。
   const wiring = ['extension/src/replay.js', 'extension/src/replay-execution.js']
     .map((file) => fs.readFileSync(path.join(ROOT, file), 'utf8'));
   const source = wiring.join('\n');

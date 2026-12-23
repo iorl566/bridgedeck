@@ -1,6 +1,6 @@
 // ui/a11y-dialog.js —— 扩展页面的可访问确认对话框（无框架、无构建步骤）。
 //
-// 目标（对标实现 W4-B）：
+// 目标：
 // - role="dialog" + aria-modal="true" + aria-labelledby/aria-describedby；
 // - 焦点陷阱：Tab/Shift+Tab 在对话框内循环，焦点被脚本/鼠标移出时自动拉回；
 // - Escape 关闭、点击遮罩取消、关闭后焦点回到打开它的按钮；

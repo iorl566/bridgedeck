@@ -112,7 +112,7 @@ export const PROGRESS_CLASS_BY_TOOL = Object.freeze({
   browser_video_list: 'fast',
   browser_refs_negotiate: 'interactive',
   browser_update: 'interactive',
- // M6-P0①：console 是读日志（可能较大）；request_status 是本地快查询。
+ // console 是读日志（可能较大）；request_status 是本地快查询。
   browser_console: 'observe',
   browser_session_request_status: 'fast',
 });

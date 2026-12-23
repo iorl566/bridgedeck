@@ -32,7 +32,7 @@ export function createPlanCommands(ctx) {
   }
 
   /**
-   * A25：`--max-tokens` 是“动作后同步观察”的预算，plan/step 的动作后 observe 由扩展执行，
+   * `--max-tokens` 是“动作后同步观察”的预算，plan/step 的动作后 observe 由扩展执行，
    * 因此必须把 maxTokens 放进 RPC 参数（只放 CLI 本地等于死参数）。
    */
   function withObserveBudget(flags, params) {
@@ -60,7 +60,7 @@ export function createPlanCommands(ctx) {
 
  /** 解析并校验 --steps/--steps-file；返回 { steps, raw }。 */
   function readSteps(flags, pos) {
-    // 0.7.1 对齐（#10）：四种输入四选一 —— --steps / --steps-file / --stdin / `-- <动作...>`。
+    // 四种输入四选一 —— --steps / --steps-file / --stdin / `-- <动作...>`。
     const positional = Array.isArray(pos) ? pos.slice(1).map((item) => String(item)) : [];
     if (flags.stdin === true) {
       let raw = '';

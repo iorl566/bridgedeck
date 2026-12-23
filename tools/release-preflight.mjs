@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // tools/release-preflight.mjs —— 发布前只读检查：一致性闸门 + 制品哈希 + 签名状态。
 //
-// 不签名、不上传；只把阻塞项列清楚。W4 起从“只看制品哈希”升级为四类硬一致性检查：
+// 不签名、不上传；只把阻塞项列清楚。已从“只看制品哈希”升级为四类硬一致性检查：
 //   1) 版本一致性：package.json / extension/manifest.json / dist/release.json / 制品名
 //   2) 协议版本：daemon/server.mjs 的 PROTOCOL_VERSION、lib/method-catalog 的
 //      PROTOCOL_CURRENT/PROTOCOL_BASELINE、生成物 extension/src/generated/protocol.js
@@ -208,7 +208,7 @@ export function checkProtocolVersions({ daemonSource, catalogCurrent, catalogBas
   // 兼容窗口允许基线跨 major（1.9 → 2.0），但基线不得高于当前协议。
   if (catalogBaseline && catalogCurrent) {
     if (compareVersionParts(catalogBaseline, catalogCurrent) > 0) {
-      problems.push('兼容基线 ' + catalogBaseline + ' 高于当前协议 ' + catalogCurrent);
+      problems.push('最低兼容协议 ' + catalogBaseline + ' 高于当前协议 ' + catalogCurrent);
     }
   }
   return check('protocol.versions', '协议版本（daemon/目录/生成物）', problems.length === 0,
@@ -262,7 +262,7 @@ export function checkFeatureTable({ catalogFloors, catalogMeta, catalogMethods, 
     const floor = String(floors[feature] || '');
     if (!/^\d+(?:\.\d+)?$/.test(floor)) { problems.push('特性 ' + feature + ' floor 非法：' + floor); continue; }
     if (compareVersionParts(floor, currentProtocol) > 0) problems.push('特性 ' + feature + ' floor ' + floor + ' 高于当前协议 ' + currentProtocol);
-    if (compareVersionParts(floor, baselineProtocol) < 0) problems.push('特性 ' + feature + ' floor ' + floor + ' 低于兼容基线 ' + baselineProtocol);
+    if (compareVersionParts(floor, baselineProtocol) < 0) problems.push('特性 ' + feature + ' floor ' + floor + ' 低于最低兼容协议 ' + baselineProtocol);
   }
   if (generatedFloors && typeof generatedFloors === 'object') {
     const generatedDiff = diff(floorNames, Object.keys(generatedFloors), '生成物 FEATURE_MIN_PROTOCOL');

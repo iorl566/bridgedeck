@@ -1,6 +1,6 @@
 // sdk/tool-catalog.mjs —— Node SDK 的 92 个 MCP 工具语义目录（类型/校验/分页标记）。
 //
-// 目标（W4-A 第 4 项）：让 Node SDK 调用方不只能 `page.click()`，还能像 MCP 客户端一样
+// 目标：让 Node SDK 调用方不只能 `page.click()`，还能像 MCP 客户端一样
 // 使用全部 92 个工具，并且拿到与 MCP 完全一致的：
 //   - 工具语义：名称/标题/描述/协议方法/特性门/最低协议版本；
 //   - 分档策略：read/mutate/destructive、是否要求审批、超时；

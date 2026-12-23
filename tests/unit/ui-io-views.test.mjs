@@ -1,4 +1,4 @@
-// tests/unit/ui-io-views.test.mjs —— 第十一批 F 新视图模型单测（纯描述，无 DOM）。
+// tests/unit/ui-io-views.test.mjs —— 新视图模型单测（纯描述，无 DOM）。
 //
 // 覆盖：导入导出工具栏、过滤条、列配置面板、导入报告、导出预览、多维对比矩阵、
 // 差异工具栏/行、空态视图。断言描述树里的 tag/文本/aria 与模型字段。

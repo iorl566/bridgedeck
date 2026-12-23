@@ -1,4 +1,4 @@
-// tests/unit/daemon-idle-never.test.mjs —— 0.7.1 #3：`BB_DAEMON_IDLE=never` 与 `--daemon-idle`。
+// tests/unit/daemon-idle-never.test.mjs —— `BB_DAEMON_IDLE=never` 与 `--daemon-idle`。
 // - 真 spawn daemon：BB_DAEMON_IDLE=never 必须正常启动（修复前 parseDurationMs('never') 抛错 → 进程起不来）；
 // - BB_DAEMON_IDLE=250 时无会话/扩展应在数秒内自动退出（确认数字语义未回归）；
 // - CLI `daemon start --daemon-idle nonsense` 本地校验失败，不拉 daemon。

@@ -6,7 +6,7 @@
 // - --retry N（默认 1）：首轮失败会重跑，重跑通过则标记 flakyFirstRun 并把首轮失败原因打到 stderr；
 // - 失败时退出码非 0。
 //
-// 新增（W6）：
+// 新增：
 // - --metadata <file>：tests/eval/cases/e2e-metadata.json（capability/oracleLevel/expectedStatus/evidenceRule）；
 // - --print-metadata：不跑 E2E，只打印“清单 + 元数据”派生结果（可 --out 写文件），用于审计派生链路；
 // - 三态指标（precision/recall/skipRate、fp/fn 分类）与阈值门禁：低于阈值同样退出码非 0；

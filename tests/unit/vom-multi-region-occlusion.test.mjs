@@ -85,7 +85,7 @@ test('多个前景区域中任一区域单独覆盖 9 点 → 判遮挡（现有
   assert.equal(hit.occluderId, '@full');
 });
 
-test('两条区域各覆盖 6/9 点、拼合覆盖全部 9 点 → 判联合遮挡（R8 修复）', () => {
+test('两条区域各覆盖 6/9 点、拼合覆盖全部 9 点 → 判联合遮挡', () => {
   // 左区域覆盖 x=110/150 两列（6 点），右区域覆盖 x=150/190 两列（6 点），并集=全部 9 点。
   const left = region('@left', { x: 90, y: 90, width: 70, height: 120 });
   const right = region('@right', { x: 140, y: 90, width: 70, height: 120 });

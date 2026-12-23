@@ -1,4 +1,4 @@
-// tests/unit/upload-drop-occlusion.test.mjs —— upload --mode drop 的落点/遮挡夹具（site 审计 S9）。
+// tests/unit/upload-drop-occlusion.test.mjs —— upload --mode drop 的落点/遮挡夹具。
 //
 // 断言：目标点被遮挡（或不可达）时必须在 acquire / 任何 drag 事件之前拒绝；
 // 落点确实到达目标时正常发 dragEnter → dragOver → drop，成功字段不回归。

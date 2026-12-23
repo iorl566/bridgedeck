@@ -183,7 +183,7 @@ const METHOD_EXEMPTIONS = [
   { reason: '协作 hold：扩展/CLI 控制面方法，MCP 只暴露 cooperate.sync', methods: ['cooperate.hold'] },
   { reason: '视频内部管理：校验/丢弃由 CLI video 流程使用，工具面只覆盖 start/stop/save/list/recover', methods: ['video.discard', 'video.verify'] },
   { reason: 'trace.status：MCP 只暴露 trace start/stop，status 未做独立工具', methods: ['trace.status'] },
-  // A8：record.await 成为 MCP 工具 browser_record_await 的方法映射后，record.status 不再被任何
+  // record.await 成为 MCP 工具 browser_record_await 的方法映射后，record.status 不再被任何
   // MCP/插件工具引用；录制状态由 CLI `record status` 与 record.await/stop 的返回体承载。
   { reason: '录制状态查询：MCP/插件工具面不单独暴露 record.status，由 CLI record status 与 record.await/stop 的返回体承载', methods: ['record.status'] },
   { reason: 'plan/操作队列内部方法：由 plan/step CLI 内部驱动', methods: ['step'] },
@@ -193,7 +193,7 @@ const METHOD_EXEMPTIONS = [
 ];
 
 // LOCAL_METHODS 已声明并路由，但 lib/protocol.mjs 的 METHOD_EFFECT 尚未收编（既有 catalog 缺口）。
-// 本轮不修 lib/protocol.mjs（不在 W4 scope），以显式缺口表记录。
+// lib/protocol.mjs 暂未收编（不在本次范围），以显式缺口表记录。
 const KNOWN_LOCAL_CATALOG_GAPS = ['command.cancel', 'inflight.list', 'ledger.resolve', 'ledger.status', 'pair.rotate', 'cancel', 'ledger.request'];
 
 const EXEMPT_METHODS = new Set(METHOD_EXEMPTIONS.flatMap((group) => group.methods));

@@ -1,6 +1,6 @@
 // mcp/prompt-versions.mjs —— MCP prompts 的版本化（语义版本 / 结构指纹 / 协商 / 差量分类）。
 //
-// 目标（第十一批-C ②：prompts 版本化 / 参数补全）：
+// 目标（prompts 版本化 / 参数补全）：
 // prompts 是客户端会缓存、会拼进系统提示的“协议面文本”。一旦模板内容或参数声明变了，
 // 客户端缓存的旧 prompt 就会与实际渲染不一致。此前 prompts/list 只有 name/title/description，
 // 客户端没有任何“这份 prompt 是不是我上次看到的版本”的依据。本模块补上：
@@ -70,7 +70,7 @@ export const PROMPT_VERSION_PARAM = 'version';
  * 否则 auditPromptVersions() 会以 prompt-version-fingerprint 失败（server 启动即挂）；
  * - 指纹由 promptFingerprint() 计算（见文件头注释），不要手写。
  *
- * 说明：这些 prompt 在第十一批-C 之前没有版本号；本次为既有内容建立 1.0.0 基线，
+ * 说明：这些 prompt 在此前没有版本号；现在为既有内容建立 1.0.0 基线，
  * 指纹取“登记当时”的实际声明 + 渲染文本，因此历史是真实的（不是编造的变更记录）。
  */
 export const PROMPT_VERSION_HISTORY = Object.freeze({

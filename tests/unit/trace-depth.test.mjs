@@ -106,7 +106,7 @@ test('renderTraceHtml：只有 spans 数组或只有 frames 时不报错且尽�
     steps: [],
     states: [],
     spans: [
-      { id: 's1', name: 'Task', cat: 'toplevel', durMs: 12, selfMs: 12, depth: 0, frame: { frameId: 'F1' } },
+      { id: 's1', name: 'Task', cat: 'toplevel', durMs: 12, selfMs: 12, depth: 0, frame: { frameId: 'frame-1' } },
     ],
   });
   assert.match(spansOnly, /Span \/ 关键路径/);

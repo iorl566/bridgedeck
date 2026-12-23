@@ -183,7 +183,7 @@ if (new URLSearchParams(location.search).get('selftest') === '1') {
 }
 
 // ---------------------------------------------------------------------------
-// 深度交互（第十批 E）：过滤 / 分页 / 事件时间线 / 两次录制对比 / 键盘 / aria。
+// 深度交互：过滤 / 分页 / 事件时间线 / 两次录制对比 / 键盘 / aria。
 // 不改动既有 SELFTEST 契约与录制开关行为。
 // ---------------------------------------------------------------------------
 const t = labeler(getLang());
@@ -487,7 +487,7 @@ fillTabSelect($('tabSelect'), preferredTabFromQuery()).then(() => {
   void loadList();
 });
 
-// 第十一批 F：页面导出 / 导入校验工具（只增强；不改上面的 SELFTEST 契约与列表渲染）。
+// 页面导出 / 导入校验工具（只增强；不改上面的 SELFTEST 契约与列表渲染）。
 installPageTools({
   surface: 'ops',
   toolsId: 'opsTools',

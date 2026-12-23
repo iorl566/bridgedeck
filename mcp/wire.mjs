@@ -1,6 +1,6 @@
 // mcp/wire.mjs —— MCP stdio 传输的 JSON-RPC 2.0 信封层（解析 / 分类 / 应答 / 版本协商）。
 //
-// 目标（第十批-B ①）：把 server.mjs 里散落的 `JSON.parse` + 手写 error 应答收拢成
+// 目标：把 server.mjs 里散落的 `JSON.parse` + 手写 error 应答收拢成
 // 一层可单测的纯函数，明确边界语义：
 // 1. 请求 vs 通知 vs 响应：id 缺省即通知（不回响应）；带 result/error 的是响应
 //    （本 server 不发请求，收到就当噪声忽略，不能反过来再回一帧）；

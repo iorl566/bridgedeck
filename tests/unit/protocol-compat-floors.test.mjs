@@ -1,8 +1,8 @@
-// tests/unit/protocol-compat-floors.test.mjs —— 兼容基线的 6 个 feature floor（M6-P0②）。
+// tests/unit/protocol-compat-floors.test.mjs —— 6 个 feature floor 的目录与闸门一致性。
 //
 // 证明三件事（都是机械可复核的）：
-//   1) 6 个门在单一目录里存在，floor=1.9，且带 基线侧原始 floor/operation 证据；
-//   2) 触发面与对照基线的 FeatureWhen 同形（Present/True/Equals/ControlPolicy/Always）；
+//   1) 6 个门在单一目录里存在，floor=1.9，且带原始 floor/operation 证据；
+//   2) 触发面与 FeatureWhen 判定形态同形（Present/True/Equals/ControlPolicy/Always）；
 //   3) 协议闸门在三处一致：1.8 legacy 拒绝（E_PROTOCOL_UNSUPPORTED，data.feature 精确）、
 //      1.9 基线 / 2.0 当前放行、降级声明与生成物/文档都来自同一份目录。
 import test from 'node:test';
@@ -34,12 +34,12 @@ import {
 } from '../../lib/protocol-features.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-/** 1.8 低于 floor 1.9 的 legacy 客户端；1.9 是兼容基线。 */
+/** 1.8 低于 floor 1.9 的 legacy 客户端；1.9 是最低兼容协议。 */
 const OLD = Object.freeze({ protocol: '1.8' });
 const BASELINE = Object.freeze({ protocol: PROTOCOL_BASELINE });
 const CURRENT = Object.freeze({ protocol: PROTOCOL_CURRENT });
 
-/** 6 个兼容门 → 我方位面与基线证据。 */
+/** 6 个兼容门 → 我方位面与兼容证据。 */
 const COMPAT_FEATURES = Object.freeze({
   borrow_confirmation_timeout: {
     compatFloor: '1.2',
@@ -89,7 +89,7 @@ const COMPAT_FEATURES = Object.freeze({
   },
 });
 
-test('6 个兼容门进入单一目录：floor=1.9 + 基线 原始 floor/operation 证据', () => {
+test('6 个兼容门进入单一目录：floor=1.9 + 原始 floor/operation 证据', () => {
   for (const [feature, spec] of Object.entries(COMPAT_FEATURES)) {
     assert.ok(FEATURE_NAMES.includes(feature), feature + ' 不在 FEATURE_NAMES');
     assert.equal(FEATURE_FLOORS[feature], '1.9', feature + ' 我方 floor');

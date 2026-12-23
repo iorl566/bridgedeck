@@ -161,7 +161,7 @@
     const name = truncate(accessibleName(el, role), NAME_MAX);
 
     if (role === 'paragraph' || role === 'listitem') {
-      // F14：展示文本剥离图标字形；只剩图标时不再输出该文本行（paragraph 已在 roleOf 收口）。
+      // 展示文本剥离图标字形；只剩图标时不再输出该文本行（paragraph 已在 roleOf 收口）。
       const ariaLabel = cleanDisplayText(el.getAttribute('aria-label') || '');
       const body = ariaLabel || cleanDisplayText(el.textContent || '');
       if (body) textPart = `: ${truncate(body, TEXT_MAX)}`;
@@ -180,7 +180,7 @@
       const rect = el.getBoundingClientRect();
       const style = getComputedStyle(el);
       const rawValue = 'value' in el ? String(el.value == null ? '' : el.value) : '';
-      // F17：与 read/extract/fill/record 同一个 sensitiveField（password 类型、曾为 password、
+      // 与 read/extract/fill/record 同一个 sensitiveField（password 类型、曾为 password、
       // 敏感 autocomplete、name/id 启发式）；不再只按当前 type/autocomplete 判断。
       const sensitive = sensitiveField(el);
       const hit = hitTestNode(el, rect, style);

@@ -1,5 +1,5 @@
 // tests/unit/capture-upgrade-wire.test.mjs
-// 第十一批-E 协议层：所有新增 wire 接口都必须 JSON 可序列化、键集稳定、列表有界，
+// 协议层：所有新增 wire 接口都必须 JSON 可序列化、键集稳定、列表有界，
 // 且对空/非法输入给可解释的降级形状（不允许把 undefined/循环结构带进结果）。
 import test from 'node:test';
 import assert from 'node:assert/strict';

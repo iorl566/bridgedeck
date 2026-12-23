@@ -49,7 +49,7 @@ test('a call derives only the features it actually requests', () => {
 
 test('featureShortfall names the missing feature and both protocols', () => {
   const missing = featureShortfall({ protocol: '1.8' }, ['read'], compare);
-  // 第二轮起 missing 项只加字段（label/fallback/migration/degradable），既有三字段语义不变。
+  // missing 项只加字段（label/fallback/migration/degradable），既有三字段语义不变。
   assert.equal(missing.length, 1);
   assert.deepEqual(
     { feature: missing[0].feature, required: missing[0].required, actual: missing[0].actual },

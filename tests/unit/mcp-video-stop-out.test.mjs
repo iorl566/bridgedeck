@@ -1,4 +1,4 @@
-// browser_video_stop 的落盘入口（R9 M-video）：
+// browser_video_stop 的落盘入口：
 // - 新增本地 out/overwrite，复用 CLI video save 语义（不新增协议方法、不新增工具，工具数仍 100）；
 // - 有 out 但没 recording/recording_id 时明确报 E_BAD_ARG，且不产生“停了却落不了盘”的副作用。
 import test from 'node:test';

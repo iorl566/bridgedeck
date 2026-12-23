@@ -1,6 +1,6 @@
-// cli/lib/observe-presentation.mjs —— 0.7.1 对齐（C1/C2/C3）：observe/open 的人类输出策略。
+// cli/lib/observe-presentation.mjs —— observe/open 的人类输出策略。
 //
-// 口径（适配我们只有“全文 VOM”的现状，不照搬 0.7.1 的 Rust presentation.rs）：
+// 口径（适配只有“全文 VOM”的现状，不照搬外部实现的 presentation 逻辑）：
 //   - 小页面（≤ soft 4KiB）：原样输出，不改变现有体验；
 //   - 中等/大页面（默认 auto）：输出“紧凑预览”。优先保留可交互元素 [@eN]、dialog/alert/menu、
 //     <main> 内容；折叠导航/页脚/侧栏等 chrome 与主内容外的独立文本；预览硬上限 6KiB；

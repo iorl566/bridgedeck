@@ -1,5 +1,5 @@
 // tests/unit/video-segment-compress.test.mjs
-// 第十一批-E：视频分片/分片日记的存储压缩与预算（lib/video-segment-compress.js）。
+// 视频分片/分片日记的存储压缩与预算（lib/video-segment-compress.js）。
 // 覆盖：段体积估算、去重、段预算（超限重编/配额决策/租户联动）、日记瘦身、
 //       证据合并（frames/transcode/mux/storage/journal/partial）、wire/describe。
 import test from 'node:test';

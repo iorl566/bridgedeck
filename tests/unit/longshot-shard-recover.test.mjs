@@ -1,5 +1,5 @@
 // tests/unit/longshot-shard-recover.test.mjs
-// 第十一批-E：长截图分片恢复强化（lib/longshot-shard-recover.js）。
+// 长截图分片恢复强化（lib/longshot-shard-recover.js）。
 // 覆盖：完整性扫描（missing/hash/torn/duplicate/extra/stale/sealed-mismatch）、残片打捞、
 //       恢复决策（complete/recover-partial/rebuild/restart/nothing）、wire/describe。
 import test from 'node:test';

@@ -1,10 +1,10 @@
-// tests/unit/extension-tab-lifecycle.test.mjs —— 扩展侧标签生命周期（A#11a / A#11b，chrome stub）。
+// tests/unit/extension-tab-lifecycle.test.mjs —— 扩展侧标签生命周期（chrome stub）。
 //
 // 直接 import extension/src/bridge.js（chrome stub + 假 WebSocket 完成 hello 握手），断言：
 // - tabs.onReplaced：受控集合/tab 策略/别名/引用注册表/影子引用/接管/输入窗口按“先写新、再删旧”迁移；
 //   新 tab 不被误标受控；向 daemon 发 tab-replaced（含 removedTabId/addedTabId/windowId/url/title）；
 // - tabs.onRemoved：清理 control 状态/受控集合/观察/帧/引用等死缓存；向 daemon 发 tab-removed（兼容旧名）
-//   并带 windowId / isWindowClosing（0.7 基线事件契约）；
+//   并带 windowId / isWindowClosing（既有事件契约）；
 // - 非法替换（added==removed）不发送事件。
 import test from 'node:test';
 import assert from 'node:assert/strict';

@@ -20,7 +20,7 @@
 // { from, to, event, allowed, code, error, at, facts }
 // （deny-by-default）。同状态、同事件的重复声明是幂等的（duplicate=true），
 // 只更新事实计数、不重复记一条迁移。seal 有硬闸门：分片必须齐、hash 必须已校验；
-// stale.retry 有硬闸门：重试次数不能超过 maxStaleAttempts（默认 3，对齐兼容目标）。
+// stale.retry 有硬闸门：重试次数不能超过 maxStaleAttempts（默认 3）。
 //
 // 本模块不碰 DOM/chrome/IDB；service worker 与 Node 单测共用同一实现。
 

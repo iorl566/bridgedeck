@@ -54,7 +54,7 @@ async function loadDebug() {
 }
 
 // ---------------------------------------------------------------------------
-// C6（0.7.1）：debug requests 的默认条数/字节保护、分页游标与 --out/--full
+// debug requests 的默认条数/字节保护、分页游标与 --out/--full
 // ---------------------------------------------------------------------------
 
 /** 人类输出默认字节上限：16KiB（--full 取消；OUTPUT_LIMITS 里加 requestsHumanBytes 可覆盖）。 */
@@ -220,7 +220,7 @@ export function createDebugCommand({
   }
 
   if (sub === 'requests') {
-    // C6：--out 坏路径在触达 daemon 前本地拒绝。
+    // --out 坏路径在触达 daemon 前本地拒绝。
     const outTarget = flags.out !== undefined ? assertUsableOut(flags.out) : null;
     const paging = resolveDebugRequestsPaging(flags);
     // 底层若支持游标增量（next_since），把 --since 原样透传给 debug.current；
@@ -268,7 +268,7 @@ export function createDebugCommand({
       cursorLines.push('next_since=' + nextSince + '（续读：bridge debug requests --since ' + nextSince + '）');
     }
     if (outTarget !== null) {
-      // C6：--out 把完整人类文本（不套 16KiB 上限、未显式 --limit 时也不套默认 25 条）落盘，
+      // --out 把完整人类文本（不套 16KiB 上限、未显式 --limit 时也不套默认 25 条）落盘，
       // stdout 只打印保存路径/摘要。
       const human = buildDebugRequestsHuman({
         entries,

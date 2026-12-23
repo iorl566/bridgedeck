@@ -1,4 +1,4 @@
-// src/dom-snapshot.js —— DOMSnapshot 事实采集（P1 增量）。
+// src/dom-snapshot.js —— DOMSnapshot 事实采集。
 //
 // 用 Chrome 原生 DOMSnapshot.captureSnapshot 一次拿到：每个节点的几何（bounds）、
 // 指定的计算样式与 isClickable，再按 backendNodeId 映射到 AX 节点 / VOM 节点。
@@ -104,7 +104,7 @@ export function decodeSnapshotFacts(snapshot, { wantedStyles = FACTS_STYLES } = 
       const valueIndex = inputValueByNode.get(idx);
       let value = strings[valueIndex] !== undefined ? String(strings[valueIndex]) : '';
       const tag = nodeNameList[idx] !== undefined ? String(strings[nodeNameList[idx]]).toLowerCase() : '';
-      // F17：与页面侧 sensitiveField 同口径——password 类型、敏感 autocomplete、记录标记，
+      // 与页面侧 sensitiveField 同口径——password 类型、敏感 autocomplete、记录标记，
       // 以及“显示密码”切到 text 后靠 name/id 仍能识别的密码字段（含 current_pass/userPass/new_password2）。
       const attrs = {
         type: attributeOf(idx, 'type'),

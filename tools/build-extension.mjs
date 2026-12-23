@@ -74,7 +74,7 @@ for (const required of ['manifest.json', 'background.js', 'content/human-watch.j
   if (!entries.has(required)) throw new Error('扩展 zip 缺少文件：' + required);
 }
 for (const file of Object.keys(referenceOnly)) {
-  if (entries.has(file)) throw new Error('参考镜像文件被打进 zip：' + file);
+  if (entries.has(file)) throw new Error('非运行时模块被打进 zip：' + file);
 }
 
 const sha256 = (file) => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');

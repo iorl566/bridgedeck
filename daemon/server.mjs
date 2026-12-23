@@ -52,7 +52,7 @@ import { transferPolicyFromEnv } from './transfer-policy.js';
 import { createRoutePolicy } from './route-policy.js';
 import { createHealthPayload } from './health.js';
 import { createInflightOps } from './inflight-ops.js';
-// 兼容目标 0.5.0 对齐：通用 cancel / ledger.request（daemon 本地 RPC）+ 调用方 rpc_id 上下文。
+// 通用 cancel / ledger.request（daemon 本地 RPC）+ 调用方 rpc_id 上下文。
 import { createGenericOps } from './generic-ops.js';
 import { COMPAT_RPC_NAMES } from '../lib/compat-rpc.mjs';
 import { currentRpcId } from './request-context.js';
@@ -352,7 +352,7 @@ function readDaemonJson() {
 function writeDaemonJson(info) {
   ensureHomeDir();
   info.tls = TLS_ENABLED;
-  // R9/A12：落盘协议版本，CLI 快路径据此判断缓存能否复用（缺失该字段的旧文件按兼容处理）。
+  // 落盘协议版本，CLI 快路径据此判断缓存能否复用（缺失该字段的旧文件按兼容处理）。
   info.protocol = PROTOCOL_CURRENT;
   const tmp = path.join(HOME_DIR, `daemon.json.${process.pid}.tmp`);
   fs.writeFileSync(tmp, JSON.stringify(info), 'utf8');
@@ -545,10 +545,10 @@ const authResolve = createAuthResolve({ pairing, deviceStore, getLocalTrust: () 
 
 /** sessionId -> { sessionId, instanceId, tabId, windowId, url, title, startedAt } */
 const sessions = new Map();
-// 兼容基线 0.6 空闲策略：会话无 Agent 活动 5m 自动停止；daemon 无会话/扩展 10m 退出。
+// 空闲策略：会话无 Agent 活动 5m 自动停止；daemon 无会话/扩展 10m 退出。
 // 环境变量使用中性前缀 BB_*（CLI 显式传参优先于这里）。
 const SESSION_IDLE_MS = parseDurationMs(process.env.BB_SESSION_IDLE || '', 5 * 60_000);
-// 0.7.1 对齐（#3）：`never`/`off` 让被监护的常驻 daemon 不因空闲退出；默认与 session 空闲超时不变。
+// `never`/`off` 让被监护的常驻 daemon 不因空闲退出；默认与 session 空闲超时不变。
 const DAEMON_IDLE_RAW = String(process.env.BB_DAEMON_IDLE || '').trim();
 const DAEMON_IDLE_MS = /^(never|off|false|no)$/i.test(DAEMON_IDLE_RAW) ? 0 : parseDurationMs(DAEMON_IDLE_RAW, 10 * 60_000);
 let lastDaemonActivityAt = Date.now();
@@ -563,7 +563,7 @@ const sessionLeases = createSessionLeases({
   // 启动中的 session.start 用 'start:<uuid>' 请求令牌占位，不能当成失联会话抢走。
   isSessionAlive: (sessionId) => sessions.has(String(sessionId)) || String(sessionId).startsWith('start:'),
 });
-// 多会话租约运行时服务（第十批 F）：统一证据环、命令前 touch 续租、过期/崩溃残租回收、
+// 多会话租约运行时服务：统一证据环、命令前 touch 续租、过期/崩溃残租回收、
 // 会话↔租约对账与所有权报告。默认行为不变：定时器只在显式 startSweeper() 后运行；
 // 存活会话的 TTL 到点不会被回收，只提示续租。
 const leaseOps = createLeaseOps({
@@ -583,7 +583,7 @@ const commandBoundary = createCommandBoundary({
   defaultTimeoutMs: DEFAULT_TIMEOUT_MS,
 });
 // ---------------------------------------------------------------------------
-// 第十一批 G：批处理会话配额 + 跨会话租约裁决（daemon 本地能力）
+// 批处理会话配额 + 跨会话租约裁决（daemon 本地能力）
 // ---------------------------------------------------------------------------
 // 配额池：全局存活会话上限、单批上限、启动并发；策略来自 BB_SESSION_QUOTA /
 // BB_BATCH_QUOTA / BB_BATCH_CONCURRENCY，写错只忽略不阻塞 daemon 启动。
@@ -634,7 +634,7 @@ const leaseArbiter = createLeaseArbiter({
 const inflight = new Map();
 // 每个 session 一条串行队列：同一会话的命令按提交顺序执行，避免扩展侧
 // ref-store / debugger / 输入状态在并发工具调用下互相踩踏。
-// 第九批 B：会话串行仍由 lib/session-queue.mjs 承担，外层 commandQueue 补
+// 会话串行仍由 lib/session-queue.mjs 承担，外层 commandQueue 补
 // per-session/全局 inflight 上限、tab 轮转公平与排队诊断；enqueue/drop/snapshot/capacity
 // 语义与 lib 一致，所以既有注入点（session-stop/extension-events/health）零改动。
 const commandQueue = createCommandQueue({ limits: queueLimitsFromEnv(), log });
@@ -644,7 +644,7 @@ const tabQueue = commandQueue;
 // 启动恢复聚合：账本 reconcile + 持久化会话分类 + tab 租约重建（挂在 status/health）。
 const sessionRecovery = createSessionRecovery({ sessions, sessionState, sessionLeases, ledger: intentLedger, log });
 sessionRecovery.recordLedger(ledgerRecovery);
-// 崩溃恢复报告器（第十批 F）：把账本 pending/unknown、会话恢复计划、租约对账合成可查询报告；
+// 崩溃恢复报告器：把账本 pending/unknown、会话恢复计划、租约对账合成可查询报告；
 // 人工 resolve 走"计划→执行"两段式，**绝不自动 resolve**（autoResolved 恒为 0）。
 const recoveryReporter = createRecoveryReporter({
   ledger: intentLedger,
@@ -1503,7 +1503,7 @@ function requireCapability(instance, method) {
  * 新参数/新能力（unverified、expect、plan、read、video、capture.stream、debug.journal、har）
  * 在旧扩展上会静默失效：派发前按特性表硬拒绝。
  *
- * 语义（W4 起收敛到单一实现 lib/protocol-features.mjs）：
+ * 语义（已收敛到单一实现 lib/protocol-features.mjs）：
  * - 主错误码 E_PROTOCOL_UNSUPPORTED，data 固定带 method/feature/required/actual/missing；
  * - 兼容别名在 **daemon 这一层**兜底映射：data.legacyCode=E_UNSUPPORTED_CAPABILITY、
  *   data.aliasCodes=[新码, 旧码]（即使 lib gate data 将来不带这两个字段，旧调用方仍能识别；
@@ -1686,7 +1686,7 @@ async function dispatch(method, params, timeoutMs) {
     return result;
   }
   if (method === 'ledger.resolve') {
-    // 人工批量 resolve（第十批 F）：ids=[...] 是"计划→执行"两段式，protected 永不自动解锁。
+    // 人工批量 resolve：ids=[...] 是"计划→执行"两段式，protected 永不自动解锁。
     // 只有在显式传 ids 时才走这里；既有 id / tabId / all 语义保持不变。
     if (params && Array.isArray(params.ids)) {
       const manual = recoveryReporter.manualResolve({
@@ -1742,7 +1742,7 @@ async function dispatch(method, params, timeoutMs) {
   // 扩展方法的目标由 prepareRoute 之后的 ledgerTargetFromRoute 给出，避免二次 resolveSession。
   const needsTarget = method === 'cooperate.sync' || (isMutating(method) && !ledgerOps.isExtensionRouted(method));
   const target = needsTarget ? ledgerOps.ledgerTarget(params) : null;
-  // 对齐兼容目标语义：sync 时若为 auto 暂停且人类静默 >=2s、Agent 静默 >=3s，则自动恢复。
+  // 与既有语义一致：sync 时若为 auto 暂停且人类静默 >=2s、Agent 静默 >=3s，则自动恢复。
   if (method === 'cooperate.sync' && target.sessionId) {
     try {
       const session = resolveSession(target.sessionId);
@@ -1899,7 +1899,7 @@ const sessionAdmin = createSessionAdmin({ resolveSession, instances, sendInstanc
 
 const controlOps = createControlOps({ resolveSession, tabControls, tabControl, BridgeError, log });
 
-// 会话生命周期 → 租约证据（第十批 F）。只在成功后补登/重绑/释放，失败不改变原有错误语义；
+// 会话生命周期 → 租约证据。只在成功后补登/重绑/释放，失败不改变原有错误语义；
 // note* 内部对冲突/缺失全部容错（session.start 撞上恢复租约时会自动降级为 join 参与者）。
 async function startSessionWithLease(params, timeoutMs) {
   const started = await sessionStart.startSession(params, timeoutMs);
@@ -1955,12 +1955,12 @@ const compatHandshake = () => ({ ok: true, protocol: PROTOCOL_VERSION, version: 
 
 const localDispatch = createLocalDispatch({
   buildStatus: statusViews.buildStatus, browserList, startSession: startSessionWithLease, prepareStartRequest: startRequests.prepareStartRequest, claimStartRequest: startRequests.claimStartRequest, cancelStartRequest: startRequests.cancelStartRequest, startRequestStatus: startRequests.startRequestStatus, stopSession: stopSessionWithLease, stopAllSessions: sessionAdmin.stopAllSessions, runLogView: sessionViews.runLogView, sessionList: sessionViews.sessionList, rebindSession: rebindSessionWithLease, pauseSession: sessionAdmin.pauseSession, controlStatus: controlOps.controlStatus, claimControl: controlOps.claimControl, releaseControl: controlOps.releaseControl, handoffControl: controlOps.handoffControl, setControlMode: controlOps.setControlMode, viewCache: readViews.viewCache, listAudit: readViews.listAudit, getOperation: readViews.getOperation, inflightList: inflightOps.inflightList, cancelInflight: inflightOps.cancelInflight, localTrustApi, pairingApi, dispatchExtension: extensionDispatch.dispatchExtension, broadcastSettingsSet, transferBegin: transferOps.transferBegin, transferChunk: transferOps.transferChunk, transferFinish: transferOps.transferFinish, transferRead: transferOps.transferRead, transferRelease: transferOps.transferRelease,
-  // 兼容目标 0.5.0 对齐：通用 cancel / ledger.request（真实实现复用 inflight + intent ledger）。
+  // 通用 cancel / ledger.request（真实实现复用 inflight + intent ledger）。
   genericCancel: genericOps.cancel,
   genericLedgerRequest: genericOps.ledgerRequest,
 compatPing,
 compatHandshake,
-  // 第十一批 G：批处理会话 + 配额 + 跨会话租约裁决（全部本地方法）。
+  // 批处理会话 + 配额 + 跨会话租约裁决（全部本地方法）。
   batchPlan: batchSessions.plan,
   batchStart: batchSessions.start,
   batchStatus: (params) => batchSessions.status(params && params.batchId),
@@ -1972,7 +1972,7 @@ compatHandshake,
   BridgeError,
 });
 
-// 第十一批 G 新增的本地 RPC 方法：rpc 入口按 LOCAL_METHODS ∪ 本表放行。
+// 新增的本地 RPC 方法：rpc 入口按 LOCAL_METHODS ∪ 本表放行。
 // 方法目录（lib/method-catalog.mjs）是扩展/协议侧的单一来源，这里不修改它；
 // 新方法只存在于 daemon 本地面，CLI 通过同一 token/鉴权链调用。
 const BATCH_LOCAL_METHODS = Object.freeze(['batch.plan', 'batch.start', 'batch.status', 'batch.list', 'batch.cancel', 'batch.quota', 'lease.report', 'lease.arbitrate']);
@@ -2083,7 +2083,7 @@ async function findRunningDaemon() {
 }
 
 /**
- * 默认端口候选全失败时的归因（R9/A23）：Windows 上 WinNAT/Hyper-V（Docker/WSL 等）
+ * 默认端口候选全失败时的归因：Windows 上 WinNAT/Hyper-V（Docker/WSL 等）
  * 会动态保留端口段，表现为 EADDRINUSE/EACCES 但 netstat 看不到占用进程。
  * 只在“没显式 --port 且真的把候选试完”时追加，不污染用户已指定端口的原错误。
  */

@@ -1,4 +1,4 @@
-# tools/quality —— BridgeDeck 质量门禁（第十二批 C）
+# tools/quality —— BridgeDeck 质量门禁
 
 可执行的质量门禁：确定性、幂等、可解释性、反脆弱。零依赖、纯 Node（>=20），
 不读写网络、不需要浏览器/daemon。

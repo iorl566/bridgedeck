@@ -61,7 +61,7 @@ export async function ensureInputFocus(tabId, options = {}) {
   try {
     await cdpSend(tabId, 'Page.setWebLifecycleState', { state: 'active' }).catch(() => {});
     await cdpSend(tabId, 'Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => {});
-    // 0.7.1 F16：就绪检查用 isolated world 的 rAF（页面暂停自己的回调时仍能收到原生输入）。
+    // 就绪检查用 isolated world 的 rAF（页面暂停自己的回调时仍能收到原生输入）。
     // waitForPaint 自带超时；拿不到帧（隐藏/冻结页）时退回一个短等待，不把就绪检查变成无限挂起。
     const painted = await waitForPaint(tabId).catch(() => false);
     if (!painted) await sleep(32);

@@ -46,7 +46,7 @@ test('record.start：trace_version 只接受 2/3', () => {
   assert.throws(() => normalizeCompatParams('record.start', { traceVersion: 4 }), /trace_version/);
 });
 
-test('schema 已接受 P0 兼容字段；page-lib wheel 带修饰键', () => {
+test('schema 已接受兼容字段；page-lib wheel 带修饰键', () => {
   const schemas = fs.readFileSync(path.join(ROOT, 'lib', 'schemas.mjs'), 'utf8');
   for (const snippet of ["fields: { type: 'array'", 'timeoutMs: TIMEOUT_HINT', "mode: { type: 'string', enum: ['press-move-release'", "targetId: { type: 'string'", "scope: { type: 'string', enum: ['follow', 'current']" ]) {
     assert.ok(schemas.includes(snippet), 'schema 缺少 ' + snippet);

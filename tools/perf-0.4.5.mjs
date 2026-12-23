@@ -294,7 +294,7 @@ const report = {
     unixPackageBytes: 35 * 1024 * 1024,
     nonAgentInjection: 'bootstrap only',
   },
-  note: 'warmCommandP50Ms 目标为 60ms：旧的 30ms 目标低于本机 Node 进程下限（spawnSync+管道空跑 `node -e ""` 约 32–44ms，n≥15），任何业务代码都加不进去，故改为含进程的 60ms 口径。warm 段口径为“显式起隔离 daemon + 1 次预热丢弃 + n≥15”，首样本不再包含 CLI 自动拉起 daemon；daemon 在 finally 里停掉，不会泄漏孤儿端口。CLI 内耗时（warmCliInternalP50Ms）用 --import 打点单列，仅作参考口径，暂不设目标（R7 起快路径改用内联 node:net 客户端，不再动态 import node:http，该值由 ~31ms 降到 ~9ms）。',
+  note: 'warmCommandP50Ms 目标为 60ms：旧的 30ms 目标低于本机 Node 进程下限（spawnSync+管道空跑 `node -e ""` 约 32–44ms，n≥15），任何业务代码都加不进去，故改为含进程的 60ms 口径。warm 段口径为“显式起隔离 daemon + 1 次预热丢弃 + n≥15”，首样本不再包含 CLI 自动拉起 daemon；daemon 在 finally 里停掉，不会泄漏孤儿端口。CLI 内耗时（warmCliInternalP50Ms）用 --import 打点单列，仅作参考口径，暂不设目标（快路径已改用内联 node:net 客户端，不再动态 import node:http，该值由 ~31ms 降到 ~9ms）。',
 };
 
 console.log(JSON.stringify(report, null, 2));

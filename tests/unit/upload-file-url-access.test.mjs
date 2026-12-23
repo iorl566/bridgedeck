@@ -1,4 +1,4 @@
-// tests/unit/upload-file-url-access.test.mjs —— 0.7 基线 #28：upload 文件 URL 权限预检 + Not allowed 分类。
+// tests/unit/upload-file-url-access.test.mjs —— upload 文件 URL 权限预检 + Not allowed 分类。
 //
 // 用假 cdpSend/execPage/isAllowedFileSchemeAccess 注入，不起真实浏览器：
 //   * 权限关闭 → 在解析目标/任何 CDP 之前返回 effect_state:none 的可恢复错误（E_FORBIDDEN，非 E_INTERNAL）；

@@ -7,8 +7,8 @@
 //   {"method":"status","params":{"doctor":true}}            // 等价 views=all + doctor 报告
 //   {"method":"status","params":{"views":["leases"]}}       // 多会话 tab 租约所有权/冲突/回收计划
 //   {"method":"status","params":{"views":["boundary"]}}     // 命令超时/取消/幂等边界矩阵
-//   {"method":"status","params":{"views":["batch"]}}        // 批处理会话 + 配额分配快照（第十一批 G）
-//   {"method":"status","params":{"views":["arbitration"]}}  // 跨会话租约冲突裁决计划（第十一批 G）
+//   {"method":"status","params":{"views":["batch"]}}        // 批处理会话 + 配额分配快照
+//   {"method":"status","params":{"views":["arbitration"]}}  // 跨会话租约冲突裁决计划
 // 新增字段：ledger / transfers / queue / doctor / leases / boundary / batch / arbitration / views（只加不改）。
 //
 // 视图计算全部是 daemon 内存快照（同步），因此 buildStatus 保持同步返回，
@@ -134,7 +134,7 @@ export function createStatusViews({
         result.boundary = { ok: false, error: (error && error.code) || 'E_INTERNAL', message: String((error && error.message) || error) };
       }
     }
-    // 批处理会话 + 配额分配视图（第十一批 G）：配额池、最近批次、总量；只读快照。
+    // 批处理会话 + 配额分配视图：配额池、最近批次、总量；只读快照。
     if (request.views.includes('batch') && batchSessions && typeof batchSessions.snapshot === 'function') {
       try {
         result.batch = batchSessions.snapshot({ limit: request.limit == null ? 10 : request.limit });
@@ -142,7 +142,7 @@ export function createStatusViews({
         result.batch = { ok: false, error: (error && error.code) || 'E_INTERNAL', message: String((error && error.message) || error) };
       }
     }
-    // 跨会话租约冲突裁决视图（第十一批 G）：只出计划（dryRun），绝不在这里执行写操作。
+    // 跨会话租约冲突裁决视图：只出计划（dryRun），绝不在这里执行写操作。
     if (request.views.includes('arbitration') && leaseArbiter && typeof leaseArbiter.report === 'function') {
       try {
         result.arbitration = leaseArbiter.report({

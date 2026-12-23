@@ -1,13 +1,13 @@
 // daemon/route-post.js —— 路由后的缓存/别名/提示条处理。
 
 /**
- * 兼容目标 0.5.0 参数对齐：`extract --max-columns` 与 `read --max-nodes` 的**真实**上限执行点。
+ * 结果规模上限的统一执行点：`extract --max-columns` 与 `read --max-nodes/--max-bytes`。
  *
- * 这两个上限属于“结果形状/规模”约束，由 daemon 在返回前统一裁剪（同一份实现覆盖
+ * 上限属于“结果形状/规模”约束，由 daemon 在返回前统一裁剪（同一份实现覆盖
  * extract / extract.table / extract.list 与 read），并附 truncated/limits 证据；
  * 不传参数时逐字段不变（默认行为 0 变化）。
  */
-function applyResultLimits(route, method, result) {
+export function applyResultLimits(route, method, result) {
   if (!result || typeof result !== 'object' || !route || !route.params) return result;
   const params = route.params;
   // extract --max-columns：表格类结果列裁剪（columns 与每行 cells 同步）。
@@ -32,6 +32,23 @@ function applyResultLimits(route, method, result) {
       result.fields = result.fields.slice(0, maxNodes);
       result.truncated = true;
       result.limits = { ...(result.limits || {}), maxNodes };
+    }
+    // read --max-bytes：按 fields 序列化后的 UTF-8 字节预算，从尾部丢字段直到装下或没有字段可丢。
+    // （先执行 max-nodes 再执行 max-bytes；省略数量累加到 omittedNodes。）
+    const rawBytes = params.maxBytes !== undefined ? params.maxBytes : params.max_bytes;
+    const maxBytes = Number.isInteger(rawBytes) && rawBytes > 0 ? rawBytes : null;
+    if (maxBytes !== null && result.fields.length > 0) {
+      const bytesOf = (fields) => Buffer.byteLength(JSON.stringify(fields), 'utf8');
+      if (bytesOf(result.fields) > maxBytes) {
+        let omittedNow = 0;
+        while (result.fields.length > 0 && bytesOf(result.fields) > maxBytes) {
+          result.fields.pop();
+          omittedNow += 1;
+        }
+        result.omittedNodes = (Number(result.omittedNodes) || 0) + omittedNow;
+        result.truncated = true;
+        result.limits = { ...(result.limits || {}), maxBytes };
+      }
     }
   }
   return result;

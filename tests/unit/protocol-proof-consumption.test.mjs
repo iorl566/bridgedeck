@@ -1,4 +1,4 @@
-// tests/unit/protocol-proof-consumption.test.mjs —— 第二轮协议/状态机增量的“真实消费”证据。
+// tests/unit/protocol-proof-consumption.test.mjs —— 协议/状态机增量的“真实消费”证据。
 //
 // 这不是文案测试：它同时做三件事
 //   1) 静态接线：断言既有 daemon 闸门 / health / status / SDK / MCP 路径确实在用协议面
@@ -136,7 +136,7 @@ test('闸门拒绝帧携带 obligations/upgradePlan，且既有 data 字段逐�
   assert.equal(wire.data.proof.method, 'video.start');
   assert.equal(wire.data.recovery.action, 'upgrade-extension');
   assert.equal(wire.data.degradable, false);
-  // ---- 第二轮新增字段（可执行义务 + 升级计划）
+  // ---- 新增字段（可执行义务 + 升级计划）
   assert.ok(wire.data.obligations, '错误帧缺少 data.obligations');
   assert.equal(wire.data.obligations.method, 'video.start');
   assert.equal(wire.data.obligations.known, true);
@@ -272,7 +272,7 @@ test('CLI status --json 把 daemon.status 原样输出：新字段可被 CLI 消
 // 3. 动态消费：SDK methodProtocolGate / toolProtocolGate
 // ---------------------------------------------------------------------------
 
-test('SDK methodProtocolGate：missing 项字段由协议面派生，并带第二轮新增解释字段', () => {
+test('SDK methodProtocolGate：missing 项字段由协议面派生，并带新增解释字段', () => {
   const gate = methodProtocolGate('read', {}, '1.8');
   assert.equal(gate.ok, false);
   assert.equal(gate.code, PROTOCOL_UNSUPPORTED);
@@ -281,7 +281,7 @@ test('SDK methodProtocolGate：missing 项字段由协议面派生，并带第�
   assert.equal(entry.feature, 'read');
   assert.equal(entry.required, '1.9');
   assert.equal(entry.actual, '1.8');
-  // 第二轮新增（featureShortfall 只加字段）
+  // 新增字段（featureShortfall 只加字段）
   assert.equal(entry.label, '确定性读取');
   assert.equal(entry.degradable, true);
   assert.equal(entry.fallback.kind, 'method');
@@ -363,7 +363,7 @@ test('featureShortfall 既有三字段语义不变，只追加解释字段', () 
   assert.deepEqual(featureShortfall({ protocol: PROTOCOL_CURRENT }, ['video']), []);
 });
 
-test('negotiate 返回结构保持第一轮字段集合（不在该结构里加字段）', () => {
+test('negotiate 返回结构保持既有字段集合（不在该结构里加字段）', () => {
   const result = negotiate({ protocol: '1.8' }, { calls: [{ method: 'read', params: {} }] });
   assert.deepEqual(Object.keys(result).sort(), [
     'calls', 'degradations', 'explanation', 'features', 'floor', 'migration',
@@ -395,7 +395,7 @@ test('compatibilityReport 新增 obligations/upgradePlan/matrix，既有字段�
   assert.equal(wire.matrix.perVersion.length, 5);
 });
 
-test('METHOD_EFFECT 与协议版本事实未被第二轮改动（默认语义不变）', () => {
+test('METHOD_EFFECT 与协议版本事实未被改动（默认语义不变）', () => {
   assert.equal(METHOD_NAMES.length, 166);
   assert.equal(FEATURE_NAMES.length, 15);
   assert.equal(compareProtocol(PROTOCOL_BASELINE, PROTOCOL_CURRENT) < 0, true);

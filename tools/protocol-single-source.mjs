@@ -539,7 +539,7 @@ export function auditSingleSource(inputs = {}) {
     for (const [feature, version] of Object.entries(floors)) {
       const floorVsBaseline = compareProtocol(version, baseline);
       if (floorVsBaseline === null || floorVsBaseline < 0) {
-        push(differences, 'feature-floor', feature, '特性 floor ' + version + ' 低于兼容基线 ' + baseline + '（死门）');
+        push(differences, 'feature-floor', feature, '特性 floor ' + version + ' 低于最低兼容协议 ' + baseline + '（死门）');
       }
       const currentOrder = compareProtocol(current, version);
       if (currentOrder === null || currentOrder < 0) {

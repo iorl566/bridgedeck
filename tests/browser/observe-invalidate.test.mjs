@@ -1,4 +1,4 @@
-// A#8 页面库侧真实 DOM 夹具：unchanged 快路（不回文本）→ invalidate-observation / hover 成功后必须重采全文。
+// 页面库侧真实 DOM 夹具：unchanged 快路（不回文本）→ invalidate-observation / hover 成功后必须重采全文。
 // 依赖已构建的 extension/injected/page-lib.js（先运行 npm run build:page-lib）。
 import test from 'node:test';
 import assert from 'node:assert/strict';

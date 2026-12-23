@@ -66,13 +66,13 @@ function stepEvidence(steps, vias) {
  * 走 focus→clear→insert，最多 3 步；programmatic 控件（select/date 等）由页面库
  * 一次写入/选择，记为 focus→set-value→commit 3 步（select 的中间步是 match-option）。
  *
- * 0.7 对齐（value-aware）：传 `value` 时按“写入值”规划，供真实 fill 路径消费：
+ * value-aware：传 `value` 时按“写入值”规划，供真实 fill 路径消费：
  * - 空值 + 本就有值：只清空、不 insert（富文本走 editor-delete，原生走 native-clear）；
  * - 空值 + 本就为空：什么都不做（不再对空编辑器做无意义清空）；
  * - 富文本非空覆盖：先用选区整段选中（editor-select），交给 insertText 替换，
  *   不再用 Ctrl+A 清空（自管模型编辑器要靠 beforeinput 收到替换）；
  * - 富文本追加（--no-clear）：focus→insert，caret 由 fill-focus 放到末尾；
- * 不传 `value` 时保持 0.6 既有语义（旧调用方/夹具不受影响）。
+ * 不传 `value` 时保持既有语义（旧调用方/夹具不受影响）。
  */
 export function planFillSteps(facts = {}) {
   const input = facts && typeof facts === 'object' ? facts : {};
@@ -115,7 +115,7 @@ export function planFillSteps(facts = {}) {
  // kind 保持既有对外语义（rich-text/text-control）；更细的控件类型放 control_kind。
   const kind = rich ? 'rich-text' : 'text-control';
   const controlKind = control.kind;
- // 值感知规划（0.7）：只有调用方显式给了 value 才启用，未给时沿用 0.6 既有步骤。
+ // 值感知规划：只有调用方显式给了 value 才启用，未给时沿用既有步骤。
   const valueAware = Object.prototype.hasOwnProperty.call(input, 'value') && input.value !== undefined;
   if (valueAware) {
     const value = String(input.value);
@@ -347,7 +347,7 @@ export function fillVerifyFields(verified) {
 
 export function fillVerifyTargets(params) {
   const target = params.ref ? { ref: params.ref } : (params.selector ? { selector: params.selector } : {});
-  // 0.7 对齐（iframe 目标）：ref 可能是子帧本地 ref，必须把 dispatch 解析出的 frameId 一起带给页面库，
+  // iframe 目标：ref 可能是子帧本地 ref，必须把 dispatch 解析出的 frameId 一起带给页面库，
   // 否则 fill-focus/fill-verify/point 会落到主 frame（错帧或 E_STALE_REF）。
   if (Number.isInteger(params.frameId)) target.frameId = params.frameId;
   return target;

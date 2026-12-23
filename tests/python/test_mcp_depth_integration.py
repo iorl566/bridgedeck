@@ -1,6 +1,6 @@
 """tests/python/test_mcp_depth_integration.py —— Python SDK 与真实 MCP server 的深度面集成测试。
 
-真正拉起 `node mcp/server.mjs`（stdio JSON-RPC），验证 W6/W7 新增能力在协议上的可见性：
+真正拉起 `node mcp/server.mjs`（stdio JSON-RPC），验证新增能力在协议上的可见性：
   - initialize.experimental：progress / cancellation / snapshots / resource-subscriptions 扩展能力声明；
   - tools/list 每个工具带进度档位，screenshot→stream、observe→observe；
   - 无 daemon 时带 progress=True 调用仍按协议返回结构化错误，本地进度回调收尾正确；

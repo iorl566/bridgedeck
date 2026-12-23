@@ -1,5 +1,5 @@
   // <press-key>
-  // 与 extension/src/tools/keyboard.js 同口径的 US 布局按键解析（纯函数，可单测；对齐 0.7 基线）。
+  // 与 extension/src/tools/keyboard.js 同口径的 US 布局按键解析（纯函数，可单测）。
   // 关键：Shift+a → key 'A'、Shift+1 → '!'、Shift+; → ':'，但物理 code 仍是原键（KeyA/Digit1/Semicolon）。
   const PRESS_SHIFTED_DIGITS = {
     '1': '!', '2': '@', '3': '#', '4': '$', '5': '%', '6': '^', '7': '&', '8': '*', '9': '(', '0': ')',
@@ -82,7 +82,7 @@
       code = PRESS_PUNCTUATION[key];
       if (flags.shiftKey && Object.prototype.hasOwnProperty.call(PRESS_SHIFTED_BASE, key)) key = PRESS_SHIFTED_BASE[key];
     } else if (key.length === 1) {
-      // 无物理键位的单字符（!、@ 等）：按字面输出，不伪造 code（对齐 0.7）。
+      // 无物理键位的单字符（!、@ 等）：按字面输出，不伪造 code。
       code = '';
     } else {
       // 兼容旧行为：未收录的多字符键名按字面 code 派发。
@@ -94,7 +94,7 @@
 
   async function actionPress(args) {
     if (typeof args.key !== 'string' || !args.key) pageError('E_BAD_ARG', 'press 需要 key');
-    // 0.7 对齐：先校验/解析按键，再解析目标（未知键不会先触碰目标）。
+    // 先校验/解析按键，再解析目标（未知键不会先触碰目标）。
     const parsed = parseKey(args.key, args.modifiers);
     const hasTarget = Boolean(args.ref || args.selector || args.text);
     const target = hasTarget ? resolveElement(args) : document.activeElement || document.body;
@@ -119,7 +119,7 @@
     target.dispatchEvent(down);
     if (press) target.dispatchEvent(press);
     target.dispatchEvent(up);
-    // 回包与可信路径同口径：实际派发的 key/code/modifiers（对齐 0.7 press 回包）。
+    // 回包与可信路径同口径：实际派发的 key/code/modifiers。
     return { ok: true, key, code, modifiers: modifierNames };
   }
 
@@ -160,7 +160,7 @@
 
   // <editor-empty>
   /**
-   * 纯事实空态判定（可单测；口径对齐 0.6 基线 FILL_EMPTY_DECORATED_PARAGRAPH_FUNCTION）：
+   * 纯事实空态判定（可单测）：
    * text 是归一化文本，images 是真实图片数（不含 separator），breaks 是 br 总数。
    */
   function editorEmptyFacts(facts) {
@@ -318,7 +318,7 @@
     const type = String(el.type || '').toLowerCase();
     const isCe = el.isContentEditable === true;
     if (tag !== 'input' && tag !== 'textarea' && !isCe) pageError('E_TARGET_NOT_FILLABLE', '目标不可填写');
-    // 0.7 对齐：contenteditable 只接受编辑宿主（editor root）；内部段落/span（如富文本编辑器内部段落）不是 fill 目标。
+    // contenteditable 只接受编辑宿主（editor root）；内部段落/span（如富文本编辑器内部段落）不是 fill 目标。
     if (isCe && el.parentElement && el.parentElement.isContentEditable === true) {
       pageError('E_TARGET_NOT_FILLABLE', '目标不是编辑宿主：请填写可编辑区域的根节点（editor root），而不是内部段落或 span');
     }
@@ -326,7 +326,7 @@
     const textLike = isCe || tag === 'textarea' || (tag === 'input' && ['', 'text', 'search', 'url', 'tel', 'email', 'password', 'number'].includes(type));
     if (!textLike) return { ok: true, textLike: false, reason: 'programmatic-only', inputType: type };
     const emptyState = fillEmptyStateOf(el);
-    // 追加（--no-clear）时期望值 = 写入前文本 + 新值（0.7）：把写入前文本带回扩展用于 fill-verify；
+    // 追加（--no-clear）时期望值 = 写入前文本 + 新值：把写入前文本带回扩展用于 fill-verify；
     // 敏感字段（password / 敏感 autocomplete）不回传，避免把旧密码带出页面。
     const beforeText = tag === 'input' || tag === 'textarea'
       ? String(el.value == null ? '' : el.value)
@@ -335,7 +335,9 @@
     const box = el.getBoundingClientRect();
     const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
     const ownOverlay = !!(hit && hit.closest && hit.closest('[id^="__bb_"]'));
-    const related = !!(hit && (hit === el || el.contains(hit) || hit.contains(el)));
+    // 影子树内层输入框在 document 命中会 retarget 到 host；用组合树关系判断
+    // “落点是否属于目标”（自身/后代/祖先），不能只看 light DOM contains。
+    const related = !!(hit && composedHitRelation(el, hit) !== 'none');
     let occluding = false;
     if (!related && !ownOverlay && hit && hit !== document.body && hit !== document.documentElement) {
       const hb = hit.getBoundingClientRect();
@@ -344,7 +346,7 @@
       occluding = (ix * iy) / Math.max(1, box.width * box.height) > 0.9;
     }
     const doc = el.ownerDocument || document;
-    // 0.7 对齐（iframe body 编辑宿主）：文档没有焦点时 activeElement 仍会报告 body，
+    // 文档没有焦点时 activeElement 仍会报告 body，
     // 不能据此认为编辑宿主已聚焦，必须显式 focus()；同时把 hasFocus 回报给扩展（决定是否需要后台冲刷焦点）。
     const idleBody = el === doc.body && typeof doc.hasFocus === 'function' && doc.hasFocus() !== true;
     const hadFocus = isElementFocused(el);
@@ -363,7 +365,7 @@
     // 只有焦点真的落在目标上才放 caret：空占位段落需要段落内落点。
     if (isElementFocused(el)) {
       placeEditorCaret(el, emptyState);
-      // --no-clear 追加（0.7 Step1）：原生控件把 caret 放到 value 末尾；非空富文本把选区折叠到编辑器末尾。
+      // --no-clear 追加：原生控件把 caret 放到 value 末尾；非空富文本把选区折叠到编辑器末尾。
       if (args.noClear === true) {
         if (tag === 'input' || tag === 'textarea') {
           try {
@@ -431,7 +433,7 @@
   }
 
   /**
-   * 0.7 富文本替换：选中编辑器全部内容并校验“选区覆盖全部内容、起止都在编辑器内”。
+   * 富文本替换：选中编辑器全部内容并校验“选区覆盖全部内容、起止都在编辑器内”。
    * 只改选区、不改 DOM；扩展在 insertText 前调用，确保自管模型编辑器把新值当作替换。
    */
   function fillSelectContents(args) {
@@ -481,9 +483,9 @@
   }
 
   /**
-   * 0.7 富文本空值清空：选区整段选中 + execCommand('delete')。
+   * 富文本空值清空：选区整段选中 + execCommand('delete')。
    * 让自管模型编辑器收到 beforeinput/input（deleteContentBackward）；不直接删 DOM 节点。
-   * 等两拍微任务再读回（对齐 0.7 FILL_CLEAR_FUNCTION 后 revalidate 的时机，给前端框架或自管模型编辑器重渲染留一拍）。
+   * 等两拍微任务再读回（ 后 revalidate 的时机，给前端框架或自管模型编辑器重渲染留一拍）。
    */
   async function fillClearEditor(args) {
     const el = resolveElement(args);
@@ -523,7 +525,7 @@
   }
 
   /**
-   * 0.7 原生输入框空值清空：原生 value setter（绕过前端框架的 value 劫持）+ input 事件。
+   * 原生输入框空值清空：原生 value setter（绕过前端框架的 value 劫持）+ input 事件。
    * 只派发 input（change 由既有流程/读回负责，避免多派一次）。
    */
   function fillClearNative(args) {

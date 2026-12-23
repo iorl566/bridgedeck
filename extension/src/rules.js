@@ -217,7 +217,7 @@ async function handleFulfillPaused(tabId, event) {
   const list = store.get(tabId) || [];
   const resourceType = event && event.resourceType ? String(event.resourceType) : '';
   // 预检是浏览器在跨域请求前问的一句话，不是规则命中：mock/block 规则自己答 204（不计 hit），
-  // modify 规则不拦预检，交给真实端点回 CORS（0.7 基线）。
+  // modify 规则不拦预检，交给真实端点回 CORS。
   const preflight = preflightMethod(request);
   try {
     if (preflight) {

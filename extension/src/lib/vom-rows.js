@@ -13,7 +13,7 @@
 
 export const VOM_ROW_ANCHOR_VERSION = 1;
 
-/** 七个契约字段（W2 fill/click 的 rowAnchor 消费按这些键名）。 */
+/** 七个契约字段（fill/click 的 rowAnchor 消费按这些键名）。 */
 export const ROW_ANCHOR_FIELDS = Object.freeze([
   'ariaRowIndex',
   'dataIndex',

@@ -10,7 +10,7 @@
   - 分页（call_tool_paged / iter_tool_pages）；
   - 并发（call_tools 保持输入顺序、单点失败不拖垮其它）；
   - resources/prompts/completion 方法与订阅对账；
-  - 真实 server 集成（有 node 时）：92 工具、第十一批-C 扩展能力、prompt 版本、图谱。
+  - 真实 server 集成（有 node 时）：92 工具、扩展能力、prompt 版本、图谱。
 """
 
 import asyncio

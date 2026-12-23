@@ -18,7 +18,7 @@
   'use strict';
 
   const KEY = '__BB_PAGE__';
-  const LIB_VERSION = 54;
+  const LIB_VERSION = 55;
   if (globalThis[KEY] && globalThis[KEY].version >= LIB_VERSION) return;
 
   const NAME_MAX = 80;
@@ -264,7 +264,7 @@
     return snapshot;
   }
 
-  // F17（0.7.1 Fixed #17）：密码字段判定统一入口。与扩展侧
+  // 密码字段判定统一入口。与扩展侧
   // extension/src/lib/sensitive-autocomplete.js 同口径；页面内不能 import，故镜像一份。
   // - 当前 type=password / 曾经是 password（页面点“显示密码”改成 text）/ 记录标记；
   // - autocomplete 敏感 token（current-password / new-password / one-time-code / cc-* 等）；
@@ -278,7 +278,7 @@
   const SENSITIVE_AUTOCOMPLETE_FRAGMENTS = ['password', 'token', 'secret', 'one-time-code'];
   const PASSWORD_LIKE_TOKENS = ['password', 'passwd', 'passcode', 'passphrase', 'pwd'];
   // pass 作末词或后接确认/word 词时算密码词：current_pass / userPass / db-pass / pass1 /
-  // pass_confirmation / pass_word；by-pass / byPass 视为 bypass 保留（与 F19 evidence 规则同口径）。
+  // pass_confirmation / pass_word；by-pass / byPass 视为 bypass 保留（与网络脱敏证据规则同口径）。
   const PASS_CONFIRM_WORDS = new Set(['confirm', 'confirmation', 'confirmed', 'check', 'repeat', 'retype', 'verify', 'again']);
   const PASS_WORD_PARTS = new Set(['word', 'words', 'phrase']);
   const PASS_KEEP_PREFIXES = new Set(['by']);
@@ -373,7 +373,7 @@
   }
 
   // ---------- 虚拟列表行事实（VOM row facts） ----------
-  // 契约（与 lib/vom-rows.js / W2 fill/click 的 rowAnchor 一致）：
+  // 契约（与 lib/vom-rows.js / fill/click 的 rowAnchor 一致）：
   //   anchor = { ariaRowIndex, dataIndex, transform, rowKey, rowText, containerScrollTop, recycled }
   // 另有 role/tag 供 classifyVirtualRow 判 kind。仅对“有虚拟化线索”的行产出，静态表格不产出，
   // 避免普通大表把 payload 撑大。
@@ -669,7 +669,7 @@
   }
 
   // <icon-glyph>
-  // F14（0.7.1 Fixed #14）：图标字体字形（PUA：U+E000–U+F8FF、U+F0000–U+10FFFF）是展示
+  // 图标字体字形（PUA：U+E000–U+F8FF、U+F0000–U+10FFFF）是展示
   // 噪声，不是名字。只在生成 VOM 展示文本时剥离，表单 value / placeholder 等原始数据不动
   // （见 31-graph-format.part）。图标-only 控件剥离后回落 title/alt；独立可点击的图标
   // 控件在 roleOf 里仍按原始文本判定为 button，保留 @eN 与可操作性。
@@ -683,7 +683,7 @@
     const explicit = normalizeText(el.getAttribute('role') || '').toLowerCase().split(/\s+/)[0];
     if (explicit === 'none' || explicit === 'presentation') return null;
     if (explicit) return explicit;
-    // 0.7 对齐（#20/#23）：contenteditable 编辑宿主作为 textbox，让 observe 给出可 fill 的 @eN；
+    // contenteditable 编辑宿主作为 textbox，让 observe 给出可 fill 的 @eN；
     // 编辑器内部的段落/格式标签只保留标签语义（p→paragraph 等），不再走下面的按钮启发式
     // （否则带 tabindex/btn 类名的可编辑块会被误判成 button，编辑器本身反而没有 ref）。
     // contenteditable="false" 的内嵌控件 isContentEditable=false，仍走常规分支保留 ref。
@@ -717,13 +717,13 @@
         || (el.hasAttribute('tabindex') && Number(el.getAttribute('tabindex')) >= 0);
       if (clickable) {
         // 用原始文本判定可点击：图标-only 的自绘控件（如 <span class="btn"><i>\uE615</i></span>）
-        // 去掉 PUA 后展示名为空，但仍必须保留 button 语义与 @eN（F14）。
+        // 去掉 PUA 后展示名为空，但仍必须保留 button 语义与 @eN。
         const text = normalizeText(el.textContent || '').slice(0, 40);
         if (text || el.getAttribute('aria-label')) return 'button';
       }
     }
     if (tag === 'P') {
-      // 只有图标字形的段落没有可读文本；输出 `- paragraph` 只会留下空行噪声（F14 空图标文本行）。
+      // 只有图标字形的段落没有可读文本；输出 `- paragraph` 只会留下空行噪声（ 空图标文本行）。
       // 显式 role / aria-label 仍由上面的分支处理；这里只收口隐式 <p>。
       const paragraphText = cleanDisplayText(el.getAttribute('aria-label') || '')
         || cleanDisplayText(el.textContent || '');
@@ -850,7 +850,7 @@
     return '';
   }
 
-  /** F14：图标-only 控件的子图标语义（img[alt] / svg aria-label / role=img label）只在没有文本名时兜底。 */
+  /** 图标-only 控件的子图标语义（img[alt] / svg aria-label / role=img label）只在没有文本名时兜底。 */
   function accessibleIconName(el) {
     let nodes = [];
     try {
@@ -889,7 +889,7 @@
         const labelText = cleanDisplayText(el.labels[0].textContent || '');
         if (labelText) return labelText;
       }
-      // placeholder 仅用于展示名；节点事实里的 placeholder 保留原始数据（F14）。
+      // placeholder 仅用于展示名；节点事实里的 placeholder 保留原始数据。
       const placeholder = cleanDisplayText(el.getAttribute('placeholder') || '');
       if (placeholder) return placeholder;
       if (title) return title;
@@ -1262,7 +1262,7 @@
       ctx.funnel.ms.stealth += performance.now() - stealthAt;
       if (stealth) { ctx.funnel.stealth += 1; return; }
       if (isGridNode(el)) {
-        // F14：网格/表格的展示行文本剥离图标字形（不改 value/placeholder/read/extract 原始文本）。
+        // 网格/表格的展示行文本剥离图标字形（不改 value/placeholder/read/extract 原始文本）。
         const cols = gridHeaderCells(el).map(function (cell) { return cleanDisplayText(cell.textContent || ''); }).filter(Boolean);
         const gridLine = '  '.repeat(depth) + '- grid' + (cols.length ? ' ' + quoteName(truncate(cols.join(' | '), NAME_MAX)) : '');
         lines.push(gridLine);
@@ -1501,7 +1501,7 @@
     };
   }
 
-  // 0.7.1 F22：组合树父节点（slotted 内容经 assignedSlot 进入影子树；影子根回到 host）。
+  // 组合树父节点（slotted 内容经 assignedSlot 进入影子树；影子根回到 host）。
   function composedParentOf(node) {
     if (!node) return null;
     if (node.assignedSlot) return node.assignedSlot;
@@ -1510,7 +1510,7 @@
     return null;
   }
 
-  // 0.7.1 F22：命中点与目标在组合树（含 shadow / slot）上的关系。
+  // 命中点与目标在组合树（含 shadow / slot）上的关系。
   // hit 沿组合树向上能到目标（或目标 light-DOM 包含 hit）→ descendant：影子树内命中、slotted 内容命中；
   // 目标沿组合树向上能到 hit（或 hit light-DOM 包含目标）→ ancestor：文档级命中 retarget 到 host；
   // 其余才是真正遮挡（含同一影子树里压在目标上的兄弟组件）。只比较关系，不做节点重排。
@@ -1529,11 +1529,34 @@
     return 'none';
   }
 
+  // document.elementFromPoint 在 open shadow 上会 retarget 到 host；
+  // 逐层用 shadowRoot.elementFromPoint 取最深命中，供动作/命中/坐标派发使用。
+  function deepElementFromPoint(x, y, doc) {
+    let hit = null;
+    try {
+      hit = (doc || document).elementFromPoint(x, y);
+    } catch {
+      hit = null;
+    }
+    for (let depth = 0; hit && depth < 16; depth += 1) {
+      let root = hit.shadowRoot || null;
+      if (!root && typeof hit.getRootNode === 'function') {
+        try { root = hit.getRootNode(); } catch { root = null; }
+      }
+      if (!root || typeof root.elementFromPoint !== 'function') break;
+      let inner = null;
+      try { inner = root.elementFromPoint(x, y); } catch { inner = null; }
+      if (!inner || inner === hit) break;
+      hit = inner;
+    }
+    return hit;
+  }
+
   /**
    * VOM 命中测试：取元素可见区域中心点做 elementFromPoint。
    * 返回 self/descendant/ancestor 表示可命中（含 shadow / slotted 组合树归属）；
    * blocked 表示被其他元素挡住；pointer-events-none/offscreen/empty/none/unknown 表示不可命中原因。
-   * 0.7.1 F22：shadow 内层控件中心被 slotted 文本/元素占据时，hit 是 light DOM 节点，
+   * shadow 内层控件中心被 slotted 文本/元素占据时，hit 是 light DOM 节点，
    * 必须按组合树（assignedSlot / ShadowRoot.host）判定归属，不能只做 DOM contains。
    */
   function hitTestNode(el, rect, style) {
@@ -1585,7 +1608,7 @@
   const STACKING_ANCESTOR_LIMIT = 40;
 
   // ---------- 堆叠上下文：负 z-index 装饰背景不是遮挡前景 ----------
-  // 与 0.6 基线 packages/vom/src/layers.ts 的 isBehindPageNormalFlow 同口径：
+  // isBehindPageNormalFlow 口径：
   // - html/body/main 文档壳永远不算遮挡前景；
   // - 根堆叠上下文里的负 z-index 定位元素（及其在负 z-index 堆叠上下文里的后代）画在正常流之后；
   // - 但 z-index:-1 背景包在正 z-index 模态壳里时，画在模态壳的层级上，仍可遮挡。
@@ -1819,16 +1842,10 @@
       // 它们矩形看着正常，但该点上最上层的元素不是它，按它算坐标会打到空气。
       const cx = Math.min(vw - 1, Math.max(0, rect.left + rect.width / 2));
       const cy = Math.min(vh - 1, Math.max(0, rect.top + rect.height / 2));
-      let top = null;
-      try {
-        top = document.elementFromPoint(cx, cy);
-      } catch {
-        top = null;
-      }
+      // 影子树候选需逐层取最深命中，并按组合树判断归属。
+      const top = deepElementFromPoint(cx, cy);
       if (!top) return;
-      const hitSelf = top === el
-        || (el.contains && el.contains(top))
-        || (top.contains && top.contains(el));
+      const hitSelf = composedHitRelation(el, top) !== 'none';
       if (!hitSelf) return;
       seen.add(el);
       const index = out.length + 1;
@@ -1879,7 +1896,7 @@
     const x = Number(args && args.x);
     const y = Number(args && args.y);
     if (!Number.isFinite(x) || !Number.isFinite(y)) return pageError('E_BAD_ARG', 'hitAt 需要 x/y');
-    const el = document.elementFromPoint(x, y);
+    const el = deepElementFromPoint(x, y);
     if (!el) return { hit: false, reason: 'none' };
     const style = getComputedStyle(el);
     const rect = el.getBoundingClientRect();
@@ -1893,8 +1910,7 @@
     let matches = null;
     if (Number.isFinite(expectedIndex)) {
       const target = getVisualState().candidates.get(expectedIndex);
-      matches = Boolean(target)
-        && (target === el || (target.contains && target.contains(el)) || (el.contains && el.contains(target)));
+      matches = Boolean(target) && composedHitRelation(target, el) !== 'none';
     }
     return {
       hit: true,
@@ -2491,7 +2507,7 @@
     const name = truncate(accessibleName(el, role), NAME_MAX);
 
     if (role === 'paragraph' || role === 'listitem') {
-      // F14：展示文本剥离图标字形；只剩图标时不再输出该文本行（paragraph 已在 roleOf 收口）。
+      // 展示文本剥离图标字形；只剩图标时不再输出该文本行（paragraph 已在 roleOf 收口）。
       const ariaLabel = cleanDisplayText(el.getAttribute('aria-label') || '');
       const body = ariaLabel || cleanDisplayText(el.textContent || '');
       if (body) textPart = `: ${truncate(body, TEXT_MAX)}`;
@@ -2510,7 +2526,7 @@
       const rect = el.getBoundingClientRect();
       const style = getComputedStyle(el);
       const rawValue = 'value' in el ? String(el.value == null ? '' : el.value) : '';
-      // F17：与 read/extract/fill/record 同一个 sensitiveField（password 类型、曾为 password、
+      // 与 read/extract/fill/record 同一个 sensitiveField（password 类型、曾为 password、
       // 敏感 autocomplete、name/id 启发式）；不再只按当前 type/autocomplete 判断。
       const sensitive = sensitiveField(el);
       const hit = hitTestNode(el, rect, style);
@@ -2812,7 +2828,7 @@
       if (tokens + cost > budget && nodes.length) { stages.truncated = true; break; }
       tokens += cost;
       lines.push(line);
-      // 与树观察同一个 rowFactsOf：深观察节点也带虚拟列表行事实，供 W2 动作守卫消费。
+      // 与树观察同一个 rowFactsOf：深观察节点也带虚拟列表行事实，供动作守卫消费。
       const anchor = rowFactsOf(item.el);
       nodes.push({
         id: 'vom-deep:' + nodes.length,
@@ -2946,7 +2962,7 @@
       try {
         el = document.querySelector(args.selector);
       } catch {
-        // 0.7 对齐：非法 CSS 选择器统一 E_BAD_ARG（不是 CDP 失败）；补英文关键字便于对端按 0.7 基线 文案检索。
+        // 非法 CSS 选择器统一 E_BAD_ARG（不是 CDP 失败）；补英文关键字便于按英文文案检索。
         pageError('E_BAD_ARG', `无效的 CSS 选择器（invalid CSS selector）: ${args.selector}`);
       }
       if (!el) pageError('E_NOT_FOUND', `找不到匹配选择器的元素: ${args.selector}`);
@@ -2999,11 +3015,13 @@
     }
     // 有些站点把真正的按钮嵌在外层 custom button 里（例如 SSO 登录按钮），
     // 直接 el.click() 只触发外层，页面不会提交。优先点击视口中心命中的子元素。
+    // 影子树内容在 document 命中会 retarget 到 host，需逐层 shadowRoot 命中，
+    // 并按组合树（含 slotted / 嵌套 shadow）判断子元素归属。
     let target = el;
     try {
       const rect = el.getBoundingClientRect();
-      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
-      if (hit && hit !== el && el.contains(hit) && typeof hit.click === 'function' && !(hit.closest && hit.closest('[id^="__bb_"]'))) {
+      const hit = deepElementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      if (hit && hit !== el && composedHitRelation(el, hit) === 'descendant' && typeof hit.click === 'function' && !(hit.closest && hit.closest('[id^="__bb_"]'))) {
         target = hit;
       }
     } catch {
@@ -3028,7 +3046,7 @@
     el.dispatchEvent(new MouseEvent('pointerenter', { ...common, bubbles: false }));
     el.dispatchEvent(new MouseEvent('mouseenter', { ...common, bubbles: false }));
     el.dispatchEvent(new MouseEvent('mousemove', common));
-    // 0.7 对齐：hover 可能只改显示（CSS :hover 菜单）而不产生 DOM mutation；丢弃 unchanged 基线，下一次 observe 必须重采。
+    // hover 可能只改显示（CSS :hover 菜单）而不产生 DOM mutation；丢弃 unchanged 基线，下一次 observe 必须重采。
     state.lastObservation = null;
     return { ok: true };
   }
@@ -3189,7 +3207,7 @@
       }
     }
     if (el.isContentEditable) {
-      // 0.7 对齐：不再直接改 textContent（自管模型编辑器会与 DOM 脱节）。
+      // 不再直接改 textContent（自管模型编辑器会与 DOM 脱节）。
       // 空值：选区 + execCommand('delete')；非空：选中全部（--no-clear 折叠到末尾）+ execCommand('insertText')，
       // 让编辑器收到 beforeinput/input（insertText / deleteContentBackward），像用户选中后输入一样。
       if (el.parentElement && el.parentElement.isContentEditable === true) {
@@ -3258,7 +3276,7 @@
   }
 
   // <press-key>
-  // 与 extension/src/tools/keyboard.js 同口径的 US 布局按键解析（纯函数，可单测；对齐 0.7 基线）。
+  // 与 extension/src/tools/keyboard.js 同口径的 US 布局按键解析（纯函数，可单测）。
   // 关键：Shift+a → key 'A'、Shift+1 → '!'、Shift+; → ':'，但物理 code 仍是原键（KeyA/Digit1/Semicolon）。
   const PRESS_SHIFTED_DIGITS = {
     '1': '!', '2': '@', '3': '#', '4': '$', '5': '%', '6': '^', '7': '&', '8': '*', '9': '(', '0': ')',
@@ -3341,7 +3359,7 @@
       code = PRESS_PUNCTUATION[key];
       if (flags.shiftKey && Object.prototype.hasOwnProperty.call(PRESS_SHIFTED_BASE, key)) key = PRESS_SHIFTED_BASE[key];
     } else if (key.length === 1) {
-      // 无物理键位的单字符（!、@ 等）：按字面输出，不伪造 code（对齐 0.7）。
+      // 无物理键位的单字符（!、@ 等）：按字面输出，不伪造 code。
       code = '';
     } else {
       // 兼容旧行为：未收录的多字符键名按字面 code 派发。
@@ -3353,7 +3371,7 @@
 
   async function actionPress(args) {
     if (typeof args.key !== 'string' || !args.key) pageError('E_BAD_ARG', 'press 需要 key');
-    // 0.7 对齐：先校验/解析按键，再解析目标（未知键不会先触碰目标）。
+    // 先校验/解析按键，再解析目标（未知键不会先触碰目标）。
     const parsed = parseKey(args.key, args.modifiers);
     const hasTarget = Boolean(args.ref || args.selector || args.text);
     const target = hasTarget ? resolveElement(args) : document.activeElement || document.body;
@@ -3378,7 +3396,7 @@
     target.dispatchEvent(down);
     if (press) target.dispatchEvent(press);
     target.dispatchEvent(up);
-    // 回包与可信路径同口径：实际派发的 key/code/modifiers（对齐 0.7 press 回包）。
+    // 回包与可信路径同口径：实际派发的 key/code/modifiers。
     return { ok: true, key, code, modifiers: modifierNames };
   }
 
@@ -3419,7 +3437,7 @@
 
   // <editor-empty>
   /**
-   * 纯事实空态判定（可单测；口径对齐 0.6 基线 FILL_EMPTY_DECORATED_PARAGRAPH_FUNCTION）：
+   * 纯事实空态判定（可单测）：
    * text 是归一化文本，images 是真实图片数（不含 separator），breaks 是 br 总数。
    */
   function editorEmptyFacts(facts) {
@@ -3577,7 +3595,7 @@
     const type = String(el.type || '').toLowerCase();
     const isCe = el.isContentEditable === true;
     if (tag !== 'input' && tag !== 'textarea' && !isCe) pageError('E_TARGET_NOT_FILLABLE', '目标不可填写');
-    // 0.7 对齐：contenteditable 只接受编辑宿主（editor root）；内部段落/span（如富文本编辑器内部段落）不是 fill 目标。
+    // contenteditable 只接受编辑宿主（editor root）；内部段落/span（如富文本编辑器内部段落）不是 fill 目标。
     if (isCe && el.parentElement && el.parentElement.isContentEditable === true) {
       pageError('E_TARGET_NOT_FILLABLE', '目标不是编辑宿主：请填写可编辑区域的根节点（editor root），而不是内部段落或 span');
     }
@@ -3585,7 +3603,7 @@
     const textLike = isCe || tag === 'textarea' || (tag === 'input' && ['', 'text', 'search', 'url', 'tel', 'email', 'password', 'number'].includes(type));
     if (!textLike) return { ok: true, textLike: false, reason: 'programmatic-only', inputType: type };
     const emptyState = fillEmptyStateOf(el);
-    // 追加（--no-clear）时期望值 = 写入前文本 + 新值（0.7）：把写入前文本带回扩展用于 fill-verify；
+    // 追加（--no-clear）时期望值 = 写入前文本 + 新值：把写入前文本带回扩展用于 fill-verify；
     // 敏感字段（password / 敏感 autocomplete）不回传，避免把旧密码带出页面。
     const beforeText = tag === 'input' || tag === 'textarea'
       ? String(el.value == null ? '' : el.value)
@@ -3594,7 +3612,9 @@
     const box = el.getBoundingClientRect();
     const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
     const ownOverlay = !!(hit && hit.closest && hit.closest('[id^="__bb_"]'));
-    const related = !!(hit && (hit === el || el.contains(hit) || hit.contains(el)));
+    // 影子树内层输入框在 document 命中会 retarget 到 host；用组合树关系判断
+    // “落点是否属于目标”（自身/后代/祖先），不能只看 light DOM contains。
+    const related = !!(hit && composedHitRelation(el, hit) !== 'none');
     let occluding = false;
     if (!related && !ownOverlay && hit && hit !== document.body && hit !== document.documentElement) {
       const hb = hit.getBoundingClientRect();
@@ -3603,7 +3623,7 @@
       occluding = (ix * iy) / Math.max(1, box.width * box.height) > 0.9;
     }
     const doc = el.ownerDocument || document;
-    // 0.7 对齐（iframe body 编辑宿主）：文档没有焦点时 activeElement 仍会报告 body，
+    // 文档没有焦点时 activeElement 仍会报告 body，
     // 不能据此认为编辑宿主已聚焦，必须显式 focus()；同时把 hasFocus 回报给扩展（决定是否需要后台冲刷焦点）。
     const idleBody = el === doc.body && typeof doc.hasFocus === 'function' && doc.hasFocus() !== true;
     const hadFocus = isElementFocused(el);
@@ -3622,7 +3642,7 @@
     // 只有焦点真的落在目标上才放 caret：空占位段落需要段落内落点。
     if (isElementFocused(el)) {
       placeEditorCaret(el, emptyState);
-      // --no-clear 追加（0.7 Step1）：原生控件把 caret 放到 value 末尾；非空富文本把选区折叠到编辑器末尾。
+      // --no-clear 追加：原生控件把 caret 放到 value 末尾；非空富文本把选区折叠到编辑器末尾。
       if (args.noClear === true) {
         if (tag === 'input' || tag === 'textarea') {
           try {
@@ -3690,7 +3710,7 @@
   }
 
   /**
-   * 0.7 富文本替换：选中编辑器全部内容并校验“选区覆盖全部内容、起止都在编辑器内”。
+   * 富文本替换：选中编辑器全部内容并校验“选区覆盖全部内容、起止都在编辑器内”。
    * 只改选区、不改 DOM；扩展在 insertText 前调用，确保自管模型编辑器把新值当作替换。
    */
   function fillSelectContents(args) {
@@ -3740,9 +3760,9 @@
   }
 
   /**
-   * 0.7 富文本空值清空：选区整段选中 + execCommand('delete')。
+   * 富文本空值清空：选区整段选中 + execCommand('delete')。
    * 让自管模型编辑器收到 beforeinput/input（deleteContentBackward）；不直接删 DOM 节点。
-   * 等两拍微任务再读回（对齐 0.7 FILL_CLEAR_FUNCTION 后 revalidate 的时机，给前端框架或自管模型编辑器重渲染留一拍）。
+   * 等两拍微任务再读回（ 后 revalidate 的时机，给前端框架或自管模型编辑器重渲染留一拍）。
    */
   async function fillClearEditor(args) {
     const el = resolveElement(args);
@@ -3782,7 +3802,7 @@
   }
 
   /**
-   * 0.7 原生输入框空值清空：原生 value setter（绕过前端框架的 value 劫持）+ input 事件。
+   * 原生输入框空值清空：原生 value setter（绕过前端框架的 value 劫持）+ input 事件。
    * 只派发 input（change 由既有流程/读回负责，避免多派一次）。
    */
   function fillClearNative(args) {
@@ -3980,7 +4000,7 @@
       const name = String(condition.attribute || '');
       return name ? el.getAttribute(name) : null;
     }
-    // A1：expect 的 text 口径与 read 统一用 textOf（剥离 script/style/template/noscript 与浮层子树；
+    // expect 的 text 口径与 read 统一用 textOf（剥离 script/style/template/noscript 与浮层子树；
     // 实现在 70-extract.part，IIFE 内函数提升，运行时可见）。
     return textOf(el);
   }
@@ -4112,7 +4132,8 @@
     const y = Number(args.y);
     if (!Number.isFinite(x) || !Number.isFinite(y)) pageError('E_BAD_ARG', 'click-point 需要数字坐标');
     if (args.waitScroll !== false) await waitForScrollIdle();
-    const el = document.elementFromPoint(x, y);
+    // 影子树内坐标命中也取最深元素，避免合成事件只落在 host。
+    const el = deepElementFromPoint(x, y);
     if (!el) pageError('E_NOT_FOUND', '坐标 (' + x + ', ' + y + ') 处没有元素');
     fireMouseTarget(el, 'pointermove', x, y, { buttons: 0 });
     fireMouseTarget(el, 'pointerdown', x, y, { buttons: 1 });
@@ -4433,7 +4454,7 @@
     return info;
   }
 
-  // A1：读取口径的可见文本。克隆后剥离脚本/样式/模板/无脚本回退与 BridgeDeck 浮层子树，
+  // 读取口径的可见文本。克隆后剥离脚本/样式/模板/无脚本回退与 BridgeDeck 浮层子树，
   // 再折叠空白；只在克隆体上删除，原 DOM 不变。克隆失败时退回原始 textContent。
   const TEXT_STRIP_SELECTOR = 'script,style,template,noscript,[data-bb-overlay]';
 
@@ -4517,7 +4538,7 @@
     // input/textarea 的值不在 textContent 里，按可见文本口径取 value 并套同一 text-transform。
     const field = cell && cell.querySelector ? cell.querySelector('input,textarea') : null;
     if (field) {
-      // F17：表格单元格内的敏感字段（显示密码后的文本输入、敏感 autocomplete 等）与 read 同口径脱敏；
+      // 表格单元格内的敏感字段（显示密码后的文本输入、敏感 autocomplete 等）与 read 同口径脱敏；
       // 空值仍按旧行为回落到单元格文本（Input.value 不在 textContent 里，回落不会泄露输入值）。
       const raw = normalizeText(field.value == null ? '' : field.value);
       const value = sensitiveField(field) ? (raw ? '********' : '') : raw;
@@ -4572,7 +4593,7 @@
   }
 
   // ---- 双表合并：固定表头把一张表渲染成“表头表 + 表体表”（常见 UI 组件库做法） ----
-  // 对齐 0.7 基线 extract/collector.ts 的 pairSplitBody / splitBodyOf / splitTableOf：
+  // 双表合并口径（pairSplitBody / splitBodyOf / splitTableOf）：
   // 表头表（所有行都在 THEAD）后面只隔着空/隐藏包装的下一张表是表体表（无 thead/caption、首行无 TH），
   // 且表头按 colSpan/rowSpan 排版后列数对齐（允许表体多一个空的滚动条 gutter 列）时，读作一张表。
   const SPLIT_IGNORED_TAGS = 'script,style,template,noscript';
@@ -4774,7 +4795,7 @@
     }
     const warnings = [];
     if (!headerRows.length) warnings.push('未找到表头，列名用 cN 代替');
-    // 合并双表时按 0.7 基线 口径只读表头表（归一后的根）的 aria-rowcount；表体表的声明数不参与。
+    // 合并双表时按 既有口径只读表头表（归一后的根）的 aria-rowcount；表体表的声明数不参与。
     const declared = declaredRowCount(headTable, 'table');
     const hasMore = start + rows.length < bodyGrid.length;
     return withCoverage({
@@ -5378,7 +5399,7 @@
     if (tables.length === 1) return tableExtractAt(tables[0], maxRows, budget, offset);
     // 容器里没有表但本身/内部有列表：沿用旧行为把 root 当列表容器导出（兼容 extract --selector）。
     if (listRootIn(root)) return listExtract(root, maxRows, budget, offset);
-    // 容器里既没有表也没有列表：不再静默落成空列表（0.7 基线: extract_structure_invalid）。
+    // 容器里既没有表也没有列表：不再静默落成空列表（extract_structure_invalid）。
     pageError('E_PAGE_ERROR', '目标不是可导出的表格或列表：selector/ref 需指向 table，或指向包含一张表/列表的容器', { reason: 'extract_structure_invalid' });
   }
 
@@ -5393,7 +5414,7 @@
 
   function eventTargetAt(x, y, fallback) {
     let el = null;
-    try { el = document.elementFromPoint(x, y); } catch (e) { el = null; }
+    try { el = deepElementFromPoint(x, y); } catch (e) { el = null; }
     return el || fallback || document.body;
   }
 
@@ -5714,16 +5735,16 @@ const beforeY = window.scrollY;
         case 'fill-verify':
           return ok(fillVerify(input));
         case 'fill-select-contents':
-          // 0.7：富文本替换前整段选中编辑器内容（不删节点），随后 insertText 覆盖。
+          // 富文本替换前整段选中编辑器内容（不删节点），随后 insertText 覆盖。
           return ok(fillSelectContents(input));
         case 'fill-clear-editor':
-          // 0.7：空值清空富文本——选区 + execCommand('delete')，让自管模型编辑器收到 beforeinput/input。
+          // 空值清空富文本——选区 + execCommand('delete')，让自管模型编辑器收到 beforeinput/input。
           return ok(await fillClearEditor(input));
         case 'fill-clear-native':
-          // 0.7：空值清空原生 input/textarea——原生 value setter + input 事件。
+          // 空值清空原生 input/textarea——原生 value setter + input 事件。
           return ok(fillClearNative(input));
         case 'invalidate-observation':
-          // 0.7：hover 等不产生 DOM mutation 却改变显示的动作之后，丢弃 unchanged 快路基线。
+          // hover 等不产生 DOM mutation 却改变显示的动作之后，丢弃 unchanged 快路基线。
           state.lastObservation = null;
           return ok(true);
         case 'focus':

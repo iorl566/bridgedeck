@@ -1,6 +1,6 @@
 // lib/longshot-segments.js —— 多段固定顶/底带 + 分数 DPR 的分段拼接策略（纯函数）。
 //
-// 兼容目标的长截图是“磁盘 512px 分片 + 多段固定带 + index.json”，0.3.0 的分段路径
+// 长截图需要“磁盘 512px 分片 + 多段固定带 + index.json”，0.3.0 的分段路径
 // （tiled-capture.captureSegments）只按 MAX_TILED_HEIGHT 切段：没有重叠区语义、段边界与
 // CSS/设备像素换算散落在循环里、固定顶/底带只在“不分段”路径重绘。超大页一旦分段，
 // 固定页眉/页脚就丢了，段与段之间也没有可配置的重叠来盖住接缝。
@@ -23,7 +23,7 @@
 import { normalizeDpr } from './longshot-budget.js';
 import { bandSignature, normalizeBands } from './longshot-bands.js';
 import { isFractionalDpr, quantizeDpr } from './longshot-dpr.js';
-// 第十一批-E：段 wire 附带“帧身份”（帧级对账/重绘用），只加字段，不改既有键与语义。
+// 段 wire 附带“帧身份”（帧级对账/重绘用），只加字段，不改既有键与语义。
 import { segmentFrameIdentity } from './longshot-frame-reconcile.js';
 
 export const SEGMENT_DEFAULTS = Object.freeze({
@@ -85,7 +85,7 @@ export function planFixedBands(options = {}) {
   if (!metrics) {
     return {
       measured: false, dpr, fixedTop: 0, fixedBottom: 0, topCss: 0, bottomCss: 0, cssHeight: 0, bands: [],
- // 第十批-D：多段固定带证据（无 metrics 时为空，字段形状保持稳定）。
+ // 多段固定带证据（无 metrics 时为空，字段形状保持稳定）。
       bandPlan: null, bandCount: 0, bandKinds: [], bandDropped: [], bandSignature: 'bands:none', bandDerived: false,
     };
   }
@@ -103,7 +103,7 @@ export function planFixedBands(options = {}) {
       bottom: intOr(band.bottom, 0),
     }))
     : [];
- // 第十批-D：把 page-metrics 的富事实（多带/sticky/整页容器）归一化，作为“只加字段”的证据。
+ // 把 page-metrics 的富事实（多带/sticky/整页容器）归一化，作为“只加字段”的证据。
  // 默认仍按既有 scalar 口径（fixedTop/fixedBottom），只有显式 bandLayout:true 才改用富带求和，
  // 保证既有 212 E2E 的默认输出逐字节不变。
   const rich = normalizeBands(metrics, {
@@ -240,7 +240,7 @@ export function planLongshotSegments(params = {}) {
     totalSegments: segments.length,
     segments,
     notes,
- // 第十批-D：分数 DPR 的档位证据（只加字段；段规划仍按设备像素推进）。
+ // 分数 DPR 的档位证据（只加字段；段规划仍按设备像素推进）。
     dprProfile: quantizeDpr(dpr),
     fractionalDpr: isFractionalDpr(dpr),
   };
@@ -380,7 +380,7 @@ export function segmentPlanWire(segment) {
     width: intOr(segment.width, 1),
     overlapTop: intOr(segment.overlapTop, 0),
     role: typeof segment.role === 'string' ? segment.role : 'single',
- // 第十一批-E：帧身份（只加字段；tiled-capture 的 segments[] 结果因此带上帧级对账的锚点）。
+ // 帧身份（只加字段；tiled-capture 的 segments[] 结果因此带上帧级对账的锚点）。
     frame_id: identity.frame_id,
     frame_sig: identity.frame_sig,
     frame_role: identity.frame_role,

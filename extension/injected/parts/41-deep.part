@@ -53,7 +53,7 @@
       if (tokens + cost > budget && nodes.length) { stages.truncated = true; break; }
       tokens += cost;
       lines.push(line);
-      // 与树观察同一个 rowFactsOf：深观察节点也带虚拟列表行事实，供 W2 动作守卫消费。
+      // 与树观察同一个 rowFactsOf：深观察节点也带虚拟列表行事实，供动作守卫消费。
       const anchor = rowFactsOf(item.el);
       nodes.push({
         id: 'vom-deep:' + nodes.length,
@@ -187,7 +187,7 @@
       try {
         el = document.querySelector(args.selector);
       } catch {
-        // 0.7 对齐：非法 CSS 选择器统一 E_BAD_ARG（不是 CDP 失败）；补英文关键字便于对端按 0.7 基线 文案检索。
+        // 非法 CSS 选择器统一 E_BAD_ARG（不是 CDP 失败）；补英文关键字便于按英文文案检索。
         pageError('E_BAD_ARG', `无效的 CSS 选择器（invalid CSS selector）: ${args.selector}`);
       }
       if (!el) pageError('E_NOT_FOUND', `找不到匹配选择器的元素: ${args.selector}`);

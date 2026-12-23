@@ -80,7 +80,7 @@ test('daemon 状态面消费 featureMatrix：/health 与 daemon.status 都带 co
 });
 
 test('CLI 状态面消费 daemon status JSON（compatibility 原样透传）', () => {
-  // 第十一批 G 给 status 增加 --views（默认仍是 {}），因此这里只断言“调用 status RPC”，
+  // status 已支持 --views（默认仍是 {}），因此这里只断言“调用 status RPC”，
   // 参数占位不再写死为 {}，但消费链路（RPC → 完整 body → --json 输出 → 文本读 protocol）不变。
   assert.ok(lineOf(CLI_STATUS, /callRpc\('status',/) > 0, 'CLI status 未调用 status RPC');
   assert.ok(lineOf(CLI_STATUS, /outputJsonBody\(body\)/) > 0, 'CLI status --json 未输出完整 body');

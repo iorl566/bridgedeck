@@ -1,6 +1,6 @@
-// tests/unit/ui-workspace.test.mjs —— 第十一批 F 页面上线门禁。
+// tests/unit/ui-workspace.test.mjs —— 页面上线门禁。
 //
-// 这个测试是“UI 第二轮”的收口证据：
+// 这个测试是 UI 改版的收口证据：
 // 1. 新页面 workspace.js 在 DOM/chrome 桩下能完成首屏（空数据路径），不炸；
 // 2. 新页面/新样式/新模块过静态 a11y、焦点、RTL 逻辑属性门禁；
 // 3. 旧页面（debug/audit/ops/record/longshot）的 `SELFTEST:ok:*` 契约逐字不变，
@@ -266,7 +266,7 @@ test('SELFTEST 标题契约逐字不变（29–35 系列 E2E 依赖）', () => {
   }
 });
 
-test('既有页面行为未被削弱：第十批 E 的 helper 消费点仍在', () => {
+test('既有页面行为未被削弱：既有 helper 消费点仍在', () => {
   const consumptions = [
     ['debug', 'buildTimelineView({'],
     ['debug', 'buildCaptureCompareView({'],
@@ -406,10 +406,10 @@ test('新页面/新视图用到的文案 key 全部收录在 labels 目录', () 
   assert.deepEqual(missing, [], '缺文案 key：' + missing.join(', '));
 });
 
-/* ---------------- 6. 对照基线：本轮只新增，不动契约 ---------------- */
+/* ---------------- 6. 兼容性：只新增，不改现有契约 ---------------- */
 
-test('本轮改动不碰契约文件：i18n.js / locales.js / direction.js / popup* 结构稳定', () => {
-  // 这些文件属于 12 语言/弹窗/主题门禁的“冻结输入”，本轮不许改（只校验非空与关键结构）。
+test('本次改动不碰契约文件：i18n.js / locales.js / direction.js / popup* 结构稳定', () => {
+  // 这些文件属于 12 语言/弹窗/主题门禁的“冻结输入”，本次不许改（只校验非空与关键结构）。
   const frozen = {
     'i18n.js': /export function getLang/,
     'locales.js': /export const LOCALE_TEXT|export const SUPPORTED_LANGS/,
@@ -425,7 +425,7 @@ test('本轮改动不碰契约文件：i18n.js / locales.js / direction.js / pop
     assert.match(source, pattern, file + ' 关键结构丢失');
   }
   assert.match(read(UI + 'popup.html'), /<html lang="zh-CN">/);
-  // 新增文件必须都在 extension/ui/** 下（本轮写域）。
+  // 新增文件必须都在 extension/ui/** 下（本次写域）。
   for (const file of ['workspace.js', 'workspace.html', 'workspace.css', 'lib/io-export.js', 'views/io-toolbar.js']) {
     assert.ok(fs.existsSync(path.join(ROOT, UI + file)), file + ' 不存在');
   }

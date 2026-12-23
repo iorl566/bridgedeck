@@ -1,4 +1,4 @@
-# BridgeDeck eval：确定性属性测试与不变量门禁（第十一批 A）
+# BridgeDeck eval：确定性属性测试与不变量门禁
 
 门禁与属性 corpus 完全位于 `tools/eval/`（纯 Node、无第三方依赖）。本目录只放：
 

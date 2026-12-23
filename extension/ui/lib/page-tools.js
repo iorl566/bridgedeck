@@ -1,6 +1,6 @@
 // ui/lib/page-tools.js —— 旧页面（debug/audit/ops/record/longshot）的 IO 增强（唯一 DOM 侧）。
 //
-// 第十批 E 已经给五个页面接了时间线/对比/过滤等 helper；这一轮补“把数据带走”：
+// 五个页面已接时间线/对比/过滤等 helper；这里补“把数据带走”：
 // - 导出 JSON / CSV / NDJSON（页面当前可见数据 → 下载）；
 // - 复制到剪贴板；
 // - 导入校验（选择一个 JSON/CSV 文件，解析 + 校验 + 合并预览；只读页面不写数据，

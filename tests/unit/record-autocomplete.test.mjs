@@ -1,8 +1,8 @@
-// tests/unit/record-autocomplete.test.mjs —— F21（0.7.1 对齐 #21）录制 autocomplete/combobox 选值。
+// tests/unit/record-autocomplete.test.mjs —— 录制 autocomplete/combobox 选值与键盘 press。
 //
 // 不启动浏览器：用一个极简假 DOM/事件总线加载真实的 content/record-capture.js（以及从
-// extension/src/ops.js 切出的注入式 recorderFunc），按基线的 8 个场景 + 边界场景驱动
-// 真实录制代码，再走 buildRecordStep / buildTraceV3 / record-merge 校验产出的 fill/click 步骤。
+// extension/src/lib/record-injected-recorder.js 的注入式 recorderFunc），按场景表驱动真实录制代码，
+// 再走 buildRecordStep / buildTraceV3 / record-merge 校验产出的 fill/press/click 步骤。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -25,12 +25,12 @@ import { dedupeEventList, mergeEventPair } from '../../extension/src/record-merg
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const CONTENT_SOURCE = fs.readFileSync(path.join(ROOT, 'extension/content/record-capture.js'), 'utf8');
-const OPS_SOURCE = fs.readFileSync(path.join(ROOT, 'extension/src/ops.js'), 'utf8');
+const OPS_RECORDER_FILE = path.join(ROOT, 'extension/src/lib/record-injected-recorder.js');
 const OPS_RECORDER_SOURCE = (() => {
-  const start = OPS_SOURCE.indexOf('function recorderFunc() {');
-  const end = OPS_SOURCE.indexOf('/** 注入函数：停止记录器。 */', start);
-  assert.ok(start >= 0 && end > start, '找不到 ops.js 的 recorderFunc');
-  return OPS_SOURCE.slice(start, end);
+  const source = fs.readFileSync(OPS_RECORDER_FILE, 'utf8');
+  const start = source.indexOf('function recorderFunc() {');
+  assert.ok(start >= 0, '找不到注入式 recorderFunc');
+  return source.slice(start);
 })();
 
 // ---------------------------------------------------------------------------
@@ -342,7 +342,7 @@ function loadContentRecorder(env) {
   return {
     kind: 'content',
     messages,
-    start: () => controller.start({ documentId: 'doc-f21' }),
+    start: () => controller.start({ documentId: 'doc-autocomplete' }),
     stop: () => controller.stop(),
   };
 }
@@ -401,7 +401,16 @@ function applyAction(env, ctx, action) {
       break;
     }
     case 'key': {
-      dispatch(field, new FakeEvent('keydown', { bubbles: true, cancelable: true, key: action.key }));
+      const mods = new Set(action.modifiers || []);
+      dispatch(field, new FakeEvent('keydown', {
+        bubbles: true,
+        cancelable: true,
+        key: action.key,
+        altKey: mods.has('alt'),
+        ctrlKey: mods.has('ctrl'),
+        metaKey: mods.has('meta'),
+        shiftKey: mods.has('shift'),
+      }));
       break;
     }
     case 'tab': {
@@ -438,12 +447,13 @@ async function runScenario(loader, scenario) {
 
 function recordStepView(events) {
   return events.map((event, index) => {
-    const step = buildRecordStep(event, { seq: event.seq, index, frameId: 0, documentId: 'doc-f21' });
+    const step = buildRecordStep(event, { seq: event.seq, index, frameId: 0, documentId: 'doc-autocomplete' });
     assert.ok(step, '事件未生成 recordStep：' + JSON.stringify(event));
     if (step.method === 'fill') {
       const value = step.params && step.params.value !== undefined ? step.params.value : event.value;
       return ['fill', value, step.commit || 'blur'];
     }
+    if (step.method === 'press') return ['press', step.params && step.params.key];
     if (step.method === 'click') return ['click', event.name || event.text || event.selector || ''];
     return [step.method];
   });
@@ -457,12 +467,14 @@ function traceView(events) {
     events,
   });
   return trace.steps.map((step) => (
-    step.op === 'fill' ? ['fill', step.value] : [step.op, step.target && step.target.name]
+    step.op === 'fill'
+      ? ['fill', step.value]
+      : (step.op === 'press' ? ['press', step.key] : [step.op, step.target && step.target.name])
   ));
 }
 
 // ---------------------------------------------------------------------------
-// 1) 录制器场景：content/record-capture.js 与 ops.js 注入式 recorder 都要满足
+// 1) 录制器场景：content/record-capture.js 与注入式 recorder 都要满足
 // ---------------------------------------------------------------------------
 
 for (const [kind, loader] of [['content', loadContentRecorder], ['injected', loadInjectedRecorder]]) {
@@ -563,14 +575,146 @@ test('Enter 延迟提交：没有后续步骤时由 0ms 定时器落库（不依
     await new Promise((resolve) => setTimeout(resolve, 20));
     assert.deepEqual(
       recordedSteps(eventsFrom(recorder.messages)),
-      [['fill', 'New York Mills', 'enter']],
-      '定时器应把 Enter 选中的最终值作为 fill 落库',
+      [['fill', 'New York Mills', 'enter'], ['press', 'Enter']],
+      '定时器应把 Enter 选中的最终值作为 fill 落库，并在其后记录 press',
     );
     assert.ok(recorder.messages.every((message) => message.type === 'bb.ops.event'), '信封 type 必须是 bb.ops.event');
   } finally {
     recorder.stop();
   }
-  assert.deepEqual(recordedSteps(eventsFrom(recorder.messages)), [['fill', 'New York Mills', 'enter']], 'stop 不应重复提交');
+  assert.deepEqual(recordedSteps(eventsFrom(recorder.messages)), [['fill', 'New York Mills', 'enter'], ['press', 'Enter']], 'stop 不应重复提交');
+});
+
+// ---------------------------------------------------------------------------
+// 1b) 键盘 press：Enter / Escape、顺序、修饰键、忽略规则（content 与注入式两路）
+// ---------------------------------------------------------------------------
+
+function scenarioNamed(needle) {
+  const scenario = RECORD_AUTOCOMPLETE_SCENARIOS.find((item) => item.name.includes(needle));
+  assert.ok(scenario, '找不到场景：' + needle);
+  return scenario;
+}
+
+test('Enter 选值：fill(最终值, commit=enter) → press Enter → click；Tab 选中仍不产生 press', async () => {
+  for (const [kind, loader] of [['content', loadContentRecorder], ['injected', loadInjectedRecorder]]) {
+    const enter = await runScenario(loader, scenarioNamed('Enter 选中高亮选项'));
+    assert.deepEqual(
+      recordedSteps(enter.events),
+      [['fill', 'New York Mills', 'enter'], ['press', 'Enter'], ['click', 'Search']],
+      kind + '：Enter 选值顺序应为 fill → press → click',
+    );
+    assert.deepEqual(enter.events.map((event) => event.kind), ['input', 'press', 'click'], kind + '：事件顺序');
+    const fill = enter.events[0];
+    const press = enter.events[1];
+    assert.equal(fill.value, 'New York Mills', kind + '：fill 取页面写入的最终值');
+    assert.equal(fill.commit, 'enter', kind + '：fill 提交方式为 enter');
+    assert.equal(press.key, 'Enter', kind + '：press 记录 Enter');
+    assert.ok(fill.seq < press.seq, kind + '：fill 必须先于 press 入队并分配 seq');
+
+    const tab = await runScenario(loader, scenarioNamed('Tab 选中高亮选项'));
+    assert.deepEqual(
+      recordedSteps(tab.events),
+      [['fill', 'New York Mills', 'blur'], ['click', 'Search']],
+      kind + '：Tab 选中只产生 fill(commit=blur)，不产生 press',
+    );
+    assert.equal(tab.events.filter((event) => event.kind === 'press').length, 0, kind + '：Tab 不应记录 press');
+  }
+});
+
+test('press 原始事件：Enter 带 expects_navigation 与目标字段，Escape 带 target/modifiers，不记录字段值', async () => {
+  for (const [kind, loader] of [['content', loadContentRecorder], ['injected', loadInjectedRecorder]]) {
+    const enter = await runScenario(loader, scenarioNamed('普通输入框按 Enter'));
+    const enterPress = enter.events.find((event) => event.kind === 'press');
+    assert.ok(enterPress, kind + '：普通输入框 Enter 应记录 press');
+    assert.equal(enterPress.key, 'Enter');
+    assert.equal(enterPress.expects_navigation, true, kind + '：Enter 标记 expects_navigation');
+    assert.equal(enterPress.selector, '#field');
+    assert.equal(enterPress.name, 'City');
+    assert.equal(enterPress.tag, 'input');
+    assert.equal(Object.prototype.hasOwnProperty.call(enterPress, 'modifiers'), false, kind + '：无修饰键时不产出 modifiers');
+    assert.equal(Object.prototype.hasOwnProperty.call(enterPress, 'text'), false, kind + '：输入控件不记录文本/值');
+    assert.equal(JSON.stringify(enterPress).includes('hello'), false, kind + '：press 不应带出字段值');
+    const fill = enter.events.find((event) => event.kind === 'input');
+    assert.ok(fill && fill.seq < enterPress.seq, kind + '：普通 Enter 的 fill 在 press 之前');
+
+    const esc = await runScenario(loader, scenarioNamed('Escape 记录 press'));
+    const escPress = esc.events.find((event) => event.kind === 'press');
+    assert.ok(escPress, kind + '：Escape 应记录 press');
+    assert.equal(escPress.key, 'Escape');
+    assert.equal(escPress.selector, '#field');
+    assert.equal(escPress.name, 'City');
+    assert.equal(Object.prototype.hasOwnProperty.call(escPress, 'expects_navigation'), false, kind + '：Escape 不标记导航');
+    assert.equal(Object.prototype.hasOwnProperty.call(escPress, 'modifiers'), false);
+    assert.deepEqual(recordedSteps(esc.events), [['press', 'Escape'], ['fill', 'draft', 'blur'], ['click', 'Search']],
+      kind + '：Escape 只补 press，填写会话仍按失焦/点击语义提交');
+    const escFill = esc.events.find((event) => event.kind === 'input');
+    assert.ok(escPress.seq < escFill.seq, kind + '：Escape 不提交 fill，fill 仍晚于 press');
+
+    const ctrlEnter = await runScenario(loader, scenarioNamed('Ctrl+Enter'));
+    const ctrlPress = ctrlEnter.events.find((event) => event.kind === 'press');
+    assert.ok(ctrlPress, kind + '：Ctrl+Enter 应记录 press');
+    assert.deepEqual(ctrlPress.modifiers, ['ctrl'], kind + '：modifiers 只在非空时出现且只含实际按键');
+    assert.equal(ctrlPress.expects_navigation, true);
+    assert.deepEqual(recordedSteps(ctrlEnter.events), [['fill', 'go', 'enter'], ['press', 'Enter'], ['click', 'Search']]);
+
+    const shiftEsc = await runScenario(loader, {
+      name: 'Shift+Escape 临时场景',
+      markup: '<input id="field" aria-label="City"><button id="go" type="button">Search</button>',
+      setup: () => {},
+      actions: [
+        { type: 'clickField' },
+        { type: 'type', text: 'draft' },
+        { type: 'key', key: 'Escape', modifiers: ['shift'] },
+        { type: 'clickGo' },
+      ],
+    });
+    const shiftPress = shiftEsc.events.find((event) => event.kind === 'press');
+    assert.ok(shiftPress, kind + '：Shift+Escape 应记录 press');
+    assert.deepEqual(shiftPress.modifiers, ['shift'], kind + '：Escape 也保留实际按下的修饰键');
+    assert.equal(Object.prototype.hasOwnProperty.call(shiftPress, 'expects_navigation'), false);
+    assert.deepEqual(recordedSteps(shiftEsc.events), [['press', 'Escape'], ['fill', 'draft', 'blur'], ['click', 'Search']]);
+  }
+});
+
+test('press 忽略规则：Tab/方向键/单字符/剪贴板组合键不记录；overlay 内事件被忽略', async () => {
+  for (const [kind, loader] of [['content', loadContentRecorder], ['injected', loadInjectedRecorder]]) {
+    const ignored = await runScenario(loader, scenarioNamed('Tab、方向键、单字符与剪贴板组合键'));
+    assert.equal(ignored.events.filter((event) => event.kind === 'press').length, 0, kind + '：非 Enter/Escape 按键不应记录');
+    assert.deepEqual(recordedSteps(ignored.events), [['fill', 'x', 'blur'], ['click', 'Search']], kind + '：填写与点击语义不变');
+
+    const overlay = await runScenario(loader, scenarioNamed('overlay/扩展 UI'));
+    assert.equal(overlay.events.filter((event) => event.kind === 'press').length, 0, kind + '：overlay 内按键必须忽略');
+    assert.equal(overlay.events.filter((event) => event.kind === 'input').length, 0, kind + '：overlay 内输入/点击必须忽略');
+    assert.deepEqual(recordedSteps(overlay.events), [['click', 'Search']], kind + '：overlay 外点击仍正常记录');
+  }
+});
+
+test('无填写会话时 Enter/Escape 只记 press：目标按钮，不产出 fill', async () => {
+  for (const [kind, loader] of [['content', loadContentRecorder], ['injected', loadInjectedRecorder]]) {
+    const env = createEnvironment();
+    parseMarkup(env.root, '<button id="go" type="button">Search</button>');
+    const go = env.root.querySelector('#go');
+    const recorder = loader(env);
+    recorder.start();
+    try {
+      env.dispatch(go, new FakeEvent('click', { bubbles: true, cancelable: true, button: 0 }));
+      env.dispatch(go, new FakeEvent('keydown', { bubbles: true, cancelable: true, key: 'Enter' }));
+      env.dispatch(go, new FakeEvent('keydown', { bubbles: true, cancelable: true, key: 'Escape' }));
+    } finally {
+      recorder.stop();
+    }
+    const events = eventsFrom(recorder.messages);
+    assert.deepEqual(recordedSteps(events), [['click', 'Search'], ['press', 'Enter'], ['press', 'Escape']], kind + '：按钮上只有 press，没有 fill');
+    assert.equal(events.filter((event) => event.kind === 'input').length, 0, kind + '：无填写会话不产出 fill');
+    const [enter, escape] = events.filter((event) => event.kind === 'press');
+    assert.equal(enter.selector, '#go');
+    assert.equal(enter.tag, 'button');
+    assert.equal(enter.name, 'Search');
+    assert.equal(enter.expects_navigation, true, kind + '：Enter 标记可能导航');
+    assert.equal(escape.key, 'Escape');
+    assert.equal(escape.selector, '#go');
+    assert.equal(Object.prototype.hasOwnProperty.call(escape, 'expects_navigation'), false);
+  }
 });
 
 // ---------------------------------------------------------------------------
@@ -679,7 +823,7 @@ test('buildTraceV3：autocomplete 写回场景产出 fill(最终值) → click(S
   assert.equal(fill.target.name, 'City', 'fill 目标应是字段名');
   assert.equal(fill.value, 'New York', 'fill 必须带页面写入的最终值');
   assert.equal(fill.redacted, false);
-  // trace 导出保留 suggestion（0.7.1 #21：autocomplete 选值），不再归一成 blur。
+  // trace 导出保留 suggestion（autocomplete 选值），不再归一成 blur。
   assert.equal(fill.commit, 'suggestion');
 });
 

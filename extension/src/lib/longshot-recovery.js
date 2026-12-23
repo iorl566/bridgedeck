@@ -15,7 +15,7 @@
 // 渲染（OffscreenCanvas/createImageBitmap）仍留在 longshot-recover.js；这里只做可单测的纯逻辑。
 
 import { manifestSummary, missingSegmentIndexes, verifyLongshotSegment } from './longshot-manifest.js';
-// 第十一批-E：恢复结果只加字段地接四块证据（帧级对账 / 重绘 / 分片恢复强化 / 存储压缩预算）。
+// 恢复结果只加字段地接四块证据（帧级对账 / 重绘 / 分片恢复强化 / 存储压缩预算）。
 import { reconcileLongshotFrames, longshotFrameWire, planFrameRepairs } from './longshot-frame-reconcile.js';
 import { planLongshotRepaint, repaintWire } from './longshot-repaint.js';
 import { planShardRecovery, shardRecoveryWire } from './longshot-shard-recover.js';
@@ -287,7 +287,7 @@ export function applyRecoveryVerification(plan, options = {}) {
 /**
  * 组装 longshot.recover 的结果：保留 0.3.0 的字段（ok/longshotId/width/height/tiles/gaps/
  * complete/bytes/dataUrl），新增 recovered/sealed/manifest/recovery 证据。
- * 第十一批-E：recovery 里再加 frames / repaint / shard_recovery / storage 四块（只加字段）。
+ * recovery 里再加 frames / repaint / shard_recovery / storage 四块（只加字段）。
  */
 export function buildRecoveryResult(options = {}) {
   const plan = options.plan && typeof options.plan === 'object' ? options.plan : null;

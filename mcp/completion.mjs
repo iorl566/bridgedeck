@@ -1,6 +1,6 @@
 // mcp/completion.mjs —— MCP `completion/complete` 参数补全（prompt 参数 / resource 模板参数）。
 //
-// 目标（第十批-B ①：prompts 深化）：MCP 的 completion/complete 让客户端在用户输入
+// 目标（prompts 深化）：MCP 的 completion/complete 让客户端在用户输入
 // prompt 参数或 resource 模板变量时向 server 要候选值。BridgeDeck 有 9+ 个 prompt
 // （其中若干参数是枚举）和 4 个资源模板（技能参考名 / 会话 id），此前客户端只能靠
 // prompts/list 的 _meta 自己推断候选 —— 现在 server 直接提供补全：
@@ -156,7 +156,7 @@ export function validateCompletionParams(params) {
  * ref/prompt 补全：按 prompt 声明里的 enum 给候选；enum 之外的参数按目录里的动态来源
  * （已知会话 id / HAR 来源）补全；确实没有候选的自由文本参数返回空 + freeForm（不是错误）。
  *
- * 第十一批-C 起：catalog 会传入 prompt 补全（此前只有资源模板用到 catalog），因此
+ * catalog 会传入 prompt 补全（此前只有资源模板用到 catalog），因此
  * cooperation_handoff.session 这类参数能补出真实会话 id；没注入 catalog 时行为与旧版一致。
  */
 export function completePromptArgument({ ref, argument, prompts = PROMPT_DEFINITIONS, catalog = {} } = {}) {
@@ -366,7 +366,7 @@ export function completionSnapshot({ prompts = PROMPT_DEFINITIONS, templates = C
     prompts: prompts.length,
     templates: templates.length,
     enumArguments: prompts.reduce((sum, prompt) => sum + (prompt.arguments || []).filter((argument) => Array.isArray(argument.enum)).length, 0),
- // 第十一批-C：enum 之外的动态补全来源（session / HAR source），客户端可据此知道哪些
+ // enum 之外的动态补全来源（session / HAR source），客户端可据此知道哪些
  // 自由文本参数其实有候选（catalog 里会话/HAR 文件越多，候选越完整）。
     promptSources: Object.freeze(promptSources.map((item) => Object.freeze(item))),
     catalog: Object.freeze({

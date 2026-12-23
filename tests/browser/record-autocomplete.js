@@ -1,8 +1,8 @@
-// tests/browser/record-autocomplete.js —— F21（0.7.1 对齐 #21）真实 Chromium DOM 夹具。
+// tests/browser/record-autocomplete.js —— 真实 Chromium DOM 夹具。
 //
 // 真实加载 extension/content/record-capture.js，用真实 DOM 事件（focusin/click/mousedown/
-// keydown/change/focusout）重放基线的 autocomplete/combobox 场景；录制事件再交给
-// lib/trace-v3.mjs（record export 的消费方）验证 fill/click 步骤顺序与值。
+// keydown/change/focusout）重放 autocomplete/combobox 场景；录制事件再交给
+// lib/trace-v3.mjs（record export 的消费方）验证 fill/press/click 步骤顺序与值。
 import {
   RECORD_AUTOCOMPLETE_SCENARIOS,
   fixtureContext,
@@ -54,7 +54,16 @@ async function runAction(ctx, action) {
       break;
     }
     case 'key': {
-      field.dispatchEvent(new KeyboardEvent('keydown', { key: action.key, bubbles: true, cancelable: true }));
+      const mods = new Set(action.modifiers || []);
+      field.dispatchEvent(new KeyboardEvent('keydown', {
+        key: action.key,
+        bubbles: true,
+        cancelable: true,
+        altKey: mods.has('alt'),
+        ctrlKey: mods.has('ctrl'),
+        metaKey: mods.has('meta'),
+        shiftKey: mods.has('shift'),
+      }));
       break;
     }
     case 'tab': {
@@ -83,7 +92,7 @@ async function run() {
     assert(ctx.field && ctx.go, scenario.name + '：夹具缺少 #field/#go');
     scenario.setup(ctx);
     messages.length = 0;
-    const started = startRecorder({ documentId: 'doc-f21-browser' });
+    const started = startRecorder({ documentId: 'doc-autocomplete-browser' });
     assert(started && started.ok === true, scenario.name + '：录制未启动 ' + JSON.stringify(started));
     try {
       for (const action of scenario.actions) await runAction(ctx, action);
@@ -94,7 +103,7 @@ async function run() {
       .filter((message) => message && message.type === 'bb.ops.event')
       .map(({ type, ...event }) => event);
     assert(messages.every((message) => message && message.type === 'bb.ops.event'), scenario.name + '：信封 type 被覆盖');
-    assert(events.every((event) => event.documentId === 'doc-f21-browser'), scenario.name + '：事件缺 documentId');
+    assert(events.every((event) => event.documentId === 'doc-autocomplete-browser'), scenario.name + '：事件缺 documentId');
 
     const actual = recordedSteps(events);
     assert(same(actual, scenario.expected), scenario.name + '：步骤不一致 ' + describeSteps(actual, scenario.expected));
@@ -114,7 +123,9 @@ async function run() {
       events,
     });
     const traceSteps = trace.steps.map((step) => (
-      step.op === 'fill' ? ['fill', step.value] : [step.op, step.target && step.target.name]
+      step.op === 'fill'
+        ? ['fill', step.value]
+        : (step.op === 'press' ? ['press', step.key] : [step.op, step.target && step.target.name])
     ));
     const expectedTrace = traceStepsFromExpected(scenario.expected);
     assert(same(traceSteps, expectedTrace), scenario.name + '：trace-v3 步骤不一致 ' + describeSteps(traceSteps, expectedTrace));

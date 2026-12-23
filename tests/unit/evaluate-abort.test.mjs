@@ -1,4 +1,4 @@
-// tests/unit/evaluate-abort.test.mjs —— A03：evaluate 取消贯穿。
+// tests/unit/evaluate-abort.test.mjs —— evaluate 取消贯穿。
 // 假 chrome/假 cdp 造一个永不 settle 的 Runtime.evaluate：
 // * abort 后必须立刻结束等待（不能等浏览器恢复）；
 // * 分类按“是否已派发”：未派发 none/dispatched:false，已派发被取消 unknown；

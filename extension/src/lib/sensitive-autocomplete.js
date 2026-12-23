@@ -8,7 +8,7 @@
  * and the generated CSS selector are derived from the same token set so a page
  * probe and the recording path agree on what counts as sensitive.
  *
- * 0.7.1 对齐（Fixed #17）：页面点“显示密码”把 `type=password` 改成 `type=text`
+ * 页面点“显示密码”把 `type=password` 改成 `type=text`
  * 后，字段名/`id` 仍可能表明它是密码（`password` / `passwd` / `passcode` /
  * `pwd`，以及 `current_pass`、`userPass`、`new_password2` 这类复合名）。这里
  * 提供与页面内 `10-state-util.part` 完全同口径的纯函数，供 DOMSnapshot 事实
@@ -53,7 +53,7 @@ export function sensitiveAutocomplete(value) {
 
 const PASSWORD_LIKE_TOKENS = ['password', 'passwd', 'passcode', 'passphrase', 'pwd'];
 // `pass` as a final word or before a confirmation/word token: current_pass, userPass,
-// db-pass, pass1, pass_confirmation, pass_word. Mirrors the F19 evidence rule
+// db-pass, pass1, pass_confirmation, pass_word. Mirrors the password-field evidence rule
 // (extension/src/redact.js `isPasswordFieldName`) so the VOM/record paths agree with it.
 const PASS_CONFIRM_WORDS = new Set(['confirm', 'confirmation', 'confirmed', 'check', 'repeat', 'retype', 'verify', 'again']);
 const PASS_WORD_PARTS = new Set(['word', 'words', 'phrase']);
@@ -75,7 +75,7 @@ function fieldNamePartSensitive(value) {
   const tokens = fieldNameTokens(value);
   for (let index = 0; index < tokens.length; index += 1) {
     const base = tokens[index];
-    // password/passwd/passcode/passphrase/pwd anywhere in a word (0.7.1 #17 matches the
+    // password/passwd/passcode/passphrase/pwd anywhere in a word (the password rule matches the
     // substring): new_password2, password_confirmation, login-pwd, mypassword.
     if (PASSWORD_LIKE_TOKENS.some((like) => base.includes(like))) return true;
     if (base !== 'pass') continue;

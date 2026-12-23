@@ -5,7 +5,7 @@ import { assertUsableOut } from '../lib/output-target.mjs';
 import { COOPERATE_SYNC_FILTER_FLAGS } from '../lib/command-specs.mjs';
 
 /**
- * A6：`--match-text` 可重复（外部协议对齐）。cli/main.mjs 的 parseArgs 只把 REPEATABLE_FLAGS
+ * `--match-text` 可重复（兼容外部协议）。cli/main.mjs 的 parseArgs 只把 REPEATABLE_FLAGS
  * 里的 flag 收集成数组，match-text 目前只保留最后一次；这里从原始 argv 回扫补齐全部出现
  * （含 `--match-text=值` 写法），解析器已经给出数组时直接采用。空串按“未给”处理。
  */

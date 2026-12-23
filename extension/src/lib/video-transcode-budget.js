@@ -1,4 +1,4 @@
-// lib/video-transcode-budget.js —— 视频转码（重编码）的成本模型与预算决策（纯函数；第十一批-E）。
+// lib/video-transcode-budget.js —— 视频转码（重编码）的成本模型与预算决策（纯函数）。
 //
 // 背景：录制产物要么直接封装（不转码），要么为了“可播/更小/修丢帧”重编码。0.3.0 只有
 // “bitrate 降级”这一条（lib/video-budget.downgradeBitrate），没有回答：

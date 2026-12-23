@@ -69,7 +69,7 @@ export function createDebugBTools({ rpc, ensureSession, withSession, parseDurati
         const durationMs = Number.isInteger(args.duration_ms) ? args.duration_ms : parseDurationMs(args.duration);
         if (Number.isInteger(durationMs)) params.durationMs = durationMs;
         if (args.quality) params.quality = String(args.quality);
-  // R10：video.start 的协议 schema 还声明了 encoder/forceFrames 与录制预算（extension/src/video.js
+  // video.start 的协议 schema 还声明了 encoder/forceFrames 与录制预算（extension/src/video.js
   // 读取：encoder|forceFrames 决定编码路径，maxDurationMs/maxSegmentBytes/maxTotalBytes/maxConcurrent
   // 是预算），以前只转发 duration/quality（反向死参数）。未提供的保持省略。
         if (args.encoder !== undefined) params.encoder = String(args.encoder);
@@ -223,7 +223,7 @@ export function createDebugBTools({ rpc, ensureSession, withSession, parseDurati
       inputSchema: mcpInputSchema('wait-for-element'),
       async run(args) {
         const sessionId = await ensureSession(args);
-  // R10：wait-for-element 的协议 schema 有 stableRef/pollMs，以前只按 ref/selector 定位、轮询间隔
+  // wait-for-element 的协议 schema 有 stableRef/pollMs，以前只按 ref/selector 定位、轮询间隔
   // 固定（反向死参数）。只给 stable_ref 时不再拼出 selector:"undefined"，由扩展 side 的
   // dispatch（extension/src/dispatch.js:339）把 stableRef 换成当前 ref。
         const target = args.ref
@@ -245,7 +245,7 @@ export function createDebugBTools({ rpc, ensureSession, withSession, parseDurati
         properties: {
           session: { type: 'string' },
           policy: { type: 'string', enum: ['auto', 'strict', 'target'] },
- // A6（外部协议对齐）：match_text 允许单串 string 或多串 string[]（最多 20 串），原样转发给
+ // （兼容外部协议）：match_text 允许单串 string 或多串 string[]（最多 20 串），原样转发给
  // cooperate.sync 的 matchText（扩展侧 foldObservation 支持两种形态）。
           match_text: { type: ['string', 'array'], items: { type: 'string' }, maxItems: 20 },
           context_lines: { type: 'integer', minimum: 0, maximum: 20 },
@@ -270,7 +270,7 @@ export function createDebugBTools({ rpc, ensureSession, withSession, parseDurati
         if (Number.isInteger(args.context_lines)) params.contextLines = Math.max(0, Math.min(20, args.context_lines));
         if (Number.isInteger(args.max_tokens)) params.maxTokens = Math.max(1, args.max_tokens);
         const deadline = Date.now() + (Number.isInteger(args.timeout_ms) ? Math.max(1, Math.min(120000, args.timeout_ms)) : 5000);
-  // A5：timeout_ms 是整体预算，也要约束每次 rpc 的传输超时。此前不传第三参，
+  // timeout_ms 是整体预算，也要约束每次 rpc 的传输超时。此前不传第三参，
   // 传输层按默认 60s 掐断，调用方给 120s 也只能等 60s。每次取剩余预算（留 1s 余量），
   // 单次上限 60s、下限 1s（不把 0/负数传给传输层），三处 rpc 共用。
         const rpcTimeoutMs = () => Math.max(1000, Math.min(60000, deadline - Date.now() - 1000));

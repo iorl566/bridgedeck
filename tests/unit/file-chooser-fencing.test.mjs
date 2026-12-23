@@ -1,4 +1,4 @@
-// tests/unit/file-chooser-fencing.test.mjs —— file chooser 拦截的 fencing/TTL（site 审计 S8）。
+// tests/unit/file-chooser-fencing.test.mjs —— file chooser 拦截的 fencing/TTL。
 //
 // 行为断言：注入假 cdpSend/execPage/onEvent/sleep，只跑 extension/src/tools/file-transfer.js 的 upload，
 // 不起真浏览器。要求：TTL 到点/取消/异常路径都必须用 {enabled:false,cancel:true} 关闭拦截，

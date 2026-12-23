@@ -1,6 +1,6 @@
 // tests/unit/release-source-sync.test.mjs —— 协议生成物同步守卫（tools/source-guard.mjs 内）。
 //
-// W4-C 要求：docs/PROTOCOL-METHODS.md 的方法索引/特性门表/状态机表只能由
+// docs/PROTOCOL-METHODS.md 的方法索引/特性门表/状态机表只能由
 // tools/gen-protocol.mjs 生成，docs 更新只允许这张生成表。source-guard 现在会调用
 // 生成器 --check；本测试验证真实仓库 clean、以及“生成器报漂移时 source-guard 必须 fail”。
 import test from 'node:test';

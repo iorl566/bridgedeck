@@ -1,4 +1,4 @@
-// tests/unit/plan-shorthand.test.mjs —— 0.7.1 #10：`plan -- fill @e1 'Ada' click @e2` 与 `plan --stdin`。
+// tests/unit/plan-shorthand.test.mjs —— `plan -- fill @e1 'Ada' click @e2` 与 `plan --stdin`。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parsePlanScript, parsePlanTokens, tokenizePlanScript } from '../../cli/lib/plan-shorthand.mjs';

@@ -247,7 +247,7 @@ async function bitmapToDataUrl(bitmap) {
 }
 
 // ---------------------------------------------------------------------------
-// M3-shot：format/quality 由 viewport / region / element / 分块整页四个分支共同消费。
+// format/quality 由 viewport / region / element / 分块整页四个分支共同消费。
 // 规则：format 取 png|jpeg|webp；quality 只在 jpeg/webp 下生效，png + quality 忽略且不报错。
 // ---------------------------------------------------------------------------
 const SHOT_FORMATS = new Set(['png', 'jpeg', 'webp']);
@@ -332,7 +332,7 @@ function withShotFormat(result, shot) {
   return result.format === actual ? result : { ...result, format: actual };
 }
 
-// 页面被隐藏/不可读回时底层 CDP 失败的共同特征（与 0.6 基线一致，统一归为 page_hidden）。
+// 页面被隐藏/不可读回时底层 CDP 失败的共同特征（统一归为 page_hidden）。
 const PAGE_HIDDEN_PATTERN = /hidden|not visible|readback|not attached/i;
 
 /**
@@ -363,7 +363,7 @@ function isPageHiddenError(error) {
 }
 
 /**
- * 整页截图的可见性前置闸门（与 0.6 基线一致：page_hidden）：
+ * 整页截图的可见性前置闸门（page_hidden）：
  * chrome.tabs.get → chrome.windows.get，窗口 state === "minimized" 时直接拒绝，
  * 而不是等 captureScreenshot / captureVisibleTab 报模糊的 readback 失败。
  * windows.get 失败时降级继续（窗口可能已关闭，交给后续调用报真实错误）。

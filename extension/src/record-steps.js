@@ -19,17 +19,19 @@
 
 export const RECORD_STEP_VERSION = 2;
 export const RECORD_STEP_KINDS = Object.freeze(['action', 'observe', 'wait', 'branch', 'human-gate']);
-// 第三轮扩展字段：并发区（parallel）、取消域（cancel）、分支条件选项（branch.options）。
+// 扩展字段：并发区（parallel）、取消域（cancel）、分支条件选项（branch.options）。
 // 只有录制事件真的带了这些信息才会出现在 step 上；线性录制的 step 形状与 v2 完全一致。
 export const RECORD_STEP_EXTENSION_VERSION = 1;
 export const RECORD_STEP_EXTENSIONS = Object.freeze(['parallel', 'cancel', 'branchOptions']);
 
-const WRITE_KINDS = new Set(['click', 'input', 'select', 'file', 'dragstart', 'drop']);
+const WRITE_KINDS = new Set(['click', 'input', 'select', 'file', 'dragstart', 'drop', 'press']);
 const OBSERVE_KINDS = new Set(['state', 'media', 'text']);
 const BOUNDARY_KINDS = new Set(['navigate']);
-// F21（0.7.1 Fixed #21）：fill 的提交方式。suggestion = 从 autocomplete/combobox 选中项；
+// fill 的提交方式。suggestion = 从 autocomplete/combobox 选中项；
 // enter = Enter 选值/提交；blur = 失焦/change/点击别处。旧事件没有 commit 时不产出该字段。
 const FILL_COMMITS = new Set(['blur', 'enter', 'suggestion']);
+// press 的修饰键只保留这四种；顺序固定，便于签名与去重比较。
+const PRESS_MODIFIERS = Object.freeze(['alt', 'ctrl', 'meta', 'shift']);
 
 /** 32-bit FNV-1a：SW 里同步、确定、足够短；不用于安全场景。 */
 export function stableHash(text) {
@@ -53,6 +55,13 @@ function urlPath(url) {
   } catch {
     return '';
   }
+}
+
+/** press 修饰键规整：只保留 ctrl/meta/alt/shift，去重并按固定顺序输出；空数组表示不产出该字段。 */
+export function normalizePressModifiers(modifiers) {
+  if (!Array.isArray(modifiers)) return [];
+  const present = new Set(modifiers.map((item) => String(item || '').trim().toLowerCase()));
+  return PRESS_MODIFIERS.filter((item) => present.has(item));
 }
 
 /** 事件目标：selector 优先，其次可见文本/名字（与 run log 的 target 保持同形）。 */
@@ -182,9 +191,27 @@ export function classifyRecordEvent(event) {
       risk: 'browser_mutation', expect: null, humanGate: null, branch: null,
     };
   }
+  if (kind === 'press') {
+    // 键盘按键是写动作：回放时按键可能提交表单/触发导航，不允许自动重试。
+    // params 保留 key + 非空 modifiers + 目标字段；原始事件的 expects_navigation 只作只读元数据。
+    const key = textOf(event.key, 32);
+    const modifiers = normalizePressModifiers(event.modifiers);
+    const params = { key };
+    if (modifiers.length) params.modifiers = modifiers;
+    if (target) Object.assign(params, target);
+    return {
+      kind: 'action', type: 'action', method: 'press',
+      params,
+      target, idempotent: false,
+      fallback: { onError: 'stop', skipReason: '' },
+      risk: 'browser_mutation',
+      expect: null, humanGate: null, branch: null,
+      ...(event.expects_navigation === true ? { expects_navigation: true } : {}),
+    };
+  }
   if (kind === 'input') {
     const masked = String(event.value || '') === '********';
-    // F21：真实录制事件把输入控件类型放在 inputType（信封 type 已让给 bb.ops.event），
+    // 真实录制事件把输入控件类型放在 inputType（信封 type 已让给 bb.ops.event），
     // 直接调用 buildRecordStep 的旧事件/测试仍可传 type。
     const type = String(event.inputType || event.type || 'text').toLowerCase();
     const params = { ...(target || {}) };
@@ -356,9 +383,11 @@ export function buildRecordStep(event, context = {}) {
   if (skeleton.expect) step.expect = skeleton.expect;
   if (skeleton.humanGate) step.humanGate = skeleton.humanGate;
   if (skeleton.branch) step.branch = skeleton.branch;
-  // F21：仅当原始事件带合法 commit 时才出现（旧事件 step 形状不变）。
+  // 仅当原始事件带合法 commit 时才出现（旧事件 step 形状不变）。
   if (skeleton.commit) step.commit = skeleton.commit;
- // 第三轮扩展：并发区/取消域/分支条件选项（没有声明就完全不出现，step v2 形状不变）。
+  // press 的 Enter 可带 expects_navigation；只在为 true 时出现，旧事件形状不变。
+  if (skeleton.expects_navigation === true) step.expects_navigation = true;
+  // 扩展：并发区/取消域/分支条件选项（没有声明就完全不出现，step v2 形状不变）。
   attachStepExtensions(step, event);
   return step;
 }
@@ -370,7 +399,12 @@ export function stepSignature(step) {
   const value = step.method === 'fill' && step.params && step.params.value !== undefined
     ? '=' + String(step.params.value).slice(0, 80)
     : '';
-  return [step.kind || '', step.method || '', target, value].join('|');
+  const base = [step.kind || '', step.method || '', target, value].join('|');
+  // press 必须把 key（及修饰键）纳入签名：不同按键不能算同一动作，同键连按才触发重复提示。
+  if (step.method !== 'press') return base;
+  const key = step.params && step.params.key !== undefined ? String(step.params.key).slice(0, 32) : '';
+  const modifiers = step.params && Array.isArray(step.params.modifiers) ? step.params.modifiers.join(',') : '';
+  return base + '|key=' + key + (modifiers ? '|mods=' + modifiers : '');
 }
 
 /**

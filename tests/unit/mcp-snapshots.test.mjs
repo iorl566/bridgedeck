@@ -234,7 +234,7 @@ test('resources 注册表：写入落盘 + 新进程恢复 latest（observation/
   assert.ok(uris.includes('bridge://observation/s1'));
   assert.ok(uris.includes('bridge://debug/evidence/s1'));
   assert.ok(uris.includes('bridge://debug/journal/s1'));
-  // 快照 meta 能力位：支持订阅变更推送（W7-C 能力升级）
+  // 快照 meta 能力位：支持订阅变更推送（能力升级）
   assert.equal(observationMeta.capabilities.subscribe, true);
   assert.equal(observationMeta.capabilities.subscription.notification, 'notifications/resources/updated');
   assert.equal(observationMeta.capabilities.persistence, true);
@@ -395,7 +395,7 @@ test('journal 快照落盘后重启仍保留事件上限与阶段集合', () => 
 });
 
 // ---------------------------------------------------------------------------
-// W7-C 第 3 项：快照写锁（O_EXCL 重试 / 过期接管 / 降级）+ 损坏恢复
+// 快照写锁（O_EXCL 重试 / 过期接管 / 降级）+ 损坏恢复
 // ---------------------------------------------------------------------------
 test('写锁参数：默认值、只能收紧、可关闭、非法值回退', () => {
   const defaults = resolveSnapshotLock({});

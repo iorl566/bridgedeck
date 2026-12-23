@@ -1,6 +1,6 @@
 // lib/longshot-frame-reconcile.js —— 长截图的帧级对账（计划段 ↔ 落盘段/tile）（纯函数）。
 //
-// 第十批-D 已经补了：段规划（longshot-segments）、manifest hash 校验（longshot-manifest）、
+// 已经补了：段规划（longshot-segments）、manifest hash 校验（longshot-manifest）、
 // 恢复规划（longshot-recovery）、断点（longshot-resume）、分片视图（longshot-shard）。但它们
 // 回答的是“索引对不对”，不回答“帧（段/瓦片）本身的几何与角色对不对”：
 // * 段被夹取（drawY 越界）后仍按原 offset 拼 → 尾部/接缝错位，没人报；

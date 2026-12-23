@@ -1,6 +1,6 @@
 // mcp/approval-audit.mjs —— 审批分级决策 + 哈希链硬审计（approval receipt ledger）。
 //
-// 目标（第十一批-C ③：approval 分级与硬审计深化）：
+// 目标（approval 分级与硬审计深化）：
 // mcp/approval-grades.mjs 只回答“这个工具是什么等级”；真实审计还缺三件事：
 // 1. 决策记录：某次 tools/call 到底是被策略放行（not-required）、人工确认放行（approved）、
 //    环境关闭审批而放行（bypassed），还是被拦下（denied）——要可追溯、不可事后篡改；

@@ -221,7 +221,7 @@ BOOL_FLAGS.add('bundle');
 BOOL_FLAGS.add('apply');
 BOOL_FLAGS.add('move');
 BOOL_FLAGS.add('html5');
-// 兼容目标 0.5.0 CLI 参数对齐（M6-P0②）：click/drag/evaluate/extract/read/open/cancel/ledger。
+// CLI 参数兼容：click/drag/evaluate/extract/read/open/cancel/ledger。
 // 取值型参数必须在此注册，否则 parseArgs 会当作未知选项拒绝。
 VALUE_FLAGS.add('button');
 VALUE_FLAGS.add('click-count');
@@ -235,7 +235,7 @@ VALUE_FLAGS.add('wait-not');
 VALUE_FLAGS.add('timeout-ms');
 VALUE_FLAGS.add('rpc-id');
 VALUE_FLAGS.add('action');
-// A8 record await --recording：按录制 id 等待（取值型参数必须在此注册，否则解析器拒绝）。
+// record await --recording：按录制 id 等待（取值型参数必须在此注册，否则解析器拒绝）。
 VALUE_FLAGS.add('recording');
 VALUE_FLAGS.add('confirmation-timeout');
 BOOL_FLAGS.add('segmented');
@@ -249,7 +249,7 @@ BOOL_FLAGS.add('follow');
 BOOL_FLAGS.add('stdin');
 BOOL_FLAGS.add('compact');
 VALUE_FLAGS.add('text');
-// 第十一批 G：批处理 / 租约裁决 / status --views 的新参数（只增不改）。
+// 批处理 / 租约裁决 / status --views 的新参数（只增不改）。
 for (const name of ['views', 'items', 'on-error', 'concurrency', 'retries', 'batch-id', 'strategy']) VALUE_FLAGS.add(name);
 BOOL_FLAGS.add('include-clean');
 
@@ -515,7 +515,7 @@ function currentProtocolVersion() {
 }
 
 /**
- * R9/A12：daemon.json 的 protocol 能否复用。
+ * daemon.json 的 protocol 能否复用。
  * - 旧 daemon.json 没有 protocol 字段 → 按兼容处理（旧 daemon 仍可用）；
  * - 有字段但与当前协议跨 major / 无法解析 → 不兼容，调用方必须删缓存走 live 探测，
  *   而不是拿过期缓存去撞 wire 闸门。
@@ -560,7 +560,7 @@ function removeDaemonJson(info) {
 /** 找正在运行的 daemon：daemon.json 优先，其次探测候选端口（daemon.json 丢失的兜底）。 */
 async function locateDaemon({ probeOrphan = PROBE_ORPHAN } = {}) {
   const info = readDaemonInfo();
-  // R9/A12：协议不兼容的缓存不可信 —— 删掉后按 live 探测走，不用它去撞 wire 闸门。
+  // 协议不兼容的缓存不可信 —— 删掉后按 live 探测走，不用它去撞 wire 闸门。
   const infoUsable = info ? await daemonInfoProtocolCompatible(info) : false;
   if (info && !infoUsable) removeDaemonJson(info);
   if (info && infoUsable) {
@@ -652,7 +652,7 @@ async function ensureDaemon() {
   if (daemonInfo) return daemonInfo;
  // 快路径：daemon.json 存在、协议兼容且 pid 存活时直接使用，省掉每次命令的 /health 往返。
  // 连接失败（daemon 崩溃留下的残留文件）由 callRpc 清缓存后走完整探测；
- // 协议不兼容（R9/A12）则先删缓存再走 locateDaemon 的 live 探测，不拿旧缓存赌 wire。
+ // 协议不兼容则先删缓存再走 locateDaemon 的 live 探测，不拿旧缓存赌 wire。
   const cached = readDaemonInfo();
   const cachedUsable = cached ? await daemonInfoProtocolCompatible(cached) : false;
   if (cached && !cachedUsable) removeDaemonJson(cached);
@@ -953,7 +953,7 @@ const __cmdDaemonCtx = {
   isJson: () => jsonMode,
   print,
   daemonLog: daemonLogCommands.cmdDaemonLog,
- // 第十一批 G：`bridge daemon batch ...` / `bridge daemon lease ...` 子命令（真实 RPC 消费）。
+ // `bridge daemon batch ...` / `bridge daemon lease ...` 子命令（真实 RPC 消费）。
   cmdBatch: createBatchCommand({
     callRpc, timeoutOf, outputFailure, outputJsonBody, emitJson, isJson: () => jsonMode, print, ArgError,
   }),
@@ -2223,7 +2223,7 @@ async function main(argv) {
   }
   const parsed = parseArgs(argv);
   const flags = parsed.flags;
-  // 0.7.1 对齐（C7）：命令/子命令别名（goto、eval/js、scroll、wait、back/forward、tab ls/rm/switch），
+  // 命令/子命令别名（goto、eval/js、scroll、wait、back/forward、tab ls/rm/switch），
   // 在帮助、参数校验与派发之前统一归一，避免别名绕过契约校验。
   const pos = normalizeCommandAliases(parsed.pos);
   traceStartup('args-parsed');

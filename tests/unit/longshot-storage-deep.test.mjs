@@ -1,5 +1,5 @@
 // tests/unit/longshot-storage-deep.test.mjs
-// 第十一批-E 深度：长截图“帧对账 → 重绘目标 → 分片恢复 → 压缩/配额”整链场景。
+// 深度：长截图“帧对账 → 重绘目标 → 分片恢复 → 压缩/配额”整链场景。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 

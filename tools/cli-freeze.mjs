@@ -7,7 +7,7 @@
 // flag/positional/risk/usage）。冻结后用于：
 //   1. 帮助/文档文本单一来源；
 //   2. 发布前命令面漂移校验（`--check`）；
-//   3. 契约快照与 `protocol/cli-commands.json`、`protocol/cli-flags.json` 对齐。
+//   3. 契约快照与 `protocol/cli-commands.json`、`protocol/cli-flags.json` 保持一致。
 //
 // 用法：
 //   node tools/cli-freeze.mjs            # 生成 protocol/cli-commands.json

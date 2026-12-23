@@ -1,5 +1,5 @@
 // cli/commands/read-drag.mjs —— read/drag/wheel/blur（从 bridge 拆出）。
-// 0.7.1 C6：read 人类可读表格默认 8KiB 上限（--full 取消 / --out 保存完整文本 / --json 完整）。
+// read 人类可读表格默认 8KiB 上限（--full 取消 / --out 保存完整文本 / --json 完整）。
 import { OUTPUT_LIMITS, capHumanText, formatBytesShort, humanBudget } from '../lib/output-budget.mjs';
 import { assertUsableOut, writeFileNoReplace } from '../lib/output-target.mjs';
 
@@ -37,9 +37,9 @@ function fieldFlags(field) {
       return 0;
     }
     const params = withControl(flags, {});
- // C6：--out 目标在触达 daemon 前本地校验（坏路径/目录直接报 E_BAD_ARG，不发 RPC）。
+ // --out 目标在触达 daemon 前本地校验（坏路径/目录直接报 E_BAD_ARG，不发 RPC）。
     const outTarget = flags.out !== undefined ? assertUsableOut(flags.out) : null;
- // 兼容目标 read --max-nodes / --max-bytes：真实进入 read 协议参数（daemon 侧按上限截断结果）。
+ // 兼容参数 read --max-nodes / --max-bytes：真实进入 read 协议参数（daemon 侧按上限截断结果）。
     if (flags['max-nodes'] !== undefined) params.maxNodes = intFlag(flags, 'max-nodes', { min: 1 });
     if (flags['max-bytes'] !== undefined) params.maxBytes = intFlag(flags, 'max-bytes', { min: 1 });
     if (flags['expect-revision'] !== undefined) {
@@ -85,7 +85,7 @@ function fieldFlags(field) {
       )
       : '(没有可读字段)';
     if (outTarget !== null) {
-      // C6：--out 把完整人类文本（不套 8KiB 上限）落盘，stdout 只打印保存路径/摘要。
+      // --out 把完整人类文本（不套 8KiB 上限）落盘，stdout 只打印保存路径/摘要。
       const content = tableText + '\n';
       const written = writeFileNoReplace(outTarget, content, {
         overwrite: flags.overwrite === true,
@@ -106,7 +106,7 @@ function fieldFlags(field) {
       }
       return 0;
     }
-    // C6：人类可读表格默认 8KiB 上限；--full 取消上限（--max-bytes 等显式参数仍照旧透传）。
+    // 人类可读表格默认 8KiB 上限；--full 取消上限（--max-bytes 等显式参数仍照旧透传）。
     const capped = capHumanText(
       tableText,
       humanBudget(flags, OUTPUT_LIMITS.readHumanBytes),
@@ -116,6 +116,9 @@ function fieldFlags(field) {
       },
     );
     print(capped.text);
+    if (result.truncated === true || Number(result.omittedNodes) > 0) {
+      print('注意：daemon 已按 --max-nodes/--max-bytes 截断结果（省略 ' + (Number(result.omittedNodes) || 0) + ' 个字段）；--json 可查看 limits/omittedNodes。');
+    }
     return 0;
   }
   async function cmdDrag(flags, pos) {
@@ -149,14 +152,14 @@ function fieldFlags(field) {
       throw new ArgError('drag 需要 --to <ref|selector>、--dx/--dy，或 --image-dx/--image-dy');
     }
     if (flags.mode !== undefined) params.mode = String(flags.mode);
- // 兼容目标 drag --observation-id：显式观察基线（visual/untargeted 动作），并复用为 strict 策略的
+ // 兼容参数 drag --observation-id：显式观察基线（visual/untargeted 动作），并复用为 strict 策略的
  // observation 上下文（扩展 control.js 只认 params.observation）。
     if (flags['observation-id'] !== undefined) {
       const observationId = String(flags['observation-id']);
       params.observationId = observationId;
       if (params.observation === undefined) params.observation = observationId;
     }
- // 兼容目标 drag --button：left|middle|right，真实进入 drag 协议参数（扩展 trusted 路径按 button 分流）。
+ // 兼容参数 drag --button：left|middle|right，真实进入 drag 协议参数（扩展 trusted 路径按 button 分流）。
     if (flags.button !== undefined) {
       const button = String(flags.button).toLowerCase();
       if (!['left', 'middle', 'right'].includes(button)) {

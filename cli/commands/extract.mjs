@@ -75,7 +75,7 @@ export function createExtractCommand({
     }
     const maxCells = intFlag(flags, 'max-cells', { min: 1 });
     if (maxCells !== undefined) base.maxCells = maxCells;
- // 兼容目标 extract --max-columns：真实进入 extract 协议参数；daemon 在返回前按列截断
+ // 兼容参数 extract --max-columns：真实进入 extract 协议参数；daemon 在返回前按列截断
  // （table 结果 columns/rows 同步裁剪并带 truncated/limits 证据）。
     const maxColumns = intFlag(flags, 'max-columns', { min: 1 });
     if (maxColumns !== undefined) base.maxColumns = maxColumns;
@@ -201,7 +201,7 @@ export function createExtractCommand({
         print('(没有可导出的表格/列表)');
         return 0;
       }
-      // C6：discover 人类摘要默认 12KiB 上限；--full 取消上限（--json 保留完整 targets）。
+      // discover 人类摘要默认 12KiB 上限；--full 取消上限（--json 保留完整 targets）。
       const table = renderTable(
         ['id', 'kind', 'label', 'rows', 'columns'],
         targets.map((target) => [String(target.id), target.kind, truncateText(target.label, 40), String(target.rows), String(target.columns)]),
@@ -258,7 +258,7 @@ export function createExtractCommand({
       emitJson(body);
       return 0;
     }
-    // C6：人类可读摘要（默认已省略 row_sources）套 12KiB 上限；--full 取消上限，--json 保留完整结果。
+    // 人类可读摘要（默认已省略 row_sources）套 12KiB 上限；--full 取消上限，--json 保留完整结果。
     const humanText = JSON.stringify({
       kind: result.kind,
       columns: result.columns,

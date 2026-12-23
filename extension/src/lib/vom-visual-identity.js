@@ -194,7 +194,7 @@ function uniqueVoId(base, used) {
 
 /**
  * 给视觉对象分配稳定身份，并与上一轮观察做变化匹配。
- * @param {object[]} objects 本轮 visualObjects
+ * @param {object[]} objects 当前观察的 visualObjects
  * @param {{previous?:object[], revision?:number|null, documentId?:string|null, limits?:object}} [options]
  */
 export function assignVisualIdentity(objects, options = {}) {

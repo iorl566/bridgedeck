@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// bin/mcp-core.mjs —— `BB_MCP_BIN=node|rust` 实验开关（Phase 2）。
+// bin/mcp-core.mjs —— `BB_MCP_BIN=node|rust` 实验开关。
 //
 // 与 `bin/bridge-core.mjs` 同一思路：**不改** `mcp-config.mjs` 生成的默认 MCP 配置，
 // 也不改 `package.json`；想试 Rust MCP 就显式设环境变量。

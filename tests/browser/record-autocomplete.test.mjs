@@ -1,5 +1,5 @@
-// tests/browser/record-autocomplete.test.mjs —— F21（0.7.1 对齐 #21）真实浏览器夹具。
-// 真实加载 content/record-capture.js，用真实 DOM 事件覆盖 autocomplete/combobox 选值场景。
+// tests/browser/record-autocomplete.test.mjs —— 真实浏览器夹具。
+// 真实加载 content/record-capture.js，用真实 DOM 事件覆盖 autocomplete/combobox 选值与键盘 press 场景。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { findBrowser, runHeadlessPage } from '../../tools/lib/overlay-dom-harness.mjs';
@@ -14,6 +14,6 @@ test('真实 Chromium：录制 autocomplete/combobox 选值（click/mousedown/En
     result.title + (result.stderr ? ' | ' + String(result.stderr).slice(0, 400) : ''),
   );
   const count = Number(/^RECORD_AUTOCOMPLETE_OK:(\d+)$/.exec(result.title)[1]);
-  // 13 个场景 + 密码场景：每场景至少断言 步骤 + trace（额外断言见夹具）。
-  assert.ok(count >= 26, '断言数过少：' + count);
+  // 场景表每个场景断言 步骤 + trace 各一次（额外断言见夹具）。
+  assert.ok(count >= 40, '断言数过少：' + count);
 });

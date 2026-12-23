@@ -1,4 +1,4 @@
-// tests/unit/network-pass-redaction.test.mjs —— F19（对齐 0.7.1 基线 #19）：
+// tests/unit/network-pass-redaction.test.mjs —— 
 // 调试网络证据不能漏掉登录表单的 pass 字段（部分站点只写 pass），
 // 同时覆盖 current_pass、userPass、db-pass、pass1/password1/new_password2、
 // pass_confirmation 等组合/确认写法；passport、bypass、pass_through 等普通词保留。
@@ -173,7 +173,7 @@ test('redactBody：JSON 嵌套对象/数组、驼峰、连字符与大小写键�
 
 test('redactBody：收窄 pass 不回归既有 token/secret/cookie/authorization 文本脱敏', () => {
   // 旧版文本回退按词根结尾命中（csrf_token、x-auth-token、my_secret、set-cookie…），
-  // 收窄 pass 后必须保持；否则 F19 会把既有 token 脱敏弄丢。
+  // 收窄 pass 后必须保持；否则会把既有 token 脱敏弄丢。
   for (const [input, expected] of [
     ['csrf_token=CSRF_VALUE&x=1', 'csrf_token=[redacted]&x=1'],
     ['x-auth-token=AUTH_VALUE&x=1', 'x-auth-token=[redacted]&x=1'],

@@ -211,7 +211,7 @@ ERROR_CODES = frozenset({
 # error-codes:end
 
 # ---------------------------------------------------------------------------
-# W4-A：协议能力契约（feature floor / 方法特性门 / 参数级门 / 分页标记 / 恢复建议）
+# 协议能力契约（feature floor / 方法特性门 / 参数级门 / 分页标记 / 恢复建议）
 #
 # 这些表由 lib/method-catalog.mjs、lib/error-codes.mjs 单一来源生成并校验：
 # tests/unit/sdk-python-contract.test.mjs 解析下面的 begin/end 块，与 Node/Python
@@ -380,7 +380,7 @@ PROTOCOL_BASELINE = '1.9'
 PROTOCOL_UNSUPPORTED = 'E_PROTOCOL_UNSUPPORTED'
 
 # ---------------------------------------------------------------------------
-# 工具级调用面（W5-A 第 3 项）：92 个 MCP 工具目录 + 本地参数校验 + 审批/超时/分页。
+# 工具级调用面：92 个 MCP 工具目录 + 本地参数校验 + 审批/超时/分页。
 #
 # 数据块由 sdk/python/gen-tool-catalog.mjs 从 sdk/tool-catalog.mjs（单一来源）生成：
 #   node sdk/python/gen-tool-catalog.mjs --check   # 漂移门禁
@@ -2516,7 +2516,7 @@ class McpToolClient:
         self.capabilities: Dict[str, Any] = {}
         self.connected = False
         self._closed = False
-        # 本地订阅记录（W7-C）：server 的订阅集合是本连接级；这里只是给调用方一个可查询的镜像。
+        # 本地订阅记录：server 的订阅集合是本连接级；这里只是给调用方一个可查询的镜像。
         self.subscriptions: set = set()
         self._resource_handlers: List[Any] = []
 
@@ -2602,7 +2602,7 @@ class McpToolClient:
         result = self.transport.request("resources/read", {"uri": str(uri)}, timeout=self.timeout)
         return result or {}
 
-    # -- 资源订阅（W7-C：与 MCP resources/subscribe 对齐）--------------------
+    # -- 资源订阅（与 MCP resources/subscribe 对齐）--------------------
     def subscribe_resource(self, uri: str) -> Dict[str, Any]:
         """订阅资源变更（resources/subscribe），返回 server 的订阅报告。
 
@@ -2893,7 +2893,7 @@ class McpToolClient:
         except Exception:  # noqa: BLE001 - 进度回调失败不应中断工具调用
             pass
 
-    # -- 第十批-B：重试 / 分页迭代 / 并发 / 补全 ---------------------------------
+    # -- 重试 / 分页迭代 / 并发 / 补全 ---------------------------------
     def call_tool_with_retry(self, name: str, args: Optional[Dict[str, Any]] = None,
                              max_attempts: Optional[int] = None,
                              on_retry: Optional[Any] = None,
@@ -3362,7 +3362,7 @@ class BrowserBridge:
         client.close()
         return {"ok": True, "closed": True}
 
-    # -- 资源订阅（W7-C）---------------------------------------------------
+    # -- 资源订阅---------------------------------------------------
     def subscribe_resource(self, uri: str) -> Dict[str, Any]:
         """订阅资源变更（懒创建 MCP 工具客户端；订阅随连接断开清理）。"""
         return self.tool_client().connect().subscribe_resource(uri)
@@ -3451,7 +3451,7 @@ def write_data_url(path: Union[str, Path], data_url: str) -> Path:
 
 
 # =============================================================================
-# 第十批-B：错误恢复映射 / 重试 / 进度追踪 / 取消作用域 / 全部 MCP 工具覆盖审计
+# 错误恢复映射 / 重试 / 进度追踪 / 取消作用域 / 全部 MCP 工具覆盖审计
 #
 # 这些能力与 Node 侧一一对齐：
 #   - mcp/error-map.mjs      → ERROR_FAMILIES / error_family / retry_plan / retry_delay_ms

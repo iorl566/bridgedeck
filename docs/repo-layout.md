@@ -31,9 +31,9 @@ AGENT_INSTALL.md / install*.{sh,ps1} / uninstall*.{sh,ps1} / LICENSE / README.md
 | 类别 | 路径 | 原因 |
 | --- | --- | --- |
 | 实测产物 | `reports/` | 门禁/性能/soak 的机器可读结果，可本地重跑 |
-| 内部材料 | `docs/analysis/`（以及阶段/迁移/soak/性能/对齐/决策类报告） | 过程记录，不是用户文档；统一放 `docs/analysis/`（其下全部忽略） |
-| 协议快照 | `protocol/*0.6/` | 内部迁移快照/元数据，不随产品发布 |
-| 迁移镜像 | `apps/`、`crates/`、`packages/`、`Cargo.*`、`pnpm-lock.yaml`、`rust-*.toml`、`.cargo/`、`ci/rust/`、`tools/migration/`、`rust-ci.yml`、旧 Rust 打包工具 | 0.4 基线的遗留栈；0.4.5 产品为 Node-only |
+| 内部材料 | `docs/analysis/`（以及阶段/迁移/soak/性能/决策类报告） | 过程记录，不是用户文档；统一放 `docs/analysis/`（其下全部忽略） |
+| 协议快照 | `protocol/internal-*/` | 内部迁移快照/元数据，不随产品发布 |
+| 旧版镜像 | `apps/`、`crates/`、`packages/`、`Cargo.*`、`pnpm-lock.yaml`、`rust-*.toml`、`.cargo/`、`ci/rust/`、`tools/migration/`、`rust-ci.yml`、旧打包工具 | 旧版遗留栈；当前产品为 Node-only |
 | 设计过程图/未引用图 | `docs/assets/` 中未被 README/安装页/文档引用的图片 | 过程材料；`docs/assets` 只保留实际引用的 4 个文件（见 `repo-clean` 的 `DOC_ASSET_ALLOWLIST`） |
 | 临时产物 | `.tmp*`、`*.log`、`ref/`、`.ref/`、`target/`、`.toolchains/`、`dist/`、`node_modules/`（`vendor/quickjs/node_modules/@jitl` 例外，属运行时） | 本地临时/依赖 |
 
@@ -64,4 +64,4 @@ git push
 
 `node tools/repo-clean.mjs --apply` 在有 git 时会直接执行上面的移除；没有 git 时会生成 `repo-clean-commands.txt`（已 gitignore）。
 
-清理完成后：跟踪文件 **1962**，根目录只剩产品目录与用户文档；内部过程材料统一放本地 `docs/analysis/`。
+清理完成后：跟踪文件 **1964**，根目录只剩产品目录与用户文档；内部过程材料统一放本地 `docs/analysis/`。

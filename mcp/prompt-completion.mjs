@@ -1,6 +1,6 @@
 // mcp/prompt-completion.mjs —— prompt 参数的“目录感知补全”（枚举之外的动态候选来源）。
 //
-// 目标（第十一批-C ②：参数补全深化）：
+// 目标（参数补全深化）：
 // mcp/completion.mjs 已支持枚举参数（har_analysis.focus 等）与资源模板变量补全，但 prompt 里
 // 还有一批参数天然有动态候选、此前却被当成自由文本：
 // - cooperation_handoff.session / recipe_from_session.session：其实可以补出已知会话 id；

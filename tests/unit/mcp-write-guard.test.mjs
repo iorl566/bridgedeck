@@ -1,4 +1,4 @@
-// tests/unit/mcp-write-guard.test.mjs —— MCP 落盘工具的覆盖保护（reports/gap/mcp.json M7-P0）。
+// tests/unit/mcp-write-guard.test.mjs —— MCP 落盘工具的覆盖保护。
 //
 // browser_screenshot / browser_pdf / browser_longshot_recover 过去先 RPC 再无条件
 // writeFileSync，目标已存在时会静默覆盖；调用方也无法表达“不覆盖”。

@@ -35,7 +35,7 @@ const { guardActionRowAnchor, readRowAnchorFacts } = await import('../../extensi
 
 const read = (rel) => readFileSync(new URL('../../' + rel, import.meta.url), 'utf8');
 
-/** W1 契约形状的 observe anchor（camelCase + role/tag）。 */
+/** 契约形状的 observe anchor（camelCase + role/tag）。 */
 function observedAnchor(patch = {}) {
   return {
     ariaRowIndex: 12,

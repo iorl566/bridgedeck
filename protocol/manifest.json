@@ -29,7 +29,7 @@
     "tools": 100
   },
   "documentedDrift": [],
-  "generatedAt": "2026-12-23T04:21:15.944Z",
+  "generatedAt": "2026-12-23T05:57:46.123Z",
   "generator": "tools/protocol-freeze.mjs",
   "minCompatible": "2.0",
   "protocolCurrent": "2.0",
@@ -41,14 +41,14 @@
       "sha256": "7a2bb460651b59466511d80e59a0cc632dbb8e87108700b69dbba75b4a44ae8b"
     },
     {
-      "bytes": 105027,
+      "bytes": 104879,
       "path": "lib/method-catalog.mjs",
-      "sha256": "3389cdfa58070bbee95d9775686ec51c7494a1ce7f11eae8866da9d32a95cc6b"
+      "sha256": "644029e1e9255e6c2a5511d676f87d2c354f115c0dae989f6f0073bc89a7e24b"
     },
     {
-      "bytes": 4637,
+      "bytes": 4512,
       "path": "mcp/tool-methods.mjs",
-      "sha256": "f0336b3203e978a6be8e717d207eef421471236c478bd7fa75c5e523facb98f7"
+      "sha256": "83c988097167adb1da840772b2e27c38205b31bcf1c1a74b322cd4343423809e"
     }
   ]
 }

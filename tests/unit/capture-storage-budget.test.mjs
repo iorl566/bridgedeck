@@ -1,5 +1,5 @@
 // tests/unit/capture-storage-budget.test.mjs
-// 第十一批-E：采集产物存储预算/配额/淘汰（lib/capture-storage-budget.js）。
+// 采集产物存储预算/配额/淘汰（lib/capture-storage-budget.js）。
 // 覆盖：预算归一化、kind 归一、足迹估算、用量汇总、压力等级、份额、淘汰选择
 //       （保护未封版/pinned/新鲜）、决策 accept/warn/evict/reject、wire/describe。
 import test from 'node:test';

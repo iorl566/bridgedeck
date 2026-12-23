@@ -25,7 +25,7 @@ jobs:
         run: node tools/source-guard.mjs
       - name: Release brand scan
         run: node tools/release-brand-scan.mjs
-      - name: Product name check (reference + third-party names)
+      - name: Product name check
         run: node tools/product-name-check.mjs
       - name: Repo hygiene check (unrelated docs / assets / legacy files)
         run: node tools/repo-clean.mjs --check
@@ -74,7 +74,7 @@ jobs:
         run: node tools/deps-audit.mjs --check
       - name: Vendor leak (source)
         run: node tools/check-vendor-leak.mjs
-      - name: Product name check (reference + third-party names)
+      - name: Product name check
         run: node tools/product-name-check.mjs
       - name: Repo hygiene check (unrelated docs / assets / legacy files)
         run: node tools/repo-clean.mjs --check

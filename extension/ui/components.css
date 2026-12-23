@@ -164,7 +164,7 @@ textarea:focus {
   opacity: .9;
 }
 
-/* 空态/状态块：与兼容目标同类的“虚线大卡片”产品化空态 */
+/* 空态/状态块：“虚线大卡片”产品化空态 */
 .state-block {
   border: 1.5px dashed var(--bd-border, #e2e8f0);
   border-radius: 16px;

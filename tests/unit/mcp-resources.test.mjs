@@ -62,7 +62,7 @@ test('静态资源与模板：技能主文档 / 协议摘要 / 观察入口 / �
     'bridge://debug/journal/{session}',
   ]);
   assert.ok(listSkillReferences().length >= 10);
-  // 能力声明：subscribe=true（W7-C 能力升级）+ 分页参数单一来源
+  // 能力声明：subscribe=true（能力升级）+ 分页参数单一来源
   assert.deepEqual(registry.capabilities, RESOURCE_CAPABILITIES);
   assert.equal(registry.capabilities.subscribe, true);
   assert.equal(registry.capabilities.subscription.notification, 'notifications/resources/updated');
@@ -311,7 +311,7 @@ test('recordToolResult：工具成功后回填 observation/evidence/journal 快�
 });
 
 // ---------------------------------------------------------------------------
-// W7-C：快照更新事件（订阅推送的唯一事件源）
+// 快照更新事件（订阅推送的唯一事件源）
 // ---------------------------------------------------------------------------
 test('快照更新事件：记录/淘汰/剪枝都产生带 URI 的 update 事件', () => {
   const events = [];

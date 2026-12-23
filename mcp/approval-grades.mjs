@@ -1,6 +1,6 @@
 // mcp/approval-grades.mjs —— 工具审批分级（approval grade）与可解释性/一致性审计。
 //
-// 目标（第十批-B ①：工具 annotations 与 approval 分级）：现有 mcp/tool-policy.mjs 只给
+// 目标（工具 annotations 与 approval 分级）：现有 mcp/tool-policy.mjs 只给
 // 一个布尔 `approvalRequired`。真实使用里三档语义不同，客户端/人工审核需要区分：
 // - none ：read/mutate 工具，不需要确认（observe/click/goto ...）；
 // - confirm ：destructive 工具，默认要求确认；BB_MCP_APPROVAL=off 时可在本地自动化里关闭

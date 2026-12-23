@@ -1,4 +1,4 @@
-// R22：select/fill 目标语义错误码不再被 bridgeError 降级成 E_INTERNAL。
+// select/fill 目标语义错误码不再被 bridgeError 降级成 E_INTERNAL。
 // 背景：protocol/errors.json 已登记 E_TARGET_NOT_FILLABLE / E_NOT_SELECT，
 // 但 extension/src/errors.js 的 KNOWN_CODES 漏了它们 → page-lib 的 E_TARGET_NOT_FILLABLE
 // 经 execPage 变成 E_INTERNAL，fill-actions 的 select 分支（selectProgrammaticFill）不可达。

@@ -1,4 +1,4 @@
-// tests/unit/trace-viewer-deep.test.mjs —— W5-B：trace viewer 深度渲染（span 树 / 关键路径 /
+// tests/unit/trace-viewer-deep.test.mjs —— trace viewer 深度渲染（span 树 / 关键路径 /
 // 因果链 / 分页 / HTML 转义 / 大数据保护）。只测行为，不断言实现细节的形状。
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -44,7 +44,7 @@ function treeTrace() {
     ],
     spans: [
       span('s1', { name: 'Task', tsMs: 0, durMs: 100, selfMs: 20, childCount: 3 }),
-      span('s2', { name: 'Paint', parentId: 's1', tsMs: 10, durMs: 30, selfMs: 30, depth: 1, frame: { frameId: 'F1' } }),
+      span('s2', { name: 'Paint', parentId: 's1', tsMs: 10, durMs: 30, selfMs: 30, depth: 1, frame: { frameId: 'frame-1' } }),
       span('s3', { name: 'Layout', parentId: 's1', tsMs: 20, durMs: 20, selfMs: 20, depth: 1 }),
       span('s4', { name: 'Script', parentId: 's1', tsMs: 30, durMs: 50, selfMs: 30, depth: 1 }),
       span('s5', { name: 'Nested', parentId: 's4', tsMs: 35, durMs: 20, selfMs: 20, depth: 2 }),
@@ -56,20 +56,20 @@ function treeTrace() {
       truncated: false,
       dropped: 0,
       selfTotalMs: 120,
-      byFrame: [{ key: 'F1', count: 1, selfMs: 30 }],
+      byFrame: [{ key: 'frame-1', count: 1, selfMs: 30 }],
       criticalPath: {
         totalMs: 100,
         spanCount: 3,
         metric: 'self',
-        framePath: ['F1'],
+        framePath: ['frame-1'],
         path: [
           { name: 'Task', cat: 'toplevel', durMs: 100, selfMs: 20, frame: null },
-          { name: 'Script', cat: 'devtools.timeline', durMs: 50, selfMs: 30, frame: { frameId: 'F1' } },
+          { name: 'Script', cat: 'devtools.timeline', durMs: 50, selfMs: 30, frame: { frameId: 'frame-1' } },
           { name: 'Nested', cat: 'devtools.timeline', durMs: 20, selfMs: 20, frame: null },
         ],
       },
     },
-    frames: [{ frameId: 'F1', depth: 1, url: 'https://example.test/frame', stepCount: 2 }],
+    frames: [{ frameId: 'frame-1', depth: 1, url: 'https://example.test/frame', stepCount: 2 }],
     causalChains: [
       { id: 'c1', steps: [1, 2], inferred: false },
       { id: 'c2', steps: [1, 99], inferred: true, reason: 'time-linear <inferred>' },
@@ -282,7 +282,7 @@ test('renderTraceReport：stats 是真实渲染证据（分页/关键路径/展�
   assert.equal(report.stats.spans.total, 5);
   assert.equal(report.stats.steps.total, 2);
   assert.equal(report.stats.criticalPath.totalMs, 100);
-  assert.deepEqual(report.stats.criticalPath.framePath, ['F1']);
+  assert.deepEqual(report.stats.criticalPath.framePath, ['frame-1']);
   assert.equal(report.stats.degraded, false);
   assert.equal(report.stats.fallback, false);
 });

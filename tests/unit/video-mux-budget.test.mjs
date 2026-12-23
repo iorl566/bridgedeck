@@ -1,5 +1,5 @@
 // tests/unit/video-mux-budget.test.mjs
-// 第十一批-E：视频封装预算（lib/video-mux-budget.js）。
+// 视频封装预算（lib/video-mux-budget.js）。
 // 覆盖：关键帧对齐、容器开销估算、封装规划（分片/尾部合并/预算结论/建议分片）、
 //       计划自检、分片索引、wire/describe。
 import test from 'node:test';

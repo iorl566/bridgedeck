@@ -196,7 +196,7 @@ export function verifyPlan(plan, options = {}) {
   let targetDetail = targetsOk ? '目标计划结构合法' : targetCheck.issues.slice(0, 4).map((issue) => issue.code).join(',');
   const targetSummary = summarizeTargetPlan(plan && plan.targets);
   if (config.strict) {
- // strict 以“逐步状态”为准，而不是汇总计数（汇总可能被兼容目标改写或未刷新）。
+ // strict 以“逐步状态”为准，而不是汇总计数（汇总可能被外部改写或未刷新）。
     const targetSteps = plan && plan.targets && Array.isArray(plan.targets.steps) ? plan.targets.steps : [];
     const strictBad = targetSteps.filter((item) => item && (item.status === 'ambiguous' || item.status === 'missing' || item.status === 'forbidden')).length;
     if (strictBad > 0) {

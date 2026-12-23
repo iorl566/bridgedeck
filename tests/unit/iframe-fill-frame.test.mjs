@@ -1,4 +1,4 @@
-// B#20 / B#17：fill 的 frameId 贯通（fill-focus / fill-select-contents / fill-clear-editor / fill-verify / point）、
+// fill 的 frameId 贯通（fill-focus / fill-select-contents / fill-clear-editor / fill-verify / point）、
 // iframe body 编辑宿主 hasFocus 后台冲刷、空值删除、空编辑器先判空、自管模型编辑器式选区替换、--no-clear 追加、caret 拒绝回退。
 import test from 'node:test';
 import assert from 'node:assert/strict';

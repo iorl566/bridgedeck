@@ -293,7 +293,7 @@ table { border-collapse: collapse; width: 100%; }
 .kv-list { display: grid; gap: 4px; }
 .detail-panel { margin-top: 10px; }
 
-/* ---------- 第十一批 F：旧页面导出/导入工具（lib/page-tools.js） ----------
+/* ---------- 旧页面导出/导入工具（lib/page-tools.js） ----------
  * 只补工具栏的间距与状态色，按钮复用既有 .btn；颜色全部走 token，
  * 物理方向属性为零（布局用 flex + 逻辑边距），RTL 自动镜像。 */
 .io-inline-tools {

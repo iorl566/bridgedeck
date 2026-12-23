@@ -1,9 +1,9 @@
 // src/longshot-render.js —— 拼接画布布局（纯函数，便于单测）。
 //
-// 第十批-D：在既有 layoutCanvas/planStitch 之上接 lib/longshot-stitch 的覆盖分析
+// 在既有 layoutCanvas/planStitch 之上接 lib/longshot-stitch 的覆盖分析
 // （缺口/重叠/尾部未覆盖/夹取证据）。既有字段 width/height/placements 完全不变，
 // 只新增 coverage/stitch 两个字段，默认路径（screenshot.captureFullPage）行为不变。
-// 第十一批-E：继续**只加字段**接帧级对账与重绘计划：
+// 继续**只加字段**接帧级对账与重绘计划：
 // * frames —— 布局帧 ↔ 期望帧的对账摘要（来自 lib/longshot-frame-reconcile）；
 // * repaint —— 由对账结论派生的重绘计划（来自 lib/longshot-repaint，默认 skip）。
 import { analyzePlacements, stitchWire, describeStitch, planRenderLayout } from './lib/longshot-stitch.js';
@@ -26,7 +26,7 @@ export function layoutCanvas(frames, { width, totalHeight } = {}) {
     placements.map((placement) => ({ drawY: placement.drawY, bitmapHeight: placement.bitmapHeight })),
     { width: w, totalHeight: limit },
   );
- // 帧级对账（第十一批-E）：把布局帧当成“实采帧”，期望帧按同一 drawY 排序生成。
+ // 帧级对账：把布局帧当成“实采帧”，期望帧按同一 drawY 排序生成。
  // 默认输入（只有 drawY/bitmapHeight）下对账恒为 ok，repaint 恒为 skip，既有行为不变。
   const layoutFrames = placements.map((placement) => ({
     kind: 'longshot-segment',

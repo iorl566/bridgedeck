@@ -1,4 +1,4 @@
-// tests/unit/output-read.test.mjs —— 0.7.1 C6：read 人类输出 8KiB 上限 / --full / --out / --json。
+// tests/unit/output-read.test.mjs —— read 人类输出 8KiB 上限 / --full / --out / --json。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

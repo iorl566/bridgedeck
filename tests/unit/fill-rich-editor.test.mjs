@@ -1,4 +1,4 @@
-// B#17 自管模型编辑器富文本 fill 与 B#20 编辑宿主：value-aware 规划、空值删除、选区替换、页面库命令接线。
+// 自管模型编辑器富文本 fill 与编辑宿主：value-aware 规划、空值删除、选区替换、页面库命令接线。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -90,7 +90,7 @@ test('--no-clear 追加与原生输入框规划保持既有语义（value-aware�
   assert.deepEqual(existingNative.step_evidence.map((item) => item.via), ['element-focus', 'page-select', 'cdp-insertText']);
 });
 
-test('向后兼容：不传 value 时保持 0.6 旧规划（旧夹具/调用方不变）', () => {
+test('向后兼容：不传 value 时保持旧规划（旧夹具/调用方不变）', () => {
   const rich = planFillSteps({ textLike: true, tag: 'div', isContentEditable: true, hadValue: true });
   assert.deepEqual(rich.steps, ['focus', 'clear', 'insert']);
   assert.equal(rich.clear_via, 'keyboard');

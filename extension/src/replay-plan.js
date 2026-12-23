@@ -1,4 +1,4 @@
-// extension/src/replay-plan.js —— 回放规划与字段层（第十二批从 replay.js 拆出，保持既有公开 API）。
+// extension/src/replay-plan.js —— 回放规划与字段层（从 replay.js 拆出，保持既有公开 API）。
 //
 // 本文件承接第一轮 replay.js 的“规划/字段”部分：参数归一与校验、三条命令路径的计划、
 // 输出字段（replay/replayFailure）与失败解释挂载，以及 replayOutcomeTemplate 等纯函数。
@@ -31,7 +31,7 @@ export const REPLAY_SOURCES = Object.freeze({
   RECORD: 'record.export',
 });
 
-/** HTTP 方法白名单（与兼容目标 control-model.js 的 METHODS 一致）。 */
+/** HTTP 方法白名单（与既有 control-model 的 METHODS 一致）。 */
 export const REPLAY_METHODS = Object.freeze(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']);
 
 /** 网络重放的输入上限（超过即阻断，不静默截断）。 */

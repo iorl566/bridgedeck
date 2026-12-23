@@ -34,7 +34,7 @@ import { buildCrossFrameRelations, summarizeCrossFrameRelations } from '../lib/v
 import { decodeCursor, encodeCursor } from '../lib/observation-cursor.js';
 import { buildVomPayload } from '../lib/vom-payload.js';
 import { observeFrames as collectObserveFrames } from './observe-frames.js';
-// 第九批 VOM 深度：绘制栈/遮挡链、关系全链、视觉对象稳定身份、证据/降级报告、跨帧深度。
+// VOM 深度：绘制栈/遮挡链、关系全链、视觉对象稳定身份、证据/降级报告、跨帧深度。
 import { buildZOrderModel, describeZOrder, summarizeZOrder } from '../lib/vom-zorder.js';
 import { buildRelationChains, describeRelationChains, findRelationPaths, summarizeRelationChains } from '../lib/vom-relations-chain.js';
 import { assignVisualIdentity, describeVisualIdentity, summarizeVisualIdentity } from '../lib/vom-visual-identity.js';
@@ -883,7 +883,7 @@ export async function observe(params = {}) {
     ...(params.vom === true && vomPayload ? { semantic: vomPayload.semantic, relations: vomPayload.relations, groups: vomPayload.groups, groupEdges: vomPayload.groupEdges, context: vomPayload.context } : {}),
     ...(params.vom === true && vomPayload && vomPayload.compression ? { vomCompression: vomPayload.compression, vomCompressionText: summarizeVomCompression(vomPayload.compression) } : {}),
     ...(relationQuery ? { relationQuery, relationQueryText: summarizeRelationQuery(relationQuery) } : {}),
- // 第九批深度诊断（全部为新增可选字段；未开 --vom 时不出现，默认输出不变）。
+ // 深度诊断（全部为新增可选字段；未开 --vom 时不出现，默认输出不变）。
     ...(vomRelationPaths ? {
       vomRelationPaths,
       vomRelationPathsText: 'relation paths from=' + String(vomRelationPaths.from || '')
@@ -1042,7 +1042,7 @@ export async function observeSmart(params = {}) {
   }
   const revision = typeof all.revision === 'number' ? all.revision : null;
   const cache = observationCache.get(tabId);
-  // 0.7.1 对齐（#15）：多帧结果没有顶层 url/title 时，回退主帧（frameId=0）再回退缓存。
+  // 多帧结果没有顶层 url/title 时，回退主帧（frameId=0）再回退缓存。
   const mainFrame = Array.isArray(all.frames)
     ? (all.frames.find((frame) => frame && Number(frame.frameId) === 0) || all.frames[0] || null)
     : null;

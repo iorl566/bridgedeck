@@ -35,7 +35,7 @@ const rawClick = pageAction('click');
 const rawHover = pageAction('hover');
 
 /**
- * hover 成功后让观察失效（0.7 对齐）：CSS `:hover` 可以只改显示不产生 DOM mutation，
+ * hover 成功后让观察失效：CSS `:hover` 可以只改显示不产生 DOM mutation，
  * 页面库 unchanged 快路会把旧观察当成最新，菜单项因此没有 ref。
  * 扩展侧观察缓存、control 的 observation 令牌与页面库 baseline 一起失效；
  * 页面库不支持失效命令时由 control 的 forceSync 兜底（下一次 sync 强制重采）。
@@ -109,7 +109,7 @@ async function trustedOrFallback(kind, params, fallback) {
       point = null;
     }
     if (point && Number.isFinite(point.x) && Number.isFinite(point.y)) {
-      // F23（0.7.1）：`point` 自身会把目标滚进视口；真正派发指针输入前最后再核一次行身份
+      // `point` 自身会把目标滚进视口；真正派发指针输入前最后再核一次行身份
       // （滚动/命中测试期间槽位可能已被回收），失败直接 E_TARGET_MISMATCH，不回退。
       const pointerRecheck = await recheckActionRowAnchor(tabId, params);
       const lease = acquireInputLease(tabId, 'trusted:' + kind);
@@ -122,7 +122,7 @@ async function trustedOrFallback(kind, params, fallback) {
             try {
               await cdpSend(tabId, 'Page.setWebLifecycleState', { state: 'active' }).catch(() => {});
               await cdpSend(tabId, 'Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => {});
-              // 0.7.1 F16：输入就绪用 isolated world 的 rAF 证明渲染器已提交一帧（页面暂停自己的回调不影响）。
+              // 输入就绪用 isolated world 的 rAF 证明渲染器已提交一帧（页面暂停自己的回调不影响）。
               await waitForPaint(tabId).catch(() => {});
               const path = kind === 'click'
                 ? [[point.x - 36, point.y - 18], [point.x - 18, point.y - 6], [point.x, point.y]]
@@ -179,7 +179,7 @@ async function trustedOrFallback(kind, params, fallback) {
             }
           } catch (error) {
  // 已按下但释放失败：结果未知，禁止再回退成第二次点击；输入时钟异常同样不得再派发；
- // F23：行身份复核失败也不得回退到页面内合成点击（那会点到被回收后的新行）。
+ // 行身份复核失败也不得回退到页面内合成点击（那会点到被回收后的新行）。
             if (error && error.data && error.data.effect_state === 'unknown') throw error;
             if (error && error.data && error.data.cause === 'clock_regression') throw error;
             if (error && error.code === 'E_TARGET_MISMATCH') throw error;
@@ -229,7 +229,7 @@ async function trustedDrag(params, fallback, tx) {
     try {
       await acquire(tabId, 'input');
       await cdpSend(tabId, 'Page.setWebLifecycleState', { state: 'active' }).catch(() => {});
-      // 0.7.1 F16：原生拖拽前同样等渲染器完成两帧，避免隐藏/后台标签页吞掉输入。
+      // 原生拖拽前同样等渲染器完成两帧，避免隐藏/后台标签页吞掉输入。
       await waitForPaint(tabId).catch(() => {});
       await cdpSend(tabId, 'Input.dispatchDragEvent', { type: 'dragEnter', x: end.x, y: end.y, data: dragData, modifiers });
       await cdpSend(tabId, 'Input.dispatchDragEvent', { type: 'dragOver', x: end.x, y: end.y, data: dragData, modifiers });
@@ -252,7 +252,7 @@ async function trustedDrag(params, fallback, tx) {
     try {
       await cdpSend(tabId, 'Page.setWebLifecycleState', { state: 'active' }).catch(() => {});
       await cdpSend(tabId, 'Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => {});
-      // 0.7.1 F16：拖拽按下前等渲染器提交帧，后台标签页也能收到原生输入。
+      // 拖拽按下前等渲染器提交帧，后台标签页也能收到原生输入。
       await waitForPaint(tabId).catch(() => {});
       const startStamp = inputEventStamp(tabId, 'drag-move');
       await cdpSend(tabId, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x: start.x, y: start.y, button: 'none', buttons: 0, clickCount: 0, modifiers, timestamp: startStamp.timestamp });
@@ -329,7 +329,7 @@ export async function click(params = {}) {
   try {
     let rowRecheck = null;
     const result = await retryTarget(params, async () => {
-      // F23（0.7.1）：动作自身会把目标滚进视口；滚动可能让虚拟列表把该槽位回收成另一条记录。
+      // 动作自身会把目标滚进视口；滚动可能让虚拟列表把该槽位回收成另一条记录。
       // 派发前（含合成回退）先滚到可视并复核行身份：行已换记录就拒绝，绝不点到新行。
       rowRecheck = await scrollAndRecheckRowAnchor(params.tabId, params);
       if (params && params.trusted === true && Number.isInteger(params.tabId)) {
@@ -440,9 +440,9 @@ async function clickBackendTrusted(params, tx) {
     }
     const x = Math.round(Number(value.x) * 100) / 100;
     const y = Math.round(Number(value.y) * 100) / 100;
-    // F23（0.7.1）：上面在页面里 scrollIntoView 之后、派发鼠标事件之前复核行身份。
+    // 上面在页面里 scrollIntoView 之后、派发鼠标事件之前复核行身份。
     const rowRecheck = await recheckActionRowAnchor(tabId, params);
-    // 0.7.1 F16：输入就绪用 isolated world 的 rAF 证明渲染器已提交一帧。
+    // 输入就绪用 isolated world 的 rAF 证明渲染器已提交一帧。
     await waitForPaint(tabId).catch(() => {});
     const moveStamp = inputEventStamp(tabId, 'click-backend-move');
     await cdpSend(tabId, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, timestamp: moveStamp.timestamp });
@@ -538,13 +538,13 @@ export async function drag(params = {}) {
 
 export async function hover(params = {}) {
   const rowGuard = await guardRowAnchorForAction(params);
- // 0.7 对齐：hover 默认走可信鼠标（真实 mouseMoved 才能激活 CSS :hover）；显式 trusted:false / --synthetic 才走页面内合成事件。
+ // hover 默认走可信鼠标（真实 mouseMoved 才能激活 CSS :hover）；显式 trusted:false / --synthetic 才走页面内合成事件。
   const effective = params && params.trusted === undefined ? { ...params, trusted: true } : params;
   const { tx, degraded, recovered } = await beginJournaledTransaction({ method: 'hover', params: effective, phase: 'pointer' });
   try {
     let rowRecheck = null;
     const result = await retryTarget(effective, async () => {
-      // F23（0.7.1）：hover 同样会把目标滚进视口；滚动后先复核行身份，避免把悬停作用到被回收后的新行。
+      // hover 同样会把目标滚进视口；滚动后先复核行身份，避免把悬停作用到被回收后的新行。
       rowRecheck = await scrollAndRecheckRowAnchor(effective.tabId, effective);
       if (effective && effective.trusted === true && Number.isInteger(effective.tabId)) {
         return withForegroundTab(effective.tabId, () => withOverlaysHidden(effective.tabId, () => trustedOrFallback('hover', effective, rawHover)), { focus: focusRequested(effective) });

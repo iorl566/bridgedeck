@@ -1,7 +1,7 @@
-// tests/unit/daemon-json-protocol.test.mjs —— R9/A12：daemon.json 的 protocol 字段写入与 CLI 快路径校验。
+// tests/unit/daemon-json-protocol.test.mjs —— daemon.json 的 protocol 字段写入与 CLI 快路径校验。
 //
-// 背景（reports/gap/global.json: A12，P1）：daemon.json 没有协议版本，CLI 的快路径只能事后靠
-// wire 门禁拒绝陈旧缓存。R9 决策：daemon 写入 protocol；CLI 读到 daemon.json 时校验兼容，
+// 背景：daemon.json 没有协议版本，CLI 的快路径只能事后靠
+// wire 门禁拒绝陈旧缓存。daemon 写入 protocol；CLI 读到 daemon.json 时校验兼容，
 // 不兼容就删缓存走 live 探测；旧文件（无 protocol）仍按兼容处理。
 //
 // 覆盖：

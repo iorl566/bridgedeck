@@ -46,7 +46,7 @@ export const REPAINT_CODES = Object.freeze({
 export const REPAINT_DEFAULTS = Object.freeze({
  // 一次重绘最多补几帧（每帧一次 CDP capture + 一次 canvas 绘制）。
   maxFramesPerPass: 4,
- // 最多几轮（本轮 target 补完还失败的不再无限重试）。
+ // 最多几轮（同一 target 补完仍失败的不再无限重试）。
   maxPasses: 3,
  // 每帧最多尝试次数。
   attemptsPerFrame: 2,

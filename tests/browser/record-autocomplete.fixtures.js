@@ -1,12 +1,12 @@
-// tests/browser/record-autocomplete.fixtures.js —— F21（0.7.1 对齐 #21）录制场景表。
+// tests/browser/record-autocomplete.fixtures.js —— 录制场景表（autocomplete/combobox 选值与键盘 press）。
 //
 // 同一份场景同时供：
 // - tests/unit/record-autocomplete.test.mjs（纯 Node 假 DOM / 事件 stub，覆盖 content 与注入式 recorder）
 // - tests/browser/record-autocomplete.js（真实 Chromium DOM 夹具，覆盖 content recorder）
-// 场景覆盖 autocomplete 选项录制（Chrome）。
+// 场景覆盖 autocomplete 选项录制与 Enter / Escape 按键步骤（Chrome）。
 //
-// 约定：`expected` 是录制出的原始步骤（fill 带 commit；click 带目标名）顺序；trace-v3 目前会把
-// trace 导出保留 fill 的 commit（blur / enter / suggestion）。
+// 约定：`expected` 是录制出的原始步骤（fill 带 commit；press 带 key；click 带目标名）顺序；
+// trace 导出保留 fill 的 commit（blur / enter / suggestion）与 press 的 key。
 
 /** 城市输入框 + role=listbox 选项列表 + Search 按钮。 */
 const cityList = (attrs) =>
@@ -189,6 +189,7 @@ export const RECORD_AUTOCOMPLETE_SCENARIOS = [
     ],
     expected: [
       ['fill', 'New York Mills', 'enter'],
+      ['press', 'Enter'],
       ['click', 'Search'],
     ],
   },
@@ -298,6 +299,7 @@ export const RECORD_AUTOCOMPLETE_SCENARIOS = [
     ],
     expected: [
       ['fill', 'new y', 'enter'],
+      ['press', 'Enter'],
       ['click', 'Search'],
     ],
   },
@@ -332,6 +334,7 @@ export const RECORD_AUTOCOMPLETE_SCENARIOS = [
     ],
     expected: [
       ['fill', 'New York Mills', 'enter'],
+      ['press', 'Enter'],
     ],
   },
   {
@@ -348,7 +351,87 @@ export const RECORD_AUTOCOMPLETE_SCENARIOS = [
     ],
     expected: [
       ['fill', 'a', 'enter'],
+      ['press', 'Enter'],
       ['fill', 'ab', 'blur'],
+      ['click', 'Search'],
+    ],
+  },
+  {
+    name: '普通输入框按 Enter：fill 提交在 press 之前',
+    markup: '<input id="field" aria-label="City"><button id="go" type="button">Search</button>',
+    setup: () => {},
+    actions: [
+      { type: 'clickField' },
+      { type: 'type', text: 'hello' },
+      { type: 'key', key: 'Enter' },
+      { type: 'clickGo' },
+    ],
+    expected: [
+      ['fill', 'hello', 'enter'],
+      ['press', 'Enter'],
+      ['click', 'Search'],
+    ],
+  },
+  {
+    name: 'Escape 记录 press，填写会话仍按原有语义提交',
+    markup: '<input id="field" aria-label="City"><button id="go" type="button">Search</button>',
+    setup: () => {},
+    actions: [
+      { type: 'clickField' },
+      { type: 'type', text: 'draft' },
+      { type: 'key', key: 'Escape' },
+      { type: 'clickGo' },
+    ],
+    expected: [
+      ['press', 'Escape'],
+      ['fill', 'draft', 'blur'],
+      ['click', 'Search'],
+    ],
+  },
+  {
+    name: 'Ctrl+Enter 记录 press 并保留修饰键',
+    markup: '<input id="field" aria-label="City"><button id="go" type="button">Search</button>',
+    setup: () => {},
+    actions: [
+      { type: 'clickField' },
+      { type: 'type', text: 'go' },
+      { type: 'key', key: 'Enter', modifiers: ['ctrl'] },
+      { type: 'clickGo' },
+    ],
+    expected: [
+      ['fill', 'go', 'enter'],
+      ['press', 'Enter'],
+      ['click', 'Search'],
+    ],
+  },
+  {
+    name: 'Tab、方向键、单字符与剪贴板组合键不产生 press',
+    markup: '<input id="field" aria-label="City"><button id="go" type="button">Search</button>',
+    setup: () => {},
+    actions: [
+      { type: 'clickField' },
+      { type: 'type', text: 'x' },
+      { type: 'key', key: 'Tab' },
+      { type: 'key', key: 'ArrowDown' },
+      { type: 'key', key: 'a' },
+      { type: 'key', key: 'c', modifiers: ['ctrl'] },
+      { type: 'clickGo' },
+    ],
+    expected: [
+      ['fill', 'x', 'blur'],
+      ['click', 'Search'],
+    ],
+  },
+  {
+    name: 'overlay/扩展 UI 内的按键与点击被忽略',
+    markup: '<div id="__bb_takeover_host" data-bb-overlay><input id="field" aria-label="City"></div><button id="go" type="button">Search</button>',
+    setup: () => {},
+    actions: [
+      { type: 'clickField' },
+      { type: 'key', key: 'Enter' },
+      { type: 'clickGo' },
+    ],
+    expected: [
       ['click', 'Search'],
     ],
   },
@@ -408,7 +491,7 @@ export const RECORD_AUTOCOMPLETE_SCENARIOS = [
   },
 ];
 
-/** 原始录制事件 → 可比较的步骤列表（fill 带 commit，click 带目标名）。 */
+/** 原始录制事件 → 可比较的步骤列表（fill 带 commit，press 带 key，click 带目标名）。 */
 export function recordedSteps(events) {
   const list = Array.isArray(events) ? events : [];
   const out = [];
@@ -418,6 +501,8 @@ export function recordedSteps(events) {
       out.push(['click', event.name || event.text || event.selector || '']);
     } else if (event.kind === 'input') {
       out.push(['fill', event.value, event.commit || 'blur']);
+    } else if (event.kind === 'press') {
+      out.push(['press', event.key]);
     }
   }
   return out;

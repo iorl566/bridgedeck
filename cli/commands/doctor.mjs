@@ -182,7 +182,7 @@ export function createDoctorCommand({
     }
   }
 
- // daemon 侧自检（第九批 B）：ledger/transfer/queue 状态直接来自 daemon 的 status doctor 视图。
+ // daemon 侧自检：ledger/transfer/queue 状态直接来自 daemon 的 status doctor 视图。
   if (daemonStatusBody && daemonStatusBody.result && daemonStatusBody.result.doctor) {
     const report = daemonStatusBody.result.doctor;
     const rows = Array.isArray(report.checks) ? report.checks : [];

@@ -285,7 +285,7 @@ if (selftest === '1') {
 }
 
 // ---------------------------------------------------------------------------
-// 深度交互（第十批 E）：过滤 / 分页 / 录制分布时间线 / 详情 / 键盘 / aria。
+// 深度交互：过滤 / 分页 / 录制分布时间线 / 详情 / 键盘 / aria。
 // 不改动既有 SELFTEST 契约与录制开关行为。
 // ---------------------------------------------------------------------------
 const t = labeler(getLang());
@@ -481,7 +481,7 @@ refreshList = async function refreshListEnhanced() {
 
 syncState().then(() => { bootRecordEnhancements(); void refreshList(); });
 
-// 第十一批 F：页面导出 / 导入校验工具（只增强；不改上面的 SELFTEST 契约与列表渲染）。
+// 页面导出 / 导入校验工具（只增强；不改上面的 SELFTEST 契约与列表渲染）。
 installPageTools({
   surface: 'record',
   toolsId: 'recordTools',

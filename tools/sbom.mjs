@@ -154,7 +154,7 @@ function renderSummary({ packages, npmDeps, lockSha256, bom }) {
     '',
     '1. **许可证字段未填**：Cargo.lock 不含许可证信息，要填需要解析每个 crate 的 Cargo.toml（或接入 `cargo metadata`）。',
     '   目前许可证审计由 `deny.toml` 的 allowlist 在 CI 侧兜底。',
-    '2. **npm 侧只有声明范围**：完整解析树需要读 `pnpm-lock.yaml`，本轮未做。',
+    '2. **npm 侧只有声明范围**：完整解析树需要读 `pnpm-lock.yaml`，尚未做。',
     '3. **不是可复现构建证明**：SBOM 只说明依赖，不说明"同源码产出同二进制"。',
     '',
   ];

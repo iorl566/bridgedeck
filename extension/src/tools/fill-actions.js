@@ -1,6 +1,6 @@
 // src/tools/fill-actions.js —— fill/press 事务与读回。
 //
-// 事务层次（W2 动作事务）：
+// 事务层次（动作事务）：
 // beginJournaledTransaction（派发前预写 journal）→ 行锚点守卫 → 快路径/程序化路径 → commit；
 // 失败按证据落 abort（页面没被改）或 UNKNOWN（结果未知且禁止自动重放）。
 import { bridgeError } from '../errors.js';
@@ -64,7 +64,7 @@ async function readFillFocus(tabId, args, frameId) {
 
 /**
  * 后台标签页里 focus() 已落到目标，但渲染器还没真正拿到焦点（iframe body 编辑宿主最典型）：
- * 用一次空按键把焦点送达（对齐 0.7 flushBackgroundFocus）；失败时由调用方回退 trusted 路径。
+ * 用一次空按键把焦点送达；失败时由调用方回退 trusted 路径。
  */
 async function flushBackgroundFocus(tabId) {
   try {
@@ -74,7 +74,7 @@ async function flushBackgroundFocus(tabId) {
 }
 
 /**
- * 按规划执行清空/选区/写入/读回（0.7 语义）：
+ * 按规划执行清空/选区/写入/读回：
  * - editor-select：只整段选中（不删节点），随后 insertText 覆盖；
  * - editor-delete：选区 + execCommand('delete')，让富文本编辑器收到 deleteContentBackward；
  * - native-clear：原生 value setter 清空 + input；
@@ -82,7 +82,7 @@ async function flushBackgroundFocus(tabId) {
  */
 async function writeFillValue(tabId, params, target, frameId, tx, prep, focusVia) {
   const value = String(params.value === undefined ? '' : params.value);
-  // 0.7：--no-clear 追加的期望值是“写入前文本 + 新值”；敏感字段不回传 before，退回仅新值。
+  // --no-clear 追加的期望值是“写入前文本 + 新值”；敏感字段不回传 before，退回仅新值。
   const appendBase = params.noClear === true && prep && prep.hadValue === true && typeof prep.before === 'string' ? prep.before : '';
   const expected = appendBase + value;
   const isContentEditable = prep && prep.textLike === true && prep.tag !== 'input' && prep.tag !== 'textarea';
@@ -205,7 +205,7 @@ async function selectProgrammaticFill(params, tx) {
   const target = fillVerifyTargets(params);
   const value = String(params.value === undefined ? '' : params.value);
   const plan = planFillSteps({ textLike: false, tag: 'select' });
-  // F23（0.7.1）：页面侧 select 自己会 scrollIntoView；先滚到可视并复核行身份，
+  // 页面侧 select 自己会 scrollIntoView；先滚到可视并复核行身份，
   // 槽位已换成另一条记录就拒绝，绝不让选项落到新行。
   const rowRecheck = await scrollAndRecheckRowAnchor(tabId, params);
   const selection = await execPage(tabId, 'select', { ...target, value }, frameOf(params));
@@ -294,13 +294,13 @@ async function trustedFillFast(params, tx) {
     if (!focused) return null;
     inputFocusCache.set(tabId, now);
   }
-  // 0.7.1 F16：fill-focus/insertText 前用 isolated world 的 rAF 证明渲染器已就绪（页面暂停自己的回调不影响）。
+  // fill-focus/insertText 前用 isolated world 的 rAF 证明渲染器已就绪（页面暂停自己的回调不影响）。
   await waitForPaint(tabId).catch(() => {});
   const focusArgs = { ...target, noClear: params.noClear === true };
   let prep = await readFillFocus(tabId, focusArgs, frameId);
   if (prep && prep.textLike === false) return { __programmatic: true, reason: prep.reason || 'programmatic-only', inputType: prep.inputType || '' };
   if (!prep || prep.textLike !== true) return null;
- // 0.7 对齐（iframe body 编辑宿主）：文档没有焦点时 activeElement 仍会报告 body。
+ // iframe body 编辑宿主：文档没有焦点时 activeElement 仍会报告 body。
  // fill-focus 已显式 focus()；若 hasFocus 仍为 false，先冲刷一次后台焦点再复核，仍不行就回退 trusted 路径。
   if (prep.focused !== false && prep.hasFocus === false) {
     await flushBackgroundFocus(tabId);
@@ -318,7 +318,7 @@ async function trustedFillFast(params, tx) {
  // 非空替换由 fill-select-contents 校验收选区覆盖全部内容，不依赖空态 caret。
   if (isContentEditable && prep.hadValue !== true && prep.caretAccepted === false) return null;
 
-  // F23（0.7.1）：fill-focus 的 focus()/select() 可能再次滚动；写入（insertText/赋值）前复核行身份。
+  // fill-focus 的 focus()/select() 可能再次滚动；写入（insertText/赋值）前复核行身份。
   const rowRecheck = await recheckActionRowAnchor(tabId, params);
   const lease = acquireInputLease(tabId, 'trusted:fill');
   try {
@@ -349,10 +349,10 @@ async function trustedFill(params, fallback, tx) {
     const focused = await ensureInputFocus(tabId, params);
     if (focused) inputFocusCache.set(tabId, now);
   }
- // 给了目标就必须解析成功：非法 selector / 缺失目标 / 失效 ref 直接抛出（0.7：目标错误不能吞掉后把输入发给当前焦点）。
+ // 给了目标就必须解析成功：非法 selector / 缺失目标 / 失效 ref 直接抛出（目标错误不能吞掉后把输入发给当前焦点）。
   const point = await execPage(tabId, 'point', target, frameId);
   if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return fallback(params);
-  // F23（0.7.1）：point 会把目标滚进视口；点击/写入前先复核一次行身份（失败不回退）。
+  // point 会把目标滚进视口；点击/写入前先复核一次行身份（失败不回退）。
   const pointRecheck = await recheckActionRowAnchor(tabId, params);
   const lease = acquireInputLease(tabId, 'trusted:fill');
   let pointerMoves = null;
@@ -368,7 +368,7 @@ async function trustedFill(params, fallback, tx) {
       }
       setup.push(cdpSend(tabId, 'Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => {}));
       await Promise.all(setup);
-      // 0.7.1 F16：点击/输入前用 isolated world 的 rAF 证明渲染器已就绪（页面暂停自己的回调不影响）。
+      // 点击/输入前用 isolated world 的 rAF 证明渲染器已就绪（页面暂停自己的回调不影响）。
       await waitForPaint(tabId).catch(() => {});
  // iframe 目标的 point 是 frame-local 坐标，不能直接当顶层坐标点击：由下面的 fill-focus 在 frame 内聚焦。
       if (frameId === 0) {
@@ -390,7 +390,7 @@ async function trustedFill(params, fallback, tx) {
     releaseInputLease(tabId, lease.token);
   }
   if (!prep || prep.textLike !== true) return fallback(params);
-  // F23（0.7.1）：点击/聚焦之后、写入之前再复核一次行身份（滚动可能让槽位换成另一条记录）。
+  // 点击/聚焦之后、写入之前再复核一次行身份（滚动可能让槽位换成另一条记录）。
   const rowRecheck = await recheckActionRowAnchor(tabId, params);
   const result = await writeFillValue(tabId, params, target, frameId, tx, prep, frameId === 0 ? 'trusted-click' : 'frame-focus');
   const basePlan = result.plan;
@@ -423,11 +423,11 @@ async function trustedPress(params, fallback, tx) {
   const tabId = requireTabId(params);
   const frameId = frameOf(params);
   const key = String(params.key == null ? '' : params.key);
- // 0.7 对齐：先校验按键（未知 key 在触碰页面/目标之前就报 E_BAD_ARG），再解析目标。
+ // 先校验按键（未知 key 在触碰页面/目标之前就报 E_BAD_ARG），再解析目标。
   const descriptor = resolvePressKey(key, params.modifiers);
   const target = actionTargetOf(params, { withText: true });
   if (target) {
- // 0.7 对齐：press 只聚焦目标（不再先派发 mouse click，避免 --ref @button 触发 click 副作用）；
+ // press 只聚焦目标（不再先派发 mouse click，避免 --ref @button 触发 click 副作用）；
  // 目标解析失败（E_BAD_ARG / E_NOT_FOUND / E_STALE_REF）直接抛出，绝不把按键发给当前焦点。
     await execPage(tabId, 'focus', target, frameId);
   }
@@ -438,7 +438,7 @@ async function trustedPress(params, fallback, tx) {
     try {
       await cdpSend(tabId, 'Page.setWebLifecycleState', { state: 'active' }).catch(() => {});
       await cdpSend(tabId, 'Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => {});
-      // 0.7.1 F16：按键前用 isolated world 的 rAF 证明渲染器已就绪（页面暂停自己的回调不影响）。
+      // 按键前用 isolated world 的 rAF 证明渲染器已就绪（页面暂停自己的回调不影响）。
       await waitForPaint(tabId).catch(() => {});
       await armCooperationExpectation(tabId, { kinds: ['pointer', 'key', 'focus', 'scroll'], key }).catch(() => {});
       if (tx) tx.markDispatched({ phase: 'press-key', key });
@@ -467,7 +467,7 @@ export async function fill(params = {}) {
   try {
     let rowRecheck = null;
     const result = await retryTarget(params, async () => {
-      // F23（0.7.1）：fill 的路径（快路径 focus、trusted 点击、select/date）都会滚动目标；
+      // fill 的路径（快路径 focus、trusted 点击、select/date）都会滚动目标；
       // 先滚到可视并复核行身份，槽位已被回收成另一条记录就直接拒绝，绝不写入新行。
       rowRecheck = await scrollAndRecheckRowAnchor(params.tabId, params);
       if (!params || params.trusted !== true) {
@@ -492,8 +492,8 @@ export async function fill(params = {}) {
             if (detected && detected.tag === 'select') return selectProgrammaticFill(params, tx);
             throw error;
           }
- // 0.7 对齐：目标解析/选区类错误必须原样暴露给调用方，不能被回退吞掉（尤其 iframe 目标不能错帧重试）。
- // F23（0.7.1）：行身份复核失败（E_TARGET_MISMATCH）同样必须原样抛出，不能回退到 trusted/fill 再写一次。
+ // 目标解析/选区类错误必须原样暴露给调用方，不能被回退吞掉（尤其 iframe 目标不能错帧重试）。
+ // 行身份复核失败（E_TARGET_MISMATCH）同样必须原样抛出，不能回退到 trusted/fill 再写一次。
           if (error && ['E_INPUT_BUSY', 'E_NOT_ACTIONABLE', 'E_BAD_ARG', 'E_NOT_FOUND', 'E_STALE_REF', 'E_TARGET_MISMATCH', 'E_OPTION_NOT_FOUND', 'E_OPTION_AMBIGUOUS'].includes(error.code)) throw error;
           if (error && error.data && error.data.cause === 'clock_regression') throw error;
  // 已经 insertText 过：结果未知，禁止回退成第二次输入（会重复写入）。
@@ -514,7 +514,7 @@ export async function fill(params = {}) {
         }
         const result = await trustedFill(params, rawFill, tx).catch((error) => {
  // 目标解析/语义错误不再退回合成 fill：保持 frame 语义并把真实错误交给调用方。
- // F23（0.7.1）：行身份复核失败（E_TARGET_MISMATCH）不得回退合成 fill，否则会写到被回收后的新行。
+ // 行身份复核失败（E_TARGET_MISMATCH）不得回退合成 fill，否则会写到被回收后的新行。
           if (error && ['E_INPUT_BUSY', 'E_BAD_ARG', 'E_NOT_FOUND', 'E_STALE_REF', 'E_NOT_ACTIONABLE', 'E_TARGET_MISMATCH'].includes(error.code)) throw error;
           if (error && error.data && error.data.cause === 'clock_regression') throw error;
           if (tx && tx.effectState === 'unknown') throw error;
@@ -547,7 +547,7 @@ export async function press(params = {}) {
     const result = await retryTarget(params, () => {
       if (!params || params.trusted !== true) return rawPress(params);
       const run = () => trustedPress(params, rawPress, tx).catch((error) => {
- // 0.7 对齐：按键/目标解析错误直接暴露（非法 selector → E_BAD_ARG、缺失目标 → E_NOT_FOUND、失效 ref → E_STALE_REF），
+ // 按键/目标解析错误直接暴露（非法 selector → E_BAD_ARG、缺失目标 → E_NOT_FOUND、失效 ref → E_STALE_REF），
  // 不再回退成“把按键发给当前焦点”的合成路径；只有可信输入通道本身失败才回退。
         if (error && ['E_INPUT_BUSY', 'E_BAD_ARG', 'E_NOT_FOUND', 'E_STALE_REF', 'E_NOT_ACTIONABLE'].includes(error.code)) throw error;
         if (tx && tx.effectState === 'unknown') throw error;

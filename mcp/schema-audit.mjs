@@ -1,6 +1,6 @@
 // mcp/schema-audit.mjs —— MCP 92 工具 schema 与协议方法目录的双向硬审计。
 //
-// 目标（W4-A 第 1 项）：tool → method 的参数映射、必填项、枚举、默认值、取值范围，
+// 目标：tool → method 的参数映射、必填项、枚举、默认值、取值范围，
 // 任何一边有漂移都必须让审计失败，而不是让模型在运行时踩到一个「静默丢参数」的工具。
 //
 // 输入是“运行时事实”（createBrowserTools 产出的 TOOLS + mcp/tool-methods.mjs 映射）与
@@ -19,10 +19,10 @@
 // 7. 运行时代码：run() 源码读取的 args.X 必须全部在 schema 里（抓死参数），
 //    源码里 rpc('<method>') 必须已登记（抓未登记调用）；
 // 8. 特性门：方法引用的 feature 必须在 FEATURE_FLOORS 里且能解析出 floor；
-// 9. 反向消费（R9 SCHEMA）：schema 声明的每个非通用入参必须被 run() 消费——args.X /
+// 9. 反向消费：schema 声明的每个非通用入参必须被 run() 消费——args.X /
 //    args['X'] / 源码内出现该标识符（映射表、skip/alias 表、动态 args[key] 循环）/
 //    forwardProtocolArgs 泛化转发；否则报 runtime-arg（反向死参数）。例外只能在
-//    UNCONSUMED_ARG_ALLOWLIST 里**逐条**登记理由，禁止整工具豁免。R10 起该表只允许
+//    UNCONSUMED_ARG_ALLOWLIST 里**逐条**登记理由，禁止整工具豁免。现在该表只允许
 //    kind=mechanism（真由 helper/动态表消费）；kind=debt 数量必须为 0。
 //
 // 消费点：
@@ -77,7 +77,7 @@ const GENERIC_ARG_NAMES = new Set(GENERIC_MCP_ARGS.map((entry) => entry.arg));
 
 /**
  * 反向白名单条目的类别：mechanism = 工具内确实消费（只是静态扫描看不到 args.X）；
- * debt = 已知死参数（R9/M8 的临时挂账类别）。R10 起 debt 必须为 0：
+ * debt = 已知死参数（临时挂账类别）。现在 debt 必须为 0：
  * `mechanism` 之外不允许再有条目，新增死参数只能修转发或收缩 schema。
  */
 export const UNCONSUMED_KINDS = Object.freeze(['mechanism', 'debt']);
@@ -89,21 +89,21 @@ function mechanism(reason) {
 /**
  * 反向审计白名单：**逐工具、逐入参**登记，禁止整工具豁免（'*'、true、裸字符串都会被拒）。
  * - mechanism：run() 把整个 args 交给 helper/动态表消费，静态扫描看不到 args.X，但参数确实生效；
- * - debt：已知死参数（R9 临时类别）。R10 已把 56 条 debt 全部改成真转发，本表不再有任何 debt；
+ * - debt：已知死参数（临时类别）。已把 56 条 debt 全部改成真转发，本表不再有任何 debt；
  *   保留该 kind 只为让校验层继续拒绝非法值，并在有人重新登记时仍能被 `mcp-unconsumed-params`
  *   测试拦下（debt 数量必须为 0）。
  */
 export const UNCONSUMED_ARG_ALLOWLIST = Object.freeze({
   browser_assist_operation_await: Object.freeze({
-    id: mechanism('run 只调 baseParams(args)（mcp/tools-m6b.mjs:207-216）转发；协议 id 由 helper 内的 forwardProtocolArgs/operation_id 换算读取，run 源码里看不到 args.id。'),
-    operation_id: mechanism('run 只调 baseParams(args)；helper 内读 args.operation_id 并换算成协议 id（兼容目标字段名），run 源码里看不到 args.operation_id。'),
+    id: mechanism('run 只调 baseParams(args)（mcp/tools-extended.mjs:207-216）转发；协议 id 由 helper 内的 forwardProtocolArgs/operation_id 换算读取，run 源码里看不到 args.id。'),
+    operation_id: mechanism('run 只调 baseParams(args)；helper 内读 args.operation_id 并换算成协议 id（外部字段名），run 源码里看不到 args.operation_id。'),
   }),
   browser_assist_operation_cancel: Object.freeze({
-    id: mechanism('run 只调 baseParams(args)（mcp/tools-m6b.mjs:207-216）转发；协议 id 由 helper 内的 forwardProtocolArgs/operation_id 换算读取，run 源码里看不到 args.id。'),
-    operation_id: mechanism('run 只调 baseParams(args)；helper 内读 args.operation_id 并换算成协议 id（兼容目标字段名），run 源码里看不到 args.operation_id。'),
+    id: mechanism('run 只调 baseParams(args)（mcp/tools-extended.mjs:207-216）转发；协议 id 由 helper 内的 forwardProtocolArgs/operation_id 换算读取，run 源码里看不到 args.id。'),
+    operation_id: mechanism('run 只调 baseParams(args)；helper 内读 args.operation_id 并换算成协议 id（外部字段名），run 源码里看不到 args.operation_id。'),
   }),
   browser_assist_emulate: Object.freeze({
-    device: mechanism('run 把整个 args 交给 buildEmulateParams(args)（mcp/tools-m6b.mjs:109-163）统一换算；helper 内用 args.device 选 DEVICE_PRESETS 预设。'),
+    device: mechanism('run 把整个 args 交给 buildEmulateParams(args)（mcp/tools-extended.mjs:109-163）统一换算；helper 内用 args.device 选 DEVICE_PRESETS 预设。'),
     width: mechanism('buildEmulateParams 内读 args.width 与 height 一起换算成 viewport.width；run 不逐字段读取。'),
     height: mechanism('buildEmulateParams 内读 args.height 与 width 一起换算成 viewport.height；run 不逐字段读取。'),
     dpr: mechanism('buildEmulateParams 内读 args.dpr → viewport.deviceScaleFactor；run 不逐字段读取。'),
@@ -115,7 +115,7 @@ export const UNCONSUMED_ARG_ALLOWLIST = Object.freeze({
     touch: mechanism('buildEmulateParams 内读 args.touch → 线上 touch；run 不逐字段读取。'),
     reset: mechanism('buildEmulateParams 内读 args.reset（与其它仿真参数互斥）；run 不逐字段读取。'),
   }),
-  // R10：M8 登记的 56 条“已知死参数”（kind=debt）已全部清零——每一条都已在对应工具的 run() 里
+  // 原先登记的 56 条“已知死参数”（kind=debt）已全部清零——每一条都已在对应工具的 run() 里
   // 按 lib/schemas.mjs 的协议 schema 真转发（camelCase 透传，未提供的保持省略）。
   // 反向检查本身不放松：新出现“schema 声明了但 run() 不读”的参数照样直接让审计变红；
   // 只有确实由 helper/动态表消费、静态扫描看不到 args.X 的入参才登记 kind=mechanism，并写清消费点。

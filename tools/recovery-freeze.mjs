@@ -1,4 +1,4 @@
-// tools/recovery-freeze.mjs —— 恢复剧本契约冻结（Phase 2 tail：结构化 `_meta.recovery`）。
+// tools/recovery-freeze.mjs —— 恢复剧本契约冻结（结构化 `_meta.recovery`）。
 //
 // 背景：Node 的 `mcp/recovery-playbook.mjs`（40KB 规则表）会为每个错误码生成多步恢复计划，
 // 放进 `tools/call` 结果的 `_meta["browser-bridge/recovery"]`。Rust 侧要与其一致，
@@ -12,8 +12,8 @@
 //   node tools/recovery-freeze.mjs --check    # 漂移门禁
 //
 // 说明：冻结的是 `planRecovery({ code })`（attempt=1、不带 tool）——即"第一次失败"的形态。
-// 客户端重试时的 attempt 递增由 Node 侧基于本地状态计算，Rust Phase 2 不维护该状态，
-// 这一点在 PHASE2-REPORT 里作为已知差异登记。
+// 客户端重试时的 attempt 递增由 Node 侧基于本地状态计算，Rust 侧不维护该状态；
+// 这一点作为已知差异登记。
 
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';

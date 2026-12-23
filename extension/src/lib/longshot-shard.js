@@ -3,7 +3,7 @@
 // 现状：lib/longshot-manifest.js 已经把整次 capture 的 segments 记成一份 manifest，但大页面
 // （40 段以上、几百 MB）有两个现实问题：
 // 1) 单个 manifest 记录越写越大，每次 appendSegment 都要整份重写（IndexedDB put 整块）；
-// 真正需要“分片落盘 + 分片校验”的兼容目标是磁盘上多个 index 分片 + 根索引；
+// 真正需要“分片落盘 + 分片校验”的场景是磁盘上多个 index 分片 + 根索引；
 // 2) 恢复时没必要把所有段的 hash 都读出来校验：按 shard 校验能只重取坏掉的那一片，
 // 并且能给出“哪一片决定了整张图不可恢复”的证据。
 //

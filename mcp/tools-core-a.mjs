@@ -243,7 +243,7 @@ export function createCoreATools({ rpc, ensureSession, withSession, parseDuratio
         const params = withSession(sessionId, {});
         if (args.purpose) params.purpose = String(args.purpose);
         if (Number.isInteger(args.max_page_tokens)) params.maxPageTokens = args.max_page_tokens;
-  // R10：record.start 的其余协议参数此前只声明不转发（反向死参数），这里按 lib/schemas.mjs
+  // record.start 的其余协议参数此前只声明不转发（反向死参数），这里按 lib/schemas.mjs
   // 的 record.start 逐条 camelCase 透传；扩展 extension/src/dispatch.js:126 读取这些字段。
   // 未提供的保持省略，不改变既有 purpose/max_page_tokens 的省略语义。
         if (args.screenshots !== undefined) params.screenshots = args.screenshots === true;
@@ -310,7 +310,7 @@ export function createCoreATools({ rpc, ensureSession, withSession, parseDuratio
           vom_deep: 'vomDeep', vom_tree: 'vomTree', vom_rank: 'vomRank', vom_top: 'vomTop',
           vom_min_score: 'vomMinScore', vom_max_nodes: 'vomMaxNodes', vom_max_tokens: 'vomMaxTokens',
           vom_profile: 'vomProfile', vom_explain: 'vomExplain', vom_exclude_hidden: 'vomExcludeHidden', vom_per_group: 'vomPerGroup', vom_group_tokens: 'vomGroupTokens', vom_billing_model: 'vomBillingModel', vom_semantic_max_groups: 'vomSemanticMaxGroups', vom_semantic_min_score: 'vomSemanticMinScore', vom_semantic_max_tokens: 'vomSemanticMaxTokens', vom_group_context: 'vomGroupContext',
-  // R10：observe 的协议 schema 里还有这 7 个参数，此前手写 mapping 漏接线（反向死参数）。
+  // observe 的协议 schema 里还有这 7 个参数，此前手写 mapping 漏接线（反向死参数）。
   // 逐条补进同一张表即可生效（扩展侧 extension/src/tools/observation.js 读取这些字段）。
           vom_weights: 'vomWeights', deep_max_tokens: 'deepMaxTokens', compare_ax: 'compareAx',
           pipeline: 'pipeline', force: 'force', delta: 'delta', baseline: 'baseline',
@@ -362,7 +362,7 @@ export function createCoreATools({ rpc, ensureSession, withSession, parseDuratio
         if (args.button !== undefined) params.button = String(args.button);
         if (args.click_count !== undefined) params.clickCount = Number(args.click_count);
         if (args.modifiers !== undefined) params.modifiers = args.modifiers;
-  // R10：settle_ms 是协议 click 的动作后同步预算（dispatch.js:452 统一消费），以前只声明不转发。
+  // settle_ms 是协议 click 的动作后同步预算（dispatch.js:452 统一消费），以前只声明不转发。
         if (args.settle_ms !== undefined) params.settleMs = Number(args.settle_ms);
         return rpc('click', withSession(sessionId, params));
       },
@@ -383,7 +383,7 @@ export function createCoreATools({ rpc, ensureSession, withSession, parseDuratio
       inputSchema: mcpInputSchema('fill'),
       async run(args) {
         const sessionId = await ensureSession(args);
-  // R10：fill 的协议 schema 有 stableRef/settleMs；以前 run 只按 ref/selector 定位，
+  // fill 的协议 schema 有 stableRef/settleMs；以前 run 只按 ref/selector 定位，
   // 这两个参数声明了不转发（反向死参数）。target 只在真给了对应入参时才带上，
   // 不再把缺失的 selector 拼成字符串 "undefined"。
         const target = {};
@@ -406,7 +406,7 @@ export function createCoreATools({ rpc, ensureSession, withSession, parseDuratio
         extra: {
           context: {
             type: 'string',
-  // R12：context 是 strict 策略下的合作上下文令牌（不是文本裁剪开关）。扩展在提供时校验：
+  // context 是 strict 策略下的合作上下文令牌（不是文本裁剪开关）。扩展在提供时校验：
   // 不匹配/已失效回 E_CONTEXT_STALE；不提供则不要求，也不消耗 strict 的一次性令牌。
             description: 'strict 策略下的合作上下文令牌；提供时由扩展校验（不匹配回 E_CONTEXT_STALE），不改变返回文本。',
           },
@@ -414,7 +414,7 @@ export function createCoreATools({ rpc, ensureSession, withSession, parseDuratio
       }),
       async run(args) {
         const sessionId = await ensureSession(args);
-  // R10：read 的协议 schema 有 stableRef；以前只按 ref/selector 定位（反向死参数）。
+  // read 的协议 schema 有 stableRef；以前只按 ref/selector 定位（反向死参数）。
   // 只带 stable_ref 时不再拼出 selector:"undefined"，把定位交给扩展的 stableRef 解析
   // （extension/src/dispatch.js:339 统一把 stableRef 换成当前 ref）。
         const params = args.ref
@@ -443,7 +443,7 @@ export function createCoreATools({ rpc, ensureSession, withSession, parseDuratio
           params.fields = args.fields;
         }
         if (args.context) params.context = String(args.context);
-  // M1-read：max_nodes/max_bytes 是协议 read 的既有限制参数，之前 schema 有、run 没转发。
+  // max_nodes/max_bytes 是协议 read 的既有限制参数，之前 schema 有、run 没转发。
   // 只在数字 > 0 时发送，缺省保持“不限”，不改变既有的省略语义。
         if (Number(args.max_nodes) > 0) params.maxNodes = Math.trunc(Number(args.max_nodes));
         if (Number(args.max_bytes) > 0) params.maxBytes = Math.trunc(Number(args.max_bytes));

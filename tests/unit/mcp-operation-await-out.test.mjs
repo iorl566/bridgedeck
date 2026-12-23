@@ -1,4 +1,4 @@
-// browser_assist_operation_await 的 out 预校验（A4）：
+// browser_assist_operation_await 的 out 预校验：
 // - 坏 out 路径（已存在目录 / 父目录不存在 / 已存在文件未 overwrite）必须在 operation.await
 //   RPC（最长 300s）之前拒绝，否则要等结果取回才发现落不了盘，结果白拿；
 // - 好路径仍先 await RPC 再落盘，返回 {ok,out,bytes}；
@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { createM6bTools } from '../../mcp/tools-m6b.mjs';
+import { createExtendedTools } from '../../mcp/tools-extended.mjs';
 import { createBrowserTools } from '../../mcp/tools.mjs';
 
 const RESULT = Object.freeze({ ok: true, operation: 'op-1', value: 7 });
@@ -31,7 +31,7 @@ function fakeCtx() {
 }
 
 function awaitTool(ctx) {
-  const tool = createM6bTools(ctx).find((candidate) => candidate.name === 'browser_assist_operation_await');
+  const tool = createExtendedTools(ctx).find((candidate) => candidate.name === 'browser_assist_operation_await');
   assert.ok(tool, '缺少 browser_assist_operation_await');
   return tool;
 }
@@ -48,7 +48,7 @@ test('out 预校验不改工具面：工具数仍 100，await 仍声明 out/over
   assert.equal(tool.inputSchema.properties.out.type, 'string');
   assert.equal(tool.inputSchema.properties.overwrite.type, 'boolean');
   assert.equal(tool.inputSchema.required, undefined, 'out/overwrite 必须是可选参数');
-  assert.equal(createBrowserTools(ctx).length, 100, 'A4 不新增工具：MCP 工具面必须仍是 100');
+  assert.equal(createBrowserTools(ctx).length, 100, '不新增工具：MCP 工具面必须仍是 100');
 });
 
 test('out 指向已存在目录：rpc 一次都不调用，报 E_BAD_ARG', async (t) => {

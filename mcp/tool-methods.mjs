@@ -77,7 +77,7 @@ export const TOOL_METHODS = {
   browser_wait_for: ['wait-for-element'],
   browser_cooperate_sync: ['cooperate.sync'],
   browser_dialog: ['dialog.arm', 'dialog.status', 'dialog.accept', 'dialog.dismiss', 'dialog.list', 'dialog.handle'],
- // M6-P0①：兼容目标 MCP 输入/导航/观测动作的直接入口（矩阵 ③b missing → partial）。
+ // MCP 输入/导航/观测动作的直接入口。
   browser_press: ['press'],
   browser_hover: ['hover'],
   browser_select: ['select'],
@@ -90,15 +90,15 @@ export const TOOL_METHODS = {
   browser_back: ['navigate-back'],
   browser_forward: ['navigate-forward'],
   browser_console: ['console'],
- // M6-P0①：tracked session 启动请求（daemon 本地方法，无 METHOD_SCHEMAS）。
+ // tracked session 启动请求（daemon 本地方法，无 METHOD_SCHEMAS）。
   browser_session_request_prepare: ['session.request_prepare'],
   browser_session_request_status: ['session.request_status'],
   browser_session_request_claim: ['session.request_claim'],
   browser_session_request_cancel: ['session.request_cancel'],
- // M6-P0①：tab 借用/归还（协议 tab.borrow / tab.return）。
+ // tab 借用/归还（协议 tab.borrow / tab.return）。
   browser_tab_borrow: ['tab.borrow'],
   browser_tab_return: ['tab.return'],
- // M6-P0②：剩余 MCP 动作（矩阵 ③b missing → partial）。
+ // 剩余 MCP 动作入口。
  // get-html / emulate / request-help / operation.* 是协议方法；
  // browsers / session.list 是 daemon 本地方法（daemon/local-dispatch.js:14-15/34-35）。
   browser_inspect_html: ['get-html'],

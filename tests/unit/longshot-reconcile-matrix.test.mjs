@@ -1,5 +1,5 @@
 // tests/unit/longshot-reconcile-matrix.test.mjs
-// 第十一批-E 矩阵：帧对账 × DPR/固定带/重叠/夹取的组合，验证结论确定且不抛。
+// 矩阵：帧对账 × DPR/固定带/重叠/夹取的组合，验证结论确定且不抛。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 

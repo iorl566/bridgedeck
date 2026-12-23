@@ -1,6 +1,6 @@
 // tests/unit/ui-pages-wiring.test.mjs —— 页面深度交互接线 + SELFTEST 契约不变门禁。
 //
-// 这一批（第十批 E）只允许「增强」UI 页面：29–35 系列 E2E 依赖的
+// 只允许「增强」UI 页面：29–35 系列 E2E 依赖的
 // `SELFTEST:ok:*` 标题契约、页面入口脚本、selftest 触发参数必须保持原样。
 // 本测试同时确认新 helper 真的被页面消费（不是写了没人用）。
 import test from 'node:test';

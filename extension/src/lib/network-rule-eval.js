@@ -449,12 +449,12 @@ export function preflightRules(rules, options = {}) {
 }
 
 // ---------------------------------------------------------------------------
-// 调试规则的 CORS / preflight 评估（对齐 0.7 基线：跨域 mock 要像真实端点一样答 CORS）
+// 调试规则的 CORS / preflight 评估（跨域 mock 要像真实端点一样答 CORS）
 //
 // 背景：CDP Fetch 路径（rules.js handleFulfillPaused）直接伪造响应，浏览器仍会做 CORS
 // 校验。跨域 mock 不补 Access-Control-* 会被页面读成 TypeError: Failed to fetch；预检
-// （OPTIONS + Access-Control-Request-Method）又会被当成一次规则命中。这里提供与 0.7 基线
-// network-control 同口径的纯函数：预检识别、mock/预检响应头、Fetch 路径的规则命中判定。
+// （OPTIONS + Access-Control-Request-Method）又会被当成一次规则命中。这里提供同口径的纯函数：
+// 预检识别、mock/预检响应头、Fetch 路径的规则命中判定。
 // ---------------------------------------------------------------------------
 
 /** 大小写不敏感读请求/响应头；CDP 里是 {name:value}，测试也允许 [{name,value}]。 */
@@ -484,7 +484,7 @@ export function preflightMethod(request) {
 }
 
 /**
- * 跨域 mock 响应需要补的 CORS 头（0.7 基线 mockCorsHeaders）：
+ * 跨域 mock 响应需要补的 CORS 头（mockCorsHeaders）：
  * 无 Origin、同源、或规则自己设置了 access-control-allow-origin 时不补。
  */
 export function mockCorsHeaders(request, headers) {
@@ -506,7 +506,7 @@ export function mockCorsHeaders(request, headers) {
 }
 
 /**
- * mock/block 规则自己应答预检时的响应头（0.7 基线 preflightHeaders）：
+ * mock/block 规则自己应答预检时的响应头（preflightHeaders）：
  * 回显请求的 Origin / 被请求方法 / 请求头，max-age 0 避免规则撤掉后仍被缓存放行。
  */
 export function preflightCorsHeaders(request, method) {

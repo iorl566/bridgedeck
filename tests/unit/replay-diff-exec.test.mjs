@@ -258,7 +258,7 @@ test('evaluateReplayObservation：没有 expect → 观测本身成功即通过'
   assert.equal(verdict.observed.status, 200);
 });
 
-test('evaluateReplayObservation：标准 expect（status/textIncludes）走第一轮 diff 判决', () => {
+test('evaluateReplayObservation：标准 expect（status/textIncludes）走既有 diff 判决', () => {
   const pass = D.evaluateReplayObservation(networkPlan(), replayResult(), { expect: { status: '2xx', textIncludes: '"ok":true' } });
   assert.equal(pass.ok, true);
   assert.equal(pass.summary.checked >= 2, true);

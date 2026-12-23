@@ -626,7 +626,7 @@ export function buildVomRelationGraph(input = {}) {
   const lowConfidence = relations.filter((relation) => relation.confidence < 0.75).length;
   return {
     version: VOM_RELATIONS_VERSION,
- // relationTypes 是 v3 既有导出契约（五元组，消费方按它做枚举）；kinds 含本轮新增的 invalidates。
+ // relationTypes 是 v3 既有导出契约（五元组，消费方按它做枚举）；kinds 含新增的 invalidates。
     relationTypes: RELATION_TYPES.slice(),
     kinds: RELATION_KINDS.slice(),
     relations,

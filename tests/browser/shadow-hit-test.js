@@ -1,4 +1,4 @@
-// F22（0.7.1 对齐 #22）真实 Chromium DOM 夹具：
+// 真实 Chromium DOM 夹具：
 // click/hover/drag 不能把 web-component 控件（shadow / slotted，如 Web Component 自定义按钮）误判遮挡；
 // 同时真实覆盖层仍必须 blocked。
 //
@@ -49,6 +49,20 @@ class XCard extends HTMLElement {
     root.innerHTML = '<style>:host{display:inline-block;width:100%;height:100%}</style><div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;border:1px solid #777;background:#fafafa"><slot></slot></div>';
   }
 }
+class XField extends HTMLElement {
+  constructor() {
+    super();
+    const root = this.attachShadow({ mode: 'open' });
+    root.innerHTML = '<style>:host{display:inline-block;width:100%;height:100%}div,input{width:100%;height:100%;box-sizing:border-box}input{border:1px solid #888;padding:0 6px}</style><div><input id="shadow-input" type="text" value="old"></div>';
+  }
+}
+class XShadowOnly extends HTMLElement {
+  constructor() {
+    super();
+    const root = this.attachShadow({ mode: 'open' });
+    root.innerHTML = '<style>:host{display:inline-block;width:100%;height:100%}button{width:100%;height:100%}</style><button id="only-btn" type="button">Only</button>';
+  }
+}
 class XOverlay extends HTMLElement {
   constructor() {
     super();
@@ -56,10 +70,10 @@ class XOverlay extends HTMLElement {
     root.innerHTML = '<style>:host{display:block;width:100%;height:100%}</style><div style="width:100%;height:100%;background:rgba(0,0,0,.55)"></div>';
   }
 }
-for (const [name, ctor] of [['x-button', XButton], ['x-icon', XIcon], ['x-icon-button', XIconButton], ['x-nested', XNested], ['x-card', XCard], ['x-overlay', XOverlay]]) {
+for (const [name, ctor] of [['x-button', XButton], ['x-icon', XIcon], ['x-icon-button', XIconButton], ['x-nested', XNested], ['x-card', XCard], ['x-field', XField], ['x-shadow-only', XShadowOnly], ['x-overlay', XOverlay]]) {
   if (!customElements.get(name)) customElements.define(name, ctor);
 }
-for (const name of ['x-button', 'x-icon', 'x-icon-button', 'x-nested', 'x-card', 'x-overlay']) {
+for (const name of ['x-button', 'x-icon', 'x-icon-button', 'x-nested', 'x-card', 'x-field', 'x-shadow-only', 'x-overlay']) {
   await customElements.whenDefined(name);
 }
 
@@ -150,6 +164,11 @@ async function main() {
     target.el.addEventListener('mouseover', () => { record.mouseover += 1; });
   }
 
+  // 内层 shadow button 的 click 应命中 slotted 子元素（组合树子元素选择）。
+  let slottedClicks = 0;
+  const slottedLabel = document.getElementById('slotted-label');
+  if (slottedLabel) slottedLabel.addEventListener('click', () => { slottedClicks += 1; });
+
   const observed = await call('observe', { collectNodes: true, vom: true, force: true });
   const nodes = Array.isArray(observed.nodes) ? observed.nodes : [];
   expect(nodes.length > 0, 'observe 没有返回节点');
@@ -188,6 +207,36 @@ async function main() {
     expect(clicked && clicked.ok === true, target.hostId + ' click 失败：' + JSON.stringify(clicked));
     expect(events.get(target.el).click >= 1, target.hostId + ' click 没有落到影子树内层 button');
   }
+
+  // ---------- 4) actionClick 组合树子元素选择 / shadow fill-focus 遮挡 / 坐标命中 ----------
+  expect(slottedClicks >= 1, '内层 shadow button 点击未选中 slotted 子元素（组合树子元素选择失效）');
+  const onlyHost = document.getElementById('host-shadow-only');
+  const onlyBtn = onlyHost.shadowRoot.querySelector('button');
+  let onlyBtnClicks = 0;
+  let onlyHostClicks = 0;
+  onlyBtn.addEventListener('click', () => { onlyBtnClicks += 1; });
+  onlyHost.addEventListener('click', () => { onlyHostClicks += 1; });
+  const onlyClick = await call('click', { selector: '#host-shadow-only' });
+  expect(onlyClick && onlyClick.ok === true, 'host-shadow-only click 失败：' + JSON.stringify(onlyClick));
+  expect(onlyBtnClicks >= 1, 'host-shadow-only 点击未落到影子树内层 button（actionClick 未穿透 shadow）');
+  expect(onlyHostClicks >= 1, 'host-shadow-only 点击未冒泡到 host');
+  const cOnly = centerOf(onlyBtn);
+  const hitAtOnly = await call('hit-at', { x: cOnly.x, y: cOnly.y });
+  expect(hitAtOnly && hitAtOnly.tag === 'button', 'hit-at 未取到影子树最深层命中：' + JSON.stringify({ tag: hitAtOnly && hitAtOnly.tag, id: hitAtOnly && hitAtOnly.id }));
+  const beforePoint = onlyBtnClicks;
+  const pointClick = await call('click-point', { x: cOnly.x, y: cOnly.y, waitScroll: false });
+  expect(pointClick && pointClick.ok === true, 'click-point 失败：' + JSON.stringify(pointClick));
+  expect(onlyBtnClicks > beforePoint, 'click-point 未落到影子树内层 button');
+  const fieldHost = document.getElementById('host-field');
+  const shadowInput = fieldHost.shadowRoot.querySelector('input');
+  const cInput = centerOf(shadowInput);
+  const inputNode = nodes.find((node) => node && node.ref && node.tag === 'input' && node.rect
+    && Math.abs(node.rect.x + node.rect.w / 2 - cInput.x) <= 2
+    && Math.abs(node.rect.y + node.rect.h / 2 - cInput.y) <= 2);
+  expect(Boolean(inputNode), '影子树内层 input 未在 observe 节点里出现');
+  const fieldFocus = await call('fill-focus', { ref: inputNode.ref });
+  expect(fieldFocus && fieldFocus.ok === true && fieldFocus.occluded !== true, '影子树内层 input 被误判遮挡：' + JSON.stringify(fieldFocus));
+  expect(fieldFocus.hadValue === true, '影子树内层 input 的初始值未识别：' + JSON.stringify(fieldFocus));
 
   return passed;
 }

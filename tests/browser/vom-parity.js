@@ -90,7 +90,7 @@ async function main() {
   expect(rawAnchor.tag === 'div', 'anchor.tag=' + rawAnchor.tag);
   expect(typeof input12.anchor.recycled === 'boolean', '节点 anchor.recycled 不是布尔');
 
-  // ---------- 2) row-anchor 只读命令（W2 消费契约） ----------
+  // ---------- 2) row-anchor 只读命令（消费契约） ----------
   const probe12 = await call('row-anchor', { ref: input12.ref });
   expect(probe12.anchor && probe12.anchor.ariaRowIndex === 12, 'row-anchor(ref) 未返回行事实');
   expect(probe12.anchor.rowKey === 'row-12', 'row-anchor rowKey 不一致');

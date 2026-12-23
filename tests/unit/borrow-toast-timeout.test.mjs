@@ -98,7 +98,7 @@ test('tabs-borrow 把闸门 timeout 结算为 E_BORROW_TIMEOUT（60s 预算 + �
   assert.match(tabsBorrow, /借用确认 ' \+ BORROW_TIMEOUT_MS \+ 'ms 内没有响应'/);
 });
 
-// R8 修复后：overlay 的 timedOut=true 由闸门消费，和 60s 等待器的 decision=timeout 走同一语义（TIMEOUT）。
+// overlay 的 timedOut=true 由闸门消费，和 60s 等待器的 decision=timeout 走同一语义（TIMEOUT）。
 test('overlay 的 timedOut 标记被闸门消费：{allow:false,timedOut:true} 结算为 TIMEOUT', () => {
   assert.match(borrowConfirm, /answerInput\.timedOut === true/, 'borrow-confirm.js 必须消费 timedOut');
   const gate = createBorrowGate({ now: () => 1000 });

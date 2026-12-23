@@ -15,12 +15,12 @@ function nestedTrace() {
     traceEvents: [
       { ph: 'M', name: 'process_name', pid: 1, args: { name: 'Renderer' } },
       { ph: 'M', name: 'thread_name', pid: 1, tid: 10, args: { name: 'CrRendererMain' } },
-      { ph: 'B', name: 'Task', cat: 'toplevel', pid: 1, tid: 10, ts: 1000000, args: { data: { frame: 'F1', url: 'https://a.test/' } } },
-      { ph: 'B', name: 'Script', cat: 'devtools.timeline', pid: 1, tid: 10, ts: 1010000, args: { data: { frame: 'F1' } } },
-      { ph: 'X', name: 'FunctionCall', cat: 'devtools.timeline', pid: 1, tid: 10, ts: 1020000, dur: 5000, args: { data: { frame: 'F1' } } },
+      { ph: 'B', name: 'Task', cat: 'toplevel', pid: 1, tid: 10, ts: 1000000, args: { data: { frame: 'frame-1', url: 'https://a.test/' } } },
+      { ph: 'B', name: 'Script', cat: 'devtools.timeline', pid: 1, tid: 10, ts: 1010000, args: { data: { frame: 'frame-1' } } },
+      { ph: 'X', name: 'FunctionCall', cat: 'devtools.timeline', pid: 1, tid: 10, ts: 1020000, dur: 5000, args: { data: { frame: 'frame-1' } } },
       { ph: 'E', name: 'Script', cat: 'devtools.timeline', pid: 1, tid: 10, ts: 1050000 },
       { ph: 'E', name: 'Task', cat: 'toplevel', pid: 1, tid: 10, ts: 1100000 },
-      { ph: 'X', name: 'Paint', cat: 'devtools.timeline', pid: 1, tid: 11, ts: 1200000, dur: 2000, args: { data: { frame: 'F2', url: 'https://b.test/' } } },
+      { ph: 'X', name: 'Paint', cat: 'devtools.timeline', pid: 1, tid: 11, ts: 1200000, dur: 2000, args: { data: { frame: 'frame-2', url: 'https://b.test/' } } },
     ],
   };
 }
@@ -57,7 +57,7 @@ test('criticalPath：按 self time 找最长嵌套链且不重复计父子 durat
   assert.deepEqual(path.spans.map((span) => span.name), ['Task', 'Script', 'FunctionCall']);
   assert.equal(path.totalMs, 100);
   assert.equal(path.spanCount, 3);
-  assert.deepEqual(path.framePath, ['F1']);
+  assert.deepEqual(path.framePath, ['frame-1']);
   // duration 口径：最长单 span（Paint 2ms vs Task 100ms 含子）
   const byDuration = criticalPath(tree, { metric: 'duration' });
   assert.deepEqual(byDuration.spans.map((span) => span.name), ['Task', 'Script', 'FunctionCall']);
@@ -73,7 +73,7 @@ test('causalChain：向上祖先、向下后代、frame 链', () => {
   assert.deepEqual(chain.descendants, [byName.get('FunctionCall').id]);
   assert.deepEqual(chain.path, [byName.get('Task').id, script.id]);
   assert.equal(chain.depth, 1);
-  assert.deepEqual(chain.frameIds, ['F1']);
+  assert.deepEqual(chain.frameIds, ['frame-1']);
   assert.equal(causalChain(tree, 'missing'), null);
 });
 
@@ -113,7 +113,7 @@ test('querySpans：过滤 + 排序 + 分页游标', () => {
   assert.equal(next.spans[0].name, 'FunctionCall');
   assert.equal(next.hasMore, false);
   assert.equal(next.nextOffset, null);
-  assert.equal(querySpans(tree, { frameId: 'F2' }).total, 1);
+  assert.equal(querySpans(tree, { frameId: 'frame-2' }).total, 1);
   assert.equal(querySpans(tree, { nameIncludes: 'func' }).spans[0].name, 'FunctionCall');
   assert.equal(querySpans(tree, { category: 'devtools.timeline' }).total, 3);
   assert.equal(querySpans(tree, { phase: 'B' }).total, 2);
@@ -126,8 +126,8 @@ test('summarizeSpans：分类分布、Top、关键路径、跨 frame 汇总', ()
   assert.equal(summary.roots, 2);
   assert.equal(summary.durationMs, 202);
   assert.equal(summary.byName.find((item) => item.key === 'Task').count, 1);
-  assert.equal(summary.byFrame.find((item) => item.key === 'F1').count, 3);
-  assert.equal(summary.byFrame.find((item) => item.key === 'F2').count, 1);
+  assert.equal(summary.byFrame.find((item) => item.key === 'frame-1').count, 3);
+  assert.equal(summary.byFrame.find((item) => item.key === 'frame-2').count, 1);
   assert.equal(summary.criticalPath.totalMs, 100);
   assert.deepEqual(summary.criticalPath.path.map((item) => item.name), ['Task', 'Script', 'FunctionCall']);
   assert.equal(summary.topSpans[0].name, 'Task');
@@ -140,7 +140,7 @@ test('summarizeTrace 附带 spanSummary（空 trace 形状不变）', async () =
   const summary = summarizeTrace(nestedTrace());
   assert.equal(summary.spanSummary.spans, 4);
   assert.equal(summary.spanSummary.criticalPath.totalMs, 100);
-  assert.equal(summary.spanSummary.frames[0].key, 'F1');
+  assert.equal(summary.spanSummary.frames[0].key, 'frame-1');
   // 旧字段仍在
   assert.equal(summary.events, 8);
   assert.equal(summary.longTaskCount, 0);

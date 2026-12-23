@@ -13,7 +13,7 @@
   let sending = false;
   let lastNavUrl = '';
 
-  // 启动状态查询的本地围栏（S2）：文档/iframe 注入时只查一次 bb.record.status，
+  // 启动状态查询的本地围栏：文档/iframe 注入时只查一次 bb.record.status，
   // 但回包可能迟到——期间若录制已被 stop（或又有更新的查询），迟到回包不得把采集器
   // 重新拉起来。每次查询分配本地递增 queryId；stop/deactivate 推进 activeRecordRequestId
   // 并置 recordStatusStopped，回包只在 queryId 仍等于 activeRecordRequestId 且未停止时生效。
@@ -102,7 +102,7 @@
     return parts.join(' > ');
   };
 
-  // F14（0.7.1 Fixed #14）：图标字体字形（PUA）是展示噪声，录制步骤的名字/文本不带图标字形；
+  // 图标字体字形（PUA）是展示噪声，录制步骤的名字/文本不带图标字形；
   // 图标-only 控件因此回落到 title/alt（见 nameOf）。
   const PUA_GLYPH_RE = /[\uE000-\uF8FF]|[\u{F0000}-\u{10FFFF}]/gu;
   const cleanDisplayText = (value) => String(value == null ? '' : value).replace(PUA_GLYPH_RE, ' ').replace(/\s+/g, ' ').trim();
@@ -136,7 +136,24 @@
     return cleanDisplayText(el.value || '').slice(0, 80);
   };
 
-  // F17（0.7.1 Fixed #17）：与 page-lib 的 sensitiveField / lib/sensitive-autocomplete.js 同口径。
+  // press 步骤的目标名：只取无障碍名称/可见文本/name 属性，不回落到字段值，
+  // 避免把用户输入内容带进按键事件（按键只记录 key 与修饰键）。
+  const pressNameOf = (el, fillable) => {
+    if (!el || el.nodeType !== 1) return '';
+    const aria = cleanDisplayText(el.getAttribute('aria-label') || '');
+    if (aria) return aria.slice(0, 80);
+    const title = cleanDisplayText(el.getAttribute('title') || '');
+    if (title) return title.slice(0, 80);
+    const alt = cleanDisplayText(el.getAttribute('alt') || '');
+    if (alt) return alt.slice(0, 80);
+    if (!fillable) {
+      const text = cleanDisplayText(el.innerText || el.textContent || '');
+      if (text) return text.slice(0, 80);
+    }
+    return cleanDisplayText(el.getAttribute('name') || '').slice(0, 80);
+  };
+
+  // 与 page-lib 的 sensitiveField / lib/sensitive-autocomplete.js 同口径。
   // 页面内不能 import，这里镜像一份；改规则时三处一起改，tests/unit/sensitive-fields.test.mjs 校验一致性。
   const SENSITIVE_AUTOCOMPLETE_FIELDS = new Set(['current-password', 'new-password', 'one-time-code']);
   const SENSITIVE_AUTOCOMPLETE_WORDS = new Set(['otp', 'csc', 'cvc', 'cvv']);
@@ -226,13 +243,36 @@
 
   const overlayEvent = (event) => {
     const path = event.composedPath ? event.composedPath() : [];
-    return path.some((node) => node && node.id === '__bb_record_host');
+    // 扩展 UI（录制浮层、接管/帮助/借用提示等）以 __bb_ 前缀或 data-bb-overlay 标记；
+    // 这些区域里的按键/点击属于扩展自身，不得进入录制步骤。
+    const isOverlayNode = (node) => {
+      if (!node || node.nodeType !== 1) return false;
+      if (typeof node.id === 'string' && node.id.startsWith('__bb_')) return true;
+      if (typeof node.getAttribute !== 'function') return false;
+      return node.getAttribute('data-bb-overlay') !== null || node.getAttribute('data-bb-ui') === 'takeover';
+    };
+    return path.some(isOverlayNode) || isOverlayNode(event.target);
   };
 
   const inOwnOverlay = (el) => {
     if (!el || el.nodeType !== 1) return false;
     if (el.id && el.id.startsWith('__bb_')) return true;
     return !!el.closest('[id^="__bb_"], [data-bb-overlay]');
+  };
+
+  // 键盘 press 策略：只记录 Enter / Escape；Tab、方向键、单字符与纯修饰键不记录，
+  // 剪贴板组合键不记录；overlay/扩展 UI 事件在调用方先行忽略。
+  const PRESS_MODIFIER_ONLY_KEYS = new Set(['Meta', 'Control', 'Alt', 'Shift', 'OS', 'Hyper', 'Super']);
+  const PRESS_CLIPBOARD_KEYS = new Set(['a', 'c', 'v', 'x', 'A', 'C', 'V', 'X']);
+  const shouldRecordPress = (rawKey, modifiers) => {
+    const key = typeof rawKey === 'string' ? rawKey : '';
+    if (PRESS_MODIFIER_ONLY_KEYS.has(key)) return false;
+    const mods = modifiers || [];
+    const hasCtrlOrMeta = mods.includes('ctrl') || mods.includes('meta');
+    if (hasCtrlOrMeta && PRESS_CLIPBOARD_KEYS.has(key)) return false;
+    if (key === 'Enter' || key === 'Escape') return true;
+    if (key.length === 1 && !hasCtrlOrMeta && !mods.includes('alt')) return false;
+    return false;
   };
 
   const scheduleState = (seq) => {
@@ -413,7 +453,7 @@
     // 显式激活/恢复成功：作废更早的启动状态查询，避免迟到回包或重复 start。
     activeRecordRequestId = 0;
     recordStatusStopped = false;
-    // F17：录制期间监听 type 从 password 改掉（“显示密码”切换），即使字段没有 name/id 也继续脱敏。
+    // 录制期间监听 type 从 password 改掉（“显示密码”切换），即使字段没有 name/id 也继续脱敏。
     try {
       state.sensitiveObserver = new MutationObserver(rememberFormerPasswords);
       state.sensitiveObserver.observe(document.documentElement || document, {
@@ -436,16 +476,16 @@
     iframeHover = null;
 
     // ---------------------------------------------------------------------
-    // F21（0.7.1 Fixed #21）：录制 autocomplete/combobox 选值。
+    // 录制 autocomplete/combobox 选值。
     // 输入期间只在会话里保留最新值，提交时（失焦/change/Enter/点击别处/停止/导航）才发一条
     // input 事件，trace 的 fill 步骤因此只有一条且带最终值。点击列表选项时等页面自己的
     // click/mousedown handler 写完 field 再读值：字段接住选中值 -> 只记 fill（抑制选项 click）；
     // 字段清空（多选 chip）或没接住 -> fill 保留用户输入，并补记选项 click。
-    // 这是按我们的“原始事件 + 规范化层”架构适配的，不照搬 0.7.1 的 FillSession 步骤模型。
+    // 这是按我们的“原始事件 + 规范化层”架构做的，不照搬步骤模型。
     let fillSession = null;
     let composing = false;
     let deferredCommit = null;
-    // 每个字段上一次提交后的值：提交后不换焦点继续输入（或再失焦）时，不会因为基线取当前值而丢改动。
+    // 每个字段上一次提交后的值：提交后不换焦点继续输入（或再失焦）时，不会因为只看当前值而丢改动。
     const committedValues = new WeakMap();
     const NON_TEXT_INPUT_TYPES = ['checkbox', 'radio', 'file', 'button', 'submit', 'reset', 'image', 'hidden'];
     const isTextFillable = (el) => {
@@ -506,7 +546,7 @@
       const session = fillSession;
       fillSession = null;
       if (session.lastValue !== session.baselineValue) emitFill(session, commit);
-      // 提交后的基线记为字段当前实际值：多选 chip 清空字段后，下次失焦不会多出一条空 fill；
+      // 提交后的基准记为字段当前实际值：多选 chip 清空字段后，下次失焦不会多出一条空 fill；
       // 提交后仍聚焦继续输入时，新会话能看出字段相对上次提交又变了。
       committedValues.set(session.element, fieldValueOf(session.element));
     };
@@ -546,7 +586,7 @@
         },
       };
     };
-    // 点击是否只是在点 autocomplete/combobox 的选项（与 0.7.1 isInputCompletionClick 同口径）。
+    // 点击是否只是在点 autocomplete/combobox 的选项。
     const isCompletionClick = (target) => {
       if (!fillSession || !target || target.nodeType !== 1) return false;
       if (fillSession.element === target || (fillSession.element.contains && fillSession.element.contains(target))) return false;
@@ -582,12 +622,37 @@
       };
     };
 
+    // press 原始事件：与 click/fill 同形（顶层 selector/tag/role/name/text），
+    // 只带 key 与 modifier 列表；Enter 额外标记 expects_navigation。
+    const pressPayloadFor = (event, el, fillable, modifiers) => {
+      const tag = String(el.tagName || '').toLowerCase();
+      const role = roleOf(el);
+      const payload = {
+        key: event.key,
+        ...(modifiers.length ? { modifiers } : {}),
+        selector: selectorOf(el),
+        tag,
+        role,
+      };
+      if (fillable || role) {
+        const name = pressNameOf(el, fillable);
+        if (name) payload.name = name;
+      }
+      // 文本只对非输入、非敏感控件记录（输入控件的值由 fill 负责）。
+      if (!fillable && role && !isSensitiveField(el)) {
+        const text = textOf(el);
+        if (text) payload.text = text;
+      }
+      if (event.key === 'Enter') payload.expects_navigation = true;
+      return payload;
+    };
+
     const onClick = (event) => {
       const el = event.target;
       if (!el || el.nodeType !== 1 || overlayEvent(event)) return;
       cancelDwell();
       isSensitiveField(el);
-      // F21：点输入框只开始填写会话（不单独记 click）；点列表选项等页面 handler 写完 field 再提交。
+      // 点输入框只开始填写会话（不单独记 click）；点列表选项等页面 handler 写完 field 再提交。
       const fillable = fillableOf(el);
       if (fillable) {
         beginFillSession(fillable);
@@ -613,7 +678,7 @@
       const el = event.target;
       if (!el || el.nodeType !== 1 || overlayEvent(event)) return;
       const fillable = fillableOf(el);
-      // F21：只把文本类输入记成 fill；select/file/checkbox 等由各自的 change/click 记录，
+      // 只把文本类输入记成 fill；select/file/checkbox 等由各自的 change/click 记录，
       // 避免信封修复后同一动作多出一条 fill。
       if (!fillable) return;
       // 文本输入先留在会话里，提交时再发一条 input；IME 组合期间等 compositionend。
@@ -649,21 +714,34 @@
         beginFillSession(fillable);
         syncFillSessionValue(fillable);
       }
-      if (event.key !== 'Enter') return;
-      // 多行编辑器里的 Enter 是换行（随后会触发 input），不提交填写会话。
-      const tag = fillable ? String(fillable.tagName || '').toLowerCase() : '';
-      const multiline = fillable && (tag === 'textarea' || fillable.isContentEditable === true
-        || String(fillable.getAttribute('contenteditable') || '').toLowerCase() === 'true');
-      if (fillable && !multiline && fillSession && fillSession.element === fillable && isComboboxField(fillable)) {
-        // Enter 可能选中高亮项：页面自己的 keydown handler 才写 field，等事件派发完再读最终值。
-        const session = fillSession;
-        const typed = session.lastValue;
-        deferCommit(() => {
-          commitPickedValue(session, typed, 'enter');
-        });
-        return;
+      const modifiers = [
+        ...(event.altKey ? ['alt'] : []),
+        ...(event.ctrlKey ? ['ctrl'] : []),
+        ...(event.metaKey ? ['meta'] : []),
+        ...(event.shiftKey ? ['shift'] : []),
+      ];
+      if (!shouldRecordPress(event.key, modifiers)) return;
+      const press = pressPayloadFor(event, el, fillable, modifiers);
+      if (event.key === 'Enter') {
+        // 多行编辑器里的 Enter 是换行（随后会触发 input），不提交填写会话。
+        const tag = fillable ? String(fillable.tagName || '').toLowerCase() : '';
+        const multiline = fillable && (tag === 'textarea' || fillable.isContentEditable === true
+          || String(fillable.getAttribute('contenteditable') || '').toLowerCase() === 'true');
+        if (fillable && !multiline && fillSession && fillSession.element === fillable && isComboboxField(fillable)) {
+          // Enter 可能选中高亮项：页面自己的 keydown handler 才写 field，等事件派发完再读最终值。
+          // 延迟提交里先落 fill、再发 press，seq 因而保持 fill 在 press 之前。
+          const session = fillSession;
+          const typed = session.lastValue;
+          deferCommit(() => {
+            commitPickedValue(session, typed, 'enter');
+            record('press', press);
+          });
+          return;
+        }
+        if (fillable && !multiline) commitFillSession('enter');
       }
-      if (fillable && !multiline) commitFillSession('enter');
+      // Escape 不改变填写会话：仍由失焦/change/点击别处/停止/导航提交。
+      record('press', press);
     };
     const onCompositionStart = (event) => {
       if (overlayEvent(event)) return;
@@ -821,7 +899,7 @@
         if (['script', 'style', 'noscript', 'template', 'svg', 'math'].includes(tag)) continue;
         if (node.closest && node.closest('script,style,noscript,template')) continue;
         if (node.closest && node.closest('input[type="password"],input[type="file"]')) continue;
-        // F14：文本增量匹配剥离图标字形，图标字体刷新不应产生文本变化事件；
+        // 文本增量匹配剥离图标字形，图标字体刷新不应产生文本变化事件；
         // 纯图标文本行清理后为空，直接忽略（与 VOM 丢弃空图标文本行同口径）。
         const current = cleanDisplayText(node.textContent || '').slice(0, 300);
         if (!current) continue;
@@ -930,7 +1008,7 @@
     // 停止即作废在途的启动状态查询：迟到回包不得把采集器重新拉起来。
     invalidateRecordStatusQueries();
     if (!state || !state.active) return { ok: true, events: 0 };
-    // F21：停止录制时把还在会话里的输入/延迟提交落库（必须在 state.active=false 之前）。
+    // 停止录制时把还在会话里的输入/延迟提交落库（必须在 state.active=false 之前）。
     try {
       if (state.flushFillSession) state.flushFillSession();
     } catch { /* 提交失败不影响停止 */ }

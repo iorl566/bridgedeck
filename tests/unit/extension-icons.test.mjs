@@ -1,4 +1,4 @@
-// tests/unit/extension-icons.test.mjs —— F24（对齐 0.7.1 基线 #24 / #913）：
+// tests/unit/extension-icons.test.mjs —— 
 // 扩展 manifest 提供 64px/96px 图标，资源文件存在且为对应尺寸的 PNG。
 import test from 'node:test';
 import assert from 'node:assert/strict';

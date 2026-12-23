@@ -1,4 +1,4 @@
-// A#8：hover 打开 CSS :hover 菜单后 sync 必须重新采集；页面库 unchanged 快路不得让 cooperate.sync 返回空文本；
+// hover 打开 CSS :hover 菜单后 sync 必须重新采集；页面库 unchanged 快路不得让 cooperate.sync 返回空文本；
 // hover 后旧 observation 令牌失效但带 ref 的定向动作仍可用；MCP 类调用（未显式 trusted）默认走可信鼠标。
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -28,7 +28,7 @@ function pageCommand(name, args) {
       page.lastObservation = text;
       return { observation: text, revision: 1, url: 'https://example.test/menu', title: 'Menu', refs: page.hoverOpen ? 2 : 1 };
     }
-    // 0.7 页面库 unchanged 快路：只回标记、不回文本（旧实现让 sync 拿到空 observation.text）。
+    // 页面库 unchanged 快路：只回标记、不回文本（旧实现让 sync 拿到空 observation.text）。
     return { unchanged: true, revision: 1, url: 'https://example.test/menu', title: 'Menu', refs: page.hoverOpen ? 2 : 1 };
   }
   if (name === 'invalidate-observation') {

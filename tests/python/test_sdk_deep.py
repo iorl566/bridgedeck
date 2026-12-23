@@ -1,6 +1,6 @@
 """tests/python/test_sdk_deep.py —— Python SDK 深化能力的单元测试（不需要 node / 浏览器）。
 
-覆盖第十批-B 的 Python 侧新增面：
+覆盖 Python 侧新增面：
   - 错误恢复映射：error_family / classify_error_code / audit_error_map；
   - 重试：retry_delay_ms 的确定性抖动、retry_plan 的 transient/after-action/不可重试判定、
     call_tool_with_retry 的实际重试次数与 on_retry 回调；

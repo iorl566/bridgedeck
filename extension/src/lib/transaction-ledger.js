@@ -11,7 +11,7 @@
 // - 每个动作把 txId/journalId 返回给调用方，可关联到账本记录。
 //
 // 源码里的 phase 只有 pointer / file / key 三类：pointer（鼠标）、file（上传下载）、
-// key（键盘）。file 的派发点在 files.js / file-transfer.js（不在本任务写域），
+// key（键盘）。file 的派发点在 files.js / file-transfer.js（不在本次改动范围），
 // 本模块提供 createFileTransaction 供其接线，并用单测锁四态语义。
 
 /** 派发前就能证明“页面没被改”的错误码：只落 abort，不冻结标签页。 */

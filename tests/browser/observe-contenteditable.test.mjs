@@ -1,4 +1,4 @@
-// 0.7 对齐（#20/#23）真实 DOM 夹具：contenteditable 编辑宿主 → textbox + @eN；
+// 真实 DOM 夹具：contenteditable 编辑宿主 → textbox + @eN；
 // 内部段落/格式词不再被当 button；contenteditable=false 内嵌控件保留 ref；invalidate 后重新采集。
 // 依赖已构建的 extension/injected/page-lib.js（先运行 node tools/build-page-lib.mjs）。
 import test from 'node:test';

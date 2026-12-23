@@ -3,7 +3,7 @@
 // 语义与 cli/main.mjs 的 requestJson（:432-465）一致：POST 一次 /rpc，读完响应就 resolve/destroy，
 // 但不保留任何套接字，所以调用方可以写完输出后直接 process.exit()。
 //
-// R7 起 cli/bridge.mjs 的 `status --json` 快路径不再用它（动态 import 会加载 node:http，实测约 +20–25ms），
+// cli/bridge.mjs 的 `status --json` 快路径不再用它（动态 import 会加载 node:http，实测约 +20–25ms），
 // 改为入口内联的 node:net 客户端；本模块保留给 tools/perf-0.4.5.mjs（daemon.stop）与单测使用。
 import http from 'node:http';
 

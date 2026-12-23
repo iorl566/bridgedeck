@@ -114,7 +114,7 @@ export const TOOL_TITLES = Object.freeze({
   browser_wait_for: '等待元素',
   browser_cooperate_sync: '协作同步',
   browser_dialog: '原生对话框',
- // M6-P0①：兼容目标 MCP 直接动作入口（分级由协议 effect 派生：输入/导航 = mutate，console = read）。
+ // MCP 直接动作入口（分级由协议 effect 派生：输入/导航 = mutate，console = read）。
   browser_press: '按键',
   browser_hover: '悬停',
   browser_select: '选择选项',
@@ -133,7 +133,7 @@ export const TOOL_TITLES = Object.freeze({
   browser_session_request_cancel: '取消启动请求',
   browser_tab_borrow: '借用标签页',
   browser_tab_return: '归还标签页',
- // M6-P0②：inspect html / assist（仿真、人工协助、挂起操作）/ session 查询。
+ // inspect html / assist（仿真、人工协助、挂起操作）/ session 查询。
   browser_inspect_html: '取原始 HTML',
   browser_assist_emulate: '设备仿真',
   browser_assist_request_help: '请求人工协助',
@@ -194,7 +194,7 @@ export const TIER_OVERRIDES = Object.freeze({
   browser_tab_close: { tier: 'destructive', reason: '关闭标签页可能丢弃未保存内容' },
   browser_recipe: { tier: 'destructive', reason: 'approve/run 会回放会驱动浏览器的配方' },
   browser_update: { tier: 'destructive', reason: '更新流程会安装/替换本地程序文件' },
- // M6-P0②：browsers/session.list 的协议 effect 是 control_plane（默认档为 mutate），
+ // browsers/session.list 的协议 effect 是 control_plane（默认档为 mutate），
  // 但两者都是纯查询本地方法（daemon/local-dispatch.js:14-15/34-35 只读快照），降为 read。
   browser_session_browsers: { tier: 'read', reason: 'browsers 是 daemon 的只读实例快照（BrowserList 无参数、无副作用）' },
   browser_session_list: { tier: 'read', reason: 'session.list 是 daemon 的只读会话快照（SessionList 无参数、无副作用）' },
@@ -254,7 +254,7 @@ export const TOOL_TIMEOUTS = Object.freeze({
   browser_video_split: 300_000,
   browser_video_trim: 300_000,
   browser_video_recover: 300_000,
- // M6-P0②：人工协助要等用户操作（扩展窗口默认 180s、上限 600s，见
+ // 人工协助要等用户操作（扩展窗口默认 180s、上限 600s，见
  // extension/src/tabs-help.js:25-26），wait 预算上限 300s（extension/src/operations.js:39）。
  // 外层 MCP 分档超时必须大于工具内部等待窗口，否则会在正常等待中被误杀。
   browser_assist_request_help: 620_000,

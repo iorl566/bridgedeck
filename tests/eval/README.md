@@ -1,4 +1,4 @@
-# BridgeDeck eval 语料（W6）
+# BridgeDeck eval 语料
 
 本目录是 Agent 可执行评测语料与三态 oracle 的入口。目标：每条 case 都可离线复现，且
 `failed` / `unverified` 永远不会被算成 `pass`。
@@ -75,7 +75,7 @@ $env:ELECTRON_RUN_AS_NODE="1"
 4. 改动后跑 `tools/eval-report.mjs` + `--test tests/unit/eval-*.test.mjs` + `tools/source-guard.mjs`；
 5. DOM 夹具只负责产出浏览器事实，断言留在 `dom-cases.json`（oracle 与夹具分离，负向 case 才能真失败）。
 
-## 6. 确定性属性测试（第十一批 A）
+## 6. 确定性属性测试
 
 除了上面的 Agent 能力语料，本目录还有一层**确定性属性测试**基础设施：
 `tools/eval/**` + `tests/eval/fixtures/**` + `tests/unit/eval-pbt-*.test.mjs`。

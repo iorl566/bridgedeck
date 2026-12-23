@@ -1,5 +1,5 @@
 // tests/unit/longshot-repaint-deep.test.mjs
-// 第十一批-E 深度：重绘批次选择/进度/合并计划/批次日志/预算边界。
+// 深度：重绘批次选择/进度/合并计划/批次日志/预算边界。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 

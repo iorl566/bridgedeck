@@ -1,4 +1,4 @@
-// tests/unit/observe-smart-metadata.test.mjs —— 0.7.1 #15 回归：
+// tests/unit/observe-smart-metadata.test.mjs —— 回归：
 // open 后首次默认 observe 走 observeSmart → observeFrames；observeFrames 曾漏返回顶层 url/title，
 // 导致首次 observe 得到 url="" / title=""（第二次才正常）。这里用假 chrome + 假页面库锁定修复。
 import test from 'node:test';

@@ -136,7 +136,7 @@ export const HANDLERS = {
   'record.start': (params) => startRecording({ tabId: params.tabId, url: params.url, screenshots: params.screenshots === true, includeAgent: params.includeAgent === true, purpose: params.purpose, redactValues: params.redactValues === true, maxPageTokens: params.maxPageTokens, traceVersion: params.traceVersion, supportsTabSwitchSteps: params.supportsTabSwitchSteps === true }),
   'record.stop': (params) => stopRecording({ tabId: params.tabId }),
   'record.status': () => activeRecordings(),
-  // A8 record.await：等录制结束/落盘完成；recording 可选（指定录制 id），缺省等当前 tab。
+  // record.await：等录制结束/落盘完成；recording 可选（指定录制 id），缺省等当前 tab。
   // 超时是正常结果（{ timedOut:true } 而不是抛错），所以不需要额外错误映射。
   'record.await': (params) => awaitRecording({ tabId: params.tabId, recording: params.recording, timeoutMs: params.timeoutMs }),
   'record.list': () => listRecordings(),
@@ -222,7 +222,7 @@ const UNSERIALIZED_METHODS = new Set([
   'plan', 'step',
   'dialog.status', 'dialog.accept', 'dialog.dismiss', 'dialog.list', 'dialog.arm', 'dialog.disarm',
   'operation.await', 'operation.cancel', 'request-help', 'evaluate',
- // A8 record.await：最长要等一个等待预算；排进同 tab 串行链会把 record.stop/record.status
+ // record.await：最长要等一个等待预算；排进同 tab 串行链会把 record.stop/record.status
  // 堵在后面（调用方可能正要停止录制），与 operation.* 同理走非串行路径。
   'record.await',
   'observe', 'observe-frames', 'snapshot', 'get-html', 'read', 'extract', 'extract.discover', 'extract.table', 'extract.list',

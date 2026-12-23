@@ -1,6 +1,6 @@
 // daemon/inflight-ops.js —— 进行中的扩展命令列表/取消。
 //
-// 第十批 F 增补（只加不改）：
+// 增补（只加不改）：
 // - 可选注入 commandBoundary（daemon/command-boundary.js）：取消回包附带"取消边界"证据
 //   （该方法的幂等性、取消后是否仍需人工 resolve）。既有返回字段 id/forwarded/accepted 不变；
 //   inflightList 仍只返回原有字段（不新增默认字段，保持扩展页/CLI 既有解析）。

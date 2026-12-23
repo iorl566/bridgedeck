@@ -39,7 +39,7 @@ export const FEATURE_TRIGGERS = Object.freeze({
   'capture.stream': ['screenshot', { stream: true }],
   'debug.journal': ['debug.history', {}],
   har: ['network.replay', {}],
-  // ---- 兼容基线对齐的 6 个门 ----
+  // ---- 6 个兼容门 ----
   borrow_confirmation_timeout: ['tab.borrow', { tabId: 123, confirmationTimeoutMs: 30000 }],
   interaction_policy: ['request-help', { reason: 'needs human' }],
   incognito_sessions: ['session.start', { incognito: true }],

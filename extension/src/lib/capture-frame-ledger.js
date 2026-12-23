@@ -1,4 +1,4 @@
-// lib/capture-frame-ledger.js —— 采集帧台账与帧级对账内核（纯函数；第十一批-E）。
+// lib/capture-frame-ledger.js —— 采集帧台账与帧级对账内核（纯函数）。
 //
 // 背景：长截图（tiled-capture/captureFullPage）与视频（video.js/offscreen）两条采集路径
 // 都只记“最终产物”，中间帧（段/瓦片/视频分片）一旦丢、重、错位、被后继帧覆盖，调用方

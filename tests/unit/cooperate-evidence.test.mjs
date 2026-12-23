@@ -295,7 +295,7 @@ test('真实接线：cooperationCoordinator.mayAct 的 evidence 带 cooperation 
     assert.equal(noted.ok, true);
 
     clock += 20;
-    // 人工活跃：mayAct 必然拒绝（与第一轮一致）。
+    // 人工活跃：mayAct 必然拒绝（与既有行为一致）。
     const blocked = coordinator.mayAct(5, { method: 'click' });
     assert.equal(blocked.allowed, false);
     assert.equal(blocked.code, 'E_HUMAN_GATE');

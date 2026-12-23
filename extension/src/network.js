@@ -1,6 +1,6 @@
 // src/network.js —— 网络采集：debugger Network 域统一取元数据/正文。
 //
-// W3-A 深度：
+// 采集深度：
 // * 分项计时：response.timing（queueing/dns/connect/send/wait）+ dataReceived 分片，
 //    由 lib/network-waterfall.js 派生 queueing/TTFB/content-download；
 // * 跨 frame 归属：Page.getFrameTree 打底 + Page.frameAttached/frameNavigated/frameDetached
@@ -469,7 +469,7 @@ export function networkList(params = {}) {
     if (filter.streaming === true && entry.streaming !== true) return false;
     return true;
   });
-  // 序列游标（C6）：给 afterId 时返回 id > afterId 的最前 limit 条（升序），
+  // 序列游标：给 afterId 时返回 id > afterId 的最前 limit 条（升序），
   // 配合 next_since 可在 MAX_ENTRIES 环内无损续读；不给时保持旧的“最近 limit 条”。
   if (cursor) matched = matched.filter((entry) => Number(entry.id) > afterId);
   const page = cursor ? matched.slice(0, limit) : matched.slice(-limit);

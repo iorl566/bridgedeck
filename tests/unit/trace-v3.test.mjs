@@ -60,3 +60,26 @@ test('buildTraceV3 marks redacted fill', () => {
   assert.equal(trace.steps[0].redacted, true);
   assert.equal(trace.steps[0].value, '***');
 });
+
+test('buildTraceV3：press 按事件顺序映射为 fill → press → click，保留 key/target/modifiers/expects_navigation', () => {
+  const trace = buildTraceV3({
+    url: 'https://example.com/',
+    events: [
+      { kind: 'input', seq: 1, ts: 1700000001000, selector: '#city', name: 'City', tag: 'input', value: 'New York', commit: 'enter' },
+      { kind: 'press', seq: 2, ts: 1700000001100, key: 'Enter', selector: '#city', tag: 'input', name: 'City', expects_navigation: true },
+      { kind: 'click', seq: 3, ts: 1700000001200, selector: '#go', tag: 'button', text: 'Search' },
+      { kind: 'press', seq: 4, ts: 1700000001300, key: 'Escape', selector: '#city', tag: 'input', name: 'City', modifiers: ['shift', 'ctrl', 'bogus'] },
+    ],
+  });
+  assert.deepEqual(trace.steps.map((step) => step.op), ['fill', 'press', 'click', 'press']);
+  const enter = trace.steps[1];
+  assert.equal(enter.key, 'Enter');
+  assert.deepEqual(enter.target, { role: 'input', name: 'City', selector: '#city' });
+  assert.equal(enter.expects_navigation, true);
+  assert.equal(Object.prototype.hasOwnProperty.call(enter, 'modifiers'), false, 'modifiers 为空时不出现');
+  assert.equal(enter.commit, undefined, 'press 不应带 fill 的 commit');
+  const escape = trace.steps[3];
+  assert.equal(escape.key, 'Escape');
+  assert.deepEqual(escape.modifiers, ['ctrl', 'shift'], 'modifiers 只保留合法键并按固定顺序输出');
+  assert.equal(Object.prototype.hasOwnProperty.call(escape, 'expects_navigation'), false, 'Escape 不标记导航');
+});

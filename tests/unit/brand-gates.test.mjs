@@ -14,7 +14,7 @@ const REF_TERM = ['BS', 'K'].join('');
 const REF_TERM_2 = ['Browser', 'Skill'].join('');
 const THIRD_TERM = ['Shoe', 'lace'].join('');
 const THIRD_TERM_2 = ['Prose', 'Mirror'].join('');
-const SNAPSHOT_PATH = ['protocol/', 'b', 'sk', '0.6/meta.json'].join('');
+const SNAPSHOT_PATH = ['protocol/', 'internal-', 'snap', '/meta.json'].join('');
 
 test('命名门禁：当前仓库跟踪文本 0 命中（参考/对照实现 + 第三方产品名）', () => {
   const result = scanProductNames(ROOT);
@@ -42,15 +42,34 @@ test('命名门禁：能抓到植入的参考/第三方名称，且分组/跳过
   assert.equal(scanBrandText('a clean slate and reactive value', { groups: ['thirdParty'] }).length, 0);
 });
 
-test('仓库卫生：内部文档/未引用资产/协议快照/旧 Rust 工具命中，白名单资产放行', () => {
+test('内部引用门禁：能抓到过程引用与内部任务编号，不误伤数值与文本对齐', () => {
+  const processTexts = [
+    ['0.7', '.1 ', '对齐'].join(''),
+    ['兼容', '目标'].join(''),
+    ['对齐', ' 0.6 ', '基线'].join(''),
+    ['F2', '2：'].join(''),
+    ['A#', '8：'].join(''),
+    ['M', '6-P0'].join(''),
+    ['site ', 'S7'].join(''),
+    ['0.4', ' 基线'].join(''),
+  ];
+  for (const text of processTexts) {
+    assert.ok(scanBrandText(text, { groups: ['process'] }).length > 0, '未抓到内部引用：' + text);
+  }
+  assert.ok(scanBrandText(['兼容', '基线'].join(''), { groups: ['process'], skipThirdParty: true }).length > 0, 'process 组不应被 skipThirdParty 跳过');
+  const clean = 'opacity 0.7; timeout 0.6s; text-align: left; 右对齐; 基线快照';
+  assert.equal(scanBrandText(clean, { groups: ['process'] }).length, 0, '普通数值/文本对齐不应误伤：' + clean);
+});
+
+test('仓库卫生：内部文档/未引用资产/协议快照/旧单文件工具命中，白名单资产放行', () => {
   const hit = (file) => classify([file]).map((item) => item.rule);
-  assert.ok(hit('docs/R9-DECISIONS.md').includes('doc-internal'), 'R9-DECISIONS 未被拦截');
+  assert.ok(hit('docs/PERF-NOTES.md').includes('doc-internal'), '内部性能文档未被拦截');
   assert.ok(hit('docs/BENCHMARKS.md').includes('doc-internal'));
-  assert.ok(hit('docs/0.4.5-REMAINING-GAPS.md').includes('doc-internal'));
+  assert.ok(hit('docs/OVERLAY-UI-REDESIGN.md').includes('doc-internal'));
   assert.ok(hit(['docs/', ['B', 'S', 'K'].join(''), '-VS-X.md'].join('')).includes('doc-internal'));
   assert.ok(hit('docs/assets/old-shot.png').includes('doc-assets'), '未引用图未被拦截');
   assert.ok(hit(SNAPSHOT_PATH).includes('protocol-snapshot'), '内部协议快照未被拦截');
-  assert.ok(hit('tools/package-rust.mjs').includes('legacy-rust-pkg'), '旧 Rust 打包工具未被拦截');
+  assert.ok(hit('tools/package-rust.mjs').includes('legacy-rust-pkg'), '旧单文件打包工具未被拦截');
   assert.ok(hit('reports/a.json').includes('reports'));
   assert.deepEqual(classify(['docs/assets/readme-banner.png', 'docs/assets/demo.gif', 'docs/assets/bridge-icon.png', 'docs/assets/trace-viewer.png']), [], '白名单资产不应被拦截');
 });

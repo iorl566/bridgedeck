@@ -1,6 +1,6 @@
 {
   "schema": "bdeval-thresholds/1",
-  "note": "W6 eval 门禁阈值。任一不满足 → tools/eval-report.mjs 与 tools/eval-from-e2e.mjs 退出码非 0。阈值只允许下调需在报告中说明理由。",
+  "note": "eval 门禁阈值。任一不满足 → tools/eval-report.mjs 与 tools/eval-from-e2e.mjs 退出码非 0。阈值只允许下调需在报告中说明理由。",
   "minCases": 57,
   "minPrecision": 0.98,
   "minRecall": 0.98,

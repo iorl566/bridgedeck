@@ -1,4 +1,4 @@
-// tests/browser/browser-suite-split.test.mjs —— R4 守护：真实浏览器用例只住在 tests/browser，
+// tests/browser/browser-suite-split.test.mjs —— 真实浏览器用例只住在 tests/browser，
 // tests/unit 保持纯 Node；CI 用独立 browser job 串行跑本目录。
 // 本文件只做静态断言，不启动浏览器。
 import test from 'node:test';
@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
-// R4 从 tests/unit 迁出的真实浏览器用例（runHeadlessPage / runOverlayDomTests / runDomLayer 真启动）。
+// 从 tests/unit 迁出的真实浏览器用例（runHeadlessPage / runOverlayDomTests / runDomLayer 真启动）。
 const BROWSER_TESTS = [
   'a11y-dialog',
   'a11y-overlay',
@@ -22,7 +22,7 @@ const BROWSER_TESTS = [
   'fill-steps',
   'longshot-browser',
   'longshot-recovery-browser',
-  'overlay-a11y-w5e',
+  'overlay-a11y-dom',
   'overlay-dom',
   'rtl-layout',
   'trace-viewer-runtime-browser',

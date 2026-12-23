@@ -1,4 +1,4 @@
-// tests/unit/daemon-batch-status-views.test.mjs —— status 增量视图的第十一批 G 扩展。
+// tests/unit/daemon-batch-status-views.test.mjs —— status 增量视图扩展。
 //
 // 关键回归：
 // - 默认 status（不请求 views）仍然原样返回 0.3.0 载荷（同一引用、字段集合不变）；
@@ -81,7 +81,7 @@ function makeViews({ batchSessions = makeBatchSource(), leaseArbiter = makeArbit
   return { views, batchSessions, leaseArbiter };
 }
 
-test('STATUS_VIEWS：包含第十一批 G 的 batch / arbitration，顺序稳定', () => {
+test('STATUS_VIEWS：包含 batch / arbitration 视图，顺序稳定', () => {
   assert.deepEqual(STATUS_VIEWS, ['ledger', 'transfers', 'queues', 'doctor', 'leases', 'boundary', 'batch', 'arbitration']);
   assert.equal(STATUS_MAX_LIMIT, 500);
 });

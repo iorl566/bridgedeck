@@ -1,4 +1,4 @@
-// lib/video-segment-compress.js —— 视频分片/分片日记的存储压缩与预算（纯函数；第十一批-E）。
+// lib/video-segment-compress.js —— 视频分片/分片日记的存储压缩与预算（纯函数）。
 //
 // 背景：视频落库 = OPFS 分段（每段一个 blob）+ chrome.storage 的分片日记（persist_parts）。
 // 0.3.0 没有分片级压缩/预算：段一律原样存、日记全量 JSON，长录制写满配额后“最后几段丢失”，

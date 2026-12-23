@@ -3,7 +3,7 @@
 // 首个分支：注入 commandQueue 时走 daemon/command-queue.js（session 串行 + tab 轮转公平 + 上限/诊断）；
 // 未注入时保持 0.3.0 的两层 FIFO 行为（sessionQueue → tabQueue），旧调用点/单测零改动。
 //
-// C#12（0.7 基线 对齐）：Intent WAL 的 begin（预写）与 settle（结算）必须在队列临界区内完成：
+// Intent WAL 的 begin（预写）与 settle（结算）必须在队列临界区内完成：
 // - begin 在真正轮到这条命令执行、且 tab/会话锁已到手时进行，WAL 写失败直接失败关闭、不派发；
 // - settle 在 run 返回/抛错之后、队列槽位释放之前进行，并发调用方只能看到已结算的 UNKNOWN，
 //   不会出现“队列已空闲但冻结尚未写入”而绕过 checkReplay 的窗口。

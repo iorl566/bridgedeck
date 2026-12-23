@@ -1,4 +1,4 @@
-// tests/unit/sync-filters.test.mjs —— A6：cooperate.sync 的观察过滤语义对齐外部协议。
+// tests/unit/sync-filters.test.mjs —— cooperate.sync 的观察过滤语义与外部协议一致。
 //
 // 三个面各测一处，都用真实模块 + 注入的 I/O 桩：
 //   1. 扩展 `extension/src/control.js` 的 foldObservation（经 cooperateSync 真实入口）：
@@ -102,7 +102,7 @@ test('foldObservation：match_text 数组逐个匹配，命中任一的行都保
   assert.match(output, /…\s*\(4 lines omitted\)/, '末尾未命中的行同样折叠');
 });
 
-test('foldObservation：context_lines 缺省 12（外部协议对齐）', async () => {
+test('foldObservation：context_lines 缺省 12（与外部协议一致）', async () => {
   const output = await foldPage(numberedText(40, 20), { matchText: 'HIT' });
   assert.ok(output.includes('L8'), '命中行上方第 12 行必须保留');
   assert.ok(!output.includes('\nL7\n') && !output.startsWith('L7\n'), '命中行上方第 13 行必须省略');

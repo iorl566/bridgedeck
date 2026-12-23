@@ -55,7 +55,8 @@
     const y = Number(args.y);
     if (!Number.isFinite(x) || !Number.isFinite(y)) pageError('E_BAD_ARG', 'click-point 需要数字坐标');
     if (args.waitScroll !== false) await waitForScrollIdle();
-    const el = document.elementFromPoint(x, y);
+    // 影子树内坐标命中也取最深元素，避免合成事件只落在 host。
+    const el = deepElementFromPoint(x, y);
     if (!el) pageError('E_NOT_FOUND', '坐标 (' + x + ', ' + y + ') 处没有元素');
     fireMouseTarget(el, 'pointermove', x, y, { buttons: 0 });
     fireMouseTarget(el, 'pointerdown', x, y, { buttons: 1 });

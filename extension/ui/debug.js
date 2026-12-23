@@ -480,7 +480,7 @@ if (new URLSearchParams(location.search).get('selftest') === 'rules') {
 }
 
 // ---------------------------------------------------------------------------
-// 页面深度交互（第十批 E）：真实 RPC / 加载-错误-空态 / 键盘可达 / aria。
+// 页面深度交互：真实 RPC / 加载-错误-空态 / 键盘可达 / aria。
 // 说明：以下代码只增强，不改动上面的 SELFTEST 契约与既有渲染行为。
 // ---------------------------------------------------------------------------
 const t = labeler(getLang());
@@ -996,7 +996,7 @@ fillTabSelect($('tabSelect'), preferredTabFromQuery()).then(() => {
   void loadOperations();
 });
 
-// 第十一批 F：页面导出 / 导入校验工具（只增强；不改上面的 SELFTEST 契约与列表渲染）。
+// 页面导出 / 导入校验工具（只增强；不改上面的 SELFTEST 契约与列表渲染）。
 installPageTools({
   surface: 'debug',
   toolsId: 'liveTools',

@@ -1,5 +1,5 @@
-// tests/unit/video-wiring-e11.test.mjs
-// 第十一批-E 视频接线证据：
+// tests/unit/video-wiring.test.mjs
+// 视频接线证据：
 //   1) video.js 的真实结果视图（video-persist-view.js）与 recover 摘要（video-restore.js）
 //      已 import 新模块：帧时间轴 / 转码预算 / 封装预算 / 分片存储压缩；
 //   2) video.* 结果字段只增不改（persistenceBrief 旧字段、summarizeRestore 旧字段）；
@@ -44,7 +44,7 @@ function fragments(count, { bytes = 50_000 } = {}) {
 
 function sessionWithFrames() {
   let session = createPersistenceSession({
-    recordingId: 'rec-e11',
+    recordingId: 'rec-1',
     now: NOW,
     mime: 'video/mp4',
     budget: { maxTotalBytes: 64 * 1024 * 1024 },
@@ -160,8 +160,8 @@ test('persistenceVerifyView 只加字段：旧诊断字段不变，新证据随 
   const session = sessionWithFrames();
   const sealed = sealPersistence(session, { now: NOW + 10_000, totalBytes: 300_000 });
   const record = {
-    id: 'rec-e11',
-    recordingId: 'rec-e11',
+    id: 'rec-1',
+    recordingId: 'rec-1',
     mime: 'video/mp4',
     width: 1280,
     height: 720,
@@ -191,7 +191,7 @@ test('persistenceVerifyView 只加字段：旧诊断字段不变，新证据随 
 test('video.recover 的 summarizeRestore 只加字段：旧摘要不变，新增封装/存储预算', () => {
   const manifest = {
     version: 2,
-    recordingId: 'rec-e11',
+    recordingId: 'rec-1',
     sealed: false,
     segments: fragments(3).map((fragment) => ({
       index: fragment.index,
@@ -207,7 +207,7 @@ test('video.recover 的 summarizeRestore 只加字段：旧摘要不变，新增
     checksum: fragment.sha256,
     position: fragment.index * fragment.bytes,
   }));
-  const plan = planPartialReassembly(manifest, parts, { recordingId: 'rec-e11', now: NOW + 1000 });
+  const plan = planPartialReassembly(manifest, parts, { recordingId: 'rec-1', now: NOW + 1000 });
   const summary = summarizeRestore(plan);
   // 既有字段（video-restore.test.mjs 口径）
   assert.equal(summary.strategy, plan.strategy);

@@ -1,5 +1,5 @@
 // tests/unit/capture-upgrade-crosspath.test.mjs
-// 第十一批-E 跨路径不变量：默认输出不变 + 新证据在“非默认输入”下也稳定（不抛/不伪造）。
+// 跨路径不变量：默认输出不变 + 新证据在“非默认输入”下也稳定（不抛/不伪造）。
 // 覆盖：layoutCanvas 多帧/截断画布、segmentPlanWire 分数 DPR、manifestSummary 分数 DPR、
 //       persistenceBrief 空/封版、persistenceVerifyView 老记录、summarizeRestore 封版跳过。
 import test from 'node:test';

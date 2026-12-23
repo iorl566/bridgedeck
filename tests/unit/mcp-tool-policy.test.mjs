@@ -60,7 +60,7 @@ test('关键工具分级符合语义', () => {
     browser_pair: 'destructive',
     browser_recipe: 'destructive',
     browser_update: 'destructive',
-    // M6-P0②：inspect html / assist / session 查询的分级（effect 派生 + 两个只读覆盖）。
+    // inspect html / assist / session 查询的分级（effect 派生 + 两个只读覆盖）。
     browser_inspect_html: 'read',
     browser_assist_emulate: 'mutate',
     browser_assist_request_help: 'mutate',

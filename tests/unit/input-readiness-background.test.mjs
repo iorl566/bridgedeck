@@ -1,4 +1,4 @@
-// F16（0.7.1 对齐 #16）：后台输入就绪检查用 isolated world 的 rAF。
+// 后台输入就绪检查用 isolated world 的 rAF。
 // 覆盖：
 // 1) ensureInputFocus 后台路径的调用顺序：active 生命周期 → 焦点仿真 → 两帧 rAF 就绪；
 // 2) waitForPaint 注入/超时失败时的回退（不无限挂起、不阻断动作）；
@@ -151,7 +151,7 @@ test('waitForPaint：两帧都到达才返回 true（正常路径）', async () 
   assert.equal(timeline[0], 'waitForPaint');
 });
 
-test('源码守护：F16 就绪链路（isolated world rAF + 直接派发前 await）都在', () => {
+test('源码守护：输入就绪链路（isolated world rAF + 直接派发前 await）都在', () => {
   const inject = read('extension/src/inject.js');
   const waitForPaintStart = inject.indexOf('export async function waitForPaint');
   const waitForPaintBody = inject.slice(waitForPaintStart, inject.indexOf('export async function injectPageLib'));

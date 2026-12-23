@@ -1,4 +1,4 @@
-// F14（0.7.1 对齐 #14）真实 DOM 夹具：VOM 展示名/正文剥离 PUA 图标字体字形、
+// 真实 DOM 夹具：VOM 展示名/正文剥离 PUA 图标字体字形、
 // icon-only 控件回落 title/alt 并保持可操作、纯图标文本行丢弃、value/placeholder 原始数据不修改。
 // 依赖已构建的 extension/injected/page-lib.js（先运行 node tools/build-page-lib.mjs）。
 import test from 'node:test';

@@ -1,4 +1,4 @@
-// tests/unit/queue-wal-ordering.test.mjs —— C#12：Intent WAL 的 begin/settle 必须在队列临界区内。
+// tests/unit/queue-wal-ordering.test.mjs —— Intent WAL 的 begin/settle 必须在队列临界区内。
 //
 // 覆盖：
 // - route-queue 钩子顺序：begin 在拿到队列槽位后、run 之前；settle 在 run 结束之后、下一个排队者开始之前；

@@ -1,6 +1,6 @@
 // mcp/resource-freshness.mjs —— resources 新鲜度分级（状态机 / 汇总 / 复核建议）。
 //
-// 目标（第十批-B ①：resources 新鲜度）：resources/read 之前只给一个布尔 `stale`
+// 目标（resources 新鲜度）：resources/read 之前只给一个布尔 `stale`
 // （mcp/resources.mjs 的 snapshotFreshness）。客户端真正需要的是“这个快照处于哪个阶段、
 // 还能不能用、该不该重新采集”：
 // - fresh ：窗口内（默认 5 分钟内）——直接用；

@@ -1,4 +1,4 @@
-// 真实 Chromium 证据：长截图 W2-A 五件套在真实 DOM + 真实 Canvas 字节上跑一遍。
+// 真实 Chromium 证据：长截图五件套在真实 DOM + 真实 Canvas 字节上跑一遍。
 //   * 固定顶/底带高度来自真实 getBoundingClientRect（不是手写数字）；
 //   * manifest 的 hash 来自真实 <canvas>.toDataURL('image/png') 解出的 PNG 字节；
 //   * 恢复计划用真实画布重新拼接并校验字节数；

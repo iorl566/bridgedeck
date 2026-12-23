@@ -24,14 +24,14 @@ const TAB_METHODS = new Set([
 
 const states = new Map(); // tabId -> { policy, contextId, observationId, generation, strictUsed }
 
-// A6（对齐外部协议语义）：cooperate.sync 的观察文本过滤。
+// 兼容外部协议语义：cooperate.sync 的观察文本过滤。
 // - match_text 支持单串或多串（数组逐个匹配，命中任一即保留该行窗口）；
 // - context_lines 缺省 12（显式传 0 仍是 0），上限 20；
 // - 行序与“同一行只出现一次”的去重语义不变，返回结构（foldObservation 的字符串）不变。
 const DEFAULT_SYNC_CONTEXT_LINES = 12;
 const MAX_SYNC_CONTEXT_LINES = 20;
 
-/** 归一化 match_text：string / string[] 都收，去掉空串（对齐外部协议的 nonempty 约束）。 */
+/** 归一化 match_text：string / string[] 都收，去掉空串（兼容外部协议的非空约束）。 */
 function syncNeedles(needle) {
   const raw = Array.isArray(needle) ? needle : [needle];
   const needles = [];
@@ -78,7 +78,7 @@ function foldObservation(text, needle, contextLines) {
   return out.join('\n');
 }
 
-// M2-sync：cooperate.sync 的返回体预算。max_tokens 之前只是 schema 声明、扩展无人消费；
+// cooperate.sync 的返回体预算。max_tokens 之前只是 schema 声明、扩展无人消费；
 // 这里按 4 字符≈1 token 对**折叠后的观察文本**做近似裁剪，并回填 budget 证据。
 // budget.chars 是返回文本（截断后）的字符数；truncated 表示本次是否发生截断。
 const BUDGET_CHARS_PER_TOKEN = 4;
@@ -109,7 +109,7 @@ function ensure(tabId) {
       generation: 0,
       strictUsed: new Set(),
       refSignatures: new Map(),
-      // 上次成功 sync 的全文（0.7 对齐）：页面库走 unchanged 快路时不回文本，用这份缓存补齐 observation.text。
+      // 上次成功 sync 的全文：页面库走 unchanged 快路时不回文本，用这份缓存补齐 observation.text。
       syncCache: null,
       // hover/emulate 后页面可能改版而 DOM revision 未变：下一次 sync 强制重新采集。
       forceSync: false,
@@ -121,7 +121,7 @@ function ensure(tabId) {
 
 /**
  * hover/emulate 成功后调用：CSS `:hover` 可以只改显示不产生 DOM mutation，
- * 旧的 observation 令牌不能继续为动作背书（对齐 0.7 基线：hover/emulate 清掉 baseline）。
+ * 旧的 observation 令牌不能继续为动作背书（hover/emulate 清掉 baseline）。
  * - observationId 置空 → 带旧 --observation 的动作返回 E_OBSERVATION_STALE；
  * - contextId 保留 → 带 ref 的定向动作仍可用（不要求先 sync）；
  * - forceSync → 下一次 cooperate.sync 强制重新采集（不依赖页面库是否支持失效命令）。
@@ -136,7 +136,7 @@ export function noteObservationStale(tabId) {
   log('observation 已失效（等待重新 cooperate sync）tab=' + tabId);
 }
 
-/** 页面库 unchanged 快路只回标记不回全文：从本轮结果里取全文，取不到返回 null（需要 hydrate/重采）。 */
+/** 页面库 unchanged 快路只回标记不回全文：从本次结果里取全文，取不到返回 null（需要 hydrate/重采）。 */
 function observationTextOf(observation) {
   if (!observation || typeof observation !== 'object') return null;
   if (observation.unchanged === true) return null;
@@ -292,7 +292,7 @@ export async function cooperateSync(params = {}) {
       : state.policy;
   state.policy = requested;
   await ensureSessionContentScripts(tabId).catch(() => {});
- // hover/emulate 之后强制重新采集；页面库 unchanged 快路不回全文时用上次 sync 的缓存补齐（0.7 对齐）。
+ // hover/emulate 之后强制重新采集；页面库 unchanged 快路不回全文时用上次 sync 的缓存补齐。
   const forceSync = state.forceSync === true;
   let observation = await execPage(tabId, 'observe', {
     probeHover: params.probeHover === true,

@@ -62,7 +62,7 @@ import {
 } from '../../lib/protocol.mjs';
 
 const CURRENT = Object.freeze({ protocol: PROTOCOL_CURRENT });
-/** 1.8 低于 floor 1.9 的 legacy 客户端（1.9 是兼容基线）。 */
+/** 1.8 低于 floor 1.9 的 legacy 客户端（1.9 是最低兼容协议）。 */
 const OLD = Object.freeze({ protocol: '1.8' });
 const UNKNOWN_PEER = Object.freeze({});
 
@@ -77,7 +77,7 @@ const FEATURE_TRIGGERS = Object.freeze({
   'capture.stream': ['screenshot', { stream: true }],
   'debug.journal': ['debug.history', {}],
   har: ['network.replay', {}],
-  // ---- 兼容基线对齐的 6 个门 ----
+  // ---- 6 个兼容门 ----
   borrow_confirmation_timeout: ['tab.borrow', { tabId: 123, confirmationTimeoutMs: 30000 }],
   interaction_policy: ['request-help', { reason: 'needs human' }],
   incognito_sessions: ['session.start', { incognito: true }],
@@ -182,7 +182,7 @@ test('compatibilityReport：1.8 legacy 全拒绝但 11 个特性可降级，4 �
     const fallback = degradationForFeature(feature).fallback;
     return fallback && fallback.kind !== 'none';
   }).sort());
-  // 没有等价手段的特性必须诚实标记不可降级（video/har + 兼容对齐的 interaction_policy/dialog_control）。
+  // 没有等价手段的特性必须诚实标记不可降级（video、har、interaction_policy、dialog_control）。
   assert.deepEqual([...report.denied].filter((feature) => !report.degradable.includes(feature)).sort(), ['dialog_control', 'har', 'interaction_policy', 'video']);
   assert.equal(report.verdict, 'incompatible');
   assert.equal(report.migration.upgradeRequired, true);

@@ -1,4 +1,4 @@
-// tests/unit/observe-filter.test.mjs —— 0.7.1 #1/#2：observe --find/--context-lines/--start-line/--line-count 纯函数。
+// tests/unit/observe-filter.test.mjs —— observe --find/--context-lines/--start-line/--line-count 纯函数。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {

@@ -223,7 +223,7 @@ export function buildJournalExport(input = {}) {
     gaps,
     ...(isPlainObject(source.extra) ? { extra: source.extra } : {}),
   };
- // 最后一道脱敏：即使兼容目标漏了 redact，导出物也不会带明文 secret。
+ // 最后一道脱敏：即使调用方漏了 redact，导出物也不会带明文 secret。
   const redacted = (typeof source.redact === 'function' ? source.redact : redactForPersistence)(payload);
   const integrity = checksumOf(redacted);
   return { ...redacted, integrity };

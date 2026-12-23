@@ -1,6 +1,6 @@
 // mcp/subscription-diff.mjs —— 订阅集合的差量 / 覆盖 / 健康 / 对账计划。
 //
-// 目标（第十一批-C ①：resource graph 与订阅 diff）：
+// 目标（resource graph 与订阅 diff）：
 // mcp/subscriptions.mjs 维护“客户端订阅了哪些 URI”，但客户端看不到三类关键事实：
 // 1. 差量：我上一次 list/subscribe 之后，订阅集合到底变了什么（added/removed/kept）；
 // 2. 覆盖：动态资源里哪些被订阅了、哪些没有、哪些订阅已经悬空（快照 LRU 淘汰后）；

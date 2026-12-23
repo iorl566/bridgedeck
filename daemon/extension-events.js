@@ -1,12 +1,11 @@
 // daemon/extension-events.js —— 扩展事件（设置/人工输入/接管/tab 关闭与替换）。
 //
-// 标签生命周期对齐 0.7 基线（session.tab_closed / session.tab_replaced 的 daemon 侧语义）：
+// 标签生命周期（session.tab_closed / session.tab_replaced 的 daemon 侧语义）：
 // - 事件来源必须是该会话所属连接实例（owner 校验），tabId 必须是正整数，未知/非法事件忽略；
 // - tab-replaced：先迁 IntentLedger（WAL 冻结先落到新 tab），再迁 session.tabId/runLog/
 //   租约/预占/控制权/队列键，最后立即落盘 sessions.json；
 // - tab-closed/tab-removed：同一 tab 上的会话（含共享参与者）逐个释放并清死缓存；重复事件幂等。
-// 我们的会话模型是“单 tab 会话”（session.tabId 固定），关闭会话 tab 即结束会话（等价于 0.7 基线
-// active_tab_id=None 后的会话驱逐）；窗口整体关闭（isWindowClosing=true）时因为本 daemon 没有
+// 我们的会话模型是“单 tab 会话”（session.tabId 固定），关闭会话 tab 即结束会话（等价于 active_tab_id=None 后的会话驱逐）；窗口整体关闭（isWindowClosing=true）时因为本 daemon 没有
 // 独立的 window-closed 事件通道，仍按 tab 事件逐个清理，避免会话泄漏（清理是幂等的）。
 
 function positiveTabId(value) {

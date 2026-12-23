@@ -1,4 +1,4 @@
-// browser_read 的参数转发（R9 M1-read）：
+// browser_read 的参数转发：
 // - max_nodes / max_bytes 以前 schema 有、run 不转发（死参数），现在必须透传成协议 maxNodes/maxBytes；
 // - context 按决策 B 保持兼容透传（strict 合作上下文令牌，不做文本裁剪），schema 描述要写清。
 import test from 'node:test';
@@ -39,7 +39,7 @@ test('browser_read schema：max_nodes/max_bytes 与协议同源，context 写明
   assert.equal(properties.max_bytes.type, 'integer');
   assert.equal(properties.max_bytes.minimum, 1);
   assert.equal(properties.context.type, 'string');
-  // R12：context 是合作上下文令牌，提供时由扩展校验（ContextOnly），不是文本裁剪开关。
+  // context 是合作上下文令牌，提供时由扩展校验（ContextOnly），不是文本裁剪开关。
   assert.match(properties.context.description, /合作上下文令牌/);
   assert.match(properties.context.description, /提供时由扩展校验/);
   assert.match(properties.context.description, /E_CONTEXT_STALE/);

@@ -33,11 +33,11 @@ import {
   toolProtocolGate,
 } from './contract.mjs';
 
-// W4-A：SDK 完整化面（92 工具目录 / 契约 / 分页 / 能力门禁）与运行时错误类型。
+// SDK 完整化面（92 工具目录 / 契约 / 分页 / 能力门禁）与运行时错误类型。
 export { SDK_CONTRACT, TOOL_PAGINATION, isProtocolUnsupportedCode, methodProtocolGate, protocolSupports, toolProtocolGate };
 export { TOOL_NAMES, listToolSpecs, toolSpec, toolTierSummary, validateToolInput } from './tool-catalog.mjs';
 export { ToolCallError, createToolRuntime } from './tool-runtime.mjs';
-// 第十批-B：MCP 客户端（spawn mcp/server.mjs，与 Python McpToolClient 对齐的能力面：
+// MCP 客户端（spawn mcp/server.mjs，与 Python McpToolClient 对齐的能力面：
 // 全 92 工具 / 分页 / 审批 / 超时 / 重试 / 进度 / 取消 / resources 订阅 / completion）。
 export {
   MCP_CLIENT_DEFAULTS,
@@ -53,7 +53,7 @@ export {
   toolPayloadFromResult,
   withMcpClient,
 } from './mcp-client.mjs';
-// 第十一批-C：传输重连策略（状态机 / 确定性退避 / 重连编排）。默认关闭，显式开启后
+// 传输重连策略（状态机 / 确定性退避 / 重连编排）。默认关闭，显式开启后
 // McpClient 才会在连接类错误上重建传输（非幂等工具默认不自动重放）。
 export {
   RECONNECT_DEFAULTS,
@@ -565,7 +565,7 @@ export class BrowserBridge {
   }
 
   // -------------------------------------------------------------------------
-  // W4-A：MCP 92 工具语义（与 mcp/tools-*.mjs 同一份 run 实现）
+  // MCP 92 工具语义（与 mcp/tools-*.mjs 同一份 run 实现）
   // -------------------------------------------------------------------------
 
   /** 惰性创建工具运行时（首次 callTool 时才建，避免只做 RPC 的调用方多付成本）。 */
@@ -596,7 +596,7 @@ export class BrowserBridge {
 
   /**
    * 调用任意 MCP 工具，返回工具原始结果。destructive 工具需 options.approval=true。
-   * 支持进度与取消（W7-C）：
+   * 支持进度与取消：
    *   - options.onProgress(event)：{ phase: start|progress|done|error|cancelled, tool, tier, callId,
    *     elapsedMs, progress?, message?, code? }，心跳按工具分档节流；
    *   - options.signal：AbortSignal，触发时本地停止等待并抛 E_CANCELLED（同时 best-effort

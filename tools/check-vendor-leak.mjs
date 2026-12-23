@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// tools/check-vendor-leak.mjs —— 发布仓库不得包含参考/对照实现标识。
+// tools/check-vendor-leak.mjs —— 仓库文本不得包含内部对照名称。
 // 覆盖全部跟踪文本文件（含 tests/tools/protocol/docs/skill/sdk/mcp/extension/cli/daemon/lib 等），
 // 不限于会被打包的目录；词表与扫描逻辑在 tools/lib/ 下（base64 词表，门禁源码不含被禁名称）。
 import path from 'node:path';

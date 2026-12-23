@@ -4,7 +4,7 @@
 // 6 对话框待处理），新增的批处理与租约裁决需要区分"部分成功""配额拒绝""已取消"，
 // 但**不能改变既有命令的任何退出码**。因此本模块：
 // - 只做"表格化"：把既有退出码收进 EXIT_CODES（文档、`bridge daemon help`、测试共用）；
-// - 新增 3/4/5 三个码，只在第十一批 G 的新命令（batch/lease）里使用；
+// - 新增 3/4/5 三个码，只在新增的 batch/lease 命令里使用；
 // - 提供纯函数映射，避免命令层各写一套 if/else。
 //
 // 退出码契约（只增不改）：
@@ -25,11 +25,11 @@ export const EXIT_OK = 0;
 export const EXIT_ERROR = 1;
 /** 参数/用法错误（既有 CLI 语义）。 */
 export const EXIT_USAGE = 2;
-/** 部分成功（第十一批 G 新增，仅 batch 使用）。 */
+/** 部分成功（新增，仅 batch 使用）。 */
 export const EXIT_PARTIAL = 3;
-/** 配额拒绝（第十一批 G 新增，仅 batch 使用）。 */
+/** 配额拒绝（新增，仅 batch 使用）。 */
 export const EXIT_QUOTA = 4;
-/** 取消/回滚（第十一批 G 新增，仅 batch 使用）。 */
+/** 取消/回滚（新增，仅 batch 使用）。 */
 export const EXIT_CANCELLED = 5;
 /** 对话框待处理（0.3.0 既有语义，保持不变）。 */
 export const EXIT_DIALOG_PENDING = 6;

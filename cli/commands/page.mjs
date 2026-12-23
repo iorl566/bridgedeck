@@ -39,7 +39,7 @@ export const PAGE_COMMANDS = new Set([
   'visuals', 'visual-drag', 'visual-click', 'visual-gesture',
 ]);
 
-/** 兼容目标 风格 `--flag true|false` 的布尔取值解析（默认 true，与 CDP 默认一致）。 */
+/** 兼容写法 `--flag true|false` 的布尔取值解析（默认 true，与 CDP 默认一致）。 */
 function parseBooleanFlag(flags, name) {
   const raw = flags[name];
   if (raw === undefined || raw === true) return true;
@@ -233,7 +233,7 @@ function normalizeWaitUntil(value) {
         params.delta = true;
         if (baseline) params.baseline = baseline;
       }
-      // 0.7.1 对齐（#1/#2）：--find / --context-lines / --start-line / --line-count 是 CLI 侧检索/切片；
+      // --find / --context-lines / --start-line / --line-count 是 CLI 侧检索/切片；
       // 检索需要完整观察文本，所以强制 force 并禁止与预算/增量/游标混用。
       const findNeedles = collectFindNeedles(flags.find);
       const startLineFlag = flags['start-line'] !== undefined ? intFlag(flags, 'start-line', { min: 1 }) : undefined;
@@ -365,7 +365,7 @@ function normalizeWaitUntil(value) {
         if (filtered.matchedLines.length > 200) body.result.matchedLinesTruncated = true;
         if (filtered.truncated) body.result.truncated = true;
       }
-      // 0.7.1 对齐（C1/C2/C3）：人类默认按体积给紧凑预览（小页面不变）；--full 展开（大页面出行索引）；
+      // 人类默认按体积给紧凑预览（小页面不变）；--full 展开（大页面出行索引）；
       // JSON 默认保留完整观察，只有显式 --compact 才压缩并附 presentation。
       const observeMode = flags.compact === true ? 'compact' : (flags.full === true ? 'full' : 'auto');
       const hasFindFilter = findNeedles.length > 0 || startLineFlag !== undefined;
@@ -596,7 +596,7 @@ function normalizeWaitUntil(value) {
         emitJson(body);
         return 0;
       }
-      // 0.7.1 对齐（C6）：get-html 人类输出默认 16KiB；--full 取消；--out 已在上方写完整 HTML。
+      // get-html 人类输出默认 16KiB；--full 取消；--out 已在上方写完整 HTML。
       print(capHumanText(html, humanBudget(flags, OUTPUT_LIMITS.getHtmlHumanBytes), {
         label: 'HTML 输出',
         hint: '用 --out <file> 保存完整 HTML，--full 取消上限，--json 取完整结果',
@@ -865,7 +865,7 @@ function normalizeWaitUntil(value) {
       if (flags.synthetic === true) { params.synthetic = true; params.trusted = false; }
       if (flags.human === true) params.human = true;
       if (flags.force === true) params.force = true;
- // 兼容目标 click --button（left|middle|right）与 --click-count（连续按几次）。
+ // 兼容参数 click --button（left|middle|right）与 --click-count（连续按几次）。
  // 两个参数都真实进入 click 协议参数：扩展的 trusted 输入路径按 button 选择
  // CDP 路径/回退路径；clickCount>1 时 CLI 连续派发 N 次真实点击（默认 1 次，行为不变）。
       let button = null;
@@ -902,7 +902,7 @@ function normalizeWaitUntil(value) {
       }
       let body;
       if (command === 'click' && clickCount > 1) {
- // 连续真实点击：--click-count 2 等价“连续按两次”（兼容目标 口径），默认 1 次时完全不进这个分支。
+ // 连续真实点击：--click-count 2 等价“连续按两次”（兼容口径），默认 1 次时完全不进这个分支。
         for (let index = 0; index < clickCount; index += 1) {
           body = await callRpc(command, params, timeoutOf(flags));
           body = await healAction(command, params, body, flags);
@@ -1020,7 +1020,7 @@ function normalizeWaitUntil(value) {
       if (flags.out !== undefined) assertUsableOut(flags.out);
       const params = { expression };
       if (flags['await-promise'] !== undefined) {
- // 兼容目标 用 `--await-promise true|false`（默认 true），对应 CDP Runtime.evaluate.awaitPromise。
+ // `--await-promise true|false`（默认 true）对应 CDP Runtime.evaluate.awaitPromise。
         params.awaitPromise = parseBooleanFlag(flags, 'await-promise');
       }
       if (flags['return-by-value'] !== undefined) {
@@ -1035,7 +1035,7 @@ function normalizeWaitUntil(value) {
       }
       const body = await callRpc('evaluate', withControl(flags, params), timeoutOf(flags));
       if (!body.ok) return outputFailure(body);
-      // 0.7.1 对齐（C6）：evaluate 人类输出默认 24KiB；--full 取消；--out 写完整结果。
+      // evaluate 人类输出默认 24KiB；--full 取消；--out 写完整结果。
       if (flags.out !== undefined) {
         const result = body.result || {};
         const rendered = typeof result.value === 'string' ? result.value : JSON.stringify(result.value ?? null, null, 2);

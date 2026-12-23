@@ -174,7 +174,7 @@ export function createRecordCommand({
       return 0;
     }
     if (sub === 'await') {
-      // A8 record.await：等待录制结束/落盘完成。--timeout 是本次等待预算（缺省 30s），
+      // record.await：等待录制结束/落盘完成。--timeout 是本次等待预算（缺省 30s），
       // 同时作为 RPC 超时（多留 5s 给 daemon 往返），避免客户端先于协议等待超时。
       const waitMs = flags.timeout !== undefined ? timeoutOf(flags) : 30000;
       const params = { ...session, timeoutMs: waitMs };

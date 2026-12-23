@@ -1,6 +1,6 @@
 // daemon/submit.js —— 落账/路由/effect_state 结算 + session scope。
 //
-// C#12（0.7 基线 对齐）：扩展方法的 WAL begin/settle 不再发生在队列外面：
+// 扩展方法的 WAL begin/settle 不再发生在队列外面：
 // - submitRouted 只负责把生命周期钩子（begin/settle）挂到单次 route 上；
 // - route-queue.js 在拿到会话/tab 队列槽位后调用 begin（WAL 写失败即 fail-closed，不派发），
 //   在 run 返回/抛错后、队列释放前调用 settle（done/unknown/failed），因此并发调用方只能

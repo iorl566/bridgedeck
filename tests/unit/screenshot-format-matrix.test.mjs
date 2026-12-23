@@ -1,5 +1,5 @@
 // tests/unit/screenshot-format-matrix.test.mjs
-// M3-shot 行为矩阵：截图 format/quality 必须被 viewport / region / element / 分块整页四个分支共同消费。
+// 截图行为矩阵：format/quality 必须被 viewport / region / element / 分块整页四个分支共同消费。
 //
 // 口径：
 // * format 取 png|jpeg|webp；非法 format 在触达浏览器前就 E_BAD_ARG；

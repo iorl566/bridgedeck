@@ -1,5 +1,5 @@
 // tests/unit/capture-longshot-depth-wiring.test.mjs
-// 第十批-D 运行时接线与“默认路径不变”证据：
+// 运行时接线与“默认路径不变”证据：
 //   1) 新模块被真实运行时文件 import（longshot-recover.js / longshot-render.js / capture-freshness.js /
 //      longshot-segments.js / video.js），不是“只写不接”；
 //   2) screenshot --full-page 的默认调用点（planCaptureTiles/nextGrowthTiles/tileForScroll/

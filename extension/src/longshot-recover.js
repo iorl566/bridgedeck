@@ -1,12 +1,12 @@
 // src/longshot-recover.js —— 从 IndexedDB tile 重建长截图（崩溃/关闭后恢复）。
 //
-// W2-A：恢复仍走“tile 画回画布”的旧语义（longshot.recover 的 wire 字段不变），
+// 恢复仍走“tile 画回画布”的旧语义（longshot.recover 的 wire 字段不变），
 // 另外读 lib/longshot-store 的 manifest（index.json 等价物）做三件事：
 // 1) 用 manifest 的 total/hash 判断完整性，hash 不一致的段进 refetch 证据；
 // 2) 结果标记 recovered/sealed/manifest/recovery，回答“这是恢复的、原始采集是否封版”；
 // 3) 未 sealed 的恢复在 lib/longshot-state 里登记 recovered 状态（失败登记 failed）。
 //
-// 第十批-D：在既有结果之上**只加字段**地接四块证据（原有 result.* 字段一个不改）：
+// 在既有结果之上**只加字段**地接四块证据（原有 result.* 字段一个不改）：
 // * lib/longshot-shard —— 分段索引（大 capture 的 shard 视图 + index.json 等价物摘要）；
 // * lib/longshot-resume —— 断点：manifest → checkpoint → resume 决策（resume/restart/done）；
 // * lib/longshot-dpr —— 分数 DPR 画布尺寸（面积超限时按上限裁剪，不直接 new 超大画布）；
@@ -173,7 +173,7 @@ export async function recoverLongshot(params = {}) {
     let width = plan.width;
     let height = plan.height;
     if (!(width > 0 && height > 0)) throw bridgeError('E_INTERNAL', '分块尺寸无效');
- // 第十批-D：分数 DPR 画布规划（面积超上限时裁剪，默认尺寸与原路径一致）。
+ // 分数 DPR 画布规划（面积超上限时裁剪，默认尺寸与原路径一致）。
     const dpr = manifest && Number(manifest.dpr) > 0 ? Number(manifest.dpr) : 1;
     const canvasPlan = planFractionalCanvas({ deviceWidth: width, deviceHeight: height, dpr });
     if (canvasPlan.clamped) {
@@ -210,7 +210,7 @@ export async function recoverLongshot(params = {}) {
       result.recovery.resume = resume
         ? { action: resume.action, resumable: resume.resumable, complete: resume.complete, missing: resume.missing, refetch: resume.refetch, expired: resume.expired }
         : null;
- // 第十批-D：新增证据（既有字段不动）。子分析失败只落到 evidence_error，不影响恢复结果。
+ // 新增证据（既有字段不动）。子分析失败只落到 evidence_error，不影响恢复结果。
       const evidence = recoveryEvidence({ manifest, tiles, plan, width, height, now: Date.now() });
       result.recovery.shards = evidence.shards
         ? {

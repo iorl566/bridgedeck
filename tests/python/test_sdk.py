@@ -183,7 +183,7 @@ class SdkTest(unittest.TestCase):
 
 
     # ------------------------------------------------------------------
-    # W4-A：feature floor / 分页标记 / 错误 data / 本地能力门禁
+    # feature floor / 分页标记 / 错误 data / 本地能力门禁
     # ------------------------------------------------------------------
 
     def test_feature_floors_and_method_features(self):

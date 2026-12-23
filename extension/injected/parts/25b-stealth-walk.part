@@ -83,7 +83,7 @@
       ctx.funnel.ms.stealth += performance.now() - stealthAt;
       if (stealth) { ctx.funnel.stealth += 1; return; }
       if (isGridNode(el)) {
-        // F14：网格/表格的展示行文本剥离图标字形（不改 value/placeholder/read/extract 原始文本）。
+        // 网格/表格的展示行文本剥离图标字形（不改 value/placeholder/read/extract 原始文本）。
         const cols = gridHeaderCells(el).map(function (cell) { return cleanDisplayText(cell.textContent || ''); }).filter(Boolean);
         const gridLine = '  '.repeat(depth) + '- grid' + (cols.length ? ' ' + quoteName(truncate(cols.join(' | '), NAME_MAX)) : '');
         lines.push(gridLine);

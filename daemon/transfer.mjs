@@ -3,7 +3,7 @@
 // 页面/CLI 只拿 opaque transferId；真实路径只在 daemon 内部与 daemon->扩展 出现。
 // 由 server.mjs 注入 dir / log / BridgeError，本模块不依赖 daemon 全局状态。
 //
-// 第九批 B 在 0.3.0 的 begin/chunk/finish/read/release 之上补齐：
+// 在 0.3.0 的 begin/chunk/finish/read/release 之上补齐：
 //   - 配额：并发槽位 / 总字节 / 单会话槽位与字节（daemon/transfer-policy.js）；
 //   - 断点续传：resume=true 时允许重发已收区间，重叠段与磁盘比对，只追加尾巴；
 //     read 回包带 received/byteSize/remaining，客户端可算续传起点；

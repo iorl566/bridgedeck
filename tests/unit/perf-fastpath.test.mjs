@@ -1,6 +1,6 @@
 // tests/unit/perf-fastpath.test.mjs —— CLI 快路径的传输与退出契约。
 //
-// 覆盖 reports/gap/perf.json 的三条 P0/P1，以及 R7 的内联 net 快路径：
+// 覆盖三条性能重点项（P0/P1），以及内联 net 快路径：
 //   perf-fastpath-fetch-vs-http（node:http 取代 fetch）
 //   perf-fastpath-no-explicit-exit（同步写完再 exit）
 //   perf-fastpath-inline-net（不再动态 import rpc-http.mjs；Content-Length 收包；失败回退 main.mjs）
@@ -253,7 +253,7 @@ test('postRpcJson 不保留 keep-alive：条目进程能自然退出', async (t)
 });
 
 // ---------------------------------------------------------------------------
-// R7 内联 net 快路径（cli/bridge.mjs 不再 import cli/lib/rpc-http.mjs）
+// 内联 net 快路径（cli/bridge.mjs 不再 import cli/lib/rpc-http.mjs）
 // ---------------------------------------------------------------------------
 
 test('快路径：status --json 直连 daemon.json，报文只有一次 POST /rpc 且 token/content-length 正确', async (t) => {

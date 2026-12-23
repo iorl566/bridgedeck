@@ -1,4 +1,4 @@
-// tests/unit/daemon-intent-wal-queue.test.mjs —— 真实 daemon 的 C#12 回归（0.7 基线对齐）。
+// tests/unit/daemon-intent-wal-queue.test.mjs —— 真实 daemon 的 Intent WAL 队列回归。
 //
 // 真 spawn `daemon/server.mjs`（临时 BB_HOME + 随机端口），WebSocket 冒充扩展，经 HTTP /rpc 发命令：
 //   1) ledger.wal 不可写（被目录占位）→ click 回 E_LEDGER_WAL_IO + data.effect_state=none/
@@ -166,7 +166,7 @@ test('真实 daemon：WAL 写失败 fail-closed（click E_LEDGER_WAL_IO 不派�
     const sessionId = started.result.sessionId;
     assert.equal(started.result.tabId, 201);
 
-    // 让 ledger.wal 不可写：删文件后用目录占位（与基线集成测试同法）。
+    // 让 ledger.wal 不可写：删文件后用目录占位（与既有集成测试同法）。
     await sleep(80);
     const walPath = path.join(home, 'ledger.wal');
     fs.rmSync(walPath, { force: true, recursive: true });

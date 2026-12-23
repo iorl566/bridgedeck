@@ -57,7 +57,7 @@ import {
 const MAX_BYTES = 256 * 1024 * 1024;
 const MAX_DURATION_MS = 10 * 60 * 1000;
 const STATE_KEY = 'bb.video.state';
-// 第十批-D：录制持久化会话（分片日记 + 帧校验 + 预算），SW 重启后可由 record 反建。
+// 录制持久化会话（分片日记 + 帧校验 + 预算），SW 重启后可由 record 反建。
 const PERSIST_KEY_PREFIX = 'bb.video.persist.';
 
 let active = null; // { id, tabId, url, title, startedAt, mime, mode, timer, budget, machine }
@@ -119,7 +119,7 @@ function budgetInputOf(params = {}) {
 }
 
 /**
- * 第十批-D：持久化会话的 IO 侧辅助。纯视图在 lib/video-persist-view.js，这里只做 chrome.storage/IDB 读写。
+ * 持久化会话的 IO 侧辅助。纯视图在 lib/video-persist-view.js，这里只做 chrome.storage/IDB 读写。
  */
 async function ensurePersistenceSession(recordingId) {
   if (persistenceSession && persistenceSession.recordingId === recordingId) return persistenceSession;
@@ -393,7 +393,7 @@ export async function startVideo(params = {}) {
  // 到时自动停止由 offscreen 文档负责（SW 可能被回收，定时器不可靠）
   log('视频录制开始 id=' + recordingId + ' tab=' + tabId + ' mime=' + active.mime + ' mode=' + active.mode);
   const startPlan = planBudgetDegradation({ activeCount: 1, elapsedMs: 0, totalBytes: 0, segmentBytes: 0, bitrate }, budget, { now: nowMs() });
- // 第十批-D：开持久化会话（分片日记 + 帧校验 + 预算），只加结果字段，不影响录制本身。
+ // 开持久化会话（分片日记 + 帧校验 + 预算），只加结果字段，不影响录制本身。
   try {
     persistenceSession = createPersistenceSession({
       recordingId, now: nowMs(), mime: active.mime, mode: active.mode, budget,
@@ -506,7 +506,7 @@ export async function stopVideo(recordingId, options = {}) {
   if (saved && Object.keys(degradationFields).length) {
     await patchRecord(id, degradationFields).catch(() => null);
   }
- // 第十批-D：把 offscreen 落库的 fragments 反建成分片日记 → 密封 → persist_*/journal_* 落盘。
+ // 把 offscreen 落库的 fragments 反建成分片日记 → 密封 → persist_*/journal_* 落盘。
  // 崩溃前若只有 fragments 而没有日记，这条路径就是“原生持久化”的兜底；失败不影响 stop 结果。
   let persistenceSummary = null;
   try {
@@ -567,7 +567,7 @@ export async function verifyVideo(params = {}) {
   }
   const sealCheck = summarizeSealCheck(seal);
   const fragments = Array.isArray(record.fragments) ? record.fragments : [];
- // 第十批-D：持久化诊断（分片日记 + 帧校验 + 预算）——只加字段，不影响既有校验结论。
+ // 持久化诊断（分片日记 + 帧校验 + 预算）——只加字段，不影响既有校验结论。
   const persistenceReport = persistenceVerifyView({ ...record, recordingId: id }, { now: Date.now(), frames: params.frames !== false });
   if (!fragments.length) {
     return {
@@ -605,7 +605,7 @@ export async function verifyVideo(params = {}) {
     ...(sealCheck ? { seal_check: sealCheck } : {}),
     ...(seal && Array.isArray(seal.evidence) && seal.evidence.length ? { seal_evidence: seal.evidence.slice(-6) } : {}),
     ...journalFields(record),
- // 第十批-D：持久化诊断（日记完整性/帧校验/预算），只加字段。
+ // 持久化诊断（日记完整性/帧校验/预算），只加字段。
     ...(persistenceReport ? { persistence: persistenceReport } : {}),
     ...(persistenceReport && persistenceReport.frames ? { frame_check: persistenceReport.frames } : {}),
   };
@@ -764,7 +764,7 @@ export async function recoverVideo(params = {}) {
         ...(reconcile.deltaBytes ? { deltaBytes: reconcile.deltaBytes } : {}),
       };
     }
- // 第十批-D：分片日记重放 + 帧校验 + 预算的证据闭环（只加字段）。
+ // 分片日记重放 + 帧校验 + 预算的证据闭环（只加字段）。
  // 有 OPFS 分片条目时先并回日记（幂等），再规划恢复；没有日记就按 record 反建。
     try {
       const candidateRecord = await readRecord(recoveredId).catch(() => null);
@@ -837,7 +837,7 @@ export async function listVideos() {
         ...(item.recording_state_evidence ? { recording_state_evidence: stateEvidenceOf(item) } : {}),
         ...(item.recovery ? { recovery: summarizeRecovery(item.recovery) } : {}),
         ...journalFields(item),
- // 第十批-D：持久化会话摘要（只加字段；老记录没有 persist_* 时不出现在列表里）。
+ // 持久化会话摘要（只加字段；老记录没有 persist_* 时不出现在列表里）。
         ...(item.persist_state
           ? {
             persistence: {
@@ -1053,7 +1053,7 @@ export async function videoStatus(params = {}) {
       ...(degradePlan && degradePlan.action !== 'continue' ? { budget_degradation: summarizeDegradation(degradePlan) } : {}),
       ...(Array.isArray(active.degradationHistory) && active.degradationHistory.length ? { budget_history: active.degradationHistory.slice(-8) } : {}),
       recording_state_evidence: machine ? machine.snapshot().transitions.slice(-8) : [],
- // 第十批-D：正在录制中的持久化会话摘要（日记条目/字节/预算闸门）。
+ // 正在录制中的持久化会话摘要（日记条目/字节/预算闸门）。
       ...(persistenceSession && active && persistenceSession.recordingId === active.id
         ? { persistence: persistenceBrief(persistenceSession) }
         : {}),
@@ -1089,7 +1089,7 @@ export async function videoStatus(params = {}) {
     ...(Number.isInteger(record.chunk_count) ? { chunk_count: record.chunk_count } : {}),
     ...(Array.isArray(record.fragments) ? { fragments: record.fragments } : {}),
     ...journalFields(record),
- // 第十批-D：落盘持久化摘要（老记录没有 persist_* 时不出现）。
+ // 落盘持久化摘要（老记录没有 persist_* 时不出现）。
     ...(record.persist_state ? { persistence: persistSummaryOf(record) } : {}),
   };
 }

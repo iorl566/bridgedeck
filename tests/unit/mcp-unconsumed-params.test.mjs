@@ -1,7 +1,7 @@
-// tests/unit/mcp-unconsumed-params.test.mjs —— R10：反向审计的 debt 清零 + 真转发抽检。
+// tests/unit/mcp-unconsumed-params.test.mjs —— 反向审计的 debt 清零 + 真转发抽检。
 //
-// 背景：R9 给 mcp/schema-audit.mjs 加了反向检查（schema 声明了但 run() 不消费 = 死参数），
-// 当时把 56 条登记成 kind=debt 的白名单（M8 已知债）只为不阻断启动门禁。R10 的目标是
+// 背景：mcp/schema-audit.mjs 增加了反向检查（schema 声明了但 run() 不消费 = 死参数），
+// 当时把 56 条登记成 kind=debt 的白名单只为不阻断启动门禁。本文件的目标是
 // **把 debt 清零**：每一条都映射到 lib/schemas.mjs 里确实存在的协议参数，在 run() 里按
 // camelCase 真转发（不是把 debt 换个 kind 名字继续豁免）。
 //
@@ -9,7 +9,7 @@
 //   1. reverse.allowlisted 里 kind=debt 的数量为 0（工具数仍是 100，审计仍是 0 error）；
 //   2. 56 个“原死参数”逐个核对消费方式：必须是 read/dynamic（真转发），且不在白名单里——
 //      断掉“把它们改登记成 kind=mechanism 蒙混过关”的后门；
-//   3. 白名单里剩下的 mechanism 条目仍逐条带 reason（且 R10 没有新增整工具豁免）；
+//   3. 白名单里剩下的 mechanism 条目仍逐条带 reason（且没有新增整工具豁免）；
 //   4. 用假 rpc 抽检 8 个以上参数确实进了协议请求 params（camelCase 键），不是只出现在源码里。
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -56,7 +56,7 @@ function toolMap() {
 }
 
 /**
- * R9 登记为 debt 的 56 个入参（R10 全部改成真转发）。这份清单是**回归闸门**：
+ * 原登记为 debt 的 56 个入参（现在全部改成真转发）。这份清单是**回归闸门**：
  * 谁把其中任一条重新改回白名单（不管 kind 写 debt 还是 mechanism），本测试都会红。
  */
 const R9_DEBT_ARGS = Object.freeze({
@@ -95,7 +95,7 @@ test('debt 清零：反向白名单里 kind=debt 为 0，工具仍是 100 个且
   for (const [tool, entries] of Object.entries(UNCONSUMED_ARG_ALLOWLIST)) {
     for (const [arg, entry] of Object.entries(entries)) {
       assert.ok(UNCONSUMED_KINDS.includes(entry.kind), tool + '.' + arg + ' kind 非法');
-      assert.equal(entry.kind, 'mechanism', tool + '.' + arg + ' 只能是 mechanism（R10 起 debt 清零）');
+      assert.equal(entry.kind, 'mechanism', tool + '.' + arg + ' 只能是 mechanism（debt 已清零）');
       if (entry.kind === 'debt') staticDebt.push(tool + '.' + arg);
     }
   }
@@ -109,7 +109,7 @@ test('debt 清零：反向白名单里 kind=debt 为 0，工具仍是 100 个且
   }
 });
 
-test('R10 的 56 个原 debt 参数全部靠真消费（read/dynamic），不许改登记成 mechanism', () => {
+test('56 个原 debt 参数全部靠真消费（read/dynamic），不许改登记成 mechanism', () => {
   const { byName } = toolMap();
   const wrong = [];
   let checked = 0;

@@ -94,3 +94,26 @@ test('非法输入显式报错', () => {
   assert.throws(() => renderTraceHtml(null), /trace 必须是对象/);
   assert.throws(() => renderTraceHtml([]), /trace 必须是对象/);
 });
+
+test('渲染 press 步骤：显示按键、修饰键、目标与导航提示，不丢字段', () => {
+  const html = renderTraceHtml({
+    version: 3,
+    started_at: '2026-11-13T10:00:00.000Z',
+    recorded_at: '2026-11-13T10:00:05.000Z',
+    entry: { start_url: 'https://example.test/' },
+    states: [{ id: 's1', url: 'https://example.test/', title: 'Home', body: 'hello' }],
+    steps: [
+      { id: 1, at: '2026-11-13T10:00:01.000Z', op: 'press', state: 's1', result: { state: 's1' }, key: 'Enter', modifiers: ['ctrl'], expects_navigation: true, target: { role: 'textbox', name: 'City <b>' } },
+      { id: 2, at: '2026-11-13T10:00:02.000Z', op: 'press', state: 's1', result: { state: 's1' }, key: 'Escape' },
+    ],
+  });
+  assert.match(html, /class="op op-press"/);
+  assert.match(html, /按键：<code>ctrl\+Enter<\/code>/);
+  assert.match(html, /可能触发导航/);
+  assert.match(html, /key ctrl\+Enter/);
+  assert.match(html, /expects navigation/);
+  assert.match(html, /City &lt;b&gt;/);
+  assert.equal(html.includes('City <b>'), false, '目标文本必须转义');
+  assert.match(html, /按键：<code>Escape<\/code>/);
+  assert.match(html, /class="op op-press"/);
+});

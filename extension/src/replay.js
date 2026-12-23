@@ -1,6 +1,6 @@
 // extension/src/replay.js —— 录制→回放引擎的命令路径接线（只加字段，默认行为不变）。
 //
-// 第十二批为了文件预算把规划层与执行包装拆到：
+// 为了文件预算把规划层与执行包装拆到：
 // - extension/src/replay-plan.js：规划/字段/失败解释挂载（第一轮 API）；
 // - extension/src/replay-execution.js：第二轮执行包装与附加字段常量；
 //    本文件只保留命令接线：replayNetworkCommand / replayDebugCommand（dispatch.js:147 与

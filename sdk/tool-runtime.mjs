@@ -1,6 +1,6 @@
 // sdk/tool-runtime.mjs —— 把 MCP 的 92 个工具真正接到 Node SDK 的连接上。
 //
-// 目标（W4-A 第 4 项）：SDK 不再只有链式风格的高频动作，而是完整覆盖 MCP 工具面：
+// 目标：SDK 不再只有链式风格的高频动作，而是完整覆盖 MCP 工具面：
 //   const bb = await connect();
 //   const spec = bb.toolSpec('browser_observe');
 //   const observation = await bb.callTool('browser_observe', { max_tokens: 800 });
@@ -20,7 +20,7 @@
 //   - 超时用工具策略里的 timeoutMs，可用 options.timeoutMs 覆盖；
 //   - 入参先过 mcp/tool-args.mjs 的运行时校验（E_ARG_MISSING / E_ARG_TYPE / ...）。
 //
-// W7-C 第 2 项：进度与取消（与 Python SDK 的 call_tool 对齐）
+// 进度与取消（与 Python SDK 的 call_tool 对齐）
 //   - callTool(name, args, { onProgress })：onProgress(event) 收到本地阶段事件
 //     { phase: start|progress|done|error|cancelled, tool, tier, callId, elapsedMs, progress?, message?, code? }，
 //     心跳节流规格与 MCP server 的 notifications/progress 同一份策略（mcp/progress.mjs）；

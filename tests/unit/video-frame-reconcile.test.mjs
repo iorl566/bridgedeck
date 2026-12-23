@@ -1,5 +1,5 @@
 // tests/unit/video-frame-reconcile.test.mjs
-// 第十一批-E：视频时间轴帧级对账（lib/video-frame-reconcile.js）。
+// 视频时间轴帧级对账（lib/video-frame-reconcile.js）。
 // 覆盖：帧归一化/签名/摘要、期望时间轴、丢帧/重叠/PTS 非单调/重复 PTS/尾部、
 //       关键帧间隔、覆盖比例、修复建议、wire/describe。
 import test from 'node:test';

@@ -1,7 +1,7 @@
 // extension/src/lib/replay-target.js —— 回放目标（元素引用）还原（纯函数，零 chrome 依赖）。
 //
 // 录制 step 的 target 有两种形态：1) 0.3.0 录制器 {selector}/{text}/{name}（record-steps.js）；
-// 2) 对照实现（reference/extension-mirror/src/lib/describe-target.js）的语义描述符
+// 2) 语义描述符
 // { tag, role, name, name_attr, placeholder, nearby_label }。
 // 回放时“同一个元素”通常已换 backendNodeId 甚至换了一份 DOM；本模块负责：
 // - 归一两种 target（normalizeTargetDescriptor）并按可证明程度排候选（locatorCandidates）；
@@ -245,7 +245,7 @@ function pickField(source, aliases, max) {
 }
 
 /**
- * 归一化 target（兼容 0.3.0 的 {selector/text/name} 与对照实现语义描述符）。
+ * 归一化 target（兼容 0.3.0 的 {selector/text/name} 与语义描述符）。
  * 空/非法输入 → null（调用方按“无目标”处理）。
  * @param {unknown} target
  * @returns {null|object}

@@ -8,7 +8,7 @@
 
   function eventTargetAt(x, y, fallback) {
     let el = null;
-    try { el = document.elementFromPoint(x, y); } catch (e) { el = null; }
+    try { el = deepElementFromPoint(x, y); } catch (e) { el = null; }
     return el || fallback || document.body;
   }
 

@@ -1,4 +1,4 @@
-// tests/unit/output-debug-requests.test.mjs —— 0.7.1 C6：debug requests 默认 25 条 / 16KiB 人类上限 /
+// tests/unit/output-debug-requests.test.mjs —— debug requests 默认 25 条 / 16KiB 人类上限 /
 // --full / --out / next_offset 无损续读 / next_since 透传 / 现有过滤参数不变。
 import test from 'node:test';
 import assert from 'node:assert/strict';

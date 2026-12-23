@@ -119,7 +119,7 @@ export class McpTransport {
     this.notifications = 0;
     this.responses = 0;
     this.stderr = '';
-    // 第十一批-C：传输生命周期证据（供 McpClient 的重连状态机 / transportSnapshot 使用）。
+    // 传输生命周期证据（供 McpClient 的重连状态机 / transportSnapshot 使用）。
     this.exited = false;
     this.startedAt = null;
     this.exitInfo = null;
@@ -444,7 +444,7 @@ export class McpClient {
     this.node = node || process.env.BB_NODE || process.execPath;
     this._transport = transport;
     this._envOverride = env;
-    // 第十一批-C：传输工厂 + 重连策略。工厂用于“重连时新建传输”（测试可注入 fake）；
+    // 传输工厂 + 重连策略。工厂用于“重连时新建传输”（测试可注入 fake）；
     // 默认关闭重连（副作用工具不能被悄悄重放），需要时传 reconnect:true 或配置对象。
     this._transportFactory = typeof transportFactory === 'function' ? transportFactory : null;
     this.reconnectPolicy = resolveReconnectPolicy(reconnect);
@@ -706,7 +706,7 @@ export class McpClient {
   }
 
   /**
-   * 声明式订阅对账（第十一批-C）：把本地期望订阅集合同步到服务端。
+   * 声明式订阅对账：把本地期望订阅集合同步到服务端。
    * 复用 mcp/subscription-diff.mjs 的 planSubscriptionChanges（幂等、可重放）。
    *
    * @param {Iterable<string>} desired
@@ -1028,7 +1028,7 @@ export function mcpClientSnapshot() {
       'prompts/get',
       'completion/complete',
     ]),
-    // 第十一批-C：客户端侧扩展方法（传输生命周期 / 重连 / 订阅对账）。
+    // 客户端侧扩展方法（传输生命周期 / 重连 / 订阅对账）。
     clientMethods: Object.freeze([
       'ensureConnected',
       'transportSnapshot',

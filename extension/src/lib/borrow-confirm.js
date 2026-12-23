@@ -17,16 +17,16 @@
 
 import { controllerState, transitionBumps } from './controller-state.js';
 import { bumpRevisions } from '../control-generation.js';
-// 【第十批接线】借用旅程证据链 + 工具栏视图证据：只记录、只附加字段，不改变任何判定。
+// 借用旅程证据链 + 工具栏视图证据：只记录、只附加字段，不改变任何判定。
 // borrow.js —— 把 request/resolve/cancel/clear 的真实事件串成带哈希链的证据闭环；
 // toolbar.js —— 在“确认未完成”拦截时附上用户此刻看到的动作/焦点（toolbarEvidence）。
 import { borrowJourneys } from './borrow.js';
 import { toolbarBlockedEvidence } from './toolbar.js';
-// 【M6 P0③】控制面语义对齐：context_id / control_policy / allow-ask-deny / 交接窗口 /
-// borrow 确认超时（兼容目标 cooperate.rs + compatibility.rs + tab borrow --timeout 映射）。
+// 控制面语义：context_id / control_policy / allow-ask-deny / 交接窗口 /
+// borrow 确认超时（见 lib/cooperate-control.js 与 lib/cooperate-control-plane.js）。
 // 只做条件附加证据：沿用本文件既有 allowed/status 判定，任何旁路异常都回退到旧结构。
 import { cooperateControlPlane, borrowControlEvidence } from './cooperate-control-plane.js';
-// 【第十一批接线】借用证据链第二轮：snapshot 里附带多来源相关摘要（journey/gate/controller/
+// 借用证据链第二轮：snapshot 里附带多来源相关摘要（journey/gate/controller/
 // 租约/human 链的 digest 与语义冲突）。只读旁路，失败就省略字段，不影响任何判定。
 import { borrowEvidenceLinks } from './borrow-evidence-chain.js';
 
@@ -100,7 +100,7 @@ export function createBorrowGate(options = {}) {
   const byRequest = new Map(); // requestId -> record
   const history = [];
   const stats = { requested: 0, confirmed: 0, denied: 0, timeout: 0, cancelled: 0, blocked: 0, allowed: 0 };
- // 【M6 P0③】控制面条件证据：失败一律回退 null（旧结构逐字节不变）。
+ // 控制面条件证据：失败一律回退 null（旧结构逐字节不变）。
   function controlFacts(tabId, facts = {}) {
     try {
       return borrowControlEvidence(control, { tabId, ...facts });
@@ -161,7 +161,7 @@ export function createBorrowGate(options = {}) {
     const moved = controllerState.transition(id, 'borrow.request', { requestId, source: 'tab.borrow' });
     if (moved && moved.ok) applyTransitionBumps(id, moved);
     notifyJourney({ type: 'request', tabId: id, requestId, title: record.title, windowId: record.windowId, timeoutMs: record.timeoutMs, at: record.requestedAt });
- // 【M6 P0③】条件附加：contextId/policy/epoch + 确认窗口/handoff 窗口（无控制面事实时省略）。
+ // 条件附加：contextId/policy/epoch + 确认窗口/handoff 窗口（无控制面事实时省略）。
     const controlEvidence = controlFacts(id, { status: record.status, requestedAt: record.requestedAt, timeoutMs: record.timeoutMs, controller: 'handoff', source: 'tab.borrow', now: record.requestedAt });
     const controlFields = controlEvidence ? { control: controlEvidence, contextId: controlEvidence.contextId, policy: controlEvidence.policy, epoch: controlEvidence.epoch } : {};
     return {
@@ -265,11 +265,11 @@ export function createBorrowGate(options = {}) {
     const record = id == null ? null : byTab.get(id);
     if (!record) return null;
     const value = { ...summarize(record), expired: record.status === BORROW_STATUS.PENDING && now() - record.requestedAt > record.timeoutMs };
- // 【第十批接线】条件附加字段：借用旅程证据链位置（没有旅程记录时输出与 0.3.0 完全一致）。
+ // 条件附加字段：借用旅程证据链位置（没有旅程记录时输出与 0.3.0 完全一致）。
     try {
       const journey = borrowJourneys.journey(id);
       if (journey) value.journey = journey;
- // 【M6 P0③】条件附加：contextId/policy/epoch + handoff 窗口（没有旅程/控制面事实时省略）。
+ // 条件附加：contextId/policy/epoch + handoff 窗口（没有旅程/控制面事实时省略）。
       if (journey) {
         const controlEvidence = controlFacts(id, { status: record.status, requestedAt: record.requestedAt, timeoutMs: record.timeoutMs, controller: controllerState.get(id), source: 'borrow.status' });
         if (controlEvidence) value.control = controlEvidence;
@@ -295,7 +295,7 @@ export function createBorrowGate(options = {}) {
     stats.blocked += 1;
     const pendingMs = Math.max(0, now() - record.requestedAt);
     const expired = pendingMs > record.timeoutMs;
- // 【第十批接线】条件附加（新字段）：把“用户此刻看到的工具栏动作/焦点”和“借用旅程
+ // 条件附加（新字段）：把“用户此刻看到的工具栏动作/焦点”和“借用旅程
  // 证据链位置”附在拦截证据里。判定（allowed/code/status）与 0.3.0 完全一致；
  // 旁路读取失败就当作没有这两个字段，绝不影响拦截本身。
     let toolbar = null;
@@ -345,7 +345,7 @@ export function createBorrowGate(options = {}) {
     };
     if (toolbar) evidence.toolbar = toolbar;
     if (journey) evidence.journey = journey;
- // 【M6 P0③】控制面证据：allow-ask-deny + owner + contextId/policy/epoch + 确认窗口。
+ // 控制面证据：allow-ask-deny + owner + contextId/policy/epoch + 确认窗口。
  // 真实消费：dispatch.js:499-508（assertBorrowAllowed 错误 data）与 control.js:440-441。
     const controlEvidence = controlFacts(id, { status: record.status, requestedAt: record.requestedAt, timeoutMs: record.timeoutMs, controller: 'handoff', source: 'borrow.check', now: now() });
     if (controlEvidence) evidence.control = controlEvidence;
@@ -369,7 +369,7 @@ export function createBorrowGate(options = {}) {
     const id = normalizeTabId(tabId);
     const statusValue = status(tabId);
     const base = { status: statusValue, pending: pending(), history: history.slice(-8), counters: counters() };
- // 【第十一批接线】多来源证据相关摘要：只增加 evidenceLinks 字段；没有旅程/证据时省略。
+ // 多来源证据相关摘要：只增加 evidenceLinks 字段；没有旅程/证据时省略。
     if (id != null) {
       try {
         if (statusValue || borrowJourneys.journey(id)) {
@@ -411,7 +411,7 @@ export function createBorrowGate(options = {}) {
 /** 后台共享单例：tabs-borrow 登记/结算，dispatch 每动作前查询。 */
 export const borrowGate = createBorrowGate();
 
-// 【第十批接线】把单例交给 borrow.js 的旅程账本（只注入引用，不反向依赖）：
+// 把单例交给 borrow.js 的旅程账本（只注入引用，不反向依赖）：
 // 之后 tabs-borrow → borrowGate.request/resolve/cancel/clear 的真实事件都会进入证据链。
 try {
   borrowJourneys.bindGate(borrowGate);

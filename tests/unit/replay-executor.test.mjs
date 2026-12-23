@@ -1,4 +1,4 @@
-// tests/unit/replay-executor.test.mjs —— 回放执行器（第二轮）：确定性/副作用语义/失败解释。
+// tests/unit/replay-executor.test.mjs —— 回放执行器：确定性/副作用语义/失败解释。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

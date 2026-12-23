@@ -1,5 +1,5 @@
 // tests/unit/video-budget-deep.test.mjs
-// 第十一批-E 深度：转码/封装/分片存储三块预算的交叉场景（预算联动、极端档位、恢复摘要）。
+// 深度：转码/封装/分片存储三块预算的交叉场景（预算联动、极端档位、恢复摘要）。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 

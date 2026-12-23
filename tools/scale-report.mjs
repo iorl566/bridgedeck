@@ -2,9 +2,9 @@
 // tools/scale-report.mjs —— 规模报告 + 规模门禁（文件数/行数/单文件上限 + 上游 对标百分比）。
 //
 // 0.3.0 早期版本只打印“文件数 / 行数 / 目标百分比”，没有上限、没有单文件约束、阈值写死。
-// W4 起把它升级成真正的门禁（默认只报告，--check 才按门禁退出）：
+// 把它升级成真正的门禁（默认只报告，--check 才按门禁退出）：
 //   - 绝对上限：文件数、总行数、单文件行数（生成物用更宽的上限，避免把 generated 表算成手写膨胀）；
-//   - 上游 对标：上游 0.5.0 代码行基线 316,463（docs/上游-PARITY-PROGRAM.md §1），
+//   - 体量参考：历史体量 316,463 行（rs/ts/tsx/js/mjs 口径），
 //     报告对标百分比，并可设最低门槛；
 //   - 基线回归：tools/scale-baseline.json 记录上一次确认的规模；超容差即失败，
 //     必须显式 `--update-baseline` 才会抬高上限（避免“越写越多顺手改基线”）；
@@ -28,17 +28,17 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BASELINE_PATH = path.join(ROOT, 'tools', 'scale-baseline.json');
 const SELF = fileURLToPath(import.meta.url);
 
-/** 上游 0.5.0 代码行基线（docs/上游-PARITY-PROGRAM.md §1，口径 rs/ts/tsx/js/mjs）。 */
+/** 体量参考行数（历史对照口径，rs/ts/tsx/js/mjs）。 */
 export const REFERENCE_LINES = 316463;
 /** 路线 A 的 scale target（旧报告里的 329,000 行目标，可由 BB_SCALE_TARGET 覆盖）。 */
 export const SCALE_TARGET_LINES = 329000;
 
 export const DEFAULT_LIMITS = Object.freeze({
-  // 0.3.0 冻结期上限 1,400/260,000 是为当时的发布范围设的护栏；上游 0.5.0 体量对标
+  // 0.3.0 冻结期上限 1,400/260,000 是为当时的发布范围设的护栏；体量参考
   // 目标本身是 316,463 行（见 docs/上游-PARITY-PROGRAM.md §5），护栏必须高于目标才可执行，
   // 否则对标程序会被“发布护栏”而不是质量标准卡住。回归仍由 baseline.regression（±0.5%）把关。
   maxFiles: 1800,
-  // R9 起仓库实际 382k 行（新增 MCP 反向审计/夹具/决策文档）；护栏上调到 390k，
+  // 仓库实际 382k 行（含 MCP 反向审计/夹具/决策文档）；护栏上调到 390k，
   // 回归仍由 baseline.regression（±0.5%）把关，硬上限只防失控增长。
   maxLines: 410000,
   maxFileLines: 8000,
@@ -209,7 +209,7 @@ export function writeScaleBaseline(summary, { file = BASELINE_PATH, recordedAt =
 }
 
 /**
- * 门禁判定：绝对上限 + 单文件上限 + 基线容差 + 上游 对标门槛。
+ * 门禁判定：绝对上限 + 单文件上限 + 基线容差 + 体量参考门槛。
  * @param {{summary:object, records?:Array<{file:string,lines:number,generated?:boolean}>|null,
  *   limits?:object, baseline?:object|null, referenceLines?:number}} input
  */
@@ -257,7 +257,7 @@ export function evaluateScale({ summary, records = null, limits = null, baseline
 
   const parityPct = merged.referenceLines > 0 ? round((lines / merged.referenceLines) * 100, 1) : 0;
   const targetPct = merged.targetLines > 0 ? round((lines / merged.targetLines) * 100, 1) : 0;
-  push('reference.parity', parityPct >= Number(merged.minParityPct), '基线体量对标 ' + parityPct + '%（下限 ' + merged.minParityPct + '%；基线 ' + formatNumber(merged.referenceLines) + ' 行）');
+  push('reference.parity', parityPct >= Number(merged.minParityPct), '体量参考 ' + parityPct + '%（下限 ' + merged.minParityPct + '%；基线 ' + formatNumber(merged.referenceLines) + ' 行）');
 
   return {
     ok: violations.length === 0,
@@ -273,7 +273,7 @@ export function formatReport(result) {
   const lines = [];
   const summary = result.summary || { files: 0, lines: 0, groups: {}, largest: [] };
   lines.push('BridgeDeck 规模：' + formatNumber(summary.files) + ' 文件 / ' + formatNumber(summary.lines) + ' 行');
-  lines.push('  基线体量对标：' + result.parity.parityPct + '%（基线 ' + formatNumber(result.parity.referenceLines) + ' 行）'
+  lines.push('  体量参考：' + result.parity.parityPct + '%（参照 ' + formatNumber(result.parity.referenceLines) + ' 行）'
     + '；scale target ' + formatNumber(result.parity.targetLines) + ' 行（' + result.parity.targetPct + '%）');
   lines.push('  分组：');
   for (const [group, count] of Object.entries(summary.groups || {})) {

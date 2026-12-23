@@ -1,6 +1,6 @@
 // daemon/local-dispatch.js —— 本地/控制面方法分发（从 dispatchInner 拆出）。
 //
-// 第十一批 G 追加：批处理会话（batch.plan/start/status/list/cancel/quota）与
+// 追加：批处理会话（batch.plan/start/status/list/cancel/quota）与
 // 跨会话租约裁决（lease.report/lease.arbitrate）。这些方法全部是 daemon 本地方法
 // （不需要浏览器实例），真实入口在 daemon/server.mjs 的 localDispatch 装配处；
 // 本文件只做 method → 函数的薄路由，保持与既有 case 同构。
@@ -61,7 +61,7 @@ export function createLocalDispatch(ctx) {
       return { commands: inflightList() };
     case 'command.cancel':
       return cancelInflight(params);
-    // ---- 兼容目标 0.5.0 对齐：通用取消 + 通用账本入口（daemon 本地）----
+    // ---- 通用取消 + 通用账本入口（daemon 本地）----
     case 'cancel':
       return genericCancel(params);
     case 'ledger.request':
@@ -100,7 +100,7 @@ export function createLocalDispatch(ctx) {
       return transferRead(params);
     case 'transfer.release':
       return transferRelease(params);
-    // ---- 第十一批 G：批处理会话（配额 + 编排 + 状态）----
+    // ---- 批处理会话（配额 + 编排 + 状态）----
     case 'batch.plan':
       return batchPlan(params);
     case 'batch.start':
@@ -116,7 +116,7 @@ export function createLocalDispatch(ctx) {
       return batchCancel(params);
     case 'batch.quota':
       return quotaSnapshot(params);
-    // ---- 第十一批 G：跨会话租约冲突裁决（默认 dry-run，apply 才写）----
+    // ---- 跨会话租约冲突裁决（默认 dry-run，apply 才写）----
     case 'lease.report':
       return leaseReport(params);
     case 'lease.arbitrate':

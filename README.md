@@ -346,7 +346,7 @@ tools/          E2E、构建、签名、发布校验
 docs/           用户文档与发布记录
 ```
 
-仓库只提交产品与用户文档：过程材料（`reports/`、阶段/对比报告、内部分析）、迁移镜像（`apps/`、`crates/`、`packages/` 等 0.4 基线遗留栈）与临时产物都留在本地磁盘、不入库。规则与一次性清理步骤见 [docs/repo-layout.md](docs/repo-layout.md)，校验命令 `npm run repo:check`。
+仓库只提交产品与用户文档：过程材料（`reports/`、阶段/对比报告、内部分析）、迁移镜像（`apps/`、`crates/`、`packages/` 等旧架构遗留栈）与临时产物都留在本地磁盘、不入库。规则与一次性清理步骤见 [docs/repo-layout.md](docs/repo-layout.md)，校验命令 `npm run repo:check`。
 
 欢迎通过 [Issues](https://github.com/iorl566/bridgedeck/issues) 报告问题或提出建议；附浏览器证据前请先移除敏感数据。提交较大改动前建议先跑上面这组测试。
 

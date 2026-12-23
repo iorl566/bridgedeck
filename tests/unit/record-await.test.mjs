@@ -1,4 +1,4 @@
-// tests/unit/record-await.test.mjs —— A8：wire 方法 `record.await`（对齐基线 tool.record_await）的契约与语义。
+// tests/unit/record-await.test.mjs —— wire 方法 `record.await` 的契约与语义。
 //
 // 本文件锁定四层事实：
 //   1) schema / method-catalog：方法存在、参数面（timeoutMs + recording）、owner/effect/五维/可证明性；
@@ -213,7 +213,7 @@ test('MCP 工具：timeout_ms 转成协议 timeoutMs 直接 rpc，并保留 wait
       calls.push({ method, params, timeoutMs });
       return { ok: true, active: false, timedOut: true, waitedMs: 1234 };
     },
-    ensureSession: async () => 's-a8',
+    ensureSession: async () => 's-await',
     withSession: (sessionId, params) => ({ ...params, session: sessionId }),
     parseDurationMs: (value) => Number(value),
     runCliJson: async () => ({}),
@@ -227,7 +227,7 @@ test('MCP 工具：timeout_ms 转成协议 timeoutMs 直接 rpc，并保留 wait
   assert.equal(calls.length, 1);
   assert.equal(calls[0].method, 'record.await');
   assert.equal(calls[0].params.timeoutMs, 4321);
-  assert.equal(calls[0].params.session, 's-a8');
+  assert.equal(calls[0].params.session, 's-await');
   // 历史客户端依赖的输出字段保持不变（新增协议字段原样带出）。
   assert.equal(result.waited_ms, 1234);
   assert.equal(result.timed_out, true);

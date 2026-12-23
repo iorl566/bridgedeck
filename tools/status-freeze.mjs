@@ -1,5 +1,4 @@
-// tools/status-freeze.mjs —— daemon `status` 三块（auth / recovery / compatibility）契约冻结
-// （Phase 3 / P3.2）。
+// tools/status-freeze.mjs —— daemon `status` 三块（auth / recovery / compatibility）契约冻结。
 //
 // 背景：Rust `bb-daemon` 的 `/rpc status` 之前只能派生 service/version/protocol/pid/port/
 // uptimeMs/browsers/sessions/inflight/queues，因此 Node `buildStatus()` 的 auth / recovery /

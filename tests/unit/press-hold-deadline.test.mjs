@@ -1,4 +1,4 @@
-// tests/unit/press-hold-deadline.test.mjs —— press 的 hold 上限、每步 abort/deadline 与 finally 松键（S10 / A04）。
+// tests/unit/press-hold-deadline.test.mjs —— press 的 hold 上限、每步 abort/deadline 与 finally 松键。
 //
 // 只读源码断言 + 行为断言：
 // - 源码层面守住“不再硬夹 5000ms / 每步有检查点 / finally 补 keyUp / CLI 不静默夹 hold”；

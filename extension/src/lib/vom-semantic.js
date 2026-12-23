@@ -1,5 +1,5 @@
 // 语义图（架构层）：把 VOM 元素节点组织成 section/form/row 组 + 成员边。
-// 这是轻量语义图，不是兼容目标的逐行移植；后续算法可在此扩展。
+// 这是轻量语义图，不是对既有实现的逐行移植；后续算法可在此扩展。
 import { landmarkSection, rowAnchor, formAnchor } from './vom-section.js';
 import { estimateVomTokens } from './vom-weights.js';
 

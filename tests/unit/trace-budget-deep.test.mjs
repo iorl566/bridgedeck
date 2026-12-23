@@ -1,4 +1,4 @@
-// tests/unit/trace-budget-deep.test.mjs —— W9-C：trace 采样（结构安全）/ span 导出选择 /
+// tests/unit/trace-budget-deep.test.mjs —— trace 采样（结构安全）/ span 导出选择 /
 // 导出体积降级（compact/minimal）/ 以及 trace summary、trace v3、viewer 的加法字段接线。
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -38,7 +38,7 @@ function completeEvents(count) {
       tid: 1,
       ts: BASE_TS + index * 100,
       dur: 10 + (index % 20) * 10,
-      args: { data: { frame: index % 3 === 0 ? 'F1' : 'F2' } },
+      args: { data: { frame: index % 3 === 0 ? 'frame-1' : 'frame-2' } },
     });
   }
   return events;

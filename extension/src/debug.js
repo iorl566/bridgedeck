@@ -1,6 +1,6 @@
 // src/debug.js —— 网站调试：请求 / 控制台 / 页面上下文 + 历史回看
 //
-// W2-C 深度：除了「采一次、存一条」，还维护三层可恢复证据：
+// 采集深度：除了「采一次、存一条」，还维护三层可恢复证据：
 // 1. journal 持久化（debug-events.js → lib/debug-journal-persist.js）：
 //    单调 seq、环形缓冲、session/时间索引，service worker 重启后 hydrate 恢复；
 // 2. coverage/gaps（lib/debug-coverage.js）：明确报告缺哪些请求/帧/阶段、原因分类；
@@ -402,7 +402,7 @@ export async function debugCurrent(params = {}) {
   const session = activeSessions.get(tabId);
   if (!session) return { ok: false, error: '该标签页没有进行中的调试采集' };
   await hydrateDebugEvents(tabId).catch(() => {});
-  // C6：since 是请求序列游标（entry.id > since）。0/缺省 = 旧快照（最近 MAX_ITEMS 条）。
+  // since 是请求序列游标（entry.id > since）。0/缺省 = 旧快照（最近 MAX_ITEMS 条）。
   const since = debugSinceCursor(params);
   const data = await collect(tabId, since > 0 ? { since } : {});
   const frames = await collectFrames(tabId);

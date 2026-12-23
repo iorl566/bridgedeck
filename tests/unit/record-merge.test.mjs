@@ -208,6 +208,53 @@ test('createMergeIndex：classify new/duplicate/merged，remember/touch/size/cle
   assert.equal(tiny.size() <= 6, true);
 });
 
+test('dedupeEventList：press 按 key 区分；同键多源只标注合并，严格重复丢弃，不与 fill/click 合并', () => {
+  const makePress = (key, seq, source) => event({
+    kind: 'press',
+    key,
+    selector: '#q',
+    name: 'Search',
+    source,
+    seq,
+    ...(key === 'Enter' ? { expects_navigation: true } : {}),
+  });
+  const enter = makePress('Enter', 1, 'content');
+  const escape = makePress('Escape', 2, 'content');
+  assert.notEqual(eventActionFingerprint(enter), eventActionFingerprint(escape), '不同 key 的动作指纹必须不同');
+  assert.ok(eventActionFingerprint(enter).includes('key=Enter'));
+
+  const merged = dedupeEventList([makePress('Enter', 1, 'content'), makePress('Enter', 2, 'injected')], { windowMs: 60, now: AT + 10 });
+  assert.equal(merged.stats.merged, 1, '同键同目标多源应标注合并');
+  assert.equal(merged.stats.dropped, 0, '多源合并默认不丢弃');
+  assert.equal(merged.events.length, 2);
+  assert.equal(merged.events[1].recordMerge.mergedInto, merged.events[0].recordStep.ref);
+  assert.equal(merged.events[0].recordStep.params.key, 'Enter', '合并后 canonical 的 key 保留');
+
+  const differentKeys = dedupeEventList([makePress('Enter', 1, 'content'), makePress('Escape', 2, 'injected')], { windowMs: 60, now: AT + 10 });
+  assert.equal(differentKeys.stats.merged, 0, '不同 key 不应被当作同一动作合并');
+  assert.equal(differentKeys.events.length, 2);
+
+  const duplicate = dedupeEventList([makePress('Enter', 1, 'content'), makePress('Enter', 1, 'injected')], { windowMs: 60, now: AT + 10 });
+  assert.equal(duplicate.stats.dropped, 1, '同 document+seq+key 的严格重复应丢弃后到者');
+  assert.equal(duplicate.events.length, 1);
+  assert.equal(duplicate.events[0].recordStep.method, 'press');
+
+  const fill = event({ kind: 'input', selector: '#q', value: 'x', seq: 2, source: 'injected' });
+  const click = event({ kind: 'click', selector: '#q', seq: 3, source: 'injected' });
+  const mixed = dedupeEventList([makePress('Enter', 1, 'content'), fill, click], { windowMs: 60, now: AT + 10 });
+  assert.equal(mixed.stats.merged, 0, 'press 不得与 fill/click 合并');
+  assert.equal(mixed.stats.dropped, 0);
+  assert.equal(mixed.events.length, 3);
+  assert.deepEqual(mixed.events.map((item) => item.recordStep.method), ['press', 'fill', 'click']);
+
+  // 任一路带 expects_navigation 时，合并结果与 recordStep 都保留 true（不因先到者缺少而吞掉）。
+  const noFlag = event({ kind: 'press', key: 'Enter', selector: '#q', name: 'Search', source: 'content', seq: 1 });
+  const withFlag = event({ kind: 'press', key: 'Enter', selector: '#q', name: 'Search', source: 'injected', seq: 2, expects_navigation: true });
+  const preserved = mergeEventPair(noFlag, withFlag, { now: AT + 5, windowMs: 60 });
+  assert.equal(preserved.event.expects_navigation, true);
+  assert.equal(preserved.event.recordStep.expects_navigation, true);
+});
+
 test('dedupeEventList：非法输入容错与空列表', () => {
   const empty = dedupeEventList([]);
   assert.equal(empty.events.length, 0);

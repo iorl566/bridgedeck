@@ -1,6 +1,6 @@
-// tests/unit/mcp-schema-audit-reverse.test.mjs —— R9 SCHEMA 的反向审计：schema 声明了但 run 从不消费。
+// tests/unit/mcp-schema-audit-reverse.test.mjs —— SCHEMA 的反向审计：schema 声明了但 run 从不消费。
 //
-// 背景（reports/gap/mcp.json M8）：schema-audit 原来只查“run 读了 schema 没声明”（runtime-arg），
+// 背景：schema-audit 原来只查“run 读了 schema 没声明”（runtime-arg），
 // 不查反方向“schema 声明了、run 从不读”。本文件锁定四件事：
 //   1. 真实 100 工具集反向审计 clean（0 finding），且 forwardProtocolArgs 泛化转发被正确识别；
 //   2. 构造一个“声明了没读”的假工具，审计必须拦住（runtime-arg，反向死参数）；
@@ -65,7 +65,7 @@ test('假工具“声明了没读”：反向死参数被拦（runtime-arg）', 
   assert.ok(reverse.length > 0, '应报出反向死参数');
   assert.ok(reverse.some((error) => error.message.includes('args.probe_hover')), reverse.map((error) => error.message).join('\n'));
   assert.equal(reverse.every((error) => error.code === 'runtime-arg'), true);
-  // R10：debt 已清零，observe 的 vom_weights 现在由 run() 的手写 mapping 真转发；
+  // debt 已清零，observe 的 vom_weights 现在由 run() 的手写 mapping 真转发；
   // 假 run 把它丢掉以后必须照常报出来（不再有任何白名单兜底）。
   assert.ok(reverse.some((error) => error.message.includes('args.vom_weights')), 'vom_weights 不该再被放行：' + reverse.map((error) => error.message).join('\n'));
 });
@@ -85,8 +85,8 @@ test('白名单逐条写理由：每个条目都有 kind + reason', () => {
       if (entry.kind === 'debt') debtEntries.push(toolName + '.' + arg);
     }
   }
-  // R10 起 debt 必须清零：死参数只能靠真转发解决，白名单里不许再挂 kind=debt。
-  assert.equal(debtEntries.length, 0, 'R10 起 debt 必须清零（不许挂账）：' + debtEntries.join(', '));
+  // debt 必须清零：死参数只能靠真转发解决，白名单里不许再挂 kind=debt。
+  assert.equal(debtEntries.length, 0, 'debt 必须清零（不许挂账）：' + debtEntries.join(', '));
   // 白名单里的机制条目分类正确：emulate 的 device 由 helper 消费。
   const emulate = UNCONSUMED_ARG_ALLOWLIST.browser_assist_emulate;
   assert.equal(emulate.device.kind, 'mechanism');

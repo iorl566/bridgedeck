@@ -135,8 +135,8 @@ test('多段手势：visual-gesture 支持点击序列 / 长按拖拽 / 等待',
 
 test('视觉候选必须真的能被点到', () => {
   const lib = fs.readFileSync(path.join(ROOT, 'extension', 'injected', 'page-lib.js'), 'utf8');
-  assert.match(lib, /document\.elementFromPoint\(cx, cy\)/, '要按候选中心做命中测试');
-  assert.match(lib, /const hitSelf = top === el/, '命中测试要允许自身/子树/祖先三种关系');
+  assert.match(lib, /deepElementFromPoint\(cx, cy\)/, '要按候选中心做命中测试（穿透 shadow 取最深元素）');
+  assert.match(lib, /const hitSelf = composedHitRelation\(el, top\) !== 'none'/, '命中测试要允许自身/子树/祖先三种关系');
   assert.match(lib, /if \(!hitSelf\) return;/, '点不到的候选（模板/隐藏副本）要丢弃');
 });
 
@@ -148,7 +148,7 @@ test('读取类结果也标代数，读与写可绑定在同一代 DOM', () => {
   const cli = fs.readFileSync(path.join(ROOT, 'cli', 'commands', 'read-drag.mjs'), 'utf8');
   assert.match(cli, /async function cmdRead[\s\S]{0,3000}expectRevision/, 'read 要能带 expectRevision');
   const extractCli = fs.readFileSync(path.join(ROOT, 'cli', 'commands', 'extract.mjs'), 'utf8');
-  // extract 在 W2-D 重构为 buildBase + plan 结构，expectRevision 的装配点在 buildBase 里；
+  // extract 重构为 buildBase + plan 结构，expectRevision 的装配点在 buildBase 里；
   // 断言口径从"写死在 cmdExtract 内"改成"参数被解析并进入 RPC params"，不依赖函数体形状。
   assert.match(extractCli, /flags\['expect-revision'\]/, 'extract 要解析 --expect-revision');
   assert.match(extractCli, /base\.expectRevision = revision/, 'extract 要把 expectRevision 放进请求基座');

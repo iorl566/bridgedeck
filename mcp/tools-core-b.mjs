@@ -73,7 +73,7 @@ export function createCoreBTools({ rpc, ensureSession, withSession, parseDuratio
         const sessionId = await ensureSession(args);
         const params = { expression: String(args.expression) };
         if (args.unverified === true) params.unverified = true;
-  // R10：evaluate 的协议 schema 声明了 awaitPromise/returnByValue，以前只声明不转发（反向死参数）。
+  // evaluate 的协议 schema 声明了 awaitPromise/returnByValue，以前只声明不转发（反向死参数）。
   // 未提供时保持省略，既不改变既有“扩展默认”的语义，也不伪造布尔值。
         if (args.await_promise !== undefined) params.awaitPromise = args.await_promise === true;
         if (args.return_by_value !== undefined) params.returnByValue = args.return_by_value === true;

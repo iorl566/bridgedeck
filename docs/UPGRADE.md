@@ -66,9 +66,9 @@ bridge daemon restart
 bridge daemon restart
 ```
 
-## 5. 版本对齐规则
+## 5. 版本兼容规则
 
-- **协议**：0.4.5 起 `protocolCurrent` = `minCompatible` = **2.0**（`protocol/manifest.json`）；1.9 及更旧的扩展会在握手阶段被直接拒绝，1.9 只作为兼容矩阵基线。升级顺序：先升级 CLI/daemon，再升级扩展。
+- **协议**：0.4.5 起 `protocolCurrent` = `minCompatible` = **2.0**（`protocol/manifest.json`）；1.9 及更旧的扩展会在握手阶段被直接拒绝，1.9 只保留在兼容矩阵中。升级顺序：先升级 CLI/daemon，再升级扩展。
 - 扩展与 CLI/daemon **不要求同时发布**，但建议在 `bridge doctor` 出现 `version-skew` 警告时尽快升级旧的一方；
 - 协议版本（`protocol`）不一致时，`bridge status` / popup 会直接提示，按提示升级对应组件；
 - 发布页的 `release.json` 与 `SHA256SUMS` 用于校验下载包完整性。

@@ -4,7 +4,7 @@
  * `target` 是**不含输入值**的目标描述（ref/stableRef/role/name/selector/text），
  * 供 daemon 的 session run log / recipe 草稿使用。
  *
- * W2 补充：UNKNOWN 回执带 cleanupState / 账本关联 / 显式 reconcile 指引；
+ * UNKNOWN 回执带 cleanupState / 账本关联 / 显式 reconcile 指引；
  * 这些字段只在调用方提供时出现，保持既有回执形状（老测试与日志消费方）不变。
  */
 
@@ -68,7 +68,7 @@ export function attachReceipt(result, receipt) {
 
 /**
  * 事务 → 回执字段：action 层若把 transaction 传给 dispatch 层，可直接摊平。
- * （dispatch.js 暂未接线：它属 W3 写域，字段在这里保持可选。）
+ * （dispatch.js 暂未接线，字段在这里保持可选。）
  */
 export function transactionReceiptFields(transaction) {
   if (!transaction || typeof transaction.snapshot !== 'function') return {};

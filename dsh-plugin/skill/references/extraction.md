@@ -12,6 +12,7 @@ bridge read @e5 --fields-json '[{"key":"dr","read":"attribute","attribute":"data
 - `--all` 列主文档里可见的 input/textarea/select/contenteditable（最多 500 个）；`--ref` 走已观察节点，`--selector` 只查主文档。
 - `--fields-json` 是数组：`read` 取 `text`（精确 textContent）/ `value` / `attribute`（配 `attribute` 名）/ `checked`；缺失字段为 null。
 - `read` 人类表格默认上限 8KiB：`--full` 取消上限，`--out <file>` 写完整表格（默认不覆盖，`--overwrite` 允许覆盖），`--json` 保留完整结果。
+- `read --max-nodes N` / `--max-bytes N` 由 daemon 在返回前裁剪（`fields` 序列化 UTF-8 字节预算，从尾部丢字段）；结果带 `omittedNodes` / `truncated` / `limits` 证据；`--full`/`--out` 不取消显式上限。
 - 人类可读输出里密码框打码，`--json` 原样；不要把密码写进日志。
 - 读不刷新 ref，也不签发控制收据；多个 frame 分多次读，不是一次原子事务。读期间页面时钟/轮播变化不影响结果。
 

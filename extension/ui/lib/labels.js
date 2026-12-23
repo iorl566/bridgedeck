@@ -119,7 +119,7 @@ const ZH = {
   'longshot.inspect': '详情',
   'audit.copySelected': '复制选中',
   'audit.selectNone': '清除选择',
-  // ---- 导入 / 导出（第十一批 F） ----
+  // ---- 导入 / 导出 ----
   'io.title': '数据工作台',
   'io.subtitle': '导入、导出、对比与列配置',
   'io.tabs': '工作台分区',

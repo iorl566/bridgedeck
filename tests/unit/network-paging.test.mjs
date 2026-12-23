@@ -1,4 +1,4 @@
-// tests/unit/network-paging.test.mjs —— C6：network.list 序列游标（afterId）+ next_since 无损分页。
+// tests/unit/network-paging.test.mjs —— network.list 序列游标（afterId）+ next_since 无损分页。
 //
 // 用最小 chrome/debugger stub 跑真实 networkStart → Network.requestWillBeSent → networkList，
 // 覆盖：无游标保持“最近 limit 条”、afterId 升序最前 N 条、next_since 续读、500 环无损、

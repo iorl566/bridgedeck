@@ -1,4 +1,4 @@
-// tests/unit/trace-v3-fill-commit.test.mjs —— F21 后继：trace 导出保留 autocomplete 的 commit=suggestion。
+// tests/unit/trace-v3-fill-commit.test.mjs —— trace 导出保留 autocomplete 的 commit=suggestion。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildTraceV3 } from '../../lib/trace-v3.mjs';

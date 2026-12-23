@@ -1,6 +1,6 @@
 // 长截图分块采集：设备像素分块、固定顶/底带重绘、stale 后的补拍与按 tile 重写。
 //
-// W2-A 深度补强（状态机/多段固定带/分片 manifest/断点恢复/预算）：
+// 深度补强（状态机/多段固定带/分片 manifest/断点恢复/预算）：
 // * 每次采集在 lib/longshot-state.js 里登记一条显式运行（idle→capturing→stitching→sealed /
 //    stale / recovered / failed），返回值带 state 证据；
 // * 分段规划交给 lib/longshot-segments.js（段边界 + 重叠区 + 分数 DPR + 固定带只画首/末段）；
@@ -80,7 +80,7 @@ function toPageHiddenError(error) {
 }
 
 // ---------------------------------------------------------------------------
-// M3-shot：分块整页同样消费 format/quality。
+// 分块整页同样消费 format/quality。
 // 每个 tile 的 Page.captureScreenshot 与 convertToBlob 都用同一编码；png 忽略 quality。
 // ---------------------------------------------------------------------------
 const TILED_FORMATS = new Set(['png', 'jpeg', 'webp']);

@@ -232,7 +232,7 @@ test('接线：human-gate 的 noteHuman/noteAgentWindow 进链，state().chain �
   assert.equal(gate.chainEvidence(null).ok, false);
 });
 
-test('接线：exclusive() 追加 cooperation + mayAct 链，判定结果与第一轮一致', () => {
+test('接线：exclusive() 追加 cooperation + mayAct 链，判定结果与既有行为一致', () => {
   let clock = 20_000;
   const gate = createHumanGate({ now: () => clock, activeMs: 500, coolingMs: 100 });
   clock += 10;

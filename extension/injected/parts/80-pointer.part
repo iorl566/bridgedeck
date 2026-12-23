@@ -34,7 +34,7 @@
   }
 
   // ---- 双表合并：固定表头把一张表渲染成“表头表 + 表体表”（常见 UI 组件库做法） ----
-  // 对齐 0.7 基线 extract/collector.ts 的 pairSplitBody / splitBodyOf / splitTableOf：
+  // 双表合并口径（pairSplitBody / splitBodyOf / splitTableOf）：
   // 表头表（所有行都在 THEAD）后面只隔着空/隐藏包装的下一张表是表体表（无 thead/caption、首行无 TH），
   // 且表头按 colSpan/rowSpan 排版后列数对齐（允许表体多一个空的滚动条 gutter 列）时，读作一张表。
   const SPLIT_IGNORED_TAGS = 'script,style,template,noscript';
@@ -236,7 +236,7 @@
     }
     const warnings = [];
     if (!headerRows.length) warnings.push('未找到表头，列名用 cN 代替');
-    // 合并双表时按 0.7 基线 口径只读表头表（归一后的根）的 aria-rowcount；表体表的声明数不参与。
+    // 合并双表时按 既有口径只读表头表（归一后的根）的 aria-rowcount；表体表的声明数不参与。
     const declared = declaredRowCount(headTable, 'table');
     const hasMore = start + rows.length < bodyGrid.length;
     return withCoverage({

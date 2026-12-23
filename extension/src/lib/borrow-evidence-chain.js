@@ -314,7 +314,7 @@ export function buildBorrowEvidence(input = {}) {
     controller: source.controller,
   });
   const anomalies = detectAnomalies(journey, gate, controller, leases, human);
- // 【M6 P0③】控制面来源（context_id/control_policy/epoch）：只在调用方提供时附加，
+ // 控制面来源（context_id/control_policy/epoch）：只在调用方提供时附加，
  // 不进入 sources（保持既有 6 来源契约与 digest 稳定）。
   const control = controlEvidence(source.control);
   const sources = {

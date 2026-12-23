@@ -1,5 +1,5 @@
 // tests/unit/capture-frame-ledger.test.mjs
-// 第十一批-E：采集帧台账与帧级对账内核（lib/capture-frame-ledger.js）。
+// 采集帧台账与帧级对账内核（lib/capture-frame-ledger.js）。
 // 覆盖：hash/签名/摘要、归一化、帧索引（重复/乱序/非法）、几何对比、区间合并、
 //       覆盖计算（含越界/缺口）、帧级对账（missing/extra/misaligned/hash/coverage）、
 //       报告 wire/describe、运行时台账（追加/重复/摘要/wire/差异）、计划反建。

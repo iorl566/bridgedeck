@@ -1,4 +1,4 @@
-// tests/unit/record-integration.test.mjs —— 第三轮 step 模型深化 + 录制执行器的运行时接线：
+// tests/unit/record-integration.test.mjs —— step 模型扩展 + 录制执行器的运行时接线：
 //   1) record-steps 扩展字段（parallel/cancel/branch.options）：没有声明时 step 形状与 v2 完全一致；
 //   2) buildRecordStep：录制事件带并发/取消/分支选项时才出现新字段；
 //   3) summarizeRecordSteps：新增计数默认 0，声明后才计数；

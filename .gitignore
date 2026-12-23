@@ -52,9 +52,9 @@ vendor/quickjs/*/dist/**/*.map
 !vendor/quickjs/node_modules/@jitl/quickjs-ffi-types/**
 vendor/quickjs/node_modules/@jitl/quickjs-ffi-types/**/*.map
 
-# Rust 迁移：仓库内工具链（RUSTUP_HOME/CARGO_HOME 指向此处，不污染用户 profile）
+# 旧版工具链目录（RUSTUP_HOME/CARGO_HOME 指向此处，不污染用户 profile）
 .toolchains/
-# Phase 0：Rust 编译中间物不入库
+# 旧版编译中间物不入库
 crates/bb-*/target/
 /target/
 
@@ -66,7 +66,7 @@ reports/gate/*.log
 /compare-*.tar.gz
 
 # ============================================================
-# 仓库卫生（对齐 0.6 基线仓库根：只留产品与用户文档）
+# 仓库卫生（只留产品与用户文档）
 # 说明：以下路径保留在本地磁盘，但从 Git 移除；node tools/repo-clean.mjs --check 校验。
 # ============================================================
 
@@ -97,10 +97,10 @@ docs/R[0-9]*-DECISIONS.md
 docs/*-VS-*.md
 docs/*COMPARISON*.md
 docs/*-STUDY*.md
-protocol/*0.6/
+protocol/internal-*/
 repo-clean-commands.txt
 
-# 迁移镜像：Node-only 产品（0.4.5）不再使用，本地保留作对照
+# 旧版架构镜像：当前产品不再使用，本地保留作对照
 /apps/
 /crates/
 /packages/

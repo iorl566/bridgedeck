@@ -168,7 +168,7 @@ function firstNonEmptyString(...values) {
 /**
  * 解析 CLI 子进程失败（纯函数、无 IO，可单测）。
  *
- * 背景（reports/gap/mcp.json: MCP-ERR，P0）：runCliJson 用 promisify(execFile)，CLI 以
+ * 背景：runCliJson 用 promisify(execFile)，CLI 以
  * `--json` 输出错误信封后按 ArgError 退出 2 / 业务错误退出 1，execFile 直接 reject，
  * stdout 里合法的 {ok:false,error:{code,hint,usage}} 被丢弃，MCP 只看到数字退出码，
  * 恢复剧本按“未知码”走。这里把信封捞回来，交给 errorEnvelope 仍按既有 E_* 码分类。
@@ -262,7 +262,7 @@ function daemonInfo() {
 async function rpc(method, params = {}, timeoutMs = 60000) {
   const info = daemonInfo();
   if (!info) {
-    // R9/A24：MCP 客户端应该用 MCP 工具排障，而不是被支使去跑 CLI。
+    // MCP 客户端应该用 MCP 工具排障，而不是被支使去跑 CLI。
     // 具体恢复动作在 tools/call 失败的 _meta['browser-bridge/recovery'] 里（E_DAEMON 剧本首步就是 browser_status）。
     const error = new Error('daemon 未运行（' + DAEMON_JSON + ' 不存在）；请调用 MCP 工具 browser_status 确认 daemon/浏览器状态，'
       + '并按返回里的恢复剧本（recovery）处理：先 browser_status，再按剧本重启/重建连接，不要只依赖 CLI 命令');
@@ -347,14 +347,14 @@ for (const tool of TOOLS) {
 // 要求审批，read 不能映射变异方法（详见 mcp/tool-policy.mjs）。
 export const TOOL_POLICY_AUDIT = assertToolPolicies(TOOLS);
 
-// 第十批-B 新增硬门禁：审批分级（none/confirm/mandatory）、错误恢复映射、JSON-RPC 信封表、
+// 新增硬门禁：审批分级（none/confirm/mandatory）、错误恢复映射、JSON-RPC 信封表、
 // completion 补全表。与 TOOL_CONTRACT_AUDIT 同风格：漂移即启动失败，而不是运行期静默降级。
 export const APPROVAL_GRADE_AUDIT = assertApprovalGrades(TOOLS);
 export const ERROR_MAP_AUDIT = assertErrorMap();
 export const WIRE_AUDIT = assertWireTables();
 export const COMPLETION_AUDIT = assertCompletions();
 
-// 第十一批-C 新增硬门禁：prompts 版本登记（未升版本改 prompt 会被抓出来）、prompt 参数补全
+// 新增硬门禁：prompts 版本登记（未升版本改 prompt 会被抓出来）、prompt 参数补全
 // 语义分派、审批风险/升级矩阵 + 哈希链账本自检、错误恢复剧本（每个大类都有兜底、终态不许
 // 自动重试、剧本引用真实工具）。任何漂移都让 server 启动即失败。
 export const PROMPT_VERSION_AUDIT = assertPromptVersions();
@@ -522,7 +522,7 @@ async function handle(request) {
         },
         prompts: {
           listChanged: false,
- // 第十一批-C：prompt 版本化（semver + 结构指纹）。prompts/get 可带 version，
+ // prompt 版本化（semver + 结构指纹）。prompts/get 可带 version，
  // 不支持/不是当前的版本会显式标 fallback（见 mcp/prompt-versions.mjs）。
           versioned: true,
           versionParam: 'version',
@@ -570,13 +570,13 @@ async function handle(request) {
             listChanged: false,
             methods: ['resources/subscribe', 'resources/unsubscribe'],
           },
- // 第十批-B：列表分页 / 资源索引 / 审批分级 / 错误恢复映射 / 补全的机器可读声明。
+ // 列表分页 / 资源索引 / 审批分级 / 错误恢复映射 / 补全的机器可读声明。
           'browser-bridge/list-pagination': cursorSnapshot(),
           'browser-bridge/resource-index': resourceIndexSnapshot({ templates: RESOURCES.templates().length }),
           'browser-bridge/approval': approvalGrades,
           'browser-bridge/error-map': errorMapSnapshot(),
           'browser-bridge/completions': completionStats,
- // 第十一批-C：关系图谱 / 订阅差量 / prompt 版本 / 审批硬审计 / 恢复剧本。
+ // 关系图谱 / 订阅差量 / prompt 版本 / 审批硬审计 / 恢复剧本。
  // 每个快照都只描述结构（不包含用户数据），客户端可据此决定缓存与恢复策略。
           'browser-bridge/resource-graph': resourceGraphSnapshot({ templates: RESOURCES.templates() }),
           'browser-bridge/subscription-diff': subscriptionDiffSnapshot(),
@@ -587,7 +587,7 @@ async function handle(request) {
         },
       },
       serverInfo: { name: 'browser-bridge', version: VERSION },
-      instructions: '先 browser_status 确认环境；read 级工具可直接调用，destructive 工具需要在 params._meta 传 "browser-bridge/approval": "confirmed"。长任务可在 tools/call 的 params._meta.progressToken 里带一个 string/number 令牌以接收 notifications/progress（按工具分档节流）；需要中止时发 notifications/cancelled（requestId 为原请求 id，响应会被抑制）。大块文本用 resources 按需读取（bridge://skill/SKILL.md、bridge://observation/latest、bridge://debug/journal/latest）；超过单段上限时用 ?limit=&cursor= 续读。观察/证据/journal 快照会落盘到 BB_HOME/mcp-snapshots 并在重启后恢复 latest。需要“变了就通知”时用 resources/subscribe 订阅 bridge://observation/latest、bridge://debug/evidence/latest、bridge://debug/journal/latest 或会话级 URI，快照更新会收到 notifications/resources/updated（uri 精确匹配；断开自动清理订阅）。resources/list、prompts/list、resources/templates/list 支持 limit/cursor 分页（默认全量，nextCursor 续读）；资源快照在 resources/read 的 _meta.freshnessState 里给出 fresh/recent/stale/expired；可用 completion/complete 取 prompt 参数与资源模板变量的候选值；失败时 tools/call 的 _meta["browser-bridge/error"] 给出 category/retryable/retryDelayMs 恢复建议。第十一批-C 扩展：resources/list 的 _meta 带关系图（graph/graphDiff）与订阅覆盖（subscriptionCoverage/subscriptionHealth）；resources/subscribe 回执带 diff/related 邻居；prompts/list 每个 prompt 带 version/fingerprint，prompts/get 支持 version 协商并显式标 fallback；tools/call 的 _meta["browser-bridge/approval-audit"] 记录审批决策与哈希链，确认放行会带可校验的 _meta["browser-bridge/approval-receipt"]；失败时 _meta["browser-bridge/recovery"] 给多步恢复剧本（nextStep/steps/escalateToHuman）。',
+      instructions: '先 browser_status 确认环境；read 级工具可直接调用，destructive 工具需要在 params._meta 传 "browser-bridge/approval": "confirmed"。长任务可在 tools/call 的 params._meta.progressToken 里带一个 string/number 令牌以接收 notifications/progress（按工具分档节流）；需要中止时发 notifications/cancelled（requestId 为原请求 id，响应会被抑制）。大块文本用 resources 按需读取（bridge://skill/SKILL.md、bridge://observation/latest、bridge://debug/journal/latest）；超过单段上限时用 ?limit=&cursor= 续读。观察/证据/journal 快照会落盘到 BB_HOME/mcp-snapshots 并在重启后恢复 latest。需要“变了就通知”时用 resources/subscribe 订阅 bridge://observation/latest、bridge://debug/evidence/latest、bridge://debug/journal/latest 或会话级 URI，快照更新会收到 notifications/resources/updated（uri 精确匹配；断开自动清理订阅）。resources/list、prompts/list、resources/templates/list 支持 limit/cursor 分页（默认全量，nextCursor 续读）；资源快照在 resources/read 的 _meta.freshnessState 里给出 fresh/recent/stale/expired；可用 completion/complete 取 prompt 参数与资源模板变量的候选值；失败时 tools/call 的 _meta["browser-bridge/error"] 给出 category/retryable/retryDelayMs 恢复建议。扩展：resources/list 的 _meta 带关系图（graph/graphDiff）与订阅覆盖（subscriptionCoverage/subscriptionHealth）；resources/subscribe 回执带 diff/related 邻居；prompts/list 每个 prompt 带 version/fingerprint，prompts/get 支持 version 协商并显式标 fallback；tools/call 的 _meta["browser-bridge/approval-audit"] 记录审批决策与哈希链，确认放行会带可校验的 _meta["browser-bridge/approval-receipt"]；失败时 _meta["browser-bridge/recovery"] 给多步恢复剧本（nextStep/steps/escalateToHuman）。',
     });
     return;
   }
@@ -602,7 +602,7 @@ async function handle(request) {
         const policy = policyFor(tool.name, tool);
         const progress = resolveProgressPolicy(tool.name, policy);
         const grade = approvalGradeFor(policy);
- // 第十一批-C：风险评分 + 升级策略（客户端可据此决定“确认 / 人工复核 / 直接放行”）。
+ // 风险评分 + 升级策略（客户端可据此决定“确认 / 人工复核 / 直接放行”）。
         const risk = approvalRisk(policy, grade);
         const escalation = escalationRuleFor(policy, grade);
         return {
@@ -620,11 +620,11 @@ async function handle(request) {
               openWorld: policy.openWorld,
               featureGates: [...(tool.featureGates || [])],
               minProtocol: tool.minProtocol,
- // 第十批-B：审批分级（none / confirm / mandatory），客户端可据此决定是否弹窗。
+ // 审批分级（none / confirm / mandatory），客户端可据此决定是否弹窗。
               approvalGrade: grade.grade,
               approvalBypassable: grade.bypassable,
               approvalAction: grade.action,
- // 第十一批-C：风险分/等级与升级策略（见 mcp/approval-audit.mjs）。
+ // 风险分/等级与升级策略（见 mcp/approval-audit.mjs）。
               approvalRiskScore: risk ? risk.score : null,
               approvalRiskBand: risk ? risk.band : null,
               approvalEscalation: escalation.escalate,
@@ -654,7 +654,7 @@ async function handle(request) {
           maxNotifications: progressStats.maxNotifications,
         },
         'browser-bridge/approval': approvalSnapshot(TOOLS, { policyOf: policyOfTool }),
- // 第十一批-C：审批硬审计摘要（风险分布 + 升级策略分布 + 账本链状态/回执格式）。
+ // 审批硬审计摘要（风险分布 + 升级策略分布 + 账本链状态/回执格式）。
         'browser-bridge/approval-audit': (() => {
           const audit = approvalAuditSnapshot(TOOLS, { ledger: APPROVAL_LEDGER });
           return {
@@ -723,7 +723,7 @@ async function handle(request) {
           'browser-bridge/tier': policy.tier,
           'browser-bridge/validation': validation.errors,
           'browser-bridge/errorCode': firstCode,
- // 第十一批-C：参数类错误也带多步恢复剧本（先修参数再重试，不是盲目重放）。
+ // 参数类错误也带多步恢复剧本（先修参数再重试，不是盲目重放）。
           'browser-bridge/recovery': planRecovery({ code: firstCode, tool: tool.name }),
         },
       });
@@ -817,7 +817,7 @@ async function handle(request) {
         tier: policy.tier,
         elapsedMs: Date.now() - startedAt,
       });
- // 第十一批-C：多步恢复剧本（code → 步骤序列 + 退避 + 是否需要人工），
+ // 多步恢复剧本（code → 步骤序列 + 退避 + 是否需要人工），
  // 与 error-map 的单步重试建议互补；只建议，server 不自动重放工具。
       const recovery = planRecovery({ code: envelope.code, tool: tool.name });
       ok(id, {
@@ -901,7 +901,7 @@ async function handle(request) {
           index: listed.summary,
  // 快照新鲜度汇总：fresh/recent/stale/expired 各多少条、哪些需要复核。
           freshness: resourceFreshnessReport({ now }),
- // 第十一批-C：关系图摘要（节点/边/会话/连通分量/指纹）与自上次 list 的图差量。
+ // 关系图摘要（节点/边/会话/连通分量/指纹）与自上次 list 的图差量。
           graph: graphReport.summary,
           graphDiff: graphReport.diff,
  // 订阅覆盖（动态资源覆盖了哪些、哪些悬空、建议订阅什么）+ 健康（长期无通知）。
@@ -976,7 +976,7 @@ async function handle(request) {
       const report = method === 'resources/subscribe'
         ? SUBSCRIPTIONS.subscribe(baseUri)
         : SUBSCRIPTIONS.unsubscribe(baseUri);
- // 第十一批-C：订阅差量（相对上一次 subscribe/unsubscribe 回执）+ 健康 + 图谱邻居。
+ // 订阅差量（相对上一次 subscribe/unsubscribe 回执）+ 健康 + 图谱邻居。
  // 邻居只告诉客户端“同会话兄弟 / latest 别名 / 技能父文档”，客户端自行决定是否一并订阅。
       const currentSubscriptions = SUBSCRIPTIONS.list();
       const subscriptionDiff = diffSubscriptions(LAST_SUBSCRIPTIONS, currentSubscriptions);
@@ -1045,7 +1045,7 @@ async function handle(request) {
     return;
   }
   if (method === 'prompts/list') {
- // 第十一批-C：每条 prompt 声明附版本元数据（version/fingerprint/stability/fallback 语义），
+ // 每条 prompt 声明附版本元数据（version/fingerprint/stability/fallback 语义），
  // 客户端可缓存并在 prompts/get 时用版本协商确认“拿到的是不是同一份模板”。
     const prompts = listPrompts().map((prompt) => ({
       ...prompt,
@@ -1096,7 +1096,7 @@ async function handle(request) {
     const name = params && params.name;
     try {
       const rendered = getPrompt(name, params && params.arguments);
- // 第十一批-C：版本协商。version 是 additive 扩展参数（params.version 或 _meta.version）；
+ // 版本协商。version 是 additive 扩展参数（params.version 或 _meta.version）；
  // 不传/不匹配时按当前版本渲染，并在 _meta 显式标 fallback + reason（不伪造旧渲染）。
       const requested = params && (params.version != null
         ? params.version

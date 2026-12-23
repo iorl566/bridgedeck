@@ -1,4 +1,4 @@
-// tests/unit/network-runtime-wiring.test.mjs —— W3-A 新模块的运行时调用点守卫。
+// tests/unit/network-runtime-wiring.test.mjs —— 新模块的运行时调用点守卫。
 //
 // 防注水规则要求"每个新增模块至少被一个运行时路径消费"。这里不 mock 任何东西：
 // 直接读运行时入口源码，断言 import token 与函数调用 token 同时存在，并且把消费链

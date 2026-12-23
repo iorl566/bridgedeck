@@ -1,7 +1,7 @@
 /** 长截图期间页面是否“过期”：关键布局指标变化超过容差即视为 stale。
  * 超大页分块/滚动截图可能持续数百毫秒，页面自行增长或重排时需要重拍一次。
  *
- * 第十批-D：在既有 stale 判定之上接 lib/longshot-stale 的归因（growth/width/revision/
+ * 在既有 stale 判定之上接 lib/longshot-stale 的归因（growth/width/revision/
  * bands/dpr/viewport）与重试阶梯。既有字段 stale/changed 的判定逐字不变（判定仍只看原来
  * 那 5 个字段），只新增签名/归因/严重度等字段；新增的 planStaleRecoveryDetailed() 与
  * staleRetryPlan() 是可选入口，既有调用方（screenshot/tiled-capture）不传新选项时行为不变。

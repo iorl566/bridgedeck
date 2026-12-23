@@ -369,9 +369,9 @@ test('attachMatrixRecovery：只加 failureMatrix 字段，不改原解释字段
   assert.equal(M.attachMatrixRecovery(explanation, null), explanation);
 });
 
-test('MATRIX_UNKNOWN_ERROR_CLASSIFIER 与第一轮 explain 分类器同源', () => {
+test('MATRIX_UNKNOWN_ERROR_CLASSIFIER 与既有 explain 分类器同源', () => {
   const classified = M.MATRIX_UNKNOWN_ERROR_CLASSIFIER.classify(Object.assign(new Error('network timeout'), { code: 'E_X' }));
-  // E_* 未知码沿用第一轮目录的归一语义（→ PLAN_INVALID_INPUT），而不是自造类别。
+  // E_* 未知码沿用既有目录的归一语义（→ PLAN_INVALID_INPUT），而不是自造类别。
   assert.equal(classified.code, 'PLAN_INVALID_INPUT');
   assert.equal(typeof classified.category, 'string');
 });

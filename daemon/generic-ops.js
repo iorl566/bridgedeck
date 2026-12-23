@@ -1,6 +1,6 @@
-// daemon/generic-ops.js —— 兼容目标 0.5.0 对齐的两个通用本地 RPC：
-//   * cancel { rpc_id }        —— 通用取消（兼容目标 CancelParams/CancelResult：{ cancelled }）
-//   * ledger.request { action } —— 通用账本入口（兼容目标: action=status|resolve）
+// daemon/generic-ops.js —— 两个通用本地 RPC：
+//   * cancel { rpc_id }        —— 通用取消（CancelParams/CancelResult：{ cancelled }）
+//   * ledger.request { action } —— 通用账本入口（action=status|resolve）
 //
 // 两者都是 daemon 本地方法（不需要浏览器实例），复用既有真实实现，不另造一套语义：
 // - cancel 的落点就是既有的 daemon→扩展 in-flight 命令表 / command.cancel 的转发链；
@@ -9,7 +9,7 @@
 //
 // 错误码口径（网关层）：
 // - 缺 rpc_id / 非法 action / resolve 缺目标 → E_BAD_ARG（带 allowedActions 等证据）；
-// - 未知/已结束的 rpc_id 不报错，回 { cancelled:false, reason:'no-inflight' }（兼容目标 语义）；
+// - 未知/已结束的 rpc_id 不报错，回 { cancelled:false, reason:'no-inflight' }（既有语义）；
 // - 转发失败沿用既有 BridgeError（E_NOT_FOUND/E_NO_BROWSER/...）。
 
 export const GENERIC_RPC_METHODS = Object.freeze(['cancel', 'ledger.request']);
@@ -57,10 +57,10 @@ export function createGenericOps({
 
   /**
    * 通用取消。参数：{ rpc_id | rpcId | id }（三选一，等价）。
-   * - 命中 in-flight：走既有 cancelInflight（会向扩展转发 WS cancel），回 兼容目标 形 { cancelled }。
+   * - 命中 in-flight：走既有 cancelInflight（会向扩展转发 WS cancel），回兼容形 { cancelled }。
    * - 命中 pending start request（request_id）：走 start-request 取消（阶段生命周期的取消）。
    * - 命中已结束的 operation：回 cancelled:false + operation 状态（只读证据，不改历史）。
-   * - 都没有：回 cancelled:false（不报错，与 兼容目标 一致）。
+   * - 都没有：回 cancelled:false（不报错）。
    */
   async function cancel(params = {}) {
     const bag = asObject(params);
@@ -136,13 +136,13 @@ export function createGenericOps({
     return { rpc_id: target, cancelled: false, forwarded: false, reason: 'no-inflight' };
   }
 
-  /** 兼容目标 led/status 回包形状：{ session_id, frozen, pending_unknown, recent } + 既有 status 字段。 */
+  /** ledger status 回包形状：{ session_id, frozen, pending_unknown, recent } + 既有 status 字段。 */
   function ledgerStatusReply(bag) {
     const sessionId = pickString(bag.session_id, bag.sessionId, bag.session);
     const limit = Number.isInteger(bag.limit) && bag.limit > 0 ? bag.limit : undefined;
     const status = ledger.status(limit === undefined ? {} : { limit });
     const pending = Array.isArray(status.pending) ? status.pending : [];
-    // frozen：存在被账本阻断的 unknown/stale 意图（兼容目标 用 frozen 表达“等待人工 resolve”）。
+    // frozen：存在被账本阻断的 unknown/stale 意图（用 frozen 表达“等待人工 resolve”）。
     const frozen = pending.some((entry) => entry && (entry.state === 'unknown' || entry.state === 'stale' || entry.replayBlocked === true));
     return {
       ...status,
@@ -153,7 +153,7 @@ export function createGenericOps({
     };
   }
 
-  /** resolve：operation_id 优先（兼容目标 单条），其次 tab/session 批量（复用 ledger-report）。 */
+  /** resolve：operation_id 优先（单条），其次 tab/session 批量（复用 ledger-report）。 */
   function ledgerResolveReply(bag) {
     const sessionId = pickString(bag.session_id, bag.sessionId, bag.session);
     const operationId = pickString(bag.operation_id, bag.operationId, bag.id);
@@ -224,7 +224,7 @@ export function createGenericOps({
 
   /**
    * 通用账本入口：action=status|resolve。
-   * 默认（action 缺省）按 status：与 兼容目标 CLI `ledger status` 的默认行为一致。
+   * 默认（action 缺省）按 status：与 CLI `ledger status` 的默认行为一致。
    */
   async function ledgerRequest(params = {}) {
     const bag = asObject(params);

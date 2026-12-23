@@ -1,4 +1,4 @@
-// tests/unit/output-extract.test.mjs —— 0.7.1 C6：extract 人类摘要 12KiB 上限 / --full；JSON/CSV 保持完整。
+// tests/unit/output-extract.test.mjs —— extract 人类摘要 12KiB 上限 / --full；JSON/CSV 保持完整。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

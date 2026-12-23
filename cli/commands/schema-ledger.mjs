@@ -51,7 +51,7 @@ export function createSchemaLedgerCommands(ctx) {
     const sub = pos[1] || 'status';
     if (sub === 'status') {
       const limit = flags.limit !== undefined ? Number(flags.limit) : 20;
- // 走 兼容目标 对齐的通用入口 ledger.request { action:'status' }；载荷里保留既有字段
+ // 走通用入口 ledger.request { action:'status' }；载荷里保留既有字段
  // （pending/recent/wal/durability），所以人类输出与 0.3.0 逐字一致。
       const params = { action: 'status', limit: Number.isFinite(limit) ? limit : 20 };
       if (flags.session !== undefined) params.session_id = String(flags.session);
@@ -136,7 +136,7 @@ export function createSchemaLedgerCommands(ctx) {
     }
     const notes = dryRunNotes(flags);
     if (url) notes.push('后两步的 session 用 <sessionId> 占位：真实执行时用 session.start 返回的 id 自动填入。');
- // 兼容目标 open --wait-for / --wait-not：对渲染后的 VOM 文本做有界轮询（默认 5000ms）。
+ // 兼容参数 open --wait-for / --wait-not：对渲染后的 VOM 文本做有界轮询（默认 5000ms）。
     if (flags['wait-for'] !== undefined || flags['wait-not'] !== undefined) {
       const timeoutMs = flags['timeout-ms'] !== undefined
         ? intFlag(flags, 'timeout-ms', { min: 1 })
@@ -250,7 +250,7 @@ export function createSchemaLedgerCommands(ctx) {
       if (Number.isInteger(maxTokens) && maxTokens > 0) observeParams.maxTokens = maxTokens;
       const wantsWait = flags['wait-for'] !== undefined || flags['wait-not'] !== undefined;
       if (wantsWait) {
- // 兼容目标 open --wait-for/--wait-not：对渲染后的 VOM 文本做有界轮询（真实 observe）。
+ // 兼容参数 open --wait-for/--wait-not：对渲染后的 VOM 文本做有界轮询（真实 observe）。
         const waitFor = flags['wait-for'] !== undefined ? String(flags['wait-for']) : null;
         const waitNot = flags['wait-not'] !== undefined ? String(flags['wait-not']) : null;
         const timeoutMs = flags['timeout-ms'] !== undefined
@@ -304,7 +304,7 @@ export function createSchemaLedgerCommands(ctx) {
       }
     }
     if (isJson()) {
-      // 0.7.1 对齐（C1/C3）：open --json 默认保留完整观察；只有显式 --compact 才压缩。
+      // open --json 默认保留完整观察；只有显式 --compact 才压缩。
       if (flags.compact === true && observation && typeof observation.observation === 'string') {
         const pres = presentObservation(observation.observation, { mode: 'compact' });
         observation.observation = pres.text;
@@ -323,7 +323,7 @@ export function createSchemaLedgerCommands(ctx) {
         + (wait.waitNot !== null ? (wait.waitFor !== null ? '，' : '') + 'VOM 不含 "' + wait.waitNot + '"' : ''));
     }
     if (observation) {
-      // 0.7.1 对齐（C1/C2/C3）：小页面原样；大页面默认紧凑预览；--full 展开；--compact 强制压缩。
+      // 小页面原样；大页面默认紧凑预览；--full 展开；--compact 强制压缩。
       const mode = flags.compact === true ? 'compact' : (flags.full === true ? 'full' : 'auto');
       const pres = presentObservation(String(observation.observation || ''), { mode });
       const notice = presentationNotice(pres);

@@ -1,7 +1,7 @@
-// tests/unit/win-nat-hint.test.mjs —— R9/A23：默认端口候选全失败时的 WinNAT/Hyper-V 归因。
+// tests/unit/win-nat-hint.test.mjs —— 默认端口候选全失败时的 WinNAT/Hyper-V 归因。
 //
-// 背景（reports/gap/global.json: A23，P2）：候选端口 52900–52909 全被占时只回 OS 错误，
-// 用户看不出是 WinNAT/Hyper-V 动态保留端口段。R9 决策：只有“默认候选全失败且 win32”才追加
+// 背景：候选端口 52900–52909 全被占时只回 OS 错误，
+// 用户看不出是 WinNAT/Hyper-V 动态保留端口段。只有“默认候选全失败且 win32”才追加
 // 归因 + netsh 排查命令 + `daemon start --foreground --port <port>` 建议；显式 --port 保持原错误。
 //
 // 触发方式：BB_BIND 指向 RFC 5737 的 TEST-NET-3 地址（203.0.113.1，本机不可绑定），

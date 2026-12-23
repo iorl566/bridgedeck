@@ -1,8 +1,8 @@
 // tests/unit/state-proof-execution.test.mjs —— 状态机 × 可执行义务的交叉一致性测试。
 //
-// 第一轮的状态机（lib/method-state-machine.mjs）已经有 simulateCall / replayDecision /
-// recoveryPlan / proofObligations 这些“判定函数”；第二轮把同样的六个维度编成了可执行
-// 义务（lib/protocol-proof.mjs）。两份实现必须永远说同一句话，否则协议面就会出现
+// 既有状态机（lib/method-state-machine.mjs）已经有 simulateCall / replayDecision /
+// recoveryPlan / proofObligations 这些“判定函数”；可执行义务层（lib/protocol-proof.mjs）
+// 用同样的六个维度重新表述。两份实现必须永远说同一句话，否则协议面就会出现
 // “模拟器说不能重放、义务执行器说能重放”这种互相矛盾的建议。
 //
 // 本文件对 166 个方法逐项交叉验证：
@@ -237,7 +237,7 @@ test('恢复计划动作与义务理由使用同一份 playbook action', () => {
 // 4. 摘要与覆盖率交叉
 // ---------------------------------------------------------------------------
 
-test('proofObligations（第一轮快照）与 obligationSummary（第二轮）六维一致', () => {
+test('proofObligations（状态机快照）与 obligationSummary（可执行义务摘要）六维一致', () => {
   for (const method of ALL_METHODS) {
     const snapshot = proofObligations(method);
     const summary = obligationSummary(method);

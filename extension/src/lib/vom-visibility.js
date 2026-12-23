@@ -90,7 +90,7 @@ function ancestorFactsOf(node) {
 
 /**
  * 是否画在页面正常流之后（负 z-index 装饰背景 / 文档壳），不能当作遮挡前景。
- * 与 0.6 基线 packages/vom/src/layers.ts 的 isBehindPageNormalFlow 同口径：
+ * 与既有实现的 isBehindPageNormalFlow 同口径：
  * - html/body/main 文档壳永远算“在正常流之后”（不是遮挡前景）；
  * - z-index < 0 的定位元素、以及处在负 z-index 堆叠上下文里的后代算在正常流之后；
  * - 但 z-index:-1 背景包在正 z-index 模态壳里时画在模态壳层级上，仍可遮挡：
@@ -201,7 +201,7 @@ function samplePoints(rect) {
 
 /**
  * 多区域联合覆盖：单个前景矩形都不足以盖住全部 9 点时，若“多个合格前景矩形合起来”
- * 覆盖了全部 9 点，仍算遮挡（0.6 基线的 multi-region joint coverage）。
+ * 覆盖了全部 9 点，仍算遮挡（multi-region joint coverage）。
  * 单个矩形能全覆盖时由调用方先走原路径，语义不变。
  * @returns {{occluderId:string, coverage:number, joint:true, regions:number}|null}
  */

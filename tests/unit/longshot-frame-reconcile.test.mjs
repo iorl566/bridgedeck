@@ -1,5 +1,5 @@
 // tests/unit/longshot-frame-reconcile.test.mjs
-// 第十一批-E：长截图帧级对账（lib/longshot-frame-reconcile.js）。
+// 长截图帧级对账（lib/longshot-frame-reconcile.js）。
 // 覆盖：段→帧身份、期望帧/实采帧反建、专项检查（固定带/接缝/尾部/夹取/角色）、
 //       对账结论→重绘目标、manifest 自对账、wire/describe、空输入降级。
 import test from 'node:test';

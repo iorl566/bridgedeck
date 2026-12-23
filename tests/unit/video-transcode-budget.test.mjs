@@ -1,5 +1,5 @@
 // tests/unit/video-transcode-budget.test.mjs
-// 第十一批-E：视频转码成本模型与预算（lib/video-transcode-budget.js）。
+// 视频转码成本模型与预算（lib/video-transcode-budget.js）。
 // 覆盖：成本估算（分辨率缩放/编码器系数/码率）、档位选择、转码决策（skip/transcode/downgrade/reject）、
 //       编码器回退与预算内选型、wire/describe。
 import test from 'node:test';

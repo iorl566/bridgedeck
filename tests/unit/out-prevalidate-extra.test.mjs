@@ -1,4 +1,4 @@
-// tests/unit/out-prevalidate-extra.test.mjs —— M7：record/debug/audit/settings 的写盘 --out
+// tests/unit/out-prevalidate-extra.test.mjs —— record/debug/audit/settings 的写盘 --out
 // 都在触达 daemon / 写文件之前预校验。
 //
 // 真实 CLI 子进程 + 临时 BB_HOME（无 daemon、禁止自动拉起）：坏路径必须本地 exit 2 + E_BAD_ARG，

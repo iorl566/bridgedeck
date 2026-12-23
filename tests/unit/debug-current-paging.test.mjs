@@ -1,4 +1,4 @@
-// tests/unit/debug-current-paging.test.mjs —— C6：debug.current 的 next_since / since 序列游标。
+// tests/unit/debug-current-paging.test.mjs —— debug.current 的 next_since / since 序列游标。
 //
 // 用最小 chrome/debugger stub 跑真实 debugStart → Network.requestWillBeSent → debugCurrent：
 // - 无 since / since=0 保持旧行为（最近 200 条 requests），只新增 next_since；

@@ -1,5 +1,5 @@
 // cli/commands/daemon.mjs —— `bridge daemon start|stop|restart|status|log|pair|devices|revoke|rotate|trust-local`
-// 以及第九批 B 新增的只读/自检面：`ledger|transfer|queue|doctor`。
+// 以及新增的只读/自检面：`ledger|transfer|queue|doctor`。
 //
 // daemon 生命周期（ensure/stop/locate）与路径由 bridge 注入；foreground 模式 spawn 子进程。
 // 新子命令全部真实调用 daemon：ledger.* 走 ledger.status / ledger.resolve，
@@ -157,12 +157,12 @@ export function createDaemonCommand({
 
   return async function cmdDaemon(flags, pos) {
     const sub = pos[1];
- // 第九批 B 新子命令：全部真实调用 daemon（ledger.* / status 增量视图）。
+ // 新子命令：全部真实调用 daemon（ledger.* / status 增量视图）。
     if (sub === 'ledger') return cmdDaemonLedger(flags, pos);
     if (sub === 'transfer') return cmdDaemonTransfer(flags);
     if (sub === 'queue') return cmdDaemonQueue(flags);
     if (sub === 'doctor') return cmdDaemonDoctor(flags);
- // 第十一批 G：批处理会话/配额 与 跨会话租约裁决（真实 RPC；batch/lease 内部有独立用法）。
+ // 批处理会话/配额 与 跨会话租约裁决（真实 RPC；batch/lease 内部有独立用法）。
     if (sub === 'batch') {
       if (typeof cmdBatch !== 'function') throw new ArgError('当前构建未装配 batch 子命令（cli/commands/batch.mjs）');
       return cmdBatch(flags, pos);
@@ -172,7 +172,7 @@ export function createDaemonCommand({
       return cmdLease(flags, pos);
     }
     if (sub === 'start') {
-      // 0.7.1 对齐（#3）：`--daemon-idle never` 让常驻 daemon 不因空闲退出；也接受时长（如 10m）。
+      // `--daemon-idle never` 让常驻 daemon 不因空闲退出；也接受时长（如 10m）。
       // spawnDaemon / foreground 都继承 process.env，所以这里直接写入 BB_DAEMON_IDLE。
       if (flags['daemon-idle'] !== undefined) {
         const raw = String(flags['daemon-idle']).trim();

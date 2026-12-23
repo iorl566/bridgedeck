@@ -1,4 +1,4 @@
-// tests/unit/read-context-gate.test.mjs —— read.context 的 ContextOnly 语义（R12）：
+// tests/unit/read-context-gate.test.mjs —— read.context 的 ContextOnly 语义：
 // - 不提供 context：放行（保留“不协作也能读”）；
 // - 提供 context：与动作同一判定，缺失状态/不匹配都回 E_CONTEXT_STALE；
 // - 只读动作不消耗 strict 的一次性令牌（不写 strictUsed）；

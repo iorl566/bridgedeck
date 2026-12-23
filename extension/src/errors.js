@@ -12,6 +12,8 @@ const KNOWN_CODES = new Set([
   'E_NAV_FAIL',
   'E_JS_ERROR',
   'E_NO_TAB',
+  // 浏览器/标签页建立失败（tabs.js 新建窗口后无标签页等）；此前缺失会被降级成 E_INTERNAL。
+  'E_BROWSER',
   'E_UNKNOWN_METHOD',
   'E_INTERNAL',
  // v0.2

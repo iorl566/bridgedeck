@@ -29,7 +29,7 @@ import { classifyExecutionError, makeEntry, boundaryPlanAt, RESTORE_ACTIONS, ver
  * providers：
  * - execute(step, context)：执行一步，返回结果对象 / 抛异常（必需，除非 dryRun）；
  * - restoreBoundary(action, context)：执行 navigate/frame-switch/tab-switch（边界步必需）；
- * - sampleIdentity()：采样当前身份（本轮执行器只透传，不强制）；
+ * - sampleIdentity()：采样当前身份（当前执行器只透传，不强制）；
  * - sleep(ms)：重试退避（虚拟时间；缺省视为 0 延迟）；
  * - now()：读虚拟时钟（缺省恒 0，保证轨迹确定）；
  * - isCancelled()：执行前检查取消。

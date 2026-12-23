@@ -346,7 +346,7 @@ class PaginationTest(unittest.TestCase):
 
 
 class ResourceSubscriptionTest(unittest.TestCase):
-    """W7-C：resources/subscribe 的 Python 调用面（本地镜像 + 通知回调）。"""
+    """resources/subscribe 的 Python 调用面（本地镜像 + 通知回调）。"""
 
     @staticmethod
     def handler(method, params, timeout):

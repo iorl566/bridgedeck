@@ -1,18 +1,17 @@
-// mcp/tools-input.mjs —— M6-P0①：兼容目标 MCP 输入/导航/观测动作的直接工具入口。
+// mcp/tools-input.mjs —— MCP 输入/导航/观测动作的直接工具入口。
 //
-// 背景（docs/兼容目标-DIFF-MATRIX.md ③b）：兼容目标 0.5.0 的 MCP 是 7 个粗粒度工具 + action 枚举；
 // press/hover/select/drag/scroll_to/wheel/focus/blur、page 的 back/forward/reload、inspect 的
-// console 在我方 MCP 面上只能经 browser_plan(steps=[...]) 间接触达，矩阵把它们记为 missing。
+// console 此前在我方 MCP 面上只能经 browser_plan(steps=[...]) 间接触达。
 // 本文件给这些动作各注册一个直接入口，参数沿用我方协议方法的规范 schema
 // （lib/schemas.mjs，经 lib/mcp-schemas.mjs 生成 snake_case 入参），审批分级由
 // mcp/tool-policy.mjs 从协议 effect 派生，因此与既有 click/fill 等工具同一口径。
 //
-// 兼容目标 对齐（证据：兼容目标 MCP 工具表）：
-// - interact action 枚举 press/hover/select/drag/scroll_to/wheel/focus/blur（tools.rs:1303-1315）；
-// - page action 枚举 back/forward/reload（tools.rs:990-997）；
-// - inspect action 枚举 console（tools.rs:1123-1132）；
-// - 兼容目标 把整个 interact / page 标 destructive（tools.rs:150-153/178-181）；我方按动作
-//    effect 分级更细（输入/导航 = mutate，evaluate 才是 destructive），见报告 D 节的差异说明。
+// 兼容外部协议的 action 命名习惯：
+// - interact：press/hover/select/drag/scroll_to/wheel/focus/blur；
+// - page：back/forward/reload；
+// - inspect：console；
+// 外部实现把整个 interact / page 标 destructive；我方按动作 effect 分级更细
+// （输入/导航 = mutate，evaluate 才是 destructive）。
 //
 // 参数映射：MCP snake_case → 协议 camelCase 用 lib/mcp-schemas.mjs 的 snakeName 反解，
 // 与 mcp/schema-audit.mjs 的审计口径同源；协议 schema 没声明、但扩展页面处理器真实读取的
@@ -56,7 +55,7 @@ export function forwardProtocolArgs(method, args, { aliases = {}, skip = [] } = 
 /** 目标定位参数（ref / @eN / selector 字符串），MCP 侧统一用字符串表达。 */
 const TARGET_PROPERTY = Object.freeze({ type: 'string', minLength: 1, description: '目标：@eN ref 或主文档 CSS selector' });
 
-/** drag 的 delta 参数（兼容目标 interact params.delta = {x, y}）。 */
+/** drag 的 delta 参数（{ x, y }）。 */
 const DELTA_PROPERTY = Object.freeze({
   type: 'object',
   description: '位移 { x, y }（相对起点，单位 CSS px）',
@@ -81,19 +80,19 @@ export function createInputTools({ rpc, ensureSession, withSession }) {
   const TOOLS = [
     single('press', {
       name: 'browser_press',
-      description: '按键（键盘）：key 必填（Enter/a/Ctrl+A 这类组合键），可先用 ref/selector 聚焦目标。对应 兼容目标 interact action=press。',
+      description: '按键（键盘）：key 必填（Enter/a/Ctrl+A 这类组合键），可先用 ref/selector 聚焦目标。',
     }),
     single('hover', {
       name: 'browser_hover',
-      description: '悬停到元素（ref 或 CSS selector），用于展开 hover-only 菜单。对应 兼容目标 interact action=hover。',
+      description: '悬停到元素（ref 或 CSS selector），用于展开 hover-only 菜单。',
     }),
     single('select', {
       name: 'browser_select',
-      description: '在 select 元素上选择选项（ref 或 CSS selector + value）。对应 兼容目标 interact action=select（兼容目标 用 values 数组，我方协议是单值 value）。',
+      description: '在 select 元素上选择选项（ref 或 CSS selector + value；只支持单值 value，不支持 values 数组）。',
     }),
     {
       name: 'browser_drag',
-      description: '拖拽：source 起点 + target 终点，或 source + delta {x,y} 相对位移；可带 mode(hold|click-move-click)/hold_ms。对应 兼容目标 interact action=drag。',
+      description: '拖拽：source 起点 + target 终点，或 source + delta {x,y} 相对位移；可带 mode(hold|click-move-click)/hold_ms。',
       inputSchema: mcpInputSchema('drag', {
         omit: ['sessionId', 'tabId'],
         extra: {
@@ -122,11 +121,11 @@ export function createInputTools({ rpc, ensureSession, withSession }) {
     },
     single('scroll-to', {
       name: 'browser_scroll_to',
-      description: '把元素滚动到视口内（ref 或 CSS selector）。对应 兼容目标 interact action=scroll_to。',
+      description: '把元素滚动到视口内（ref 或 CSS selector）。',
     }),
     {
       name: 'browser_wheel',
-      description: '滚轮滚动（delta_x/delta_y，可先用 ref/selector 指定滚动落点）。对应 兼容目标 interact action=wheel。',
+      description: '滚轮滚动（delta_x/delta_y，可先用 ref/selector 指定滚动落点）。',
       inputSchema: mcpInputSchema('wheel', {
         extra: { ref: TARGET_PROPERTY, selector: TARGET_PROPERTY },
       }),
@@ -139,27 +138,27 @@ export function createInputTools({ rpc, ensureSession, withSession }) {
     },
     single('focus', {
       name: 'browser_focus',
-      description: '聚焦元素（ref 或 CSS selector）。对应 兼容目标 interact action=focus。',
+      description: '聚焦元素（ref 或 CSS selector）。',
     }),
     single('blur', {
       name: 'browser_blur',
-      description: '让当前焦点元素失焦（可指定 ref/selector）。对应 兼容目标 interact action=blur。',
+      description: '让当前焦点元素失焦（可指定 ref/selector）。',
     }),
     single('reload', {
       name: 'browser_reload',
-      description: '刷新当前任务标签页。对应 兼容目标 page action=reload；兼容目标 的 hard 参数我方协议未实现，不暴露。',
+      description: '刷新当前任务标签页（不支持 hard 参数）。',
     }),
     single('navigate-back', {
       name: 'browser_back',
-      description: '历史后退。对应 兼容目标 page action=back。',
+      description: '历史后退。',
     }),
     single('navigate-forward', {
       name: 'browser_forward',
-      description: '历史前进。对应 兼容目标 page action=forward。',
+      description: '历史前进。',
     }),
     single('console', {
       name: 'browser_console',
-      description: '读取捕获的控制台条目（since 游标续读、limit 上限）。对应 兼容目标 inspect action=console。',
+      description: '读取捕获的控制台条目（since 游标续读、limit 上限）。',
     }),
   ];
   return TOOLS;

@@ -1451,7 +1451,7 @@ Object.assign(DYNAMIC_SOURCE.entries, {
   ),
 });
 
-// ── 10. R9 新增错误文案（截图格式校验 / 命令取消）──
+// ── 10. 新增错误文案（截图格式校验 / 命令取消）──
 Object.assign(DYNAMIC_SOURCE.entries, {
   'screenshot.format.unsupported': e(
     'screenshot format 只接受 png|jpeg|webp，收到 "{format}"',

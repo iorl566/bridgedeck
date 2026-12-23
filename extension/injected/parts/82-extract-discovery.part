@@ -356,7 +356,7 @@
     if (tables.length === 1) return tableExtractAt(tables[0], maxRows, budget, offset);
     // 容器里没有表但本身/内部有列表：沿用旧行为把 root 当列表容器导出（兼容 extract --selector）。
     if (listRootIn(root)) return listExtract(root, maxRows, budget, offset);
-    // 容器里既没有表也没有列表：不再静默落成空列表（0.7 基线: extract_structure_invalid）。
+    // 容器里既没有表也没有列表：不再静默落成空列表（extract_structure_invalid）。
     pageError('E_PAGE_ERROR', '目标不是可导出的表格或列表：selector/ref 需指向 table，或指向包含一张表/列表的容器', { reason: 'extract_structure_invalid' });
   }
 

@@ -1,5 +1,5 @@
 // tests/unit/capture-frame-ledger-deep.test.mjs
-// 第十一批-E 深度：帧台账/对账内核的边界与新增窗口/直方图/集合对比/覆盖改善工具。
+// 深度：帧台账/对账内核的边界与新增窗口/直方图/集合对比/覆盖改善工具。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 

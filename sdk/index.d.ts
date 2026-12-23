@@ -251,7 +251,7 @@ export class BridgeRpcError extends Error {
 }
 
 // ---------------------------------------------------------------------------
-// W4-A：MCP 67 工具语义（Node SDK）
+// MCP 工具语义（Node SDK）
 // ---------------------------------------------------------------------------
 
 /** 工具分级：read 只读；mutate 常规可恢复变更；destructive 需要人工审批。 */
@@ -440,7 +440,7 @@ export type ToolName =
   | 'browser_wait_for'
   | 'browser_cooperate_sync'
   | 'browser_dialog'
-  // M6-P0①：兼容目标 MCP 直接动作入口（press/hover/select/drag/scroll_to/wheel/focus/blur、
+  // MCP 直接动作入口（press/hover/select/drag/scroll_to/wheel/focus/blur、
   // back/forward/reload/console、session.request_*、tab borrow/return）。
   | 'browser_press'
   | 'browser_hover'
@@ -460,8 +460,8 @@ export type ToolName =
   | 'browser_session_request_cancel'
   | 'browser_tab_borrow'
   | 'browser_tab_return'
-  // M6-P0②：剩余 MCP 动作（inspect html / assist emulate+request_help+operation.* /
-  // session browsers+list），与 mcp/tools-m6b.mjs 注册顺序一致。
+  // 剩余 MCP 动作（inspect html / assist emulate+request_help+operation.* /
+  // session browsers+list），与 mcp/tools-extended.mjs 注册顺序一致。
   | 'browser_inspect_html'
   | 'browser_assist_emulate'
   | 'browser_assist_request_help'
@@ -585,7 +585,7 @@ export function targetParams(target: string | TargetOptions): { ref?: string; se
 export function writeDataUrl(outputPath: string, dataUrl: string): string;
 
 // ---------------------------------------------------------------------------
-// 第十一批-C：MCP 客户端（spawn mcp/server.mjs）的传输生命周期 / 重连 / 订阅对账类型。
+// MCP 客户端（spawn mcp/server.mjs）的传输生命周期 / 重连 / 订阅对账类型。
 // ---------------------------------------------------------------------------
 
 export interface ReconnectPolicy {

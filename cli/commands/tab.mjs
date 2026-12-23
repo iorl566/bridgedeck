@@ -91,7 +91,7 @@ export function createTabCommand({
       params.windowId = windowId;
     }
     if (sub === 'borrow' && flags['confirmation-timeout'] !== undefined) {
- // 兼容目标 BorrowConfirmationTimeout 的触发参数（feature floor borrow_confirmation_timeout）。
+ // 借用确认超时的触发参数（feature floor borrow_confirmation_timeout）。
       params.confirmationTimeoutMs = duration(flags['confirmation-timeout'], 60000);
     }
     const descriptions = {

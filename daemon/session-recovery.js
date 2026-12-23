@@ -11,7 +11,7 @@
 //
 // 本模块不直接读写文件：调用方（daemon/server.mjs）负责读 sessions.json 并创建会话记录。
 //
-// 第十批 F 增补（只加不改）：
+// 增补（只加不改）：
 // - 恢复报告与人工 resolve 语义由 daemon/recovery-report.js 提供，本模块统一再导出，
 //   调用方（daemon/CLI 诊断/单测）只需要 import 这一处；
 // - createSessionRecovery 增加 recordLeaseReconcile()/recordRecoveryReport()/recoveryReport()，
@@ -279,7 +279,7 @@ export function createSessionRecovery({ sessions, sessionState, sessionLeases = 
       },
       ledger: ledgerSummary,
       leases: sessionLeases ? sessionLeases.snapshot() : [],
-      // 第十批 F 增补：只读证据子树（默认 status 其余字段不变）。
+      // 增补：只读证据子树（默认 status 其余字段不变）。
       leaseReconcile: leaseReconcilePlan ? {
         at: leaseReconcilePlan.at,
         stats: leaseReconcilePlan.stats,

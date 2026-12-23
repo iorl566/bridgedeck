@@ -1,6 +1,6 @@
 // lib/longshot-shard-recover.js —— 长截图分片恢复强化：完整性扫描 → 残片打捞 → 恢复决策（纯函数）。
 //
-// 第十批-D 的 longshot-shard 只做“把 manifest.segments 分成 shard 视图”，longshot-recovery
+// longshot-shard 只做“把 manifest.segments 分成 shard 视图”，longshot-recovery
 // 只回答“tile 列表能否拼回画布”。真崩溃现场更麻烦：
 // * IndexedDB 里可能留下“写了一半”的分片（hash 不匹配、bytes 明显小于 manifest 记录）；
 // * 分片序号可能重复（同一 index 新旧两版并存）、缺口在尾部/中间；

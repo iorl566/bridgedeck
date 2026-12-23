@@ -1,9 +1,9 @@
-// src/lib/cooperate-control-plane.js —— 控制面登记簿 + 既有路径的接线助手（M6 P0③ 第二半）。
+// src/lib/cooperate-control-plane.js —— 控制面登记簿 + 既有路径的接线助手。
 //
 // cooperate-control.js 是纯函数层（策略/context_id/allow-ask-deny/borrow 超时/handoff 窗口），
 // 本文件是它唯一的有状态半边：一张有界的内存登记簿，把既有 cooperate/borrow/borrow-confirm
 // 路径的**真实事件**（passthrough 租约签发/释放、借用确认 pending/allow/deny、mayAct 判定）
-// 映射成 兼容目标 语义的证据字段（contextId / policy / epoch / owner / decision / handoff 窗口）。
+// 映射成控制面语义的证据字段（contextId / policy / epoch / owner / decision / handoff 窗口）。
 //
 // 拆分原因：extension/src 单文件复杂度预算 1100 行（architecture-guards.test.mjs:22）。
 // 依赖方向：本文件 → cooperate-control.js / input-lease-kinds.js / control-generation.js，

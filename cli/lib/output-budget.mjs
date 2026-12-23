@@ -1,4 +1,4 @@
-// cli/lib/output-budget.mjs —— 0.7.1 对齐（C3/C6）：人类可读输出的体积保护（默认上限 / --full / --out）。
+// cli/lib/output-budget.mjs —— 人类可读输出的体积保护（默认上限 / --full / --out）。
 // 原则：
 //   - 人类可读输出默认有字节上限；`--full` 取消上限（仍受 --max-bytes 等显式参数约束）；
 //   - `--json` 是机器契约，默认保留完整结果（除非显式 --max-bytes/--compact）；

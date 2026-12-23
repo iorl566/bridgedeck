@@ -1,4 +1,4 @@
-// tests/unit/download-queue-budget.test.mjs —— A07：download 排队预算与取消语义。
+// tests/unit/download-queue-budget.test.mjs —— download 排队预算与取消语义。
 // * 排队 deadline 用命令剩余预算（不再“排队一个 timeout + 采集再一个 timeout”）；
 // * 排队期间被取消返回 E_CANCELLED（cancelled），而不是 E_SESSION_BUSY；
 // * bridge 绑定的 AbortSignal 立即可取消，命令取消标记兜底轮询。

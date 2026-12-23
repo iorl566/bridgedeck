@@ -57,7 +57,7 @@ const CONTROL_FLAGS = Object.freeze({
 });
 
 /**
- * A25：动作后同步观察的 token 预算。plan/step 的同步 observe 由扩展执行，
+ * 动作后同步观察的 token 预算。plan/step 的同步 observe 由扩展执行，
  * 所以 CLI 必须显式声明该 flag 才能把它透传进 RPC；上限与 observe.maxTokens 同口径。
  */
 const OBSERVE_BUDGET_FLAGS = Object.freeze({
@@ -519,7 +519,7 @@ const TAB_SPEC = Object.freeze({
       positionals: { min: 1, max: 1, labels: ['<tabId>'] },
       positionalKinds: [{ index: 0, kind: 'tab-id', label: '<tabId>' }],
       flags: mergeFlags({
- // 兼容目标 BorrowConfirmationTimeout：显式 confirmation_timeout_ms 需要 1.9 扩展理解，
+ // 借用确认超时：显式 confirmation_timeout_ms 需要 1.9 扩展理解，
  // 旧扩展会静默忽略 —— 由协议特性门 borrow_confirmation_timeout 在派发前拒绝。
         'confirmation-timeout': flag('duration', { desc: '借用确认超时（默认扩展本地 60s）' }),
         ...SESSION_FLAGS,
@@ -938,7 +938,7 @@ const OPEN_SPEC = Object.freeze({
         project: flag('name', { desc: 'controller 项目名' }),
         'controller-color': flag('color', { desc: 'controller 颜色 #rrggbb' }),
         'max-tokens': flag('int', { min: 1, desc: 'observe 的 token 预算（需 --observe）' }),
- // 兼容目标 0.5.0 对齐：对渲染后的 VOM 做有界轮询（真实 observe），默认 5000ms。
+ // 参数兼容：对渲染后的 VOM 做有界轮询（真实 observe），默认 5000ms。
         'wait-for': text('等待渲染后的 VOM 包含该文本（有界轮询）'),
         'wait-not': text('等待渲染后的 VOM 不再包含该文本（有界轮询）'),
         'timeout-ms': flag('int', { min: 1, desc: '--wait-for/--wait-not 的轮询上限（默认 5000ms）' }),
@@ -990,7 +990,7 @@ const OPEN_SPEC = Object.freeze({
 // extract 公共 flag 在四个子命令间共享；放在这里定义一次，避免四种写法漂移。
 const EXTRACT_COMMON_FLAGS = mergeFlags({
   'max-rows': flag('int', { min: 1, desc: '最多导出行数' }),
-  'max-columns': flag('int', { min: 1, desc: '最多导出列数（兼容目标 对齐；超出部分由 daemon 截断并给 truncated 证据）' }),
+  'max-columns': flag('int', { min: 1, desc: '最多导出列数（超出部分由 daemon 截断并给 truncated 证据）' }),
   'max-bytes': flag('int', { min: 1, desc: '最多导出字节数' }),
   'max-cells': flag('int', { min: 1, desc: '最多导出单元格数' }),
   'max-targets': flag('int', { min: 1, desc: 'discover 最多列出的候选数' }),
@@ -2286,10 +2286,10 @@ export const COMMON_EXAMPLES = Object.freeze([
 // ---------------------------------------------------------------------------
 
 /**
- * A6：`cooperate` 是历史直通命令，未注册进 COMMAND_SPECS（注册会连带改 help/README
+ * `cooperate` 是历史直通命令，未注册进 COMMAND_SPECS（注册会连带改 help/README
  * 生成面与既有直通行为）。但 `cooperate sync` 的观察过滤参数从这里起单一来源声明：
- * - `--match-text` 可重复（外部协议对齐，最多 20 串）；
- * - `--context-lines` 0..20，缺省 12（外部协议对齐）。
+ * - `--match-text` 可重复（兼容外部协议，最多 20 串）；
+ * - `--context-lines` 0..20，缺省 12（兼容外部协议）。
  * 消费方：cli/commands/cooperate.mjs 与 tests/unit/sync-filters.test.mjs。
  */
 export const COOPERATE_SYNC_FILTER_FLAGS = Object.freeze({

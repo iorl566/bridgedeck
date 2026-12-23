@@ -3,7 +3,7 @@
 <body>
 <div id="fixture">
   <h1>Rich editor</h1>
-  <!-- 0.7 对齐（#20/#23）：无 role 的 contenteditable 编辑宿主应作为 textbox 暴露 ref；
+  <!-- 无 role 的 contenteditable 编辑宿主应作为 textbox 暴露 ref；
        内部段落/格式词不再被当 button；contenteditable=false 的内嵌控件保留 ref。 -->
   <div id="editor" contenteditable="true" aria-label="Comment"><p>hello <strong>world</strong></p><button contenteditable="false" id="attach">Remove</button></div>
 </div>

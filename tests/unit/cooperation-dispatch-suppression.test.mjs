@@ -166,7 +166,9 @@ test('嵌套：dispatch 外层引用 + overlay-suppress 内层引用，只有归
 });
 
 test('ops 录制步骤截图也接 suppression（源码调用点 + run 语义一致）', async () => {
-  const source = readFileSync(new URL('../../extension/src/ops.js', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../../extension/src/lib/record-step-shot.js', import.meta.url), 'utf8');
+  const opsSource = readFileSync(new URL('../../extension/src/ops.js', import.meta.url), 'utf8');
+  assert.match(opsSource, /captureStepShot/);
   assert.match(source, /suppressionScope\.run\(session\.tabId, \{ kind: SUPPRESSION_KINDS\.RECORD_SHOT/);
   assert.match(source, /withOverlaysHidden\(session\.tabId, \(\) => captureStepShotInner/);
   // run() 的通用语义：record-shot 作用域异常也释放。

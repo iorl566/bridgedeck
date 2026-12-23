@@ -1,4 +1,4 @@
-// tests/unit/recipe-report-diff.test.mjs —— W5-B：recipe run 差异报告收口。
+// tests/unit/recipe-report-diff.test.mjs —— recipe run 差异报告收口。
 // 覆盖：差异文档结构、失败原因分类、文本摘要、diff.json 落盘，以及 run 成功/失败的 CLI 接线。
 import test from 'node:test';
 import assert from 'node:assert/strict';

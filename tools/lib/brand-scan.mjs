@@ -1,18 +1,18 @@
-// tools/lib/brand-scan.mjs —— 仓库/发布物的品牌与第三方名称扫描（单一实现）。
+// tools/lib/brand-scan.mjs —— 仓库/发布物的命名与内部引用扫描（单一实现：内部对照名称、第三方产品名称、过程引用与内部任务编号）。
 // 范围：git 跟踪的文本文件（或回退遍历工作区），排除 vendor 第三方运行时目录；
 // 第三方产品名称组额外排除 translation/（多语言词条可能天然包含同名普通词）。
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { BRAND_TERMS, brandMatcher } from './brand-tokens.mjs';
+import { BRAND_TERMS, BRAND_PATTERNS, brandMatcher } from './brand-tokens.mjs';
 
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', '.tmp', '.tmp-bench', '.ref', 'ref', 'vendor', 'target', '.output', '.wxt', 'coverage', 'reports', '.toolchains', '.cache', '__pycache__']);
 // 无 git 时的回退遍历范围：只走产品目录，不扫本地产物/旧架构镜像/内部材料。
 const PRODUCT_DIRS = ['bin', 'cli', 'daemon', 'docs', 'dsh-plugin', 'extension', 'lib', 'mcp', 'protocol', 'sdk', 'skill', 'tests', 'tools', 'translation', '.github'];
 const ROOT_TEXT_FILES = new Set(['README.md', 'AGENT_INSTALL.md', 'LICENSE', 'LICENSE.md', 'package.json', '.gitignore', '.npmignore', '.gitattributes', 'uninstall.ps1', 'uninstall.sh', 'install.ps1', 'install.sh', 'install-online.ps1', 'install-online.sh']);
 const LOCAL_ONLY_PREFIXES = ['tools/compare/', 'tools/migration/', 'docs/analysis/', 'docs/comparison/', 'docs/store-listing/', 'tests/browser/dist-overlays/', 'docs/assets/overlay-ui/', 'docs/assets/store/'];
-const LOCAL_ONLY_FILES = new Set(['tools/bench-perf.mjs', 'tools/store-fill.mjs', 'tools/publish-edge.ps1', 'i18n.fixed.js', 'repo-clean-commands.txt', 'docs/OVERLAY-UI-REDESIGN.md']);
+const LOCAL_ONLY_FILES = new Set(['tools/bench-perf.mjs', 'tools/store-fill.mjs', 'tools/publish-edge.ps1', 'i18n.fixed.js', 'repo-clean-commands.txt', 'docs/OVERLAY-UI-REDESIGN.md', '.github/workflows/rust-ci.yml']);
 const ASSET_ALLOW = new Set(['docs/assets/readme-banner.png', 'docs/assets/demo.gif', 'docs/assets/bridge-icon.png', 'docs/assets/trace-viewer.png']);
 function isLocalOnly(file) {
   if (LOCAL_ONLY_FILES.has(file)) return true;
@@ -31,6 +31,7 @@ const MATCHERS = (() => {
   for (const [group, terms] of Object.entries(BRAND_TERMS)) {
     for (const term of terms) out.push({ group, term, re: brandMatcher(term) });
   }
+  for (const pattern of BRAND_PATTERNS) out.push({ group: 'process', term: pattern, re: new RegExp(pattern) });
   return out;
 })();
 
@@ -45,7 +46,7 @@ function isVendor(file) {
 }
 
 /** 扫描一段文本；返回 [{ group, term, line, text }]。 */
-export function scanBrandText(text, { groups = ['reference', 'thirdParty'], file = '', skipThirdParty = false } = {}) {
+export function scanBrandText(text, { groups = ['reference', 'thirdParty', 'process'], file = '', skipThirdParty = false } = {}) {
   const hits = [];
   const lines = String(text).split(/\r?\n/);
   for (const { group, term, re } of MATCHERS) {
@@ -96,7 +97,7 @@ export function listScanFiles(root) {
 }
 
 /** 扫描仓库跟踪文件（默认两组都扫）。 */
-export function scanTrackedBrands(root, { groups = ['reference', 'thirdParty'] } = {}) {
+export function scanTrackedBrands(root, { groups = ['reference', 'thirdParty', 'process'] } = {}) {
   const files = listScanFiles(root);
   const hits = [];
   for (const file of files) {

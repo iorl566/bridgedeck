@@ -1,5 +1,5 @@
-// cli/lib/command-aliases.mjs —— 0.7.1 对齐（C7）：CLI 命令别名（纯函数，便于单测）。
-// 0.7.1 对齐：goto→navigate、eval/js→evaluate、scroll→scroll-to、wait→wait-for-element、
+// cli/lib/command-aliases.mjs —— CLI 命令别名（纯函数，便于单测）。
+// goto→navigate、eval/js→evaluate、scroll→scroll-to、wait→wait-for-element、
 // back→navigate-back、forward→navigate-forward、tab ls/rm/switch→list/close/select。
 // 只做命令/子命令名归一，不改参数；别名不进入 COMMAND_SPECS/冻结命令表（避免把 112 条命令面再膨胀）。
 export const COMMAND_ALIASES = Object.freeze({

@@ -1,4 +1,4 @@
-// tests/unit/out-prevalidate-all.test.mjs —— M7：所有写盘命令在触达 daemon/开始编码前预校验 --out。
+// tests/unit/out-prevalidate-all.test.mjs —— 所有写盘命令在触达 daemon/开始编码前预校验 --out。
 //
 // 用真实 CLI 子进程 + 临时 BB_HOME（无 daemon、禁止自动拉起）验证：坏 --out 必须在本地以
 // ArgError（E_BAD_ARG，退出码 2）拒绝，且 --json 模式下 stdout 只有一行 JSON；错误信息要指向
@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const CLI = path.join(ROOT, 'cli', 'bridge.mjs');
 
-// 覆盖审计 M7 点名的写盘命令（含 trace view / video trim 两个同类出口）。
+// 覆盖审计点名的写盘命令（含 trace view / video trim 两个同类出口）。
 const CASES = [
   ['screenshot', ['screenshot']],
   ['get-html', ['get-html']],

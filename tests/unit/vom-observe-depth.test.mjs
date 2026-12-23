@@ -1,4 +1,4 @@
-// observe / observe --frames 的真实管线消费证明：第九批 VOM 深度字段确实从运行时主路径产出，
+// observe / observe --frames 的真实管线消费证明：VOM 深度字段确实从运行时主路径产出，
 // 且默认字段（vom.version / stages / capture / nodeCount / refs / frames）不回退。
 import test from 'node:test';
 import assert from 'node:assert/strict';

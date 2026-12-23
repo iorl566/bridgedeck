@@ -1,5 +1,5 @@
-// tests/unit/longshot-wiring-e11.test.mjs
-// 第十一批-E 长截图接线证据：
+// tests/unit/longshot-wiring.test.mjs
+// 长截图接线证据：
 //   1) 新模块（帧对账/重绘/压缩/分片恢复/存储预算）被真实运行时模块 import（不是“只写不接”）；
 //   2) screenshot --full-page 的两个调用点（captureTiledFullPage / captureFullPage）链路上，
 //      新字段确实从 lib 派生进入结果（segmentPlanWire / manifestSummary / layoutCanvas）；
@@ -107,7 +107,7 @@ test('layoutCanvas 只加字段：旧字段不变，新增 frames/repaint 有内
     { drawY: 0, bitmapHeight: 100 },
     { drawY: 100, bitmapHeight: 100 },
   ], { width: 800, totalHeight: 200 });
-  // 旧字段逐字不变（与第十批-D 的断言一致）
+  // 旧字段逐字不变（与既有断言一致）
   assert.equal(layout.width, 800);
   assert.equal(layout.height, 200);
   assert.deepEqual(layout.placements, [

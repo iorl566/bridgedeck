@@ -1,5 +1,5 @@
 // tests/unit/longshot-repaint.test.mjs
-// 第十一批-E：长截图帧级重绘计划（lib/longshot-repaint.js）。
+// 长截图帧级重绘计划（lib/longshot-repaint.js）。
 // 覆盖：目标归一化、优先级排序、成本估算、预算分批、延后、结果合并、放弃判定、wire/describe。
 import test from 'node:test';
 import assert from 'node:assert/strict';

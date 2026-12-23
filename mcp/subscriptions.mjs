@@ -1,6 +1,6 @@
 // mcp/subscriptions.mjs —— MCP resources/subscribe 的订阅集合与变更推送。
 //
-// 背景（W7-C 第 1 项）：
+// 背景：
 // 观察/证据/时间线快照由 tools/call 成功后回填，客户端此前只能轮询 resources/read 才知道
 // 内容变了（capabilities.resources.subscribe=false）。本模块把 subscribe 能力提升为 true：
 // 维护“客户端订阅了哪些 URI”的有界集合，并在快照真正更新时发送

@@ -11,7 +11,7 @@ import { ensureSessionContentScripts } from './content-inject.js';
 
 const MAIN_FRAME = 0;
 /** 页面能力库版本；必须与 injected/page-lib.js 的 LIB_VERSION 同步。 */
-const PAGE_LIB_VERSION = 54;
+const PAGE_LIB_VERSION = 55;
 
 // evaluate 专用的读门：Runtime.evaluate 被调用方取消时只结束等待，
 // 不把该 tab 的读门关死（后续 observe/click 必须还能用）。
@@ -218,7 +218,7 @@ async function runInjection(tabId, world, func, args, frameId = 0) {
 const WAIT_FOR_PAINT_TIMEOUT_MS = 1200;
 
 /**
- * 等页面完成两帧渲染；用于输入前证明渲染器已真正提交输入（0.7.1 F16）。
+ * 等页面完成两帧渲染；用于输入前证明渲染器已真正提交输入。
  * 在扩展 isolated world 里用 rAF：页面暂停自己的 rAF/定时器时仍然能收到帧；
  * 同时带超时兜底，隐藏/冻结页面拿不到帧时返回 false（调用方退回短等待），不会无限挂起。
  * 注入函数必须自包含，因此超时默认值写在函数体内。

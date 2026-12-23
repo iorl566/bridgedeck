@@ -1,5 +1,5 @@
-// B#16：trusted press 必须先校验按键并解析/聚焦目标成功，才派发按键；非法 selector 归 E_BAD_ARG/E_NOT_FOUND/E_STALE_REF。
-// 同时覆盖 B#21 的可信派发载荷（Shift 后字符 + 修饰键）与 B#20 的 frameId 贯通。
+// trusted press 必须先校验按键并解析/聚焦目标成功，才派发按键；非法 selector 归 E_BAD_ARG/E_NOT_FOUND/E_STALE_REF。
+// 同时覆盖可信派发载荷（Shift 后字符 + 修饰键）与 frameId 贯通。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 

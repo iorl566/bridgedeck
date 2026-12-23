@@ -324,7 +324,7 @@ export function createBorrowJourneys(options = {}) {
     if (!moved.ok) return moved;
     byRequest.set(requestId, journey);
     stats.begun += 1;
- // 【M6 P0③】借用确认窗口映射（兼容目标 tab borrow --timeout / confirmation_timeout_ms）：
+ // 借用确认窗口映射（--timeout / confirmation_timeout_ms）：
  // 默认 60s、超时判定 deny（E_BORROW_TIMEOUT），--no-confirm 是废弃位由扩展决定是否确认。
     const plan = confirmationPlan({ timeoutMs: journey.timeoutMs, requestedAt: journey.requestedAt, now: now() });
     const control = controlFactsFor(id, gateResult ? { status: gateResult.status, requestedAt: journey.requestedAt, timeoutMs: journey.timeoutMs } : { status: 'pending', requestedAt: journey.requestedAt, timeoutMs: journey.timeoutMs });
@@ -446,7 +446,7 @@ export function createBorrowJourneys(options = {}) {
       suppression: snapshot ? snapshot.suppression : null,
       overlays: overlaysFor(id),
       revisions: recordFn(id) || null,
- // 【M6 P0③】控制面语义：contextId/policy/owner/epoch + token↔context 映射（有控制面事实时才有值）。
+ // 控制面语义：contextId/policy/owner/epoch + token↔context 映射（有控制面事实时才有值）。
       control: snapshot && snapshot.control ? snapshot.control : controlFactsFor(id, gateStatus),
     };
   }
@@ -510,7 +510,7 @@ export function createBorrowJourneys(options = {}) {
     if (!moved.ok) return { ...moved, revisions: { before } };
     stats.returns += 1;
     const toolbarModel = safeToolbarModel(id, precheck.facts);
- // 【M6 P0③】交还前控制面证据：交还意味着 owner 从 human/handoff 回到 agent（只读附加）。
+ // 交还前控制面证据：交还意味着 owner 从 human/handoff 回到 agent（只读附加）。
     const control = controlFactsFor(id, precheck.facts.gate);
     const evidence = {
       tabId: id,
@@ -597,7 +597,7 @@ export function createBorrowJourneys(options = {}) {
       return { ...moved, revisions: { before, after } };
     }
     const toolbarModel = safeToolbarModel(id, liveFacts(id));
- // 【M6 P0③】交还完成：owner 回到 agent，contextId/policy/epoch 随证据封存（无控制面事实时省略）。
+ // 交还完成：owner 回到 agent，contextId/policy/epoch 随证据封存（无控制面事实时省略）。
     const control = controlFactsFor(id, null);
     const summary = {
       tabId: id,

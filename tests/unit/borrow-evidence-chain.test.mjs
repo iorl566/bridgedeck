@@ -1,9 +1,9 @@
-// tests/unit/borrow-evidence-chain.test.mjs —— 借用证据链第二轮：
+// tests/unit/borrow-evidence-chain.test.mjs —— 借用证据链：
 //   1) 多来源归一化（journey/gate/controller/leases/human/revision）与合并时间线；
 //   2) 语义冲突（anomalies）只报告：journey 缺失、决策/闸门不一致、交还后 controller/租约不干净；
 //   3) 证书 digest 校验、证书链（prevDigest+chainDigest）、两份证书 diff；
 //   4) 真实接线：borrowGate/borrowJourneys 的真实旅程 → borrowGate.snapshot().evidenceLinks；
-//      human-borrow-ledger.sealChain 第二轮字段（sourceDigest/kinds/sources）可校验。
+//      human-borrow-ledger.sealChain 新增字段（sourceDigest/kinds/sources）可校验。
 const listener = () => ({ addListener() {}, removeListener() {}, hasListener: () => false });
 globalThis.chrome = {
   runtime: { getManifest: () => ({ version: '0.3.0' }), onMessage: listener(), onConnect: listener(), onInstalled: listener(), onStartup: listener(), sendMessage: async () => ({}), getURL: (p) => 'chrome-extension://stub/' + p, lastError: null },
@@ -339,7 +339,7 @@ test('summarize/describe/format/links/sameCorrelation：紧凑、文本、轻量
   assert.equal(sameBorrowCorrelation(left, null).reason, 'missing-key');
 });
 
-test('human-borrow-ledger 第二轮封存字段：sourceDigest/kinds/sources 随 sealChain 产出且可校验', () => {
+test('human-borrow-ledger 封存字段：sourceDigest/kinds/sources 随 sealChain 产出且可校验', () => {
   const entries = sampleEntries();
   const sealed = sealChain(entries, { tabId: 44 });
   assert.equal(sealed.version, 1);

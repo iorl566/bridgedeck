@@ -1,6 +1,6 @@
 // mcp/resource-index.mjs —— resources 列表的索引层（种类判定 / 排序 / 过滤 / 分页 / 分布统计）。
 //
-// 目标（第十批-B ①：resources 深化）：resources/list 之前直接返回 RESOURCES.list() 的
+// 目标（resources 深化）：resources/list 之前直接返回 RESOURCES.list() 的
 // 原始数组。资源数量随快照 LRU 增长、客户端也会想知道“有哪些种类的资源、每类多少条、
 // 能否只列某一类”，因此本模块提供：
 // 1. 稳定的种类判定（skill-main / skill-reference / update-state / protocol-summary /

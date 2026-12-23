@@ -1,7 +1,7 @@
 // cli/lib/observe-filter.mjs —— `observe --find/--start-line` 的纯函数：
-// 0.7.1 对齐（#1/#2）：大页面上按字面量检索观察文本，命中行带祖先链与上下文，
+// 大页面上按字面量检索观察文本，命中行带祖先链与上下文，
 // 默认 4 行上下文、结果封顶 8KiB（--full 取消上限）；--start-line/--line-count 读行区间。
-// 与 0.7.1 基线 不同：我们的 observe 默认返回全文、没有 presentation 截断，因此这里是 CLI 侧检索/切片；
+// 与既有实现不同：我们的 observe 默认返回全文、没有 presentation 截断，因此这里是 CLI 侧检索/切片；
 // 命中行号始终是完整观察文本的行号（1 起），方便配合 `view <file> --start-line`。
 
 export const OBSERVE_FIND_DEFAULT_CONTEXT = 4;

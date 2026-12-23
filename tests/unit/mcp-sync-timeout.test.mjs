@@ -1,4 +1,4 @@
-// tests/unit/mcp-sync-timeout.test.mjs —— browser_cooperate_sync 的 timeout_ms 传输预算（A5）。
+// tests/unit/mcp-sync-timeout.test.mjs —— browser_cooperate_sync 的 timeout_ms 传输预算。
 //
 // 背景：timeout_ms 以前只作为扩展侧等待预算，`rpc('cooperate.sync', params)` 不带传输超时，
 // 传输层按默认 60s 掐断；调用方给 120s 也只能等 60s。

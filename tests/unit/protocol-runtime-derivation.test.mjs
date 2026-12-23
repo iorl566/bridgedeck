@@ -1,6 +1,6 @@
 // tests/unit/protocol-runtime-derivation.test.mjs —— 协议运行时单源收口的差分与派生测试。
 //
-// W6-E 收口前的逐项事实冻结在 tests/unit/protocol-differential-baseline.mjs；
+// 收口前的逐项事实冻结在 tests/unit/protocol-differential-baseline.mjs；
 // 本文件验证收口后 lib/protocol.mjs / lib/methods.mjs 的运行时导出：
 //  1. 166 方法 × owner/effect/floor/mutating/partial/unknown/reconcile 与基线逐项一致；
 //  2. 15 个 feature floor、METHOD_EFFECT 键序/值、LOCAL/SESSION/INSTANCE/EXT/BYPASS 集合一致；

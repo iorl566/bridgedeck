@@ -1337,7 +1337,7 @@
           "min": 1
         },
         "max-columns": {
-          "desc": "最多导出列数（兼容目标 对齐；超出部分由 daemon 截断并给 truncated 证据）",
+          "desc": "最多导出列数（超出部分由 daemon 截断并给 truncated 证据）",
           "kind": "int",
           "min": 1
         },
@@ -1498,7 +1498,7 @@
           "min": 1
         },
         "max-columns": {
-          "desc": "最多导出列数（兼容目标 对齐；超出部分由 daemon 截断并给 truncated 证据）",
+          "desc": "最多导出列数（超出部分由 daemon 截断并给 truncated 证据）",
           "kind": "int",
           "min": 1
         },
@@ -1656,7 +1656,7 @@
           "min": 1
         },
         "max-columns": {
-          "desc": "最多导出列数（兼容目标 对齐；超出部分由 daemon 截断并给 truncated 证据）",
+          "desc": "最多导出列数（超出部分由 daemon 截断并给 truncated 证据）",
           "kind": "int",
           "min": 1
         },
@@ -1817,7 +1817,7 @@
           "min": 1
         },
         "max-columns": {
-          "desc": "最多导出列数（兼容目标 对齐；超出部分由 daemon 截断并给 truncated 证据）",
+          "desc": "最多导出列数（超出部分由 daemon 截断并给 truncated 证据）",
           "kind": "int",
           "min": 1
         },
@@ -4591,5 +4591,5 @@
       }
     }
   ],
-  "hash": "ba61a5954a37192ccebdb3a6390efff514fdce1bdfce703808c73f089bc5cbd5"
+  "hash": "a1915997de2221cadb8c0c13145ff9ba4d6b4ea1e91f84fca5e8252bfc8e4b19"
 }

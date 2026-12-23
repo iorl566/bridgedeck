@@ -211,7 +211,7 @@ if (selftest === 'restore') {
 }
 
 // ---------------------------------------------------------------------------
-// 深度交互（第十批 E）：分片过滤 / 分页 / 恢复时间线 / 详情 / 键盘 / aria。
+// 深度交互：分片过滤 / 分页 / 恢复时间线 / 详情 / 键盘 / aria。
 // 不改动既有 SELFTEST 契约（restore / 1 两个自测分支完全保持原样）。
 // ---------------------------------------------------------------------------
 const t = labeler(getLang());
@@ -414,7 +414,7 @@ fillTabSelect($('tabSelect'), preferredTabFromQuery()).then(() => {
   void refreshRecovery();
 });
 
-// 第十一批 F：页面导出 / 导入校验工具（只增强；不改上面的 SELFTEST 契约与列表渲染）。
+// 页面导出 / 导入校验工具（只增强；不改上面的 SELFTEST 契约与列表渲染）。
 installPageTools({
   surface: 'longshot',
   toolsId: 'longshotTools',

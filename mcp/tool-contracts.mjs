@@ -59,8 +59,8 @@ export const LOCAL_ARG_KINDS = Object.freeze({
  * 没有 METHOD_SCHEMAS 规范 schema 的协议方法：参数只能由 daemon 处理函数校验。
  * 工具映射到这些方法时，其入参在契约里声明为 schemaless 本地参数。
  *
- * 注意（M6-P0② 后）：lib/schemas.mjs 已为 status/audit.list/pair.revoke/session.* 等本地
- * 方法补齐规范 schema（task-53），因此这些方法不再列在这里；工具若已映射到它们，参数由
+ * 注意：lib/schemas.mjs 已为 status/audit.list/pair.revoke/session.* 等本地
+ * 方法补齐规范 schema，因此这些方法不再列在这里；工具若已映射到它们，参数由
  * MCP↔协议 schema 审计直接对账（见 mcp/schema-audit.mjs）。这里只保留仍无 schema 的方法。
  */
 export const SCHEMALESS_METHODS = Object.freeze({
@@ -70,7 +70,7 @@ export const SCHEMALESS_METHODS = Object.freeze({
   'pair.create': '远程配对创建：ttl/label 由配对模块校验',
   'pair.redeem': '远程配对兑换：code',
  // 说明：daemon 本地方法（session.start/stop/status/audit.list/pair.revoke/session.request_*/
- // browsers/session.list）在 task-53 起都已补规范 schema，因此不再登记为 schemaless——工具入参
+ // browsers/session.list）都已补规范 schema，因此不再登记为 schemaless——工具入参
  // 由 MCP↔协议 schema 审计直接对账，详见 lib/schemas.mjs 与 mcp/schema-audit.mjs。
 });
 
@@ -130,7 +130,7 @@ export const TOOL_CONTRACTS = ({
       },
     },
   },
- // lib/schemas.mjs（task-53）已为 session.start 补规范 schema：browser/focus/incognito 直接映射；
+ // lib/schemas.mjs 已为 session.start 补规范 schema：browser/focus/incognito 直接映射；
  // tab 因 MCP 历史 schema 是 number（协议是 integer≥1）保持本地便捷参数并在此说明，
  // 其余共享/域名/配额/控制模式参数不开放（避免 MCP 会话启动面与 CLI 重叠打架）。
   browser_session_start: {
@@ -154,7 +154,7 @@ export const TOOL_CONTRACTS = ({
       },
     },
   },
- // task-53 起 session.stop 有规范 schema：MCP 的 keep 直接映射协议 keep（同名同类型）。
+ // session.stop 有规范 schema：MCP 的 keep 直接映射协议 keep（同名同类型）。
   browser_session_stop: {
     local: { all: 'cli' },
   },
@@ -183,7 +183,7 @@ export const TOOL_CONTRACTS = ({
     local: { action: 'dispatch', settings: 'alias' },
     actions: { arg: 'action', map: { get: ['settings.get'], set: ['settings.set'] } },
   },
- // task-53 起 pair.revoke 有规范 schema：MCP 的 code 直接映射协议 code；deviceId 未在工具面开放。
+ // pair.revoke 有规范 schema：MCP 的 code 直接映射协议 code；deviceId 未在工具面开放。
   browser_pair: {
     local: { action: 'dispatch', ttl: 'schemaless', label: 'schemaless' },
     actions: {
@@ -380,7 +380,7 @@ export const TOOL_CONTRACTS = ({
     },
   },
   browser_record_await: {
-  // A8：协议已有 record.await wire 方法；MCP 工具保持既有契约（session + timeout_ms），
+  // 协议已有 record.await wire 方法；MCP 工具保持既有契约（session + timeout_ms），
   // 按 tab 等待当前会话的活跃录制，因此 recording（按 id 等待）刻意不暴露。
     unexposed: {
       'record.await': {
@@ -450,7 +450,7 @@ export const TOOL_CONTRACTS = ({
       },
     },
   },
- // task-53 起 dialog.status 有 clear、dialog.dismiss 有 id（整数）规范参数。MCP 的 dialog
+ // dialog.status 有 clear、dialog.dismiss 有 id（整数）规范参数。MCP 的 dialog
  // 工具用本地 id 参数（accept/dismiss 共用，number 历史 schema）显式发送，因此 id 直接映射；
  // status 动作只读，不开放 clear。
   browser_dialog: {
@@ -487,7 +487,7 @@ export const TOOL_CONTRACTS = ({
       'dialog.handle': '工具面用 accept/dismiss 两个显式动作，不提供 handle 统一动作；保留映射以维持既有方法面快照（tests/unit/protocol-mcp-requirements.test.mjs），仅参与能力/floor 派生。',
     },
   },
- // task-53 起 status 有规范 schema（views/view/doctor/limit/limitSessions/strategy）。
+ // status 有规范 schema（views/view/doctor/limit/limitSessions/strategy）。
  // MCP 的 browser_status 保持“固定返回 daemon 聚合快照”的既有语义，不开放视图/诊断参数。
   browser_status: {
     unexposed: {
@@ -497,7 +497,7 @@ export const TOOL_CONTRACTS = ({
       },
     },
   },
- // M6-P0①：兼容目标 interact 的 params 字段在扩展页面处理器里真实存在（extension/injected/page-lib.js
+ // interact 的 params 字段在扩展页面处理器里真实存在（extension/injected/page-lib.js
  // 的 actionDrag/actionWheel），但 lib/schemas.mjs 未把它们收进 METHOD_SCHEMAS，因此按“协议 schema
  // 未声明的扩展字段”登记，由工具自己换算成协议参数（from/to/dx/dy/mode/holdMs/ref/selector）。
   browser_drag: {
@@ -524,7 +524,7 @@ export const TOOL_CONTRACTS = ({
       },
     },
   },
- // M6-P0①：tracked session 的 request_* 方法在 task-53 起已有规范 schema（requestId/browser/
+ // tracked session 的 request_* 方法已有规范 schema（requestId/browser/
  // focus/noFocus/incognito/tab）。MCP 的 request_id/browser/no_focus/incognito 直接映射；
  // focus/tab 未在工具面开放（prepare 的 tab 由 browser 选择器与 CLI --tab 覆盖）。
   browser_session_request_prepare: {
@@ -535,47 +535,46 @@ export const TOOL_CONTRACTS = ({
       },
     },
   },
- // 三个 request 动作必须带 request_id（兼容目标 tools.rs:887-897 对 prepare 之外的 request action
+ // 三个 request 动作必须带 request_id（协议 schema 对 prepare 之外的 request action
  // 明确报错 request_id is required；协议 schema 把 requestId 设为选填是为了兼容内部调用）。
   browser_session_request_status: {
-    requiredAdds: { request_id: '查询启动请求必须给出 request_id（兼容目标同：除 prepare 外 request_id 必填）' },
+    requiredAdds: { request_id: '查询启动请求必须给出 request_id（除 prepare 外 request_id 必填）' },
   },
   browser_session_request_claim: {
-    requiredAdds: { request_id: '认领启动请求必须给出 request_id（兼容目标同：除 prepare 外 request_id 必填）' },
+    requiredAdds: { request_id: '认领启动请求必须给出 request_id（除 prepare 外 request_id 必填）' },
   },
   browser_session_request_cancel: {
-    requiredAdds: { request_id: '取消启动请求必须给出 request_id（兼容目标同：除 prepare 外 request_id 必填）' },
+    requiredAdds: { request_id: '取消启动请求必须给出 request_id（除 prepare 外 request_id 必填）' },
   },
- // M6-P0②：emulate 的线上字段（viewport/userAgent/acceptLanguage/platform）由工具内部按
- // CLI 同一换算从扁平参数生成（见 mcp/tools-m6b.mjs 的 buildEmulateParams）；MCP 不直接
+ // emulate 的线上字段（viewport/userAgent/acceptLanguage/platform）由工具内部按
+ // CLI 同一换算从扁平参数生成（见 mcp/tools-extended.mjs 的 buildEmulateParams）；MCP 不直接
  // 暴露这四个线字段，避免同一语义出现“扁平参数”和“线上字段”两个入口。
   browser_assist_emulate: {
     unexposed: {
       emulate: {
-        reason: 'MCP 工具用兼容目标 assist 风格的扁平参数（device/width/height/dpr/mobile/ua/timezone/locale/geolocation/touch/reset），run 内部按 CLI bridge emulate 的同一换算生成扩展读取的 viewport/userAgent/acceptLanguage/platform（cli/commands/emulate.mjs:23-52）；这四个线上字段不作为 MCP 入参，避免同一语义两个入口。',
+        reason: 'MCP 工具用扁平参数（device/width/height/dpr/mobile/ua/timezone/locale/geolocation/touch/reset），run 内部按 CLI bridge emulate 的同一换算生成扩展读取的 viewport/userAgent/acceptLanguage/platform（cli/commands/emulate.mjs:23-52）；这四个线上字段不作为 MCP 入参，避免同一语义两个入口。',
         params: ['viewport', 'userAgent', 'acceptLanguage', 'platform'],
       },
     },
   },
- // M6-P0②：request-help 的 reason 是“要用户做什么”的提示文案（扩展 requestHelp 缺它会直接
- // E_BAD_ARG，extension/src/tabs-help.js:19-21），兼容目标 assist 的 prompt 同样必填
- // （tools.rs:1988-1995 的 RequestHelpParams.prompt 不是 Option）；协议 schema 把它设成选填
- // 是为了内部调用兼容，MCP 侧收紧为必填。criteria 是扩展已实现、规范 schema 未登记的扩展字段
- // （完成条件），按 extra 原样转发。
+ // request-help 的 reason 是“要用户做什么”的提示文案（扩展 requestHelp 缺它会直接
+ // E_BAD_ARG，extension/src/tabs-help.js:19-21）；外部调用方的 prompt 同样必填；
+ // 协议 schema 把它设成选填是为了内部调用兼容，MCP 侧收紧为必填。criteria 是扩展已实现、
+ // 规范 schema 未登记的扩展字段（完成条件），按 extra 原样转发。
   browser_assist_request_help: {
  // criteria/targets/title 已进协议 schema（扩展 runtime 消费），不再算 local/extra
     requiredAdds: {
-      reason: '人工协助必须说明要用户做什么（扩展 requestHelp 缺 reason 直接 E_BAD_ARG；兼容目标 assist prompt 同为必填）',
+      reason: '人工协助必须说明要用户做什么（扩展 requestHelp 缺 reason 直接 E_BAD_ARG）',
     },
   },
- // M6-P0②：兼容目标 assist 用 operation_id 命名；我方协议/CLI/扩展线上字段是 id
+ // 外部调用方用 operation_id 命名；我方协议/CLI/扩展线上字段是 id
  // （cli/commands/cooperate.mjs:70-89、extension/src/dispatch.js:133-137）。工具把
  // operation_id 换算成 id 发送，不静默丢参；两者语义完全一致。
   browser_assist_operation_await: {
     local: { operation_id: 'alias', out: 'cli', overwrite: 'cli' },
   },
   browser_assist_operation_cancel: {
-  // R9 M6-cancel：cancel 没有落盘语义，out/overwrite 是死参数，已从 schema/契约移除（await 保留）。
+  // cancel 没有落盘语义，out/overwrite 是死参数，已从 schema/契约移除（await 保留）。
     local: { operation_id: 'alias' },
   },
 });

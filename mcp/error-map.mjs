@@ -1,6 +1,6 @@
 // mcp/error-map.mjs —— 工具/资源/提示词错误的“恢复映射”层（分类 / 重试建议 / 结构化 envelope）。
 //
-// 目标（第十批-B ①：错误恢复映射）：tools/call 之前把错误压成一行文本
+// 目标（错误恢复映射）：tools/call 之前把错误压成一行文本
 // `E_XXX: message\n下一步（retry）：hint`，客户端只能靠字符串猜。现在除了保持这行文本
 // 逐字节不变（旧客户端不受影响），额外在 _meta 里给结构化恢复信息：
 // - category ：validation / session / transport / cancellation / timeout / resource /

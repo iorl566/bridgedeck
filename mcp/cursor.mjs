@@ -1,7 +1,7 @@
 // mcp/cursor.mjs —— MCP 列表方法的游标分页原语（resources/list、prompts/list、
 // resources/templates/list 共用同一套编码/校验/过滤语义）。
 //
-// 目标（第十批-B ①：resources/prompts 分页）：MCP 列表方法（resources/list、prompts/list、
+// 目标（resources/prompts 分页）：MCP 列表方法（resources/list、prompts/list、
 // resources/templates/list）都声明支持 `cursor` 参数，服务端返回 `nextCursor`。此前
 // BridgeDeck 的列表是小集合，一次全量返回；现在资源行集合会随会话快照增长（LRU 32/16/16），
 // 且客户端可能接多个 server 实例，需要：

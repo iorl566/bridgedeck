@@ -1267,7 +1267,7 @@ SW 在扩展 WebSocket 上发 `{ type:"call", id, method, params }`，daemon 只
 不需要往扩展页面注入脚本（chrome-extension:// 页面本身不允许被 `chrome.scripting` 注入）。
 
 
-## 26. 语义对齐（v0.1 波次 1）
+## 26. 语义兼容
 
 行为约定，CLI/扩展同步修改：
 
@@ -1292,7 +1292,7 @@ SW 在扩展 WebSocket 上发 `{ type:"call", id, method, params }`，daemon 只
 8. **--timeout 统一支持时长单位**（`500ms/20s/2m`），适用于所有 RPC 与等待类命令。
 
 
-## 27. 对话框 pending 与 operation（v0.1 波次 2）
+## 27. 对话框 pending 与 operation
 
 「动作被原生弹窗挡住」模型：
 
@@ -1314,7 +1314,7 @@ SW 在扩展 WebSocket 上发 `{ type:"call", id, method, params }`，daemon 只
    CLI 把 `E_DIALOG_PENDING` 映射为退出码 6 并打印 dialog id / operation id / 下一步命令。
 
 
-## 28. 共享控制（cooperate，v0.1 波次 3）
+## 28. 共享控制（cooperate）
 
 context/observation 授权模型（简化实现，保持向后兼容）：
 
@@ -1331,7 +1331,7 @@ context/observation 授权模型（简化实现，保持向后兼容）：
 5. **失效**：标签页导航或文档替换时 context/observation 立即吊销（`tabs.onUpdated` 的 loading/url 变化），
    `generation` 递增；需要重新 `cooperate sync`。
 6. **`cooperate wait`**：返回 `{ state: { mode }, ready, control_policy, context_id, observation_id }`；
-   当前实现为简化版（总是 ready），人工接管检测在后续波次补。
+   当前实现为简化版（总是 ready），人工接管检测在后续版本补。
 7. **plan / step**：把顶层 `context/expect/observation` 透传给每个步骤（步骤自带则优先）。
    plan/step 本身不参与同 tab 串行链。
 8. **节点级校验**：`cooperate sync` 额外记录 `node_scope`（ref 表节点签名摘要）；动作/读取带
@@ -1339,7 +1339,7 @@ context/observation 授权模型（简化实现，保持向后兼容）：
    见 §12.2.2（`E_TARGET_DETACHED` / 节点级 `E_OBSERVATION_CHANGED`）。
 
 
-## 29. 调试命令（v0.1 波次 4）
+## 29. 调试命令
 
 debug 采集与读取面（规则/operations 尚未实现）：
 
@@ -1358,11 +1358,11 @@ debug 采集与读取面（规则/operations 尚未实现）：
 | `debug replay <id>` | 页面上下文同源重放（fetch，带 cookie），会真实修改服务端数据 |
 | `debug history` | 列出扩展里的历史采集 |
 
-限制（后续波次补）：没有 operations 时间线、`debug wait`、请求规则/拦截/模拟响应（`rule_add`）、
+限制（后续版本补）：没有 operations 时间线、`debug wait`、请求规则/拦截/模拟响应（`rule_add`）、
 重复请求检测（`duplicates`）、CLS/长任务等更深的性能项。
 
 
-## 30. 媒体命令（v0.1 波次 5）
+## 30. 媒体命令
 
 ### 视频录制（`bridge video`）
 
@@ -1387,13 +1387,13 @@ IndexedDB `bb-videos`；`recordingId` 由 SW 生成并贯穿 offscreen/SW，停�
 | `record start` | 注入记录器，采集人工 click/input/change/导航/文本 diff/媒体进度/hover 停留；默认过滤 Agent 动作，`--include-agent` 可包含 |
 | `record stop` | 停止并落库（最多 20 条历史），返回事件条数 |
 | `record status` | 进行中的录制与事件数 |
-| `record await` | 等录制结束/落盘完成（对齐 兼容目标 `tool.record_await`）：省略 `--recording` 时等当前会话标签页的活跃录制，给 id 时等该条录制；无活跃录制立即返回 `active:false`，超时返回 `timedOut:true`（不是失败），结果带 `waitedMs` |
+| `record await` | 等录制结束/落盘完成（对应 `tool.record_await`）：省略 `--recording` 时等当前会话标签页的活跃录制，给 id 时等该条录制；无活跃录制立即返回 `active:false`，超时返回 `timedOut:true`（不是失败），结果带 `waitedMs` |
 | `record list` | 历史记录（id/事件数/时间/标题） |
 
 与扩展「操作录制」页共用同一套 `ops` 模块与存储。
 
 
-## 31. 观测分页与呈现折叠（v0.1 波次 6）
+## 31. 观测分页与呈现折叠
 
 1. **`observe --max-tokens N`**：按 ≈4 字符/token 估算，单页 200–20000 字符，按行边界截断。
    返回 `{ observation, refs, url, title, offset, totalChars, truncated, cursor }`；CLI 人类输出在末尾打印
@@ -1410,18 +1410,18 @@ IndexedDB `bb-videos`；`recordingId` 由 SW 生成并贯穿 offscreen/SW，停�
    `[selected:data]`（data-selected=true）。iframe 仍只输出占位，shadow DOM 不展开。
 
 
-## 32. iframe 与 Shadow DOM（v0.1 波次 7）
+## 32. iframe 与 Shadow DOM
 
 1. **open shadow root**：观察会遍历 `el.shadowRoot` 的子节点；影子树里的元素照常分配 `@eN`，
    动作（click/fill/…）用 ref 即可命中。**CSS selector 仍只在主文档查找**，不会穿透 shadow 边界
    （refs 优先、selector 搜主文档）。
 2. **同源 iframe**：`walk` 会通过 `iframe.contentDocument` 继续遍历内部文档，内部元素同样获得 ref；
-   跨源 iframe 受同源策略限制，仍只输出 `iframe` 占位（后续波次用 CDP 跨帧补）。
+   跨源 iframe 受同源策略限制，仍只输出 `iframe` 占位（后续版本用 CDP 跨帧补）。
 3. **可见性**：`isVisible` 使用元素所属文档的 window 计算样式，因此 iframe/shadow 内的元素判断正确。
 4. 限制：closed shadow root 不可达；跨源 iframe 只能看到占位；`get-html`/`extract` 仍是主文档。
 
 
-## 33. 截图标注与视觉坐标点击（v0.1 波次 8）
+## 33. 截图标注与视觉坐标点击
 
 1. **`screenshot --annotate`**（仅可视区截图）：在 PNG 上为每个有 ref 的主文档元素画方框与 `@eN` 标签，
    并在结果里返回：
@@ -1435,7 +1435,7 @@ IndexedDB `bb-videos`；`recordingId` 由 SW 生成并贯穿 offscreen/SW，停�
 4. 限制：整页/元素截图不做标注；视觉引用只含主文档元素（同源 iframe/shadow 内的元素暂不参与换算）。
 
 
-## 34. 上传：文件选择器拦截（v0.1 波次 9）
+## 34. 上传：文件选择器拦截
 
 1. **目标就是 `input[type=file]`**：直接把 CLI 读到的文件内容（base64）塞进 input 的 `files`，
    派发 `input`/`change`（原有行为，不需要 debugger）。
@@ -1450,7 +1450,7 @@ IndexedDB `bb-videos`；`recordingId` 由 SW 生成并贯穿 offscreen/SW，停�
 4. CLI `upload` 同时发送 `files`（base64，供直接赋值）与 `paths`（绝对路径，供选择器拦截）。
 
 
-## 35. 共享控制语义补全（v0.1 波次 10）
+## 35. 共享控制语义补全
 
 1. **`--settle <duration>`**（页面动作）：动作成功后等待 `min(ms, 5000)`，
    结果对象附带 `settledMs`；用于等动画/网络余波，不做“网络空闲”判定。
@@ -1466,7 +1466,7 @@ IndexedDB `bb-videos`；`recordingId` 由 SW 生成并贯穿 offscreen/SW，停�
    `{ state: { mode: 'human' }, ready: false, waitedMs }`。超时上限 30s。
 
 
-## 36. 调试规则与重复请求（v0.1 波次 11）
+## 36. 调试规则与重复请求
 
 ### 规则（页面内 fetch/XHR 拦截）
 
@@ -1493,7 +1493,7 @@ bridge debug rule_clear
 把时间相邻且间隔 ≤ 窗口的请求聚成簇，输出 `count/span/first`；`--json` 返回 `{windowMs, groups}`。
 
 
-## 37. 收尾细节（v0.1 波次 12）
+## 37. 收尾细节
 
 1. **视频过期**：录制保留 24 小时（`chrome.storage.local['bb.video.ttlMs']` 可覆盖，测试用）。
    `video list/status/fetch` 前自动清理；`video prune [--ttl 24h]` 显式清理并返回 `{removed, remaining}`。
@@ -1505,7 +1505,7 @@ bridge debug rule_clear
    下一次录制开始前也会清理残留，避免 `Screencast is already active`。
 
 
-## 38. MCP 接入（v0.1 波次 13）
+## 38. MCP 接入
 
 `mcp/server.mjs` 是一个 stdio MCP server（newline-delimited JSON-RPC 2.0），把桥的能力暴露给任意 MCP 客户端：
 
@@ -1526,7 +1526,7 @@ node mcp/server.mjs          # 读取 BB_HOME / BB_PORT，与 CLI 共用 daemon.
 - 限制：只实现 tools（没有 resources/prompts），stdio 传输（未做 HTTP/SSE）。
 
 
-## 39. 可恢复会话与 incognito（v0.1 波次 14）
+## 39. 可恢复会话与 incognito
 
 1. **会话持久化**：daemon 把会话写入 `$BB_HOME/sessions.json`（临时文件 + rename，避免半截写入），
    启动时恢复；`session.list` 增加 `connected`（所属浏览器是否在线）、`restored`、`incognito` 字段。
@@ -1538,7 +1538,7 @@ node mcp/server.mjs          # 读取 BB_HOME / BB_PORT，与 CLI 共用 daemon.
    `E_NO_TAB`/`E_NO_BROWSER`，需要重新 `session start`。
 
 
-## 40. 操作时间线（v0.1 波次 15）
+## 40. 操作时间线
 
 daemon 给每条 RPC 审计记录加稳定 `id`（`<ts36>-<seq>`），并暴露只读查询：
 
@@ -1554,7 +1554,7 @@ bridge debug operation <id>
 - 限制：这是**命令级**时间线，暂未把网络请求按时间窗关联进来。
 
 
-## 41. 远程配对（v0.1 波次 16）
+## 41. 远程配对
 
 1. **绑定地址**：daemon 默认只监听 `127.0.0.1`；设置 `BB_BIND=0.0.0.0`（或具体网卡地址）后开放局域网 WS。
 2. **配对码**：
@@ -1588,7 +1588,7 @@ bridge debug operation <id>
    成功后新 token 才替换旧 token（旧 token 立即失效）。10 分钟未 commit 则 rotation 过期，旧 token 继续有效。
 10. 限制：目前是 `ws://`（无 TLS），配对 token 是唯一凭据；弹窗「远程配对」可填地址/token 并重连。
 
-## 42. operations 与请求关联（v0.1 波次 18）
+## 42. operations 与请求关联
 
 - `debug operations` 在有调试采集时，为每条命令标注时间窗内的请求数 `requests`
   （窗口 = `[ts - durationMs - 50, ts + 50]`）。
@@ -1598,7 +1598,7 @@ bridge debug operation <id>
 - 限制：按时间窗关联，不是精确的 commandId → 请求映射；并发命令可能互相包含对方的请求。
 
 
-## 43. TLS / WSS（v0.1 波次 19）
+## 43. TLS / WSS
 
 1. **开启**：`BB_TLS=1` 启动 daemon。首次启动会在 `$BB_HOME/tls/cert.pfx` 生成自签证书
    （CN=localhost，SAN 含 127.0.0.1；Windows 用 PowerShell/.NET 生成，PFX 口令固定为 `browser-bridge`）。
@@ -1610,7 +1610,7 @@ bridge debug operation <id>
 5. 自测：`node tests/tls/selftest.mjs`（https 健康检查、CLI over https、wss 无 token 拒绝/带 token 握手、stop）。
 
 
-## 44. 子资源拦截（DNR，v0.1 波次 21）
+## 44. 子资源拦截（DNR）
 
 - 页面内 fetch/XHR 规则保持原样（可 fulfill/block/modify）。
 - 额外把 **block / redirect** 规则同步为 `declarativeNetRequest` 的 **session 规则**
@@ -1621,7 +1621,7 @@ bridge debug operation <id>
 - 限制：fulfill（伪造响应）仍只对页面 fetch/XHR 生效；子资源只能 block/redirect。
 
 
-## 45. 跨源 iframe（OOPIF，v0.1 波次 22）
+## 45. 跨源 iframe（OOPIF）
 
 - `observe --frames`：通过 `chrome.scripting.executeScript({allFrames:true})` 在每个 frame（含跨源 OOPIF）
   执行页面能力库的 `observe`，合并输出；每个 frame 前有 `frame <frameId> <url>` 标题。
@@ -1632,7 +1632,7 @@ bridge debug operation <id>
 - 限制：closed shadow root 仍不可达；`--frames` 不包含受限页面（如 chrome-extension:// 子帧）。
 
 
-## 46. 重绑 / 协议字段 / 滚动边界 / CLS（v0.1 波次 23）
+## 46. 重绑 / 协议字段 / 滚动边界 / CLS
 
 1. **`session rebind <id> --tab <tabId> [--release-old]`**：把会话切到另一个标签页。
    daemon 会先 `tab.borrow` 新 tab，卸载旧 tab 的对话框拦截/控制提示/debugger，
@@ -1674,7 +1674,7 @@ bridge debug operation <id>
     `vomFrames.unlinked` 是匹配不到元素的可观察子帧数（URL 被重定向/隐藏/无法注入时不硬连）。
   - 子图之间彼此独立（跨源文档没有统一 DOM）；需要跨帧操作时仍用 `@fNeM`/aliases。
 
-## 47. 可取消等待与 recipe 审批（含内容绑定）（v0.1 波次 24）
+## 47. 可取消等待与 recipe 审批（含内容绑定）
 
 1. **可取消等待**：`wait-for-element` 返回 `operationId`（可用 `--operation-id <id>` 预先指定），
    运行期间可通过 `operation cancel <id>` 中止；被取消时返回
@@ -1686,7 +1686,7 @@ bridge debug operation <id>
 3. `recipe list` 显示审批状态，`recipe show <name>` 输出完整 JSON，`recipe rm` 支持 `--json`。
 
 
-## 49. 能力门禁与降级（v0.1 波次 28）
+## 49. 能力门禁与降级
 
 - 扩展 hello 里的 `capabilities` 会被 daemon 记录，并通过 `browsers/status` 暴露。
 - 门禁：`debug.rule_add`→rules、`video.start`→video、`record.start`→recording、
@@ -1696,7 +1696,7 @@ bridge debug operation <id>
 - 老客户端（未声明 capabilities）不做门禁，保持兼容。
 
 
-## 50. closed shadow（CDP pierce，v0.1 波次 29）
+## 50. closed shadow（CDP pierce）
 
 - `click --closed-shadow-text <文本>` / `read --closed-shadow-text <文本>`：
   通过 debugger 执行 `DOM.getDocument({depth:-1, pierce:true})`，遍历 `shadowRoots`（含 closed），
@@ -1710,7 +1710,7 @@ bridge debug operation <id>
   候选节点上限 300，按文档顺序取第一个命中。
 
 
-## 51. 规则三层实现（v0.1 波次 33）
+## 51. 规则三层实现
 
 调试规则现在分三层落地：
 
@@ -1742,7 +1742,7 @@ bridge debug operation <id>
 - `recipe approve` 会把步骤哈希写入 recipe，并记录 24 小时有效期；审批后修改步骤返回 `E_RECIPE_CHANGED`，超过有效期返回 `E_RECIPE_EXPIRED`。
 
 
-## 53. `observe --vom` 结构化节点（v0.1 波次 37）
+## 53. `observe --vom` 结构化节点
 
 `observe --vom` 在原有语义树之外返回结构化节点数组，供 Agent 直接按字段决策：
 
@@ -1916,7 +1916,7 @@ params: { backendId }
 - 与 `--vom`/`--ax`/`--fallback-ax` 互斥（`E_BAD_ARG`）。
 
 
-## 54. transfer.* 分块文件传输（v0.1 波次 38）
+## 54. transfer.* 分块文件传输
 
 大文件不再塞进单次 JSON RPC：CLI 先把字节分块写入 daemon staging，再让 daemon 把内部路径注入给扩展。
 CLI/页面只持有 opaque `transferId`，真实路径只出现在 daemon 内部与 daemon → 扩展这一跳。
@@ -1947,7 +1947,7 @@ CLI/页面只持有 opaque `transferId`，真实路径只出现在 daemon 内部
    失败返回带字段路径的 `E_BAD_ARG`；同一 validator 也覆盖 `observe`/`console`/`navigate`/`wait-*`/`click`/`fill`/`press` 等动作参数。
 
 
-## 55. 可信输入的遮挡校验（v0.1 波次 39）
+## 55. 可信输入的遮挡校验
 
 `--trusted` 的原生鼠标/键盘注入会落到“屏幕坐标上最上层元素”。如果目标被浮层、弹窗或另一个元素覆盖，
 注入会点到遮挡层而不是目标，过去表现为“命令成功但页面无反应”。
@@ -1964,7 +1964,7 @@ CLI/页面只持有 opaque `transferId`，真实路径只出现在 daemon 内部
 - 该校验只影响 `--trusted`，普通 click/hover 的页面内语义点击不变；`fill`/`press`/`drag` 仍走原有聚焦/拖拽逻辑。
 
 
-## 56. 输入租约（v0.1 波次 40）
+## 56. 输入租约
 
 同一标签页的原生鼠标/键盘派发必须互斥，避免两个动作的 `mouseMoved/mousePressed/keyDown` 交叉
 （表现为点击落点漂移、输入被截断）。扩展内维护 `tabId -> {token, owner, expiresAt}`：
@@ -1976,7 +1976,7 @@ CLI/页面只持有 opaque `transferId`，真实路径只出现在 daemon 内部
 - 单测覆盖互斥、token 校验、TTL、renew、clearTab/releaseOwner。
 
 
-## 57. `observe --ax` 原始 AX 树（v0.1 波次 41）
+## 57. `observe --ax` 原始 AX 树
 
 `observe --ax` 在常规语义树之外返回 `axNodes`，来自 CDP `Accessibility.getFullAXTree`：
 

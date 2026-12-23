@@ -1,6 +1,6 @@
 // src/lib/compat-params.js —— 外部兼容字段 → 扩展内部参数的归一化。
 //
-// 兼容目标 0.5.0 的部分工具参数名/形状与我方不同；schema 已接受这些字段
+// 部分外部调用方的工具参数名/形状与我方不同；schema 已接受这些字段
 // （lib/schemas.mjs），这里负责把它们映射到既有实现真正消费的内部参数，
 // 避免"schema 收了但行为没变"。未实现语义（如 upload drop 模式）明确报错。
 import { bridgeError } from '../errors.js';

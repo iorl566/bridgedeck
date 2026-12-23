@@ -150,7 +150,7 @@ export function renderMethodsDoc() {
     lines.push('');
   }
   lines.push(
-    '## 特性门与最低协议版本（' + FEATURE_NAMES.length + ' 个，当前协议 ' + PROTOCOL_CURRENT + '，兼容基线 ' + PROTOCOL_BASELINE + '）',
+    '## 特性门与最低协议版本（' + FEATURE_NAMES.length + ' 个，当前协议 ' + PROTOCOL_CURRENT + '，最低兼容协议 ' + PROTOCOL_BASELINE + '）',
     '',
     '| 特性 | 最低协议 | 标签 | 触发 |',
     '| --- | --- | --- | --- |',

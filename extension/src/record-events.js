@@ -21,12 +21,12 @@ import { collectEvent } from './ops.js';
 import { buildRecordStep, RECORD_STEP_VERSION, stepSignature, summarizeRecordSteps } from './record-steps.js';
 import { buildRecordProgram, summarizeRecordProgram, validateRecordStep } from './record-program.js';
 import { createMergeIndex, mergeEventPair } from './record-merge.js';
-// 第三轮：step 图（分支/并发/取消）+ program 执行器（dry-run/回放前置）。
+// step 图（分支/并发/取消）+ program 执行器（dry-run/回放前置）。
 // 只在既有的“程序摘要采样点”（branch 边界 / 每 40 步）追加 recordGraph / recordExec 两个字段：
 // 采样前的事件形状、recordProgram 字段、以及所有既有计数完全不变。
 import { buildStepGraph, summarizeStepGraph } from './lib/record-step-graph.js';
 import { dryRunProgram, summarizeExecReport } from './lib/record-exec-plan.js';
-// 第三轮：回放会话（record export 的“回放前置”产物）。只给 summarizeRecording 增加
+// 回放会话（record export 的“回放前置”产物）。只给 summarizeRecording 增加
 // replay 字段：token 可交给回放器做幂等去重，批次/状态供导出与诊断核对；不影响既有字段。
 import { beginReplay, summarizeReplaySession } from './lib/record-exec-replay.js';
 
@@ -86,8 +86,10 @@ function compactStep(step, seq, index) {
     ...(step.expect ? { expect: step.expect } : {}),
     ...(step.humanGate ? { humanGate: step.humanGate } : {}),
     ...(step.branch ? { branch: step.branch } : {}),
-    // F21：fill 的 commit（blur/enter/suggestion）随 step 进入程序摘要与回放前置。
+    // fill 的 commit（blur/enter/suggestion）随 step 进入程序摘要与回放前置。
     ...(step.commit ? { commit: step.commit } : {}),
+    // press 的 Enter 可标记 expects_navigation（只读元数据，随程序摘要保留）。
+    ...(step.expects_navigation === true ? { expects_navigation: true } : {}),
     ...(step.repeat > 1 ? { repeat: step.repeat } : {}),
     ...(step.waitBeforeMs > 0 ? { waitBeforeMs: step.waitBeforeMs } : {}),
     sourceKind: step.sourceKind,
@@ -142,7 +144,7 @@ export function normalizeRecordEvent(message, sender) {
     documentId: (message && message.documentId) || (sender && sender.documentId) || null,
     frameUrl: (message && message.frameUrl) || null,
   });
-  // F21：消息信封的 type 是路由用的 bb.ops.event；input 事件的控件类型在 inputType。
+  // 消息信封的 type 是路由用的 bb.ops.event；input 事件的控件类型在 inputType。
   // 落库/规范化时还原成 event.type，保持既有事件形状与密码/类型判定。
   if (event.kind === 'input' && typeof event.inputType === 'string' && event.inputType) {
     event.type = event.inputType;
@@ -236,7 +238,7 @@ export function handleRecordEvent(message, sender) {
         state.lastProgram = summarizeRecordProgram(program);
         state.stepsSinceProgram = 0;
         if (state.lastProgram) event.recordProgram = state.lastProgram;
- // 第三轮：同一批步骤的执行图 + 内存 dry-run 摘要（只加字段；失败不影响录制）。
+ // 同一批步骤的执行图 + 内存 dry-run 摘要（只加字段；失败不影响录制）。
         const graph = buildStepGraph(state.programSteps);
         state.lastGraph = summarizeStepGraph(graph);
         if (state.lastGraph) event.recordGraph = state.lastGraph;
@@ -315,7 +317,7 @@ export function summarizeRecording(events) {
   try {
     const built = buildRecordProgram(steps);
     program = summarizeRecordProgram(built);
- // 第三轮：导出/草拟质量检查同时给出图与 dry-run 摘要（都只是新增字段）。
+ // 导出/草拟质量检查同时给出图与 dry-run 摘要（都只是新增字段）。
     graph = summarizeStepGraph(buildStepGraph(steps));
     exec = summarizeExecReport(dryRunProgram(steps, { program: built, allowNonIdempotent: true, humanPolicy: 'allow', tag: 'recording-export' }));
  // 回放前置：把同一份 program 变成可恢复回放会话（导出后可直接按 replay.token 去重启动）。

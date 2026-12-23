@@ -17,7 +17,7 @@
 
 import { planSegmentRecovery, summarizeManifest } from './video-manifest.js';
 import { VIDEO_RESTORE_CODES } from './video-codes.js';
-// 第十一批-E：恢复摘要只加字段地带“封装预算 / 分片存储预算”证据。
+// 恢复摘要只加字段地带“封装预算 / 分片存储预算”证据。
 import { planVideoMux, muxBudgetWire } from './video-mux-budget.js';
 import { planSegmentCompression, segmentCompressionWire } from './video-segment-compress.js';
 
@@ -567,7 +567,7 @@ function lastActivityOf(candidate) {
 /** 对外紧凑摘要（video.recover 返回的 restore 字段用）。 */
 export function summarizeRestore(plan) {
   if (!plan || typeof plan !== 'object') return null;
- // 第十一批-E：只加派生的封装/存储预算（子分析失败只给 null，不影响既有字段）。
+ // 只加派生的封装/存储预算（子分析失败只给 null，不影响既有字段）。
   let mux = null;
   let storage = null;
   try {

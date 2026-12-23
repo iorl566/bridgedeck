@@ -1,4 +1,4 @@
-// A1：read 的 text 口径必须剥离 script/style/template/noscript 与 [data-bb-overlay] 子树。
+// read 的 text 口径必须剥离 script/style/template/noscript 与 [data-bb-overlay] 子树。
 // page-lib 是注入页面执行的 IIFE，这里按源码切片取出 textOf / readFieldsFrom / fieldValue，
 // 用假 DOM 直接调用，不启动浏览器；同时守护分块源与生成产物 page-lib.js 同口径。
 import test from 'node:test';

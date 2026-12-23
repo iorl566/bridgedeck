@@ -1,4 +1,4 @@
-// tests/unit/cli-aliases.test.mjs —— 0.7.1 C7：命令别名（goto/eval/js/scroll/wait/back/forward、tab ls/rm/switch）。
+// tests/unit/cli-aliases.test.mjs —— 命令别名（goto/eval/js/scroll/wait/back/forward、tab ls/rm/switch）。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';

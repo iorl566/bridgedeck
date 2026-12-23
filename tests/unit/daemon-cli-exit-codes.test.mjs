@@ -1,7 +1,7 @@
 // tests/unit/daemon-cli-exit-codes.test.mjs —— CLI 退出码契约（cli/lib/exit-codes.mjs）。
 //
 // 回归重点：0.3.0 既有退出码（0/1/2/6）的语义一个都不变；新增 3/4/5 只用于
-// 第十一批 G 的 batch/lease 命令，且映射是纯函数、可逐条断言。
+// batch/lease 命令，且映射是纯函数、可逐条断言。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {

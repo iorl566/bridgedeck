@@ -72,10 +72,9 @@ export function handoffTransitionTable() {
 }
 
 // ---------------------------------------------------------------------------
-// 交接窗口的控制权 owner 语义（与 兼容目标 cooperate control_policy 对齐的加法字段）
+// 交接窗口的控制权 owner 语义（control_policy 的加法字段）
 //
-// 兼容目标 证据：cooperate.rs:36-43 ControlPolicy；controller.ts:795-830 policy 固定/auto→target；
-// cli/cooperate.rs:180-201 sync 回执；tab.rs:233 borrow 确认窗口默认 60s。
+// 语义依据：policy 固定于会话、auto→target；sync 需回执；borrow 确认窗口默认 60s。
 // 这里只给既有 handback 状态补“谁持有控制权、窗口何时关闭”，不改变迁移表与判定。
 // ---------------------------------------------------------------------------
 
@@ -89,7 +88,7 @@ export const HANDOFF_OWNER = Object.freeze({
   [HANDOFF_STATES.ABORTED]: 'human',
 });
 
-/** 兼容目标 `tab borrow --timeout` 默认 60s（tab.rs:233）；handback-pending 的窗口宽度默认同值。 */
+/** borrow 确认超时默认 60s；handback-pending 的窗口宽度默认同值。 */
 export const DEFAULT_HANDOFF_WINDOW_MS = 60000;
 
 /** 状态 → owner（非法状态回退 shared，绝不抛异常）。 */

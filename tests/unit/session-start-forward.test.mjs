@@ -1,4 +1,4 @@
-// tests/unit/session-start-forward.test.mjs —— R13 session 窗口启动偏好（A2/A3）：
+// tests/unit/session-start-forward.test.mjs —— session 窗口启动偏好：
 // `session start --minimized` 与 `open --reuse-window` 的 newTab 不能是死参数。
 //
 // 锁定三段链路：
@@ -192,7 +192,7 @@ test('CLI 端到端：session start --minimized 可解析并进入 session.start
   assert.equal(start.params.minimized, true, '--minimized 应转成 session.start 的 params.minimized');
 });
 
-test('CLI：open --reuse-window 把 newTab=true 设进 session.start 参数（A3）', async () => {
+test('CLI：open --reuse-window 把 newTab=true 设进 session.start 参数', async () => {
   const { createSchemaLedgerCommands } = await import('../../cli/commands/schema-ledger.mjs');
   const { ArgError } = await import('../../cli/lib/args.mjs');
   const calls = [];

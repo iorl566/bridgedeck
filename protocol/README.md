@@ -21,7 +21,7 @@
 | 方法级门 | 29 | `METHOD_FEATURE` / `METHOD_FEATURE_FLOOR` |
 | `PROTOCOL_CURRENT` | **2.0** | `lib/method-catalog.mjs` |
 | `MIN_COMPATIBLE_PROTOCOL` | **2.0** | `lib/method-catalog.mjs` |
-| `PROTOCOL_BASELINE` | 1.9（仅兼容基线，**不是**当前 wire version） | `lib/method-catalog.mjs` |
+| `PROTOCOL_BASELINE` | 1.9（仅最低兼容协议，**不是**当前 wire version） | `lib/method-catalog.mjs` |
 
 这五个数字（166 / 100 / 161 / 27 / 15）是硬口径，写在生成器的 `EXPECTED_COUNTS` 里：
 单一源合法演进导致计数变化时，必须显式改这个常量并重新生成，**不允许**为了让门禁变绿而放宽。

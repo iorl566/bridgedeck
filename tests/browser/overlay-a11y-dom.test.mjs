@@ -1,6 +1,6 @@
-// tests/browser/overlay-a11y-w5e.test.mjs —— 浮层 a11y 收口：真实 Chromium 夹具 + 源码结构断言。
+// tests/browser/overlay-a11y-dom.test.mjs —— 浮层 a11y 收口：真实 Chromium 夹具 + 源码结构断言。
 //
-// 真实 DOM 夹具 tests/browser/overlay-a11y-w5e.{html,js} 覆盖 record/manual/help/takeover/
+// 真实 DOM 夹具 tests/browser/overlay-a11y-dom.{html,js} 覆盖 record/manual/help/takeover/
 // borrow/toast 的 role/aria-live/aria-modal、焦点陷阱、Esc、焦点归还与 12 语言渲染；
 // 这里再对源码做结构断言，防止“测试通过但实现里没有对应代码”的空转。
 import test from 'node:test';
@@ -23,9 +23,9 @@ const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
 const browser = findBrowser();
 
 test('真实 Chromium：浮层 a11y（焦点陷阱/Esc/aria-live/12 语言）全部通过', { skip: !browser }, async () => {
-  const result = await runHeadlessPage('tests/browser/overlay-a11y-w5e.html', { timeoutMs: 30000 });
-  assert.match(result.title, /^OVERLAY_A11Y_W5E_OK:(\d+)$/, result.title);
-  const passed = Number(/^OVERLAY_A11Y_W5E_OK:(\d+)$/.exec(result.title)[1]);
+  const result = await runHeadlessPage('tests/browser/overlay-a11y-dom.html', { timeoutMs: 30000 });
+  assert.match(result.title, /^OVERLAY_A11Y_OK:(\d+)$/, result.title);
+  const passed = Number(/^OVERLAY_A11Y_OK:(\d+)$/.exec(result.title)[1]);
   assert.ok(passed >= 10, '浮层 a11y 夹具断言数量不足：' + passed);
 });
 
@@ -120,7 +120,7 @@ test('调用点接线：takeover/record/borrow 都从统一入口取 a11y 文案
   assert.match(record, /overlayA11yTexts\(lang\)/);
   const borrow = read('extension/src/borrow-ui.js');
   assert.match(borrow, /overlayA11yTexts\(req\.lang\)/);
-  // Help/手动长截图的注入点在 tabs-help.js / quick.js（不在本波写域）：
+  // Help/手动长截图的注入点在 tabs-help.js / quick.js（不在本次改动范围）：
   // 它们的 a11y 提示用语言包里已有的动作名组合，所以仍是 12 语言。
   const help = read('extension/src/overlay-ui.js');
   assert.match(help, /hintNode\.textContent = 'Esc · ' \+ T\.cancel/);

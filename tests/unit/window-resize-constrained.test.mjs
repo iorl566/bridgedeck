@@ -1,4 +1,4 @@
-// tests/unit/window-resize-constrained.test.mjs —— A08/A27 回归：
+// tests/unit/window-resize-constrained.test.mjs —— 回归：
 // 1) 扩展 windowResize 的 constrained 判定带 2px 容差：125% 缩放下 1100x700 被系统回成
 //    1101x701 属正常取整，不算“被工作区上限夹住”；
 // 2) CLI window resize 真正消费 result.constrained：受限时打印实际尺寸与提示并退出 2，

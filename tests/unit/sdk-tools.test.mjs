@@ -226,7 +226,7 @@ test('toolSpec 暴露协议方法与契约细节', () => {
 });
 
 // ---------------------------------------------------------------------------
-// W7-C 第 2 项：Node SDK 进度与取消（与 Python SDK 的 call_tool 对齐）
+// Node SDK 进度与取消（与 Python SDK 的 call_tool 对齐）
 // ---------------------------------------------------------------------------
 function delay(ms) {
   return new Promise((resolve) => { setTimeout(resolve, ms); });

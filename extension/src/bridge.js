@@ -47,7 +47,7 @@ const RECONNECT_ALARM = 'bb-reconnect';
 const ALARM_PERIOD_MINUTES = 0.5; // 30s；Chrome 120+ 允许的最小周期
 const COMMAND_TIMEOUT_MS = 60000;
 
-// A03/A07：可取消的在途命令。bridge 为每条命令持有 AbortController；
+// 可取消的在途命令。bridge 为每条命令持有 AbortController；
 // deadline 或 command.cancel 时 abort，把取消穿到 Runtime.evaluate / 下载排队。
 const ABORTABLE_COMMANDS = new Set(['evaluate', 'download']);
 const guardedCommands = new Map(); // commandId -> { commandId, tabId, method, controller, dispatched, settled, respond, settle }

@@ -100,11 +100,11 @@ test('所有 MCP inputSchema 都是封闭对象', () => {
 });
 
 // ---------------------------------------------------------------------------
-// M6-P0①：兼容基线 MCP 直接动作入口（press/hover/select/drag/scroll_to/wheel/focus/blur、
+// 直接动作入口（press/hover/select/drag/scroll_to/wheel/focus/blur、
 // back/forward/reload/console、session.request_*、tab borrow/return）。
 // 这里用假 ctx 抓 RPC 调用，验证：
 //   1. 新工具分发到既有 canonical 目录方法（不新增未实现 RPC）；
-//   2. 兼容基线 风格入参（source/target/delta/ref/selector/tab_id/request_id）换算成我方协议参数；
+//   2. 外部工具风格入参（source/target/delta/ref/selector/tab_id/request_id）换算成我方协议参数；
 //   3. schema 的必填/枚举与协议 schema 同源。
 // ---------------------------------------------------------------------------
 function fakeCtx() {
@@ -129,10 +129,10 @@ function fakeCtx() {
   };
 }
 
-test('M6 直接入口：schema 必填项与协议 schema 同源', () => {
+test('直接入口：schema 必填项与协议 schema 同源', () => {
   const byName = new Map(TOOLS.map((tool) => [tool.name, tool]));
   assert.deepEqual(byName.get('browser_press').inputSchema.required, ['key']);
-  // select 支持 value 或 values（基线 select.values），required 不再单列 value
+  // select 支持 value 或 values（外部工具用 values），required 不再单列 value
   assert.equal(byName.get('browser_select').inputSchema.required, undefined);
   const drag = byName.get('browser_drag');
   for (const prop of ['source', 'target', 'delta', 'mode', 'hold_ms', 'capture', 'image_x', 'steps', 'modifiers']) {
@@ -155,7 +155,7 @@ test('M6 直接入口：schema 必填项与协议 schema 同源', () => {
   }
 });
 
-test('M6 直接入口：分发到既有 RPC 并换算 兼容基线 风格参数', async () => {
+test('直接入口：分发到既有 RPC 并换算外部工具风格参数', async () => {
   const { calls, ctx } = fakeCtx();
   const tools = new Map(createBrowserTools(ctx).map((tool) => [tool.name, tool]));
   await tools.get('browser_press').run({ key: 'Enter', ref: '@e1' });
@@ -194,7 +194,7 @@ test('M6 直接入口：分发到既有 RPC 并换算 兼容基线 风格参数'
   assert.deepEqual(calls[15].params, { requestId: '1700000000000:abcdefgh' });
 });
 
-test('M6 tracked session prepare：缺 request_id 时生成可恢复 token 并回填状态', async () => {
+test('tracked session prepare：缺 request_id 时生成可恢复 token 并回填状态', async () => {
   const { calls, state, ctx } = fakeCtx();
   const tools = new Map(createBrowserTools(ctx).map((tool) => [tool.name, tool]));
   await tools.get('browser_session_request_prepare').run({ browser: 'chrome', no_focus: true });
@@ -208,11 +208,11 @@ test('M6 tracked session prepare：缺 request_id 时生成可恢复 token 并�
 });
 
 // ---------------------------------------------------------------------------
-// M6-P0②：剩余 MCP 动作入口（inspect html / assist emulate+request_help+operation.* /
-// session browsers+list）。与 M6-P0① 同样的验证口径：分发到既有 canonical 方法、
-// 上游风格入参换算正确、schema 必填/枚举与协议 schema 同源。
+// 剩余 MCP 动作入口（inspect html / assist emulate+request_help+operation.* /
+// session browsers+list）。同样的验证口径：分发到既有 canonical 方法、
+// 外部工具风格入参换算正确、schema 必填/枚举与协议 schema 同源。
 // ---------------------------------------------------------------------------
-test('M6-P0② 直接入口：schema 必填项与协议 schema 同源', () => {  const byName = new Map(TOOLS.map((tool) => [tool.name, tool]));
+test('剩余动作直接入口：schema 必填项与协议 schema 同源', () => {  const byName = new Map(TOOLS.map((tool) => [tool.name, tool]));
   const html = byName.get('browser_inspect_html');
   assert.deepEqual(html.methods, ['get-html']);
   for (const prop of ['ref', 'selector', 'stable_ref', 'expect_revision']) assert.ok(html.inputSchema.properties[prop], 'browser_inspect_html 缺参数 ' + prop);
@@ -239,7 +239,7 @@ test('M6-P0② 直接入口：schema 必填项与协议 schema 同源', () => { 
   }
 });
 
-test('M6-P0② 直接入口：分发到既有 RPC 并换算上游风格参数', async () => {
+test('剩余动作直接入口：分发到既有 RPC 并换算外部工具风格参数', async () => {
   const { calls, ctx } = fakeCtx();
   const tools = new Map(createBrowserTools(ctx).map((tool) => [tool.name, tool]));
   await tools.get('browser_inspect_html').run({ ref: '@e1' });
@@ -284,7 +284,7 @@ test('M6-P0② 直接入口：分发到既有 RPC 并换算上游风格参数', 
   assert.deepEqual(calls[8].params, {});
 });
 
-test('M6-P0② 直接入口：参数边界与错误码', async () => {
+test('剩余动作直接入口：参数边界与错误码', async () => {
   const { ctx } = fakeCtx();
   const tools = new Map(createBrowserTools(ctx).map((tool) => [tool.name, tool]));
   await assert.rejects(() => tools.get('browser_assist_emulate').run({ device: 'not-a-device' }), (error) => error.code === 'E_ARG_ENUM');

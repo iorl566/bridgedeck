@@ -272,7 +272,7 @@ export function buildEvidenceReport(input = {}) {
       : evidenceEntry('zorder', { available: false, reason: 'not-collected', impact: DEGRADE_IMPACT.diagnostic }),
   };
   if (!evidence.zorder.available && evidence.zorder.reason === 'not-collected') {
- // zorder 缺失通常意味着没有层/几何：把原因降级为兼容目标不可用，便于调用方定位。
+ // zorder 缺失通常意味着没有层/几何：把原因降级为上游不可用，便于调用方定位。
     evidence.zorder.reason = 'upstream-unavailable';
   }
 

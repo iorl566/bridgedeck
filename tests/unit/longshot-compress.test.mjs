@@ -1,5 +1,5 @@
 // tests/unit/longshot-compress.test.mjs
-// 第十一批-E：长截图分片/索引压缩与体积预算（lib/longshot-compress.js）。
+// 长截图分片/索引压缩与体积预算（lib/longshot-compress.js）。
 // 覆盖：体积估算（熵/格式/质量）、编码选择（fits/degrade/reject）、去重、整体压缩计划、
 //       manifest 瘦身、配额联动、wire/describe。
 import test from 'node:test';

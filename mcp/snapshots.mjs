@@ -38,7 +38,7 @@ export const SNAPSHOT_LIMITS = Object.freeze({
 });
 
 /**
- * 快照写锁参数（W7-C 第 3 项：并发保护）。
+ * 快照写锁参数（并发保护）。
  *
  * 为什么需要锁：MCP server 可能被多个客户端各拉起一个进程（Claude Desktop + CLI + 编辑器插件），
  * 它们共享同一个 BB_HOME。原子写（tmp+rename）保证“不会读到撕裂文件”，但两个进程

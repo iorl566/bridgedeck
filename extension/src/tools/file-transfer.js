@@ -17,7 +17,7 @@ const DEFAULT_UPLOAD_TIMEOUT_MS = 120000;
 /** elementFromPoint 落在目标自身/后代/祖先上才算“落点到达目标”。 */
 const DROP_POINT_REACHABLE = new Set(['self', 'descendant', 'ancestor']);
 
-/** 本地文件 URL 权限被关闭时的可操作提示（中文消息 + 0.7 基线 同款英文关键词，便于按文案检索）。 */
+/** 本地文件 URL 权限被关闭时的可操作提示（中文消息 + 英文关键词 Allow access to file URLs，便于按文案检索）。 */
 export const FILE_URL_ACCESS_MESSAGE =
   '上传本地文件需要浏览器扩展的「允许访问文件网址」权限（Allow access to file URLs）：请在扩展详情页开启后重试';
 export const FILE_URL_ACCESS_RECOVERY =
@@ -25,7 +25,7 @@ export const FILE_URL_ACCESS_RECOVERY =
 
 /**
  * 默认读 chrome.extension.isAllowedFileSchemeAccess()；Firefox、无该 API、或调用抛错时放行（fail-open），
- * 与 0.7 基线 upload.ts 的 hasFileUrlAccess 同口径。
+ * 与既有实现同口径。
  */
 async function defaultIsAllowedFileSchemeAccess() {
   try {
@@ -70,7 +70,7 @@ function directPathsOf(params) {
 /**
  * 本次上传是否可能把本地文件路径交给 CDP（决定要不要做文件 URL 权限预检）：
  * - drop 始终用本地路径；
- * - input 且所有文件都带内联 base64 → 走页面内 DataTransfer，不需要 file:// 权限（与 0.7 基线 跳过口径一致）；
+ * - input 且所有文件都带内联 base64 → 走页面内 DataTransfer，不需要 file:// 权限（与既有跳过口径一致）；
  * - 其余（只有路径 / 部分文件没有 base64）需要预检。
  */
 function needsFileUrlAccess(params) {
@@ -106,7 +106,7 @@ export function isFileAccessDenied(error) {
   return notAllowedCdpCode(error) !== null;
 }
 
-/** 文件 URL 权限错误：effect_state:none + 可恢复提示，绝不落成 E_INTERNAL（0.7 基线 #849/#851）。 */
+/** 文件 URL 权限错误：effect_state:none + 可恢复提示，绝不落成 E_INTERNAL。 */
 function fileAccessError({ reason, phase, mechanism, error }) {
   const code = error === undefined ? null : notAllowedCdpCode(error);
   return bridgeError('E_FORBIDDEN', FILE_URL_ACCESS_MESSAGE, {
@@ -280,7 +280,7 @@ export async function upload(params = {}, options = {}) {
   const dropPaths = directPathsOf(params);
   if (params.mode === 'drop' && !dropPaths.length) throw bridgeError('E_BAD_ARG', 'upload --mode drop 需要文件路径');
 
-  // 文件 URL 权限预检（0.7 基线 #849/#851）：只有会把本地路径交给 CDP 的上传才检查；
+  // 文件 URL 权限预检：只有会把本地路径交给 CDP 的上传才检查；
   // 必须在解析目标/派发任何 CDP 之前完成，拒绝/超时/取消时 0 次 CDP 调用。
   if (needsFileUrlAccess(params)) {
     const preflightMode = params.mode === 'drop';

@@ -96,7 +96,7 @@ export function createHelpCommand({ print, VERSION, loadSchemaInfo }) {
   get-html [--ref @eN | --selector css] [--out <file>]
   view [--grep <文本>] [--offset N] [--limit N]
   view <file> [--find <文本>] [--start-line N] [--line-count N]
-  read [--ref @eN | --selector css] [--all] [--fields-json '<...>'] [--closed-shadow-text <文本>] [--full] [--out <file>] [--overwrite]
+  read [--ref @eN | --selector css] [--all] [--fields-json '<...>'] [--closed-shadow-text <文本>] [--max-nodes N] [--max-bytes N] [--full] [--out <file>] [--overwrite]
   read 人类表格默认 8KiB（--full 取消；--out 写完整表格；--json 完整）
   extract discover [--max-targets N] [--preview-columns N] [--json] [--full]
   extract table|list --target <id> | --selector css [--item-selector css] [--fields-json <json>] [--full]

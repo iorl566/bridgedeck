@@ -1,6 +1,6 @@
 // src/redact.js —— 网络/调试证据脱敏（独立实现）
 //
-// F19（对齐 0.7.1 基线）：登录表单的密码字段名不只 password/passwd/pwd。部分站点
+// 登录表单的密码字段名不只 password/passwd/pwd。部分站点
 // 登录/注册表单只写 pass，账户/重置/注册表单还会出现 current_pass、userPass、
 // db-pass、pass1、new_password2、pass_confirmation 等组合写法。这里按“字段名分段”
 // 精确判定，既覆盖这些写法，也避免把 passport、bypass、pass_through、passes 这类
@@ -159,7 +159,7 @@ function redactJsonNode(node) {
 
 // 旧版文本回退按“词根结尾”命中：csrf_token / x-auth-token / my_secret / set-cookie 等
 // 以固定词根结尾的键都会脱敏（token_count、sessionCount 不结尾，仍保留）。
-// 这里保留该后缀行为，避免 F19 收窄 pass 时把既有 token/secret/cookie 文本脱敏弄丢。
+// 这里保留该后缀行为，避免收窄 pass 时把既有 token/secret/cookie 文本脱敏弄丢。
 const LEGACY_TEXT_SECRET_SUFFIX = /(?:password|passwd|pwd|token|secret|api_key|apikey|authorization|cookie|session|otp)$/i;
 
 // 非 JSON 文本里的键值对：裸键（可含路径/编码字符）或带引号的键，后接 : 或 =。

@@ -1,4 +1,4 @@
-// tests/unit/waterfall-attribution-deep.test.mjs —— W9-C：瀑布归因（queueing/TTFB/download）、
+// tests/unit/waterfall-attribution-deep.test.mjs —— 瀑布归因（queueing/TTFB/download）、
 // 慢请求阈值、流式不伪造完成、跨 frame 上卷、降级选择、以及 archive._waterfall 接线。
 import test from 'node:test';
 import assert from 'node:assert/strict';

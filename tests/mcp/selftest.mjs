@@ -178,56 +178,56 @@ check('包含 network_waterfall 工具', tools.some((tool) => tool.name === 'bro
 check('包含 pdf 工具', tools.some((tool) => tool.name === 'browser_pdf'));
 check('每个工具都有 inputSchema', tools.every((tool) => tool.inputSchema && tool.inputSchema.type === 'object'));
 
-// M6-P0①：兼容基线 MCP 直接动作入口（press/hover/select/drag/scroll_to/wheel/focus/blur、
+// 直接动作入口（press/hover/select/drag/scroll_to/wheel/focus/blur、
 // back/forward/reload/console、tracked session request_*、tab borrow/return）必须在
 // tools/list 里出现，且 schema/审批分级与 mcp/tool-policy.mjs 的派生一致。
-const M6_INPUT_TOOLS = ['browser_press', 'browser_hover', 'browser_select', 'browser_drag', 'browser_scroll_to', 'browser_wheel', 'browser_focus', 'browser_blur'];
-const M6_NAV_TOOLS = ['browser_back', 'browser_forward', 'browser_reload', 'browser_console'];
-const M6_REQUEST_TOOLS = ['browser_session_request_prepare', 'browser_session_request_status', 'browser_session_request_claim', 'browser_session_request_cancel'];
-const M6_TAB_TOOLS = ['browser_tab_borrow', 'browser_tab_return'];
-const M6_NEW_TOOLS = [...M6_INPUT_TOOLS, ...M6_NAV_TOOLS, ...M6_REQUEST_TOOLS, ...M6_TAB_TOOLS];
-// M6-P0②：剩余 MCP 动作入口（inspect:html / assist 4 个 action / session browsers+list）。
-const M6B_INSPECT_TOOLS = ['browser_inspect_html'];
-const M6B_ASSIST_TOOLS = ['browser_assist_emulate', 'browser_assist_request_help', 'browser_assist_operation_await', 'browser_assist_operation_cancel'];
-const M6B_SESSION_TOOLS = ['browser_session_browsers', 'browser_session_list'];
-const M6B_NEW_TOOLS = [...M6B_INSPECT_TOOLS, ...M6B_ASSIST_TOOLS, ...M6B_SESSION_TOOLS];
+const DIRECT_INPUT_TOOLS = ['browser_press', 'browser_hover', 'browser_select', 'browser_drag', 'browser_scroll_to', 'browser_wheel', 'browser_focus', 'browser_blur'];
+const DIRECT_NAV_TOOLS = ['browser_back', 'browser_forward', 'browser_reload', 'browser_console'];
+const DIRECT_REQUEST_TOOLS = ['browser_session_request_prepare', 'browser_session_request_status', 'browser_session_request_claim', 'browser_session_request_cancel'];
+const DIRECT_TAB_TOOLS = ['browser_tab_borrow', 'browser_tab_return'];
+const DIRECT_NEW_TOOLS = [...DIRECT_INPUT_TOOLS, ...DIRECT_NAV_TOOLS, ...DIRECT_REQUEST_TOOLS, ...DIRECT_TAB_TOOLS];
+// 剩余 MCP 动作入口（inspect:html / assist 4 个 action / session browsers+list）。
+const EXTRA_INSPECT_TOOLS = ['browser_inspect_html'];
+const EXTRA_ASSIST_TOOLS = ['browser_assist_emulate', 'browser_assist_request_help', 'browser_assist_operation_await', 'browser_assist_operation_cancel'];
+const EXTRA_SESSION_TOOLS = ['browser_session_browsers', 'browser_session_list'];
+const EXTRA_NEW_TOOLS = [...EXTRA_INSPECT_TOOLS, ...EXTRA_ASSIST_TOOLS, ...EXTRA_SESSION_TOOLS];
 const listedToolNames = new Set(tools.map((tool) => tool.name));
-const m6Tool = (name) => tools.find((tool) => tool.name === name);
+const toolByName = (name) => tools.find((tool) => tool.name === name);
 check('MCP 工具总数为 100（95 + snapshot/wait_for_navigation/screenshot_read/screenshot_release/record_await）', tools.length === 100, String(tools.length));
-check('包含 M6 输入工具（press/hover/select/drag/scroll_to/wheel/focus/blur）', M6_INPUT_TOOLS.every((name) => listedToolNames.has(name)));
-check('包含 M6 导航/观测工具（back/forward/reload/console）', M6_NAV_TOOLS.every((name) => listedToolNames.has(name)));
-check('包含 M6 tracked session 请求工具（prepare/status/claim/cancel）', M6_REQUEST_TOOLS.every((name) => listedToolNames.has(name)));
-check('包含 M6 tab 借用/归还工具（borrow/return）', M6_TAB_TOOLS.every((name) => listedToolNames.has(name)));
-check('包含 M6-P0② 剩余动作工具（inspect html / assist / session 查询）', M6B_NEW_TOOLS.every((name) => listedToolNames.has(name)));
-check('M6 新工具 inputSchema 都是封闭对象', [...M6_NEW_TOOLS, ...M6B_NEW_TOOLS].every((name) => {
-  const tool = m6Tool(name);
+check('包含直接输入工具（press/hover/select/drag/scroll_to/wheel/focus/blur）', DIRECT_INPUT_TOOLS.every((name) => listedToolNames.has(name)));
+check('包含直接导航/观测工具（back/forward/reload/console）', DIRECT_NAV_TOOLS.every((name) => listedToolNames.has(name)));
+check('包含 tracked session 请求工具（prepare/status/claim/cancel）', DIRECT_REQUEST_TOOLS.every((name) => listedToolNames.has(name)));
+check('包含 tab 借用/归还工具（borrow/return）', DIRECT_TAB_TOOLS.every((name) => listedToolNames.has(name)));
+check('包含剩余动作工具（inspect html / assist / session 查询）', EXTRA_NEW_TOOLS.every((name) => listedToolNames.has(name)));
+check('直接工具 inputSchema 都是封闭对象', [...DIRECT_NEW_TOOLS, ...EXTRA_NEW_TOOLS].every((name) => {
+  const tool = toolByName(name);
   return Boolean(tool) && tool.inputSchema.type === 'object' && tool.inputSchema.additionalProperties === false
     && tool.inputSchema.properties && typeof tool.inputSchema.properties === 'object';
 }));
-check('M6 新工具审批分级：输入/导航 mutate、console/request_status read', [
-  ...M6_INPUT_TOOLS, ...M6_REQUEST_TOOLS.filter((name) => name !== 'browser_session_request_status'),
+check('直接工具审批分级：输入/导航 mutate、console/request_status read', [
+  ...DIRECT_INPUT_TOOLS, ...DIRECT_REQUEST_TOOLS.filter((name) => name !== 'browser_session_request_status'),
   'browser_tab_borrow', 'browser_tab_return', 'browser_back', 'browser_forward', 'browser_reload',
 ].every((name) => {
-  const tool = m6Tool(name);
+  const tool = toolByName(name);
   return Boolean(tool) && tool._meta && tool._meta['browser-bridge/policy'] && tool._meta['browser-bridge/policy'].tier === 'mutate';
 }) && ['browser_console', 'browser_session_request_status'].every((name) => {
-  const tool = m6Tool(name);
+  const tool = toolByName(name);
   return Boolean(tool) && tool._meta && tool._meta['browser-bridge/policy'] && tool._meta['browser-bridge/policy'].tier === 'read';
 }));
-check('M6-P0② 新工具审批分级：emulate/request_help/operation_cancel mutate、inspect_html/operation_await/browsers/list read',
+check('剩余动作工具审批分级：emulate/request_help/operation_cancel mutate、inspect_html/operation_await/browsers/list read',
   ['browser_assist_emulate', 'browser_assist_request_help', 'browser_assist_operation_cancel'].every((name) => {
-    const tool = m6Tool(name);
+    const tool = toolByName(name);
     return Boolean(tool) && tool._meta && tool._meta['browser-bridge/policy'] && tool._meta['browser-bridge/policy'].tier === 'mutate';
   }) && ['browser_inspect_html', 'browser_assist_operation_await', 'browser_session_browsers', 'browser_session_list'].every((name) => {
-    const tool = m6Tool(name);
+    const tool = toolByName(name);
     return Boolean(tool) && tool._meta && tool._meta['browser-bridge/policy'] && tool._meta['browser-bridge/policy'].tier === 'read';
   }));
-check('M6-P0② request_help 必填 reason', (() => {
-  const tool = m6Tool('browser_assist_request_help');
+check('request_help 必填 reason', (() => {
+  const tool = toolByName('browser_assist_request_help');
   return Boolean(tool) && Array.isArray(tool.inputSchema.required) && tool.inputSchema.required.includes('reason');
 })());
-check('M6 新工具带审批分级与超时元数据', M6_NEW_TOOLS.every((name) => {
-  const tool = m6Tool(name);
+check('直接工具带审批分级与超时元数据', DIRECT_NEW_TOOLS.every((name) => {
+  const tool = toolByName(name);
   const policy = tool && tool._meta && tool._meta['browser-bridge/policy'];
   return Boolean(policy) && typeof policy.timeoutMs === 'number' && policy.timeoutMs > 0
     && ['none', 'confirm', 'mandatory'].includes(policy.approvalGrade);
@@ -255,7 +255,7 @@ const ping = await rpc('ping', {});
 check('ping 返回空结果', ping.result && Object.keys(ping.result).length === 0);
 
 // ---------------------------------------------------------------------------
-// 第十批-B：信封层边界 / 协议版本协商 / completion / 新能力声明
+// 信封层边界 / 协议版本协商 / completion / 新能力声明
 // ---------------------------------------------------------------------------
 check('initialize 声明 completions 能力', Boolean(init.result && init.result.capabilities && init.result.capabilities.completions));
 check('initialize 声明 wire 扩展（batch=false / 默认协议版本）', Boolean(init.result.capabilities.experimental['browser-bridge/wire'])
@@ -264,7 +264,7 @@ check('initialize 声明 wire 扩展（batch=false / 默认协议版本）', Boo
   && init.result.capabilities.experimental['browser-bridge/wire'].jsonrpc === '2.0',
   JSON.stringify(init.result.capabilities.experimental['browser-bridge/wire'] && init.result.capabilities.experimental['browser-bridge/wire'].defaultProtocolVersion));
 const newExperimentalKeys = ['browser-bridge/list-pagination', 'browser-bridge/resource-index', 'browser-bridge/approval', 'browser-bridge/error-map', 'browser-bridge/completions'];
-check('initialize 声明第十批-B 的五个扩展能力', newExperimentalKeys.every((key) => Boolean(init.result.capabilities.experimental[key]))
+check('initialize 声明五个扩展能力', newExperimentalKeys.every((key) => Boolean(init.result.capabilities.experimental[key]))
   && init.result.capabilities.experimental['browser-bridge/error-map'].metaKey === 'browser-bridge/error',
   JSON.stringify(newExperimentalKeys.filter((key) => !init.result.capabilities.experimental[key])));
 check('initialize 声明 resources.listPagination', Boolean(init.result.capabilities.resources.listPagination)
@@ -344,7 +344,7 @@ check('通知不回帧（未知通知静默忽略）', gotPingAfterNotifications
   && framesAfterNotifications[0].id === 503, JSON.stringify(framesAfterNotifications.map((message) => message.id)));
 
 // ---------------------------------------------------------------------------
-// W4-A：工具分级 / annotations / 审批 / 运行时参数校验
+// 工具分级 / annotations / 审批 / 运行时参数校验
 // ---------------------------------------------------------------------------
 check('initialize 声明 resources 能力', Boolean(init.result && init.result.capabilities && init.result.capabilities.resources));
 check('initialize 声明 prompts 能力', Boolean(init.result && init.result.capabilities && init.result.capabilities.prompts));
@@ -360,7 +360,7 @@ check('browser_observe 是 readOnly', observeTool && observeTool.annotations.rea
 check('browser_evaluate 是 destructive', evaluateTool && evaluateTool.annotations.destructiveHint === true && evaluateTool.annotations.readOnlyHint === false);
 check('没有工具同时 readOnly 与 destructive', tools.every((tool) => !(tool.annotations.readOnlyHint && tool.annotations.destructiveHint)));
 
-// 第十批-B：审批分级（none/confirm/mandatory）与顶层分级统计
+// 审批分级（none/confirm/mandatory）与顶层分级统计
 const gradeOf = (name) => {
   const tool = tools.find((row) => row.name === name);
   return tool && tool._meta['browser-bridge/policy'].approvalGrade;
@@ -406,7 +406,7 @@ const readOnlyCall = await rpc('tools/call', { name: 'browser_observe', argument
 check('read 工具不需要审批（直接执行到 daemon）', readOnlyCall.result && readOnlyCall.result.isError === true && String(readOnlyCall.result.content[0].text).includes('E_DAEMON'));
 
 // ---------------------------------------------------------------------------
-// W4-A：resources（只读、按需；技能文档真实读盘）
+// resources（只读、按需；技能文档真实读盘）
 // ---------------------------------------------------------------------------
 const resources = await rpc('resources/list', {});
 const resourceList = (resources.result && resources.result.resources) || [];
@@ -439,7 +439,7 @@ check('resources/templates/list 暴露观察快照模板', templateList.some((it
 check('resources/templates/list 暴露调试 journal 模板', templateList.some((item) => item.uriTemplate === 'bridge://debug/journal/{session}'));
 
 // ---------------------------------------------------------------------------
-// W7-C：resources/subscribe 变更推送（能力升级：subscribe=true；旧版是 -32601）
+// resources/subscribe 变更推送（能力升级：subscribe=true；旧版是 -32601）
 // ---------------------------------------------------------------------------
 const staticSubscribe = await rpc('resources/subscribe', { uri: 'bridge://protocol/summary' });
 const staticSubMeta = staticSubscribe.result && staticSubscribe.result._meta && staticSubscribe.result._meta['browser-bridge/subscription'];
@@ -485,7 +485,7 @@ check('无快照时 debug/journal/latest 返回 -32002', missingJournal.error &&
 const unknownResource = await rpc('resources/read', { uri: 'bridge://nope' });
 check('未知 resource 返回 -32002', unknownResource.error && unknownResource.error.code === -32002);
 
-// 第十批-B：resources/list 行级分页 / 过滤 / 索引 / 新鲜度
+// resources/list 行级分页 / 过滤 / 索引 / 新鲜度
 const listPageOne = await rpc('resources/list', { limit: 2 });
 const listPageOneMeta = listPageOne.result._meta['browser-bridge/resources'];
 check('resources/list 支持 limit 行级分页并给出 nextCursor', listPageOne.result.resources.length === 2
@@ -532,7 +532,7 @@ const badUri = await rpc('resources/read', { uri: 42 });
 check('非字符串资源 URI 返回 -32602', badUri.error && badUri.error.code === -32602);
 
 // ---------------------------------------------------------------------------
-// W5-A：prompts 深化（HAR/网络诊断/长截图恢复/视频校验 + 枚举校验）
+// prompts 深化（HAR/网络诊断/长截图恢复/视频校验 + 枚举校验）
 // ---------------------------------------------------------------------------
 const prompts = await rpc('prompts/list', {});
 const promptList = (prompts.result && prompts.result.prompts) || [];
@@ -566,7 +566,7 @@ check('prompts/get 未知 prompt 返回 -32602', unknownPrompt.error && unknownP
 const unknownPromptArg = await rpc('prompts/get', { name: 'browser_task_brief', arguments: { task: 'x', extra: 'y' } });
 check('prompts/get 拒绝未声明参数', unknownPromptArg.error && unknownPromptArg.error.code === -32602 && unknownPromptArg.error.message.includes('extra'));
 
-// 第十批-B：prompts/list 行级分页 + prompts 汇总 _meta
+// prompts/list 行级分页 + prompts 汇总 _meta
 const promptsPageOne = await rpc('prompts/list', { limit: 3 });
 check('prompts/list 支持 limit 分页', promptsPageOne.result.prompts.length === 3
   && typeof promptsPageOne.result.nextCursor === 'string'
@@ -576,7 +576,7 @@ const promptNames = [...promptsPageOne.result.prompts, ...promptsPageTwo.result.
 check('prompts/list 续读不重复', promptNames.length === new Set(promptNames).size && promptNames.length === 6);
 
 // ---------------------------------------------------------------------------
-// W6-C / W7-C：MCP 深度收口（进度通知 / 取消 / 资源快照持久化 / 订阅推送）
+// MCP 深度收口（进度通知 / 取消 / 资源快照持久化 / 订阅推送）
 // ---------------------------------------------------------------------------
 check('initialize 的 resources 能力升级为 subscribe=true', init.result.capabilities.resources.subscribe === true
   && init.result.capabilities.resources.listChanged === false);
@@ -613,7 +613,7 @@ const statusWithDaemon = await rpc('tools/call', { name: 'browser_status', argum
 check('fake daemon 接入后 browser_status 成功', statusWithDaemon.result && statusWithDaemon.result.isError === false
   && JSON.parse(statusWithDaemon.result.content[0].text).daemon === 'fake');
 
-// M6-P0②：新工具必须分发到既有 RPC 名称（不新增未实现 RPC），并把上游/协议风格入参换算正确。
+// 新工具必须分发到既有 RPC 名称（不新增未实现 RPC），并把外部工具/协议风格入参换算正确。
 const lastRequestOf = (method) => daemonState.requests.filter((request) => request.method === method).at(-1) || null;
 const inspectHtmlCall = await rpc('tools/call', { name: 'browser_inspect_html', arguments: { ref: '@e1' } });
 check('browser_inspect_html 分发到 get-html（ref + 会话注入）', Boolean(inspectHtmlCall.result && inspectHtmlCall.result.isError === false)
@@ -684,7 +684,7 @@ const savedSnapshot = fs.existsSync(snapshotFile) ? JSON.parse(fs.readFileSync(s
 check('快照文件带 version/label/entries', Boolean(savedSnapshot && savedSnapshot.version === 1 && savedSnapshot.label === 'observation'
   && savedSnapshot.entries.some((entry) => entry.key === 's-fake')), savedSnapshot ? String(savedSnapshot.entries.length) : 'none');
 
-// W7-C：快照更新推送 —— 订阅的会话级 URI 与 latest 别名都应收到 notifications/resources/updated。
+// 快照更新推送 —— 订阅的会话级 URI 与 latest 别名都应收到 notifications/resources/updated。
 const updatedNotifications = notifications.filter((message) => message.method === 'notifications/resources/updated');
 const updatedUris = updatedNotifications.map((message) => message.params && message.params.uri);
 check('快照更新推送 notifications/resources/updated', updatedUris.includes('bridge://observation/s-fake')
@@ -696,7 +696,7 @@ check('更新通知带 uri 与来源元数据', updatedNotifications.length >= 2
 check('工具响应 _meta 记录已推送 URI', Boolean(progressResponse.result._meta['browser-bridge/resource-updates'])
   && progressResponse.result._meta['browser-bridge/resource-updates'].uris.includes('bridge://observation/s-fake'));
 
-// 第十批-B：观察快照的新鲜度分级（read 与 list 两个面）
+// 观察快照的新鲜度分级（read 与 list 两个面）
 const observationRead = await rpc('resources/read', { uri: 'bridge://observation/latest' });
 const observationMeta = observationRead.result && observationRead.result._meta && observationRead.result._meta['browser-bridge/resource'];
 check('观察快照 read 带新鲜度状态与动作', Boolean(observationMeta)
@@ -763,7 +763,7 @@ const pingAfterUnknownCancel = await rpc('ping', {});
 check('取消未知请求不报错且不阻塞', pingAfterUnknownCancel.result && Object.keys(pingAfterUnknownCancel.result).length === 0);
 
 // ---------------------------------------------------------------------------
-// 第十一批-C：resource graph / 订阅差量 / prompt 版本 / 审批硬审计 / 恢复剧本
+// resource graph / 订阅差量 / prompt 版本 / 审批硬审计 / 恢复剧本
 // ---------------------------------------------------------------------------
 const experimental = init.result.capabilities.experimental;
 const newCapabilityKeys = [
@@ -774,7 +774,7 @@ const newCapabilityKeys = [
   'browser-bridge/approval-audit',
   'browser-bridge/recovery-playbook',
 ];
-check('initialize 声明第十一批-C 的六个扩展能力', newCapabilityKeys.every((key) => Boolean(experimental[key])),
+check('initialize 声明六个扩展能力', newCapabilityKeys.every((key) => Boolean(experimental[key])),
   JSON.stringify(newCapabilityKeys.filter((key) => !experimental[key])));
 check('resource-graph 声明节点/边/模板', experimental['browser-bridge/resource-graph'].edgeTypes.includes('session-sibling')
   && experimental['browser-bridge/resource-graph'].edgeTypes.includes('latest-shadow')
@@ -902,7 +902,7 @@ check('tools/list 带审批硬审计摘要与账本状态', Boolean(riskMeta)
   && riskMeta.byEscalation.mandatory === 1
   && riskMeta.receipt.metaKey === 'browser-bridge/approval-receipt',
   JSON.stringify(riskMeta && { byBand: riskMeta.byBand, ledger: riskMeta.ledger && riskMeta.ledger.size }));
-check('审批账本已记录本轮需要审批的调用', riskMeta.ledger.size >= 2
+check('审批账本已记录需要审批的调用', riskMeta.ledger.size >= 2
   && typeof riskMeta.ledger.headHash === 'string'
   && riskMeta.ledger.headHash.length === 64,
   String(riskMeta.ledger.size));

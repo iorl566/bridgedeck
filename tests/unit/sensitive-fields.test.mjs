@@ -1,4 +1,4 @@
-// F17（0.7.1 对齐 #17）：显示密码后的文本输入仍按密码脱敏。
+// 显示密码后的文本输入仍按密码脱敏。
 // 覆盖三层同口径实现：扩展侧 ESM helper、page-lib 的 10-state-util 分块、record-capture 内容脚本；
 // 以及 DOMSnapshot facts 的 value 遮蔽。纯 Node，不启动浏览器。
 import test from 'node:test';
@@ -16,7 +16,7 @@ import { isPasswordFieldName } from '../../extension/src/redact.js';
 const partPath = new URL('../../extension/injected/parts/10-state-util.part', import.meta.url);
 const recordPath = new URL('../../extension/content/record-capture.js', import.meta.url);
 const extractPath = new URL('../../extension/injected/parts/70-extract.part', import.meta.url);
-const opsPath = new URL('../../extension/src/ops.js', import.meta.url);
+const opsPath = new URL('../../extension/src/lib/record-injected-recorder.js', import.meta.url);
 const partSource = readFileSync(partPath, 'utf8');
 const recordSource = readFileSync(recordPath, 'utf8');
 const extractSource = readFileSync(extractPath, 'utf8');
@@ -50,7 +50,7 @@ class FakeElement {
   setAttribute(name, value) { this._attrs[name] = String(value); }
 }
 
-/** 从 page-lib 分块切出 F17 helper + sensitiveField，注入 MutationObserver/Element/document 桩。 */
+/** 从 page-lib 分块切出敏感字段 helper + sensitiveField，注入 MutationObserver/Element/document 桩。 */
 function loadPageLibSensitiveField() {
   const slice = sliceBetween(partSource, 'const formerPasswordFields = new WeakSet();', '// 稳定 ref');
   let observerCallback = null;
@@ -79,7 +79,7 @@ function loadRecordCaptureHelpers() {
   return factory();
 }
 
-/** 从 ops.js 的注入式 recorder 切出敏感判定与展示名 helper（不执行 recorderFunc 主体）。 */
+/** 从注入式 recorder 模块切出敏感判定与展示名 helper（不执行 recorderFunc 主体）。 */
 function loadOpsRecorderHelpers() {
   const sensitiveBlock = sliceBetween(opsSource, '// <sensitive-field>', '// </sensitive-field>');
   const displayBlock = sliceBetween(opsSource, '// <display-text>', '// </display-text>');
@@ -160,7 +160,7 @@ test('sensitiveFieldName：password/passwd/passcode/pwd 与复合词命中，pas
   assert.equal(sensitiveFieldName('', 'byPass'), false);
 });
 
-test('与 F19 evidence 的 isPasswordFieldName 在共享字段名上一致（password 子串是 F17 的有意超集）', () => {
+test('与 evidence 的 isPasswordFieldName 在共享字段名上一致（password 子串是有意超集）', () => {
   const shared = [
     'password',
     'passwd',
@@ -195,7 +195,7 @@ test('与 F19 evidence 的 isPasswordFieldName 在共享字段名上一致（pas
   for (const name of shared) {
     assert.equal(sensitiveFieldName(name, ''), isPasswordFieldName(name), 'name=' + name);
   }
-  // F17 按基线 #17 的“name/id 含 password 子串”：passwordless / mypassword 也当密码字段。
+  // 按“name/id 含 password 子串”的规则：passwordless / mypassword 也当密码字段。
   assert.equal(sensitiveFieldName('passwordless', ''), true);
   assert.equal(sensitiveFieldName('mypassword', ''), true);
 });
@@ -367,7 +367,7 @@ test('record-capture nameOf/textOf：图标字形剥离，图标-only 控件回�
   assert.equal(recorder.textOf(input), 'Alice');
 });
 
-// ---------- extract 表格 cellText（F17：单元格内 input/textarea 与 read 同口径） ----------
+// ---------- extract 表格 cellText（单元格内 input/textarea 与 read 同口径） ----------
 
 function loadExtractCellText() {
   const block = sliceBetween(extractSource, 'function applyTextTransform(el, text) {', 'function rowIsHeader(row) {');

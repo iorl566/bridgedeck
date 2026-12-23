@@ -627,11 +627,11 @@ try {
   let textboxRef = null;
   let buttonRef = null;
   await check('5. observe 输出语义树与 @eN ref', async () => {
-    // 0.7.1 #15 回归：open/导航后的首次 observe 必须带实时 url/title（observeFrames 曾漏返回顶层元数据）。
+    // 回归：open/导航后的首次 observe 必须带实时 url/title（observeFrames 曾漏返回顶层元数据）。
     const first = expectOk(await cliJson(['observe', '--session', sessionId]), 'observe (first)');
     assert(first.url === pageUrl, '首次 observe 的 url 不对：' + JSON.stringify({ url: first.url, title: first.title }));
     assert(typeof first.title === 'string' && first.title.includes('E2E 夹具页'), '首次 observe 缺 title：' + JSON.stringify({ url: first.url, title: first.title }));
-    // 0.7.1 #1/#2：observe --find / --start-line 只裁剪展示文本，不改变缓存与全量。
+    // observe --find / --start-line 只裁剪展示文本，不改变缓存与全量。
     const found = expectOk(await cliJson(['observe', '--session', sessionId, '--find', 'E2E 夹具页', '--context-lines', '1']), 'observe --find');
     assert(found.search && found.search.totalMatches >= 1, 'observe --find 未命中：' + JSON.stringify(found.search));
     assert(Array.isArray(found.matchedLines) && found.matchedLines.length >= 1, 'observe --find 缺 matchedLines');
@@ -4344,7 +4344,7 @@ try {
     return 'streamed=' + buffer.length + 'B height=' + (streamed.height || '?');
   });
 
-  // ---------------------------------------------------------------- 第十二批 A：深层子系统扩围
+  // ---------------------------------------------------------------- 深层子系统扩围
   // 全部走真实 CLI/daemon/Edge：network/debug replay、status 兼容证据、daemon batch/lease、
   // status --views、HAR 自检、video 持久化、longshot 分片恢复。扩展未产出的加法字段
   // 在断言里按“有证据就必须一致”处理，保证 JS 基线（含 replay/persist/shard 接线）全量校验。

@@ -555,7 +555,7 @@ export const area = {
         } catch (caught) {
           error = caught;
         }
-        // 0.7 对齐：预写失败必须 fail-closed（不再保留 active 条目继续派发）。
+        // 预写失败必须 fail-closed（不再保留 active 条目继续派发）。
         assert(error, 'WAL 追加失败必须 fail-closed 抛错');
         assertEqual(error.code, 'E_LEDGER_WAL_IO', 'fail-closed 错误码不符');
         assertEqual(error.data && error.data.reason, 'intent_wal_write_failed', 'fail-closed reason 不符');

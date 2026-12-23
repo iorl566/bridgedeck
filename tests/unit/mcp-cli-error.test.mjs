@@ -1,6 +1,6 @@
 // tests/unit/mcp-cli-error.test.mjs —— MCP 走 CLI 子进程时的错误信封解析测试。
 //
-// 背景（reports/gap/mcp.json: MCP-ERR，P0）：runCliJson 用 promisify(execFile)，CLI 退出 2
+// 背景：runCliJson 用 promisify(execFile)，CLI 退出 2
 // 时 execFile 直接 reject，stdout 里的 {"ok":false,"error":{code,hint,usage}} 被丢掉，
 // MCP 只看到数字 code=2，恢复剧本按未知码走。
 // 覆盖：完整信封全字段保留 / stdout 非 JSON 时兜底 message 不超长 / ok:true 不误判为失败 /

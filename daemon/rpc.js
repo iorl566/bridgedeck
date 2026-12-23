@@ -1,6 +1,6 @@
 // daemon/rpc.js —— POST /rpc 入口（从 server 拆出）。
 //
-// 通用取消（兼容目标 `cancel { rpc_id }`）：请求体里的 rpc_id / rpcId / id 会作为调用方
+// 通用取消（`cancel { rpc_id }`）：请求体里的 rpc_id / rpcId / id 会作为调用方
 // 视角的 rpc id 进入 request-context，daemon→扩展 的 in-flight 条目会记住它，
 // 于是另一个 `cancel { rpc_id }` 请求能精确找到并转发取消。
 import { runWithRpcId } from './request-context.js';
@@ -29,7 +29,7 @@ return async function handleRpcRequest(req, res) {
   const method = typeof message.method === 'string' ? message.method : '';
   const params = message.params && typeof message.params === 'object' ? message.params : {};
   const timeoutMs = Number(message.timeoutMs) > 0 ? Number(message.timeoutMs) : DEFAULT_TIMEOUT_MS;
-  // 调用方 rpc id：兼容目标 用 rpc_id；兼容 JSON-RPC 习惯的 rpcId/id。
+  // 调用方 rpc id：rpc_id；也兼容 JSON-RPC 习惯的 rpcId/id。
   const rpcId = message.rpc_id !== undefined ? message.rpc_id
     : (message.rpcId !== undefined ? message.rpcId : message.id);
 

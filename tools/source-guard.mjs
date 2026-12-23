@@ -38,7 +38,7 @@ if (problems.length) {
 console.log('source guard: clean (' + files.length + ' files)');
 
 // ---------------------------------------------------------------------------
-// 协议生成物同步守卫（W4-C）：docs/PROTOCOL-METHODS.md 的方法索引/特性门表/状态机表
+// 协议生成物同步守卫：docs/PROTOCOL-METHODS.md 的方法索引/特性门表/状态机表
 // 只能由 tools/gen-protocol.mjs 从 lib/method-catalog.mjs 生成；“docs 更新只允许该生成表”。
 // 这里调用生成器的 --check（只比对、不写文件）：任何手改/漏生成/生成器漂移 → fail。
 // ---------------------------------------------------------------------------
@@ -96,7 +96,7 @@ for (const name of TEXT_FILES) {
   const full = path.join(ROOT, name);
   if (fs.existsSync(full)) textFiles.push(full);
 }
-// Round 63 (task-164): the 0.4 product documentation is a shipped surface too, so it
+// The 0.4 product documentation is a shipped surface too, so it
 // joins the same UTF-8/U+FFFD scan. Only the product docs are added: 0.3.0 is frozen,
 // `dist/` and `ref/` are out of scope, and 0.4/STATUS.md & friends are working notes
 // that legitimately quote mojibake examples, so they are not in the mojibake set below.
@@ -120,7 +120,7 @@ for (const dir of DOC_ROOTS_04) {
 }
 textFiles.push(...docFiles04);
 
-// Round 63 (task-166): 0.4 的 `*.test.mjs` 也是发布树的一部分，但 `TEXT_ROOTS` 不含 `0.4/`，
+// 0.4 的 `*.test.mjs` 也是发布树的一部分，但 `TEXT_ROOTS` 不含 `0.4/`，
 // 所以 `0.4/packages/browser-adapter/test/fill.test.mjs` 的一个测试名被 GBK 回写后（非法 UTF-8）
 // 门禁完全抓不到。这里把 0.4 下所有 `*.test.mjs` 加进同一个严格 UTF-8 / U+FFFD 扫描集。
 // 只做编码检查，不加 mojibake 启发式：测试文件里可能有**有意**引用乱码/损坏字节的夹具。

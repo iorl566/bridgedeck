@@ -1,4 +1,4 @@
-// lib/video-frame-reconcile.js —— 视频录制的时间轴帧级对账（纯函数；第十一批-E）。
+// lib/video-frame-reconcile.js —— 视频录制的时间轴帧级对账（纯函数）。
 //
 // 背景：视频录制（video.js + offscreen MediaRecorder + OPFS 分片）只记“分片字节/时长”，
 // 崩溃或掉帧后调用方看到的是“duration 变短/分片数变少”，拿不到“丢在哪个时间段、时间戳是否

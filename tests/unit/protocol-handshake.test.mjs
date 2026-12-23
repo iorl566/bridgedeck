@@ -34,7 +34,7 @@ test('握手决策：当前/更高 minor accept；基线走兼容窗口 accept�
   assert.ok(current.steps.length >= 1);
 
   const baseline = negotiateHandshake(PROTOCOL_BASELINE);
-  assert.equal(baseline.decision, 'accept', '1.9 处于兼容基线内');
+  assert.equal(baseline.decision, 'accept', '1.9 处于最低兼容协议内');
   assert.equal(baseline.severity, 'warn');
   assert.equal(baseline.peerBand, 'baseline');
   assert.equal(baseline.sameMajor, false, '1.9→2.0 跨 major，但仍在兼容窗口');
@@ -59,7 +59,7 @@ test('握手决策：当前/更高 minor accept；基线走兼容窗口 accept�
     assert.equal(result.severity, 'fatal');
     assert.equal(result.known, true);
     assert.equal(result.sameMajor, false);
-    assert.match(result.reason, /低于兼容基线/);
+    assert.match(result.reason, /低于最低兼容协议/);
     assert.ok(result.steps.some((step) => step.includes('1.9')));
   }
 
@@ -115,7 +115,7 @@ test('握手通过 ≠ 所有调用可用：1.9 基线 accept 后 floor 已满�
 
 test('自定义 daemon 版本：对端 1.9 对 daemon 2.0 属于兼容窗口 accept，未来 major 仍 reject', () => {
   const report = negotiateHandshake('1.9', '2.0');
-  assert.equal(report.decision, 'accept', '1.9 是兼容基线，跨 major 仍可连接');
+  assert.equal(report.decision, 'accept', '1.9 是最低兼容协议，跨 major 仍可连接');
   assert.equal(report.sameMajor, false);
   assert.equal(report.severity, 'warn');
   assert.equal(report.daemon, '2.0');

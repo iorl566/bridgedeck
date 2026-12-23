@@ -1,4 +1,4 @@
-// debugger attach 硬超时与迟到完成 fencing（reports/gap/global.json A02）。
+// debugger attach 硬超时与迟到完成 fencing。
 // chrome.debugger.attach 用永不 resolve 的桩模拟挂起，验证：
 //   1) attach 到点 reject E_TIMEOUT，并尝试 detach；
 //   2) attachInFlight 不残留，同一 tab 之后还能重新发起 attach；

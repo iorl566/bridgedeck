@@ -1,6 +1,6 @@
-// tests/unit/ext-param-consumption.test.mjs —— R11：扩展侧真消费 4 组协议参数（不是只声明）。
+// tests/unit/ext-param-consumption.test.mjs —— 扩展侧真消费 4 组协议参数（不是只声明）。
 //
-// R10 已经让 MCP 把协议参数真转发到扩展；R11 要求在**扩展侧**把它们消费掉。本文件锁定：
+// MCP 已把协议参数真转发到扩展；本文件要求**扩展侧**真正消费它们。锁定：
 //   1) evaluate.awaitPromise / returnByValue → evalByCdp → Runtime.evaluate
 //      （默认 true/true 保持既有行为；returnByValue:false 的 objectId 按 remote object
 //      读取路径取值，读不出来给结构化 E_JS_ERROR，绝不把 objectId 当结果值）；

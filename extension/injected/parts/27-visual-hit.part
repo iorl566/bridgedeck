@@ -3,7 +3,7 @@
   const STACKING_ANCESTOR_LIMIT = 40;
 
   // ---------- 堆叠上下文：负 z-index 装饰背景不是遮挡前景 ----------
-  // 与 0.6 基线 packages/vom/src/layers.ts 的 isBehindPageNormalFlow 同口径：
+  // isBehindPageNormalFlow 口径：
   // - html/body/main 文档壳永远不算遮挡前景；
   // - 根堆叠上下文里的负 z-index 定位元素（及其在负 z-index 堆叠上下文里的后代）画在正常流之后；
   // - 但 z-index:-1 背景包在正 z-index 模态壳里时，画在模态壳的层级上，仍可遮挡。
@@ -237,16 +237,10 @@
       // 它们矩形看着正常，但该点上最上层的元素不是它，按它算坐标会打到空气。
       const cx = Math.min(vw - 1, Math.max(0, rect.left + rect.width / 2));
       const cy = Math.min(vh - 1, Math.max(0, rect.top + rect.height / 2));
-      let top = null;
-      try {
-        top = document.elementFromPoint(cx, cy);
-      } catch {
-        top = null;
-      }
+      // 影子树候选需逐层取最深命中，并按组合树判断归属。
+      const top = deepElementFromPoint(cx, cy);
       if (!top) return;
-      const hitSelf = top === el
-        || (el.contains && el.contains(top))
-        || (top.contains && top.contains(el));
+      const hitSelf = composedHitRelation(el, top) !== 'none';
       if (!hitSelf) return;
       seen.add(el);
       const index = out.length + 1;
@@ -297,7 +291,7 @@
     const x = Number(args && args.x);
     const y = Number(args && args.y);
     if (!Number.isFinite(x) || !Number.isFinite(y)) return pageError('E_BAD_ARG', 'hitAt 需要 x/y');
-    const el = document.elementFromPoint(x, y);
+    const el = deepElementFromPoint(x, y);
     if (!el) return { hit: false, reason: 'none' };
     const style = getComputedStyle(el);
     const rect = el.getBoundingClientRect();
@@ -311,8 +305,7 @@
     let matches = null;
     if (Number.isFinite(expectedIndex)) {
       const target = getVisualState().candidates.get(expectedIndex);
-      matches = Boolean(target)
-        && (target === el || (target.contains && target.contains(el)) || (el.contains && el.contains(target)));
+      matches = Boolean(target) && composedHitRelation(target, el) !== 'none';
     }
     return {
       hit: true,

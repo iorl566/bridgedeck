@@ -1,4 +1,4 @@
-// tests/unit/har-merge-deep.test.mjs —— W9-C：多 HAR 合并（去重/时间归一/冲突裁决）、
+// tests/unit/har-merge-deep.test.mjs —— 多 HAR 合并（去重/时间归一/冲突裁决）、
 // 结构化校验（pages/pageTimings/entries/timings）、失败可解释、往返一致性。
 import test from 'node:test';
 import assert from 'node:assert/strict';

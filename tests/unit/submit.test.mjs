@@ -4,7 +4,7 @@ import { createSubmit } from '../../daemon/submit.js';
 import { runInQueues } from '../../daemon/route-queue.js';
 
 /**
- * C#12 后 begin/settle 由 route-queue 在队列临界区内调用：测试里的 routeExtension 必须像真实
+ * begin/settle 由 route-queue 在队列临界区内调用：测试里的 routeExtension 必须像真实
  * 实现一样走 runInQueues（否则钩子永远不会被调用，WAL 不会落账）。
  */
 function make(overrides = {}) {

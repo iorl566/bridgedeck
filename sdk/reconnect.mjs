@@ -1,6 +1,6 @@
 // sdk/reconnect.mjs —— Node SDK 的传输重连策略（状态机 / 退避 / 重连编排）。
 //
-// 目标（第十一批-C ⑤：Node client 传输/重连）：
+// 目标（Node client 传输/重连）：
 //   sdk/mcp-client.mjs 之前只支持“一次性连接”：server 子进程退出、连接被半开管道拖死、
 //   机器休眠后 ws/pipe 断开，调用方只能自己重新 new 一个 client 并手动重放握手/订阅。
 //   本模块把重连拆成可测试的三层：

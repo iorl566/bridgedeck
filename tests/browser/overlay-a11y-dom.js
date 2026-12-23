@@ -1,4 +1,4 @@
-// tests/browser/overlay-a11y-w5e.js —— 真实 Chromium DOM：浮层 a11y 收口 + 动态文案 12 语言。
+// tests/browser/overlay-a11y-dom.js —— 真实 Chromium DOM：浮层 a11y 收口 + 动态文案 12 语言。
 //
 // 只读使用 extension/src 的浮层渲染函数（序列化方式与 chrome.scripting.executeScript 一致），
 // 验证：
@@ -45,7 +45,7 @@ let manualFrames = 0;
 let lastReply = null;
 globalThis.chrome = {
   runtime: {
-    id: 'overlay-a11y-w5e',
+    id: 'overlay-a11y-dom',
     sendMessage(message, callback) {
       messages.push(message);
       const reply = { ok: true, frames: (manualFrames += 1) };
@@ -257,7 +257,7 @@ test('help：折叠后焦点离开隐藏的留言框，aria-expanded 同步', ()
 // ── 4. 接管浮层：region/status、Esc 收起/展开、动作播报、动态标签 ──
 test('takeover：region/aria-live、Esc 收起与展开、暂停/停止播报', () => {
   const a11y = overlayA11yTexts('zh');
-  installTakeover({ sessionId: 'w5e', mode: 'ready', paused: false }, 'zh', takeoverVersion++, OVERLAY_THEME, overlayTexts('zh'), a11y);
+  installTakeover({ sessionId: 'a11y', mode: 'ready', paused: false }, 'zh', takeoverVersion++, OVERLAY_THEME, overlayTexts('zh'), a11y);
   const host = document.querySelector('[data-bb-ui="takeover"]');
   assert(host, '接管浮层未创建');
   assert(host.getAttribute('aria-keyshortcuts') === 'Escape', '接管浮层缺 Escape 快捷键声明');
@@ -296,7 +296,7 @@ test('takeover：12 语言 aria-label 与 Esc 提示都来自动态文案', () =
     // 接管浮层的“同一宿主只更新状态”语义会让语言切换复用旧文案：先摘掉宿主再渲染。
     document.querySelector('[data-bb-ui="takeover"]')?.remove();
     window.__bbTakeoverVersion = 0;
-    installTakeover({ sessionId: 'w5e-' + lang, mode: 'ready' }, lang, takeoverVersion++, OVERLAY_THEME, overlayTexts(lang), overlayA11yTexts(lang));
+    installTakeover({ sessionId: 'a11y-' + lang, mode: 'ready' }, lang, takeoverVersion++, OVERLAY_THEME, overlayTexts(lang), overlayA11yTexts(lang));
     const host = document.querySelector('[data-bb-ui="takeover"]');
     const shadow = globalThis.__bbTakeoverRoots.get(host);
     const label = shadow.querySelector('.card').getAttribute('aria-label');
@@ -313,7 +313,7 @@ test('borrow：倒计时与 Esc 提示来自动态文案，Esc 拒绝并归还�
   const before = document.getElementById('before');
   before.focus();
   const a11y = overlayA11yTexts('zh');
-  borrowBanner('w5e-borrow', '可访问性标签页', 5000, 'zh', OVERLAY_THEME, overlayTexts('zh'), a11y);
+  borrowBanner('a11y-borrow', '可访问性标签页', 5000, 'zh', OVERLAY_THEME, overlayTexts('zh'), a11y);
   const host = document.getElementById('__bb_borrow_modal');
   assert(host, '借用模态未创建');
   assert(host.getAttribute('aria-modal') === 'true', '借用模态缺 aria-modal');
@@ -330,12 +330,12 @@ test('borrow：倒计时与 Esc 提示来自动态文案，Esc 拒绝并归还�
 
 test('toast：role=region + Esc 提示来自动态文案，Esc 关闭该条请求', () => {
   const a11y = overlayA11yTexts('en');
-  borrowToast('w5e-toast', 'Toast tab', 3000, 'en', OVERLAY_THEME, overlayTexts('en'), a11y);
+  borrowToast('a11y-toast', 'Toast tab', 3000, 'en', OVERLAY_THEME, overlayTexts('en'), a11y);
   const host = document.getElementById('__bb_borrow_toast_host');
   assert(host, '借用 Toast 未创建');
   assert(host.getAttribute('role') === 'region', 'Toast role 不是 region');
   assert(host.getAttribute('aria-keyshortcuts') === 'Escape', 'Toast 缺 Escape 快捷键声明');
-  const item = host.querySelector('[data-request="w5e-toast"]');
+  const item = host.querySelector('[data-request="a11y-toast"]');
   assert(item.querySelector('[data-a11y-hint]').textContent === a11y.toast.escHint, 'Toast Esc 提示不是动态文案');
   assert(item.getAttribute('aria-label') === overlayTexts('en').toast.title, 'Toast 项缺可访问名称');
   key(item.querySelector('[data-allow]'), 'Escape');
@@ -348,7 +348,7 @@ test('toast：role=region + Esc 提示来自动态文案，Esc 关闭该条请�
 test('borrow：12 语言标题与按钮全部本地化（拉丁语言不残留中文）', () => {
   for (const lang of LANGS) {
     const texts = overlayTexts(lang);
-    borrowBanner('w5e-matrix-' + lang, 'Tab', 5000, lang, OVERLAY_THEME, texts, overlayA11yTexts(lang));
+    borrowBanner('a11y-matrix-' + lang, 'Tab', 5000, lang, OVERLAY_THEME, texts, overlayA11yTexts(lang));
     const host = document.getElementById('__bb_borrow_modal');
     assert(host.getAttribute('aria-label') === texts.borrow.title, lang + ' 借用模态 aria-label 未本地化');
     const allow = host.querySelector('[data-allow]');
@@ -368,15 +368,15 @@ test('borrow：12 语言标题与按钮全部本地化（拉丁语言不残留�
   let passed = 0;
   for (const { name, fn } of tests) {
     try {
-      document.title = 'OVERLAY_A11Y_W5E_PROGRESS:' + passed + ':' + name;
+      document.title = 'OVERLAY_A11Y_PROGRESS:' + passed + ':' + name;
       await fn();
       passed += 1;
       clean();
     } catch (error) {
       clean();
-      document.title = 'OVERLAY_A11Y_W5E_FAIL:' + name + ':' + String((error && error.message) || error);
+      document.title = 'OVERLAY_A11Y_FAIL:' + name + ':' + String((error && error.message) || error);
       return;
     }
   }
-  document.title = 'OVERLAY_A11Y_W5E_OK:' + passed;
+  document.title = 'OVERLAY_A11Y_OK:' + passed;
 })();

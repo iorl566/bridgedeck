@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// tools/product-name-check.mjs —— 仓库命名检查：跟踪文本文件不得出现参考/第三方产品名称。
+// tools/product-name-check.mjs —— 仓库命名与内部引用检查：跟踪文本文件不得出现内部对照名称、第三方产品名称、过程引用与内部任务编号。
 // 词表与扫描实现分别在同目录 lib/brand-tokens.mjs、lib/brand-scan.mjs（词表 base64 存储，门禁源码不含被禁名称）。
 // 范围：git 跟踪的文本文件（排除 vendor 运行时目录与本地 docs/analysis/）；第三方产品名组额外跳过 translation/。
 // 用法：node tools/product-name-check.mjs [--json]
@@ -11,7 +11,7 @@ import { scanTrackedBrands } from './lib/brand-scan.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 export function scanProductNames(root = ROOT) {
-  const { files, hits } = scanTrackedBrands(root, { groups: ['reference', 'thirdParty'] });
+  const { files, hits } = scanTrackedBrands(root, { groups: ['reference', 'thirdParty', 'process'] });
   return { files, hits };
 }
 

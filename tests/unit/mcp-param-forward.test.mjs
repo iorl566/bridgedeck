@@ -1,6 +1,6 @@
 // tests/unit/mcp-param-forward.test.mjs —— MCP 参数透传：click / read / extract。
 //
-// 背景（reports/gap/mcp.json 的 M5 / M4 / MCP-CLICK）：
+// 背景：
 //   - browser_click 的 text/stable_ref/button/click_count/modifiers 曾只声明不转发；
 //   - browser_read 的 fields_json 原样发 fieldsJson，扩展只读 fields；
 //   - browser_extract 强制要求 selector，且 max_cells/max_columns/cursor/action/target_id/

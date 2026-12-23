@@ -1,4 +1,4 @@
-// 占位空编辑器：占位 widget/占位图/单个尾随 br 归一化为空；段落内 caret 接受（site S7 / global A11）。
+// 占位空编辑器：占位 widget/占位图/单个尾随 br 归一化为空；段落内 caret 接受。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

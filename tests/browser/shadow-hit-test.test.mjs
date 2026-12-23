@@ -1,4 +1,4 @@
-// F22（0.7.1 对齐 #22）真实 headless 夹具：web-component 控件（shadow / slotted）不被误判遮挡，
+// 真实 headless 夹具：web-component 控件（shadow / slotted）不被误判遮挡，
 // 真实覆盖层仍 blocked；VOM 影子树内层 button 的 ref 可 hit-test/actionable/hover/click。
 // 依赖已构建的 extension/injected/page-lib.js（先运行 npm run build:page-lib）。
 import test from 'node:test';
@@ -15,5 +15,5 @@ test('真实 headless DOM：shadow/slotted 控件命中归属目标而非 blocke
     result.title + (result.stderr ? ' | ' + result.stderr.slice(0, 400) : ''),
   );
   const count = Number(/^SHADOW_HIT_OK:(\d+)$/.exec(result.title)[1]);
-  assert.equal(count, 68, '场景数量变了（期望 68 项全部通过）：' + result.title);
+  assert.equal(count, 78, '场景数量变了（期望 78 项全部通过）：' + result.title);
 });

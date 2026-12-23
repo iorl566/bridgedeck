@@ -4,6 +4,7 @@ import {
   RECORD_STEP_VERSION,
   buildRecordStep,
   classifyRecordEvent,
+  normalizePressModifiers,
   recordEventTarget,
   recordStepRef,
   stableHash,
@@ -58,6 +59,57 @@ test('classify：click/fill/select/file 是非幂等写动作，不自动重试'
   assert.equal(file.method, 'upload');
   assert.equal(file.risk, 'human_gate');
   assert.ok(file.humanGate.valueKind === 'file');
+});
+
+test('classify：press 是 action/press，params 带 key/非空 modifiers/目标；签名纳入 key', () => {
+  const enter = classifyRecordEvent({ kind: 'press', key: 'Enter', selector: '#q', name: 'Search', expects_navigation: true });
+  assert.equal(enter.kind, 'action');
+  assert.equal(enter.type, 'action');
+  assert.equal(enter.method, 'press');
+  assert.deepEqual(enter.params, { key: 'Enter', selector: '#q' });
+  assert.equal(enter.idempotent, false);
+  assert.equal(enter.fallback.onError, 'stop');
+  assert.equal(enter.risk, 'browser_mutation');
+  assert.equal(enter.expects_navigation, true);
+
+  // modifiers 只保留 ctrl/meta/alt/shift，去重；空数组不产出字段。
+  const esc = classifyRecordEvent({ kind: 'press', key: 'Escape', modifiers: ['shift', 'bogus', 'ctrl', 'ctrl'] });
+  assert.deepEqual(esc.params, { key: 'Escape', modifiers: ['ctrl', 'shift'] });
+  assert.equal(Object.prototype.hasOwnProperty.call(esc, 'expects_navigation'), false);
+  assert.deepEqual(normalizePressModifiers(['meta', 'alt', 'x']), ['alt', 'meta']);
+  assert.deepEqual(normalizePressModifiers(undefined), []);
+
+  const step = buildRecordStep(
+    { documentId: 'd', kind: 'press', key: 'Enter', selector: '#q', modifiers: ['ctrl'], expects_navigation: true, ts: 1, seq: 1 },
+    { seq: 1 },
+  );
+  assert.equal(step.method, 'press');
+  assert.equal(step.params.key, 'Enter');
+  assert.deepEqual(step.params.modifiers, ['ctrl']);
+  assert.equal(step.target.selector, '#q');
+  assert.equal(step.expects_navigation, true);
+  assert.equal(step.sourceKind, 'press');
+  assert.equal(step.idempotent, false);
+
+  // press 动作可进入 recipe（key/modifiers/目标随 params 走），expects_navigation 不进入回放参数。
+  const recipe = toRecipeSteps([step]);
+  assert.equal(recipe.length, 1);
+  assert.equal(recipe[0].method, 'press');
+  assert.deepEqual(recipe[0].params, { key: 'Enter', modifiers: ['ctrl'], selector: '#q' });
+  assert.equal(Object.prototype.hasOwnProperty.call(recipe[0].params, 'expects_navigation'), false);
+  const summary = summarizeRecordSteps([step]);
+  assert.equal(summary.methods.includes('press'), true);
+  assert.equal(summary.nonIdempotent, 1);
+
+  // 同目标不同 key 的签名必须不同；同 key 重复才视为同一动作。
+  const enterSig = stepSignature(buildRecordStep({ kind: 'press', key: 'Enter', selector: '#q' }, { seq: 1 }));
+  const escSig = stepSignature(buildRecordStep({ kind: 'press', key: 'Escape', selector: '#q' }, { seq: 2 }));
+  const enterAgain = stepSignature(buildRecordStep({ kind: 'press', key: 'Enter', selector: '#q' }, { seq: 3 }));
+  assert.notEqual(enterSig, escSig);
+  assert.equal(enterSig, enterAgain);
+  assert.ok(enterSig.includes('key=Enter'));
+  // 非 press 动作的签名格式保持原样。
+  assert.equal(stepSignature(buildRecordStep({ kind: 'click', selector: '#q' }, { seq: 4 })), 'action|click|#q|');
 });
 
 test('classify：hover 可逆；drag 合并 from/to；观察/等待类可重试', () => {

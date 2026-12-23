@@ -1,6 +1,6 @@
-// tests/unit/mcp-click-point.test.mjs —— browser_click 的坐标点击路由（基线的 capture_id/image_x/image_y）。
+// tests/unit/mcp-click-point.test.mjs —— browser_click 的坐标点击路由（capture_id/image_x/image_y）。
 //
-// 背景：基线的 click 支持按截图坐标点击；我方对应能力在 `click-point` 方法里，
+// 背景：截图坐标点击由 `click-point` 方法承载，
 // 参数名也不同（capture/imageX/imageY）。这层翻译只做 MCP 侧路由：
 //   - 普通 ref/selector 点击 → `click`（行为完全不变）
 //   - 出现 capture_id / image_x / image_y → `click-point`（参数改名）

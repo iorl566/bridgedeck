@@ -1,4 +1,4 @@
-// tests/unit/observe-presentation.test.mjs —— 0.7.1 C1/C2/C3：observe/open 人类输出策略。
+// tests/unit/observe-presentation.test.mjs —— observe/open 人类输出策略。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { presentObservation, presentationMeta, presentationNotice } from '../../cli/lib/observe-presentation.mjs';

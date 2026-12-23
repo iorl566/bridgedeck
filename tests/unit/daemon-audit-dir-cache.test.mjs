@@ -1,4 +1,4 @@
-// tests/unit/daemon-audit-dir-cache.test.mjs —— audit 目录缓存（R14 auditperf）。
+// tests/unit/daemon-audit-dir-cache.test.mjs —— audit 目录缓存。
 //
 // 真 spawn `daemon/server.mjs`（临时 BB_HOME + 随机端口），用 `--import` 预加载注入
 // 统计 fs.mkdirSync 对 `<BB_HOME>/audit` 的调用次数（不改产品代码），断言：

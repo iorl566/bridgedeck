@@ -13,7 +13,7 @@ export function beginInput(tabId, kind) {
   return () => inputTransactions.end(tabId, kind);
 }
 
-// 具名键（对齐 0.7 基线 SPECIAL_KEYMAP；Esc 作为兼容别名保留）。
+// 具名键（SPECIAL_KEYMAP；Esc 作为兼容别名保留）。
 const KEY_CODES = {
   Enter: { key: 'Enter', code: 'Enter', vk: 13, text: '\r' },
   Tab: { key: 'Tab', code: 'Tab', vk: 9 },
@@ -35,11 +35,11 @@ for (let index = 1; index <= 12; index += 1) {
   KEY_CODES['F' + index] = { key: 'F' + index, code: 'F' + index, vk: 111 + index };
 }
 
-// 具名键大小写不敏感查找（对齐 0.7 的 SPECIAL_KEYMAP 匹配；Esc 别名一起进表）。
+// 具名键大小写不敏感查找（SPECIAL_KEYMAP 匹配；Esc 别名一起进表）。
 const NAMED_KEYS = new Map();
 for (const [name, info] of Object.entries(KEY_CODES)) NAMED_KEYS.set(name.toLowerCase(), info);
 
-// US 布局物理键码（与 0.7 基线 PUNCTUATION_KEYMAP 同表，含 Shift 后符号）。
+// US 布局物理键码（PUNCTUATION_KEYMAP 表，含 Shift 后符号）。
 // 快捷键处理器常检查 event.code（Ctrl+/、Ctrl+[ 等），只给 key 不够。
 const PUNCTUATION_KEYMAP = {
   '`': ['Backquote', 192], '~': ['Backquote', 192],
@@ -56,7 +56,7 @@ const PUNCTUATION_KEYMAP = {
 };
 
 /**
- * Shift 按住时 US 布局每个基础键产生的字符（对齐 0.7 基线 SHIFTED_CHARACTER）。
+ * Shift 按住时 US 布局每个基础键产生的字符（SHIFTED_CHARACTER）。
  * 字母由 toUpperCase 处理；本身即 Shift 结果的符号（!@#…、:~_+…）不在表里，按字面输出。
  */
 export const SHIFTED_CHARACTER = {
@@ -66,7 +66,7 @@ export const SHIFTED_CHARACTER = {
 
 const MODIFIER_BITS = { alt: 1, ctrl: 2, meta: 4, shift: 8 };
 
-/** 规范化修饰键别名（对齐 0.7 normaliseModifier；win 作为兼容别名保留）。 */
+/** 规范化修饰键别名（normaliseModifier；win 作为兼容别名保留）。 */
 function normaliseModifier(token) {
   const lower = String(token == null ? '' : token).trim().toLowerCase();
   if (lower === 'ctrl' || lower === 'control') return 'ctrl';
@@ -104,12 +104,12 @@ function explicitModifierNames(value) {
  * 拆分组合键规格：`Ctrl+Shift+P` → `{ key: 'P', modifiers: ['ctrl','shift'] }`。
  * - 修饰键大小写不敏感、顺序无关；
  * - 末尾的 `+` 只在前面全是修饰键时视为基础键（`Shift++` / `Ctrl+Shift++`）；
- * - `explicitModifiers`（press.modifiers）按 0.7 语义并进修饰键集合。
+ * - `explicitModifiers`（press.modifiers）并进修饰键集合。
  */
 export function parseKeySpec(spec, explicitModifiers = []) {
   const raw = String(spec == null ? '' : spec);
   const parts = raw.split('+').map((item) => item.trim()).filter((item) => item.length > 0);
-  // 最后一个 '+' 是基础键：仅当前面每个 token 都是修饰键（对齐 0.7 parseKeySpec）。
+  // 最后一个 '+' 是基础键：仅当前面每个 token 都是修饰键。
   if (/\+\s*\+\s*$/.test(raw) && parts.length > 0 && parts.every((part) => normaliseModifier(part))) parts.push('+');
   const modifiers = [];
   let key = '';
@@ -134,7 +134,7 @@ export function parseKeySpec(spec, explicitModifiers = []) {
 }
 
 /**
- * 逻辑键名 → CDP 按键描述（对齐 0.7 基线 resolveKeyDescriptor）。
+ * 逻辑键名 → CDP 按键描述（resolveKeyDescriptor）。
  * 返回 null 表示不认识的键（调用方报 E_BAD_ARG）。
  * 关键：Chromium 不会自己按 Shift 换算 text/key —— `Shift+a` 必须显式发 `A`，`Shift+1` 发 `!`，
  * 且物理键位仍是 KeyA / Digit1（同一物理键）。
@@ -221,7 +221,7 @@ async function waitHold(holdMs, deadlineAt, check) {
 }
 
 /**
- * 可信按键事务：返回实际派发的 `{ key, code, modifiers }`（对齐 0.7 回包）。
+ * 可信按键事务：返回实际派发的 `{ key, code, modifiers }`。
  * options.modifiers 支持名称数组或位掩码，与组合键规格里的修饰键合并。
  */
 export async function trustedKey(tabId, spec, holdMs = 0, options = {}) {
@@ -265,8 +265,8 @@ export async function trustedKey(tabId, spec, holdMs = 0, options = {}) {
         throw error;
       }
     };
-    // 与 0.6 基线一致：Enter 把 text 合进 keyDown（keypress 会触发导航/提交）；其它可输入字符走 rawKeyDown + char。
-    // 0.7 对齐：ctrl/meta/alt 抑制文本，Shift 不抑制（Shift 后的字符已换算进 text）。
+    // Enter 把 text 合进 keyDown（keypress 会触发导航/提交）；其它可输入字符走 rawKeyDown + char。
+    // ctrl/meta/alt 抑制文本，Shift 不抑制（Shift 后的字符已换算进 text）。
     const withText = info.text !== undefined && info.text.length > 0 && (info.modifiers & (1 | 2 | 4)) === 0;
     const enterText = info.key === 'Enter' && withText;
 

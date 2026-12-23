@@ -1,4 +1,4 @@
-// tests/unit/daemon-generic-ops.test.mjs —— 兼容基线对齐的通用 RPC：
+// tests/unit/daemon-generic-ops.test.mjs —— 通用 RPC：
 //   * cancel { rpc_id }      —— 按调用方 rpc_id（或内部命令 id）取消进行中的 daemon→扩展命令
 //   * ledger.request         —— action=status|resolve 的通用账本入口
 //
@@ -6,7 +6,7 @@
 //   1) 纯函数层：createGenericOps 的错误码/回包形状/转发链路（假 inflight + 假账本）；
 //   2) 真实 daemon 进程：两个方法都不再 404（进入 LOCAL 路由），ledger.request 真跑
 //      意图账本（status 默认载荷 + resolve 真解锁非幂等恢复动作），cancel 对未知 id
-//      回 cancelled:false 而不是报错（兼容基线 “RPC 本身不报错”的语义）。
+//      回 cancelled:false 而不是报错（“RPC 本身不报错”的语义）。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

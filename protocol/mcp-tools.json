@@ -14,8 +14,8 @@
     "toolsWithoutMethod": 0,
     "listEntries": 100
   },
-  "schemaHash": "280b2262dfdc122a1dcce9143bbe1e3cdf79e49f21ba52899e0ec993f39fdb96",
-  "listHash": "c03aa34f565826a72ef3b029577a8bb4282e7f601b4f4cdbb706b2ea5335f92c",
+  "schemaHash": "8f7a99992424e94946419a1461ce8fa669d00c98e82a40639b088ea523502e8f",
+  "listHash": "8c383eb6e181274af93e5130b5583f7e04bcc8aea5321c1d29179cd4b587376f",
   "methodsUsed": [
     [],
     [],
@@ -3333,7 +3333,7 @@
       "method": [
         "press"
       ],
-      "description": "按键（键盘）：key 必填（Enter/a/Ctrl+A 这类组合键），可先用 ref/selector 聚焦目标。对应 兼容目标 interact action=press。",
+      "description": "按键（键盘）：key 必填（Enter/a/Ctrl+A 这类组合键），可先用 ref/selector 聚焦目标。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -3412,7 +3412,7 @@
       "method": [
         "hover"
       ],
-      "description": "悬停到元素（ref 或 CSS selector），用于展开 hover-only 菜单。对应 兼容目标 interact action=hover。",
+      "description": "悬停到元素（ref 或 CSS selector），用于展开 hover-only 菜单。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -3479,7 +3479,7 @@
       "method": [
         "select"
       ],
-      "description": "在 select 元素上选择选项（ref 或 CSS selector + value）。对应 兼容目标 interact action=select（兼容目标 用 values 数组，我方协议是单值 value）。",
+      "description": "在 select 元素上选择选项（ref 或 CSS selector + value；只支持单值 value，不支持 values 数组）。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -3533,7 +3533,7 @@
       "method": [
         "drag"
       ],
-      "description": "拖拽：source 起点 + target 终点，或 source + delta {x,y} 相对位移；可带 mode(hold|click-move-click)/hold_ms。对应 兼容目标 interact action=drag。",
+      "description": "拖拽：source 起点 + target 终点，或 source + delta {x,y} 相对位移；可带 mode(hold|click-move-click)/hold_ms。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -3649,7 +3649,7 @@
       "method": [
         "scroll-to"
       ],
-      "description": "把元素滚动到视口内（ref 或 CSS selector）。对应 兼容目标 interact action=scroll_to。",
+      "description": "把元素滚动到视口内（ref 或 CSS selector）。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -3694,7 +3694,7 @@
       "method": [
         "wheel"
       ],
-      "description": "滚轮滚动（delta_x/delta_y，可先用 ref/selector 指定滚动落点）。对应 兼容目标 interact action=wheel。",
+      "description": "滚轮滚动（delta_x/delta_y，可先用 ref/selector 指定滚动落点）。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -3745,7 +3745,7 @@
       "method": [
         "focus"
       ],
-      "description": "聚焦元素（ref 或 CSS selector）。对应 兼容目标 interact action=focus。",
+      "description": "聚焦元素（ref 或 CSS selector）。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -3786,7 +3786,7 @@
       "method": [
         "blur"
       ],
-      "description": "让当前焦点元素失焦（可指定 ref/selector）。对应 兼容目标 interact action=blur。",
+      "description": "让当前焦点元素失焦（可指定 ref/selector）。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -3827,7 +3827,7 @@
       "method": [
         "reload"
       ],
-      "description": "刷新当前任务标签页。对应 兼容目标 page action=reload；兼容目标 的 hard 参数我方协议未实现，不暴露。",
+      "description": "刷新当前任务标签页（不支持 hard 参数）。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -3863,7 +3863,7 @@
       "method": [
         "navigate-back"
       ],
-      "description": "历史后退。对应 兼容目标 page action=back。",
+      "description": "历史后退。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -3896,7 +3896,7 @@
       "method": [
         "navigate-forward"
       ],
-      "description": "历史前进。对应 兼容目标 page action=forward。",
+      "description": "历史前进。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -3929,7 +3929,7 @@
       "method": [
         "console"
       ],
-      "description": "读取捕获的控制台条目（since 游标续读、limit 上限）。对应 兼容目标 inspect action=console。",
+      "description": "读取捕获的控制台条目（since 游标续读、limit 上限）。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -3970,7 +3970,7 @@
       "method": [
         "session.request_prepare"
       ],
-      "description": "预登记可恢复的 session 启动请求（不创建窗口）。request_id 省略时自动生成并随结果返回；拿到 ready 后再 start/claim。对应 兼容目标 session action=request_prepare。",
+      "description": "预登记可恢复的 session 启动请求（不创建窗口）。request_id 省略时自动生成并随结果返回；拿到 ready 后再 start/claim。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -4006,7 +4006,7 @@
       "method": [
         "session.request_status"
       ],
-      "description": "查询 tracked session 启动请求的状态（prepared/starting/ready/claimed/cancelled/failed）。对应 兼容目标 session action=request_status。",
+      "description": "查询 tracked session 启动请求的状态（prepared/starting/ready/claimed/cancelled/failed）。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -4033,7 +4033,7 @@
       "method": [
         "session.request_claim"
       ],
-      "description": "认领已就绪的启动请求（ready/claimed → claimed）。对应 兼容目标 session action=request_claim。",
+      "description": "认领已就绪的启动请求（ready/claimed → claimed）。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -4060,7 +4060,7 @@
       "method": [
         "session.request_cancel"
       ],
-      "description": "取消启动请求并留下墓碑（starting 进行中会拒绝，稍后用 status 查询）。对应 兼容目标 session action=request_cancel。",
+      "description": "取消启动请求并留下墓碑（starting 进行中会拒绝，稍后用 status 查询）。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -4087,7 +4087,7 @@
       "method": [
         "tab.borrow"
       ],
-      "description": "借用用户标签页到 Agent 窗口：需要用户确认（borrow-confirm 闸门，未确认前对该 tab 的动作会被拒绝）。对应 兼容目标 tabs action=borrow。",
+      "description": "借用用户标签页到 Agent 窗口：需要用户确认（borrow-confirm 闸门，未确认前对该 tab 的动作会被拒绝）。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -4129,7 +4129,7 @@
       "method": [
         "tab.return"
       ],
-      "description": "归还借用的标签页（只清标记与控制权，不移动也不关闭标签页）。对应 兼容目标 tabs action=return。",
+      "description": "归还借用的标签页（只清标记与控制权，不移动也不关闭标签页）。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -4162,7 +4162,7 @@
       "method": [
         "get-html"
       ],
-      "description": "取原始 HTML（可限 ref 子树；ref/selector 二选一）。对应 兼容目标 inspect action=html（GetHtmlParams）。",
+      "description": "取原始 HTML（可限 ref 子树；ref/selector 二选一）。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -4214,7 +4214,7 @@
       "method": [
         "emulate"
       ],
-      "description": "设备/环境仿真：device 预设（iphone-14/pixel-7/ipad-mini 等）或 width+height(+dpr/mobile) 视口覆盖，可叠加 ua/touch/timezone/locale/geolocation；reset 清除全部仿真。对应 兼容目标 assist action=emulate。",
+      "description": "设备/环境仿真：device 预设（iphone-14/pixel-7/ipad-mini 等）或 width+height(+dpr/mobile) 视口覆盖，可叠加 ua/touch/timezone/locale/geolocation；reset 清除全部仿真。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -4275,12 +4275,12 @@
       "method": [
         "request-help"
       ],
-      "description": "请求人工协助（登录/验证码/确认）：在任务标签页显示提示并等待用户完成；reason 必填，可带 timeout_ms 与 criteria 完成条件。对应 兼容目标 assist action=request_help（prompt→reason）。",
+      "description": "请求人工协助（登录/验证码/确认）：在任务标签页显示提示并等待用户完成；reason 必填，可带 timeout_ms 与 criteria 完成条件。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
           "criteria": {
-            "description": "可选完成条件数组：[{kind,selector,text}]；满足后自动视为人工完成并交还控制权（扩展原生 criteria 形态，不等于兼容目标 completion_criteria 的 any/all/regex）",
+            "description": "可选完成条件数组：[{kind,selector,text}]；满足后自动视为人工完成并交还控制权（扩展原生 criteria 形态，不含 any/all/regex 组合）",
             "items": {
               "additionalProperties": false,
               "properties": {
@@ -4353,7 +4353,7 @@
       "method": [
         "operation.await"
       ],
-      "description": "取回被原生对话框/下载挂起的原始操作结果（绝不重复执行原动作）。operation_id 必填，可带 timeout_ms 等待预算（默认 10000，≤300000）。对应 兼容目标 assist action=operation_await。",
+      "description": "取回被原生对话框/下载挂起的原始操作结果（绝不重复执行原动作）。operation_id 必填，可带 timeout_ms 等待预算（默认 10000，≤300000）。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -4362,7 +4362,7 @@
             "type": "string"
           },
           "operation_id": {
-            "description": "被原生对话框/下载挂起的原始 operation id（兼容目标 assist 的 operation_id；工具内部换算成协议参数 id）",
+            "description": "被原生对话框/下载挂起的原始 operation id（工具内部换算成协议参数 id）",
             "minLength": 1,
             "type": "string"
           },
@@ -4393,7 +4393,7 @@
       "method": [
         "operation.cancel"
       ],
-      "description": "取消挂起的原始操作并拒绝其待处理弹窗（不重复执行原动作）。operation_id 必填。对应 兼容目标 assist action=operation_cancel。",
+      "description": "取消挂起的原始操作并拒绝其待处理弹窗（不重复执行原动作）。operation_id 必填。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -4402,7 +4402,7 @@
             "type": "string"
           },
           "operation_id": {
-            "description": "被原生对话框/下载挂起的原始 operation id（兼容目标 assist 的 operation_id；工具内部换算成协议参数 id）",
+            "description": "被原生对话框/下载挂起的原始 operation id（工具内部换算成协议参数 id）",
             "minLength": 1,
             "type": "string"
           },
@@ -4427,7 +4427,7 @@
       "method": [
         "browsers"
       ],
-      "description": "列出已连接的浏览器实例（instanceId/label/浏览器/版本/localAuth）。对应 兼容目标 session action=browsers（Method::BrowserList）。",
+      "description": "列出已连接的浏览器实例（instanceId/label/浏览器/版本/localAuth）。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -4452,7 +4452,7 @@
       "method": [
         "session.list"
       ],
-      "description": "列出当前活跃会话（sessionId/tabId/状态/归属）。对应 兼容目标 session action=list（Method::SessionList）。",
+      "description": "列出当前活跃会话（sessionId/tabId/状态/归属）。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -4646,7 +4646,7 @@
       "method": [
         "record.await"
       ],
-      "description": "等待录制结束/落盘完成（对应协议 record.await，对齐 record_await 语义）：等待当前会话标签页的活跃录制结束。返回最终状态并附 waited_ms；超时返回 timed_out=true，不会谎报\"已完成\"。",
+      "description": "等待录制结束/落盘完成（对应协议 record.await 语义）：等待当前会话标签页的活跃录制结束。返回最终状态并附 waited_ms；超时返回 timed_out=true，不会谎报\"已完成\"。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -9384,7 +9384,7 @@
         "readOnlyHint": false,
         "title": "按键"
       },
-      "description": "按键（键盘）：key 必填（Enter/a/Ctrl+A 这类组合键），可先用 ref/selector 聚焦目标。对应 兼容目标 interact action=press。",
+      "description": "按键（键盘）：key 必填（Enter/a/Ctrl+A 这类组合键），可先用 ref/selector 聚焦目标。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -9488,7 +9488,7 @@
         "readOnlyHint": false,
         "title": "悬停"
       },
-      "description": "悬停到元素（ref 或 CSS selector），用于展开 hover-only 菜单。对应 兼容目标 interact action=hover。",
+      "description": "悬停到元素（ref 或 CSS selector），用于展开 hover-only 菜单。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -9580,7 +9580,7 @@
         "readOnlyHint": false,
         "title": "选择选项"
       },
-      "description": "在 select 元素上选择选项（ref 或 CSS selector + value）。对应 兼容目标 interact action=select（兼容目标 用 values 数组，我方协议是单值 value）。",
+      "description": "在 select 元素上选择选项（ref 或 CSS selector + value；只支持单值 value，不支持 values 数组）。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -9659,7 +9659,7 @@
         "readOnlyHint": false,
         "title": "拖拽"
       },
-      "description": "拖拽：source 起点 + target 终点，或 source + delta {x,y} 相对位移；可带 mode(hold|click-move-click)/hold_ms。对应 兼容目标 interact action=drag。",
+      "description": "拖拽：source 起点 + target 终点，或 source + delta {x,y} 相对位移；可带 mode(hold|click-move-click)/hold_ms。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -9800,7 +9800,7 @@
         "readOnlyHint": false,
         "title": "滚动到元素"
       },
-      "description": "把元素滚动到视口内（ref 或 CSS selector）。对应 兼容目标 interact action=scroll_to。",
+      "description": "把元素滚动到视口内（ref 或 CSS selector）。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -9870,7 +9870,7 @@
         "readOnlyHint": false,
         "title": "滚轮"
       },
-      "description": "滚轮滚动（delta_x/delta_y，可先用 ref/selector 指定滚动落点）。对应 兼容目标 interact action=wheel。",
+      "description": "滚轮滚动（delta_x/delta_y，可先用 ref/selector 指定滚动落点）。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -9946,7 +9946,7 @@
         "readOnlyHint": false,
         "title": "聚焦"
       },
-      "description": "聚焦元素（ref 或 CSS selector）。对应 兼容目标 interact action=focus。",
+      "description": "聚焦元素（ref 或 CSS selector）。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -10012,7 +10012,7 @@
         "readOnlyHint": false,
         "title": "失焦"
       },
-      "description": "让当前焦点元素失焦（可指定 ref/selector）。对应 兼容目标 interact action=blur。",
+      "description": "让当前焦点元素失焦（可指定 ref/selector）。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -10078,7 +10078,7 @@
         "readOnlyHint": false,
         "title": "刷新页面"
       },
-      "description": "刷新当前任务标签页。对应 兼容目标 page action=reload；兼容目标 的 hard 参数我方协议未实现，不暴露。",
+      "description": "刷新当前任务标签页（不支持 hard 参数）。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -10139,7 +10139,7 @@
         "readOnlyHint": false,
         "title": "历史后退"
       },
-      "description": "历史后退。对应 兼容目标 page action=back。",
+      "description": "历史后退。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -10197,7 +10197,7 @@
         "readOnlyHint": false,
         "title": "历史前进"
       },
-      "description": "历史前进。对应 兼容目标 page action=forward。",
+      "description": "历史前进。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -10255,7 +10255,7 @@
         "readOnlyHint": true,
         "title": "控制台日志"
       },
-      "description": "读取捕获的控制台条目（since 游标续读、limit 上限）。对应 兼容目标 inspect action=console。",
+      "description": "读取捕获的控制台条目（since 游标续读、limit 上限）。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -10321,7 +10321,7 @@
         "readOnlyHint": false,
         "title": "预登记启动请求"
       },
-      "description": "预登记可恢复的 session 启动请求（不创建窗口）。request_id 省略时自动生成并随结果返回；拿到 ready 后再 start/claim。对应 兼容目标 session action=request_prepare。",
+      "description": "预登记可恢复的 session 启动请求（不创建窗口）。request_id 省略时自动生成并随结果返回；拿到 ready 后再 start/claim。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -10382,7 +10382,7 @@
         "readOnlyHint": true,
         "title": "查询启动请求"
       },
-      "description": "查询 tracked session 启动请求的状态（prepared/starting/ready/claimed/cancelled/failed）。对应 兼容目标 session action=request_status。",
+      "description": "查询 tracked session 启动请求的状态（prepared/starting/ready/claimed/cancelled/failed）。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -10434,7 +10434,7 @@
         "readOnlyHint": false,
         "title": "认领启动请求"
       },
-      "description": "认领已就绪的启动请求（ready/claimed → claimed）。对应 兼容目标 session action=request_claim。",
+      "description": "认领已就绪的启动请求（ready/claimed → claimed）。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -10486,7 +10486,7 @@
         "readOnlyHint": false,
         "title": "取消启动请求"
       },
-      "description": "取消启动请求并留下墓碑（starting 进行中会拒绝，稍后用 status 查询）。对应 兼容目标 session action=request_cancel。",
+      "description": "取消启动请求并留下墓碑（starting 进行中会拒绝，稍后用 status 查询）。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -10538,7 +10538,7 @@
         "readOnlyHint": false,
         "title": "借用标签页"
       },
-      "description": "借用用户标签页到 Agent 窗口：需要用户确认（borrow-confirm 闸门，未确认前对该 tab 的动作会被拒绝）。对应 兼容目标 tabs action=borrow。",
+      "description": "借用用户标签页到 Agent 窗口：需要用户确认（borrow-confirm 闸门，未确认前对该 tab 的动作会被拒绝）。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -10605,7 +10605,7 @@
         "readOnlyHint": false,
         "title": "归还标签页"
       },
-      "description": "归还借用的标签页（只清标记与控制权，不移动也不关闭标签页）。对应 兼容目标 tabs action=return。",
+      "description": "归还借用的标签页（只清标记与控制权，不移动也不关闭标签页）。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -10663,7 +10663,7 @@
         "readOnlyHint": true,
         "title": "取原始 HTML"
       },
-      "description": "取原始 HTML（可限 ref 子树；ref/selector 二选一）。对应 兼容目标 inspect action=html（GetHtmlParams）。",
+      "description": "取原始 HTML（可限 ref 子树；ref/selector 二选一）。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -10740,7 +10740,7 @@
         "readOnlyHint": false,
         "title": "设备仿真"
       },
-      "description": "设备/环境仿真：device 预设（iphone-14/pixel-7/ipad-mini 等）或 width+height(+dpr/mobile) 视口覆盖，可叠加 ua/touch/timezone/locale/geolocation；reset 清除全部仿真。对应 兼容目标 assist action=emulate。",
+      "description": "设备/环境仿真：device 预设（iphone-14/pixel-7/ipad-mini 等）或 width+height(+dpr/mobile) 视口覆盖，可叠加 ua/touch/timezone/locale/geolocation；reset 清除全部仿真。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -10828,12 +10828,12 @@
         "readOnlyHint": false,
         "title": "请求人工协助"
       },
-      "description": "请求人工协助（登录/验证码/确认）：在任务标签页显示提示并等待用户完成；reason 必填，可带 timeout_ms 与 criteria 完成条件。对应 兼容目标 assist action=request_help（prompt→reason）。",
+      "description": "请求人工协助（登录/验证码/确认）：在任务标签页显示提示并等待用户完成；reason 必填，可带 timeout_ms 与 criteria 完成条件。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
           "criteria": {
-            "description": "可选完成条件数组：[{kind,selector,text}]；满足后自动视为人工完成并交还控制权（扩展原生 criteria 形态，不等于兼容目标 completion_criteria 的 any/all/regex）",
+            "description": "可选完成条件数组：[{kind,selector,text}]；满足后自动视为人工完成并交还控制权（扩展原生 criteria 形态，不含 any/all/regex 组合）",
             "items": {
               "additionalProperties": false,
               "properties": {
@@ -10933,7 +10933,7 @@
         "readOnlyHint": true,
         "title": "等待挂起操作"
       },
-      "description": "取回被原生对话框/下载挂起的原始操作结果（绝不重复执行原动作）。operation_id 必填，可带 timeout_ms 等待预算（默认 10000，≤300000）。对应 兼容目标 assist action=operation_await。",
+      "description": "取回被原生对话框/下载挂起的原始操作结果（绝不重复执行原动作）。operation_id 必填，可带 timeout_ms 等待预算（默认 10000，≤300000）。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -10942,7 +10942,7 @@
             "type": "string"
           },
           "operation_id": {
-            "description": "被原生对话框/下载挂起的原始 operation id（兼容目标 assist 的 operation_id；工具内部换算成协议参数 id）",
+            "description": "被原生对话框/下载挂起的原始 operation id（工具内部换算成协议参数 id）",
             "minLength": 1,
             "type": "string"
           },
@@ -11000,7 +11000,7 @@
         "readOnlyHint": false,
         "title": "取消挂起操作"
       },
-      "description": "取消挂起的原始操作并拒绝其待处理弹窗（不重复执行原动作）。operation_id 必填。对应 兼容目标 assist action=operation_cancel。",
+      "description": "取消挂起的原始操作并拒绝其待处理弹窗（不重复执行原动作）。operation_id 必填。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -11009,7 +11009,7 @@
             "type": "string"
           },
           "operation_id": {
-            "description": "被原生对话框/下载挂起的原始 operation id（兼容目标 assist 的 operation_id；工具内部换算成协议参数 id）",
+            "description": "被原生对话框/下载挂起的原始 operation id（工具内部换算成协议参数 id）",
             "minLength": 1,
             "type": "string"
           },
@@ -11059,7 +11059,7 @@
         "readOnlyHint": true,
         "title": "浏览器实例列表"
       },
-      "description": "列出已连接的浏览器实例（instanceId/label/浏览器/版本/localAuth）。对应 兼容目标 session action=browsers（Method::BrowserList）。",
+      "description": "列出已连接的浏览器实例（instanceId/label/浏览器/版本/localAuth）。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -11105,7 +11105,7 @@
         "readOnlyHint": true,
         "title": "会话列表"
       },
-      "description": "列出当前活跃会话（sessionId/tabId/状态/归属）。对应 兼容目标 session action=list（Method::SessionList）。",
+      "description": "列出当前活跃会话（sessionId/tabId/状态/归属）。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -11424,7 +11424,7 @@
         "readOnlyHint": false,
         "title": "等待录制结束"
       },
-      "description": "等待录制结束/落盘完成（对应协议 record.await，对齐 record_await 语义）：等待当前会话标签页的活跃录制结束。返回最终状态并附 waited_ms；超时返回 timed_out=true，不会谎报\"已完成\"。",
+      "description": "等待录制结束/落盘完成（对应协议 record.await 语义）：等待当前会话标签页的活跃录制结束。返回最终状态并附 waited_ms；超时返回 timed_out=true，不会谎报\"已完成\"。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
