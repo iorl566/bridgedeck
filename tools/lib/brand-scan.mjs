@@ -113,10 +113,31 @@ export function scanArchiveBrands(archive, { groups = ['reference', 'thirdParty'
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'brand-scan-'));
   const hits = [];
   let scanned = 0;
+  const isZip = /\.zip$/i.test(archive);
+  const extractedCount = () => {
+    try { return walk(tmp, tmp, []).length; } catch { return 0; }
+  };
+  const extractors = [['tar', ['-xf', archive, '-C', tmp]]];
+  if (isZip) {
+    // Linux 的 GNU tar 不支持 zip；unzip 对 Windows 生成的 zip 可能只给 warning（exit 1）但文件已完整解出；
+    // 再用 python3/bsdtar 兜底，避免把可读归档误判为不可读。
+    extractors.push(['unzip', ['-q', archive, '-d', tmp]]);
+    extractors.push(['python3', ['-m', 'zipfile', '-e', archive, tmp]]);
+    extractors.push(['bsdtar', ['-xf', archive, '-C', tmp]]);
+  }
   try {
-    let r = spawnSync('tar', ['-xf', archive, '-C', tmp], { windowsHide: true });
-    if (r.status !== 0 && /\.zip$/i.test(archive)) r = spawnSync('unzip', ['-q', archive, '-d', tmp], { windowsHide: true });
-    if (r.status !== 0) return { scanned: 0, hits: [{ group: 'archive', term: '(unreadable)', line: 0, text: path.basename(archive), file: archive }] };
+    let ok = false;
+    let errorText = '';
+    for (const [cmd, args] of extractors) {
+      let r;
+      try { r = spawnSync(cmd, args, { windowsHide: true }); } catch (error) { errorText = String((error && error.message) || error); continue; }
+      if (r.error) { errorText = r.error.message || String(r.error); continue; }
+      if (r.status === 0 || extractedCount() > 0) { ok = true; break; }
+      errorText = String(r.stderr || r.stdout || '').trim() || ('exit ' + r.status);
+    }
+    if (!ok) {
+      return { scanned: 0, hits: [{ group: 'archive', term: '(unreadable)', line: 0, text: path.basename(archive) + (errorText ? ' (' + errorText.slice(0, 120) + ')' : ''), file: archive }] };
+    }
     const files = walk(tmp, tmp, []);
     for (const file of files) {
       if (!isTextFile(file)) continue;
