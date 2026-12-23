@@ -2,6 +2,7 @@
 import { RISK } from '../lib/arg-contract.mjs';
 import { intFlag } from '../lib/args.mjs';
 import { buildPlan, callStep, dryRunNotes, isDryRun, outputDryRun, rpcStep } from '../lib/action-plan.mjs';
+import { presentObservation, presentationMeta, presentationNotice } from '../lib/observe-presentation.mjs';
 
 const OPEN_WAIT_POLL_MS = 200;
 const OPEN_WAIT_DEFAULT_TIMEOUT_MS = 5000;
@@ -303,6 +304,12 @@ export function createSchemaLedgerCommands(ctx) {
       }
     }
     if (isJson()) {
+      // 0.7.1 对齐（C1/C3）：open --json 默认保留完整观察；只有显式 --compact 才压缩。
+      if (flags.compact === true && observation && typeof observation.observation === 'string') {
+        const pres = presentObservation(observation.observation, { mode: 'compact' });
+        observation.observation = pres.text;
+        observation.presentation = presentationMeta(pres);
+      }
       const result = { sessionId, url: url || null, title: title || null, observation };
       if (loadTimedOut) result.navWait = { waitUntil: 'load', timedOut: true, budgetMs: OPEN_LOAD_WAIT_MS };
       if (wait) result.wait = wait;
@@ -316,7 +323,12 @@ export function createSchemaLedgerCommands(ctx) {
         + (wait.waitNot !== null ? (wait.waitFor !== null ? '，' : '') + 'VOM 不含 "' + wait.waitNot + '"' : ''));
     }
     if (observation) {
-      print(observation.observation || '');
+      // 0.7.1 对齐（C1/C2/C3）：小页面原样；大页面默认紧凑预览；--full 展开；--compact 强制压缩。
+      const mode = flags.compact === true ? 'compact' : (flags.full === true ? 'full' : 'auto');
+      const pres = presentObservation(String(observation.observation || ''), { mode });
+      const notice = presentationNotice(pres);
+      if (notice) print(notice);
+      print(pres.text);
       print(`（refs=${observation.refs ?? 0}${observation.truncated ? '，已截断' : ''}）`);
     }
     return 0;

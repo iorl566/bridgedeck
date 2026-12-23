@@ -30,6 +30,7 @@ strict 策略下每步前必须 `--context`（必要时 `--observation`）；失
 ## 观察缓存
 
 - 大页面检索：`observe --find "关键字" [--context-lines N]`（`--find` 可重复；命中行带上下文与祖先链；默认 8KiB，`--full` 取消上限）；`observe --start-line N [--line-count K]` 读行区间。检索/切片只裁剪展示文本，缓存与 `--save-full` 仍是完整观察；不能与 `--max-tokens/--delta/--baseline/--cursor` 同用。
+- 人类默认预览：小页面（≤4KiB）原样；大页面自动紧凑预览（保留 [@eN]/dialog/alert/`<main>`，折叠导航/页脚等 chrome；硬上限 6KiB）；`--full` 展开（>8KiB 改行索引，≤12KiB）；`--compact` 强制压缩；`--json` 默认完整。
 - `observe` 的全量结果按会话缓存，分页 cursor 只能在同一缓存内使用。
 - 导航、reload、会话 rebind 会清空缓存；旧 cursor 返回 `E_STALE_CURSOR`。
 - `--max-tokens` 太小会截断 refs，交互前确认目标 ref 在当前页。

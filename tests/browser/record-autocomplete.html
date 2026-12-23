@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RECORD_AUTOCOMPLETE_PENDING</title>
+<style>
+  body { font: 13px/1.5 system-ui, sans-serif; margin: 0; padding: 24px; }
+  #fixture { display: grid; gap: 6px; max-width: 360px; }
+  input { padding: 4px 6px; }
+  #menu { border: 1px solid #999; margin: 0; padding: 4px; list-style: none; }
+  #menu > * { padding: 2px 4px; cursor: pointer; }
+  #chips { display: flex; gap: 4px; }
+</style>
+</head>
+<body>
+<div id="fixture"></div>
+<script>
+  // 真实 content recorder 依赖 chrome.runtime；在页面里给一个最小桩，收集 bb.ops.event。
+  window.__recordMessages = [];
+  const chromeStub = {
+    runtime: {
+      lastError: undefined,
+      onMessage: { addListener() {} },
+      connect() {
+        return { postMessage() {}, onDisconnect: { addListener() {} }, disconnect() {} };
+      },
+      sendMessage(message, callback) {
+        if (message && message.type === 'bb.record.status') {
+          if (typeof callback === 'function') callback({ active: false });
+          return undefined;
+        }
+        if (message && message.type === 'bb.ops.event') window.__recordMessages.push(message);
+        if (typeof callback === 'function') callback({ ok: true });
+        return undefined;
+      },
+    },
+  };
+  try {
+    Object.defineProperty(window, 'chrome', { value: chromeStub, configurable: true, writable: true });
+  } catch {
+    window.chrome = chromeStub;
+  }
+</script>
+<script src="/extension/content/record-capture.js"></script>
+<script type="module" src="./record-autocomplete.js"></script>
+</body>
+</html>

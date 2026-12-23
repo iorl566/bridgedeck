@@ -81,9 +81,11 @@ description: |
 | 焦点/失焦 | `bridge focus @e3` / `bridge blur --session <id>` |
 | 多步计划 | `bridge plan --context ID --steps '[...]' --session <id>` |
 | 简洁多步 | `bridge plan --session <id> --context ID -- fill @e3 "x" click @e5`（选项放 `--` 前；或 `--stdin`） |
+| 观察预览 | 大页面 `observe`/`open --observe` 人类输出自动紧凑预览；`--full` 展开、`--compact` 强制压缩、`--json` 默认完整 |
 | 回放配方 | `bridge recipe run <name> --session <id> --param k=v`（[recipes](references/recipes.md)） |
 | 语义树 | `bridge observe [--max-tokens N] [--cursor <t>]` |
 | 大页面检索 | `bridge observe --find "关键字" [--context-lines N] --session <id>`（可重复 `--find`；命中带上下文/祖先链；默认 8KiB，`--full` 取消） |
+| 默认输出体积 | 大输出自动限额：read 8KiB / extract 12KiB / get-html 16KiB / evaluate 24KiB / console 与 debug requests 25 条；`--full` 展开、`--out <file>` 落盘、`--json` 取完整 |
 | 读行区间 | `bridge observe --start-line N [--line-count K] --session <id>` |
 | 自检 | `bridge diagnose --session <id>`（只报告 webdriver/扩展 DOM/CDP 痕迹） |
 | 候选动作 | `bridge observe --actions [--max-tokens N] --session <id>`（可先选再执行） |

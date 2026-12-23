@@ -70,8 +70,9 @@
 
   const send = (payload) => {
     const enriched = Object.assign({ documentId: state && state.documentId ? state.documentId : null, frameUrl: location.href }, payload);
-    if (!pending.length) pending.push(Object.assign({ type: 'bb.ops.event' }, enriched));
-    else pending.push(Object.assign({ type: 'bb.ops.event' }, enriched));
+    // 信封 type 必须是 bb.ops.event，不能被 input 事件的 type（text/password/…）覆盖；
+    // 输入控件的类型改放 inputType，由 record-events 归一化回 event.type。
+    pending.push(Object.assign({}, enriched, { type: 'bb.ops.event' }));
     if (pending.length > 200) pending.shift();
     flush();
   };
@@ -303,6 +304,9 @@
 
   const record = (kind, payload) => {
     if (!state || !state.active) return;
+    // 先 flush 延迟提交，再分配 seq：fill 必须排在触发它之后的 click/press 之前。
+    if (state.beforeRecord) state.beforeRecord();
+    if (!state || !state.active) return;
     state.seq += 1;
     const seq = state.seq;
     const agentAt = Number(globalThis.__bbAgentInputAt || 0) || Number(document.documentElement.getAttribute('data-bb-agent-input') || 0);
@@ -431,18 +435,143 @@
     lastHoverEl = null;
     iframeHover = null;
 
-    const onClick = (event) => {
-      const el = event.target;
-      if (!el || el.nodeType !== 1 || overlayEvent(event)) return;
-      cancelDwell();
-      isSensitiveField(el);
+    // ---------------------------------------------------------------------
+    // F21（0.7.1 Fixed #21）：录制 autocomplete/combobox 选值。
+    // 输入期间只在会话里保留最新值，提交时（失焦/change/Enter/点击别处/停止/导航）才发一条
+    // input 事件，trace 的 fill 步骤因此只有一条且带最终值。点击列表选项时等页面自己的
+    // click/mousedown handler 写完 field 再读值：字段接住选中值 -> 只记 fill（抑制选项 click）；
+    // 字段清空（多选 chip）或没接住 -> fill 保留用户输入，并补记选项 click。
+    // 这是按我们的“原始事件 + 规范化层”架构适配的，不照搬 0.7.1 的 FillSession 步骤模型。
+    let fillSession = null;
+    let composing = false;
+    let deferredCommit = null;
+    // 每个字段上一次提交后的值：提交后不换焦点继续输入（或再失焦）时，不会因为基线取当前值而丢改动。
+    const committedValues = new WeakMap();
+    const NON_TEXT_INPUT_TYPES = ['checkbox', 'radio', 'file', 'button', 'submit', 'reset', 'image', 'hidden'];
+    const isTextFillable = (el) => {
+      if (!el || el.nodeType !== 1) return false;
+      const tag = String(el.tagName || '').toLowerCase();
+      if (tag === 'textarea') return true;
+      if (tag === 'input') {
+        const type = String(el.getAttribute('type') || el.type || 'text').toLowerCase();
+        return !NON_TEXT_INPUT_TYPES.includes(type);
+      }
+      return el.isContentEditable === true || String(el.getAttribute('contenteditable') || '').toLowerCase() === 'true';
+    };
+    const fillableOf = (target) => {
+      let node = target;
+      for (let depth = 0; node && node.nodeType === 1 && depth < 6; depth += 1) {
+        if (isTextFillable(node)) return node;
+        node = node.parentElement;
+      }
+      return null;
+    };
+    const fieldValueOf = (el) => {
+      const tag = String(el.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea') return String(el.value == null ? '' : el.value);
+      return String(el.isContentEditable ? (el.textContent || '') : '');
+    };
+    const isComboboxField = (el) => !!(
+      (el.closest && el.closest('[role="combobox"]') !== null)
+      || (el.hasAttribute && el.hasAttribute('aria-autocomplete'))
+      || (el.hasAttribute && el.hasAttribute('aria-activedescendant'))
+    );
+    // 延迟提交：页面 handler 在本捕获监听之后才写 field，等事件派发完再读最终值；
+    // 下一个步骤发射前先 flush，保证 fill 排在选项 click / 后续 click 之前。
+    const flushDeferredCommit = () => {
+      const pending = deferredCommit;
+      if (!pending) return;
+      deferredCommit = null;
+      clearTimeout(pending.timer);
+      pending.run();
+    };
+    const deferCommit = (run) => {
+      flushDeferredCommit();
+      const pending = { run, timer: null };
+      pending.timer = setTimeout(() => {
+        if (deferredCommit === pending) flushDeferredCommit();
+      }, 0);
+      deferredCommit = pending;
+    };
+    const emitFill = (session, commit) => {
+      const sensitive = isSensitiveField(session.element);
+      record('input', Object.assign({}, session.target, {
+        value: sensitive ? '********' : session.lastValue,
+        commit,
+      }));
+    };
+    const commitFillSession = (commit = 'blur') => {
+      flushDeferredCommit();
+      if (!fillSession || composing) return;
+      const session = fillSession;
+      fillSession = null;
+      if (session.lastValue !== session.baselineValue) emitFill(session, commit);
+      // 提交后的基线记为字段当前实际值：多选 chip 清空字段后，下次失焦不会多出一条空 fill；
+      // 提交后仍聚焦继续输入时，新会话能看出字段相对上次提交又变了。
+      committedValues.set(session.element, fieldValueOf(session.element));
+    };
+    const commitPickedValue = (session, typed, commit) => {
+      if (fillSession !== session) return false;
+      const value = fieldValueOf(session.element);
+      const picked = value !== '' && value !== typed;
+      session.lastValue = picked ? value : typed;
+      commitFillSession(commit);
+      return picked;
+    };
+    const syncFillSessionValue = (el) => {
+      if (!fillSession || fillSession.element !== el) return;
+      fillSession.lastValue = fieldValueOf(el);
+    };
+    const syncPageWrittenValue = (el) => {
+      if (!fillSession || fillSession.element !== el) return;
+      const value = fieldValueOf(el);
+      if (value !== '') fillSession.lastValue = value;
+    };
+    const beginFillSession = (el) => {
+      if (fillSession && fillSession.element === el) return;
+      if (fillSession) commitFillSession('blur');
+      const value = fieldValueOf(el);
+      const baselineValue = committedValues.has(el) ? committedValues.get(el) : value;
+      const tag = String(el.tagName || '').toLowerCase();
+      fillSession = {
+        element: el,
+        baselineValue,
+        lastValue: value,
+        target: {
+          selector: selectorOf(el),
+          tag,
+          inputType: String(el.getAttribute('type') || '').toLowerCase() || tag,
+          role: roleOf(el),
+          name: nameOf(el),
+        },
+      };
+    };
+    // 点击是否只是在点 autocomplete/combobox 的选项（与 0.7.1 isInputCompletionClick 同口径）。
+    const isCompletionClick = (target) => {
+      if (!fillSession || !target || target.nodeType !== 1) return false;
+      if (fillSession.element === target || (fillSession.element.contains && fillSession.element.contains(target))) return false;
+      const option = target.closest ? target.closest('[role="option"]') : null;
+      if (option && option.closest && option.closest('[role="listbox"]')) return true;
+      const suggestionRoot = target.closest
+        ? target.closest('[id*="Sug"], [id*="sug"], [class*="suggest"], [class*="autocomplete"], [class*="typeahead"], [data-autocomplete]')
+        : null;
+      return !!(suggestionRoot && !(suggestionRoot.contains && suggestionRoot.contains(fillSession.element)));
+    };
+    state.beforeRecord = flushDeferredCommit;
+    state.flushFillSession = () => {
+      flushDeferredCommit();
+      if (fillSession) syncPageWrittenValue(fillSession.element);
+      commitFillSession('blur');
+    };
+
+    const clickPayloadFor = (event, el) => {
       const parent = parentOfClick(el);
       let iframeParent = null;
       if (isTopFrame && iframeHover && Date.now() - iframeHover.at < 5000 && inPopupSurface(el)) {
         iframeParent = iframeHover;
         iframeHover = null;
       }
-      record('click', {
+      return {
         selector: selectorOf(el),
         tag: el.tagName.toLowerCase(),
         role: roleOf(el),
@@ -450,30 +579,112 @@
         text: textOf(el),
         ...(parent ? { parent } : {}),
         ...(iframeParent ? { parentToken: iframeParent.token, parentSelector: iframeParent.selector } : {}),
-      });
+      };
+    };
+
+    const onClick = (event) => {
+      const el = event.target;
+      if (!el || el.nodeType !== 1 || overlayEvent(event)) return;
+      cancelDwell();
+      isSensitiveField(el);
+      // F21：点输入框只开始填写会话（不单独记 click）；点列表选项等页面 handler 写完 field 再提交。
+      const fillable = fillableOf(el);
+      if (fillable) {
+        beginFillSession(fillable);
+        return;
+      }
+      if (isCompletionClick(el)) {
+        const session = fillSession;
+        const typed = session.lastValue;
+        // 先描述选项目标：列表通常在选中后立刻关闭/移除。
+        const optionClick = clickPayloadFor(event, el);
+        deferCommit(() => {
+          // fill 已带页面写入的选中值 -> 抑制选项 click；字段没接住（chip/清空）-> 补记选项 click。
+          if (!commitPickedValue(session, typed, 'suggestion')) record('click', optionClick);
+        });
+        return;
+      }
+      // 提交前再读一次 field：Tab/页面自动补全可能未经 input 改了值（清空则保留用户输入）。
+      if (fillSession) syncPageWrittenValue(fillSession.element);
+      commitFillSession();
+      record('click', clickPayloadFor(event, el));
     };
     const onInput = (event) => {
       const el = event.target;
       if (!el || el.nodeType !== 1 || overlayEvent(event)) return;
-      const type = String(el.getAttribute('type') || '').toLowerCase();
-      let value = '********';
-      if (!isSensitiveField(el)) {
-        const raw = el.value != null ? el.value : (el.isContentEditable ? el.textContent : '');
-        value = String(raw == null ? '' : raw).slice(0, 200);
+      const fillable = fillableOf(el);
+      // F21：只把文本类输入记成 fill；select/file/checkbox 等由各自的 change/click 记录，
+      // 避免信封修复后同一动作多出一条 fill。
+      if (!fillable) return;
+      // 文本输入先留在会话里，提交时再发一条 input；IME 组合期间等 compositionend。
+      if (composing) return;
+      isSensitiveField(fillable);
+      beginFillSession(fillable);
+      syncFillSessionValue(fillable);
+    };
+    const onFocusIn = (event) => {
+      const el = event.target;
+      if (!el || el.nodeType !== 1 || overlayEvent(event)) return;
+      const fillable = fillableOf(el);
+      if (!fillable) return;
+      isSensitiveField(fillable);
+      beginFillSession(fillable);
+    };
+    const onFocusOut = (event) => {
+      const el = event.target;
+      if (!el || el.nodeType !== 1 || overlayEvent(event)) return;
+      const fillable = fillableOf(el);
+      if (!fillable || !fillSession || fillSession.element !== fillable) return;
+      // Tab 选中/变 chip 时不记录按键，值在这里（或 change）定型。
+      syncPageWrittenValue(fillable);
+      commitFillSession();
+    };
+    const onKeyDown = (event) => {
+      const el = event.target;
+      if (!el || el.nodeType !== 1 || overlayEvent(event)) return;
+      flushDeferredCommit();
+      const fillable = fillableOf(el);
+      if (fillable) {
+        isSensitiveField(fillable);
+        beginFillSession(fillable);
+        syncFillSessionValue(fillable);
       }
-      record('input', {
-        selector: selectorOf(el),
-        tag: el.tagName.toLowerCase(),
-        type: type || el.tagName.toLowerCase(),
-        role: roleOf(el),
-        name: nameOf(el),
-        value,
-      });
+      if (event.key !== 'Enter') return;
+      // 多行编辑器里的 Enter 是换行（随后会触发 input），不提交填写会话。
+      const tag = fillable ? String(fillable.tagName || '').toLowerCase() : '';
+      const multiline = fillable && (tag === 'textarea' || fillable.isContentEditable === true
+        || String(fillable.getAttribute('contenteditable') || '').toLowerCase() === 'true');
+      if (fillable && !multiline && fillSession && fillSession.element === fillable && isComboboxField(fillable)) {
+        // Enter 可能选中高亮项：页面自己的 keydown handler 才写 field，等事件派发完再读最终值。
+        const session = fillSession;
+        const typed = session.lastValue;
+        deferCommit(() => {
+          commitPickedValue(session, typed, 'enter');
+        });
+        return;
+      }
+      if (fillable && !multiline) commitFillSession('enter');
+    };
+    const onCompositionStart = (event) => {
+      if (overlayEvent(event)) return;
+      composing = true;
+    };
+    const onCompositionEnd = (event) => {
+      composing = false;
+      const el = event.target;
+      if (!el || el.nodeType !== 1 || overlayEvent(event)) return;
+      const fillable = fillableOf(el);
+      if (!fillable) return;
+      isSensitiveField(fillable);
+      beginFillSession(fillable);
+      syncFillSessionValue(fillable);
     };
     const onChange = (event) => {
       const el = event.target;
       if (!el || el.nodeType !== 1 || overlayEvent(event)) return;
-      if (String(el.tagName).toLowerCase() === 'select') {
+      const tag = String(el.tagName).toLowerCase();
+      if (tag === 'select') {
+        commitFillSession();
         record('select', {
           selector: selectorOf(el),
           role: roleOf(el),
@@ -482,9 +693,17 @@
         });
         return;
       }
-      if (String(el.tagName).toLowerCase() === 'input' && String(el.getAttribute('type') || '').toLowerCase() === 'file') {
+      if (tag === 'input' && String(el.getAttribute('type') || '').toLowerCase() === 'file') {
+        commitFillSession();
         const files = Array.from(el.files || []).map((file) => String(file.name || '').slice(0, 120));
         record('file', { selector: selectorOf(el), role: roleOf(el), name: nameOf(el), files });
+        return;
+      }
+      const fillable = fillableOf(el);
+      if (fillable && fillSession && fillSession.element === fillable) {
+        // change 先于 blur：Tab 选值/变 chip 时在这里同步页面写入的最终值。
+        syncPageWrittenValue(fillable);
+        commitFillSession();
       }
     };
     const onPointerOver = (event) => {
@@ -653,6 +872,8 @@
     });
     const onNavigate = (source) => {
       if (!state || !state.active || location.href === lastNavUrl) return;
+      // 同页导航前先提交当前填写会话，保证 fill 在 navigate 之前。
+      commitFillSession();
       lastNavUrl = location.href;
       record('navigate', { url: lastNavUrl, source });
     };
@@ -681,11 +902,20 @@
     }
     on(document, 'input', onInput, true);
     on(document, 'change', onChange, true);
+    on(document, 'focusin', onFocusIn, true);
+    on(document, 'focusout', onFocusOut, true);
+    on(document, 'keydown', onKeyDown, true);
+    on(document, 'compositionstart', onCompositionStart, true);
+    on(document, 'compositionend', onCompositionEnd, true);
     on(document, 'dragstart', onDragStart, true);
     on(document, 'drop', onDrop, true);
     on(window, 'popstate', () => onNavigate('popstate'));
     on(window, 'hashchange', () => onNavigate('hashchange'));
-    on(window, 'pagehide', () => flush());
+    on(window, 'pagehide', () => {
+      // 离开页面（或被跳转）前把未提交的填写会话落库。
+      commitFillSession();
+      flush();
+    });
     on(window, 'pageshow', (event) => { if (state && state.active && event && event.persisted) flush(); });
     state.restore = () => {
       history.pushState = originalPush;
@@ -700,6 +930,10 @@
     // 停止即作废在途的启动状态查询：迟到回包不得把采集器重新拉起来。
     invalidateRecordStatusQueries();
     if (!state || !state.active) return { ok: true, events: 0 };
+    // F21：停止录制时把还在会话里的输入/延迟提交落库（必须在 state.active=false 之前）。
+    try {
+      if (state.flushFillSession) state.flushFillSession();
+    } catch { /* 提交失败不影响停止 */ }
     state.active = false;
     cancelDwell();
     iframeHover = null;

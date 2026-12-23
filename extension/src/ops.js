@@ -73,6 +73,8 @@ function recorderFunc() {
   if (window.__bb_ops && window.__bb_ops.active) return { active: true, existing: true };
   if (window.__bb_record_capture && window.__bb_record_capture.active) return { active: true, existing: 'content' };
   const state = { active: true, seq: 0 };
+  // F21：延迟提交（autocomplete 选值）在任何后续事件之前落库，保持步骤顺序。
+  let beforeRecord = null;
   const pending = [];
   let sending = false;
   const flushTimer = globalThis['set' + 'Interval'](() => flush(), 500);
@@ -100,7 +102,8 @@ function recorderFunc() {
     }
   };
   const send = (payload) => {
-    pending.push(Object.assign({ type: 'bb.ops.event' }, payload));
+    // 信封 type 必须是 bb.ops.event，不能被 input 事件的 type 覆盖；输入类型改放 inputType。
+    pending.push(Object.assign({}, payload, { type: 'bb.ops.event' }));
     if (pending.length > 200) pending.shift();
     flush();
   };
@@ -210,6 +213,9 @@ function recorderFunc() {
     return '';
   };
   const record = (kind, payload) => {
+    if (!state.active) return;
+    // 先 flush 延迟提交，再分配 seq：fill 必须排在触发它之后的 click 之前。
+    if (beforeRecord) beforeRecord();
     if (!state.active) return;
     state.seq += 1;
     const seq = state.seq;
@@ -354,57 +360,183 @@ function recorderFunc() {
     const path = event.composedPath ? event.composedPath() : [];
     return path.some((node) => node && node.id === '__bb_record_host');
   };
+  // F21（0.7.1 Fixed #21）：autocomplete/combobox 选值（与 content/record-capture.js 同口径）。
+  // 输入留在会话里，提交（失焦/change/Enter/点别处/停止/离开页面）时只发一条 input；
+  // 点选项时等页面 handler 写完 field 再读值：字段接住 -> 只记 fill；清空（chip）/没接住 -> fill 保留输入并补记选项 click。
+  let fillSession = null;
+  let composing = false;
+  let deferredCommit = null;
+  const committedValues = new WeakMap(); // 每个字段上次提交后的值（提交后继续输入/再失焦的基线）
+  const NON_TEXT_INPUT_TYPES = ['checkbox', 'radio', 'file', 'button', 'submit', 'reset', 'image', 'hidden'];
+  const fieldValueOf = (el) => {
+    const tag = String(el.tagName || '').toLowerCase();
+    return tag === 'input' || tag === 'textarea' ? String(el.value == null ? '' : el.value) : String(el.isContentEditable ? (el.textContent || '') : '');
+  };
+  const fillableOf = (target) => {
+    for (let node = target, depth = 0; node && node.nodeType === 1 && depth < 6; node = node.parentElement, depth += 1) {
+      const tag = String(node.tagName || '').toLowerCase();
+      if (tag === 'textarea' || node.isContentEditable === true || String(node.getAttribute('contenteditable') || '').toLowerCase() === 'true') return node;
+      if (tag === 'input' && !NON_TEXT_INPUT_TYPES.includes(String(node.getAttribute('type') || node.type || 'text').toLowerCase())) return node;
+    }
+    return null;
+  };
+  const isComboboxField = (el) => !!((el.closest && el.closest('[role="combobox"]') !== null)
+    || (el.hasAttribute && (el.hasAttribute('aria-autocomplete') || el.hasAttribute('aria-activedescendant'))));
+  const flushDeferredCommit = () => {
+    const pending = deferredCommit;
+    if (!pending) return;
+    deferredCommit = null;
+    globalThis['clear' + 'Timeout'](pending.timer);
+    pending.run();
+  };
+  const deferCommit = (run) => {
+    flushDeferredCommit();
+    const pending = { run, timer: 0 };
+    pending.timer = globalThis['set' + 'Timeout'](() => { if (deferredCommit === pending) flushDeferredCommit(); }, 0);
+    deferredCommit = pending;
+  };
+  const commitFillSession = (commit = 'blur') => {
+    flushDeferredCommit();
+    if (!fillSession || composing) return;
+    const session = fillSession;
+    fillSession = null;
+    if (session.lastValue !== session.baselineValue) {
+      record('input', Object.assign({}, session.target, { value: isSensitiveField(session.element) ? '********' : session.lastValue, commit }));
+    }
+    committedValues.set(session.element, fieldValueOf(session.element));
+  };
+  const commitPickedValue = (session, typed, commit) => {
+    if (fillSession !== session) return false;
+    const value = fieldValueOf(session.element);
+    const picked = value !== '' && value !== typed;
+    session.lastValue = picked ? value : typed;
+    commitFillSession(commit);
+    return picked;
+  };
+  const syncSession = (el, takeEmpty) => {
+    if (!fillSession || fillSession.element !== el) return;
+    const value = fieldValueOf(el);
+    if (takeEmpty || value !== '') fillSession.lastValue = value;
+  };
+  const beginFillSession = (el) => {
+    if (fillSession && fillSession.element === el) return;
+    if (fillSession) commitFillSession('blur');
+    const value = fieldValueOf(el);
+    const tag = String(el.tagName || '').toLowerCase();
+    fillSession = {
+      element: el,
+      baselineValue: committedValues.has(el) ? committedValues.get(el) : value,
+      lastValue: value,
+      target: { selector: selectorOf(el), tag, inputType: String(el.getAttribute('type') || '').toLowerCase() || tag, role: roleOf(el), name: nameOf(el) },
+    };
+  };
+  const isCompletionClick = (target) => {
+    if (!fillSession || !target || target.nodeType !== 1) return false;
+    if (fillSession.element === target || (fillSession.element.contains && fillSession.element.contains(target))) return false;
+    const option = target.closest ? target.closest('[role="option"]') : null;
+    if (option && option.closest && option.closest('[role="listbox"]')) return true;
+    const root = target.closest ? target.closest('[id*="Sug"], [id*="sug"], [class*="suggest"], [class*="autocomplete"], [class*="typeahead"], [data-autocomplete]') : null;
+    return !!(root && !(root.contains && root.contains(fillSession.element)));
+  };
+  const flushFillSession = () => { flushDeferredCommit(); if (fillSession) syncSession(fillSession.element, false); commitFillSession('blur'); };
+  beforeRecord = flushDeferredCommit;
+
+  const clickPayloadFor = (el) => {
+    const parent = parentOfClick(el);
+    return { selector: selectorOf(el), tag: el.tagName.toLowerCase(), role: roleOf(el), name: nameOf(el), text: textOf(el), ...(parent ? { parent } : {}) };
+  };
   const onClick = (event) => {
     const el = event.target;
-    if (!el || el.nodeType !== 1) return;
-    if (overlayEvent(event)) return;
-    const parent = parentOfClick(el);
-    record('click', {
-      selector: selectorOf(el),
-      tag: el.tagName.toLowerCase(),
-      role: roleOf(el),
-      name: nameOf(el),
-      text: textOf(el),
-      ...(parent ? { parent } : {}),
-    });
+    if (!el || el.nodeType !== 1 || overlayEvent(event)) return;
+    isSensitiveField(el);
+    const fillable = fillableOf(el);
+    if (fillable) { beginFillSession(fillable); return; }
+    if (isCompletionClick(el)) {
+      const session = fillSession;
+      const typed = session.lastValue;
+      const optionClick = clickPayloadFor(el); // 列表通常马上关闭/移除，先描述
+      deferCommit(() => { if (!commitPickedValue(session, typed, 'suggestion')) record('click', optionClick); });
+      return;
+    }
+    if (fillSession) syncSession(fillSession.element, false); // Tab/自动补全可能未经 input 改了值；清空则保留输入
+    commitFillSession();
+    record('click', clickPayloadFor(el));
   };
   const onInput = (event) => {
     const el = event.target;
-    if (!el || el.nodeType !== 1) return;
-    if (overlayEvent(event)) return;
-    const type = String(el.getAttribute('type') || '').toLowerCase();
-    const value = isSensitiveField(el) ? '********' : String(el.value == null ? '' : el.value).slice(0, 200);
-    record('input', {
-      selector: selectorOf(el),
-      tag: el.tagName.toLowerCase(),
-      type: type || el.tagName.toLowerCase(),
-      role: roleOf(el),
-      name: nameOf(el),
-      value,
-    });
+    if (!el || el.nodeType !== 1 || overlayEvent(event)) return;
+    const fillable = fillableOf(el); // 只记文本类 fill；select/file/checkbox 由各自 change/click 记录
+    if (!fillable || composing) return;
+    isSensitiveField(fillable);
+    beginFillSession(fillable);
+    syncSession(fillable, true);
+  };
+  const onFocusIn = (event) => {
+    const el = event.target;
+    if (!el || el.nodeType !== 1 || overlayEvent(event)) return;
+    const fillable = fillableOf(el);
+    if (fillable) { isSensitiveField(fillable); beginFillSession(fillable); }
+  };
+  const onFocusOut = (event) => {
+    const el = event.target;
+    if (!el || el.nodeType !== 1 || overlayEvent(event)) return;
+    const fillable = fillableOf(el);
+    if (fillable && fillSession && fillSession.element === fillable) { syncSession(fillable, false); commitFillSession(); }
+  };
+  const onKeyDown = (event) => {
+    const el = event.target;
+    if (!el || el.nodeType !== 1 || overlayEvent(event)) return;
+    flushDeferredCommit();
+    const fillable = fillableOf(el);
+    if (fillable) { isSensitiveField(fillable); beginFillSession(fillable); syncSession(fillable, true); }
+    if (event.key !== 'Enter') return;
+    const tag = fillable ? String(fillable.tagName || '').toLowerCase() : '';
+    const multiline = !!fillable && (tag === 'textarea' || fillable.isContentEditable === true || String(fillable.getAttribute('contenteditable') || '').toLowerCase() === 'true');
+    if (fillable && !multiline && fillSession && fillSession.element === fillable && isComboboxField(fillable)) {
+      const session = fillSession;
+      const typed = session.lastValue;
+      deferCommit(() => { commitPickedValue(session, typed, 'enter'); });
+      return;
+    }
+    if (fillable && !multiline) commitFillSession('enter');
+  };
+  const onCompositionStart = (event) => { if (!overlayEvent(event)) composing = true; };
+  const onCompositionEnd = (event) => {
+    composing = false;
+    const el = event.target;
+    if (!el || el.nodeType !== 1 || overlayEvent(event)) return;
+    const fillable = fillableOf(el);
+    if (fillable) { isSensitiveField(fillable); beginFillSession(fillable); syncSession(fillable, true); }
   };
   const onChange = (event) => {
     const el = event.target;
-    if (!el || el.nodeType !== 1) return;
-    if (overlayEvent(event)) return;
+    if (!el || el.nodeType !== 1 || overlayEvent(event)) return;
     if (String(el.tagName).toLowerCase() === 'select') {
-      record('select', {
-        selector: selectorOf(el),
-        role: roleOf(el),
-        name: nameOf(el),
-        value: String(el.value || ''),
-      });
+      commitFillSession();
+      record('select', { selector: selectorOf(el), role: roleOf(el), name: nameOf(el), value: String(el.value || '') });
+      return;
     }
+    const fillable = fillableOf(el);
+    if (fillable && fillSession && fillSession.element === fillable) { syncSession(fillable, false); commitFillSession(); }
   };
+  const onPageHide = () => { commitFillSession(); flush(); };
   document.addEventListener('pointerover', onPointerOver, true);
   document.addEventListener('click', onClick, true);
   document.addEventListener('input', onInput, true);
   document.addEventListener('change', onChange, true);
+  document.addEventListener('focusin', onFocusIn, true);
+  document.addEventListener('focusout', onFocusOut, true);
+  document.addEventListener('keydown', onKeyDown, true);
+  document.addEventListener('compositionstart', onCompositionStart, true);
+  document.addEventListener('compositionend', onCompositionEnd, true);
+  window.addEventListener('pagehide', onPageHide);
 
  // 同页导航（pushState/replaceState/popstate/hashchange）也作为步骤记录。
   let lastNavUrl = location.href;
   const onNavigate = (source) => {
     if (!state.active || location.href === lastNavUrl) return;
+    // 同页导航前先提交当前填写会话，保证 fill 在 navigate 之前。
+    commitFillSession();
     lastNavUrl = location.href;
     record('navigate', { url: lastNavUrl, source });
   };
@@ -428,6 +560,10 @@ function recorderFunc() {
     active: true,
     get seq() { return state.seq; },
     stop() {
+      // F21：停止录制时把还在会话里的输入/延迟提交落库（必须在 state.active=false 之前）。
+      try {
+        flushFillSession();
+      } catch { /* 提交失败不影响停止 */ }
       state.active = false;
       window.__bb_ops.active = false;
       if (sensitiveObserver) sensitiveObserver.disconnect();
@@ -437,6 +573,12 @@ function recorderFunc() {
       document.removeEventListener('click', onClick, true);
       document.removeEventListener('input', onInput, true);
       document.removeEventListener('change', onChange, true);
+      document.removeEventListener('focusin', onFocusIn, true);
+      document.removeEventListener('focusout', onFocusOut, true);
+      document.removeEventListener('keydown', onKeyDown, true);
+      document.removeEventListener('compositionstart', onCompositionStart, true);
+      document.removeEventListener('compositionend', onCompositionEnd, true);
+      window.removeEventListener('pagehide', onPageHide);
       window.removeEventListener('popstate', onPopState);
       window.removeEventListener('hashchange', onHashChange);
       history.pushState = originalPush;

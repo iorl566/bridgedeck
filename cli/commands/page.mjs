@@ -19,6 +19,17 @@ import {
   filterObservation,
   OBSERVE_FIND_MAX_CONTEXT,
 } from '../lib/observe-filter.mjs';
+import {
+  capHumanText,
+  formatBytesShort,
+  humanBudget,
+  OUTPUT_LIMITS,
+} from '../lib/output-budget.mjs';
+import {
+  presentObservation,
+  presentationMeta,
+  presentationNotice,
+} from '../lib/observe-presentation.mjs';
 
 export const PAGE_COMMANDS = new Set([
   'navigate', 'reload', 'back', 'forward', 'navigate-back', 'navigate-forward', 'observe', 'snapshot', 'pdf',
@@ -209,6 +220,8 @@ function normalizeWaitUntil(value) {
       if (flags['compare-ax'] === true) params.compareAx = true;
       if (flags['cdp-frames'] === true) params.cdpFrames = true;
       if (flags.force === true) params.force = true;
+      // --full 的语义是“展开预览”：即使页面未变也要拿回全文（否则只会得到 unchanged 提示）。
+      if (flags.full === true) params.force = true;
       if (flags.pipeline !== undefined) {
         const pipeline = String(flags.pipeline);
         if (pipeline !== 'page-lib' && pipeline !== 'ax') throw new Error('--pipeline 只支持 page-lib 或 ax');
@@ -280,11 +293,17 @@ function normalizeWaitUntil(value) {
         if (flags.out !== undefined) {
           writeFileAtomic(path.resolve(process.cwd(), String(flags.out)), String(body.result.observation || ''), 0o600);
         }
+        // --compact --json 即使在 unchanged（daemon 用缓存补回全文）时也压缩；默认 JSON 保留完整缓存文本。
+        if (flags.compact === true && typeof body.result.observation === 'string') {
+          const pres = presentObservation(body.result.observation, { mode: 'compact' });
+          body.result.observation = pres.text;
+          body.result.presentation = presentationMeta(pres);
+        }
         if (isJson()) {
           emitJson(body);
           return 0;
         }
-        print(`unchanged: 与基线 ${params.baseline || '(上一版)'} 一致，未重复输出（${String(body.result.observation || '').length} 字符）`);
+        print(`unchanged: 与基线 ${params.baseline || '(上一版)'} 一致，未重复输出（${String(body.result.observation || '').length} 字符）；--full 可展开预览`);
         return 0;
       }
       if (body.result && body.result.delta === true) {
@@ -346,6 +365,17 @@ function normalizeWaitUntil(value) {
         if (filtered.matchedLines.length > 200) body.result.matchedLinesTruncated = true;
         if (filtered.truncated) body.result.truncated = true;
       }
+      // 0.7.1 对齐（C1/C2/C3）：人类默认按体积给紧凑预览（小页面不变）；--full 展开（大页面出行索引）；
+      // JSON 默认保留完整观察，只有显式 --compact 才压缩并附 presentation。
+      const observeMode = flags.compact === true ? 'compact' : (flags.full === true ? 'full' : 'auto');
+      const hasFindFilter = findNeedles.length > 0 || startLineFlag !== undefined;
+      const presentation = (body.result && !hasFindFilter)
+        ? presentObservation(String(body.result.observation || ''), { mode: observeMode })
+        : null;
+      if (body.result && presentation && isJson() && flags.compact === true) {
+        body.result.observation = presentation.text;
+        body.result.presentation = presentationMeta(presentation);
+      }
       if (isJson()) {
         emitJson(body);
         return 0;
@@ -355,7 +385,7 @@ function normalizeWaitUntil(value) {
         `url: ${result.url || ''}`,
         `title: ${result.title || ''}`,
         '',
-        result.observation || '',
+        presentation ? presentation.text : (result.observation || ''),
       ];
       if (result.search) {
         const s = result.search;
@@ -366,6 +396,10 @@ function normalizeWaitUntil(value) {
       }
       if (result.lineRange) {
         lines.splice(3, 0, `lines: ${result.lineRange.startLine}-${result.lineRange.endLine} / ${result.lineRange.totalLines}（返回 ${result.lineRange.lineCount} 行）`);
+      }
+      if (presentation) {
+        const notice = presentationNotice(presentation);
+        if (notice) lines.splice(3, 0, notice);
       }
       if (typeof result.refs === 'number') lines.push('', `refs: ${result.refs}`);
       if (result.observationId) lines.push(`observation: ${result.observationId}${result.observationAlias ? ' (' + result.observationAlias + ')' : ''}（用于 --delta --baseline / --observation）`);
@@ -512,7 +546,14 @@ function normalizeWaitUntil(value) {
     }
     case 'snapshot': {
       const body = await callRpc('snapshot', withControl(flags, {}), timeoutOf(flags));
-      return renderPageBody(body, (result) => print(result.text ?? ''));
+      return renderPageBody(body, (result) => {
+        const text = String(result.text ?? '');
+        const capped = capHumanText(text, humanBudget(flags, OUTPUT_LIMITS.getHtmlHumanBytes), {
+          label: 'snapshot 输出',
+          hint: '--full 取消上限，--json 取完整结果',
+        });
+        print(capped.text);
+      });
     }
     case 'actionable': {
       const t = resolveTarget(flags, pos, 1, { required: true });
@@ -555,7 +596,11 @@ function normalizeWaitUntil(value) {
         emitJson(body);
         return 0;
       }
-      print(html);
+      // 0.7.1 对齐（C6）：get-html 人类输出默认 16KiB；--full 取消；--out 已在上方写完整 HTML。
+      print(capHumanText(html, humanBudget(flags, OUTPUT_LIMITS.getHtmlHumanBytes), {
+        label: 'HTML 输出',
+        hint: '用 --out <file> 保存完整 HTML，--full 取消上限，--json 取完整结果',
+      }).text);
       return 0;
     }
     case 'pdf': {
@@ -972,6 +1017,7 @@ function normalizeWaitUntil(value) {
     }
     case 'evaluate': {
       const expression = requirePos(pos, 1, '<expression>');
+      if (flags.out !== undefined) assertUsableOut(flags.out);
       const params = { expression };
       if (flags['await-promise'] !== undefined) {
  // 兼容目标 用 `--await-promise true|false`（默认 true），对应 CDP Runtime.evaluate.awaitPromise。
@@ -988,9 +1034,27 @@ function normalizeWaitUntil(value) {
         params.unverified = true;
       }
       const body = await callRpc('evaluate', withControl(flags, params), timeoutOf(flags));
+      if (!body.ok) return outputFailure(body);
+      // 0.7.1 对齐（C6）：evaluate 人类输出默认 24KiB；--full 取消；--out 写完整结果。
+      if (flags.out !== undefined) {
+        const result = body.result || {};
+        const rendered = typeof result.value === 'string' ? result.value : JSON.stringify(result.value ?? null, null, 2);
+        const file = path.resolve(process.cwd(), String(flags.out));
+        writeFileAtomic(file, rendered, 0o600);
+        if (isJson()) {
+          result.savedTo = file;
+          emitJson(body);
+          return 0;
+        }
+        print('已保存 evaluate 结果：' + file + '（' + formatBytesShort(Buffer.byteLength(rendered)) + '）');
+        return 0;
+      }
       return renderPageBody(body, (result) => {
-        if (typeof result.value === 'string') print(result.value);
-        else print(JSON.stringify(result.value ?? null, null, 2));
+        const rendered = typeof result.value === 'string' ? result.value : JSON.stringify(result.value ?? null, 2);
+        print(capHumanText(rendered, humanBudget(flags, OUTPUT_LIMITS.evaluateHumanBytes), {
+          label: 'evaluate 输出',
+          hint: '用 --out <file> 保存完整值，--full 取消上限，--json 取完整结果',
+        }).text);
         if (result.note) process.stderr.write(`(${result.note})\n`);
         if (result.verified === false) process.stderr.write('(unverified：已跳过观察校验，结果未经页面观察核对)\n');
       });
@@ -1036,6 +1100,7 @@ function normalizeWaitUntil(value) {
       if (cursor !== undefined) params.since = cursor;
       else if (since !== undefined) params.since = since;
       if (limit !== undefined) params.limit = limit;
+      else if (flags.full !== true) params.limit = OUTPUT_LIMITS.consoleDefaultLimit;
       if (maxTextChars !== undefined) params.maxTextChars = maxTextChars;
       if (flags['include-stack'] === true) params.includeStack = true;
       const body = await callRpc('console', withControl(flags, params), timeoutOf(flags));
@@ -1045,8 +1110,13 @@ function normalizeWaitUntil(value) {
           print('(无 console 输出)');
           return;
         }
-        print(entries.map((entry) => `[${entry.level || 'log'} ${formatTime(entry.ts)}] ${entry.text ?? ''}`).join('\n'));
-        if (result && result.nextCursor != null) print('\n@more ' + result.nextCursor);
+        const rendered = entries.map((entry) => `[${entry.level || 'log'} ${formatTime(entry.ts)}] ${entry.text ?? ''}`).join('\n');
+        print(capHumanText(rendered, humanBudget(flags, OUTPUT_LIMITS.consoleHumanBytes), {
+          label: 'console 输出',
+          hint: '用 --limit N 取更多，--full 取消默认 25 条上限，--json 取完整结果',
+        }).text);
+        const next = result.next_since ?? result.nextSince ?? result.nextCursor ?? null;
+        if (next != null) print('\n@next_since ' + next + '（继续：bridge console --cursor ' + next + ' --session <id>）');
       });
     }
     default:

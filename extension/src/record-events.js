@@ -86,6 +86,8 @@ function compactStep(step, seq, index) {
     ...(step.expect ? { expect: step.expect } : {}),
     ...(step.humanGate ? { humanGate: step.humanGate } : {}),
     ...(step.branch ? { branch: step.branch } : {}),
+    // F21：fill 的 commit（blur/enter/suggestion）随 step 进入程序摘要与回放前置。
+    ...(step.commit ? { commit: step.commit } : {}),
     ...(step.repeat > 1 ? { repeat: step.repeat } : {}),
     ...(step.waitBeforeMs > 0 ? { waitBeforeMs: step.waitBeforeMs } : {}),
     sourceKind: step.sourceKind,
@@ -126,21 +128,38 @@ function bumpDuplicate(canonical, decision) {
   };
 }
 
-/** Normalize a page record event, attach document/frame boundary, actor and step model v2. */
-export function handleRecordEvent(message, sender) {
+/**
+ * 归一化一条页面录制事件：补 actor/document/frame 边界，并把消息信封与事件字段拆开。
+ * 独立导出便于单测；handleRecordEvent 也走这里。
+ * @returns {{tabId: number|null, event: object|null}}
+ */
+export function normalizeRecordEvent(message, sender) {
   const tabId = sender && sender.tab && Number.isInteger(sender.tab.id) ? sender.tab.id : null;
-  if (tabId == null) return false;
+  if (tabId == null) return { tabId: null, event: null };
   const actor = isAgentInputWindow(tabId) ? 'agent' : (message && message.actor);
   const event = Object.assign({}, message, actor ? { actor } : {}, {
     frameId: sender && Number.isInteger(sender.frameId) ? sender.frameId : 0,
     documentId: (message && message.documentId) || (sender && sender.documentId) || null,
     frameUrl: (message && message.frameUrl) || null,
   });
+  // F21：消息信封的 type 是路由用的 bb.ops.event；input 事件的控件类型在 inputType。
+  // 落库/规范化时还原成 event.type，保持既有事件形状与密码/类型判定。
+  if (event.kind === 'input' && typeof event.inputType === 'string' && event.inputType) {
+    event.type = event.inputType;
+    delete event.inputType;
+  }
   event.boundary = {
     documentId: event.documentId || null,
     frameId: event.frameId || 0,
     revision: Number.isInteger(event.revision) ? event.revision : null,
   };
+  return { tabId, event };
+}
+
+/** Normalize a page record event, attach document/frame boundary, actor and step model v2. */
+export function handleRecordEvent(message, sender) {
+  const { tabId, event } = normalizeRecordEvent(message, sender);
+  if (tabId == null) return false;
   const state = stateOf(tabId);
   const seq = Number.isInteger(event.seq) && event.seq > 0 ? event.seq : state.lastSeq + 1;
   if (Number.isInteger(event.seq) && event.seq > 0) state.lastSeq = Math.max(state.lastSeq, event.seq);

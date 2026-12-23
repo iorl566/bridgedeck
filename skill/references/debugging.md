@@ -20,8 +20,10 @@ bridge debug history
 
 ```sh
 bridge debug requests [--filter api] [--method POST] --session <id>
+- `debug requests` 默认 25 条、人类 16KiB；`--full`/`--out <file>` 取消默认条数上限（显式 `--limit` 优先）；用返回的 `next_offset` 配 `--offset` 续读（底层带 `next_since` 时可用 `--since`）。
 bridge debug request <id> [--part headers|timing|request|response|all] --session <id>
 bridge debug console --session <id>
+- `debug console` / `console` 默认 25 条、人类 16KiB；`--full` 取消条数上限；用返回的 `@next_since` 配 `--cursor` 续读。
 bridge debug pages --session <id>
 bridge debug performance --session <id>
 ```
@@ -72,6 +74,7 @@ bridge debug rule_clear --session <id>
 ```sh
 bridge console --session <id>
 bridge console --since <ts> --session <id>
+- `console` 默认 25 条（`--full` 取消）；人类输出 16KiB；分页用返回的 `@next_since` → `--cursor <n>`。
 ```
 
 `--since` 是按时间戳过滤的数字，不是“3s”这种时长。开启 console 上报后页面可能自检到调试行为，敏感站点只在需要时用，并在导航前先读一遍。调试记录默认保存在浏览器本地，常见凭据脱敏；只有用户要求才导出。

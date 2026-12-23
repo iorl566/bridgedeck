@@ -7,8 +7,9 @@ import { ArgError, intFlag, requirePos } from '../lib/args.mjs';
 import { parseHarReplayEntries, findHarReplayEntry } from '../../lib/har-replay.mjs';
 import { isDryRun } from '../lib/action-plan.mjs';
 import { dryRunIo, preflight } from '../lib/command-plans.mjs';
-import { formatBytes } from '../lib/format.mjs';
-import { assertUsableOut } from '../lib/output-target.mjs';
+import { formatBytes, formatTime, renderTable, truncateText } from '../lib/format.mjs';
+import { OUTPUT_LIMITS, capHumanText, formatBytesShort, humanBudget, utf8Bytes } from '../lib/output-budget.mjs';
+import { assertUsableOut, writeFileNoReplace } from '../lib/output-target.mjs';
 import {
   formatDebugAnalyzeLines,
   formatDebugArchiveLines,
@@ -50,6 +51,93 @@ async function loadDebug() {
     ]).then(([a, b, c, d, e, f, g, h, i]) => ({ ...a, ...b, ...c, ...d, ...e, ...f, ...g, ...h, ...i }));
   }
   return debugModules;
+}
+
+// ---------------------------------------------------------------------------
+// C6（0.7.1）：debug requests 的默认条数/字节保护、分页游标与 --out/--full
+// ---------------------------------------------------------------------------
+
+/** 人类输出默认字节上限：16KiB（--full 取消；OUTPUT_LIMITS 里加 requestsHumanBytes 可覆盖）。 */
+export const DEBUG_REQUESTS_HUMAN_BYTES = Number(OUTPUT_LIMITS.requestsHumanBytes) > 0
+  ? OUTPUT_LIMITS.requestsHumanBytes
+  : 16 * 1024;
+
+/**
+ * debug requests 分页参数：
+ * - 显式 --limit 始终生效（包括 --full / --out）；
+ * - 未显式 --limit：默认 OUTPUT_LIMITS.requestsDefaultLimit（25）；
+ * - --full 或 --out 且未显式 --limit：取消默认条数上限（“完整输出”语义）。
+ */
+export function resolveDebugRequestsPaging(flags = {}) {
+  const offset = flags.offset !== undefined ? intFlag(flags, 'offset', { min: 0 }) : 0;
+  const explicitLimit = flags.limit !== undefined ? intFlag(flags, 'limit', { min: 1 }) : null;
+  const full = flags.full === true;
+  const toFile = flags.out !== undefined;
+  const defaultLimit = OUTPUT_LIMITS.requestsDefaultLimit;
+  const limit = explicitLimit !== null ? explicitLimit : ((full || toFile) ? null : defaultLimit);
+  return { offset, limit, explicitLimit, defaultLimit, full, toFile, showAll: limit === null };
+}
+
+/** 底层结果带的 next_since 游标（兼容 next_since / nextSince）；没有返回 null。 */
+export function debugRequestsNextSince(result = {}) {
+  if (!result || typeof result !== 'object') return null;
+  for (const key of ['next_since', 'nextSince']) {
+    if (result[key] === undefined || result[key] === null) continue;
+    const value = Number(result[key]);
+    if (Number.isFinite(value) && value >= 0) return Math.floor(value);
+  }
+  return null;
+}
+
+/**
+ * 在“过滤后全量”上切出当前页，并算出 offset 续读游标。
+ * next_offset 用于下一次 --offset；快照只追加时不会重复/漏读已见条目。
+ */
+export function pageDebugRequests(entries = [], paging = {}) {
+  const list = Array.isArray(entries) ? entries : [];
+  const requestedOffset = Math.max(0, Math.floor(Number(paging.offset) || 0));
+  const limit = paging.limit === null || paging.limit === undefined
+    ? null
+    : Math.max(1, Math.floor(Number(paging.limit) || 0));
+  const start = Math.min(requestedOffset, list.length);
+  const end = limit === null ? list.length : Math.min(start + limit, list.length);
+  const page = list.slice(start, end);
+  const hasMore = end < list.length;
+  return {
+    entries: page,
+    offset: start,
+    limit,
+    matched: list.length,
+    returned: page.length,
+    hasMore,
+    nextOffset: hasMore ? end : null,
+    next_offset: hasMore ? end : null,
+  };
+}
+
+/** 人类输出布局：续读游标放在表格之前，确保表格被字节上限截断时游标仍可见。 */
+export function buildDebugRequestsHuman({
+  entries = [],
+  summary = {},
+  cursorLines = [],
+  emptyMessage = '(没有匹配的请求)',
+} = {}) {
+  const lines = [];
+  for (const line of cursorLines || []) if (line) lines.push(String(line));
+  if (!Array.isArray(entries) || !entries.length) {
+    lines.push(emptyMessage);
+  } else {
+    lines.push(renderTable(['id', 'method', 'status', 'ms', 'type', 'url'], entries.map((entry) => [
+      String(entry.id),
+      entry.method || '',
+      entry.status || '',
+      entry.durationMs != null ? String(entry.durationMs) : '',
+      entry.type || '',
+      truncateText(entry.url || '', 64),
+    ])));
+  }
+  for (const line of formatDebugRequestsLines(summary)) lines.push(line);
+  return lines.join('\n');
 }
 
 export function createDebugCommand({
@@ -132,29 +220,97 @@ export function createDebugCommand({
   }
 
   if (sub === 'requests') {
-    const body = await callRpc('debug.current', session, timeoutOf(flags));
+    // C6：--out 坏路径在触达 daemon 前本地拒绝。
+    const outTarget = flags.out !== undefined ? assertUsableOut(flags.out) : null;
+    const paging = resolveDebugRequestsPaging(flags);
+    // 底层若支持游标增量（next_since），把 --since 原样透传给 debug.current；
+    // 当前扩展 debug.current 尚无 since/next_since（见报告），此时仍用 offset 分页无损续读。
+    const since = flags.since !== undefined ? intFlag(flags, 'since', { min: 0 }) : undefined;
+    const rpcParams = { ...session };
+    if (since !== undefined) rpcParams.since = since;
+    const body = await callRpc('debug.current', rpcParams, timeoutOf(flags));
     if (!body.ok) return outputFailure(body);
     const result = body.result || {};
-    let entries = filterDebugEntries(result.requests || [], flags);
-    const summary = summarizeDebugRequests(result.requests || [], entries, flags);
+    const allRequests = Array.isArray(result.requests) ? result.requests : [];
+    // 过滤参数（--filter/--url/--method/--status/--kind/--state/--resource-type/--fields）沿用注入实现：
+    // 先得到“过滤后全量”，再按默认/显式 limit 在 CLI 侧分页，--offset 即可无损续读。
+    const matchedAll = filterDebugEntries(allRequests, { ...flags, offset: undefined, limit: undefined });
+    const page = pageDebugRequests(matchedAll, paging);
+    const entries = page.entries;
+    const summary = summarizeDebugRequests(allRequests, entries, {
+      ...flags,
+      limit: page.limit === null ? undefined : page.limit,
+      offset: page.offset,
+    });
+    // summary.truncated 与 next_offset 同口径（本页之后是否还有匹配条目）；
+    // 原实现拿 all.length 比较，过滤后的最后一页也会误报 truncated。
+    summary.truncated = page.hasMore;
+    const nextSince = debugRequestsNextSince(result);
+    const cursor = {
+      total: allRequests.length,
+      matched: page.matched,
+      offset: page.offset,
+      limit: page.limit,
+      returned: page.returned,
+      hasMore: page.hasMore,
+      next_offset: page.next_offset,
+      next_since: nextSince,
+      ...(since !== undefined ? { since } : {}),
+    };
+    // 续读提示：offset 分页始终可用；底层带 next_since 时同时给出 --since 续读方式。
+    const cursorLines = [];
+    if (page.hasMore) {
+      cursorLines.push('下一批：bridge debug requests --offset ' + page.next_offset
+        + (since !== undefined ? ' --since ' + since : '')
+        + '（保留当前过滤参数；--json 取完整字段、--out 保存完整表格）');
+    }
+    if (nextSince !== null) {
+      cursorLines.push('next_since=' + nextSince + '（续读：bridge debug requests --since ' + nextSince + '）');
+    }
+    if (outTarget !== null) {
+      // C6：--out 把完整人类文本（不套 16KiB 上限、未显式 --limit 时也不套默认 25 条）落盘，
+      // stdout 只打印保存路径/摘要。
+      const human = buildDebugRequestsHuman({
+        entries,
+        summary,
+        cursorLines,
+        emptyMessage: page.matched > 0 && page.offset > 0
+          ? '(当前 offset 之后没有更多请求；共 ' + page.matched + ' 条匹配，可用 --offset 0 重置)'
+          : '(没有匹配的请求)',
+      });
+      const content = human + '\n';
+      const written = writeFileNoReplace(outTarget, content, {
+        overwrite: flags.overwrite === true,
+        makeError: (message) => new ArgError(message),
+      });
+      const receipt = { path: written, bytes: utf8Bytes(content), ...cursor, truncated: page.hasMore };
+      if (isJson()) {
+        emitJson({ ok: true, result: receipt });
+        return 0;
+      }
+      print('完整请求列表已保存：' + written + '（' + page.returned + ' 条，' + formatBytesShort(receipt.bytes) + '）');
+      if (page.hasMore) {
+        print('还有 ' + (page.matched - page.offset - page.returned) + ' 条匹配未写入；用 --offset ' + page.next_offset + ' 继续读取，或加 --limit 取更多。');
+      }
+      return 0;
+    }
     if (isJson()) {
-      emitJson({ ok: true, result: { entries, summary } });
+      emitJson({ ok: true, result: { entries, summary, ...cursor } });
       return 0;
     }
-    if (!entries.length) {
-      print('(没有匹配的请求)');
-      for (const line of formatDebugRequestsLines(summary)) print(line);
-      return 0;
-    }
-    print(renderTable(['id', 'method', 'status', 'ms', 'type', 'url'], entries.map((entry) => [
-      String(entry.id),
-      entry.method || '',
-      entry.status || '',
-      entry.durationMs != null ? String(entry.durationMs) : '',
-      entry.type || '',
-      truncateText(entry.url || '', 64),
-    ])));
-    for (const line of formatDebugRequestsLines(summary)) print(line);
+    const human = buildDebugRequestsHuman({
+      entries,
+      summary,
+      cursorLines,
+      emptyMessage: page.matched > 0 && page.offset > 0
+        ? '(当前 offset 之后没有更多请求；共 ' + page.matched + ' 条匹配，可用 --offset 0 重置)'
+        : '(没有匹配的请求)',
+    });
+    const capped = capHumanText(human, humanBudget(flags, DEBUG_REQUESTS_HUMAN_BYTES), {
+      label: 'debug requests 输出',
+      hint: '用 --full 取消上限、--out <file> 保存完整表格，或 --json 取完整数据',
+    });
+    print(capped.text);
     return 0;
   }
 

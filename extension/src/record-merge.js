@@ -147,6 +147,22 @@ export function mergeEventPair(canonical, incoming, options = {}) {
   }
   const canonicalStep = stepOf(canonical);
   const incomingStep = stepOf(incoming);
+  // F21：两路对同一条 fill 的提交方式可能不同（content 的 blur 与注入式 recorder 的
+  // suggestion/enter）。合并时保留信息量更大的 commit，并同步回 recordStep；值冲突仍按原规则记 conflict。
+  const commitRank = (value) => (value === 'suggestion' ? 3 : (value === 'enter' ? 2 : (value === 'blur' ? 1 : 0)));
+  const incomingCommit = String(incoming.commit || (incomingStep && incomingStep.commit) || '');
+  const currentCommit = String(event.commit || (canonicalStep && canonicalStep.commit) || '');
+  const finalCommit = commitRank(incomingCommit) > commitRank(currentCommit) ? incomingCommit : currentCommit;
+  if (finalCommit) {
+    if (event.commit !== finalCommit) {
+      event.commit = finalCommit;
+      changed = true;
+    }
+    if (canonicalStep && canonicalStep.commit !== finalCommit) {
+      event.recordStep = { ...(event.recordStep || canonicalStep), commit: finalCommit };
+      changed = true;
+    }
+  }
   if (canonicalStep && incomingStep) {
     const value = incomingStep.params && incomingStep.params.value;
     const canonicalValue = canonicalStep.params && canonicalStep.params.value;

@@ -907,15 +907,17 @@ const OPEN_SPEC = Object.freeze({
   topic: 'open',
   notes: [
     'open 等价 session start + navigate；--observe 会在导航后再返回一次观察。',
+    '人类观察输出默认按体积降级（大页面给紧凑预览）；--full 展开、--compact 强制压缩；--json 默认保留完整观察。',
     'dry-run 会展示两步请求：session.start 与 navigate。',
   ],
   subs: Object.freeze({
     default: sub('default', {
-      usage: 'bridge open [url] [--observe] [--wait-for <文本>] [--wait-not <文本>] [--timeout-ms N] [--wait-until load|domcontentloaded|commit] [--reuse-window] [--snapshot] [--browser <id|名字>] [--focus] [--incognito] [--scope <名字>] [--agent-name <名字>] [--max-tokens N]',
+      usage: 'bridge open [url] [--observe] [--wait-for <文本>] [--wait-not <文本>] [--timeout-ms N] [--wait-until load|domcontentloaded|commit] [--reuse-window] [--snapshot] [--browser <id|名字>] [--focus] [--incognito] [--scope <名字>] [--agent-name <名字>] [--max-tokens N] [--full] [--compact]',
       summary: '新建会话并可一键导航/观察（可选等待 VOM 出现/消失指定文本）',
       examples: [
         'bridge open https://example.com/',
         'bridge open https://example.com/ --observe',
+        'bridge open https://example.com/ --observe --full',
         'bridge open https://example.com/ --wait-for "登录成功" --timeout-ms 8000',
         'bridge open https://example.com/ --wait-not "加载中"',
         'bridge open https://example.com/ --browser "工作账号" --observe --max-tokens 4000',
@@ -926,6 +928,8 @@ const OPEN_SPEC = Object.freeze({
       positionalKinds: [{ index: 0, kind: 'url', label: '[url]' }],
       flags: mergeFlags({
         observe: bool('导航后同时返回 observe 结果'),
+        full: bool('展开人类观察输出（大页面出行索引，上限 12KiB；--json 本就读全文）'),
+        compact: bool('强制紧凑观察预览（--json 时同时压缩 observation 并附 presentation）'),
         focus: bool('显式置前（默认后台）'),
         incognito: bool('无痕窗口'),
         browser: text('目标浏览器实例'),
@@ -994,6 +998,7 @@ const EXTRACT_COMMON_FLAGS = mergeFlags({
   format: flag('enum', { values: ['json', 'csv'], desc: '导出格式（默认 json）' }),
   out: flag('path', { desc: 'csv 输出文件（--format csv 时必需）' }),
   overwrite: bool('允许覆盖已存在的目标文件'),
+  full: bool('取消人类摘要 12KiB 上限（--json / CSV 落盘不受影响）'),
   'csv-safe': bool('CSV 公式注入防护（=+-@ 前缀加 \'）'),
   frame: flag('int', { min: 0, desc: '目标 frameId' }),
   cursor: text('游标（上一次 extract 返回的 cursor）'),
@@ -1018,11 +1023,12 @@ const EXTRACT_SPEC = Object.freeze({
     '默认子命令是“直接导出”：bridge extract --selector table。',
     'extract table --target <id> 的 id 来自 extract discover。',
     '--format csv 必须配 --out；--csv-safe 只在 csv 下生效。',
+    '人类摘要默认上限 12KiB（--full 取消）；--json 保留完整结果，CSV 落盘完整。',
     '返回值带 cursor/truncated 时，JSON 契约会给出 page.hasMore/page.cursor。',
   ],
   subs: Object.freeze({
     default: sub('default', {
-      usage: 'bridge extract [<ref|selector>] [--format json|csv --out <path>] [--max-rows N] [--max-bytes N] [--max-cells N] [--cursor <token>] [--expect-revision N]',
+      usage: 'bridge extract [<ref|selector>] [--format json|csv --out <path>] [--max-rows N] [--max-bytes N] [--max-cells N] [--cursor <token>] [--expect-revision N] [--full]',
       summary: '直接导出当前页面的表格/列表',
       examples: [
         'bridge extract',
@@ -1030,6 +1036,7 @@ const EXTRACT_SPEC = Object.freeze({
         'bridge extract --max-rows 100 --json',
         'bridge extract --selector table --format csv --out people.csv',
         'bridge extract --cursor x1abc --json',
+        'bridge extract --selector table --full',
       ],
       risk: RISK.READ_ONLY,
       posOffset: 1,
@@ -1057,7 +1064,7 @@ const EXTRACT_SPEC = Object.freeze({
       ],
     }),
     discover: sub('discover', {
-      usage: 'bridge extract discover [--max-targets N] [--preview-columns N]',
+      usage: 'bridge extract discover [--max-targets N] [--preview-columns N] [--full]',
       summary: '发现页面里可导出的表格/列表',
       examples: ['bridge extract discover', 'bridge extract discover --max-targets 16 --preview-columns 6 --json'],
       risk: RISK.READ_ONLY,
@@ -1072,7 +1079,7 @@ const EXTRACT_SPEC = Object.freeze({
       }],
     }),
     table: sub('table', {
-      usage: 'bridge extract table --target <id> | --selector <css> | --ref @eN [--max-rows N] [--format json|csv --out <path>]',
+      usage: 'bridge extract table --target <id> | --selector <css> | --ref @eN [--max-rows N] [--format json|csv --out <path>] [--full]',
       summary: '导出指定表格（--target 来自 discover，或直接给 selector/ref）',
       examples: [
         'bridge extract table --target 1',
@@ -1095,7 +1102,7 @@ const EXTRACT_SPEC = Object.freeze({
       }],
     }),
     list: sub('list', {
-      usage: 'bridge extract list --selector <css> [--item-selector <css>] [--fields-json <json>] [--max-rows N]',
+      usage: 'bridge extract list --selector <css> [--item-selector <css>] [--fields-json <json>] [--max-rows N] [--full]',
       summary: '导出列表（按 item 逐个取字段）',
       examples: [
         'bridge extract list --selector "#items"',
@@ -1730,16 +1737,25 @@ const DEBUG_SPEC = Object.freeze({
       flags: mergeFlags({ ...SESSION_FLAGS }),
     }),
     requests: planSub('requests', {
-      usage: 'bridge debug requests [--filter <子串>] [--method GET] [--status 200] [--kind all|business|resource|extension] [--state all|pending|complete|failed] [--resource-type <t>] [--offset N] [--limit N] [--fields a,b] [--session <id>] [--dry-run]',
-      summary: '列出采集到的请求（本地过滤/分页/裁剪）',
+      usage: 'bridge debug requests [--filter <子串>] [--method GET] [--status 200] [--kind all|business|resource|extension] [--state all|pending|complete|failed] [--resource-type <t>] [--offset N] [--limit N] [--since N] [--fields a,b] [--full] [--out <file>] [--overwrite] [--session <id>] [--dry-run]',
+      summary: '列出采集到的请求（默认 25 条；本地过滤/分页/裁剪；--full 取消默认上限）',
       examples: [
         'bridge debug requests',
         'bridge debug requests --filter /api/ --method POST --limit 20 --session a1b2',
+        'bridge debug requests --offset 25 --session a1b2',
+        'bridge debug requests --full --out requests.txt --session a1b2',
         'bridge debug requests --filter /api/ --dry-run',
       ],
       risk: RISK.READ_ONLY,
       positionals: { min: 0, max: 0 },
-      flags: mergeFlags({ ...DEBUG_FILTER_FLAGS, ...SESSION_FLAGS }),
+      flags: mergeFlags({
+        ...DEBUG_FILTER_FLAGS,
+        full: bool('取消默认 25 条与 16KiB 人类输出上限（显式 --limit 仍优先）'),
+        out: pathFlag('把完整人类文本写入文件；stdout 只打印路径/摘要'),
+        overwrite: bool('允许覆盖 --out 已存在文件'),
+        since: flag('int', { min: 0, desc: '底层 next_since 游标；无 next_since 时用 --offset 分页' }),
+        ...SESSION_FLAGS,
+      }),
     }),
     'har-import': planSub('har-import', {
       usage: 'bridge debug har-import <har.json> --output <archive.json> [--name <id>] [--dry-run]',

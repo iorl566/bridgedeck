@@ -5,7 +5,7 @@
     "cli/main.mjs"
   ],
   "counts": {
-    "bools": 105,
+    "bools": 106,
     "values": 233,
     "overlap": 0
   },
@@ -26,6 +26,7 @@
     "clear",
     "closed-shadow",
     "commands",
+    "compact",
     "compare-ax",
     "confirm-human",
     "csv-safe",
@@ -353,5 +354,5 @@
   ],
   "precedence": "bool-first",
   "overlapNames": [],
-  "hash": "6492a232195612fc4adda8f64fc52406cf6e191ef6f7376b49ff3542e2ae6d31"
+  "hash": "71cdaa122b4f2bbb13cccdaf2efd0d947c139eec21ba62c857127802d7545511"
 }

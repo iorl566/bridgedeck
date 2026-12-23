@@ -27,6 +27,9 @@ export const RECORD_STEP_EXTENSIONS = Object.freeze(['parallel', 'cancel', 'bran
 const WRITE_KINDS = new Set(['click', 'input', 'select', 'file', 'dragstart', 'drop']);
 const OBSERVE_KINDS = new Set(['state', 'media', 'text']);
 const BOUNDARY_KINDS = new Set(['navigate']);
+// F21（0.7.1 Fixed #21）：fill 的提交方式。suggestion = 从 autocomplete/combobox 选中项；
+// enter = Enter 选值/提交；blur = 失焦/change/点击别处。旧事件没有 commit 时不产出该字段。
+const FILL_COMMITS = new Set(['blur', 'enter', 'suggestion']);
 
 /** 32-bit FNV-1a：SW 里同步、确定、足够短；不用于安全场景。 */
 export function stableHash(text) {
@@ -181,12 +184,15 @@ export function classifyRecordEvent(event) {
   }
   if (kind === 'input') {
     const masked = String(event.value || '') === '********';
-    const type = String(event.type || 'text').toLowerCase();
+    // F21：真实录制事件把输入控件类型放在 inputType（信封 type 已让给 bb.ops.event），
+    // 直接调用 buildRecordStep 的旧事件/测试仍可传 type。
+    const type = String(event.inputType || event.type || 'text').toLowerCase();
     const params = { ...(target || {}) };
     if (!masked) params.value = textOf(event.value, 200);
     const humanGate = masked || type === 'password'
       ? { reason: '输入值被脱敏，回放前需要人工补值' + (target && target.selector ? '：' + target.selector : ''), valueKind: 'text' }
       : null;
+    const commit = FILL_COMMITS.has(String(event.commit || '')) ? String(event.commit) : '';
     return {
       kind: 'action', type: 'action', method: 'fill',
       params,
@@ -195,6 +201,7 @@ export function classifyRecordEvent(event) {
       risk: humanGate ? 'human_gate' : 'browser_mutation',
       expect: masked || !params.value ? null : { selectorValue: params.value },
       humanGate, branch: null,
+      ...(commit ? { commit } : {}),
     };
   }
   if (kind === 'select') {
@@ -349,6 +356,8 @@ export function buildRecordStep(event, context = {}) {
   if (skeleton.expect) step.expect = skeleton.expect;
   if (skeleton.humanGate) step.humanGate = skeleton.humanGate;
   if (skeleton.branch) step.branch = skeleton.branch;
+  // F21：仅当原始事件带合法 commit 时才出现（旧事件 step 形状不变）。
+  if (skeleton.commit) step.commit = skeleton.commit;
  // 第三轮扩展：并发区/取消域/分支条件选项（没有声明就完全不出现，step v2 形状不变）。
   attachStepExtensions(step, event);
   return step;
@@ -439,6 +448,7 @@ export function toRecipeSteps(steps) {
     out.push({
       method: step.method,
       params,
+      ...(step.commit ? { commit: step.commit } : {}),
       ...(step.expect ? { expect: step.expect } : {}),
       ...(step.idempotent ? { idempotent: true } : {}),
       ...(step.fallback ? { fallback: step.fallback } : {}),

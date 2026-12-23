@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ContractError, RISK } from '../lib/arg-contract.mjs';
+import { OUTPUT_LIMITS, capHumanText, humanBudget } from '../lib/output-budget.mjs';
 import { assertUsableOut, writeFileNoReplace } from '../lib/output-target.mjs';
 import { buildPlan, callStep, dryRunNotes, isDryRun, outputDryRun, rpcStep } from '../lib/action-plan.mjs';
 
@@ -200,10 +201,15 @@ export function createExtractCommand({
         print('(没有可导出的表格/列表)');
         return 0;
       }
-      print(renderTable(
+      // C6：discover 人类摘要默认 12KiB 上限；--full 取消上限（--json 保留完整 targets）。
+      const table = renderTable(
         ['id', 'kind', 'label', 'rows', 'columns'],
         targets.map((target) => [String(target.id), target.kind, truncateText(target.label, 40), String(target.rows), String(target.columns)]),
-      ));
+      );
+      print(capHumanText(table, humanBudget(flags, OUTPUT_LIMITS.extractHumanBytes), {
+        label: 'extract 摘要',
+        hint: '用 --full 取消上限，或 --json 取完整 targets',
+      }).text);
       return 0;
     }
 
@@ -252,7 +258,8 @@ export function createExtractCommand({
       emitJson(body);
       return 0;
     }
-    print(JSON.stringify({
+    // C6：人类可读摘要（默认已省略 row_sources）套 12KiB 上限；--full 取消上限，--json 保留完整结果。
+    const humanText = JSON.stringify({
       kind: result.kind,
       columns: result.columns,
       rows: result.rows,
@@ -260,7 +267,11 @@ export function createExtractCommand({
       truncated: result.truncated,
       coverage: result.coverage,
       warnings: result.warnings,
-    }, null, 2));
+    }, null, 2);
+    print(capHumanText(humanText, humanBudget(flags, OUTPUT_LIMITS.extractHumanBytes), {
+      label: 'extract 摘要',
+      hint: '用 --full 取消上限、--json 取完整结果，或 --format csv --out <file> 导出完整表格',
+    }).text);
     return 0;
   };
 }

@@ -8,11 +8,11 @@
     "topics": 16,
     "commands": 112,
     "flagKinds": {
-      "int": 85,
+      "int": 86,
       "string": 336,
-      "path": 42,
+      "path": 43,
       "name": 9,
-      "bool": 75,
+      "bool": 83,
       "enum": 14,
       "json": 32,
       "duration": 37,
@@ -832,8 +832,8 @@
       "topic": "debug",
       "sub": "requests",
       "risk": "read_only",
-      "summary": "列出采集到的请求（本地过滤/分页/裁剪）",
-      "usage": "bridge debug requests [--filter <子串>] [--method GET] [--status 200] [--kind all|business|resource|extension] [--state all|pending|complete|failed] [--resource-type <t>] [--offset N] [--limit N] [--fields a,b] [--session <id>] [--dry-run]",
+      "summary": "列出采集到的请求（默认 25 条；本地过滤/分页/裁剪；--full 取消默认上限）",
+      "usage": "bridge debug requests [--filter <子串>] [--method GET] [--status 200] [--kind all|business|resource|extension] [--state all|pending|complete|failed] [--resource-type <t>] [--offset N] [--limit N] [--since N] [--fields a,b] [--full] [--out <file>] [--overwrite] [--session <id>] [--dry-run]",
       "flags": {
         "fields": {
           "desc": "只保留这些字段（逗号分隔）",
@@ -842,6 +842,10 @@
         "filter": {
           "desc": "按 URL 子串过滤",
           "kind": "string"
+        },
+        "full": {
+          "desc": "取消默认 25 条与 16KiB 人类输出上限（显式 --limit 仍优先）",
+          "kind": "bool"
         },
         "kind": {
           "desc": "按请求分类过滤",
@@ -867,6 +871,14 @@
           "kind": "int",
           "min": 0
         },
+        "out": {
+          "desc": "把完整人类文本写入文件；stdout 只打印路径/摘要",
+          "kind": "path"
+        },
+        "overwrite": {
+          "desc": "允许覆盖 --out 已存在文件",
+          "kind": "bool"
+        },
         "resource-type": {
           "desc": "按资源类型过滤（script/image/font/...）",
           "kind": "string"
@@ -878,6 +890,11 @@
         "session-scope": {
           "desc": "按 controller name/project 选择唯一会话",
           "kind": "string"
+        },
+        "since": {
+          "desc": "底层 next_since 游标；无 next_since 时用 --offset 分页",
+          "kind": "int",
+          "min": 0
         },
         "state": {
           "desc": "按推导状态过滤",
@@ -1249,7 +1266,7 @@
       "sub": "default",
       "risk": "read_only",
       "summary": "直接导出当前页面的表格/列表",
-      "usage": "bridge extract [<ref|selector>] [--format json|csv --out <path>] [--max-rows N] [--max-bytes N] [--max-cells N] [--cursor <token>] [--expect-revision N]",
+      "usage": "bridge extract [<ref|selector>] [--format json|csv --out <path>] [--max-rows N] [--max-bytes N] [--max-cells N] [--cursor <token>] [--expect-revision N] [--full]",
       "flags": {
         "context": {
           "desc": "观察上下文 id（observe/read 返回）",
@@ -1300,6 +1317,10 @@
           "desc": "目标 frameId",
           "kind": "int",
           "min": 0
+        },
+        "full": {
+          "desc": "取消人类摘要 12KiB 上限（--json / CSV 落盘不受影响）",
+          "kind": "bool"
         },
         "item-selector": {
           "desc": "列表项 selector（仅 list）",
@@ -1406,7 +1427,7 @@
       "sub": "discover",
       "risk": "read_only",
       "summary": "发现页面里可导出的表格/列表",
-      "usage": "bridge extract discover [--max-targets N] [--preview-columns N]",
+      "usage": "bridge extract discover [--max-targets N] [--preview-columns N] [--full]",
       "flags": {
         "context": {
           "desc": "观察上下文 id（observe/read 返回）",
@@ -1457,6 +1478,10 @@
           "desc": "目标 frameId",
           "kind": "int",
           "min": 0
+        },
+        "full": {
+          "desc": "取消人类摘要 12KiB 上限（--json / CSV 落盘不受影响）",
+          "kind": "bool"
         },
         "item-selector": {
           "desc": "列表项 selector（仅 list）",
@@ -1560,7 +1585,7 @@
       "sub": "list",
       "risk": "read_only",
       "summary": "导出列表（按 item 逐个取字段）",
-      "usage": "bridge extract list --selector <css> [--item-selector <css>] [--fields-json <json>] [--max-rows N]",
+      "usage": "bridge extract list --selector <css> [--item-selector <css>] [--fields-json <json>] [--max-rows N] [--full]",
       "flags": {
         "context": {
           "desc": "观察上下文 id（observe/read 返回）",
@@ -1611,6 +1636,10 @@
           "desc": "目标 frameId",
           "kind": "int",
           "min": 0
+        },
+        "full": {
+          "desc": "取消人类摘要 12KiB 上限（--json / CSV 落盘不受影响）",
+          "kind": "bool"
         },
         "item-selector": {
           "desc": "列表项 selector（仅 list）",
@@ -1717,7 +1746,7 @@
       "sub": "table",
       "risk": "read_only",
       "summary": "导出指定表格（--target 来自 discover，或直接给 selector/ref）",
-      "usage": "bridge extract table --target <id> | --selector <css> | --ref @eN [--max-rows N] [--format json|csv --out <path>]",
+      "usage": "bridge extract table --target <id> | --selector <css> | --ref @eN [--max-rows N] [--format json|csv --out <path>] [--full]",
       "flags": {
         "context": {
           "desc": "观察上下文 id（observe/read 返回）",
@@ -1768,6 +1797,10 @@
           "desc": "目标 frameId",
           "kind": "int",
           "min": 0
+        },
+        "full": {
+          "desc": "取消人类摘要 12KiB 上限（--json / CSV 落盘不受影响）",
+          "kind": "bool"
         },
         "item-selector": {
           "desc": "列表项 selector（仅 list）",
@@ -1903,7 +1936,7 @@
       "sub": "default",
       "risk": "browser_mutation",
       "summary": "新建会话并可一键导航/观察（可选等待 VOM 出现/消失指定文本）",
-      "usage": "bridge open [url] [--observe] [--wait-for <文本>] [--wait-not <文本>] [--timeout-ms N] [--wait-until load|domcontentloaded|commit] [--reuse-window] [--snapshot] [--browser <id|名字>] [--focus] [--incognito] [--scope <名字>] [--agent-name <名字>] [--max-tokens N]",
+      "usage": "bridge open [url] [--observe] [--wait-for <文本>] [--wait-not <文本>] [--timeout-ms N] [--wait-until load|domcontentloaded|commit] [--reuse-window] [--snapshot] [--browser <id|名字>] [--focus] [--incognito] [--scope <名字>] [--agent-name <名字>] [--max-tokens N] [--full] [--compact]",
       "flags": {
         "agent-name": {
           "desc": "controller 显示名",
@@ -1913,12 +1946,20 @@
           "desc": "目标浏览器实例",
           "kind": "string"
         },
+        "compact": {
+          "desc": "强制紧凑观察预览（--json 时同时压缩 observation 并附 presentation）",
+          "kind": "bool"
+        },
         "controller-color": {
           "desc": "controller 颜色 #rrggbb",
           "kind": "color"
         },
         "focus": {
           "desc": "显式置前（默认后台）",
+          "kind": "bool"
+        },
+        "full": {
+          "desc": "展开人类观察输出（大页面出行索引，上限 12KiB；--json 本就读全文）",
           "kind": "bool"
         },
         "incognito": {
@@ -4550,5 +4591,5 @@
       }
     }
   ],
-  "hash": "60e0f7b06ffeb5456f06f137498a514d258acf510dfed78bd5bf8146a0372b10"
+  "hash": "ba61a5954a37192ccebdb3a6390efff514fdce1bdfce703808c73f089bc5cbd5"
 }

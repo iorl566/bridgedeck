@@ -487,10 +487,23 @@ function debugPlan(sub, context) {
   if (sub === 'requests') {
     const params = { ...session };
     const filter = textOf(flags, 'filter') || textOf(flags, 'url');
-    return planOf('debug', 'requests', [step('debug.current', params, '读取采集快照并按参数在本地过滤请求', {
+    const outPath = absolutePath(textOf(flags, 'out'));
+    const since = Number(flags.since);
+    if (Number.isInteger(since) && since >= 0) params.since = since;
+    const steps = [step('debug.current', params, '读取采集快照并按参数在本地过滤请求', {
       risk: RISK.READ_ONLY,
       effects: filter ? ['filter:' + filter] : [],
-    })], { flags, notes: ['过滤/分页/裁剪（--filter/--method/--limit/--fields 等）都在本地做，不额外发 RPC。'] });
+    })];
+    if (outPath) {
+      steps.push(...localSteps([{ action: 'write', description: '把完整请求列表写入文件', paths: [outPath], target: { kind: 'file', file: outPath }, risk: RISK.LOCAL_WRITE }]));
+    }
+    return planOf('debug', 'requests', steps, {
+      flags,
+      notes: [
+        '过滤/分页/裁剪（--filter/--method/--limit/--fields 等）都在本地做，不额外发 RPC。',
+        '默认 25 条、人类 16KiB；--full/--out 取消默认条数上限；--offset 续读（--since 仅在底层带 next_since 时可用）。',
+      ],
+    });
   }
 
   if (sub === 'har-import') {

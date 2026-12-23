@@ -11,6 +11,7 @@ bridge read @e5 --fields-json '[{"key":"dr","read":"attribute","attribute":"data
 
 - `--all` 列主文档里可见的 input/textarea/select/contenteditable（最多 500 个）；`--ref` 走已观察节点，`--selector` 只查主文档。
 - `--fields-json` 是数组：`read` 取 `text`（精确 textContent）/ `value` / `attribute`（配 `attribute` 名）/ `checked`；缺失字段为 null。
+- `read` 人类表格默认上限 8KiB：`--full` 取消上限，`--out <file>` 写完整表格（默认不覆盖，`--overwrite` 允许覆盖），`--json` 保留完整结果。
 - 人类可读输出里密码框打码，`--json` 原样；不要把密码写进日志。
 - 读不刷新 ref，也不签发控制收据；多个 frame 分多次读，不是一次原子事务。读期间页面时钟/轮播变化不影响结果。
 
@@ -21,6 +22,7 @@ bridge extract discover --session <id>
 bridge extract table --target <id> [--max-rows 100] --session <id>
 bridge extract --selector '#list' --session <id>      # 列表等其它元素走通用提取
 bridge extract --selector '#table' --format csv --out table.csv --session <id>
+- 人类摘要默认上限 12KiB：`--full` 取消；`--json` 保留完整结果，CSV/`--out` 落盘完整。
 ```
 
 - `discover` 列出可导出目标 `id/kind/label/rows/columns`，最多 20 个，只含可见的 table/ul/ol/[role=table|list|grid]/ag-grid；id 绑定当前文档，重新 discover 或导航后要重取，过期回 `E_STALE_REF`。

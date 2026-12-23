@@ -1,4 +1,7 @@
 // cli/commands/read-drag.mjs —— read/drag/wheel/blur（从 bridge 拆出）。
+// 0.7.1 C6：read 人类可读表格默认 8KiB 上限（--full 取消 / --out 保存完整文本 / --json 完整）。
+import { OUTPUT_LIMITS, capHumanText, formatBytesShort, humanBudget } from '../lib/output-budget.mjs';
+import { assertUsableOut, writeFileNoReplace } from '../lib/output-target.mjs';
 
 export function createReadDragCommands(ctx) {
   const { callRpc, withControl, timeoutOf, outputFailure, outputJsonBody, print, isJson, renderPageBody, renderTable, truncateText, resolveTarget, requirePos, targetOf, parseModifiers, parseDurationMs, intFlag, defaultInputMode, ArgError } = ctx;
@@ -34,6 +37,8 @@ function fieldFlags(field) {
       return 0;
     }
     const params = withControl(flags, {});
+ // C6：--out 目标在触达 daemon 前本地校验（坏路径/目录直接报 E_BAD_ARG，不发 RPC）。
+    const outTarget = flags.out !== undefined ? assertUsableOut(flags.out) : null;
  // 兼容目标 read --max-nodes / --max-bytes：真实进入 read 协议参数（daemon 侧按上限截断结果）。
     if (flags['max-nodes'] !== undefined) params.maxNodes = intFlag(flags, 'max-nodes', { min: 1 });
     if (flags['max-bytes'] !== undefined) params.maxBytes = intFlag(flags, 'max-bytes', { min: 1 });
@@ -61,13 +66,13 @@ function fieldFlags(field) {
       Object.assign(params, target);
     }
     const body = await callRpc('read', params, timeoutOf(flags));
-    return renderPageBody(body, (result) => {
-      const fields = Array.isArray(result.fields) ? result.fields : [];
-      if (!fields.length) {
-        print('(没有可读字段)');
-        return;
-      }
-      print(renderTable(
+    if (!body.ok) return outputFailure(body);
+    // --json 未配 --out：保持现有完整 JSON 输出（--max-nodes/--max-bytes 语义不变）。
+    if (isJson() && outTarget === null) return outputJsonBody(body);
+    const result = body.result || {};
+    const fields = Array.isArray(result.fields) ? result.fields : [];
+    const tableText = fields.length
+      ? renderTable(
         ['ref', 'tag', 'type', 'name', 'value', 'flags'],
         fields.map((field) => [
           field.ref || '',
@@ -77,8 +82,41 @@ function fieldFlags(field) {
           maskFieldValue(field),
           fieldFlags(field),
         ]),
-      ));
-    });
+      )
+      : '(没有可读字段)';
+    if (outTarget !== null) {
+      // C6：--out 把完整人类文本（不套 8KiB 上限）落盘，stdout 只打印保存路径/摘要。
+      const content = tableText + '\n';
+      const written = writeFileNoReplace(outTarget, content, {
+        overwrite: flags.overwrite === true,
+        makeError: (message) => new ArgError(message),
+      });
+      const omittedNodes = Number(result.omittedNodes) > 0 ? Number(result.omittedNodes) : 0;
+      const receipt = {
+        path: written,
+        bytes: Buffer.byteLength(content, 'utf8'),
+        rows: fields.length,
+        truncated: result.truncated === true || omittedNodes > 0,
+        ...(omittedNodes ? { omittedNodes } : {}),
+      };
+      if (isJson()) return outputJsonBody({ ok: true, result: receipt });
+      print('完整读取结果已保存：' + written + '（' + receipt.rows + ' 行，' + formatBytesShort(receipt.bytes) + '）');
+      if (receipt.truncated) {
+        print('注意：daemon 已在返回前截断结果（--max-nodes/--max-bytes）；--out 只保存已返回字段。');
+      }
+      return 0;
+    }
+    // C6：人类可读表格默认 8KiB 上限；--full 取消上限（--max-bytes 等显式参数仍照旧透传）。
+    const capped = capHumanText(
+      tableText,
+      humanBudget(flags, OUTPUT_LIMITS.readHumanBytes),
+      {
+        label: 'read 输出',
+        hint: '用 --full 取消上限、--out <file> 保存完整表格，或 --json 取完整 JSON',
+      },
+    );
+    print(capped.text);
+    return 0;
   }
   async function cmdDrag(flags, pos) {
     const imageCapture = flags.capture !== undefined;

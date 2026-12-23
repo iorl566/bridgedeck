@@ -15,7 +15,7 @@ export function createHelpCommand({ print, VERSION, loadSchemaInfo }) {
   bridge help [method]   带 method 时由协议 schema 生成该方法的参数帮助
 
 总览：
-  open [url] [--observe]             新建会话（可带 URL 直接导航）；--observe 同时返回观察结果
+  open [url] [--observe] [--full|--compact]             新建会话（可带 URL 直接导航）；--observe 同时返回观察结果（人类观察默认按体积预览）
   sync                             同步当前会话的控制上下文，≈ cooperate sync
   close [sessionId]                结束会话，≈ session stop
   ledger status                    查看预写意图账本（待确认/最近记录）
@@ -89,15 +89,18 @@ export function createHelpCommand({ print, VERSION, loadSchemaInfo }) {
                                  navigate 本身不产生历史；back/forward 依赖页面内跳转/表单提交
   observe [--probe-hover] [--max-depth N] [--debug-surfaces] [--cdp-frames] [--save-full <path>] [--max-tokens N] [--cursor <token>] [--frames] [--closed-shadow] [--vom] [--actions] [--ax] [--facts] [--fallback-ax] [--compare-ax] [--pipeline page-lib|ax]
   observe [--find <text> ...] [--context-lines N] [--start-line N [--line-count N]] [--full]  在完整观察里检索/读行区间（--find 可重复，默认上下文 4 行、8KiB 上限；--full 取消上限）
+  observe 人类默认按体积预览（小页面不变；--full 展开；--compact 强制；--json 完整）
           [--delta --baseline <observationId>] [--out <path>]
                                    只读观察；文本原地变化时可用增量补丁，未命中基线自动回退整页
   snapshot
   get-html [--ref @eN | --selector css] [--out <file>]
   view [--grep <文本>] [--offset N] [--limit N]
   view <file> [--find <文本>] [--start-line N] [--line-count N]
-  read [--ref @eN | --selector css] [--all] [--fields-json '<...>'] [--closed-shadow-text <文本>]
-  extract discover [--max-targets N] [--preview-columns N] [--json]
-  extract table|list --target <id> | --selector css [--item-selector css] [--fields-json <json>]
+  read [--ref @eN | --selector css] [--all] [--fields-json '<...>'] [--closed-shadow-text <文本>] [--full] [--out <file>] [--overwrite]
+  read 人类表格默认 8KiB（--full 取消；--out 写完整表格；--json 完整）
+  extract discover [--max-targets N] [--preview-columns N] [--json] [--full]
+  extract table|list --target <id> | --selector css [--item-selector css] [--fields-json <json>] [--full]
+  extract 人类摘要默认 12KiB（--full 取消；--json/CSV 完整）
                [--max-rows N] [--max-bytes N] [--max-cells N] [--format json|csv] [--csv-safe] [--out <path>]
   screenshot --out <path> [--mode visible|auto|manual] [--scope viewport|document|follow|current] [--region x,y,w,h] [--overlap px]
              [--ref @eN | --selector css] [--annotate]
@@ -126,11 +129,12 @@ export function createHelpCommand({ print, VERSION, loadSchemaInfo }) {
   upload <ref|selector> --file <path> [--file <path> ...]
   download <ref|selector> [--out <path>] [--overwrite] [--move] | download --url <url>
                                  --out 默认另存副本（浏览器原下载保留）；--move 删除浏览器副本
-  evaluate <expression> [--unverified]
+  evaluate <expression> [--unverified] [--full] [--out <file>]
   wait-for-element <selector|@ref> [--state visible] [--timeout 20s]   # 超时 satisfied=false，退出码 0
   wait-for-navigation [--wait-until load|domcontentloaded|networkidle|commit] [--timeout 30s]
   wait-ms <ms>
-  console [--since N] [--limit N] [--cursor N]
+  console [--since N] [--limit N] [--cursor N] [--full]
+  console 默认 25 条（--full 取消）；人类输出 16KiB；用返回的 @next_since 继续
 
 对话框 / 网络 / 仿真 / 协助：
   dialog arm [--alert accept|dismiss] [--confirm accept|dismiss] [--prompt accept|dismiss]
@@ -147,7 +151,8 @@ export function createHelpCommand({ print, VERSION, loadSchemaInfo }) {
   trace view <trace.json> [--debug <archive.json>] [--out <viewer.html>]   把 Trace v3 渲染成离线 HTML 查看器
   schema [method]   列出方法/作用域/effect/参数 schema（单一来源）
   debug start [--name <t>] [--bodies] | stop | status | export --output <file> | query --file <json> --filter <text>
-  debug requests [--filter <子串>] | request <id> [--part headers|timing|request|response|all]
+  debug requests [--filter <子串>] [--method GET] [--status 200] [--offset N] [--limit N] [--since N] [--full] [--out <file>] | request <id> [--part headers|timing|request|response|all]
+  debug requests 默认 25 条、人类 16KiB（--full 取消）；--offset 续读（--since 仅在底层带 next_since 时可用）
   debug console | pages | performance [--insight] | aggregate [--filter <子串>] [--slow-ms N]
   debug operations [--limit N] | operation <id> [--with-requests]
   debug capabilities | activity [--limit N] | pin <id> | unpin <id> | pinned
