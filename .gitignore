@@ -100,6 +100,24 @@ docs/*-STUDY*.md
 protocol/internal-*/
 repo-clean-commands.txt
 
+# 新版单可执行实现：构建产物与本地过程材料不入库（源码/用例/契约配置入库）
+rust/target/
+rust/.rust-anything/
+rust/MAP.md
+rust/DECISIONS.md
+rust/GLOSSARY.md
+rust/HANDOFF.md
+rust/RULES.md
+rust/research/
+rust/lift-commit.json
+rust/audit.jsonl
+rust/OBLIGATIONS.json
+rust/OBLIGATIONS.evidence.json
+rust/obligations-fallbacks.jsonl
+rust/app-cases/files/
+rust/app-cases/http/files/
+rust/app-cases/shadow/
+
 # 旧版架构镜像：当前产品不再使用，本地保留作对照
 /apps/
 /crates/

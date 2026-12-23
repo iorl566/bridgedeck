@@ -1,0 +1,28 @@
+[package]
+name = "bb-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "bridge CLI: status command, argument parsing, JSON envelope / error mapping"
+
+[dependencies]
+bb-client = { version = "0.1.0", path = "../bb-client" }
+serde_json.workspace = true
+
+# 阶段 0 只登记 bin 目标；真实入口在 阶段 1 起实现 status（其余子命令仍明确未实现）。
+[[bin]]
+name = "bb-cli"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[target.'cfg(windows)'.dependencies]
+# 无继承句柄的 detached spawn（沿用本机守护进程的启动约定）
+windows-sys = { version = "0.52", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Threading",
+] }

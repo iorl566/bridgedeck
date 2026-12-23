@@ -1,0 +1,5 @@
+参数错误：plan 需要 --steps / --steps-file / --stdin / -- <动作...> 四选一
+  代码：E_ARG_REQUIRES
+  提示：内联 JSON：bridge plan --steps '[{"method":"click","params":{"selector":"#a"}}]'；简洁动作：bridge plan -- fill @e1 "Ada" click @e2；脚本：bridge plan --stdin。
+  用法：bridge plan [--max-tokens N] [--until-visible <selector>] [--wait-timeout-ms N] [--save-full <path>] [--fast] (--steps <json> | --steps-file <json> | --stdin | -- <动作...>)
+运行 bridge -h 查看用法

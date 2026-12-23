@@ -1,0 +1,4 @@
+参数错误：bridge video 需要子命令：start|stop|status|save|verify|durability|list|prune|discard|recover|info|merge|split|trim
+  代码：E_BAD_SUBCOMMAND
+  提示：用法：bridge video <子命令>；用 bridge help video 查看每个子命令的参数。
+运行 bridge -h 查看用法

@@ -1,0 +1,19 @@
+[package]
+name = "bridge"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "单可执行入口：命令行、守护进程与 MCP 服务由一个二进制分派"
+
+[[bin]]
+name = "bridge"
+path = "src/main.rs"
+
+[dependencies]
+bb-cli = { version = "0.1.0", path = "../bb-cli" }
+bb-daemon = { version = "0.1.0", path = "../bb-daemon" }
+bb-mcp = { version = "0.1.0", path = "../bb-mcp" }
+
+[lints]
+workspace = true

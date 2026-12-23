@@ -1,0 +1,106 @@
+bridge video —— 录屏：开始/停止/查询/保存/校验/恢复/裁剪/合并/分段/清理
+
+用法：
+  bridge video start [--duration 60s] [--quality <档位>] [--encoder <名字>] [--force-frames] [--session <id>] [--dry-run]
+      开始录制当前任务标签页（无声音）
+  bridge video stop [<recordingId>] [--session <id>] [--dry-run]
+      停止录制并封存分片
+  bridge video status [<recordingId>] [--session <id>] [--dry-run]
+      查询录制状态（进行中或已完成）
+  bridge video save <recordingId> --out <file> [--overwrite] [--session <id>] [--dry-run]
+      把录制保存成本机文件（需要时自动 remux faststart）
+  bridge video verify <recordingId> [--session <id>] [--dry-run]
+      校验录制分片完整性（不落盘）
+  bridge video durability [<recordingId>] [--session <id>] [--dry-run]
+      查看录制的持久化/配额/完整性结论
+  bridge video list [--session <id>] [--dry-run]
+      列出可保存的录制
+  bridge video prune [--ttl 24h] [--session <id>] [--dry-run]
+      清理过期录制
+  bridge video discard <recordingId> [--session <id>] [--dry-run]
+      丢弃一条录制（不可恢复）
+  bridge video recover [--session <id>] [--dry-run]
+      扫描并恢复未封存的录屏分片
+  bridge video info <file> [--dry-run]
+      只读本机视频的容器元数据（codec/尺寸/时长/包数）
+  bridge video merge <file...> --out <file> [--dry-run]
+      按顺序拼接多段视频（packet 级）
+  bridge video split <file> --out-dir <dir> [--parts 2] [--dry-run]
+      把视频按包数均分成多段
+  bridge video trim <file> --out <file> [--start 0s] [--end 5s] [--dry-run]
+      按时间范围裁剪视频（packet 级，不重编码）
+
+全局参数（所有子命令）：
+  --json    stdout 只输出单行 JSON（bb.cli/1 契约）
+  --quiet    抑制人类可读输出（JSON/错误不受影响）
+  --verbose    把每次 RPC 的耗时打到 stderr
+  --port <n>    daemon 未运行时自动拉起的端口（默认 BB_PORT → 52900）
+  --timeout <500ms|20s|2m>    RPC 超时（默认 60000；支持 20s / 2m）
+  --help    显示本命令帮助
+  --dry-run    只做参数/目标/风险预检，不调用 daemon、不改浏览器
+
+start 参数：
+  --duration <500ms|20s|2m>    最长录制时长（到点自动停止）
+  --quality <value>    画质档位（标准/清晰，具体取值由扩展支持情况决定）
+  --encoder <value>    编码器偏好（默认让扩展选）
+  --force-frames    强制走逐帧编码（调试用，更慢但更稳定）
+  --session <value>    指定会话 id（只有一个会话时可省略）
+  --session-scope <value>    按 controller name/project 选择唯一会话
+
+save 参数：
+  --out <path>    保存路径（目录会被创建）
+  --overwrite    允许覆盖已存在的目标文件
+
+prune 参数：
+  --ttl <500ms|20s|2m>    超过该时长的录制视为过期
+
+split 参数：
+  --out-dir <path>    输出目录
+  --parts <n>    分段数（默认 2）
+
+trim 参数：
+  --start <500ms|20s|2m>    起始时间（默认 0s）
+  --end <500ms|20s|2m>    结束时间（默认末尾）
+
+风险：
+  browser_mutation（浏览器状态变更）、read_only（只读）、daemon_state（daemon 状态变更）、local_write（本地写入）；risk=browser_mutation 的子命令建议先 --dry-run。
+
+示例（可直接执行，<id> 替换成真实值）：
+  bridge video start --duration 10s
+  bridge video start --quality standard --session a1b2
+  bridge video start --duration 5s --dry-run
+  bridge video stop
+  bridge video stop rec-a1b2 --session a1b2
+  bridge video stop --dry-run
+  bridge video status
+  bridge video status rec-a1b2 --json
+  bridge video status --dry-run
+  bridge video save rec-a1b2 --out demo.webm
+  bridge video save rec-a1b2 --out demo.webm --overwrite --session a1b2
+  bridge video save rec-a1b2 --out demo.webm --dry-run
+  bridge video verify rec-a1b2
+  bridge video verify rec-a1b2 --json --session a1b2
+  bridge video durability
+  bridge video durability rec-a1b2 --json
+  bridge video list
+  bridge video list --json
+  bridge video prune
+  bridge video prune --ttl 24h --session a1b2
+  bridge video prune --ttl 1ms --dry-run
+  bridge video discard rec-a1b2
+  bridge video discard rec-a1b2 --dry-run
+  bridge video recover
+  bridge video recover --json --session a1b2
+  bridge video info demo.webm
+  bridge video info demo.webm --json
+  bridge video merge a.webm b.webm --out merged.webm
+  bridge video merge a.webm b.webm --out merged.webm --dry-run
+  bridge video split demo.webm --out-dir parts
+  bridge video split demo.webm --out-dir parts --parts 3 --dry-run
+  bridge video trim demo.webm --out clip.webm --start 0s --end 5s
+  bridge video trim demo.webm --out clip.webm --end 5s --dry-run
+
+说明：
+  - 录制由扩展在标签页内完成（无声音）；打码/裁剪用 video trim，分段用 video split。
+  - video 的命令风险分三档：录制类改浏览器（browser_mutation）、查询类只读、save/trim/split 会写本机文件。
+  - 所有子命令都支持 --dry-run：只打印将要发出的 RPC 与本机路径，不触达 daemon、不写文件。

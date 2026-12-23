@@ -1,0 +1,6 @@
+bin.name = "bridge"
+args = ["video"]
+env.add.BB_AUTO_START = "0"
+env.add.BB_HOME = ".ra-home"
+status.code = 2
+fs.sandbox = true

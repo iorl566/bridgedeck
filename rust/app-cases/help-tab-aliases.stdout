@@ -1,0 +1,96 @@
+bridge tab —— 标签页列表、创建、关闭、移动、别名与借用
+
+用法：
+  bridge tab list [--scope agent|user|all] [--json]
+      列出标签页
+  bridge tab new [url] [--focus] [--window] [--read-only] [--allow-origins a,b] [--keep-open] [--group <名字>] [--alias <名字>]
+      新建标签页（默认不激活、后台打开）
+  bridge tab close <tabId>
+      关闭标签页
+  bridge tab select <tabId>
+      激活标签页（置前该 tab）
+  bridge tab move <tabId> --to-window <windowId>
+      把标签页移动到另一个窗口
+  bridge tab borrow <tabId> [--confirmation-timeout 60s]
+      借用一个用户标签页（可能弹确认闸门，可显式指定确认超时）
+  bridge tab return <tabId>
+      归还借用的用户标签页（保持打开）
+  bridge tab cleanup [--idle-ms 10m] [--dry-run] [--yes]
+      清理空闲的 Agent 标签页（默认 dry-run，--yes 才真关）
+  bridge tab alias <tabId> <alias> | bridge tab alias <tabId> --clear <alias>
+      给标签页设置/清除别名
+  bridge tab aliases
+      列出标签页别名
+  bridge tab policy <tabId> [--read-only] [--keep-open] [--allow-origins a,b] [--clear]
+      设置标签页动作策略
+
+全局参数（所有子命令）：
+  --json    stdout 只输出单行 JSON（bb.cli/1 契约）
+  --quiet    抑制人类可读输出（JSON/错误不受影响）
+  --verbose    把每次 RPC 的耗时打到 stderr
+  --port <n>    daemon 未运行时自动拉起的端口（默认 BB_PORT → 52900）
+  --timeout <500ms|20s|2m>    RPC 超时（默认 60000；支持 20s / 2m）
+  --help    显示本命令帮助
+  --dry-run    只做参数/目标/风险预检，不调用 daemon、不改浏览器
+
+list 参数：
+  --scope <agent|user|all>    列表范围（默认 agent）
+  --browser <value>    兼容参数：按浏览器实例过滤（daemon 未实现时忽略）
+  --session <value>    指定会话 id（只有一个会话时可省略）
+  --session-scope <value>    按 controller name/project 选择唯一会话
+
+new 参数：
+  --focus    新建后激活该 tab
+  --window    在新窗口打开
+  --read-only    只读 tab（禁止动作）
+  --allow-origins <value>    允许的源（逗号分隔）
+  --keep-open    会话结束后保留 tab
+  --group <value>    标签组名
+  --alias <alias>    创建后设置别名
+
+move 参数：
+  --to-window <n>    目标 windowId
+
+borrow 参数：
+  --confirmation-timeout <500ms|20s|2m>    借用确认超时（默认扩展本地 60s）
+
+cleanup 参数：
+  --idle-ms <500ms|20s|2m>    空闲阈值（默认 10m）
+  --yes    真正关闭（不带 --yes 时等价 --dry-run）
+
+alias 参数：
+  --clear    清除该别名
+
+风险：
+  read_only（只读）、browser_mutation（浏览器状态变更）、daemon_state（daemon 状态变更）；risk=browser_mutation 的子命令建议先 --dry-run。
+
+示例（可直接执行，<id> 替换成真实值）：
+  bridge tab list
+  bridge tab list --scope all
+  bridge tab list --json
+  bridge tab new https://example.com/
+  bridge tab new about:blank --window
+  bridge tab new https://example.com/ --read-only --alias docs
+  bridge tab close 123
+  bridge tab close 123 --dry-run
+  bridge tab select 123
+  bridge tab select 123 --dry-run
+  bridge tab move 123 --to-window 456
+  bridge tab move 123 --to-window 456 --dry-run
+  bridge tab borrow 123
+  bridge tab borrow 123 --confirmation-timeout 30s
+  bridge tab return 123
+  bridge tab cleanup
+  bridge tab cleanup --yes
+  bridge tab cleanup --idle-ms 30m --dry-run
+  bridge tab alias 123 checkout
+  bridge tab alias 123 --clear checkout
+  bridge tab aliases
+  bridge tab policy 123 --read-only
+  bridge tab policy 123 --allow-origins https://example.com
+  bridge tab policy 123 --clear
+
+说明：
+  - tab close/select/move/borrow/return/new 都会改变浏览器状态，支持 --dry-run 预检。
+  - tab cleanup 的 dry-run 由 daemon 计算（需要真实 tab 列表），不经过 CLI 预检。
+  - tabId 支持 tab alias 设置的别名。

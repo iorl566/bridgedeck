@@ -10,6 +10,7 @@ cli/            CLI 入口与命令
 daemon/         本机 WebSocket daemon
 mcp/            MCP server（100 工具）
 lib/            共享库
+rust/           单可执行实现（多角色入口、命令/守护进程/MCP 源码、行为用例与契约；过程记录本地忽略）
 extension/      MV3 扩展（src/ 为逐模块镜像，injected/ 为页面库）
 protocol/       协议清单与方法/CLI 冻结产物
 skill/          内嵌 Agent 技能
@@ -34,7 +35,7 @@ AGENT_INSTALL.md / install*.{sh,ps1} / uninstall*.{sh,ps1} / LICENSE / README.md
 | 实测产物 | `reports/` | 门禁/性能/soak 的机器可读结果，可本地重跑 |
 | 内部材料 | `docs/analysis/`（以及阶段/迁移/soak/性能/决策类报告） | 过程记录，不是用户文档；统一放 `docs/analysis/`（其下全部忽略） |
 | 协议快照 | `protocol/internal-*/` | 内部迁移快照/元数据，不随产品发布 |
-| 旧版镜像 | `apps/`、`crates/`、`packages/`、`Cargo.*`、`pnpm-lock.yaml`、`rust-*.toml`、`.cargo/`、`ci/rust/`、`tools/migration/`、`rust-ci.yml`、旧打包工具 | 旧版遗留栈；当前产品为 Node-only |
+| 旧版镜像 | `apps/`、`crates/`、`packages/`、根目录 `Cargo.*`、`pnpm-lock.yaml`、`rust-*.toml`、根 `.cargo/`、`ci/rust/`、`tools/migration/`、`rust-ci.yml`、旧打包工具 | 旧版遗留栈；当前运行时仍为 Node，单可执行实现独立放在 `rust/`（不在上述旧目录内） |
 | 设计过程图/未引用图 | `docs/assets/` 中未被 README/安装页/文档引用的图片 | 过程材料；`docs/assets` 只保留实际引用的 4 个文件（见 `repo-clean` 的 `DOC_ASSET_ALLOWLIST`） |
 | 临时产物 | `.tmp*`、`*.log`、`ref/`、`.ref/`、`target/`、`.toolchains/`、`dist/`、`node_modules/`（`vendor/quickjs/node_modules/@jitl` 例外，属运行时） | 本地临时/依赖 |
 
@@ -69,4 +70,4 @@ git push
 
 `node tools/repo-clean.mjs --apply` 在有 git 时会直接执行上面的移除；没有 git 时会生成 `repo-clean-commands.txt`（已 gitignore）。
 
-清理完成后：跟踪文件 **1971**，根目录只剩产品目录与用户文档；内部过程材料统一放本地 `docs/analysis/`。
+清理完成后：跟踪文件 **2729**（含 `rust/` 单可执行实现与行为用例），根目录只剩产品目录与用户文档；内部过程材料统一放本地 `docs/analysis/` 与 `rust/` 的本地忽略项（MAP/ADR/research 等）。

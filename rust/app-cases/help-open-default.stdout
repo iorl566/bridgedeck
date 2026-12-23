@@ -1,0 +1,50 @@
+bridge open —— 一步式：新建会话（可选直接导航/观察）
+
+用法：
+  bridge open [url] [--observe] [--wait-for <文本>] [--wait-not <文本>] [--timeout-ms N] [--wait-until load|domcontentloaded|commit] [--reuse-window] [--snapshot] [--browser <id|名字>] [--focus] [--incognito] [--scope <名字>] [--agent-name <名字>] [--max-tokens N] [--full] [--compact]
+
+全局参数（所有子命令）：
+  --json    stdout 只输出单行 JSON（bb.cli/1 契约）
+  --quiet    抑制人类可读输出（JSON/错误不受影响）
+  --verbose    把每次 RPC 的耗时打到 stderr
+  --port <n>    daemon 未运行时自动拉起的端口（默认 BB_PORT → 52900）
+  --timeout <500ms|20s|2m>    RPC 超时（默认 60000；支持 20s / 2m）
+  --help    显示本命令帮助
+  --dry-run    只做参数/目标/风险预检，不调用 daemon、不改浏览器
+
+本命令 参数：
+  --observe    导航后同时返回 observe 结果
+  --full    展开人类观察输出（大页面出行索引，上限 12KiB；--json 本就读全文）
+  --compact    强制紧凑观察预览（--json 时同时压缩 observation 并附 presentation）
+  --focus    显式置前（默认后台）
+  --incognito    无痕窗口
+  --browser <value>    目标浏览器实例
+  --scope <value>    会话 scope
+  --agent-name <value>    controller 显示名
+  --project <value>    controller 项目名
+  --controller-color <value>    controller 颜色 #rrggbb
+  --max-tokens <n>    observe 的 token 预算（需 --observe）
+  --wait-for <value>    等待渲染后的 VOM 包含该文本（有界轮询）
+  --wait-not <value>    等待渲染后的 VOM 不再包含该文本（有界轮询）
+  --timeout-ms <n>    --wait-for/--wait-not 的轮询上限（默认 5000ms）
+  --wait-until <load|domcontentloaded|networkidle|commit>    导航等待阶段（默认 load；networkidle 额外等网络空闲）
+  --reuse-window    复用已存在的 Agent Window（更快；默认新建）
+  --snapshot    等同 --observe：open 同时返回观察结果
+  --session <value>    open 不接受 --session（它总会新建会话）
+
+风险：
+  browser_mutation（浏览器状态变更）；risk=browser_mutation 的子命令建议先 --dry-run。
+
+示例（可直接执行，<id> 替换成真实值）：
+  bridge open https://example.com/
+  bridge open https://example.com/ --observe
+  bridge open https://example.com/ --observe --full
+  bridge open https://example.com/ --wait-for "登录成功" --timeout-ms 8000
+  bridge open https://example.com/ --wait-not "加载中"
+  bridge open https://example.com/ --browser "工作账号" --observe --max-tokens 4000
+  bridge open https://example.com/ --dry-run
+
+说明：
+  - open 等价 session start + navigate；--observe 会在导航后再返回一次观察。
+  - 人类观察输出默认按体积降级（大页面给紧凑预览）；--full 展开、--compact 强制压缩；--json 默认保留完整观察。
+  - dry-run 会展示两步请求：session.start 与 navigate。

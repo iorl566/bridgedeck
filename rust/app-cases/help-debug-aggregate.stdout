@@ -1,0 +1,263 @@
+bridge debug —— 调试采集：请求/控制台/WS/性能/规则/HAR/证据/归档/操作审计
+
+用法：
+  bridge debug start [--name <名字>] [--bodies] [--session <id>] [--dry-run]
+      开始网络/控制台采集（可选含正文）
+  bridge debug stop [--session <id>] [--dry-run]
+      停止采集并落库
+  bridge debug status [--session <id>] [--dry-run]
+      当前采集快照（没在采集时列最近历史）
+  bridge debug requests [--filter <子串>] [--method GET] [--status 200] [--kind all|business|resource|extension] [--state all|pending|complete|failed] [--resource-type <t>] [--offset N] [--limit N] [--since N] [--fields a,b] [--full] [--out <file>] [--overwrite] [--session <id>] [--dry-run]
+      列出采集到的请求（默认 25 条；本地过滤/分页/裁剪；--full 取消默认上限）
+  bridge debug request <id> [--part all|headers|timing|request|response|metadata] [--pointer <jsonPointer>] [--max-chars N] [--offset N] [--session <id>] [--dry-run]
+      查看单条请求详情（可截取正文/取 JSON 子节点）
+  bridge debug console [--session <id>] [--dry-run]
+      查看采集到的控制台输出
+  bridge debug pages [--session <id>] [--dry-run]
+      查看页面上下文（url/title/视口/滚动/dpr）
+  bridge debug performance [--insight] [--session <id>] [--dry-run]
+      性能指标（TTFB/DCL/load/FCP/LCP/CLS/长任务）
+  bridge debug aggregate [--filter <子串>] [--slow-ms N] [--session <id>] [--dry-run]
+      按 method+path 聚合请求（次数/均值/最大/慢请求/状态分布）
+  bridge debug duplicates [--window-ms N] [--filter <子串>] [--session <id>] [--dry-run]
+      窗口内相邻重复请求聚簇
+  bridge debug coverage [--session <id>] [--dry-run]
+      采集覆盖度与缺口根因分类
+  bridge debug capabilities [--session <id>] [--dry-run]
+      扩展支持的 debug 动作与 parts
+  bridge debug pinned [--session <id>] [--dry-run]
+      列出钉住的请求
+  bridge debug pin <id> [--session <id>] [--dry-run]
+      钉住一条请求（后续采集不淘汰）
+  bridge debug unpin <id> [--session <id>] [--dry-run]
+      取消钉住
+  bridge debug activity [--limit N] [--session <id>] [--dry-run]
+      调试/操作记录表
+  bridge debug operations [--limit N] [--since 1h] [--session <id>] [--dry-run]
+      最近 RPC 操作审计（含耗时/结果）
+  bridge debug operation <id> [--with-requests] [--session <id>] [--dry-run]
+      单条操作审计；--with-requests 按时间窗标出请求
+  bridge debug journal [--limit N] [--merged] [--session <id>] [--dry-run]
+      调试 + 操作事件时间线（--merged 合并成带 elapsedMs 的时间轴）
+  bridge debug history [--session <id>] [--dry-run]
+      最近的采集历史
+  bridge debug har --output <har.json> [--limit 100] [--session <id>] [--dry-run]
+      把当前采集导出成 HAR 1.2
+  bridge debug har-import <har.json> --output <archive.json> [--name <id>] [--dry-run]
+      把 HAR 1.2 转成 debug 归档（离线）
+  bridge debug ws [--output <file>] [--limit N] [--session <id>] [--dry-run]
+      查看 WebSocket 帧索引
+  bridge debug export --output <file> [--session <id>] [--dry-run]
+      把当前采集快照导出成本机 JSON
+  bridge debug archive --output <file> [--name <id>] [--max-requests N] [--max-console N] [--max-bytes N] [--session <id>] [--dry-run]
+      归档当前采集（带 coverage/gaps 与预算）
+  bridge debug archives --dir <dir> [--prune] [--max N] [--session <id>] [--dry-run]
+      列出目录里的归档索引（可清理旧文件）
+  bridge debug query --file <archive.json> | --dir <dir> [--filter <子串>] [--method GET] [--status 200] [--kind all|business|resource|extension] [--min-duration N] [--limit N] [--dry-run]
+      在归档里离线查询请求
+  bridge debug evidence [--file <archive.json>] [--output <file>] [--session <id>] [--dry-run]
+      生成证据包（请求/控制台/页面/完整性摘要）
+  bridge debug analyze [--file <archive.json>] [--min-duration N] [--session <id>] [--dry-run]
+      分析失败/慢请求/重复 URL（可离线）
+  bridge debug rule_add --rule '<json>' | --rule-file <file> [--session <id>] [--dry-run]
+      添加请求拦截规则（fulfill/block/modify）
+  bridge debug rule_list [--session <id>] [--dry-run]
+      列出当前规则（含 dnr/fetch 挂载状态）
+  bridge debug rule_enable <id> [--session <id>] [--dry-run]
+      启用一条规则
+  bridge debug rule_disable <id> [--session <id>] [--dry-run]
+      停用一条规则
+  bridge debug rule_remove <id> [--session <id>] [--dry-run]
+      删除一条规则
+  bridge debug rule_clear [--session <id>] [--dry-run]
+      清空全部规则
+  bridge debug rule_export --output <file> [--session <id>] [--dry-run]
+      导出当前规则快照
+  bridge debug rule_import --file <rules.json> [--session <id>] [--dry-run]
+      导入规则快照（替换当前规则集）
+  bridge debug fetch_probe [--ms 1500] [--session <id>] [--dry-run]
+      短暂挂起页面 fetch，看谁在发请求
+  bridge debug replay <id> | --replay-file <har.json> [--method GET] [--url <substr>] [--session <id>] [--dry-run]
+      重放请求：按采集 id，或从 HAR 文件选一条（会真实改服务端数据）
+
+全局参数（所有子命令）：
+  --json    stdout 只输出单行 JSON（bb.cli/1 契约）
+  --quiet    抑制人类可读输出（JSON/错误不受影响）
+  --verbose    把每次 RPC 的耗时打到 stderr
+  --port <n>    daemon 未运行时自动拉起的端口（默认 BB_PORT → 52900）
+  --timeout <500ms|20s|2m>    RPC 超时（默认 60000；支持 20s / 2m）
+  --help    显示本命令帮助
+  --dry-run    只做参数/目标/风险预检，不调用 daemon、不改浏览器
+
+start 参数：
+  --name <value>    采集名字（历史列表里可读）
+  --bodies    采集请求/响应正文（会挂 debugger，单条上限 1MB）
+  --run-id <value>    采集名字的同义（兼容旧脚本）
+  --session <value>    指定会话 id（只有一个会话时可省略）
+  --session-scope <value>    按 controller name/project 选择唯一会话
+
+requests 参数：
+  --filter <value>    按 URL 子串过滤
+  --url <value>    同 --filter（兼容写法）
+  --method <value>    按 HTTP 方法过滤（GET/POST/...）
+  --status <n>    按 HTTP 状态码过滤
+  --resource-type <value>    按资源类型过滤（script/image/font/...）
+  --state <all|pending|complete|failed>    按推导状态过滤
+  --kind <all|business|resource|extension>    按请求分类过滤
+  --offset <n>    跳过前 N 条
+  --limit <n>    最多返回条数
+  --fields <value>    只保留这些字段（逗号分隔）
+  --full    取消默认 25 条与 16KiB 人类输出上限（显式 --limit 仍优先）
+  --out <path>    把完整人类文本写入文件；stdout 只打印路径/摘要
+  --overwrite    允许覆盖 --out 已存在文件
+  --since <n>    底层 next_since 游标；无 next_since 时用 --offset 分页
+
+request 参数：
+  --part <all|headers|timing|request|response|metadata>    只看某一部分（默认 all）
+  --pointer <value>    JSON Pointer（对正文取子节点）
+  --max-chars <n>    正文最多打印字符数（默认 4096）
+
+performance 参数：
+  --insight    同时输出阈值结论（性能洞察）
+
+aggregate 参数：
+  --slow-ms <n>    慢请求阈值毫秒（默认 1000）
+
+duplicates 参数：
+  --window-ms <n>    聚簇时间窗毫秒（默认 1000）
+
+operations 参数：
+  --since <value>    只看最近一段时间（1h / 30m / 日期）
+
+operation 参数：
+  --with-requests    按时间窗关联采集到的请求
+
+journal 参数：
+  --merged    把 debug/operation 两条时间线合并成时间轴
+
+har 参数：
+  --output <path>    HAR 输出路径
+
+har-import 参数：
+  --file <path>    HAR 文件（等价位置参数）
+
+archive 参数：
+  --max-requests <n>    请求数预算
+  --max-console <n>    控制台条数预算
+  --max-bytes <n>    归档字节预算
+
+archives 参数：
+  --dir <path>    归档目录
+  --prune    删除已过期的归档文件
+  --max <n>    只保留最新的 N 条归档
+
+query 参数：
+  --min-duration <n>    只保留耗时 ≥ N 毫秒的请求
+
+rule_add 参数：
+  --rule <json>    规则 JSON（action/urlPattern 等）
+  --rule-file <path>    规则 JSON 文件（与 --rule 二选一）
+
+fetch_probe 参数：
+  --ms <n>    挂起窗口毫秒（默认 1500）
+
+replay 参数：
+  --replay-file <value>    HAR 文件路径（与 <id> 二选一）
+
+风险：
+  browser_mutation（浏览器状态变更）、read_only（只读）、local_write（本地写入）；risk=browser_mutation 的子命令建议先 --dry-run。
+
+示例（可直接执行，<id> 替换成真实值）：
+  bridge debug start
+  bridge debug start --name repro --bodies --session a1b2
+  bridge debug start --bodies --dry-run
+  bridge debug stop
+  bridge debug stop --session a1b2 --dry-run
+  bridge debug status
+  bridge debug status --json
+  bridge debug requests
+  bridge debug requests --filter /api/ --method POST --limit 20 --session a1b2
+  bridge debug requests --offset 25 --session a1b2
+  bridge debug requests --full --out requests.txt --session a1b2
+  bridge debug requests --filter /api/ --dry-run
+  bridge debug request 5
+  bridge debug request 5 --part headers --session a1b2
+  bridge debug request 5 --pointer /data/items --json
+  bridge debug console
+  bridge debug console --json --session a1b2
+  bridge debug pages
+  bridge debug pages --json
+  bridge debug performance
+  bridge debug performance --insight --session a1b2
+  bridge debug aggregate
+  bridge debug aggregate --filter /api/ --slow-ms 500 --session a1b2
+  bridge debug duplicates
+  bridge debug duplicates --window-ms 10000 --filter /api/ --session a1b2
+  bridge debug coverage
+  bridge debug coverage --json
+  bridge debug capabilities
+  bridge debug capabilities --json
+  bridge debug pinned
+  bridge debug pinned --json
+  bridge debug pin req-test
+  bridge debug pin 5 --session a1b2
+  bridge debug unpin req-test
+  bridge debug unpin 5 --dry-run
+  bridge debug activity
+  bridge debug activity --limit 50 --session a1b2
+  bridge debug operations
+  bridge debug operations --limit 10 --since 1h
+  bridge debug operation op-a1b2
+  bridge debug operation op-a1b2 --with-requests
+  bridge debug journal
+  bridge debug journal --merged --limit 50 --session a1b2
+  bridge debug history
+  bridge debug history --json
+  bridge debug har --output net.har
+  bridge debug har --output net.har --limit 50 --dry-run
+  bridge debug har-import net.har --output archive.json
+  bridge debug har-import net.har --output archive.json --name imported --dry-run
+  bridge debug ws
+  bridge debug ws --output ws.json --limit 50 --session a1b2
+  bridge debug export --output debug.json
+  bridge debug export --output debug.json --dry-run
+  bridge debug archive --output archive.json
+  bridge debug archive --output archive.json --max-requests 500 --dry-run
+  bridge debug archives --dir out
+  bridge debug archives --dir out --prune --max 20
+  bridge debug query --file archive.json --filter /api/
+  bridge debug query --dir out --status 500 --limit 20
+  bridge debug query --file archive.json --dry-run
+  bridge debug evidence
+  bridge debug evidence --output evidence.json --session a1b2
+  bridge debug evidence --file archive.json --output evidence.json --dry-run
+  bridge debug analyze
+  bridge debug analyze --file archive.json --min-duration 300
+  bridge debug rule_add --rule '{"urlPattern":"*/api/ping*","action":"block"}'
+  bridge debug rule_add --rule-file rule.json --session a1b2
+  bridge debug rule_add --rule-file rule.json --dry-run
+  bridge debug rule_list
+  bridge debug rule_list --json
+  bridge debug rule_enable 3
+  bridge debug rule_enable 3 --dry-run
+  bridge debug rule_disable 3
+  bridge debug rule_disable 3 --dry-run
+  bridge debug rule_remove 3
+  bridge debug rule_remove 3 --dry-run
+  bridge debug rule_clear
+  bridge debug rule_clear --dry-run
+  bridge debug rule_export --output rules.json
+  bridge debug rule_export --output rules.json --dry-run
+  bridge debug rule_import --file rules.json
+  bridge debug rule_import --file rules.json --dry-run
+  bridge debug fetch_probe
+  bridge debug fetch_probe --ms 3000 --session a1b2
+  bridge debug replay 5
+  bridge debug replay --replay-file run.har --method GET --url /api/
+  bridge debug replay 5 --dry-run
+
+说明：
+  - debug start 要在导航/复现之前；--bodies 才取请求/响应正文（需挂 debugger）。
+  - 读证据（requests/request/console/pages/performance/aggregate/duplicates）是只读的，不会改页面。
+  - 改页面的子是 rule_add/rule_import/rule_clear/pin/replay/fetch_probe：风险列按方法在协议 catalog 里的 effect 推导。
+  - 所有子命令支持 --dry-run：只打印将要发出的 RPC（含参数）与本机读写路径，不触达 daemon、不写文件。

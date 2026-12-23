@@ -1,0 +1,6 @@
+bin.name = "bridge"
+args = ["debug", "duplicates", "--help"]
+env.add.BB_AUTO_START = "0"
+env.add.BB_HOME = ".ra-home"
+status.code = 0
+fs.sandbox = true

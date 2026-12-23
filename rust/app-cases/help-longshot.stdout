@@ -1,0 +1,32 @@
+bridge longshot —— 长截图：从落盘分片恢复整图（校验 hash/缺片）
+
+用法：
+  bridge longshot recover <longshotId> --out <file> [--session <id>] [--dry-run]
+      从分片重建长截图并落盘为 PNG
+
+全局参数（所有子命令）：
+  --json    stdout 只输出单行 JSON（bb.cli/1 契约）
+  --quiet    抑制人类可读输出（JSON/错误不受影响）
+  --verbose    把每次 RPC 的耗时打到 stderr
+  --port <n>    daemon 未运行时自动拉起的端口（默认 BB_PORT → 52900）
+  --timeout <500ms|20s|2m>    RPC 超时（默认 60000；支持 20s / 2m）
+  --help    显示本命令帮助
+  --dry-run    只做参数/目标/风险预检，不调用 daemon、不改浏览器
+
+recover 参数：
+  --out <path>    PNG 输出路径
+  --session <value>    指定会话 id（只有一个会话时可省略）
+  --session-scope <value>    按 controller name/project 选择唯一会话
+
+风险：
+  local_write（本地写入）；risk=browser_mutation 的子命令建议先 --dry-run。
+
+示例（可直接执行，<id> 替换成真实值）：
+  bridge longshot recover ls-a1b2 --out shot.png
+  bridge longshot recover ls-a1b2 --out shot.png --session a1b2 --json
+  bridge longshot recover ls-a1b2 --out shot.png --dry-run
+
+说明：
+  - 长截图本身由 screenshot --mode manual --stitch 产生；本命令只负责恢复未完成的分片。
+  - recover 会先校验分片 hash：缺片/截断会写进 JSON 的 summary.verification 并给出下一步。
+  - --out 是唯一写入位置；dry-run 只打印将要发出的 RPC 与目标路径。

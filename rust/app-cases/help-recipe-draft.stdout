@@ -1,0 +1,78 @@
+bridge recipe —— 回放配方：列表/查看/保存/草拟/审批/执行/删除
+
+用法：
+  bridge recipe list
+      列出本地 recipe（含步骤数与文件路径）
+  bridge recipe show <name>
+      打印一个 recipe 的完整 JSON
+  bridge recipe save <name> --file <recipe.json>
+      保存 recipe 草稿（需人工审批后才能执行）
+  bridge recipe draft --name <name> --session <id> [--limit N] [--max-steps N]
+      从会话 run log 草拟 recipe（值/参数不记录）
+  bridge recipe approve <name> --confirm-human [--by <名字>]
+      人工审批 recipe（绑定内容指纹与过期时间）
+  bridge recipe run <name> [--param k=v ...] [--session <id>]
+      回放 recipe（需已审批；支持 if/human/loop 块）
+  bridge recipe rm <name>
+      删除一个 recipe 文件
+
+全局参数（所有子命令）：
+  --json    stdout 只输出单行 JSON（bb.cli/1 契约）
+  --quiet    抑制人类可读输出（JSON/错误不受影响）
+  --verbose    把每次 RPC 的耗时打到 stderr
+  --port <n>    daemon 未运行时自动拉起的端口（默认 BB_PORT → 52900）
+  --timeout <500ms|20s|2m>    RPC 超时（默认 60000；支持 20s / 2m）
+  --help    显示本命令帮助
+  --dry-run    只做参数/目标/风险预检，不调用 daemon、不改浏览器
+
+save 参数：
+  --file <path>    recipe JSON 文件
+
+draft 参数：
+  --name <value>    recipe 名字
+  --limit <n>    run log 最多读取步数
+  --max-steps <n>    草稿最多生成步数
+  --out <path>    把草稿 JSON 额外写入该路径
+  --overwrite    允许覆盖已存在的目标文件
+  --session <value>    指定会话 id（只有一个会话时可省略）
+  --session-scope <value>    按 controller name/project 选择唯一会话
+
+approve 参数：
+  --confirm-human    声明这是人工审批（必需）
+  --by <value>    审批人名字
+
+run 参数：
+  --param <k=v>    参数 k=v（可重复）
+  --tab-id <value>    目标 tabId（支持 tab alias；会先解析成数字）
+  --context <value>    观察上下文 id（observe/read 返回）
+  --observation <value>    观察快照 id（本次动作的校验基线）
+  --expect <json>    动作后置条件（JSON 数组）
+  --depends-on <json>    前置观察依赖（JSON 数组）
+  --settle <500ms|20s|2m>    动作后等待稳定的时长（300ms / 1s）
+  --node-scope    只校验目标节点自身，页面别处变化不拦动作
+  --focus    显式把窗口置前（默认后台执行）
+  --wait-timeout <500ms|20s|2m>    动作内动态校验等待上限
+
+风险：
+  read_only（只读）、local_write（本地写入）、human_gate（人工闸门）、browser_mutation（浏览器状态变更）；risk=browser_mutation 的子命令建议先 --dry-run。
+
+示例（可直接执行，<id> 替换成真实值）：
+  bridge recipe list
+  bridge recipe list --json
+  bridge recipe show checkout
+  bridge recipe save checkout --file recipe.json
+  bridge recipe save checkout --file recipe.json --dry-run
+  bridge recipe draft --name checkout --session a1b2
+  bridge recipe draft --name checkout --session a1b2 --limit 50 --max-steps 20 --dry-run
+  bridge recipe approve checkout --confirm-human
+  bridge recipe approve checkout --confirm-human --by alice
+  bridge recipe run checkout
+  bridge recipe run checkout --param city=上海 --param size=L
+  bridge recipe run checkout --dry-run
+  bridge recipe rm checkout
+  bridge recipe rm checkout --dry-run
+
+说明：
+  - recipe save 保存的是草稿；含 click/fill 等风险步骤必须先 recipe approve --confirm-human 才能 run。
+  - recipe run 默认只回放只读/可逆步骤；审批绑定内容，步骤被篡改后会拒绝执行。
+  - dry-run 只读本地存储，不触达 daemon（仍会检查审批/内容指纹）。

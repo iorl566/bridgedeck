@@ -1,0 +1,70 @@
+bridge record —— 操作录制：记录用户操作并导出 Trace v3
+
+用法：
+  bridge record start [--screenshots] [--include-agent] [--blocking] [--out <dir>] [--url <url>] [--purpose <text>] [--redact-values] [--max-page-tokens N] [--trace-version 2|3] [--session <id>] [--dry-run]
+      开始记录操作（--blocking：阻塞到用户在浏览器结束并导出 ./trace）
+  bridge record stop [--session <id>] [--dry-run]
+      停止记录并落库
+  bridge record status [--session <id>] [--dry-run]
+      查询进行中的记录
+  bridge record await [--recording <id>] [--timeout 30s] [--session <id>] [--dry-run]
+      等待录制结束/落盘完成（超时返回 timed_out，不算失败）
+  bridge record list [--session <id>] [--dry-run]
+      列出历史记录
+  bridge record export [<id>] [--out <dir>] [--screenshot] [--session <id>] [--dry-run]
+      导出 Trace v3（trace.json + states/）
+
+全局参数（所有子命令）：
+  --json    stdout 只输出单行 JSON（bb.cli/1 契约）
+  --quiet    抑制人类可读输出（JSON/错误不受影响）
+  --verbose    把每次 RPC 的耗时打到 stderr
+  --port <n>    daemon 未运行时自动拉起的端口（默认 BB_PORT → 52900）
+  --timeout <500ms|20s|2m>    RPC 超时（默认 60000；支持 20s / 2m）
+  --help    显示本命令帮助
+  --dry-run    只做参数/目标/风险预检，不调用 daemon、不改浏览器
+
+start 参数：
+  --screenshots    同时记录关键步骤截图
+  --include-agent    同时记录 Agent 动作（默认只记用户）
+  --blocking    阻塞式：启动后等到用户在浏览器结束录制，再导出 trace 目录
+  --out <path>    阻塞式导出的 trace 目录（默认 ./trace）
+  --url <url>    录制前先导航到该 URL（需要已有 session）
+  --purpose <value>    给 Agent 的目标说明，写入 trace.purpose
+  --redact-values    导出时把表单值脱敏为 [filled]
+  --max-page-tokens <n>    每个页面观察的 VOM token 上限
+  --trace-version <n>    期望 trace 版本（默认 3）
+  --session <value>    指定会话 id（只有一个会话时可省略）
+  --session-scope <value>    按 controller name/project 选择唯一会话
+
+await 参数：
+  --recording <value>    要等待的录制 id（省略则等当前会话标签页的活跃录制）
+
+export 参数：
+  --screenshot    额外截一张当前页面放进 trace
+
+风险：
+  browser_mutation（浏览器状态变更）、read_only（只读）、local_write（本地写入）；risk=browser_mutation 的子命令建议先 --dry-run。
+
+示例（可直接执行，<id> 替换成真实值）：
+  bridge record start
+  bridge record start --include-agent --session a1b2
+  bridge record start --blocking --out trace --include-agent
+  bridge record start --blocking --url https://example.com/ --purpose "发布文章"
+  bridge record start --blocking --dry-run
+  bridge record stop
+  bridge record stop --session a1b2 --dry-run
+  bridge record status
+  bridge record status --json
+  bridge record await
+  bridge record await --recording 3f2a1b
+  bridge record await --timeout 10s --json
+  bridge record list
+  bridge record list --json
+  bridge record export --out trace-dir
+  bridge record export --out trace-dir --screenshot --session a1b2
+  bridge record export --out trace-dir --dry-run
+
+说明：
+  - record start 记录的是用户操作；--include-agent 才会同时记录 Agent 动作。
+  - record export 只读录制并写本机 trace.json/states，不删除录制、可重复导出。
+  - 所有子命令支持 --dry-run：export 的 dry-run 会列出 trace.json 与 states 的落盘目录。

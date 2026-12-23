@@ -1,0 +1,47 @@
+bridge wait-for-element —— 等待元素满足状态（超时不是错误：satisfied=false 且退出码 0）
+
+用法：
+  bridge wait-for-element <selector|@ref> [--state visible|hidden|attached|detached] [--timeout 20s] [--operation-id <id>]
+
+全局参数（所有子命令）：
+  --json    stdout 只输出单行 JSON（bb.cli/1 契约）
+  --quiet    抑制人类可读输出（JSON/错误不受影响）
+  --verbose    把每次 RPC 的耗时打到 stderr
+  --port <n>    daemon 未运行时自动拉起的端口（默认 BB_PORT → 52900）
+  --timeout <500ms|20s|2m>    RPC 超时（默认 60000；支持 20s / 2m）
+  --help    显示本命令帮助
+  --dry-run    只做参数/目标/风险预检，不调用 daemon、不改浏览器
+
+本命令 参数：
+  --ref <value>    目标引用 @eN（observe 返回）
+  --selector <value>    目标 CSS selector
+  --text <value>    目标可见文本
+  --stable-ref <value>    稳定引用 stableRef（observe --stable-ref 返回）
+  --state <visible|hidden|attached|detached>    等待的状态（默认 visible）
+  --timeout <500ms|20s|2m>    等待上限（默认 10s）
+  --operation-id <value>    可取消的操作 id
+  --session <value>    指定会话 id（只有一个会话时可省略）
+  --session-scope <value>    按 controller name/project 选择唯一会话
+  --tab-id <value>    目标 tabId（支持 tab alias；会先解析成数字）
+  --context <value>    观察上下文 id（observe/read 返回）
+  --observation <value>    观察快照 id（本次动作的校验基线）
+  --expect <json>    动作后置条件（JSON 数组）
+  --depends-on <json>    前置观察依赖（JSON 数组）
+  --settle <500ms|20s|2m>    动作后等待稳定的时长（300ms / 1s）
+  --node-scope    只校验目标节点自身，页面别处变化不拦动作
+  --focus    显式把窗口置前（默认后台执行）
+  --wait-timeout <500ms|20s|2m>    动作内动态校验等待上限
+
+风险：
+  read_only（只读）；risk=browser_mutation 的子命令建议先 --dry-run。
+
+示例（可直接执行，<id> 替换成真实值）：
+  bridge wait-for-element "#submit"
+  bridge wait-for-element @e2 --state visible --timeout 20s
+  bridge wait-for-element "#dialog" --state hidden --timeout 5s
+  bridge wait-for-element "#submit" --dry-run
+
+说明：
+  - 只读命令：不改变页面，可安全重复执行。
+  - --timeout 支持 400ms / 5s / 2m；超时返回 satisfied=false，退出码仍是 0。
+  - --operation-id 可配合 bridge operation cancel 中止等待。

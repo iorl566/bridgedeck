@@ -1,0 +1,43 @@
+bridge view —— 查看观察缓存（或本地观察文件）
+
+用法：
+  bridge view [--grep <文本>] [--offset N] [--limit N] | bridge view <file> [--find <文本>] [--start-line N] [--line-count N]
+
+全局参数（所有子命令）：
+  --json    stdout 只输出单行 JSON（bb.cli/1 契约）
+  --quiet    抑制人类可读输出（JSON/错误不受影响）
+  --verbose    把每次 RPC 的耗时打到 stderr
+  --port <n>    daemon 未运行时自动拉起的端口（默认 BB_PORT → 52900）
+  --timeout <500ms|20s|2m>    RPC 超时（默认 60000；支持 20s / 2m）
+  --help    显示本命令帮助
+  --dry-run    只做参数/目标/风险预检，不调用 daemon、不改浏览器
+
+本命令 参数：
+  --grep <value>    按子串过滤（观察缓存模式）
+  --offset <n>    从第几行开始（观察缓存模式）
+  --limit <n>    最多返回多少行
+  --find <value>    按子串过滤（文件模式，带上下文）
+  --start-line <n>    起始行号（文件模式）
+  --line-count <n>    最多返回行数（文件模式）
+  --session <value>    指定会话 id（只有一个会话时可省略）
+  --session-scope <value>    按 controller name/project 选择唯一会话
+  --tab-id <value>    目标 tabId（支持 tab alias；会先解析成数字）
+  --context <value>    观察上下文 id（observe/read 返回）
+  --observation <value>    观察快照 id（本次动作的校验基线）
+  --expect <json>    动作后置条件（JSON 数组）
+  --depends-on <json>    前置观察依赖（JSON 数组）
+  --settle <500ms|20s|2m>    动作后等待稳定的时长（300ms / 1s）
+  --node-scope    只校验目标节点自身，页面别处变化不拦动作
+  --focus    显式把窗口置前（默认后台执行）
+  --wait-timeout <500ms|20s|2m>    动作内动态校验等待上限
+
+风险：
+  read_only（只读）；risk=browser_mutation 的子命令建议先 --dry-run。
+
+示例（可直接执行，<id> 替换成真实值）：
+  bridge view
+  bridge view --grep 提交 --limit 5
+  bridge view notes/observation.txt --find 提交 --start-line 1 --line-count 40
+
+说明：
+  - view 是只读命令；文件模式带 --find 时自动带上下文行。

@@ -1,0 +1,129 @@
+bridge session —— 会话生命周期、会话内控制权与 run log
+
+用法：
+  bridge session start [--browser <id|名字|edge|chrome>] [--tab <tabId>] [--share] [--control open|exclusive] [--focus|--no-focus] [--incognito] [--request-id <token>] [--agent-name <名字>] [--project <名字>] [--controller-color #rrggbb] [--scope <名字>] [--allow-domains a,b] [--deny-domains x,y] [--min-interval 300ms] [--dry-run]
+      新建 Agent 会话（默认后台，不抢用户焦点）
+  bridge session prepare --request-id <token> [--browser <id>] [--incognito] [--no-focus]
+      预登记一次可恢复启动（发通知/预热，尚未创建会话）
+  bridge session claim --request-id <token>
+      认领已 ready 的启动请求（返回 sessionId）
+  bridge session cancel --request-id <token>
+      取消启动请求（留下墓碑，token 不可再启动）
+  bridge session request --request-id <token>
+      查看启动请求状态（prepared/ready/claimed/cancelled）
+  bridge session stop <sessionId> [--keep] | bridge session stop --all [--keep]
+      停止一个会话或全部会话（默认关闭它开的窗口）
+  bridge session run-log <sessionId> [--limit N]
+      会话步骤日志（只含目标描述，不含输入值；recipe draft 的来源）
+  bridge session pause <sessionId> [--reason <文本>]
+      暂停会话（自动暂停 vs 人工暂停在 run log 里可区分）
+  bridge session resume <sessionId> [--auto]
+      恢复会话（--auto 只恢复自动暂停）
+  bridge session rebind <sessionId> --tab <tabId> [--release-old]
+      把会话重绑到另一个标签页
+  bridge session list [--json]
+      列出活动会话（含共享 tab 的控制权状态）
+  bridge session control <sessionId> [--mode open|exclusive]
+      查看/切换共享 tab 的控制权与租约
+  bridge session claim-control <sessionId> [--lease 60s] [--expect-epoch N]
+      认领/续租控制权（主会话可收回）
+  bridge session release-control <sessionId> [--expect-epoch N]
+      主动放弃控制权
+  bridge session handoff <sessionId> --to <targetSessionId> [--lease 60s] [--expect-epoch N]
+      把控制权显式转交给同一 tab 上的另一个会话
+
+全局参数（所有子命令）：
+  --json    stdout 只输出单行 JSON（bb.cli/1 契约）
+  --quiet    抑制人类可读输出（JSON/错误不受影响）
+  --verbose    把每次 RPC 的耗时打到 stderr
+  --port <n>    daemon 未运行时自动拉起的端口（默认 BB_PORT → 52900）
+  --timeout <500ms|20s|2m>    RPC 超时（默认 60000；支持 20s / 2m）
+  --help    显示本命令帮助
+  --dry-run    只做参数/目标/风险预检，不调用 daemon、不改浏览器
+
+start 参数：
+  --focus    显式置前（默认后台）
+  --no-focus    保留兼容：显式要求不置前（默认即如此）
+  --minimized    Agent Window 直接以最小化启动（不闪窗口）
+  --incognito    无痕窗口
+  --browser <value>    目标浏览器实例 id / 名字 / edge|chrome
+  --scope <value>    会话 scope（多 agent 隔离）
+  --agent-name <value>    controller 显示名（1-80 字符）
+  --project <value>    controller 项目名（1-120 字符）
+  --controller-color <value>    controller 颜色 #rrggbb
+  --tab <tabId>    共享已有 tab（需配合 --share）
+  --share    共享 --tab 指定的已有标签页
+  --control <open|exclusive>    共享控制模式
+  --request-id <value>    可恢复启动 token（<expiry-ms>:<id>）
+  --allow-domains <value>    允许的域（逗号分隔）
+  --deny-domains <value>    拒绝的域（逗号分隔）
+  --min-interval <500ms|20s|2m>    会话内动作最小间隔（上限 5000ms）
+
+stop 参数：
+  --all    停止所有会话
+  --keep    保留窗口/标签页
+  --session <value>    指定会话 id（只有一个会话时可省略）
+  --session-scope <value>    按 controller name/project 选择唯一会话
+
+run-log 参数：
+  --limit <n>    最多返回多少步
+
+pause 参数：
+  --reason <value>    暂停原因（人类可读）
+
+resume 参数：
+  --auto    只对自动暂停生效
+
+rebind 参数：
+  --release-old    释放旧 tab 的占用
+
+control 参数：
+  --mode <open|exclusive>    控制权仲裁模式
+
+claim-control 参数：
+  --lease <500ms|20s|2m>    租约时长（默认 60s）
+  --expect-epoch <n>    期望的控制权 epoch（乐观锁）
+
+handoff 参数：
+  --to <value>    接收控制权的会话 id
+
+风险：
+  browser_mutation（浏览器状态变更）、daemon_state（daemon 状态变更）、read_only（只读）；risk=browser_mutation 的子命令建议先 --dry-run。
+
+示例（可直接执行，<id> 替换成真实值）：
+  bridge session start
+  bridge session start --browser edge
+  bridge session start --browser "工作账号" --incognito
+  bridge session start --tab 123 --share --control exclusive
+  bridge open https://example.com --observe
+  bridge session prepare --request-id 1760000000000:abc12345
+  bridge session prepare --request-id <token> --browser edge
+  bridge session claim --request-id 1760000000000:abc12345
+  bridge session cancel --request-id 1760000000000:abc12345
+  bridge session request --request-id 1760000000000:abc12345
+  bridge session stop a1b2
+  bridge session stop a1b2 --keep
+  bridge session stop --all
+  bridge session stop --all --dry-run
+  bridge session run-log a1b2
+  bridge session run-log a1b2 --limit 50 --json
+  bridge session pause a1b2
+  bridge session pause a1b2 --reason "等待用户登录"
+  bridge session resume a1b2
+  bridge session resume a1b2 --auto
+  bridge session rebind a1b2 --tab 123
+  bridge session rebind --tab 123 --session a1b2 --release-old
+  bridge session list
+  bridge session list --json
+  bridge session control a1b2
+  bridge session control a1b2 --mode exclusive
+  bridge session claim-control a1b2
+  bridge session claim-control a1b2 --lease 30s --expect-epoch 3
+  bridge session release-control a1b2
+  bridge session handoff a1b2 --to c3d4
+  bridge session handoff a1b2 --to c3d4 --lease 2m
+
+说明：
+  - session start 默认后台开窗（不抢焦点），--focus 才置前；--no-focus 保留兼容。
+  - 共享已有 tab 用 --tab <tabId> --share；控制权仲裁用 --control open|exclusive。
+  - 所有子命令都支持 --dry-run：只打印将要发出的 RPC 与风险，不触达 daemon。

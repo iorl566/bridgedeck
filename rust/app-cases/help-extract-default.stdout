@@ -1,0 +1,80 @@
+bridge extract —— 表格/列表导出（JSON/CSV、覆盖度、游标分页）
+
+用法：
+  bridge extract [<ref|selector>] [--format json|csv --out <path>] [--max-rows N] [--max-bytes N] [--max-cells N] [--cursor <token>] [--expect-revision N] [--full]
+  bridge extract discover [--max-targets N] [--preview-columns N] [--full]
+      发现页面里可导出的表格/列表
+  bridge extract table --target <id> | --selector <css> | --ref @eN [--max-rows N] [--format json|csv --out <path>] [--full]
+      导出指定表格（--target 来自 discover，或直接给 selector/ref）
+  bridge extract list --selector <css> [--item-selector <css>] [--fields-json <json>] [--max-rows N] [--full]
+      导出列表（按 item 逐个取字段）
+
+全局参数（所有子命令）：
+  --json    stdout 只输出单行 JSON（bb.cli/1 契约）
+  --quiet    抑制人类可读输出（JSON/错误不受影响）
+  --verbose    把每次 RPC 的耗时打到 stderr
+  --port <n>    daemon 未运行时自动拉起的端口（默认 BB_PORT → 52900）
+  --timeout <500ms|20s|2m>    RPC 超时（默认 60000；支持 20s / 2m）
+  --help    显示本命令帮助
+  --dry-run    只做参数/目标/风险预检，不调用 daemon、不改浏览器
+
+本命令 参数：
+  --max-rows <n>    最多导出行数
+  --max-columns <n>    最多导出列数（超出部分由 daemon 截断并给 truncated 证据）
+  --max-bytes <n>    最多导出字节数
+  --max-cells <n>    最多导出单元格数
+  --max-targets <n>    discover 最多列出的候选数
+  --preview-columns <n>    discover 预览列数
+  --format <json|csv>    导出格式（默认 json）
+  --out <path>    csv 输出文件（--format csv 时必需）
+  --overwrite    允许覆盖已存在的目标文件
+  --full    取消人类摘要 12KiB 上限（--json / CSV 落盘不受影响）
+  --csv-safe    CSV 公式注入防护（=+-@ 前缀加 '）
+  --frame <n>    目标 frameId
+  --cursor <value>    游标（上一次 extract 返回的 cursor）
+  --expect-revision <n>    要求页面 revision 匹配（取自 observe）
+  --target <value>    discover 返回的 target id（仅 table）
+  --item-selector <value>    列表项 selector（仅 list）
+  --fields-json <json>    字段定义 JSON（仅 list）
+  --fields <path>    字段定义 JSON 文件（仅 list）
+  --ref <value>    目标引用 @eN（observe 返回）
+  --selector <value>    目标 CSS selector
+  --text <value>    目标可见文本
+  --stable-ref <value>    稳定引用 stableRef（observe --stable-ref 返回）
+  --session <value>    指定会话 id（只有一个会话时可省略）
+  --session-scope <value>    按 controller name/project 选择唯一会话
+  --tab-id <value>    目标 tabId（支持 tab alias；会先解析成数字）
+  --context <value>    观察上下文 id（observe/read 返回）
+  --observation <value>    观察快照 id（本次动作的校验基线）
+  --expect <json>    动作后置条件（JSON 数组）
+  --depends-on <json>    前置观察依赖（JSON 数组）
+  --settle <500ms|20s|2m>    动作后等待稳定的时长（300ms / 1s）
+  --node-scope    只校验目标节点自身，页面别处变化不拦动作
+  --focus    显式把窗口置前（默认后台执行）
+  --wait-timeout <500ms|20s|2m>    动作内动态校验等待上限
+
+风险：
+  read_only（只读）；risk=browser_mutation 的子命令建议先 --dry-run。
+
+示例（可直接执行，<id> 替换成真实值）：
+  bridge extract
+  bridge extract --selector table
+  bridge extract --max-rows 100 --json
+  bridge extract --selector table --format csv --out people.csv
+  bridge extract --cursor x1abc --json
+  bridge extract --selector table --full
+  bridge extract discover
+  bridge extract discover --max-targets 16 --preview-columns 6 --json
+  bridge extract table --target 1
+  bridge extract table --selector "#people" --max-rows 100
+  bridge extract table --target 1 --format csv --out people.csv
+  bridge extract list --selector "#items"
+  bridge extract list --selector "#items" --item-selector li --fields-json '[{"name":"text"}]'
+  bridge extract list --selector "#items" --item-selector li --max-rows 20 --json
+
+说明：
+  - 默认子命令是“直接导出”：bridge extract --selector table。
+  - extract table --target <id> 的 id 来自 extract discover。
+  - --format csv 必须配 --out；--csv-safe 只在 csv 下生效。
+  - 人类摘要默认上限 12KiB（--full 取消）；--json 保留完整结果，CSV 落盘完整。
+  - 返回值带 cursor/truncated 时，JSON 契约会给出 page.hasMore/page.cursor。

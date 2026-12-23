@@ -1,0 +1,41 @@
+bridge replay —— 回放 Trace v3（record export 产物）
+
+用法：
+  bridge replay <trace.json> [--dry-run] [--until-visible <selector>] [--wait-timeout-ms N] [--save-full <path>]
+
+全局参数（所有子命令）：
+  --json    stdout 只输出单行 JSON（bb.cli/1 契约）
+  --quiet    抑制人类可读输出（JSON/错误不受影响）
+  --verbose    把每次 RPC 的耗时打到 stderr
+  --port <n>    daemon 未运行时自动拉起的端口（默认 BB_PORT → 52900）
+  --timeout <500ms|20s|2m>    RPC 超时（默认 60000；支持 20s / 2m）
+  --help    显示本命令帮助
+  --dry-run    只做参数/目标/风险预检，不调用 daemon、不改浏览器
+
+本命令 参数：
+  --until-visible <value>    回放后等待出现的目标 selector
+  --wait-timeout-ms <n>    until-visible 等待上限（默认 5000）
+  --save-full <path>    回放后把完整观察落盘
+  --session <value>    指定会话 id（只有一个会话时可省略）
+  --session-scope <value>    按 controller name/project 选择唯一会话
+  --tab-id <value>    目标 tabId（支持 tab alias；会先解析成数字）
+  --context <value>    观察上下文 id（observe/read 返回）
+  --observation <value>    观察快照 id（本次动作的校验基线）
+  --expect <json>    动作后置条件（JSON 数组）
+  --depends-on <json>    前置观察依赖（JSON 数组）
+  --settle <500ms|20s|2m>    动作后等待稳定的时长（300ms / 1s）
+  --node-scope    只校验目标节点自身，页面别处变化不拦动作
+  --focus    显式把窗口置前（默认后台执行）
+  --wait-timeout <500ms|20s|2m>    动作内动态校验等待上限
+
+风险：
+  browser_mutation（浏览器状态变更）；risk=browser_mutation 的子命令建议先 --dry-run。
+
+示例（可直接执行，<id> 替换成真实值）：
+  bridge replay trace/trace.json --dry-run
+  bridge replay trace/trace.json --until-visible "#result"
+
+说明：
+  - trace.json 来自 record stop / record export（version=3，steps 数组）。
+  - 只回放 action/observe/wait 步骤；human-gate/branch 会跳过并在 dry-run 中列出原因。
+  - 记录时的 @ref 可能已过期：dry-run 会提示回放前确认目标。

@@ -1,0 +1,67 @@
+bridge trace —— 性能追踪：start/stop/status 采集，summary/diff/view 离线分析
+
+用法：
+  bridge trace start [--session <id>] [--dry-run]
+      开始 CDP 性能追踪
+  bridge trace status [--session <id>] [--dry-run]
+      查询 tracing 状态与事件数
+  bridge trace stop [--out <trace.json>] [--session <id>] [--dry-run]
+      停止 tracing 并可把 traceEvents 落盘
+  bridge trace diff <base.json> <head.json> [--limit 10] [--dry-run]
+      离线对比两份 trace 的差异
+  bridge trace summary <trace.json> [--limit 20] [--dry-run]
+      离线统计：阶段分布/关键路径/长任务
+  bridge trace view <trace.json> [--debug <archive.json>] [--out <viewer.html>] [--limit N] [--max-bytes N] [--max-chars N] [--dry-run]
+      把 Trace v3 渲染成离线 HTML 查看器
+
+全局参数（所有子命令）：
+  --json    stdout 只输出单行 JSON（bb.cli/1 契约）
+  --quiet    抑制人类可读输出（JSON/错误不受影响）
+  --verbose    把每次 RPC 的耗时打到 stderr
+  --port <n>    daemon 未运行时自动拉起的端口（默认 BB_PORT → 52900）
+  --timeout <500ms|20s|2m>    RPC 超时（默认 60000；支持 20s / 2m）
+  --help    显示本命令帮助
+  --dry-run    只做参数/目标/风险预检，不调用 daemon、不改浏览器
+
+start 参数：
+  --session <value>    指定会话 id（只有一个会话时可省略）
+  --session-scope <value>    按 controller name/project 选择唯一会话
+
+stop 参数：
+  --out <path>    trace JSON 输出路径
+
+diff 参数：
+  --limit <n>    热点差异条数（默认 10）
+
+summary 参数：
+  --file <path>    trace 文件（等价位置参数）
+
+view 参数：
+  --debug <path>    debug 归档 JSON（把请求投影进网络面板）
+  --max-bytes <n>    HTML 字节上限（超出降级渲染）
+  --max-chars <n>    状态正文单条字符上限
+
+风险：
+  browser_mutation（浏览器状态变更）、read_only（只读）、local_write（本地写入）；risk=browser_mutation 的子命令建议先 --dry-run。
+
+示例（可直接执行，<id> 替换成真实值）：
+  bridge trace start
+  bridge trace start --session a1b2 --dry-run
+  bridge trace status
+  bridge trace status --json
+  bridge trace stop
+  bridge trace stop --out trace.json --session a1b2
+  bridge trace stop --out trace.json --dry-run
+  bridge trace diff before.json after.json
+  bridge trace diff before.json after.json --json
+  bridge trace summary trace.json
+  bridge trace summary trace.json --json
+  bridge trace summary trace.json --dry-run
+  bridge trace view trace.json
+  bridge trace view trace.json --debug debug-archive.json --out viewer.html
+  bridge trace view trace.json --out viewer.html --dry-run
+
+说明：
+  - summary/diff/view 是纯本地命令：只读 trace JSON，不触达 daemon。
+  - trace stop --out 会把 trace JSON 落盘；不落盘时 JSON 输出里也不含整份 trace（避免巨型输出）。
+  - 所有子命令支持 --dry-run：view/summary/diff 会列出将要读取的文件与渲染产物路径。

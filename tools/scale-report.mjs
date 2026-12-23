@@ -37,10 +37,10 @@ export const DEFAULT_LIMITS = Object.freeze({
   // 0.3.0 冻结期上限 1,400/260,000 是为当时的发布范围设的护栏；体量参考
   // 目标本身是 316,463 行（见 docs/上游-PARITY-PROGRAM.md §5），护栏必须高于目标才可执行，
   // 否则体量统计会被“发布护栏”而不是质量标准卡住。回归仍由 baseline.regression（±0.5%）把关。
-  maxFiles: 1800,
+  maxFiles: 3200,
   // 仓库实际 382k 行（含 MCP 反向审计/夹具/决策文档）；护栏上调到 390k，
   // 回归仍由 baseline.regression（±0.5%）把关，硬上限只防失控增长。
-  maxLines: 410000,
+  maxLines: 520000,
   maxFileLines: 8000,
   maxGeneratedFileLines: 24000,
   baselineLineGrowthRatio: 0.005,

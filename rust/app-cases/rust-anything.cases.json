@@ -1,0 +1,808 @@
+{
+  "schema": "rust-anything-cases/1",
+  "original": {
+    "runtime": "node v24.22.3"
+  },
+  "cases": {
+    "bad-flag": {
+      "digest": "526f76869d5012a9a072dabc6651c338dae8dbd76d7240c808a67a6ec78a0d1c",
+      "wild": []
+    },
+    "exec-missing-source": {
+      "digest": "179b94058123edc14edbf132a4a59b581bb6c495dd1813a49ece548200e2ed84",
+      "wild": []
+    },
+    "help-actionable": {
+      "digest": "e959f66e0c66e3c096e6718e2996e967e6b254229baf18fa0c7ead853e046d15",
+      "wild": []
+    },
+    "help-agent": {
+      "digest": "ea1f428bf7aa9227161bc1de6d08a8781ec276b3f2e6158ce25d0a3e2054b625",
+      "wild": []
+    },
+    "help-audit": {
+      "digest": "384163fa9734b38aac5ac3a959047295f65194a1efcdde0ecf3d7da0f888c19d",
+      "wild": []
+    },
+    "help-back": {
+      "digest": "c1f072a4e4efc37b3e7ff125ec4462eadf007c6ae713b4c7e4842dab159bad2f",
+      "wild": []
+    },
+    "help-blur": {
+      "digest": "c232fb9ef670d5f4b8e96ed4fc5aa7e9174fc17ad3f93bb8db1f02e5be522d14",
+      "wild": []
+    },
+    "help-browsers": {
+      "digest": "6eaf312f3a8e39cd979d49d69d699cb6a0727c004f454abb0d46877b6da4d05d",
+      "wild": []
+    },
+    "help-cancel": {
+      "digest": "fb96c46f60fc1bda500e1051b5ed359577fc0aca4e4bf7d2c960dec11833d33a",
+      "wild": []
+    },
+    "help-click": {
+      "digest": "6bd5477ee0550f6c29e62ef0eebd0b3fb5dee1ab1c40bea08ccca86a3a4fbc33",
+      "wild": []
+    },
+    "help-click-backend": {
+      "digest": "6594e745f5ff25a2f9ae9f2e18293b31a611d8a133a39b74d33e8b24a6eaa7fe",
+      "wild": []
+    },
+    "help-console": {
+      "digest": "baab7b836e808d84953e47718179b523d5847c721c9353b899a63ed9faa0133d",
+      "wild": []
+    },
+    "help-cooperate": {
+      "digest": "bd6cfd4edd5f751f277b4e02785c826ad6c893b440817355889153f6d25e9beb",
+      "wild": []
+    },
+    "help-daemon": {
+      "digest": "f30dabdb48a816e25f05330a78463bc73207700f95914047e0edb25b36a5b0d5",
+      "wild": []
+    },
+    "help-debug": {
+      "digest": "1cd19d0a3f549a2d489bd289e1fa563294927e6fc07333fad7461a89beb0c2cf",
+      "wild": []
+    },
+    "help-debug-activity": {
+      "digest": "b713a810c9442aafcaf05997f9380c58fb369e488ccf73715aeee4c45179846b",
+      "wild": []
+    },
+    "help-debug-aggregate": {
+      "digest": "e5d21258ba9e3f45391bf92d6145d393669667183c49d7b6d5ff8a66ccfcae34",
+      "wild": []
+    },
+    "help-debug-analyze": {
+      "digest": "979116d044c8a775834d22b86f1b4cb92511fd7d46546ec2d77f1fa93ff67f94",
+      "wild": []
+    },
+    "help-debug-archive": {
+      "digest": "e7bdb2ddded1745eeb501eb70d105e7e20c2b43aac32b722810cdbc85a9b83f6",
+      "wild": []
+    },
+    "help-debug-archives": {
+      "digest": "ca1a45dc218b0478408ab998c88d550b3ab5b6ccd533bf39f15b7cd702704acf",
+      "wild": []
+    },
+    "help-debug-capabilities": {
+      "digest": "ce5c2a66b65f476687e90eefffa0185011a34b3090e0f96733948a06406d6be3",
+      "wild": []
+    },
+    "help-debug-console": {
+      "digest": "f74c1061d03b023e1000be187dc0a5bc2d6f9beec57336b2f65da82760c95538",
+      "wild": []
+    },
+    "help-debug-coverage": {
+      "digest": "127f4814ecd55a55608ee36bbfbd672c2d2c3d6512dbacca8bdd9a03143685a5",
+      "wild": []
+    },
+    "help-debug-duplicates": {
+      "digest": "b86148fface41382504b4cdcc3c13d6942d666e5fc5e38a80321a81e5d0e1e5e",
+      "wild": []
+    },
+    "help-debug-evidence": {
+      "digest": "cc630fdd0f72d0943751da6a949a3e4181c3496509ef414430b520199bcb36d2",
+      "wild": []
+    },
+    "help-debug-export": {
+      "digest": "6cb952e64f8c6a75d9b6a372e93704204b7934b0b995f7821f80b304e1941742",
+      "wild": []
+    },
+    "help-debug-fetch-probe": {
+      "digest": "b940491bc4a23c438bb68b3ec658763d6e2b2a8f822dd192103611d4302173d8",
+      "wild": []
+    },
+    "help-debug-har": {
+      "digest": "71837acad568254848226c317432d9f07b37e99b492ea2ce1d75752065a74412",
+      "wild": []
+    },
+    "help-debug-har-import": {
+      "digest": "ae79cab527890d5491a1960b3ce2383f0ee41e6093234af85a5772d4d9a6b82e",
+      "wild": []
+    },
+    "help-debug-history": {
+      "digest": "35e6a00fa00b5b67f7501a6f8c382ab7842ab71e5cff4bfc6319ac12f0bc4d20",
+      "wild": []
+    },
+    "help-debug-journal": {
+      "digest": "04d3c4c067b75f407a9f90c1111fe652bf10e886087bcde739d28123613f76b3",
+      "wild": []
+    },
+    "help-debug-operation": {
+      "digest": "abdf9a9929b4f5bebe6e30ebec6a900b97a1600dc4d77e9ba28c73eedc17cb34",
+      "wild": []
+    },
+    "help-debug-operations": {
+      "digest": "b60296fff2582b15f5c865f0cf8a7f1e910bc17484781afdfa8752f7fd4c89ff",
+      "wild": []
+    },
+    "help-debug-pages": {
+      "digest": "8ee6f091c29a7915bd2c0a567793b8e0a4bf4178201ccab5b835be4e92d7ef47",
+      "wild": []
+    },
+    "help-debug-performance": {
+      "digest": "7daac53cd12269a14755df219c6ef9301750c8b61e6ba264e9f79954494e567f",
+      "wild": []
+    },
+    "help-debug-pin": {
+      "digest": "9ce7e560c60e14b4aeca7a562f297e97fc0250db91c1dd79c1310f3c3d703e7e",
+      "wild": []
+    },
+    "help-debug-pinned": {
+      "digest": "8590b504dd8f9bf81a5692dfe9b703b6229e3af364bc61de39ba9542d8d514d5",
+      "wild": []
+    },
+    "help-debug-query": {
+      "digest": "85bbe5126e6fa5dcc23b121dcf46fdc1346918bd1147e6de00500c10be5f6bfa",
+      "wild": []
+    },
+    "help-debug-replay": {
+      "digest": "707fd685a5e998da37a7bf44d09cb2d6340dc5826b49e8a8b5779b38d55072ea",
+      "wild": []
+    },
+    "help-debug-request": {
+      "digest": "f4b9daa3d2395ef6ce6d987e55cdf5e426975ef11e2b5a918ba1325a963ebecc",
+      "wild": []
+    },
+    "help-debug-requests": {
+      "digest": "cf317cb735d193ec03073124812d17229e14518c83c20fda8c76eb136fc0eb02",
+      "wild": []
+    },
+    "help-debug-rule-add": {
+      "digest": "866514bafaec3c74072db5676f70df48e4dded050163272372cc872c19e9c42b",
+      "wild": []
+    },
+    "help-debug-rule-clear": {
+      "digest": "9d7bccb19bd64750b5eb6cac53cdd13f0f21a8fcf6fb640fe7b4569371dde4a3",
+      "wild": []
+    },
+    "help-debug-rule-disable": {
+      "digest": "6152ebe0f0fcb481378e65d0c84b4431a12b5c093b74026e9f48348a58458e90",
+      "wild": []
+    },
+    "help-debug-rule-enable": {
+      "digest": "899418090db1941de55836921d076ff92dd3f03a8975b04fa50b5ecb3ffa22da",
+      "wild": []
+    },
+    "help-debug-rule-export": {
+      "digest": "4aec72d46d92070ba3f8f355c0fb1985ff31865b9d2cdc5dfdf1e7dc94a3e486",
+      "wild": []
+    },
+    "help-debug-rule-import": {
+      "digest": "7e3213e80024b2414feb11611b7589151df029673e16c68b46dd9dd0b0568a21",
+      "wild": []
+    },
+    "help-debug-rule-list": {
+      "digest": "4e183358a12c97a42dc687e8287b7d4e180910cb1a740ec293ea80b4f8c65a6e",
+      "wild": []
+    },
+    "help-debug-rule-remove": {
+      "digest": "288f1e58e91b7f4cf9b501f15e0104f06fd88ef24b1f9e0a5688fd1b63dd1aa8",
+      "wild": []
+    },
+    "help-debug-start": {
+      "digest": "dd42d0baffaee1f31d0b6e251e66b593f5f82da7bf6bd14ba44d7d674598cefd",
+      "wild": []
+    },
+    "help-debug-status": {
+      "digest": "3d535173cf9cf366ac39ad06f8fea3877d371091e3529f873ba6cc968baa0c4a",
+      "wild": []
+    },
+    "help-debug-stop": {
+      "digest": "53725a2544f0e56cddb19060e4a1308c78a2992236ade4227e4f3f6903c23fc6",
+      "wild": []
+    },
+    "help-debug-unpin": {
+      "digest": "13b8411531a32c294b4d9b213c63a6077a613f22c50cad2ac5fc268953ade6d0",
+      "wild": []
+    },
+    "help-debug-ws": {
+      "digest": "1afb06a8be370b954f45b4a5a99d06f99de574259641bba391c751071b8b3017",
+      "wild": []
+    },
+    "help-diagnose": {
+      "digest": "1e825249f3a3b6ebc790d648b99823f9df45a92acb98b90c85639f780ac88aa1",
+      "wild": []
+    },
+    "help-dialog": {
+      "digest": "b0ed8d4103d2a477ff1e1b56f699153d2a3f1bb4bab98ab851603564d8dad3ba",
+      "wild": []
+    },
+    "help-doctor": {
+      "digest": "f08637ff9ea7465b846eb2dde598e69c521dd4dceb015bd4bb0a8130cbfacbe7",
+      "wild": []
+    },
+    "help-download": {
+      "digest": "0de6f7c60fe2a29ab416f0580ea5f0b549c3ad731637066fdee0f3b5326368dc",
+      "wild": []
+    },
+    "help-drag": {
+      "digest": "82916d6d7e14f839c6c8f3c6ff771284e680c52f5958d379c4f2c0ca4f2af1f8",
+      "wild": []
+    },
+    "help-emulate": {
+      "digest": "6fecc51cfa1afeba23eabfcd84f63af8529c14621f481280ab341b2274ef5297",
+      "wild": []
+    },
+    "help-evaluate": {
+      "digest": "b5149b5b7dc397b2d59ac8b8da1892f3326350466a652f33024f575483686dbf",
+      "wild": []
+    },
+    "help-exec": {
+      "digest": "76ff1c0b0d4d7d87d1e14f5fe451e73d49af97e8b6c0b4d47ddb6ab6cf03a97a",
+      "wild": []
+    },
+    "help-extract": {
+      "digest": "01fe083ea5531bd6bff2860e6abe4dd505a4ed7a296b7fa34f94fb559d698ad1",
+      "wild": []
+    },
+    "help-extract-default": {
+      "digest": "3c16bc143e5582a7d8e2710b01138d27c3aa30e68bf427a39324ac76ef5ce9e9",
+      "wild": []
+    },
+    "help-extract-discover": {
+      "digest": "774643901a051c448df427ef9682c0b45497a8910bc77d20aaeac21801015c0e",
+      "wild": []
+    },
+    "help-extract-list": {
+      "digest": "bd5020a9c93a27c5fbe66eee51472ffb7d3b0ca01bcccb65cf644bef293697c2",
+      "wild": []
+    },
+    "help-extract-table": {
+      "digest": "ee4fbac9b03d49cc7ef1409f4104952429bd50d6ef3e947cd4932d62288b06ab",
+      "wild": []
+    },
+    "help-fill": {
+      "digest": "f33c89febf4bfa3cb0d6498b4e36b6ab95113dc583dac304a5b01c7ae459e76c",
+      "wild": []
+    },
+    "help-focus": {
+      "digest": "b60216b34a100437d90048af981da9549184163f8d963f91f9bb651f7474720a",
+      "wild": []
+    },
+    "help-forward": {
+      "digest": "e5f51797c808f2720c1eb321753c9f415834bfc07d4fe8e5d42a970c8a3eba2b",
+      "wild": []
+    },
+    "help-get-html": {
+      "digest": "3168e7a98fdc36b718a1a31573f117570afbb093b5ef9a6ca18643f1cb9ebcb6",
+      "wild": []
+    },
+    "help-hover": {
+      "digest": "1156978f22c527d995fac4ba1f5cdd362e96aff612ee86bc5932a1fc93f8e03e",
+      "wild": []
+    },
+    "help-install-skill": {
+      "digest": "0f30b55f127a14a30b683f1b8f1dcea012ba3f650933f539714769f8fc141aaf",
+      "wild": []
+    },
+    "help-ledger": {
+      "digest": "387e3bfefa10f3af1392ca419765ffc9433f0afe22281aae29ade379b6ce3d5c",
+      "wild": []
+    },
+    "help-logs": {
+      "digest": "0695d871dca9a0b342c7fa0dc8c41e5d3b7795eb08ad4f177ecfc1c116f6c8e0",
+      "wild": []
+    },
+    "help-long": {
+      "digest": "08b3dc1f3c2bb7a9e55d5d0b12226786591611406c498e2bf052a55c9c2429c0",
+      "wild": []
+    },
+    "help-longshot": {
+      "digest": "b7144e759f5e6d9710c9e83872132bb284b037e2a295058e19c309927332cfec",
+      "wild": []
+    },
+    "help-longshot-recover": {
+      "digest": "6e876d0004cd317dccee9b000a7803d14e691860b956de41d4751d76ade7a3ad",
+      "wild": []
+    },
+    "help-mcp": {
+      "digest": "04b041914512796d18e00cc69ece69321a3ef28784be301e074c0b8b2ffdbea6",
+      "wild": []
+    },
+    "help-mcp-install": {
+      "digest": "70d83177a940bd1f8dc4005d0b125325f715a0b0078b904b70f1271c25d60014",
+      "wild": []
+    },
+    "help-navigate": {
+      "digest": "83a379656f9dcacf3ebede42db5e01050f3ce266f2f5aabb533e7f29826301a1",
+      "wild": []
+    },
+    "help-navigate-back": {
+      "digest": "2d459ed8293818101a10a3498521f792e8884564a3793cf45c655649c063ff08",
+      "wild": []
+    },
+    "help-navigate-forward": {
+      "digest": "0adbc15315844898e7542eb2a68f87da7ae88030d9e765edbafe5926e9a2725e",
+      "wild": []
+    },
+    "help-network": {
+      "digest": "d2f6362f25f1fd6c43d84966b0b8f5e658d82e55ec07e02e5678d0ffffebaa25",
+      "wild": []
+    },
+    "help-observe": {
+      "digest": "f7e101094cf9dc524f26cc3a98437c27f0cf815c160e5b38e8e2164494fce2c6",
+      "wild": []
+    },
+    "help-open": {
+      "digest": "993fd1aea9a9d1ff1ce2d088ecf9ffc7b331a956ae498982968a6832e2554d06",
+      "wild": []
+    },
+    "help-open-default": {
+      "digest": "828989dc0c6fdab74d695e3b8cc37428f296cdd59c32aa20833c2ec920fea4a1",
+      "wild": []
+    },
+    "help-operation": {
+      "digest": "a199a2c4b6751cfe864b04d79a486bbf46809badea08813a74b13dcbf4116ac7",
+      "wild": []
+    },
+    "help-pair": {
+      "digest": "ea1d4d39396d394e4a54b5ce6053b27734ccf582277ab2af306a17e62700a0f1",
+      "wild": []
+    },
+    "help-pdf": {
+      "digest": "c3f4fc791cd24682c275aa993962a06b2758c6a663ff9567ad7f0498fb366275",
+      "wild": []
+    },
+    "help-plan-default": {
+      "digest": "bd55df391ba6d39e2526efb7c9bf0e53aa69977262843081f7ea5264418417c8",
+      "wild": []
+    },
+    "help-plan-step": {
+      "digest": "778720f6748500d840aad0548b559d6e998d582c4693547c5f87154712cfeb34",
+      "wild": []
+    },
+    "help-plan-view": {
+      "digest": "d0b0de1bbde0ce83359936126852acdb2f4447ef067d863f40bf46dbf3c2a4ab",
+      "wild": []
+    },
+    "help-press": {
+      "digest": "6947d9de94ce22f54ad5888dc1dec53f22a1c2cd6f86c07871ed9e35af6a29fe",
+      "wild": []
+    },
+    "help-read": {
+      "digest": "9e747e949769e56bb81181b22a145a26d0f11a04f8c2eeedc28da42c43220439",
+      "wild": []
+    },
+    "help-recipe": {
+      "digest": "9b6dd9a6ea0fe4d02093184d736d320de16b48da4cf884f0a17f6b4b0176543c",
+      "wild": []
+    },
+    "help-recipe-approve": {
+      "digest": "baad031774c49dc60d14b0909cda4db89288febee06016f429ce2fe91b6c30de",
+      "wild": []
+    },
+    "help-recipe-draft": {
+      "digest": "2982eec24ac86f3937ec10a3685fa80f27ab03b7284c945aaa11fbb54fb0a565",
+      "wild": []
+    },
+    "help-recipe-list": {
+      "digest": "f72b89f4f72bbf72d1f51c5e9d36fd4ac7c18028a0f47dc364c240d837b7c057",
+      "wild": []
+    },
+    "help-recipe-rm": {
+      "digest": "72c87d47ec73dc6e7bbe11151fbe3c419097205489569585cf55ae4a4dced6b5",
+      "wild": []
+    },
+    "help-recipe-run": {
+      "digest": "6dfb72efc4c66f21ce82943eda5aea1a3b80009555a9a53c4f4b268df548f875",
+      "wild": []
+    },
+    "help-recipe-save": {
+      "digest": "9247e236105b9de15b2e13461ab7b3c69cba46d89c381916434346f26b69352f",
+      "wild": []
+    },
+    "help-recipe-show": {
+      "digest": "2dfaded28aa582941d155eb5a4e80918bd5fa2906cd30ac7980416301bc182ee",
+      "wild": []
+    },
+    "help-record": {
+      "digest": "498dd9ce9daced76fcc050c8719d30ae668e3b2c33de686fa64673b86929dd32",
+      "wild": []
+    },
+    "help-record-await": {
+      "digest": "856a984649a758ca91313646626f9632811138c81f73a1b23a5a8081b989c89b",
+      "wild": []
+    },
+    "help-record-export": {
+      "digest": "e42e06fc7a795ea6f51e1b11e906b3990fd540fb0ed575618381381703df4843",
+      "wild": []
+    },
+    "help-record-list": {
+      "digest": "30d009fd3e5238b80bb143ad1b883e17c47c347fa28c75d87725bacaf360643d",
+      "wild": []
+    },
+    "help-record-start": {
+      "digest": "91cc7ec9b8b1a11e5b051a27cb52c201e9af566751b138e9626c531c274325a5",
+      "wild": []
+    },
+    "help-record-status": {
+      "digest": "b4e9a67341f9552b00eb0e354ffe06553b011fb5463a11f4807f9c4dd50d4173",
+      "wild": []
+    },
+    "help-record-stop": {
+      "digest": "f287d22b7b3ee930b7e4ab52fd92a1724bd4896d9c8117e6add0331a39965d91",
+      "wild": []
+    },
+    "help-refs": {
+      "digest": "1241e93048435609da9e37c19545a74df44e36db72254a7c8a0038198215bdbf",
+      "wild": []
+    },
+    "help-reload": {
+      "digest": "30b1991332f7dd7a4f221908affe81f8729fe0d1481a587d62fbb76a591e11dd",
+      "wild": []
+    },
+    "help-replay-default": {
+      "digest": "5e813eeced826323706a66dcec0954e83bddf294ae2989ef890e34967ecb34bc",
+      "wild": []
+    },
+    "help-request-help": {
+      "digest": "3f89216d300c48a76811538716178e4ed67403075c3eb671f72c2fb7544289a6",
+      "wild": []
+    },
+    "help-schema": {
+      "digest": "81d2bce8c9636ae318a1926009c456b48eaf294a7e8a9880a3a1675579aebba7",
+      "wild": []
+    },
+    "help-screenshot": {
+      "digest": "9a71583ad9685bdfb3c5c8408fec3d885446399b7bc0c3affeccc9d4c67f6546",
+      "wild": []
+    },
+    "help-scroll-to": {
+      "digest": "ec22c74eec32b147940095572b7739b6ed2161ded69b2fb9b9924dd9116994ff",
+      "wild": []
+    },
+    "help-select": {
+      "digest": "cee1354dbde22564313772f6f6b3ce520bac007bf5c3dd1150d01a584d72b5ee",
+      "wild": []
+    },
+    "help-session": {
+      "digest": "7eaca603ddae9a69b9fc22597d98d5d47593854669ea9ecbf76223f1fcc909d2",
+      "wild": []
+    },
+    "help-session-cancel": {
+      "digest": "12d9c5073b27fb0d966c79ba6bcaddb7406120ab4f7492af3212c029f9decc8c",
+      "wild": []
+    },
+    "help-session-claim": {
+      "digest": "11260bcb81f71ded67be21de8dcb20b4e786916eb9ca97a69a964a2667ed553c",
+      "wild": []
+    },
+    "help-session-claim-control": {
+      "digest": "18e8827c55c0c6672d6b65ad607f33b0067457e88a1678313dcfc19ccd306ea3",
+      "wild": []
+    },
+    "help-session-control": {
+      "digest": "53febc43716d3409af452e4473bf9f89df84f9a1f8899c491edc00141483df75",
+      "wild": []
+    },
+    "help-session-handoff": {
+      "digest": "84fc570c45243147acff3a1f61760665c161b96dc12405844c37ed9dd9ba2506",
+      "wild": []
+    },
+    "help-session-list": {
+      "digest": "f60ca71f2d9f60f98c2e6cf8e0bb81556a1b0757871acbcb987ec8c5e118c874",
+      "wild": []
+    },
+    "help-session-pause": {
+      "digest": "1f6e9b7062e9b4c0dc579a3bfc712d8f852fa2db70db509bbbebb9cd61d26587",
+      "wild": []
+    },
+    "help-session-prepare": {
+      "digest": "49ea1916cec73dcad59306f84189a9060b1b93d4bc4a08f407ec0594eb419857",
+      "wild": []
+    },
+    "help-session-rebind": {
+      "digest": "f1be72b5a85f2de934dc2f831a904434b3febf919e9dde7078213b4fe2dc27a6",
+      "wild": []
+    },
+    "help-session-release-control": {
+      "digest": "7f6635c2197dd25289b98ab4f0709e60bc4067fa71f0d0d7563a01577065cdf0",
+      "wild": []
+    },
+    "help-session-request": {
+      "digest": "6937cfa3074c99462de6899a474dcb639c1f593df8e80dd1e3940ebbc63bfacd",
+      "wild": []
+    },
+    "help-session-resume": {
+      "digest": "d26103fa41ef50905290b2440dfdccdc939ba660b158286a8810d5a32ac885f3",
+      "wild": []
+    },
+    "help-session-run-log": {
+      "digest": "a4190aa683228f04eb061a861fb782ec8e06a8214c33e3aeb6a793f240df78cb",
+      "wild": []
+    },
+    "help-session-start": {
+      "digest": "6662f912fa4bfc77bb12145fbdcb8ead1b89a1a0316c028009b7654d4d1ac678",
+      "wild": []
+    },
+    "help-session-stop": {
+      "digest": "fc9875311761c7930f543599836be6c8964cead4d46864fa1d74760031292737",
+      "wild": []
+    },
+    "help-settings": {
+      "digest": "4da0df5b861bd737c6ed8679691ca858921364585051f9f336a11ccbd80a88b8",
+      "wild": []
+    },
+    "help-short": {
+      "digest": "aa1788e4d5b82369ba99ec1e3cf18d0ce90b5bfe4b154895cfa1d5a0f7580898",
+      "wild": []
+    },
+    "help-snapshot": {
+      "digest": "42a3e124066bdd09d0f0a37567dfea7a05d863982583af3a6fdf0db792c42091",
+      "wild": []
+    },
+    "help-status": {
+      "digest": "72c12d4a266e7cac76fb217339962f11cacf4f26c38d37ecbc8da39419f0701f",
+      "wild": []
+    },
+    "help-step-default": {
+      "digest": "a7a06d5d799b3799c270264256f8b429a309634cf3bf5105a9eb7880aff81b30",
+      "wild": []
+    },
+    "help-sync": {
+      "digest": "091dd804b37b45706be3e42da9f2a713cf14d794648661e6a0a43048fc94138c",
+      "wild": []
+    },
+    "help-tab": {
+      "digest": "20c4bfd28bc53d54b50d48dbe68b0aef37fd3fdf2acd79572e84e62a48e400a9",
+      "wild": []
+    },
+    "help-tab-alias": {
+      "digest": "37b71fb0fa24a2195eca05e2cc5fb35dc54c83052e15e5ed5d14f6e7167e23a5",
+      "wild": []
+    },
+    "help-tab-aliases": {
+      "digest": "0053d3137158669186c69dfb3d8ff624ef1134982249d1658671b16a388d5237",
+      "wild": []
+    },
+    "help-tab-borrow": {
+      "digest": "ae78ce1faea50733a2d652ff06793f674a7cace372de9c41418a979572d5a579",
+      "wild": []
+    },
+    "help-tab-cleanup": {
+      "digest": "a78e8e9e2d6d28e3666e045251de059563bb54bee9f39a590281a58210bc1748",
+      "wild": []
+    },
+    "help-tab-close": {
+      "digest": "28ae92655d19e39882001d956e48a5d2231dd1cd44f58d11bd95211272457762",
+      "wild": []
+    },
+    "help-tab-list": {
+      "digest": "4a6ec8e28b727f449eed023ab1f44205beff6303dac929c02006c8f32c234b22",
+      "wild": []
+    },
+    "help-tab-move": {
+      "digest": "f117e6f3cde0c23fa99783bddf04117b27f1d0e6900aef64623cb2fb95e43b65",
+      "wild": []
+    },
+    "help-tab-new": {
+      "digest": "c21bddf6c740eccfb526b4408e8db8ac6681d69aaa3738f13054b3f43b5f9af9",
+      "wild": []
+    },
+    "help-tab-policy": {
+      "digest": "fec5873000c5ed69cd3c392adc5d8747c27d09a038ada3a36dc7a24ccbc771e9",
+      "wild": []
+    },
+    "help-tab-return": {
+      "digest": "58f2b4b1b9a77012627672d53d304bc6291fb0b5cab7d9b0bca02432c0c30cb8",
+      "wild": []
+    },
+    "help-tab-select": {
+      "digest": "8d98e82e17fff09f0c73c0136994cef730468440a2f9769e61cdb0e99188d734",
+      "wild": []
+    },
+    "help-trace": {
+      "digest": "9dff008d14731ecd35ad6421094cb7ad527ffc54557339b98b0ca1947c0483d3",
+      "wild": []
+    },
+    "help-trace-diff": {
+      "digest": "56930bcf3332ccf550e7a7c827bb5bd6cd194cf46d91ce563709c618cea31e4d",
+      "wild": []
+    },
+    "help-trace-start": {
+      "digest": "58fe151245c3863c4ccacb7329dd18f1314b92510c3866b67f6dcbf203a6d8ad",
+      "wild": []
+    },
+    "help-trace-status": {
+      "digest": "770b090d421c40ed730256a47f9998035883c65697816da9fbcc11b645e78396",
+      "wild": []
+    },
+    "help-trace-stop": {
+      "digest": "d221621a7239ae95f9957222af3dd98df4cca1ed427a6ec70cc1b08a2b2c3df5",
+      "wild": []
+    },
+    "help-trace-summary": {
+      "digest": "a13ec3bc5839649ac95417e25464e52c06b96aa902df3afee25e7feb1b977955",
+      "wild": []
+    },
+    "help-trace-view": {
+      "digest": "914881f81e6ee9f033a5082934a72f3e2493ec5def73d6300088ac836ad4fb17",
+      "wild": []
+    },
+    "help-ui": {
+      "digest": "3fc99f3c5402ede7f043815e2ee0e450fe6d7731305c17d49593f46e18394b42",
+      "wild": []
+    },
+    "help-update": {
+      "digest": "b253337fbe38a93c621ab4780f73d70ada314cc7b6a46a563f68bdae15207975",
+      "wild": []
+    },
+    "help-upload": {
+      "digest": "9b28360b52b1e0a160d36b461bcf5f8771e7e1c7cd9f7428a29c8d43c91db3c8",
+      "wild": []
+    },
+    "help-version": {
+      "digest": "f80b07e7220d6703c9efc811e322e97957b616642e0eba63d91024ae002257fb",
+      "wild": []
+    },
+    "help-video": {
+      "digest": "a6e759bf2274b443feaa7bceeca3251e2f99115bd684f8f560c785ca6a1309d2",
+      "wild": []
+    },
+    "help-video-discard": {
+      "digest": "f173dadc03d4d87eec8a279f09033272fb424860df4e1a08b31f5c10e4d2aaf7",
+      "wild": []
+    },
+    "help-video-durability": {
+      "digest": "2c121cbe61a6cdd192c3f0b148d16be8188f60dcbce343b1767df4bce8c04f3b",
+      "wild": []
+    },
+    "help-video-info": {
+      "digest": "0f9c0017ea04e23e23cc945a2e958870070262e9b8a90adf76073fc403309967",
+      "wild": []
+    },
+    "help-video-list": {
+      "digest": "604c91b5dd324124cfc4ab4e235044bf0fcf7f17d638216847aa78a1329c7c2d",
+      "wild": []
+    },
+    "help-video-merge": {
+      "digest": "0661e4a74366e51834fea01f0a97211513675ca3db085eadcb588830afdd436d",
+      "wild": []
+    },
+    "help-video-prune": {
+      "digest": "e174e7f2abfdf52d1b4676721cfe4a09d438ee729fcc1da6dd9f6c3cd188dc79",
+      "wild": []
+    },
+    "help-video-recover": {
+      "digest": "21da0db04d4a532c672bed91b83922c8f2c07a99a18d1f352821d8c6516c5e8e",
+      "wild": []
+    },
+    "help-video-save": {
+      "digest": "62e1b944d11e13f37c40a35fdb3f8a988cf3fa811a8be1b4cf2305e80f6ae6d1",
+      "wild": []
+    },
+    "help-video-split": {
+      "digest": "d4837939ddb8fedf23318c71224244a9e0b6818ad8c8135c82a7244870d81edf",
+      "wild": []
+    },
+    "help-video-start": {
+      "digest": "200e2bbc9097aec2f9fb389f970eec672f07609b344d213b0048fc67635ba368",
+      "wild": []
+    },
+    "help-video-status": {
+      "digest": "96492641e31a0a1583c9b6b97e18cc0839bbd418b2240d1f97ccbcfb7a7d3c4e",
+      "wild": []
+    },
+    "help-video-stop": {
+      "digest": "096df107171d71728fda21531374cffd7aa52298d4b0a7a5d3972c775bd10001",
+      "wild": []
+    },
+    "help-video-trim": {
+      "digest": "76864a39222f064e19e3469277cb79f2074bb98481388b4265c812af740af98f",
+      "wild": []
+    },
+    "help-video-verify": {
+      "digest": "374649124b20c0c24036e47dcc5cabc5ef2817f58581cf646a94fad7e4a1dd31",
+      "wild": []
+    },
+    "help-view": {
+      "digest": "5882c36b46db6e9070704e496f422de0964b20f8b62369d0e8ec7d799f880744",
+      "wild": []
+    },
+    "help-view-default": {
+      "digest": "cea22f5ff106d51ffdf449c77e7ece197bfd86091c451dea180989460db57c36",
+      "wild": []
+    },
+    "help-visual-click": {
+      "digest": "cfee0c878e8ec8addef71b8e1292f696f406776263cb61bd188c916697d81f4c",
+      "wild": []
+    },
+    "help-visual-drag": {
+      "digest": "9524c25624e8a6f18f40b78935feb485babfa82731e7ebe310f9e32a13a37eec",
+      "wild": []
+    },
+    "help-visual-gesture": {
+      "digest": "0d946b687de32c38a3a9ac6e5d3a7f4220b9e4dd05a4f120a25d945d8ec40b4e",
+      "wild": []
+    },
+    "help-visuals": {
+      "digest": "cf3134b3fbb04647b9ef216e5269a745a906be72b414bf9483c8dc02bce5d238",
+      "wild": []
+    },
+    "help-wait-for-element-default": {
+      "digest": "9f6f25eea9c7147ac7a3ec1bf8ab70ef8705c7e40cb8b9d838a22c1e6f96281b",
+      "wild": []
+    },
+    "help-wait-for-navigation": {
+      "digest": "3e3544e4c9da3814f7cf9f79a667c07f982ca6b565f352309bfaa2ab0be348f7",
+      "wild": []
+    },
+    "help-wait-for-navigation-default": {
+      "digest": "80369f64140b853cdf3e0b2b752135f43bf210654d940f524db10750cd01bb55",
+      "wild": []
+    },
+    "help-wait-ms": {
+      "digest": "3a154ac03462f1a7cdf1212157a994f212ffe179af0b271f52dbd5d04c69e4a0",
+      "wild": []
+    },
+    "help-webmcp": {
+      "digest": "eef6b1aef489fa93b8da822013f4b7571da152de4ac6866350010d97bdc07074",
+      "wild": []
+    },
+    "help-wheel": {
+      "digest": "2caa055e55f4be9cbc7d01afd77d79ee6213ec892609ca42c1ba9d538f0ea8f4",
+      "wild": []
+    },
+    "help-window": {
+      "digest": "6d5d686e715611331a88a5cd09642c32cc7989f59d5e4c60c235a7471925fc44",
+      "wild": []
+    },
+    "no-args": {
+      "digest": "b4b21e8f1fd569cb378271b02561866a4e46f96a40888e8c151b5b896a9093d6",
+      "wild": []
+    },
+    "plan-missing-steps": {
+      "digest": "56f8ff4db601530b78fa92f3df673d0b1e360e9b371ff343041320d1ba7210e1",
+      "wild": []
+    },
+    "unknown-command": {
+      "digest": "e23837d790b0fe0a03a78644a4502d491e46cd3eb20aee6fca77b6b0a9211e11",
+      "wild": []
+    },
+    "version-json": {
+      "digest": "3bd43ab9adbdc1db736381b0a0826016874fdf19f2a489f1e6257b843c6ad761",
+      "wild": []
+    },
+    "version-long": {
+      "digest": "ae050dd5a25384defd99422b162d3e2eb6b7638c4ad09ed474d4ae730663f425",
+      "wild": []
+    },
+    "version-quiet": {
+      "digest": "11cb77e9c97bfdc9c3e113bb29c6136b8fd7401d5715b954936b68d45ebe45bf",
+      "wild": []
+    },
+    "version-short": {
+      "digest": "c2309d96dc548ac65e0ae7b3626cea1f97dbdbe043b7405ad6d6bcf03c09ed61",
+      "wild": []
+    },
+    "version-word": {
+      "digest": "4cfe93b7aabedcafba325e53db0a990ea7d18998852668e718fe035a986277fe",
+      "wild": []
+    },
+    "video-missing-action": {
+      "digest": "63b08fafdf666ca74caf3e2dcdb59d9f2cf95b415b47af0f9f805deb0766821c",
+      "wild": []
+    }
+  }
+}
