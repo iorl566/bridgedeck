@@ -49,21 +49,19 @@ fn video_local_processing_is_explicitly_unsupported() {
 #[test]
 fn record_requires_subcommand() {
     let error = record(&parsed(&["record"])).expect_err("缺子命令应报错");
-    assert_eq!(error.code, "E_ARG_USAGE");
+    assert_eq!(error.code, "E_BAD_SUBCOMMAND");
     assert_eq!(
         error.message,
-        "用法：bridge record start|stop|status|await|list|export [id] [--out <dir>]"
+        "bridge record 需要子命令：start|stop|status|await|list|export"
     );
 }
 
 #[test]
-fn record_unknown_subcommand_uses_usage_error() {
+fn record_unknown_subcommand_matches_node() {
     let error = record(&parsed(&["record", "nosuch"])).expect_err("未知子命令应报错");
-    assert_eq!(error.code, "E_ARG_USAGE");
-    assert_eq!(
-        error.message,
-        "用法：bridge record start|stop|status|await|list|export [id] [--out <dir>]"
-    );
+    assert_eq!(error.code, "E_BAD_SUBCOMMAND");
+    assert_eq!(error.message, "bridge record 没有子命令 \"nosuch\"");
+    assert_eq!(error.usage.as_deref(), Some("bridge record <子命令>"));
 }
 
 #[test]

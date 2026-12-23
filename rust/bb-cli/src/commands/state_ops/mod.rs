@@ -57,12 +57,9 @@ fn home() -> std::path::PathBuf {
 fn version(args: &Args) -> Result<i32, ArgError> {
     let version = env!("CARGO_PKG_VERSION");
     if args.json {
-        output::emit_page_success(
-            "version",
-            &json!({"ok": true, "result": {"version": version}}),
-        );
+        println!("{}", json!({"ok": true, "result": {"version": version}}));
     } else if !args.quiet {
-        println!("bridge-rs {version}");
+        println!("{version}");
     }
     Ok(0)
 }

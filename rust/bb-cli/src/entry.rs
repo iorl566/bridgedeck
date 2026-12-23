@@ -9,11 +9,13 @@ use std::process::ExitCode;
 
 use crate::args::ArgError;
 use crate::commands;
+use crate::help;
 use crate::{args, click, output, read, status};
 
 /// 版本号来自 Cargo.toml。
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
+#[allow(dead_code)]
 const USAGE: &str = "\
 bridge-rs —— BridgeDeck 的 Rust CLI
 
@@ -54,27 +56,64 @@ pub fn run() -> ExitCode {
 
 /// 供 multicall `bb` 复用：argv 已跳过 argv[0]，且角色词（如 `cli`）由上层剥离。
 pub fn run_with(raw: Vec<OsString>) -> ExitCode {
-    // 快路径：首参数是版本/帮助时，不解析、不读文件、不连网。
-    match raw.first().and_then(|argument| argument.to_str()) {
-        Some("--version") | Some("-V") => {
-            println!("{VERSION}");
-            return ExitCode::SUCCESS;
-        }
-        Some("--help") | Some("-h") => {
-            print!("{USAGE}");
-            return ExitCode::SUCCESS;
-        }
-        None => {
-            eprint!("{USAGE}");
-            return ExitCode::from(2);
-        }
-        _ => {}
-    }
-
     let argv: Vec<String> = raw
         .iter()
         .map(|argument| argument.to_string_lossy().into_owned())
         .collect();
+
+    // 版本快路径：`--version` / `-v` / `-V` / `version` 可带 `--json` / `--quiet`。
+    let version_words = ["--version", "-v", "-V", "version"];
+    if argv
+        .first()
+        .is_some_and(|argument| version_words.contains(&argument.as_str()))
+        && argv.iter().all(|argument| {
+            version_words.contains(&argument.as_str()) || argument == "--json" || argument == "--quiet"
+        })
+    {
+        if argv.iter().any(|argument| argument == "--json") {
+            println!(
+                "{}",
+                serde_json::json!({"ok": true, "result": {"version": VERSION}})
+            );
+        } else {
+            println!("{VERSION}");
+        }
+        return ExitCode::SUCCESS;
+    }
+    // 帮助：`--help`/`-h`、`help [topic]`、`<cmd...> --help` 均走已捕获的主题帮助。
+    if argv
+        .first()
+        .is_some_and(|argument| argument == "--help" || argument == "-h")
+    {
+        print!("{}", help::main());
+        return ExitCode::SUCCESS;
+    }
+    if argv.first().map(String::as_str) == Some("help") {
+        let tokens: Vec<String> = argv[1..]
+            .iter()
+            .filter(|argument| !argument.starts_with('-'))
+            .cloned()
+            .collect();
+        print!("{}", help::for_command_tokens(&tokens));
+        return ExitCode::SUCCESS;
+    }
+    if argv
+        .iter()
+        .any(|argument| argument == "--help" || argument == "-h")
+    {
+        let tokens: Vec<String> = argv
+            .iter()
+            .take_while(|argument| !argument.starts_with('-'))
+            .cloned()
+            .collect();
+        print!("{}", help::for_command_tokens(&tokens));
+        return ExitCode::SUCCESS;
+    }
+    if argv.is_empty() {
+        print!("{}", help::main());
+        return ExitCode::from(2);
+    }
+
     let parsed = match args::parse(&argv) {
         Ok(parsed) => parsed,
         Err(error) => {
@@ -88,7 +127,7 @@ pub fn run_with(raw: Vec<OsString>) -> ExitCode {
         }
     };
     if parsed.help {
-        print!("{USAGE}");
+        print!("{}", help::main());
         return ExitCode::SUCCESS;
     }
     // P1.5：--daemon-url / BB_DAEMON_URL 初始化远程 TLS 目标（失败按参数错误处理）。
@@ -116,11 +155,17 @@ pub fn run_with(raw: Vec<OsString>) -> ExitCode {
             if let Some(result) = commands::dispatch(&parsed) {
                 return exit_code(finish(&parsed, other, result));
             }
-            eprintln!("bridge-rs: 子命令 `{other}` 未实现，用 --help 查看支持范围。");
+            let error = ArgError::new(format!(
+                "未知命令：{other}（运行 bridge -h 查看用法）"
+            ));
+            if parsed.json {
+                output::emit_arg_failure(None, &error);
+            }
+            output::print_arg_error(&error);
             ExitCode::from(2)
         }
         None => {
-            eprint!("{USAGE}");
+            print!("{}", help::main());
             ExitCode::from(2)
         }
     }

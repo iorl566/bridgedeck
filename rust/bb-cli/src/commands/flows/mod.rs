@@ -50,6 +50,18 @@ pub fn dispatch(args: &Args) -> Option<Result<i32, ArgError>> {
 }
 
 fn plan(args: &Args) -> Result<i32, ArgError> {
+    let has_steps = args.flags.text("steps").is_some();
+    let has_steps_file = args.flags.text("steps-file").is_some();
+    let has_stdin = args.flags.enabled("stdin");
+    let has_actions = !args.command_args().is_empty();
+    if !has_steps && !has_steps_file && !has_stdin && !has_actions {
+        return Err(ArgError::with_code(
+            "E_ARG_REQUIRES",
+            "plan 需要 --steps / --steps-file / --stdin / -- <动作...> 四选一",
+        )
+        .with_hint("内联 JSON：bridge plan --steps '[{\"method\":\"click\",\"params\":{\"selector\":\"#a\"}}]'；简洁动作：bridge plan -- fill @e1 \"Ada\" click @e2；脚本：bridge plan --stdin。")
+        .with_usage("bridge plan [--max-tokens N] [--until-visible <selector>] [--wait-timeout-ms N] [--save-full <path>] [--fast] (--steps <json> | --steps-file <json> | --stdin | -- <动作...>)"));
+    }
     Call::with_control(args, "plan", "plan")?
         .text_flag(args, "steps", "steps")
         .text_flag(args, "steps-file", "stepsFile")

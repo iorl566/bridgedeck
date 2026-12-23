@@ -15,7 +15,9 @@ use crate::args::{ArgError, Args};
 use crate::commands::common::Call;
 
 const VIDEO_USAGE: &str = "bridge video 需要子命令：start|stop|status|save|verify|durability|list|prune|discard|recover|info|merge|split|trim";
-const RECORD_USAGE: &str = "用法：bridge record start|stop|status|await|list|export [id] [--out <dir>]";
+const RECORD_USAGE: &str = "bridge record 需要子命令：start|stop|status|await|list|export";
+const RECORD_USAGE_HINT: &str = "用法：bridge record <子命令>；用 bridge help record 查看每个子命令的参数。";
+const RECORD_SUBCOMMANDS_HINT: &str = "可用子命令：start|stop|status|await|list|export。用 bridge help record 查看用法。";
 
 pub fn dispatch(args: &Args) -> Option<Result<i32, ArgError>> {
     Some(match args.command()? {
@@ -103,7 +105,10 @@ fn longshot(args: &Args) -> Result<i32, ArgError> {
 
 fn video(args: &Args) -> Result<i32, ArgError> {
     let Some(sub) = args.command_args().first().map(String::as_str) else {
-        return Err(ArgError::with_code("E_BAD_SUBCOMMAND", VIDEO_USAGE));
+        return Err(
+            ArgError::with_code("E_BAD_SUBCOMMAND", VIDEO_USAGE)
+                .with_hint("用法：bridge video <子命令>；用 bridge help video 查看每个子命令的参数。"),
+        );
     };
     let method: &'static str = match sub {
         "start" => "video.start",
@@ -141,7 +146,9 @@ fn video(args: &Args) -> Result<i32, ArgError> {
 
 fn record(args: &Args) -> Result<i32, ArgError> {
     let Some(sub) = args.command_args().first().map(String::as_str) else {
-        return Err(ArgError::new(RECORD_USAGE));
+        return Err(
+            ArgError::with_code("E_BAD_SUBCOMMAND", RECORD_USAGE).with_hint(RECORD_USAGE_HINT)
+        );
     };
     if sub == "await" {
         return record_await(args);
@@ -154,7 +161,14 @@ fn record(args: &Args) -> Result<i32, ArgError> {
         // Node 的 record export = 取记录 + 本地落盘；RPC 面只有 list，
         // 这里先返回 daemon 的记录数据（落盘属后续切片，文档已标注）
         "export" => "record.list",
-        _ => return Err(ArgError::new(RECORD_USAGE)),
+        other => {
+            return Err(ArgError::with_code(
+                "E_BAD_SUBCOMMAND",
+                format!("bridge record 没有子命令 \"{other}\""),
+            )
+            .with_hint(RECORD_SUBCOMMANDS_HINT)
+            .with_usage("bridge record <子命令>"));
+        }
     };
     Call::with_control(args, "record", method)?
         .text_flag(args, "recording", "recording")

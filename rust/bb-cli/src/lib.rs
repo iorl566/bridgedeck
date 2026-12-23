@@ -37,6 +37,7 @@ pub mod control;
 pub mod dataurl;
 pub mod entry;
 pub mod format;
+pub mod help;
 pub mod output;
 pub mod read;
 pub mod remote;

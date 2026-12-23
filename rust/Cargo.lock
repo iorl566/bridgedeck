@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "bb-audit"
-version = "0.1.0"
+version = "0.4.6"
 dependencies = [
  "serde",
  "serde_json",
@@ -13,7 +13,7 @@ dependencies = [
 
 [[package]]
 name = "bb-cli"
-version = "0.1.0"
+version = "0.4.6"
 dependencies = [
  "bb-client",
  "serde_json",
@@ -22,7 +22,7 @@ dependencies = [
 
 [[package]]
 name = "bb-client"
-version = "0.1.0"
+version = "0.4.6"
 dependencies = [
  "serde",
  "serde_json",
@@ -31,7 +31,7 @@ dependencies = [
 
 [[package]]
 name = "bb-daemon"
-version = "0.1.0"
+version = "0.4.6"
 dependencies = [
  "bb-audit",
  "bb-client",
@@ -43,7 +43,7 @@ dependencies = [
 
 [[package]]
 name = "bb-mcp"
-version = "0.1.0"
+version = "0.4.6"
 dependencies = [
  "bb-client",
  "serde_json",
@@ -51,7 +51,7 @@ dependencies = [
 
 [[package]]
 name = "bb-remote"
-version = "0.1.0"
+version = "0.4.6"
 dependencies = [
  "ring",
  "rustls",
@@ -60,7 +60,7 @@ dependencies = [
 
 [[package]]
 name = "bridge"
-version = "0.1.0"
+version = "0.4.6"
 dependencies = [
  "bb-cli",
  "bb-daemon",

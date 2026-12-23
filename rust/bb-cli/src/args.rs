@@ -26,6 +26,10 @@ pub struct ArgError {
     pub code: &'static str,
     /// 人类可读消息（中文，与 Node CLI 文案一致）。
     pub message: String,
+    /// 可选的 `提示` 行（Node `ArgError.hint`）。
+    pub hint: Option<String>,
+    /// 可选的 `用法` 行（Node `ArgError.usage`）。
+    pub usage: Option<String>,
 }
 
 impl ArgError {
@@ -34,6 +38,8 @@ impl ArgError {
         Self {
             code: E_ARG_USAGE,
             message: message.into(),
+            hint: None,
+            usage: None,
         }
     }
 
@@ -42,6 +48,8 @@ impl ArgError {
         Self {
             code,
             message: message.into(),
+            hint: None,
+            usage: None,
         }
     }
 
@@ -50,7 +58,21 @@ impl ArgError {
         Self {
             code: E_UNSUPPORTED_CAPABILITY,
             message: message.into(),
+            hint: None,
+            usage: None,
         }
+    }
+
+    /// 附加 `提示` 行。
+    pub fn with_hint(mut self, hint: impl Into<String>) -> Self {
+        self.hint = Some(hint.into());
+        self
+    }
+
+    /// 附加 `用法` 行。
+    pub fn with_usage(mut self, usage: impl Into<String>) -> Self {
+        self.usage = Some(usage.into());
+        self
     }
 }
 

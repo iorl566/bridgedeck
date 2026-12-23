@@ -75,11 +75,13 @@ pub fn print_daemon_failure(body: &Value) {
 pub fn print_arg_error(error: &ArgError) {
     eprintln!("参数错误：{}", error.message);
     eprintln!("  代码：{}", error.code);
-    let advice = recovery(error.code);
-    if !advice.hint.is_empty() {
-        eprintln!("  提示：{}", advice.hint);
+    if let Some(hint) = &error.hint {
+        eprintln!("  提示：{hint}");
     }
-    eprintln!("运行 bridge-rs --help 查看用法");
+    if let Some(usage) = &error.usage {
+        eprintln!("  用法：{usage}");
+    }
+    eprintln!("运行 bridge -h 查看用法");
 }
 
 // ---------------------------------------------------------------------------
@@ -212,8 +214,15 @@ fn arg_failure_envelope(command: Option<&str>, error: &ArgError) -> String {
         ("code".to_string(), json_string(error.code)),
         ("message".to_string(), json_string(&error.message)),
     ];
-    if !advice.hint.is_empty() {
-        fields.push(("hint".to_string(), json_string(advice.hint)));
+    if let Some(hint) = error.hint.as_deref().or(if advice.hint.is_empty() {
+        None
+    } else {
+        Some(advice.hint)
+    }) {
+        fields.push(("hint".to_string(), json_string(hint)));
+    }
+    if let Some(usage) = &error.usage {
+        fields.push(("usage".to_string(), json_string(usage)));
     }
     fields.push(("retry".to_string(), json_string(advice.retry)));
     let mut pairs: Vec<(String, String)> = vec![

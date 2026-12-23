@@ -1,6 +1,4 @@
-mod cli;
 mod original;
-mod units;
 
 use std::ffi::OsString;
 use std::process::ExitCode;
@@ -30,14 +28,7 @@ fn main() -> ExitCode {
             Err(code) => ExitCode::from(code),
         };
     }
+    // All CLI roles are answered in Rust; no Node fallback remains here.
     original::report_fallbacks();
-    if std::env::var_os("RUST_ANYTHING_MODE").is_none_or(|mode| mode != "old")
-        && let Ok(matches) = cli::command().try_get_matches_from(&argv)
-    {
-        let (command, sub) = matches.subcommand().unwrap_or((cli::ROOT, &matches));
-        if let Some(code) = units::dispatch(command, sub) {
-            return code;
-        }
-    }
-    original::run(&argv[1..])
+    bb_cli::entry::run_with(argv[1..].to_vec())
 }
