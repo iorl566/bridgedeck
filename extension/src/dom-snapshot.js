@@ -5,7 +5,7 @@
 // 只做“几何/可见性/可点击”增量，不替换既有 page-lib VOM 遍历。
 
 import { acquire, release, send as cdpSend } from './debugger.js';
-import { sensitiveAutocomplete } from './lib/sensitive-autocomplete.js';
+import { RECORD_PASSWORD_ATTRIBUTE, isSensitiveValueField } from './lib/sensitive-autocomplete.js';
 
 /** 事实采集用的一小组高价值样式（够判断可见性与可点击，不追求全量）。 */
 export const FACTS_STYLES = [
@@ -104,11 +104,21 @@ export function decodeSnapshotFacts(snapshot, { wantedStyles = FACTS_STYLES } = 
       const valueIndex = inputValueByNode.get(idx);
       let value = strings[valueIndex] !== undefined ? String(strings[valueIndex]) : '';
       const tag = nodeNameList[idx] !== undefined ? String(strings[nodeNameList[idx]]).toLowerCase() : '';
-      const type = String(attributeOf(idx, 'type') || '').toLowerCase();
-      const autocomplete = String(attributeOf(idx, 'autocomplete') || '').toLowerCase();
-      const sensitive = (tag === 'input' && type === 'password') || sensitiveAutocomplete(autocomplete);
+      // F17：与页面侧 sensitiveField 同口径——password 类型、敏感 autocomplete、记录标记，
+      // 以及“显示密码”切到 text 后靠 name/id 仍能识别的密码字段（含 current_pass/userPass/new_password2）。
+      const attrs = {
+        type: attributeOf(idx, 'type'),
+        name: attributeOf(idx, 'name'),
+        id: attributeOf(idx, 'id'),
+        autocomplete: attributeOf(idx, 'autocomplete'),
+      };
+      const recordMark = attributeOf(idx, RECORD_PASSWORD_ATTRIBUTE);
+      if (recordMark !== undefined) attrs[RECORD_PASSWORD_ATTRIBUTE] = recordMark;
+      const sensitive = isSensitiveValueField(tag, attrs);
       if (sensitive) value = '********';
       fact.value = value;
+      // 额外暴露敏感标记（向后兼容：仅新增字段），供 AX/read 兜底路径统一遮蔽。
+      if (sensitive) fact.sensitive = true;
     }
     if (checkedNodes.has(idx)) fact.checked = true;
     if (selectedNodes.has(idx)) fact.selected = true;

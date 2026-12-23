@@ -627,7 +627,20 @@ try {
   let textboxRef = null;
   let buttonRef = null;
   await check('5. observe 输出语义树与 @eN ref', async () => {
-    const text = await observationText();
+    // 0.7.1 #15 回归：open/导航后的首次 observe 必须带实时 url/title（observeFrames 曾漏返回顶层元数据）。
+    const first = expectOk(await cliJson(['observe', '--session', sessionId]), 'observe (first)');
+    assert(first.url === pageUrl, '首次 observe 的 url 不对：' + JSON.stringify({ url: first.url, title: first.title }));
+    assert(typeof first.title === 'string' && first.title.includes('E2E 夹具页'), '首次 observe 缺 title：' + JSON.stringify({ url: first.url, title: first.title }));
+    // 0.7.1 #1/#2：observe --find / --start-line 只裁剪展示文本，不改变缓存与全量。
+    const found = expectOk(await cliJson(['observe', '--session', sessionId, '--find', 'E2E 夹具页', '--context-lines', '1']), 'observe --find');
+    assert(found.search && found.search.totalMatches >= 1, 'observe --find 未命中：' + JSON.stringify(found.search));
+    assert(Array.isArray(found.matchedLines) && found.matchedLines.length >= 1, 'observe --find 缺 matchedLines');
+    const sliced = expectOk(await cliJson(['observe', '--session', sessionId, '--start-line', '1', '--line-count', '2']), 'observe --start-line');
+    assert(sliced.lineRange && sliced.lineRange.startLine === 1 && sliced.lineRange.totalLines > 2, 'observe --start-line 区间不对：' + JSON.stringify(sliced.lineRange));
+    assert(String(sliced.observation || '').split(/\r?\n/).length === 2, 'observe --start-line 未按行数切片');
+    const full = expectOk(await cliJson(['observe', '--session', sessionId]), 'observe (full)');
+    const text = String(first.observation || '');
+    assert(new Set([first.observation, full.observation]).size === 1 || full.unchanged === true, '--find/--start-line 后完整观察发生了变化');
     assert(text.includes('E2E 夹具页'), 'observation 里没有页面 heading 文本');
     assert(/textbox/i.test(text), 'observation 里没有 textbox');
     assert(/button/i.test(text), 'observation 里没有 button');

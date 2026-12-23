@@ -640,23 +640,28 @@ const PLAN_SPEC = Object.freeze({
   topic: 'plan',
   notes: [
     'plan 的步骤用协议方法名：click/fill/press/navigate/...（见 bridge schema）。',
-    '--steps 与 --steps-file 二选一；步骤必须是非空 JSON 数组。',
+    '--steps / --steps-file / --stdin / `-- <动作...>` 四选一；步骤必须是非空数组。',
+    '简洁动作：bridge plan -- fill @e1 "Ada Lovelace" click @e2（支持 click/hover/focus/scroll-to/fill/select/press/navigate/evaluate/wait-for-element）。',
+    '选项（--json/--dry-run/--max-tokens 等）必须写在 `--` 之前；含空格的参数请加引号，复杂参数用 --steps JSON。',
     'dry-run 会逐条标注哪些步骤会改变浏览器（browser_mutation）。',
   ],
   subs: Object.freeze({
     default: sub('default', {
-      usage: 'bridge plan --steps \'[{"method":"click","params":{"ref":"@e1"}}]\' | --steps-file <json> [--max-tokens N] [--until-visible <selector>] [--wait-timeout-ms N] [--save-full <path>] [--fast]',
+      usage: 'bridge plan [--max-tokens N] [--until-visible <selector>] [--wait-timeout-ms N] [--save-full <path>] [--fast] (--steps <json> | --steps-file <json> | --stdin | -- <动作...>)',
       summary: '执行多步动作计划',
       examples: [
         'bridge plan --steps \'[{"method":"fill","params":{"selector":"#kw","value":"x"}},{"method":"click","params":{"selector":"#go"}}]\'',
+        'bridge plan --json -- fill @e1 "Ada Lovelace" click @e2',
+        'bridge plan --stdin < steps.txt',
         'bridge plan --steps-file plan.json --until-visible "#result" --wait-timeout-ms 3000',
         'bridge plan --steps-file plan.json --dry-run',
       ],
       risk: RISK.BROWSER_MUTATION,
-      positionals: { min: 0, max: 0 },
+      positionals: { min: 0, max: 500, labels: ['<动作...>'], extraHint: '简洁动作请放在 `--` 之后；更多参数用 --steps JSON 或 --stdin。' },
       flags: mergeFlags({
         steps: CONTRACT_JSON,
         'steps-file': flag('path', { desc: '步骤 JSON 文件' }),
+        stdin: bool('从 stdin 读取步骤（动作脚本或 JSON 数组）'),
         'until-visible': text('执行后等待出现的目标 selector'),
         'wait-timeout-ms': flag('int', { min: 1, max: 25000, desc: 'until-visible 等待上限（默认 5000）' }),
         'save-full': flag('path', { desc: '把执行后的完整观察落盘' }),
@@ -666,9 +671,11 @@ const PLAN_SPEC = Object.freeze({
         ...CONTROL_FLAGS,
       }),
       checks: [(flags, pos, context) => {
-        if (isSet(flags, 'steps') === isSet(flags, 'steps-file')) {
-          throw new ContractError('E_ARG_REQUIRES', 'plan 需要 --steps 或 --steps-file（且只能给一个）', {
-            hint: '内联：bridge plan --steps \'[{"method":"click","params":{"selector":"#a"}}]\'；或写成文件用 --steps-file plan.json。',
+        const positional = Array.isArray(pos) ? pos.slice(1) : [];
+        const sources = [isSet(flags, 'steps'), isSet(flags, 'steps-file'), flags.stdin === true, positional.length > 0].filter(Boolean).length;
+        if (sources !== 1) {
+          throw new ContractError('E_ARG_REQUIRES', 'plan 需要 --steps / --steps-file / --stdin / -- <动作...> 四选一', {
+            hint: '内联 JSON：bridge plan --steps \'[{"method":"click","params":{"selector":"#a"}}]\'；简洁动作：bridge plan -- fill @e1 "Ada" click @e2；脚本：bridge plan --stdin。',
             usage: context.usage,
           });
         }

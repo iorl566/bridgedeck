@@ -48,8 +48,8 @@ export function createHelpCommand({ print, VERSION, loadSchemaInfo }) {
                                   校验/暂存 dist/release.json（不自动替换当前安装）
   update install --from <zip|tar.gz> [--manifest <release.json>] [--dest <dir>] [--port <n>] [--no-restart] | --rollback <备份目录>
                                   装新 → 试跑 → 原端口重启；失败自动回滚到上一版本
-  daemon start|stop|restart|status|log [--tail [N]] | logs [--tail N] [--follow]
-  daemon start --foreground           沙箱宿主：前台运行，不 detach/unref
+  daemon start [--daemon-idle never|<时长>]|stop|restart|status|log [--tail [N]] | logs [--tail N] [--follow]
+  daemon start --foreground [--daemon-idle never]  沙箱宿主：前台运行，不 detach/unref
   daemon start --mode server --listen 0.0.0.0 --port 52900 --public-url wss://host:52900/ws --tls-pfx cert.pfx [--tls-passphrase ...]
   daemon pair [--replace <browserId>] | devices | revoke <code>|--all | rotate | trust-local on|off
   daemon pair [--replace <browserId>]      生成本机配对链接（5 分钟）
@@ -88,6 +88,7 @@ export function createHelpCommand({ print, VERSION, loadSchemaInfo }) {
   navigate <url> [--wait-until load|domcontentloaded|commit] | reload | back|navigate-back | forward|navigate-forward
                                  navigate 本身不产生历史；back/forward 依赖页面内跳转/表单提交
   observe [--probe-hover] [--max-depth N] [--debug-surfaces] [--cdp-frames] [--save-full <path>] [--max-tokens N] [--cursor <token>] [--frames] [--closed-shadow] [--vom] [--actions] [--ax] [--facts] [--fallback-ax] [--compare-ax] [--pipeline page-lib|ax]
+  observe [--find <text> ...] [--context-lines N] [--start-line N [--line-count N]] [--full]  在完整观察里检索/读行区间（--find 可重复，默认上下文 4 行、8KiB 上限；--full 取消上限）
           [--delta --baseline <observationId>] [--out <path>]
                                    只读观察；文本原地变化时可用增量补丁，未命中基线自动回退整页
   snapshot
@@ -171,7 +172,7 @@ tab / window：
   window list | window focus <windowId> | window ensure | window resize --width <n> --height <n>
 
 流程：
-  plan --steps '[{"method":"fill","params":{"ref":"@e1","value":"x"}},{"method":"click","params":{"ref":"@e2"}}]' | --steps-file <json> [--until-visible <selector>] [--wait-timeout-ms N] [--save-full <path>]
+  plan --steps '[{"method":"fill","params":{"ref":"@e1","value":"x"}},{"method":"click","params":{"ref":"@e2"}}]' | --steps-file <json> | --stdin | -- fill @e1 "Ada" click @e2 [--until-visible <selector>] [--wait-timeout-ms N] [--save-full <path>]
   step <method> [参数...] [--until-visible <selector>] [--wait-timeout-ms N] [--save-full <path>]
   recipe list | show <name> | save <name> --file <json>
   recipe draft --name <name> --session <id> [--limit N] [--max-steps N]

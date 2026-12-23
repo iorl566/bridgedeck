@@ -199,7 +199,10 @@
     // input/textarea 的值不在 textContent 里，按可见文本口径取 value 并套同一 text-transform。
     const field = cell && cell.querySelector ? cell.querySelector('input,textarea') : null;
     if (field) {
-      const value = normalizeText(field.value == null ? '' : field.value);
+      // F17：表格单元格内的敏感字段（显示密码后的文本输入、敏感 autocomplete 等）与 read 同口径脱敏；
+      // 空值仍按旧行为回落到单元格文本（Input.value 不在 textContent 里，回落不会泄露输入值）。
+      const raw = normalizeText(field.value == null ? '' : field.value);
+      const value = sensitiveField(field) ? (raw ? '********' : '') : raw;
       if (value) return applyTextTransform(field, value);
     }
     return applyTextTransform(cell, normalizeText(cell.textContent || ''));

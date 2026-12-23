@@ -1,0 +1,120 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>VOM_ICON_PENDING</title>
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; }
+  .icon { font-style: normal; }
+  p { min-height: 20px; margin: 4px 0; }
+  button, .btn { display: inline-block; min-width: 24px; min-height: 24px; }
+</style>
+</head>
+<body>
+<!-- F14（0.7.1 Fixed #14）：VOM 展示名/正文剥离 PUA 图标字体字形；icon-only 控件回落 title/alt；
+     纯图标文本行不输出；独立可点击的图标控件仍是带 ref 的 button；value/placeholder 原始数据不改。 -->
+<div id="fixture">
+  <a id="wish" href="#wish" title="Add to Wish List"><i class="icon">&#xE611;</i></a>
+  <button id="search-btn" type="button" title="Search"><i class="icon">&#xE615;</i></button>
+  <button id="img-btn" type="button"><img alt="Delete" width="16" height="16" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></button>
+  <input id="image-submit" type="image" alt="Go" width="24" height="24" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+  <span class="btn" id="icon-btn"><i class="icon">&#xE615;</i></span>
+  <a id="bare-icon" href="#bare"><i class="icon">&#xE611;</i></a>
+  <p id="icon-line">&#xE608;</p>
+  <p id="label-line">&#xE608; Trail Runner</p>
+  <img id="glyph-img" alt="&#xE615;" width="16" height="16" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+  <label for="filter">Filter</label>
+  <input id="filter" name="filter" type="text" placeholder="Search &#xE615;" value="Val &#xE609;">
+  <input id="bare-search" name="q" type="search" placeholder="Search &#xE615;" value="Val &#xE609;">
+  <select id="sel"><option value="v1">&#xE615; One</option><option value="v2">Two</option></select>
+  <table id="icon-table">
+    <thead><tr><th>Name</th><th>&#xE615; Status</th></tr></thead>
+    <tbody>
+      <tr><td>&#xE608; Trail Runner</td><td>In stock</td></tr>
+      <tr><td>&#xE608;</td><td>Icon only cell</td></tr>
+    </tbody>
+  </table>
+  <div id="icon-grid" role="grid" aria-label="Icon grid">
+    <div role="row"><div role="columnheader">&#xE615; Item</div><div role="columnheader">State</div></div>
+    <div role="row"><div role="gridcell">&#xE608; Bolt</div><div role="gridcell">Ready</div></div>
+    <div role="row"><div role="gridcell">&#xE608;</div><div role="gridcell">Icon only grid cell</div></div>
+  </div>
+</div>
+<script src="/extension/injected/page-lib.js"></script>
+<script>
+(async () => {
+  const checks = [];
+  const failed = [];
+  const api = window.__BB_PAGE__;
+  const call = (name, args) => api.handle(name, args || {});
+  const check = (name, ok, detail) => { checks.push(name); if (!ok) failed.push(name + ': ' + detail); };
+  const PUA_RE = /[\uE000-\uF8FF]|[\u{F0000}-\u{10FFFF}]/u;
+
+  const observed = await call('observe', { vom: true, force: true });
+  check('observe-ok', !!(observed && observed.ok === true && observed.result), JSON.stringify(observed && observed.error));
+  const result = (observed && observed.result) || {};
+  const text = String(result.observation || '');
+  const lines = text.split(/\r?\n/);
+  const nodes = Array.isArray(result.nodes) ? result.nodes : [];
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+
+  // 1) 展示文本里没有任何 PUA 图标字形。
+  check('no-pua-in-vom-text', !PUA_RE.test(text), JSON.stringify(text.match(PUA_RE)));
+  check('no-pua-in-node-names', !nodes.some((node) => PUA_RE.test(String(node.name || ''))), JSON.stringify(nodes.filter((node) => PUA_RE.test(String(node.name || ''))).map((node) => node.name)));
+
+  // 2) 图标-only 控件回落 title / alt；带真实文字的名字照旧。行首缩进随 DOM 深度变化。
+  const hasLine = (pattern) => lines.some((line) => pattern.test(line));
+  check('link-title-fallback', hasLine(/^\s*- link "Add to Wish List" \[@e\d+\]/), text);
+  check('button-title-fallback', hasLine(/^\s*- button "Search" \[@e\d+\]/), text);
+  check('button-child-img-alt', hasLine(/^\s*- button "Delete" \[@e\d+\]/), text);
+  check('input-image-alt', hasLine(/^\s*- button "Go" \[@e\d+\]/), text);
+  check('label-name-kept', hasLine(/^\s*- textbox "Filter" \[@e\d+\]/), text);
+  check('placeholder-display-cleaned', hasLine(/^\s*- searchbox "Search" \[@e\d+\]/), text);
+  check('select-option-label-cleaned', /v1="One"/.test(text) && !/v1="[^"]*\uE615/.test(text), text);
+
+  // 3) 独立可点击的图标-only 自绘控件仍是 button 且保留 @eN（无名但可操作）；裸图标链接同理。
+  const unnamedButtonLines = lines.filter((line) => /^\s*- button \[@e\d+\]$/.test(line));
+  check('standalone-icon-button-actionable', unnamedButtonLines.length === 1, JSON.stringify(unnamedButtonLines));
+  const unnamedLinkLines = lines.filter((line) => /^\s*- link \[@e\d+\]/.test(line));
+  check('bare-icon-link-actionable', unnamedLinkLines.length === 1, JSON.stringify(unnamedLinkLines));
+  const iconBtn = byId.get('icon-btn');
+  check('icon-button-node', !!iconBtn && iconBtn.role === 'button' && iconBtn.name === null, JSON.stringify(iconBtn && { role: iconBtn.role, name: iconBtn.name }));
+  check('icon-button-ref', !!iconBtn && typeof iconBtn.ref === 'string' && /^@e\d+$/.test(iconBtn.ref), JSON.stringify(iconBtn && iconBtn.ref));
+
+  // 4) 纯图标段落不输出；带文字的段落只输出文字。
+  const paragraphLines = lines.filter((line) => /^\s*- paragraph/.test(line)).map((line) => line.trim());
+  check('icon-only-paragraph-dropped', paragraphLines.length === 1, JSON.stringify(paragraphLines));
+  check('paragraph-text-cleaned', paragraphLines[0] === '- paragraph: Trail Runner', JSON.stringify(paragraphLines));
+  check('icon-line-no-node', !byId.has('icon-line'), JSON.stringify(byId.get('icon-line')));
+  const labelLine = byId.get('label-line');
+  check('label-line-node', !!labelLine && labelLine.role === 'paragraph' && labelLine.name === 'Trail Runner', JSON.stringify(labelLine && { role: labelLine.role, name: labelLine.name }));
+
+  // 5) PUA-only alt 不当图片；真实 alt 图片仍在，delete 按钮的子图标仍是 img "Delete"。
+  check('pua-alt-image-not-emitted', !byId.has('glyph-img'), JSON.stringify(byId.get('glyph-img')));
+  const imgLines = lines.filter((line) => /^\s*- img /.test(line)).map((line) => line.trim());
+  check('real-alt-image-kept', imgLines.length === 1 && imgLines[0].startsWith('- img "Delete"'), JSON.stringify(imgLines));
+
+  // 6) VOM 展示清洗不修改表单 value / placeholder 原始数据（节点事实仍是原始字符）。
+  const filter = byId.get('filter');
+  const bareSearch = byId.get('bare-search');
+  check('filter-node-raw-data', !!filter && filter.placeholder === 'Search \uE615' && filter.value === 'Val \uE609', JSON.stringify(filter && { placeholder: filter.placeholder, value: filter.value }));
+  check('bare-search-node-raw-data', !!bareSearch && bareSearch.placeholder === 'Search \uE615' && bareSearch.value === 'Val \uE609', JSON.stringify(bareSearch && { placeholder: bareSearch.placeholder, value: bareSearch.value }));
+  check('bare-search-display-name', !!bareSearch && bareSearch.name === 'Search', JSON.stringify(bareSearch && bareSearch.name));
+  check('search-button-node-name', (byId.get('search-btn') || {}).name === 'Search', JSON.stringify((byId.get('search-btn') || {}).name));
+  check('wish-link-node-name', (byId.get('wish') || {}).name === 'Add to Wish List', JSON.stringify((byId.get('wish') || {}).name));
+
+  // 7) 25b 的 grid / table 展示文本（StaticText/行/单元格）同样剥离 PUA，结构与 ref 不变。
+  check('table-row-text-cleaned', hasLine(/^\s*- row "Trail RunnerIn stock" \[@e\d+\]/), text);
+  check('table-row-icon-cell-dropped', hasLine(/^\s*- row "Icon only cell" \[@e\d+\]/), text);
+  check('grid-cols-cleaned', hasLine(/^\s*- grid "Item \| State"$/), text);
+  check('grid-cell-text-cleaned', hasLine(/^\s*- cell "Bolt" \[@e\d+\]$/), text);
+  check('grid-icon-cell-dropped', hasLine(/^\s*- cell "Icon only grid cell" \[@e\d+\]$/), text);
+
+  // 8) read 的 value / placeholder 同样保留原始字符（只清洗 VOM 展示，不改表单数据）。
+  const read = await call('read', { selector: '#bare-search' });
+  const field = read && read.ok && read.result && read.result.fields && read.result.fields[0];
+  check('read-keeps-raw-value', !!field && field.value === 'Val \uE609', JSON.stringify(field && field.value));
+  check('read-keeps-raw-placeholder', !!field && field.placeholder === 'Search \uE615', JSON.stringify(field && field.placeholder));
+
+  document.title = failed.length ? ('VOM_ICON_FAIL:' + failed.join(' | ')) : ('VOM_ICON_OK:' + checks.length);
+})();
+</script>
+</body>
+</html>

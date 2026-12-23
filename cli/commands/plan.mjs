@@ -8,6 +8,7 @@ import {
   planRiskFromSteps, rpcStep,
 } from '../lib/action-plan.mjs';
 import { normalizeTraceSteps, summarizeReplayPlan } from '../lib/trace-replay.mjs';
+import { parsePlanScript, parsePlanTokens } from '../lib/plan-shorthand.mjs';
 
 export function createPlanCommands(ctx) {
   const {
@@ -58,7 +59,38 @@ export function createPlanCommands(ctx) {
   }
 
  /** 解析并校验 --steps/--steps-file；返回 { steps, raw }。 */
-  function readSteps(flags) {
+  function readSteps(flags, pos) {
+    // 0.7.1 对齐（#10）：四种输入四选一 —— --steps / --steps-file / --stdin / `-- <动作...>`。
+    const positional = Array.isArray(pos) ? pos.slice(1).map((item) => String(item)) : [];
+    if (flags.stdin === true) {
+      let raw = '';
+      try {
+        raw = fs.readFileSync(0, 'utf8').replace(/^\uFEFF/, '');
+      } catch (error) {
+        throw new ContractError('E_ARG_TYPE', '读取 --stdin 失败：' + ((error && error.message) || error), {
+          hint: '通过管道或 heredoc 把动作脚本/步骤 JSON 传给 --stdin。',
+          usage: 'bridge plan --stdin',
+        });
+      }
+      try {
+        return { steps: parsePlanScript(raw), raw };
+      } catch (error) {
+        throw new ContractError('E_ARG_TYPE', error && error.message ? error.message : '--stdin 输入不是合法步骤', {
+          hint: '--stdin 接受动作脚本（每行若干动作，如 `fill @e1 \'Ada\'`）或步骤 JSON 数组 / {"steps":[...]}。',
+          usage: 'bridge plan --stdin',
+        });
+      }
+    }
+    if (positional.length > 0) {
+      try {
+        return { steps: parsePlanTokens(positional), raw: positional.join(' ') };
+      } catch (error) {
+        throw new ContractError('E_ARG_TYPE', error && error.message ? error.message : '简洁动作无法解析', {
+          hint: '示例：bridge plan -- fill @e1 \'Ada Lovelace\' click @e2；含空格的参数请加引号，复杂参数用 --steps JSON。',
+          usage: 'bridge plan -- <动作...>',
+        });
+      }
+    }
     const raw = flags['steps-file'] !== undefined
       ? (() => {
         const file = path.resolve(process.cwd(), String(flags['steps-file']));
@@ -74,9 +106,9 @@ export function createPlanCommands(ctx) {
       })()
       : (flags.steps !== undefined ? String(flags.steps) : null);
     if (!raw) {
-      throw new ContractError('E_ARG_MISSING', 'plan 需要 --steps \'[{"method":"click","params":{"selector":"#a"}}]\' 或 --steps-file <json>', {
-        hint: '内联 JSON 用单引号包住；也可以把数组写进 plan.json 用 --steps-file plan.json。',
-        usage: 'bridge plan --steps <json> | --steps-file <json>',
+      throw new ContractError('E_ARG_MISSING', 'plan 需要 --steps / --steps-file / --stdin / -- <动作...> 四选一', {
+        hint: '内联 JSON：--steps \'[{"method":"click","params":{"selector":"#a"}}]\'；简洁动作：-- fill @e1 \'Ada\' click @e2；脚本：--stdin。',
+        usage: 'bridge plan --steps <json> | --steps-file <json> | --stdin | -- <动作...>',
       });
     }
     let steps;
@@ -111,7 +143,7 @@ export function createPlanCommands(ctx) {
   }
 
   function buildPlanCommand(flags, pos) {
-    const { steps } = readSteps(flags);
+    const { steps } = readSteps(flags, pos);
     const params = withObserveBudget(flags, withControl(flags, { steps }));
     const riskInfo = planRiskFromSteps(steps);
     const annotated = annotateStepMethods(steps);

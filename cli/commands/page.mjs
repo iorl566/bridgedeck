@@ -14,6 +14,11 @@ import { parseVomWeights } from '../../lib/vom-weight-config.mjs';
 import { RISK } from '../lib/arg-contract.mjs';
 import { assertUsableOut } from '../lib/output-target.mjs';
 import { buildPlan, callStep, dryRunNotes, isDryRun, outputDryRun, rpcStep } from '../lib/action-plan.mjs';
+import {
+  collectFindNeedles,
+  filterObservation,
+  OBSERVE_FIND_MAX_CONTEXT,
+} from '../lib/observe-filter.mjs';
 
 export const PAGE_COMMANDS = new Set([
   'navigate', 'reload', 'back', 'forward', 'navigate-back', 'navigate-forward', 'observe', 'snapshot', 'pdf',
@@ -215,6 +220,21 @@ function normalizeWaitUntil(value) {
         params.delta = true;
         if (baseline) params.baseline = baseline;
       }
+      // 0.7.1 对齐（#1/#2）：--find / --context-lines / --start-line / --line-count 是 CLI 侧检索/切片；
+      // 检索需要完整观察文本，所以强制 force 并禁止与预算/增量/游标混用。
+      const findNeedles = collectFindNeedles(flags.find);
+      const startLineFlag = flags['start-line'] !== undefined ? intFlag(flags, 'start-line', { min: 1 }) : undefined;
+      const lineCountFlag = flags['line-count'] !== undefined ? intFlag(flags, 'line-count', { min: 1 }) : undefined;
+      const contextLinesFlag = flags['context-lines'] !== undefined ? intFlag(flags, 'context-lines', { min: 0 }) : undefined;
+      if (contextLinesFlag !== undefined && contextLinesFlag > OBSERVE_FIND_MAX_CONTEXT) {
+        throw new ArgError('--context-lines 必须在 0..' + OBSERVE_FIND_MAX_CONTEXT);
+      }
+      if (findNeedles.length > 0 || startLineFlag !== undefined) {
+        if (flags.delta === true || flags.baseline !== undefined || flags.cursor !== undefined || flags['max-tokens'] !== undefined) {
+          throw new ArgError('--find/--start-line 不能与 --max-tokens/--delta/--baseline/--cursor 同时使用');
+        }
+        params.force = true;
+      }
       const body = await callRpc('observe', params, timeoutOf(flags));
       if (!body.ok) return outputFailure(body);
       if (body.result && flags.actions === true) {
@@ -310,6 +330,22 @@ function normalizeWaitUntil(value) {
         writeFileAtomic(file, String(body.result.observation || ''), 0o600);
         body.result.savedTo = file;
       }
+      // --find/--start-line 只裁剪“展示/默认返回”的 observation；缓存与 --save-full 已在上面保存完整文本。
+      if (body.result && (findNeedles.length > 0 || startLineFlag !== undefined)) {
+        const filtered = filterObservation(String(body.result.observation || ''), {
+          find: findNeedles,
+          contextLines: contextLinesFlag,
+          startLine: startLineFlag,
+          lineCount: lineCountFlag,
+          maxBytes: flags.full === true ? 0 : undefined,
+        });
+        body.result.observation = filtered.text;
+        body.result.search = filtered.search;
+        body.result.lineRange = filtered.lineRange;
+        body.result.matchedLines = filtered.matchedLines.slice(0, 200);
+        if (filtered.matchedLines.length > 200) body.result.matchedLinesTruncated = true;
+        if (filtered.truncated) body.result.truncated = true;
+      }
       if (isJson()) {
         emitJson(body);
         return 0;
@@ -321,6 +357,16 @@ function normalizeWaitUntil(value) {
         '',
         result.observation || '',
       ];
+      if (result.search) {
+        const s = result.search;
+        const hint = s.totalMatches === 0
+          ? `未找到匹配（${s.find.map((needle) => JSON.stringify(needle)).join(', ')}）`
+          : `命中 ${s.totalMatches} 行（显示 ${s.shownMatches} 行${s.truncated ? '，已截断' : ''}；上下文 ${s.contextLines} 行）`;
+        lines.splice(3, 0, 'find: ' + hint);
+      }
+      if (result.lineRange) {
+        lines.splice(3, 0, `lines: ${result.lineRange.startLine}-${result.lineRange.endLine} / ${result.lineRange.totalLines}（返回 ${result.lineRange.lineCount} 行）`);
+      }
       if (typeof result.refs === 'number') lines.push('', `refs: ${result.refs}`);
       if (result.observationId) lines.push(`observation: ${result.observationId}${result.observationAlias ? ' (' + result.observationAlias + ')' : ''}（用于 --delta --baseline / --observation）`);
       if (result.mutations && (result.mutations.total || result.mutations.interaction)) {

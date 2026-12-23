@@ -20,14 +20,18 @@ function sliceCellText(source) {
   return source.slice(start, end);
 }
 
-/** 用桩注入 normalizeText / getComputedStyle，返回可调用的 cellText。 */
+/** 用桩注入 normalizeText / getComputedStyle / sensitiveField，返回可调用的 cellText。 */
 function buildCellText(source) {
   const slice = sliceCellText(source);
   const factory = new Function(
-    'normalizeText', 'getComputedStyle',
+    'normalizeText', 'getComputedStyle', 'sensitiveField',
     slice + '\nreturn { applyTextTransform, cellText };',
   );
-  const lib = factory(normalizeText, (el) => ({ textTransform: (el && el.textTransform) || 'none' }));
+  const lib = factory(
+    normalizeText,
+    (el) => ({ textTransform: (el && el.textTransform) || 'none' }),
+    (el) => !!(el && el.sensitive === true),
+  );
   return lib.cellText;
 }
 

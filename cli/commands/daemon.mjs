@@ -172,6 +172,15 @@ export function createDaemonCommand({
       return cmdLease(flags, pos);
     }
     if (sub === 'start') {
+      // 0.7.1 对齐（#3）：`--daemon-idle never` 让常驻 daemon 不因空闲退出；也接受时长（如 10m）。
+      // spawnDaemon / foreground 都继承 process.env，所以这里直接写入 BB_DAEMON_IDLE。
+      if (flags['daemon-idle'] !== undefined) {
+        const raw = String(flags['daemon-idle']).trim();
+        if (!/^(never|off|false|no|0|(\d+(\.\d+)?)(ms|s|m|h|d)?)$/i.test(raw)) {
+          throw new ArgError('--daemon-idle 需要 never 或时长（如 10m）');
+        }
+        process.env.BB_DAEMON_IDLE = raw;
+      }
       if (flags.foreground === true) {
  // 沙箱宿主：由宿主保持前台进程，CLI 不 detach、不 unref。
         const args = [SERVER_PATH, '--foreground'];
@@ -236,6 +245,13 @@ export function createDaemonCommand({
     }
     if (sub === 'restart') {
  // 重启保留 BB_HOME 下的 sessions.json 与凭据；已连接的浏览器会重新握手。
+      if (flags['daemon-idle'] !== undefined) {
+        const raw = String(flags['daemon-idle']).trim();
+        if (!/^(never|off|false|no|0|(\d+(\.\d+)?)(ms|s|m|h|d)?)$/i.test(raw)) {
+          throw new ArgError('--daemon-idle 需要 never 或时长（如 10m）');
+        }
+        process.env.BB_DAEMON_IDLE = raw;
+      }
       const stopped = await stopDaemon();
       const started = await ensureDaemon();
       if (isJson()) {
@@ -339,6 +355,6 @@ export function createDaemonCommand({
     if (sub === 'log') {
       return daemonLog(flags);
     }
-    throw new ArgError('用法：bridge daemon start|stop|restart|status|log|pair|devices|revoke|rotate|trust-local on|off|ledger|transfer|queue|doctor|batch|lease [--tail]');
+    throw new ArgError('用法：bridge daemon start [--daemon-idle never|<时长>]|stop|restart|status|log|pair|devices|revoke|rotate|trust-local on|off|ledger|transfer|queue|doctor|batch|lease [--tail]');
   };
 }

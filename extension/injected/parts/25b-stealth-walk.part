@@ -83,7 +83,8 @@
       ctx.funnel.ms.stealth += performance.now() - stealthAt;
       if (stealth) { ctx.funnel.stealth += 1; return; }
       if (isGridNode(el)) {
-        const cols = gridHeaderCells(el).map(function (cell) { return normalizeText(cell.textContent || ''); }).filter(Boolean);
+        // F14：网格/表格的展示行文本剥离图标字形（不改 value/placeholder/read/extract 原始文本）。
+        const cols = gridHeaderCells(el).map(function (cell) { return cleanDisplayText(cell.textContent || ''); }).filter(Boolean);
         const gridLine = '  '.repeat(depth) + '- grid' + (cols.length ? ' ' + quoteName(truncate(cols.join(' | '), NAME_MAX)) : '');
         lines.push(gridLine);
         mark(el, depth);
@@ -92,7 +93,7 @@
         if (small) {
           for (const entry of entries) {
             for (const cell of entry.cells) {
-              const text = normalizeText(cell.textContent || '');
+              const text = cleanDisplayText(cell.textContent || '');
               if (!text) continue;
               let line = '  '.repeat(depth + 1) + '- cell ' + quoteName(truncate(text, NAME_MAX));
               if (ctx.withRefs) {
@@ -108,7 +109,7 @@
         // 只读大表折叠：超过 40 行且行内没有可交互元素时，只保留前 40 行并标注剩余数量。
         const readOnlyRows = entries.length > 40 && !entries.some((entry) => entry.row.querySelector && entry.row.querySelector('a,button,input,select,textarea,[role="button"],[role="link"],[tabindex]'));
         const rowInteractive = (row) => !!(row && row.querySelector && row.querySelector('a,button,input,select,textarea,[role="button"],[role="link"],[tabindex],[contenteditable="true"]'));
-        const rowText = (entry) => entry.cells.map(function (cell) { return normalizeText(cell.textContent || ''); }).filter(Boolean).join(' | ');
+        const rowText = (entry) => entry.cells.map(function (cell) { return cleanDisplayText(cell.textContent || ''); }).filter(Boolean).join(' | ');
         let emittedRows = 0;
         if (entries.length > 12) {
           // 连续 ≥3 条纯只读行压成一行管道分隔文本；可交互行保持逐行 + ref。
@@ -182,7 +183,7 @@
         const tableClass = table && typeof table.className === 'string' ? table.className : '';
         const tableLabel = table ? normalizeText(table.getAttribute('aria-label') || '') : '';
         if (/calendar/i.test(tableClass) || /calendar|日历/i.test(tableLabel)) {
-          const cellText = normalizeText(el.textContent || '');
+          const cellText = cleanDisplayText(el.textContent || '');
           if (cellText) {
             let line = '  '.repeat(depth) + '- cell ' + quoteName(truncate(cellText, NAME_MAX));
             if (ctx.withRefs) {
@@ -222,7 +223,7 @@
           ? Array.from(el.tBodies).flatMap(function (body) { return Array.from(body.rows); })
           : Array.from(el.rows || []).slice(1);
         for (const row of bodyRows.slice(0, 60)) {
-          const text = normalizeText(row.textContent || '');
+          const text = cleanDisplayText(row.textContent || '');
           if (!text) continue;
           let line = '  '.repeat(depth + 1) + '- row ' + quoteName(truncate(text, NAME_MAX));
           const refId = refFor(row);

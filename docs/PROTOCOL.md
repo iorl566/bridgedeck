@@ -1094,9 +1094,13 @@ bridge screenshot --out <path> [--mode visible|auto|manual]
 bridge screenshot --mode manual --stitch --out <path>
 
 bridge observe --save-full <path>
+bridge observe --find "提交" --context-lines 3        # 命中行 + 上下文 + 祖先链（可重复 --find；默认 8KiB，--full 取消）
+bridge observe --start-line 120 --line-count 40       # 读行区间（与 --find 可组合）
 bridge view [--grep <text>] [--offset N] [--limit N]
 
 bridge plan --steps '<json array>'
+bridge plan -- fill @e1 "Ada Lovelace" click @e2     # 简洁动作（选项放 -- 前）
+bridge plan --stdin < steps.txt                       # 多行动作脚本 / JSON 数组
 bridge step <method> [参数...]
 
 bridge recipe list | save <name> --file <json> | run <name> [--param k=v ...] | rm <name>

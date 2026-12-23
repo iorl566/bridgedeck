@@ -161,8 +161,9 @@
     const name = truncate(accessibleName(el, role), NAME_MAX);
 
     if (role === 'paragraph' || role === 'listitem') {
-      const ariaLabel = normalizeText(el.getAttribute('aria-label') || '');
-      const body = ariaLabel || normalizeText(el.textContent || '');
+      // F14：展示文本剥离图标字形；只剩图标时不再输出该文本行（paragraph 已在 roleOf 收口）。
+      const ariaLabel = cleanDisplayText(el.getAttribute('aria-label') || '');
+      const body = ariaLabel || cleanDisplayText(el.textContent || '');
       if (body) textPart = `: ${truncate(body, TEXT_MAX)}`;
     } else if (name) {
       prefix += ` ${quoteName(name)}`;
@@ -179,7 +180,9 @@
       const rect = el.getBoundingClientRect();
       const style = getComputedStyle(el);
       const rawValue = 'value' in el ? String(el.value == null ? '' : el.value) : '';
-      const sensitive = /password/i.test(String(el.type || '')) || /(password|token|secret|one-time-code)/i.test(String(el.getAttribute('autocomplete') || ''));
+      // F17：与 read/extract/fill/record 同一个 sensitiveField（password 类型、曾为 password、
+      // 敏感 autocomplete、name/id 启发式）；不再只按当前 type/autocomplete 判断。
+      const sensitive = sensitiveField(el);
       const hit = hitTestNode(el, rect, style);
       const clickableBase = interactive || el.onclick != null || (el.getAttribute('onclick') || '').length > 0 || style.cursor === 'pointer';
       const clickable = clickableBase && hit.state !== 'blocked' && hit.state !== 'pointer-events-none';
@@ -225,11 +228,11 @@
         ariaOwns: el.getAttribute('aria-owns') || null,
         ariaErrorMessage: el.getAttribute('aria-errormessage') || null,
         ariaInvalid: el.getAttribute('aria-invalid') || null,
-        labels: el.labels ? Array.from(el.labels).map((label) => normalizeText(label.textContent || '').slice(0, 80)).filter(Boolean) : [],
+        labels: el.labels ? Array.from(el.labels).map((label) => cleanDisplayText(label.textContent || '').slice(0, 80)).filter(Boolean) : [],
         labelIds: el.labels ? Array.from(el.labels).map((label) => label.id).filter(Boolean).slice(0, 8) : [],
         labelledByChain: labelledByChainOf(el),
-        title: normalizeText(el.getAttribute('title') || '') || null,
-        alt: el.tagName === 'IMG' ? (normalizeText(el.getAttribute('alt') || '') || null) : null,
+        title: cleanDisplayText(el.getAttribute('title') || '') || null,
+        alt: el.tagName === 'IMG' ? (cleanDisplayText(el.getAttribute('alt') || '') || null) : null,
         ...(el.tagName === 'TABLE' ? (() => {
           const tableFacts = tableFactsOf(el);
           return tableFacts ? { tableFacts } : {};
@@ -246,7 +249,7 @@
               id: parent.id || null,
               ref: Number.isInteger(refSeq) ? '@e' + refSeq : null,
               // 上下文分组（lib/vom-context.js）用祖先的可访问名做 landmark/form/table 标签。
-              name: normalizeText(parent.getAttribute('aria-label') || parent.getAttribute('title') || '') || null,
+              name: cleanDisplayText(parent.getAttribute('aria-label') || parent.getAttribute('title') || '') || null,
             });
             parent = parent.parentElement;
           }
@@ -261,7 +264,7 @@
         occludedBy: hit.by,
         draggable: el.draggable === true,
         dragHint: nodeDragHint(el),
-        nearbyText: nodeNearbyText(el),
+        nearbyText: cleanDisplayText(nodeNearbyText(el)) || null,
         paintOrder: ctx.paintSeq++,
         pointerEvents: style.pointerEvents,
         cursor: style.cursor,

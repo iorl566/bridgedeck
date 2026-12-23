@@ -5,7 +5,7 @@
     "cli/main.mjs"
   ],
   "counts": {
-    "bools": 104,
+    "bools": 105,
     "values": 233,
     "overlap": 0
   },
@@ -94,6 +94,7 @@
     "segmented",
     "share",
     "snapshot",
+    "stdin",
     "stitch",
     "stream",
     "strict",
@@ -352,5 +353,5 @@
   ],
   "precedence": "bool-first",
   "overlapNames": [],
-  "hash": "23c7545b0c6f89044418b5f31ada57ecc4b3408885e617fb286e603af41607da"
+  "hash": "6492a232195612fc4adda8f64fc52406cf6e191ef6f7376b49ff3542e2ae6d31"
 }

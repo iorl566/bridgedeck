@@ -3,20 +3,27 @@
 // 单点脱敏：journal 事件、HAR 请求、trace 参数、截图元数据、历史记录在落盘前
 // 全部走这里，而不是各调用点各自 redact（漏一个字段就把 secret 写进 storage）。
 // 规则分四类：
-// 1. 敏感键名（password/token/cookie/session/api_key/… 含中文别名）→ 整值替换；
+// 1. 敏感键名（token/cookie/authorization/… 含中文别名，以及 redact.js 的密码分段规则
+//    pass/password/current_pass/userPass/db-pass/pass1/pass_confirmation…）→ 整值替换；
 // 2. 请求头 / 响应头 / Cookie 数组 → 按名字判定，cookie 值一律不落盘；
 // 3. URL 类字段 → 交给 redactUrl（只替换敏感 query 值，保留可分析结构）；
-// 4. 正文 / 文本类字段 → 交给 redactBody（JSON 递归 + 表单文本正则）。
+// 4. 正文 / 文本类字段 → 交给 redactBody（JSON 递归 + 表单/文本键值对）。
 //
 // 脱敏后仍会做深度/键数/数组/字符串长度截断，避免一次异常事件把 storage 写爆
 // （截断本身带显式标记，coverage/gaps 能据此报告 dropped 原因）。
-import { redactBody, redactUrl } from '../redact.js';
+import { isPasswordFieldName, redactBody, redactUrl } from '../redact.js';
 
 export const REDACTED = '[redacted]';
 export const DEBUG_REDACT_VERSION = 1;
 
-/** 敏感键名：值整体替换。覆盖常见英文/下划线/连字符写法 + 中文别名。 */
-export const SECRET_KEY_RE = /(?:pass(?:word|wd|code)?|pwd|secret|token|authori[sz]ation|cookie|api[-_]?key|access[-_]?key|private[-_]?key|client[-_]?secret|session[-_]?id|sessionid|otp|one[-_]?time[-_]?code|csrf|xsrf|credential|bearer|密码|口令|令牌|密钥|凭证)/i;
+/**
+ * 敏感键名：值整体替换。覆盖常见英文/下划线/连字符写法 + 中文别名。
+ * 注意：这里只保留“固定词根”规则；密码类字段名（pass、password、current_pass、
+ * userPass、db-pass、pass1、new_password2、pass_confirmation…）由 redact.js 的
+ * isPasswordFieldName 按字段名分段精确判定，避免把 passport、bypass、pass_through
+ * 这类只含 pass 的普通词整值抹掉（F19，0.7.1 基线）。
+ */
+export const SECRET_KEY_RE = /(?:secret|token|authori[sz]ation|cookie|api[-_]?key|access[-_]?key|private[-_]?key|client[-_]?secret|session[-_]?id|sessionid|otp|one[-_]?time[-_]?code|csrf|xsrf|credential|bearer|密码|口令|令牌|密钥|凭证)/i;
 
 const URL_KEYS = new Set(['url', 'pageurl', 'documenturl', 'initiatorurl', 'frameurl', 'start_url', 'requesturl', 'location']);
 const HEADER_KEYS = new Set(['headers', 'requestheaders', 'responseheaders', 'extraheaders']);
@@ -45,9 +52,13 @@ function normalizeOptions(options = {}) {
   return merged;
 }
 
-/** 敏感键名判定（大小写不敏感，含连字符/下划线/中文）。 */
+/**
+ * 敏感键名判定（大小写不敏感，含连字符/下划线/中文）。
+ * 密码类字段名与网络证据共用 redact.js 的分段规则；其余沿用固定词根规则。
+ */
 export function isSecretKey(name) {
-  return SECRET_KEY_RE.test(String(name == null ? '' : name));
+  const text = String(name == null ? '' : name);
+  return SECRET_KEY_RE.test(text) || isPasswordFieldName(text);
 }
 
 function isPlainObject(value) {

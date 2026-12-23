@@ -1042,8 +1042,12 @@ export async function observeSmart(params = {}) {
   }
   const revision = typeof all.revision === 'number' ? all.revision : null;
   const cache = observationCache.get(tabId);
-  const url = all.url || (cache && cache.url) || '';
-  const title = all.title || (cache && cache.title) || '';
+  // 0.7.1 对齐（#15）：多帧结果没有顶层 url/title 时，回退主帧（frameId=0）再回退缓存。
+  const mainFrame = Array.isArray(all.frames)
+    ? (all.frames.find((frame) => frame && Number(frame.frameId) === 0) || all.frames[0] || null)
+    : null;
+  const url = all.url || (mainFrame && mainFrame.url) || (cache && cache.url) || '';
+  const title = all.title || (mainFrame && mainFrame.title) || (cache && cache.title) || '';
   if (all.unchanged === true) {
     const id = cache ? cache.id : observationId(tabId);
     return { url, title, observation: '', refs: all.refs || 0, unchanged: true, observationId: id, ...(all.mutations ? { mutations: all.mutations } : {}), ...(revision != null ? { revision } : {}), ...(all.vomFrameDepth ? { vomFrameDepth: all.vomFrameDepth, vomFrameDepthText: all.vomFrameDepthText } : {}) };

@@ -150,16 +150,90 @@
     return snapshot;
   }
 
+  // F17（0.7.1 Fixed #17）：密码字段判定统一入口。与扩展侧
+  // extension/src/lib/sensitive-autocomplete.js 同口径；页面内不能 import，故镜像一份。
+  // - 当前 type=password / 曾经是 password（页面点“显示密码”改成 text）/ 记录标记；
+  // - autocomplete 敏感 token（current-password / new-password / one-time-code / cc-* 等）；
+  // - 文本输入（type 缺失或 text）的 name/id 启发式：含 password/passwd/passcode/passphrase/pwd；
+  //   pass 作末词或后接确认/word 词（current_pass、userPass、new_password2、pass_confirmation 命中；
+  //   passport、bypass、byPass、pass_through 不命中）。
+  // 只适用于 input/textarea；contenteditable 宿主不参与（其值由文本路径处理）。
   const formerPasswordFields = new WeakSet();
-  const sensitiveTokens = /(^|\s)(current-password|new-password|one-time-code|cc-[a-z0-9-]+)(\s|$)/i;
-  const sensitiveField = (el) => {
-    if (!(el instanceof HTMLInputElement)) return false;
-    if (el.type === 'password') {
+  const SENSITIVE_AUTOCOMPLETE_FIELDS = new Set(['current-password', 'new-password', 'one-time-code']);
+  const SENSITIVE_AUTOCOMPLETE_WORDS = new Set(['otp', 'csc', 'cvc', 'cvv']);
+  const SENSITIVE_AUTOCOMPLETE_FRAGMENTS = ['password', 'token', 'secret', 'one-time-code'];
+  const PASSWORD_LIKE_TOKENS = ['password', 'passwd', 'passcode', 'passphrase', 'pwd'];
+  // pass 作末词或后接确认/word 词时算密码词：current_pass / userPass / db-pass / pass1 /
+  // pass_confirmation / pass_word；by-pass / byPass 视为 bypass 保留（与 F19 evidence 规则同口径）。
+  const PASS_CONFIRM_WORDS = new Set(['confirm', 'confirmation', 'confirmed', 'check', 'repeat', 'retype', 'verify', 'again']);
+  const PASS_WORD_PARTS = new Set(['word', 'words', 'phrase']);
+  const PASS_KEEP_PREFIXES = new Set(['by']);
+  function sensitiveAutocomplete(value) {
+    return String(value == null ? '' : value)
+      .toLowerCase()
+      .split(/[\t\n\f\r ]+/)
+      .some((token) => token !== '' && (
+        token.startsWith('cc-')
+        || SENSITIVE_AUTOCOMPLETE_FIELDS.has(token)
+        || SENSITIVE_AUTOCOMPLETE_WORDS.has(token)
+        || SENSITIVE_AUTOCOMPLETE_FRAGMENTS.some((fragment) => token.includes(fragment))
+      ));
+  }
+  function sensitiveFieldNameTokens(value) {
+    return String(value == null ? '' : value)
+      .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+      .replace(/([A-Z]+)([A-Z][a-z])/g, '$1_$2')
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .map((token) => token.replace(/\d+$/, ''))
+      .filter(Boolean);
+  }
+  function sensitiveFieldNamePart(value) {
+    const tokens = sensitiveFieldNameTokens(value);
+    for (let index = 0; index < tokens.length; index += 1) {
+      const base = tokens[index];
+      // password/passwd/passcode/passphrase/pwd 出现在词内即命中（new_password2 / password_confirmation / mypassword）。
+      if (PASSWORD_LIKE_TOKENS.some((like) => base.includes(like))) return true;
+      if (base !== 'pass') continue;
+      const next = tokens[index + 1] || '';
+      if (!next) {
+        // 末尾 pass：current_pass / userPass / db-pass / pass1；by-pass / byPass 保留。
+        const prev = tokens[index - 1];
+        if (prev && PASS_KEEP_PREFIXES.has(prev)) continue;
+        return true;
+      }
+      if (PASS_CONFIRM_WORDS.has(next)) return true;
+      if (PASS_WORD_PARTS.has(next)) {
+        const after = tokens[index + 2];
+        if (!after || PASS_CONFIRM_WORDS.has(after)) return true;
+      }
+      // pass 后接其它词（pass_through / pass_port / pass_word_x）：不是密码字段。
+    }
+    return false;
+  }
+  function sensitiveFieldName(name, id) {
+    return sensitiveFieldNamePart(name) || sensitiveFieldNamePart(id);
+  }
+  function sensitiveField(el) {
+    if (!el || el.nodeType !== 1) return false;
+    const tag = String(el.tagName || '').toLowerCase();
+    if (tag !== 'input' && tag !== 'textarea') return false;
+    const type = String(
+      (typeof el.getAttribute === 'function' && el.getAttribute('type'))
+      || (tag === 'input' ? el.type : '')
+      || '',
+    ).trim().toLowerCase();
+    if (tag === 'input' && type === 'password') {
       formerPasswordFields.add(el);
       return true;
     }
-    return formerPasswordFields.has(el) || sensitiveTokens.test(String(el.getAttribute('autocomplete') || ''));
-  };
+    if (formerPasswordFields.has(el)) return true;
+    if (typeof el.hasAttribute === 'function' && el.hasAttribute('data-bb-record-password')) return true;
+    if (sensitiveAutocomplete(el.getAttribute('autocomplete'))) return true;
+    // 只有文本输入（type 缺失或 text）才按 name/id 当密码：email/search 等不误伤。
+    if (tag === 'input' && type !== '' && type !== 'text') return false;
+    return sensitiveFieldName(el.getAttribute('name'), el.getAttribute('id'));
+  }
   try {
     new MutationObserver((records) => {
       for (const record of records) {
@@ -169,7 +243,7 @@
       }
     }).observe(document, { attributes: true, attributeFilter: ['type'], attributeOldValue: true, subtree: true });
   } catch {
-    // 观察器不可用时仍按当前 type/autocomplete 判断
+    // 观察器不可用时仍按当前 type/autocomplete/name 判断
   }
 
   // 稳定 ref：同一个元素在多次 observe 之间复用同一个编号

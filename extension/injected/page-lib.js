@@ -264,16 +264,90 @@
     return snapshot;
   }
 
+  // F17（0.7.1 Fixed #17）：密码字段判定统一入口。与扩展侧
+  // extension/src/lib/sensitive-autocomplete.js 同口径；页面内不能 import，故镜像一份。
+  // - 当前 type=password / 曾经是 password（页面点“显示密码”改成 text）/ 记录标记；
+  // - autocomplete 敏感 token（current-password / new-password / one-time-code / cc-* 等）；
+  // - 文本输入（type 缺失或 text）的 name/id 启发式：含 password/passwd/passcode/passphrase/pwd；
+  //   pass 作末词或后接确认/word 词（current_pass、userPass、new_password2、pass_confirmation 命中；
+  //   passport、bypass、byPass、pass_through 不命中）。
+  // 只适用于 input/textarea；contenteditable 宿主不参与（其值由文本路径处理）。
   const formerPasswordFields = new WeakSet();
-  const sensitiveTokens = /(^|\s)(current-password|new-password|one-time-code|cc-[a-z0-9-]+)(\s|$)/i;
-  const sensitiveField = (el) => {
-    if (!(el instanceof HTMLInputElement)) return false;
-    if (el.type === 'password') {
+  const SENSITIVE_AUTOCOMPLETE_FIELDS = new Set(['current-password', 'new-password', 'one-time-code']);
+  const SENSITIVE_AUTOCOMPLETE_WORDS = new Set(['otp', 'csc', 'cvc', 'cvv']);
+  const SENSITIVE_AUTOCOMPLETE_FRAGMENTS = ['password', 'token', 'secret', 'one-time-code'];
+  const PASSWORD_LIKE_TOKENS = ['password', 'passwd', 'passcode', 'passphrase', 'pwd'];
+  // pass 作末词或后接确认/word 词时算密码词：current_pass / userPass / db-pass / pass1 /
+  // pass_confirmation / pass_word；by-pass / byPass 视为 bypass 保留（与 F19 evidence 规则同口径）。
+  const PASS_CONFIRM_WORDS = new Set(['confirm', 'confirmation', 'confirmed', 'check', 'repeat', 'retype', 'verify', 'again']);
+  const PASS_WORD_PARTS = new Set(['word', 'words', 'phrase']);
+  const PASS_KEEP_PREFIXES = new Set(['by']);
+  function sensitiveAutocomplete(value) {
+    return String(value == null ? '' : value)
+      .toLowerCase()
+      .split(/[\t\n\f\r ]+/)
+      .some((token) => token !== '' && (
+        token.startsWith('cc-')
+        || SENSITIVE_AUTOCOMPLETE_FIELDS.has(token)
+        || SENSITIVE_AUTOCOMPLETE_WORDS.has(token)
+        || SENSITIVE_AUTOCOMPLETE_FRAGMENTS.some((fragment) => token.includes(fragment))
+      ));
+  }
+  function sensitiveFieldNameTokens(value) {
+    return String(value == null ? '' : value)
+      .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+      .replace(/([A-Z]+)([A-Z][a-z])/g, '$1_$2')
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .map((token) => token.replace(/\d+$/, ''))
+      .filter(Boolean);
+  }
+  function sensitiveFieldNamePart(value) {
+    const tokens = sensitiveFieldNameTokens(value);
+    for (let index = 0; index < tokens.length; index += 1) {
+      const base = tokens[index];
+      // password/passwd/passcode/passphrase/pwd 出现在词内即命中（new_password2 / password_confirmation / mypassword）。
+      if (PASSWORD_LIKE_TOKENS.some((like) => base.includes(like))) return true;
+      if (base !== 'pass') continue;
+      const next = tokens[index + 1] || '';
+      if (!next) {
+        // 末尾 pass：current_pass / userPass / db-pass / pass1；by-pass / byPass 保留。
+        const prev = tokens[index - 1];
+        if (prev && PASS_KEEP_PREFIXES.has(prev)) continue;
+        return true;
+      }
+      if (PASS_CONFIRM_WORDS.has(next)) return true;
+      if (PASS_WORD_PARTS.has(next)) {
+        const after = tokens[index + 2];
+        if (!after || PASS_CONFIRM_WORDS.has(after)) return true;
+      }
+      // pass 后接其它词（pass_through / pass_port / pass_word_x）：不是密码字段。
+    }
+    return false;
+  }
+  function sensitiveFieldName(name, id) {
+    return sensitiveFieldNamePart(name) || sensitiveFieldNamePart(id);
+  }
+  function sensitiveField(el) {
+    if (!el || el.nodeType !== 1) return false;
+    const tag = String(el.tagName || '').toLowerCase();
+    if (tag !== 'input' && tag !== 'textarea') return false;
+    const type = String(
+      (typeof el.getAttribute === 'function' && el.getAttribute('type'))
+      || (tag === 'input' ? el.type : '')
+      || '',
+    ).trim().toLowerCase();
+    if (tag === 'input' && type === 'password') {
       formerPasswordFields.add(el);
       return true;
     }
-    return formerPasswordFields.has(el) || sensitiveTokens.test(String(el.getAttribute('autocomplete') || ''));
-  };
+    if (formerPasswordFields.has(el)) return true;
+    if (typeof el.hasAttribute === 'function' && el.hasAttribute('data-bb-record-password')) return true;
+    if (sensitiveAutocomplete(el.getAttribute('autocomplete'))) return true;
+    // 只有文本输入（type 缺失或 text）才按 name/id 当密码：email/search 等不误伤。
+    if (tag === 'input' && type !== '' && type !== 'text') return false;
+    return sensitiveFieldName(el.getAttribute('name'), el.getAttribute('id'));
+  }
   try {
     new MutationObserver((records) => {
       for (const record of records) {
@@ -283,7 +357,7 @@
       }
     }).observe(document, { attributes: true, attributeFilter: ['type'], attributeOldValue: true, subtree: true });
   } catch {
-    // 观察器不可用时仍按当前 type/autocomplete 判断
+    // 观察器不可用时仍按当前 type/autocomplete/name 判断
   }
 
   // 稳定 ref：同一个元素在多次 observe 之间复用同一个编号
@@ -594,6 +668,17 @@
     return true;
   }
 
+  // <icon-glyph>
+  // F14（0.7.1 Fixed #14）：图标字体字形（PUA：U+E000–U+F8FF、U+F0000–U+10FFFF）是展示
+  // 噪声，不是名字。只在生成 VOM 展示文本时剥离，表单 value / placeholder 等原始数据不动
+  // （见 31-graph-format.part）。图标-only 控件剥离后回落 title/alt；独立可点击的图标
+  // 控件在 roleOf 里仍按原始文本判定为 button，保留 @eN 与可操作性。
+  const PUA_GLYPH_RE = /[\uE000-\uF8FF]|[\u{F0000}-\u{10FFFF}]/gu;
+  function cleanDisplayText(value) {
+    return String(value == null ? '' : value).replace(PUA_GLYPH_RE, ' ').replace(/\s+/g, ' ').trim();
+  }
+  // </icon-glyph>
+
   function roleOf(el) {
     const explicit = normalizeText(el.getAttribute('role') || '').toLowerCase().split(/\s+/)[0];
     if (explicit === 'none' || explicit === 'presentation') return null;
@@ -617,10 +702,10 @@
       return el.multiple || Number(el.getAttribute('size') || 0) > 1 ? 'listbox' : 'combobox';
     }
     if (tag === 'IMG') {
-      return normalizeText(el.getAttribute('alt') || '') ? 'img' : null;
+      return cleanDisplayText(el.getAttribute('alt') || '') ? 'img' : null;
     }
     if (tag === 'SECTION' || tag === 'ARTICLE') {
-      return normalizeText(el.getAttribute('aria-label') || '') || el.hasAttribute('aria-labelledby')
+      return cleanDisplayText(el.getAttribute('aria-label') || '') || el.hasAttribute('aria-labelledby')
         ? 'region'
         : null;
     }
@@ -631,9 +716,18 @@
         || /(^|[\s-])(btn|button)([\s-]|$)/i.test(cls)
         || (el.hasAttribute('tabindex') && Number(el.getAttribute('tabindex')) >= 0);
       if (clickable) {
+        // 用原始文本判定可点击：图标-only 的自绘控件（如 <span class="btn"><i>\uE615</i></span>）
+        // 去掉 PUA 后展示名为空，但仍必须保留 button 语义与 @eN（F14）。
         const text = normalizeText(el.textContent || '').slice(0, 40);
         if (text || el.getAttribute('aria-label')) return 'button';
       }
+    }
+    if (tag === 'P') {
+      // 只有图标字形的段落没有可读文本；输出 `- paragraph` 只会留下空行噪声（F14 空图标文本行）。
+      // 显式 role / aria-label 仍由上面的分支处理；这里只收口隐式 <p>。
+      const paragraphText = cleanDisplayText(el.getAttribute('aria-label') || '')
+        || cleanDisplayText(el.textContent || '');
+      if (!paragraphText) return null;
     }
     return TAG_ROLES[tag] || null;
   }
@@ -680,7 +774,7 @@
         id: String(item.id),
         depth: item.depth,
         from: item.from,
-        text: truncate(normalizeText(target.textContent || ''), 80) || null,
+        text: truncate(cleanDisplayText(target.textContent || ''), 80) || null,
       });
       const nested = normalizeText(target.getAttribute('aria-labelledby') || '');
       if (!nested) continue;
@@ -711,7 +805,7 @@
       for (const cell of el.querySelectorAll('th,[role="columnheader"],[role="rowheader"]')) {
         if (index >= 12) break;
         index += 1;
-        const name = truncate(normalizeText(cell.textContent || ''), 80);
+        const name = truncate(cleanDisplayText(cell.textContent || ''), 80);
         if (!name) continue;
         const cellRole = normalizeText(cell.getAttribute('role') || '').toLowerCase()
           || (String(cell.tagName || '').toUpperCase() === 'TH' ? 'columnheader' : 'cell');
@@ -729,7 +823,7 @@
     let caption = null;
     try {
       const captionEl = el.querySelector('caption');
-      if (captionEl) caption = truncate(normalizeText(captionEl.textContent || ''), 120) || null;
+      if (captionEl) caption = truncate(cleanDisplayText(captionEl.textContent || ''), 120) || null;
     } catch {
       caption = null;
     }
@@ -742,47 +836,83 @@
     };
   }
 
+  const ICON_NAME_SELECTOR = 'img[alt],area[alt],svg[aria-label],svg[title],[role="img"][aria-label],[role="img"][title]';
+
+  function iconNameOf(node) {
+    const tag = node.tagName;
+    const role = normalizeText(node.getAttribute('role') || '').toLowerCase();
+    if (tag === 'IMG' || tag === 'AREA') {
+      return cleanDisplayText(node.getAttribute('alt') || '') || cleanDisplayText(node.getAttribute('aria-label') || '');
+    }
+    if (tag === 'SVG' || role === 'img') {
+      return cleanDisplayText(node.getAttribute('aria-label') || '') || cleanDisplayText(node.getAttribute('title') || '');
+    }
+    return '';
+  }
+
+  /** F14：图标-only 控件的子图标语义（img[alt] / svg aria-label / role=img label）只在没有文本名时兜底。 */
+  function accessibleIconName(el) {
+    let nodes = [];
+    try {
+      nodes = el.querySelectorAll ? Array.from(el.querySelectorAll(ICON_NAME_SELECTOR)) : [];
+    } catch {
+      nodes = [];
+    }
+    const parts = [];
+    for (const node of nodes.slice(0, 3)) {
+      if (!node) continue;
+      if (node.closest && node.closest('[aria-hidden="true"]')) continue;
+      const text = iconNameOf(node);
+      if (text && !parts.includes(text)) parts.push(text);
+      if (parts.join(' ').length > NAME_MAX) break;
+    }
+    return truncate(parts.join(' '), NAME_MAX);
+  }
+
   function accessibleName(el, role) {
-    const ariaLabel = normalizeText(el.getAttribute('aria-label') || '');
+    const ariaLabel = cleanDisplayText(el.getAttribute('aria-label') || '');
     if (ariaLabel) return ariaLabel;
     const labelledBy = normalizeText(el.getAttribute('aria-labelledby') || '');
     if (labelledBy) {
       const parts = labelledBy.split(/\s+/).map((id) => {
         const target = document.getElementById(id);
-        return target ? target.textContent : '';
+        return target ? cleanDisplayText(target.textContent || '') : '';
       });
       const joined = normalizeText(parts.join(' '));
       if (joined) return joined;
     }
-    const title = normalizeText(el.getAttribute('title') || '');
+    const title = cleanDisplayText(el.getAttribute('title') || '');
     if (CONTAINER_ROLES.has(role)) return title;
     if (FORM_CONTROL_ROLES.has(role)) {
       // 表单控件常见：<label for> / 包裹 label
       if (typeof el.labels !== 'undefined' && el.labels && el.labels.length) {
-        const labelText = normalizeText(el.labels[0].textContent || '');
+        const labelText = cleanDisplayText(el.labels[0].textContent || '');
         if (labelText) return labelText;
       }
-      const placeholder = normalizeText(el.getAttribute('placeholder') || '');
+      // placeholder 仅用于展示名；节点事实里的 placeholder 保留原始数据（F14）。
+      const placeholder = cleanDisplayText(el.getAttribute('placeholder') || '');
       if (placeholder) return placeholder;
       if (title) return title;
-      const name = normalizeText(el.getAttribute('name') || '');
+      const name = cleanDisplayText(el.getAttribute('name') || '');
       if (name) return name;
       return '';
     }
-    const text = normalizeText(el.textContent || '');
+    const text = cleanDisplayText(el.textContent || '');
     if (text) return text;
-    if (role === 'img') {
-      const alt = normalizeText(el.getAttribute('alt') || '');
-      if (alt) return alt;
-    }
+    // 图标-only 控件：先看自身的 alt（如 input[type=image]），再看子图标的 alt / aria-label / title。
+    // 剥离 PUA 后为空的名字才会走到这里，所以带文本的控件保持原名字不变。
+    const ownAlt = cleanDisplayText(el.getAttribute('alt') || '');
+    if (ownAlt) return ownAlt;
+    const iconName = accessibleIconName(el);
+    if (iconName) return iconName;
     if (typeof el.labels !== 'undefined' && el.labels && el.labels.length) {
-      const labelText = normalizeText(el.labels[0].textContent || '');
+      const labelText = cleanDisplayText(el.labels[0].textContent || '');
       if (labelText) return labelText;
     }
-    const placeholder = normalizeText(el.getAttribute('placeholder') || '');
+    const placeholder = cleanDisplayText(el.getAttribute('placeholder') || '');
     if (placeholder) return placeholder;
     if (title) return title;
-    const name = normalizeText(el.getAttribute('name') || '');
+    const name = cleanDisplayText(el.getAttribute('name') || '');
     if (name) return name;
     return '';
   }
@@ -793,10 +923,10 @@
   function boundFieldLabel(el, role, ctx) {
     if (el.tagName === 'SELECT' || el.tagName === 'BUTTON' || el.tagName === 'A') return '';
     if (!FIELD_ROLES.has(role) && el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA') return '';
-    // 自绘控件自带文字（如 role=combobox 的 div）时不要再去绑前置标题。
-    if (el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA' && normalizeText(el.textContent || '')) return '';
-    if (el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || el.getAttribute('aria-describedby')) return '';
-    if (el.getAttribute('placeholder') || el.getAttribute('title') || el.getAttribute('name')) return '';
+    // 自绘控件自带文字（如 role=combobox 的 div）时不要再去绑前置标题；只有图标字形不算文字。
+    if (el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA' && cleanDisplayText(el.textContent || '')) return '';
+    if (cleanDisplayText(el.getAttribute('aria-label') || '') || el.getAttribute('aria-labelledby') || el.getAttribute('aria-describedby')) return '';
+    if (cleanDisplayText(el.getAttribute('placeholder') || '') || cleanDisplayText(el.getAttribute('title') || '') || cleanDisplayText(el.getAttribute('name') || '')) return '';
     if (typeof el.labels !== 'undefined' && el.labels && el.labels.length) return '';
     const captionOf = (node) => {
       if (!node || node.nodeType !== 1) return '';
@@ -806,7 +936,7 @@
       if (node.querySelector && node.querySelector('input,select,textarea,button,[role="button"],[role="combobox"]')) return '';
       const style = getComputedStyle(node);
       if (style.display === 'none' || style.visibility === 'hidden') return '';
-      const text = normalizeText(node.textContent || '');
+      const text = cleanDisplayText(node.textContent || '');
       if (!text || text.length > 40) return '';
       return text;
     };
@@ -867,7 +997,7 @@
     // 原生 <select> 内联可见选项（最多 10 个），* 标记当前选中项，方便按 label 直接选择。
     if (el.tagName === 'SELECT' && el.multiple !== true) {
       const choices = Array.from(el.options).slice(0, 10).map((option) => {
-        const label = truncate(normalizeText(option.textContent || ''), 40).replace(/"/g, "'");
+        const label = truncate(cleanDisplayText(option.textContent || ''), 40).replace(/"/g, "'");
         const value = truncate(String(option.value || ''), 40).replace(/"/g, "'");
         const marked = option.selected ? '*' : '';
         return value && value !== label ? `${value}="${label}"${marked}` : `"${label}"${marked}`;
@@ -1132,7 +1262,8 @@
       ctx.funnel.ms.stealth += performance.now() - stealthAt;
       if (stealth) { ctx.funnel.stealth += 1; return; }
       if (isGridNode(el)) {
-        const cols = gridHeaderCells(el).map(function (cell) { return normalizeText(cell.textContent || ''); }).filter(Boolean);
+        // F14：网格/表格的展示行文本剥离图标字形（不改 value/placeholder/read/extract 原始文本）。
+        const cols = gridHeaderCells(el).map(function (cell) { return cleanDisplayText(cell.textContent || ''); }).filter(Boolean);
         const gridLine = '  '.repeat(depth) + '- grid' + (cols.length ? ' ' + quoteName(truncate(cols.join(' | '), NAME_MAX)) : '');
         lines.push(gridLine);
         mark(el, depth);
@@ -1141,7 +1272,7 @@
         if (small) {
           for (const entry of entries) {
             for (const cell of entry.cells) {
-              const text = normalizeText(cell.textContent || '');
+              const text = cleanDisplayText(cell.textContent || '');
               if (!text) continue;
               let line = '  '.repeat(depth + 1) + '- cell ' + quoteName(truncate(text, NAME_MAX));
               if (ctx.withRefs) {
@@ -1157,7 +1288,7 @@
         // 只读大表折叠：超过 40 行且行内没有可交互元素时，只保留前 40 行并标注剩余数量。
         const readOnlyRows = entries.length > 40 && !entries.some((entry) => entry.row.querySelector && entry.row.querySelector('a,button,input,select,textarea,[role="button"],[role="link"],[tabindex]'));
         const rowInteractive = (row) => !!(row && row.querySelector && row.querySelector('a,button,input,select,textarea,[role="button"],[role="link"],[tabindex],[contenteditable="true"]'));
-        const rowText = (entry) => entry.cells.map(function (cell) { return normalizeText(cell.textContent || ''); }).filter(Boolean).join(' | ');
+        const rowText = (entry) => entry.cells.map(function (cell) { return cleanDisplayText(cell.textContent || ''); }).filter(Boolean).join(' | ');
         let emittedRows = 0;
         if (entries.length > 12) {
           // 连续 ≥3 条纯只读行压成一行管道分隔文本；可交互行保持逐行 + ref。
@@ -1231,7 +1362,7 @@
         const tableClass = table && typeof table.className === 'string' ? table.className : '';
         const tableLabel = table ? normalizeText(table.getAttribute('aria-label') || '') : '';
         if (/calendar/i.test(tableClass) || /calendar|日历/i.test(tableLabel)) {
-          const cellText = normalizeText(el.textContent || '');
+          const cellText = cleanDisplayText(el.textContent || '');
           if (cellText) {
             let line = '  '.repeat(depth) + '- cell ' + quoteName(truncate(cellText, NAME_MAX));
             if (ctx.withRefs) {
@@ -1271,7 +1402,7 @@
           ? Array.from(el.tBodies).flatMap(function (body) { return Array.from(body.rows); })
           : Array.from(el.rows || []).slice(1);
         for (const row of bodyRows.slice(0, 60)) {
-          const text = normalizeText(row.textContent || '');
+          const text = cleanDisplayText(row.textContent || '');
           if (!text) continue;
           let line = '  '.repeat(depth + 1) + '- row ' + quoteName(truncate(text, NAME_MAX));
           const refId = refFor(row);
@@ -2317,8 +2448,9 @@
     const name = truncate(accessibleName(el, role), NAME_MAX);
 
     if (role === 'paragraph' || role === 'listitem') {
-      const ariaLabel = normalizeText(el.getAttribute('aria-label') || '');
-      const body = ariaLabel || normalizeText(el.textContent || '');
+      // F14：展示文本剥离图标字形；只剩图标时不再输出该文本行（paragraph 已在 roleOf 收口）。
+      const ariaLabel = cleanDisplayText(el.getAttribute('aria-label') || '');
+      const body = ariaLabel || cleanDisplayText(el.textContent || '');
       if (body) textPart = `: ${truncate(body, TEXT_MAX)}`;
     } else if (name) {
       prefix += ` ${quoteName(name)}`;
@@ -2335,7 +2467,9 @@
       const rect = el.getBoundingClientRect();
       const style = getComputedStyle(el);
       const rawValue = 'value' in el ? String(el.value == null ? '' : el.value) : '';
-      const sensitive = /password/i.test(String(el.type || '')) || /(password|token|secret|one-time-code)/i.test(String(el.getAttribute('autocomplete') || ''));
+      // F17：与 read/extract/fill/record 同一个 sensitiveField（password 类型、曾为 password、
+      // 敏感 autocomplete、name/id 启发式）；不再只按当前 type/autocomplete 判断。
+      const sensitive = sensitiveField(el);
       const hit = hitTestNode(el, rect, style);
       const clickableBase = interactive || el.onclick != null || (el.getAttribute('onclick') || '').length > 0 || style.cursor === 'pointer';
       const clickable = clickableBase && hit.state !== 'blocked' && hit.state !== 'pointer-events-none';
@@ -2381,11 +2515,11 @@
         ariaOwns: el.getAttribute('aria-owns') || null,
         ariaErrorMessage: el.getAttribute('aria-errormessage') || null,
         ariaInvalid: el.getAttribute('aria-invalid') || null,
-        labels: el.labels ? Array.from(el.labels).map((label) => normalizeText(label.textContent || '').slice(0, 80)).filter(Boolean) : [],
+        labels: el.labels ? Array.from(el.labels).map((label) => cleanDisplayText(label.textContent || '').slice(0, 80)).filter(Boolean) : [],
         labelIds: el.labels ? Array.from(el.labels).map((label) => label.id).filter(Boolean).slice(0, 8) : [],
         labelledByChain: labelledByChainOf(el),
-        title: normalizeText(el.getAttribute('title') || '') || null,
-        alt: el.tagName === 'IMG' ? (normalizeText(el.getAttribute('alt') || '') || null) : null,
+        title: cleanDisplayText(el.getAttribute('title') || '') || null,
+        alt: el.tagName === 'IMG' ? (cleanDisplayText(el.getAttribute('alt') || '') || null) : null,
         ...(el.tagName === 'TABLE' ? (() => {
           const tableFacts = tableFactsOf(el);
           return tableFacts ? { tableFacts } : {};
@@ -2402,7 +2536,7 @@
               id: parent.id || null,
               ref: Number.isInteger(refSeq) ? '@e' + refSeq : null,
               // 上下文分组（lib/vom-context.js）用祖先的可访问名做 landmark/form/table 标签。
-              name: normalizeText(parent.getAttribute('aria-label') || parent.getAttribute('title') || '') || null,
+              name: cleanDisplayText(parent.getAttribute('aria-label') || parent.getAttribute('title') || '') || null,
             });
             parent = parent.parentElement;
           }
@@ -2417,7 +2551,7 @@
         occludedBy: hit.by,
         draggable: el.draggable === true,
         dragHint: nodeDragHint(el),
-        nearbyText: nodeNearbyText(el),
+        nearbyText: cleanDisplayText(nodeNearbyText(el)) || null,
         paintOrder: ctx.paintSeq++,
         pointerEvents: style.pointerEvents,
         cursor: style.cursor,
@@ -4340,7 +4474,10 @@
     // input/textarea 的值不在 textContent 里，按可见文本口径取 value 并套同一 text-transform。
     const field = cell && cell.querySelector ? cell.querySelector('input,textarea') : null;
     if (field) {
-      const value = normalizeText(field.value == null ? '' : field.value);
+      // F17：表格单元格内的敏感字段（显示密码后的文本输入、敏感 autocomplete 等）与 read 同口径脱敏；
+      // 空值仍按旧行为回落到单元格文本（Input.value 不在 textContent 里，回落不会泄露输入值）。
+      const raw = normalizeText(field.value == null ? '' : field.value);
+      const value = sensitiveField(field) ? (raw ? '********' : '') : raw;
       if (value) return applyTextTransform(field, value);
     }
     return applyTextTransform(cell, normalizeText(cell.textContent || ''));

@@ -227,9 +227,14 @@ export async function observeFrames(params = {}) {
   const gapInfo = summarizeFrameGaps(frames);
   const mainRevision = typeof list[0]?.result?.revision === 'number' ? list[0].result.revision : null;
   mutationTotals.total = mutationTotals.text + mutationTotals.added + mutationTotals.removed + mutationTotals.attributes;
+  // 0.7.1 对齐（#15）：顶层 url/title 必须随帧结果一起返回。此前这里漏了 url/title，
+  // observeSmart 只能从缓存取 → open 后首次默认 observe 拿到空 url/title（第二次才有）。
+  const mainFrame = frames.find((frame) => Number(frame.frameId) === 0) || frames[0] || null;
   return {
     frames,
     text,
+    url: (mainFrame && mainFrame.url) || '',
+    title: (mainFrame && mainFrame.title) || '',
     refs: frames.reduce((sum, frame) => sum + frame.refs, 0),
     aliases,
     hiddenFrames: frames.filter((frame) => frame.hidden === true).length,

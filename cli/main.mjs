@@ -245,12 +245,13 @@ BOOL_FLAGS.add('vom-deep');
 BOOL_FLAGS.add('vom-group-context');
 VALUE_FLAGS.add('deep-max-tokens');
 BOOL_FLAGS.add('follow');
+BOOL_FLAGS.add('stdin');
 VALUE_FLAGS.add('text');
 // 第十一批 G：批处理 / 租约裁决 / status --views 的新参数（只增不改）。
 for (const name of ['views', 'items', 'on-error', 'concurrency', 'retries', 'batch-id', 'strategy']) VALUE_FLAGS.add(name);
 BOOL_FLAGS.add('include-clean');
 
-const REPEATABLE_FLAGS = new Set(['file', 'param']);
+const REPEATABLE_FLAGS = new Set(['file', 'param', 'find']);
 
 async function executeRecipeBlocks(steps, flags) {
   let current = [];

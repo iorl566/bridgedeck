@@ -56,7 +56,7 @@ description: |
 
    把返回的 `context_id` 用作 `--context`；视觉/非目标动作还需 `--observation`。
    关键事实用 `--expect` 保护；人工介入或导航后重新 sync。
-   下一步状态可用 [step/cache](references/step-and-cache.md)。一次 sync 后已决定的多步操作用 `bridge plan` 合并；重复流程用 `bridge recipe run`（见 [recipes](references/recipes.md)）。
+   下一步状态可用 [step/cache](references/step-and-cache.md)。一次 sync 后已决定的多步操作用 `bridge plan` 合并（也可用 `-- fill @e3 "x" click @e5` 简洁写法或 `--stdin`）；重复流程用 `bridge recipe run`（见 [recipes](references/recipes.md)）。大页面别整页读：`observe --find` / `--start-line` 可只取命中或行区间。
 
 4. 无论成功失败都收尾：
 
@@ -80,8 +80,11 @@ description: |
 | 滚轮 | `bridge wheel --delta-y 600 --session <id>` |
 | 焦点/失焦 | `bridge focus @e3` / `bridge blur --session <id>` |
 | 多步计划 | `bridge plan --context ID --steps '[...]' --session <id>` |
+| 简洁多步 | `bridge plan --session <id> --context ID -- fill @e3 "x" click @e5`（选项放 `--` 前；或 `--stdin`） |
 | 回放配方 | `bridge recipe run <name> --session <id> --param k=v`（[recipes](references/recipes.md)） |
 | 语义树 | `bridge observe [--max-tokens N] [--cursor <t>]` |
+| 大页面检索 | `bridge observe --find "关键字" [--context-lines N] --session <id>`（可重复 `--find`；命中带上下文/祖先链；默认 8KiB，`--full` 取消） |
+| 读行区间 | `bridge observe --start-line N [--line-count K] --session <id>` |
 | 自检 | `bridge diagnose --session <id>`（只报告 webdriver/扩展 DOM/CDP 痕迹） |
 | 候选动作 | `bridge observe --actions [--max-tokens N] --session <id>`（可先选再执行） |
 | 语义自愈 | `bridge click @e3 --heal` / `fill` / `select`（ref 失效时按上次动作语义重找） |

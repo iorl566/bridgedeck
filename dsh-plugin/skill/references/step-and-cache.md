@@ -14,6 +14,8 @@
 bridge plan --session SID --context ID --steps '[{"method":"fill","params":{"ref":"@e3","value":"x"}},{"method":"click","params":{"ref":"@e5","expect":[{"target":"@e5","field":"text","equals":"保存"}]}}]'
 ```
 
+- 简洁写法（选项写在 `--` 之前）：`bridge plan --session SID --context ID -- fill @e3 "x" click @e5`；多行脚本：`bridge plan --session SID --stdin < steps.txt`（每行若干动作，整行 `#` 为注释）。
+- 简洁动作：click / hover / focus / scroll-to / fill / select / press / navigate / evaluate / wait-for-element（`press Enter @e3`、`fill @e3 "值"`）；含空格的值加引号，复杂参数（modifiers/noClear/values…）仍用 `--steps` JSON。
 - 每步仍是普通动作，受同样校验；某步失败会停止并返回已完成步骤与当时的同步观察（`observation`）。
 - 也接受简写 `{"action":"fill","ref":"@e3","value":"x"}`（参数平铺）与 `{"action":{"method":"fill","params":{...}}}`；新代码用 `method`/`params`。
 - 适合表单字段、筛选条件等相互独立的操作；依赖上一步结果、严格策略或不可逆操作分开调用。
@@ -27,6 +29,7 @@ strict 策略下每步前必须 `--context`（必要时 `--observation`）；失
 
 ## 观察缓存
 
+- 大页面检索：`observe --find "关键字" [--context-lines N]`（`--find` 可重复；命中行带上下文与祖先链；默认 8KiB，`--full` 取消上限）；`observe --start-line N [--line-count K]` 读行区间。检索/切片只裁剪展示文本，缓存与 `--save-full` 仍是完整观察；不能与 `--max-tokens/--delta/--baseline/--cursor` 同用。
 - `observe` 的全量结果按会话缓存，分页 cursor 只能在同一缓存内使用。
 - 导航、reload、会话 rebind 会清空缓存；旧 cursor 返回 `E_STALE_CURSOR`。
 - `--max-tokens` 太小会截断 refs，交互前确认目标 ref 在当前页。

@@ -548,7 +548,9 @@ const sessions = new Map();
 // 兼容基线 0.6 空闲策略：会话无 Agent 活动 5m 自动停止；daemon 无会话/扩展 10m 退出。
 // 环境变量使用中性前缀 BB_*（CLI 显式传参优先于这里）。
 const SESSION_IDLE_MS = parseDurationMs(process.env.BB_SESSION_IDLE || '', 5 * 60_000);
-const DAEMON_IDLE_MS = parseDurationMs(process.env.BB_DAEMON_IDLE || '', 10 * 60_000);
+// 0.7.1 对齐（#3）：`never`/`off` 让被监护的常驻 daemon 不因空闲退出；默认与 session 空闲超时不变。
+const DAEMON_IDLE_RAW = String(process.env.BB_DAEMON_IDLE || '').trim();
+const DAEMON_IDLE_MS = /^(never|off|false|no)$/i.test(DAEMON_IDLE_RAW) ? 0 : parseDurationMs(DAEMON_IDLE_RAW, 10 * 60_000);
 let lastDaemonActivityAt = Date.now();
 const idleStopping = new Set();
 const tabReservations = new TabReservations();

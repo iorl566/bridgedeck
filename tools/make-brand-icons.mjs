@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// tools/make-brand-icons.mjs —— 从矢量品牌 mark 生成清晰的扩展图标（16/32/48/128，透明背景）。
+// tools/make-brand-icons.mjs —— 从矢量品牌 mark 生成清晰的扩展图标（16/32/48/64/96/128，透明背景）。
+// 64/96 供 HiDPI 与 Firefox 前瞻（BSK 0.7.1 #913）；Chromium 当前仍主要读取 16/32/48/128。
 //
 // 无新增依赖：用有头/无头 Edge 的 --screenshot 把 SVG 以精确尺寸栅格化。
 // 注：headless Edge 不需要扩展即可渲染本地 HTML；--default-background-color=00000000 保留透明底。
@@ -15,7 +16,7 @@ const OUT = path.join(ROOT, 'extension', 'icons');
 const EDGE = [process.env.BB_BROWSER_EDGE,
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
   'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].filter(Boolean).find((p) => existsSync(p));
-const SIZES = [16, 32, 48, 128];
+const SIZES = [16, 32, 48, 64, 96, 128];
 if (!EDGE) { console.error('找不到 Edge'); process.exit(2); }
 if (!existsSync(SVG)) { console.error('缺少矢量 mark：' + SVG); process.exit(2); }
 mkdirSync(OUT, { recursive: true });

@@ -12,7 +12,7 @@
       "string": 336,
       "path": 42,
       "name": 9,
-      "bool": 74,
+      "bool": 75,
       "enum": 14,
       "json": 32,
       "duration": 37,
@@ -1992,7 +1992,7 @@
       "sub": "default",
       "risk": "browser_mutation",
       "summary": "执行多步动作计划",
-      "usage": "bridge plan --steps '[{\"method\":\"click\",\"params\":{\"ref\":\"@e1\"}}]' | --steps-file <json> [--max-tokens N] [--until-visible <selector>] [--wait-timeout-ms N] [--save-full <path>] [--fast]",
+      "usage": "bridge plan [--max-tokens N] [--until-visible <selector>] [--wait-timeout-ms N] [--save-full <path>] [--fast] (--steps <json> | --steps-file <json> | --stdin | -- <动作...>)",
       "flags": {
         "context": {
           "desc": "观察上下文 id（observe/read 返回）",
@@ -2044,6 +2044,10 @@
           "desc": "动作后等待稳定的时长（300ms / 1s）",
           "kind": "duration"
         },
+        "stdin": {
+          "desc": "从 stdin 读取步骤（动作脚本或 JSON 数组）",
+          "kind": "bool"
+        },
         "steps": {
           "desc": "JSON（steps 数组）",
           "kind": "json"
@@ -2072,7 +2076,11 @@
         }
       },
       "positionals": {
-        "max": 0,
+        "extraHint": "简洁动作请放在 `--` 之后；更多参数用 --steps JSON 或 --stdin。",
+        "labels": [
+          "<动作...>"
+        ],
+        "max": 500,
         "min": 0
       }
     },
@@ -4542,5 +4550,5 @@
       }
     }
   ],
-  "hash": "2605e0ffc09914dce8701083aa30ac7f26e5ba03fccc764c8cf73d73ca0fc9c7"
+  "hash": "60e0f7b06ffeb5456f06f137498a514d258acf510dfed78bd5bf8146a0372b10"
 }

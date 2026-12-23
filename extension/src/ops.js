@@ -128,7 +128,13 @@ function recorderFunc() {
     }
     return parts.join(' > ');
   };
-  const textOf = (el) => String((el && (el.innerText || el.value || el.getAttribute('aria-label') || '')) || '').trim().slice(0, 80);
+  // <display-text>
+  // F14（0.7.1 Fixed #14）：图标字体字形（PUA）是展示噪声；录制步骤的名字/文本不带图标字形，
+  // 图标-only 控件因此回落到 title/alt（见 nameOf）。表单 value 仍按原数据取。
+  const PUA_GLYPH_RE = /[\uE000-\uF8FF]|[\u{F0000}-\u{10FFFF}]/gu;
+  const cleanDisplayText = (value) => String(value == null ? '' : value).replace(PUA_GLYPH_RE, ' ').replace(/\s+/g, ' ').trim();
+  // </display-text>
+  const textOf = (el) => cleanDisplayText((el && (el.innerText || el.value || el.getAttribute('aria-label') || '')) || '').slice(0, 80);
   const roleOf = (el) => {
     if (!el || el.nodeType !== 1) return '';
     const explicit = String(el.getAttribute('role') || '').trim().toLowerCase();
@@ -145,7 +151,18 @@ function recorderFunc() {
     }
     return '';
   };
-  const nameOf = (el) => String((el && (el.getAttribute('aria-label') || el.getAttribute('title') || el.innerText || el.value || '')) || '').trim().slice(0, 80);
+  const nameOf = (el) => {
+    if (!el || el.nodeType !== 1) return '';
+    const aria = cleanDisplayText(el.getAttribute('aria-label') || '');
+    if (aria) return aria.slice(0, 80);
+    const title = cleanDisplayText(el.getAttribute('title') || '');
+    if (title) return title.slice(0, 80);
+    const alt = cleanDisplayText(el.getAttribute('alt') || '');
+    if (alt) return alt.slice(0, 80);
+    const text = cleanDisplayText(el.innerText || el.textContent || '');
+    if (text) return text.slice(0, 80);
+    return cleanDisplayText(el.value || '').slice(0, 80);
+  };
   const popupTriggerOf = (el) => {
     let node = el;
     for (let depth = 0; node && node.nodeType === 1 && depth < 4; depth += 1) {
@@ -226,22 +243,106 @@ function recorderFunc() {
       }
     }, 300);
   };
+  // <sensitive-field>
+  // F17（0.7.1 Fixed #17）：与 page-lib sensitiveField / record-capture isSensitiveField 同口径。
+  // 注入函数必须自包含；改规则时三处一起改，tests/unit/sensitive-fields.test.mjs 校验一致性。
+  const SENSITIVE_AUTOCOMPLETE_FIELDS = new Set(['current-password', 'new-password', 'one-time-code']);
+  const SENSITIVE_AUTOCOMPLETE_WORDS = new Set(['otp', 'csc', 'cvc', 'cvv']);
+  const SENSITIVE_AUTOCOMPLETE_FRAGMENTS = ['password', 'token', 'secret', 'one-time-code'];
+  const PASSWORD_LIKE_TOKENS = ['password', 'passwd', 'passcode', 'passphrase', 'pwd'];
+  const PASS_CONFIRM_WORDS = new Set(['confirm', 'confirmation', 'confirmed', 'check', 'repeat', 'retype', 'verify', 'again']);
+  const PASS_WORD_PARTS = new Set(['word', 'words', 'phrase']);
+  const PASS_KEEP_PREFIXES = new Set(['by']);
+  const sensitiveAutocomplete = (value) => String(value == null ? '' : value)
+    .toLowerCase()
+    .split(/[\t\n\f\r ]+/)
+    .some((token) => token !== '' && (
+      token.startsWith('cc-')
+      || SENSITIVE_AUTOCOMPLETE_FIELDS.has(token)
+      || SENSITIVE_AUTOCOMPLETE_WORDS.has(token)
+      || SENSITIVE_AUTOCOMPLETE_FRAGMENTS.some((fragment) => token.includes(fragment))
+    ));
+  const sensitiveFieldNameTokens = (value) => String(value == null ? '' : value)
+    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1_$2')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .map((token) => token.replace(/\d+$/, ''))
+    .filter(Boolean);
+  const sensitiveFieldNamePart = (value) => {
+    const tokens = sensitiveFieldNameTokens(value);
+    for (let index = 0; index < tokens.length; index += 1) {
+      const base = tokens[index];
+      // password/passwd/passcode/passphrase/pwd 出现在词内即命中（new_password2 / password_confirmation / mypassword）。
+      if (PASSWORD_LIKE_TOKENS.some((like) => base.includes(like))) return true;
+      if (base !== 'pass') continue;
+      const next = tokens[index + 1] || '';
+      if (!next) {
+        // 末尾 pass：current_pass / userPass / db-pass / pass1；by-pass / byPass 保留。
+        const prev = tokens[index - 1];
+        if (prev && PASS_KEEP_PREFIXES.has(prev)) continue;
+        return true;
+      }
+      if (PASS_CONFIRM_WORDS.has(next)) return true;
+      if (PASS_WORD_PARTS.has(next)) {
+        const after = tokens[index + 2];
+        if (!after || PASS_CONFIRM_WORDS.has(after)) return true;
+      }
+      // pass 后接其它词（pass_through / pass_port / pass_word_x）：不是密码字段。
+    }
+    return false;
+  };
+  const sensitiveFieldName = (name, id) => sensitiveFieldNamePart(name) || sensitiveFieldNamePart(id);
+
   const sensitiveFields = new WeakSet();
   const isSensitiveField = (el) => {
     if (!el || el.nodeType !== 1) return false;
     if (sensitiveFields.has(el)) return true;
-    const type = String(el.getAttribute('type') || '').toLowerCase();
-    if (type === 'password') {
+    const tag = String(el.tagName || '').toLowerCase();
+    if (tag !== 'input' && tag !== 'textarea') return false;
+    const type = String(el.getAttribute('type') || (tag === 'input' ? el.type : '') || '').trim().toLowerCase();
+    if (tag === 'input' && (type === 'password' || type === 'file')) {
       sensitiveFields.add(el);
       return true;
     }
-    const autocomplete = String(el.getAttribute('autocomplete') || '').toLowerCase();
-    if (/(^|\s)(current-password|new-password|one-time-code|cc-[a-z-]+)(\s|$)/.test(autocomplete)) {
+    if (el.hasAttribute && el.hasAttribute('data-bb-record-password')) {
+      sensitiveFields.add(el);
+      return true;
+    }
+    if (sensitiveAutocomplete(el.getAttribute('autocomplete'))) {
+      sensitiveFields.add(el);
+      return true;
+    }
+    // 只有文本输入（type 缺失或 text）才按 name/id 当密码：email/search 等不误伤。
+    if (tag === 'input' && type !== '' && type !== 'text') return false;
+    if (sensitiveFieldName(el.getAttribute('name'), el.getAttribute('id'))) {
       sensitiveFields.add(el);
       return true;
     }
     return false;
   };
+  // 记录期间才把 type=password 改成 text 的字段（即使没有 name/id）也要记住旧类型。
+  const rememberFormerPasswords = (records) => {
+    for (const record of records || []) {
+      if (record && record.oldValue && String(record.oldValue).toLowerCase() === 'password'
+        && record.target && record.target.nodeType === 1) {
+        sensitiveFields.add(record.target);
+      }
+    }
+  };
+  // </sensitive-field>
+  let sensitiveObserver = null;
+  try {
+    sensitiveObserver = new MutationObserver(rememberFormerPasswords);
+    sensitiveObserver.observe(document.documentElement || document, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['type'],
+      attributeOldValue: true,
+    });
+  } catch {
+    sensitiveObserver = null;
+  }
   const markSensitive = (event) => {
     const el = event.target;
     if (el && el.nodeType === 1) isSensitiveField(el);
@@ -329,6 +430,7 @@ function recorderFunc() {
     stop() {
       state.active = false;
       window.__bb_ops.active = false;
+      if (sensitiveObserver) sensitiveObserver.disconnect();
       globalThis['clear' + 'Interval'](flushTimer);
       flush();
       document.removeEventListener('pointerover', onPointerOver, true);

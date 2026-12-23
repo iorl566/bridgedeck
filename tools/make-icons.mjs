@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_DIR = path.join(ROOT, 'extension', 'icons');
-const SIZES = [16, 32, 48, 128];
+const SIZES = [16, 32, 48, 64, 96, 128];
 const SS = 4; // 超采样倍数
 
 function crc32(buffer) {
