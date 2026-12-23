@@ -152,12 +152,17 @@ pub fn run_with(raw: Vec<OsString>) -> ExitCode {
     }
 
     // P1.5：--daemon-url / BB_DAEMON_URL 初始化远程 TLS 目标（失败按参数错误处理）。
-    if let Err(error) = crate::remote::configure(&parsed) {
+    // `settings set --daemon-url` 是人工开关拒绝路径，不应当被当作远程入口（由 settings 本地回 E_FORBIDDEN）。
+    let settings_set = parsed.command() == Some("settings")
+        && parsed.command_args().first().map(String::as_str) == Some("set");
+    if !settings_set {
+        if let Err(error) = crate::remote::configure(&parsed) {
         if parsed.json {
             output::emit_arg_failure(parsed.command(), &error);
         }
         output::print_arg_error(&error);
         return ExitCode::from(2);
+        }
     }
 
     // `--dry-run`：本地预检（参数/目标/风险/将发送的请求），不触达 daemon。

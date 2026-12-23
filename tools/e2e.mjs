@@ -1287,7 +1287,7 @@ try {
 
   await check('19. 对话框 pending → dialog dismiss/accept → operation await', async () => {
     const click = await cliJson(['click', '#dlg-confirm', '--session', sessionId]);
-    assert(click.code === 6, '应返回退出码 6，实际 ' + click.code + ' stderr=' + click.stderr);
+    assert(click.code === 6, '应返回退出码 6，实际 ' + click.code + ' stderr=' + click.stderr + ' json=' + JSON.stringify(click.json));
     assert(click.json && click.json.error && click.json.error.code === 'E_DIALOG_PENDING', '错误码不对：' + JSON.stringify(click.json));
     const first = click.json.error.data;
     assert(first.dialog && first.dialog.type === 'confirm' && first.dialog.id != null, '缺少 dialog 信息');

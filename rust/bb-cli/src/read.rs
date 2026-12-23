@@ -30,6 +30,8 @@ const REVISION_MESSAGE: &str = "--expect-revision 需要 ≥0 的整数（取自
 pub struct Options {
     /// 直接发给 daemon 的 RPC params。
     pub params: Map<String, Value>,
+    /// `--closed-shadow-text` → `shadow.read`。
+    pub shadow: bool,
 }
 
 impl Options {
@@ -41,8 +43,17 @@ impl Options {
     /// 可注入环境变量来源（单测不依赖真实环境）。
     pub fn parse_with(args: &Args, env: &dyn Fn(&str) -> Option<String>) -> Result<Self, ArgError> {
         let flags = &args.flags;
-        // 1) Node cmdRead 的第一分支：closed-shadow-text → shadow.read（阶段 1 未实现）。
-        reject_unsupported(flags, UNSUPPORTED_FLAGS)?;
+        // 1) Node cmdRead 的第一分支：closed-shadow-text → shadow.read（CDP pierce）。
+        if let Some(text) = flags.text("closed-shadow-text") {
+            let mut params = Map::new();
+            control::apply_with(flags, &mut params, env)?;
+            params.insert("text".to_string(), json!(text));
+            return Ok(Self {
+                params,
+                shadow: true,
+            });
+        }
+        let _ = UNSUPPORTED_FLAGS;
         // 2) withControl（Node 在第 36 行先建 params；tab-id 校验也在这里）。
         let mut params = Map::new();
         control::apply_with(flags, &mut params, env)?;
@@ -79,7 +90,10 @@ impl Options {
             params.insert("fields".to_string(), fields);
             target.insert_into(&mut params);
         }
-        Ok(Self { params })
+        Ok(Self {
+            params,
+            shadow: false,
+        })
     }
 }
 
@@ -91,12 +105,13 @@ pub fn run(args: &Args) -> Result<i32, ArgError> {
 }
 
 fn execute(options: &Options, timeout_ms: u64, args: &Args) -> i32 {
+    let method = if options.shadow { "shadow.read" } else { COMMAND };
     let params = Value::Object(options.params.clone());
-    let body = match rpc::call(COMMAND, &params, timeout_ms) {
+    let body = match rpc::call(method, &params, timeout_ms) {
         Ok(body) => body,
         Err(error) => {
             if args.json {
-                output::emit_client_failure(COMMAND, &error);
+                output::emit_client_failure(method, &error);
             } else {
                 output::print_text_error(error.code(), &error.to_string());
             }
@@ -105,17 +120,31 @@ fn execute(options: &Options, timeout_ms: u64, args: &Args) -> i32 {
     };
     if body.get("ok").and_then(Value::as_bool) != Some(true) {
         if args.json {
-            output::emit_daemon_failure(COMMAND, &body);
+            output::emit_daemon_failure(method, &body);
         } else {
             output::print_daemon_failure(&body);
         }
         return 1;
     }
     if args.json {
-        output::emit_page_success(COMMAND, &body);
+        output::emit_page_success(method, &body);
         return 0;
     }
     if args.quiet {
+        return 0;
+    }
+    if options.shadow {
+        let result = body.get("result").unwrap_or(&Value::Null);
+        let text = result
+            .get("matched")
+            .or_else(|| result.get("text"))
+            .or_else(|| result.get("value"))
+            .map(|value| match value {
+                Value::String(text) => text.clone(),
+                other => other.to_string(),
+            })
+            .unwrap_or_else(|| result.to_string());
+        println!("{text}");
         return 0;
     }
     println!(

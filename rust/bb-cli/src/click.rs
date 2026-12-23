@@ -25,8 +25,7 @@ pub const COMMAND: &str = "click";
 /// `--closed-shadow-text` / `--capture` 系：Node 在目标解析前就分流（阶段 1 拒绝）。
 const UNSUPPORTED_EARLY_FLAGS: &[&str] = &["capture", "image-x", "image-y"];
 /// 输入模式/导航跟随类开关：Node 在参数拼装阶段消费（阶段 1 拒绝）。
-const UNSUPPORTED_SWITCH_FLAGS: &[&str] =
-    &["follow", "wait-navigation", "human", "synthetic", "trusted"];
+const UNSUPPORTED_SWITCH_FLAGS: &[&str] = &["follow", "wait-navigation", "human", "synthetic"];
 /// `--expect-revision` 的错误文案（Node click 分支，与 read 文案不同）。
 const REVISION_MESSAGE: &str = "--expect-revision 需要 ≥0 的整数（取自 observe 的 revision）";
 /// 连续点击上限（Node `--click-count 最多 10`）。
@@ -180,7 +179,11 @@ fn execute(options: &Options, timeout_ms: u64, args: &Args) -> i32 {
         } else {
             output::print_daemon_failure(&body);
         }
-        return 1;
+        let code = body
+            .pointer("/error/code")
+            .and_then(Value::as_str)
+            .unwrap_or("E_INTERNAL");
+        return output::exit_code_for_error(code);
     }
     if args.json {
         output::emit_page_success(COMMAND, &body);

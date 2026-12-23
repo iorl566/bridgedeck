@@ -225,6 +225,12 @@ pub(crate) fn run(args: &Args, home: &Path) -> Result<i32, ArgError> {
         add(&mut checks, "warn", "install", "读取 package/manifest 失败：未找到仓库/扩展目录");
     }
 
+    // 3b) 安装布局：单文件 / 旧多文件 / 旧便携布局，以及迁移提示。
+    {
+        let (status, detail) = super::update_install::layout_check();
+        add(&mut checks, &status, "install-layout", detail);
+    }
+
     // 4) TLS 证书状态（只提示）。
     if home.join("tls").join("cert.pfx").exists() {
         add(&mut checks, "ok", "tls", "cert.pfx 存在（BB_TLS=1 可用 WSS）");

@@ -113,17 +113,10 @@ fn mutual_exclusion_between_target_flags() {
 }
 
 #[test]
-fn closed_shadow_text_is_rejected_explicitly() {
-    let error =
-        options(&["read", "--closed-shadow-text", "退款"]).expect_err("闭环 shadow 未实现应拒绝");
-    assert_eq!(error.code, crate::args::E_UNSUPPORTED_CAPABILITY);
-    assert!(
-        error
-            .message
-            .contains("尚未在 Rust CLI 实现（阶段 1 进行中）"),
-        "{}",
-        error.message
-    );
+fn closed_shadow_text_routes_to_shadow_read() {
+    let parsed = options(&["read", "--closed-shadow-text", "退款"]).expect("closed shadow 读取");
+    assert!(parsed.shadow);
+    assert_eq!(parsed.params["text"], "退款");
 }
 
 #[test]

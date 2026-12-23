@@ -46,7 +46,7 @@ fn dsh_skills_root() -> PathBuf {
         .join("skills")
 }
 
-/// 与 Node `SKILL_TARGETS` 对齐的 harness 目标（Windows 路径）。
+/// 与 Node `SKILL_TARGETS` 一致的 harness 目标（Windows 路径）。
 pub(super) fn targets() -> Vec<(&'static str, PathBuf)> {
     let home = home_dir();
     let local = std::env::var_os("LOCALAPPDATA")
@@ -362,14 +362,9 @@ fn read_source(path: &Path) -> Result<BTreeMap<String, String>, ArgError> {
 }
 
 pub fn run(args: &Args) -> Result<i32, ArgError> {
-    if args.flags.enabled("mcp") {
-        return Err(ArgError::unsupported(
-            "Rust CLI 的 install-skill --mcp（写 MCP 客户端配置）尚未实现；请用 Node 产品 CLI，或手动把 bb-mcp 配置到对应客户端",
-        ));
-    }
     if args.flags.enabled("commands") {
         return Err(ArgError::unsupported(
-            "Rust CLI 的 install-skill --commands（斜杠命令包装）尚未实现；请用 Node 产品 CLI",
+            "install-skill --commands（斜杠命令包装）尚未实现；请手动创建命令包装",
         ));
     }
     if args.flags.enabled("list") {
@@ -511,12 +506,28 @@ pub fn run(args: &Args) -> Result<i32, ArgError> {
                 }));
             }
         }
+        // `--mcp`：同时给该 harness 写 MCP 配置（单文件命令 `bridge.exe mcp`；旧布局写 `bb-mcp`）。
+        if args.flags.enabled("mcp") {
+            let row = super::mcp_install::configure_for_skill(name);
+            if !args.json && !args.quiet {
+                println!(
+                    "MCP {} → {}（{}）",
+                    row["harness"].as_str().unwrap_or(name),
+                    row["path"].as_str().unwrap_or("-"),
+                    row["status"].as_str().unwrap_or("?")
+                );
+            }
+            results.push(row);
+        }
     }
+    let failed = results
+        .iter()
+        .any(|row| matches!(row["status"].as_str(), Some("conflict") | Some("error")));
     if args.json {
         output::emit_page_success(
             "install-skill",
-            &json!({"ok": true, "result": {"results": results, "skillVersion": SKILL_VERSION, "embedded": embedded}}),
+            &json!({"ok": !failed, "result": {"results": results, "skillVersion": SKILL_VERSION, "embedded": embedded}}),
         );
     }
-    Ok(0)
+    Ok(if failed { 1 } else { 0 })
 }

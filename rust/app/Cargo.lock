@@ -77,6 +77,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "bb-remote"
+version = "0.4.6"
+dependencies = [
+ "ring",
+ "rustls",
+ "serde_json",
+]
+
+[[package]]
 name = "bb-trace"
 version = "0.4.6"
 dependencies = [
@@ -91,6 +100,7 @@ dependencies = [
  "bb-cli",
  "bb-daemon",
  "bb-mcp",
+ "bb-remote",
 ]
 
 [[package]]

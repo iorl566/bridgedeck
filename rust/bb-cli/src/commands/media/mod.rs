@@ -144,11 +144,17 @@ fn screenshot_manual(args: &Args) -> Result<i32, ArgError> {
 }
 
 fn screenshot(args: &Args) -> Result<i32, ArgError> {
-    let mode = args
-        .flags
-        .text("mode")
-        .map(str::to_ascii_lowercase)
-        .unwrap_or_else(|| "visible".to_string());
+    let mode = if let Some(raw) = args.flags.text("mode") {
+        let lowered = raw.to_ascii_lowercase();
+        if !["visible", "auto", "manual"].contains(&lowered.as_str()) {
+            return Err(ArgError::new("--mode 需要 visible|auto|manual"));
+        }
+        lowered
+    } else if args.flags.enabled("full") || args.flags.enabled("full-page") {
+        "auto".to_string()
+    } else {
+        "visible".to_string()
+    };
     if mode == "manual" {
         return screenshot_manual(args);
     }
@@ -165,21 +171,139 @@ fn screenshot(args: &Args) -> Result<i32, ArgError> {
     };
     let mut params = serde_json::Map::new();
     crate::commands::common::push_control(args, &mut params);
-    for (flag, key) in [
-        ("format", "format"),
-        ("selector", "selector"),
-        ("region", "region"),
-    ] {
+    if mode == "auto" {
+        params.insert("fullPage".to_string(), Value::Bool(true));
+    }
+    for (flag, key) in [("format", "format"), ("selector", "selector")] {
         if let Some(value) = args.flags.text(flag) {
             params.insert(key.to_string(), Value::String(value.to_string()));
         }
     }
-    if let Some(quality) = args.flags.text("quality") {
-        if let Ok(number) = quality.trim().parse::<i64>() {
-            params.insert("quality".to_string(), Value::from(number));
+    if let Some(scope) = args.flags.text("scope") {
+        let scope = scope.trim();
+        if !["viewport", "document", "follow", "current"].contains(&scope) {
+            return Err(ArgError::new("--scope 只能是 viewport|document|follow|current"));
+        }
+        params.insert("scope".to_string(), Value::String(scope.to_string()));
+        match scope {
+            "viewport" => {
+                params.insert("fullPage".to_string(), Value::Bool(false));
+            }
+            "document" | "current" => {
+                params.insert("fullPage".to_string(), Value::Bool(true));
+            }
+            "follow" => {
+                params.insert("fullPage".to_string(), Value::Bool(true));
+                params.insert("growth".to_string(), Value::Bool(true));
+            }
+            _ => {}
         }
     }
-    for (flag, key) in [("full-page", "fullPage"), ("annotate", "annotate")] {
+    if let Some(raw) = args.flags.text("region") {
+        let parts: Vec<f64> = raw
+            .split(',')
+            .map(|item| item.trim().parse::<f64>().unwrap_or(f64::NAN))
+            .collect();
+        if parts.len() != 4
+            || parts.iter().any(|value| !value.is_finite() || *value < 0.0)
+            || parts[2] <= 0.0
+            || parts[3] <= 0.0
+        {
+            return Err(ArgError::new(
+                "--region 需要 x,y,w,h 四个非负数，且宽高大于 0",
+            ));
+        }
+        params.insert(
+            "region".to_string(),
+            json!({"x": parts[0], "y": parts[1], "width": parts[2], "height": parts[3]}),
+        );
+    }
+    if let Some(raw) = args.flags.text("tile-size") {
+        let value = raw
+            .trim()
+            .parse::<u64>()
+            .map_err(|_| ArgError::new("--tile-size 需要整数"))?;
+        if value < 256 {
+            return Err(ArgError::new("--tile-size 需要 ≥256"));
+        }
+        params.insert("tileSize".to_string(), Value::from(value));
+    }
+    if let Some(raw) = args.flags.text("stale-attempts") {
+        let value = raw
+            .trim()
+            .parse::<u64>()
+            .map_err(|_| ArgError::new("--stale-attempts 需要整数"))?;
+        if value < 1 {
+            return Err(ArgError::new("--stale-attempts 需要 ≥1"));
+        }
+        params.insert("staleAttempts".to_string(), Value::from(value));
+    }
+    if let Some(raw) = args.flags.text("grid-step") {
+        let value = raw
+            .trim()
+            .parse::<i64>()
+            .map_err(|_| ArgError::new("--grid-step 需要 10–200 的整数"))?;
+        if !(10..=200).contains(&value) {
+            return Err(ArgError::new("--grid-step 需要 10–200 的整数"));
+        }
+        params.insert("gridStep".to_string(), Value::from(value));
+        params.insert("grid".to_string(), Value::Bool(true));
+    }
+    if let Some(raw) = args.flags.text("profile") {
+        let axis = raw.trim().to_ascii_lowercase();
+        if axis != "x" && axis != "y" {
+            return Err(ArgError::new("--profile 只能是 x 或 y"));
+        }
+        params.insert("profile".to_string(), Value::String(axis));
+    }
+    if let Some(raw) = args.flags.text("region-scale") {
+        let zoom = raw
+            .trim()
+            .parse::<f64>()
+            .map_err(|_| ArgError::new("--region-scale 需要 1–8"))?;
+        if !(1.0..=8.0).contains(&zoom) {
+            return Err(ArgError::new("--region-scale 需要 1–8"));
+        }
+        params.insert("scale".to_string(), json!(zoom));
+    }
+    if let Some(raw) = args.flags.text("visual") {
+        let value = raw
+            .trim()
+            .parse::<i64>()
+            .map_err(|_| ArgError::new("--visual 需要 ≥1 的整数（视觉候选序号）"))?;
+        if value < 1 {
+            return Err(ArgError::new("--visual 需要 ≥1 的整数（视觉候选序号）"));
+        }
+        params.insert("visualIndex".to_string(), Value::from(value));
+    }
+    if let Some(raw) = args.flags.text("overlap") {
+        let overlap = raw
+            .trim()
+            .parse::<f64>()
+            .map_err(|_| ArgError::new("--overlap 需要非负数"))?;
+        if !overlap.is_finite() || overlap < 0.0 {
+            return Err(ArgError::new("--overlap 需要非负数"));
+        }
+        params.insert("overlap".to_string(), json!(overlap));
+    }
+    if let Some(quality) = args.flags.text("quality") {
+        let value = quality
+            .trim()
+            .parse::<i64>()
+            .map_err(|_| ArgError::new("--quality 需要 1–100 的整数"))?;
+        if !(1..=100).contains(&value) {
+            return Err(ArgError::new("--quality 需要 1–100 的整数"));
+        }
+        params.insert("quality".to_string(), Value::from(value));
+    }
+    for (flag, key) in [
+        ("full-page", "fullPage"),
+        ("annotate", "annotate"),
+        ("stream", "stream"),
+        ("segmented", "segmented"),
+        ("diff", "diff"),
+        ("grid", "grid"),
+    ] {
         if args.flags.enabled(flag) {
             params.insert(key.to_string(), Value::Bool(true));
         }
@@ -262,20 +386,75 @@ fn screenshot(args: &Args) -> Result<i32, ArgError> {
 }
 
 fn pdf(args: &Args) -> Result<i32, ArgError> {
-    if args.flags.text("out").is_none() {
+    let Some(out) = args.flags.text("out").map(str::to_string) else {
         return Err(ArgError::new("pdf 需要 --out <file>"));
-    }
-    Call::with_control(args, "pdf", "pdf")?
-        .text_flag(args, "out", "out")
+    };
+    let target = {
+        let raw = std::path::PathBuf::from(&out);
+        if raw.is_absolute() {
+            raw
+        } else {
+            std::env::current_dir().unwrap_or_default().join(raw)
+        }
+    };
+    let mut call = Call::with_control(args, "pdf", "pdf")?
         .bool_flag(args, "landscape", "landscape")
-        .bool_flag(args, "print-background", "printBackground")
-        .send_with(args, |body| {
-            body.get("result")
-                .and_then(|result| result.get("path"))
-                .and_then(Value::as_str)
-                .map(|path| format!("已保存：{path}"))
-                .unwrap_or_else(|| "ok".to_string())
-        })
+        .bool_flag(args, "print-background", "printBackground");
+    if let Some(pages) = args.flags.text("pages") {
+        call = call.insert("pages", Value::String(pages.to_string()));
+    }
+    if let Some(scale) = args.flags.text("scale") {
+        if let Ok(number) = scale.trim().parse::<f64>() {
+            call = call.insert("scale", json!(number));
+        }
+    }
+    if let Some(margins) = args.flags.text("margins") {
+        let parts: Vec<f64> = margins
+            .split(',')
+            .map(|item| item.trim().parse::<f64>().unwrap_or(f64::NAN))
+            .collect();
+        if parts.len() != 4 || parts.iter().any(|value| !value.is_finite()) {
+            return Err(ArgError::new("--margins 需要 t,r,b,l 四个数字"));
+        }
+        call = call.insert(
+            "margins",
+            json!({"top": parts[0], "right": parts[1], "bottom": parts[2], "left": parts[3]}),
+        );
+    }
+    call = call.set_timeout(args.timeout_ms()?.max(30_000));
+    call.send_with_mut(args, |body| {
+        let result = body.get("result").cloned().unwrap_or(Value::Null);
+        let bytes = if let Some(encoded) = result.get("base64").and_then(Value::as_str) {
+            crate::dataurl::decode_base64(encoded).unwrap_or_default()
+        } else if let Some(data_url) = result.get("dataUrl").and_then(Value::as_str) {
+            crate::dataurl::decode_base64(data_url.split_once(',').map(|(_, tail)| tail).unwrap_or(data_url))
+                .unwrap_or_default()
+        } else {
+            Vec::new()
+        };
+        if let Some(parent) = target.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        if let Err(error) = std::fs::write(&target, &bytes) {
+            let message = format!("PDF 写入失败（{}）：{error}", target.display());
+            if let Some(object) = body.as_object_mut() {
+                *object = serde_json::Map::new();
+                object.insert("ok".to_string(), Value::Bool(false));
+                object.insert(
+                    "error".to_string(),
+                    json!({"code": "E_ENV", "message": message}),
+                );
+            }
+            return message;
+        }
+        if let Some(object) = body.get_mut("result").and_then(Value::as_object_mut) {
+            object.remove("base64");
+            object.remove("dataUrl");
+            object.insert("path".to_string(), Value::String(target.display().to_string()));
+            object.insert("bytes".to_string(), Value::from(bytes.len() as u64));
+        }
+        format!("已导出 PDF：{}（{} 字节）", target.display(), bytes.len())
+    })
 }
 
 fn longshot(args: &Args) -> Result<i32, ArgError> {
@@ -331,15 +510,20 @@ fn video(args: &Args) -> Result<i32, ArgError> {
             ))
         }
     };
-    Call::with_control(args, "video", method)?
+    let mut call = Call::with_control(args, "video", method)?
         .text_flag(args, "recording", "recording")
         .text_flag(args, "quality", "quality")
         .text_flag(args, "encoder", "encoder")
         .duration_flag(args, "duration", "durationMs", 0)?
         .int_flag(args, "max-duration-ms", "maxDurationMs")?
-        .int_flag(args, "ttl", "ttlMs")?
-        .bool_flag(args, "force-frames", "forceFrames")
-        .send_with(args, |body| body.to_string())
+        .duration_flag(args, "ttl", "ttlMs", 0)?
+        .bool_flag(args, "force-frames", "forceFrames");
+    if matches!(sub, "discard" | "verify" | "fetch") {
+        if let Some(id) = args.command_args().get(1) {
+            call = call.insert("recording", Value::String(id.clone()));
+        }
+    }
+    call.send_with(args, |body| body.to_string())
 }
 
 fn record(args: &Args) -> Result<i32, ArgError> {
@@ -368,10 +552,19 @@ fn record(args: &Args) -> Result<i32, ArgError> {
             .with_usage("bridge record <子命令>"));
         }
     };
-    Call::with_control(args, "record", method)?
+    let mut call = Call::with_control(args, "record", method)?
         .text_flag(args, "recording", "recording")
-        .text_flag(args, "out", "out")
-        .send_with(args, |body| body.to_string())
+        .text_flag(args, "out", "out");
+    if sub == "start" {
+        call = call
+            .bool_flag(args, "screenshots", "screenshots")
+            .bool_flag(args, "include-agent", "includeAgent")
+            .bool_flag(args, "redact-values", "redactValues")
+            .text_flag(args, "purpose", "purpose")
+            .int_flag(args, "max-page-tokens", "maxPageTokens")?
+            .int_flag(args, "trace-version", "traceVersion")?;
+    }
+    call.send_with(args, |body| body.to_string())
 }
 
 /// `bridge record await`：等待录制结束/落盘；`--timeout` 是本次等待预算（缺省 30s），

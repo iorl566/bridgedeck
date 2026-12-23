@@ -272,6 +272,57 @@ impl TransferStore {
             .ok_or_else(|| TransferError::NotFound("transfer 不存在或已释放".to_string()))
     }
 
+    /// 把 `upload` 请求里已完成的 transferId 解析为真实 staging 路径（供扩展 chooser/CDP 使用）。
+    /// 与当前 daemon 的 `injectPaths` 同口径：校验归属会话与 finish 状态。
+    pub fn inject_paths(&self, params: &mut Value, session_id: &str) -> Result<(), TransferError> {
+        let files = params
+            .get("files")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        if !files.iter().any(|file| file.get("transferId").is_some()) {
+            return Ok(());
+        }
+        let mut paths = params
+            .get("paths")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        let entries = self.entries.lock().unwrap_or_else(|error| error.into_inner());
+        let mut resolved: Vec<(usize, String)> = Vec::new();
+        for (index, file) in files.iter().enumerate() {
+            let Some(transfer_id) = file.get("transferId").and_then(Value::as_str) else {
+                continue;
+            };
+            let entry = Self::entry_or_err(&entries, transfer_id)?;
+            if entry.session_id != session_id {
+                return Err(TransferError::State("transfer 不属于当前会话".to_string()));
+            }
+            if !entry.finished {
+                return Err(TransferError::Incomplete("transfer 尚未 finish".to_string()));
+            }
+            resolved.push((index, entry.path.display().to_string()));
+        }
+        drop(entries);
+        let mut updated_files = files;
+        for (index, path) in &resolved {
+            if let Some(object) = updated_files[*index].as_object_mut() {
+                object.insert("stagedPath".to_string(), json!(path));
+            }
+            while paths.len() <= *index {
+                paths.push(Value::Null);
+            }
+            paths[*index] = json!(path);
+        }
+        if let Some(object) = params.as_object_mut() {
+            object.insert("files".to_string(), Value::Array(updated_files));
+            if !paths.is_empty() {
+                object.insert("paths".to_string(), Value::Array(paths));
+            }
+        }
+        Ok(())
+    }
+
     /// `transfer.begin`
     pub fn begin(&self, params: &Value) -> Result<Value, TransferError> {
         let name = safe_name(params.get("name").and_then(Value::as_str).unwrap_or(""))?;

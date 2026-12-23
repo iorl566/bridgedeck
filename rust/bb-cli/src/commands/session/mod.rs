@@ -85,10 +85,16 @@ fn session(args: &Args) -> Result<i32, ArgError> {
                 .text_flag(args, "allow-domains", "allowDomains")
                 .text_flag(args, "deny-domains", "denyDomains")
                 .text_flag(args, "min-interval", "minInterval")
-                .text_flag(args, "tab", "tab")
                 .bool_flag(args, "focus", "focus")
                 .bool_flag(args, "incognito", "incognito")
                 .bool_flag(args, "share", "share");
+            if let Some(raw) = args.flags.text("tab") {
+                let tab = raw
+                    .trim()
+                    .parse::<i64>()
+                    .map_err(|_| ArgError::new(format!("--tab 需要整数，收到 \"{raw}\"")))?;
+                call = call.insert("tab", Value::from(tab));
+            }
             if args.flags.text("scope").is_none() {
                 if let Some(scope) = env_session_scope() {
                     call = call.insert("scope", Value::String(scope));
@@ -209,7 +215,71 @@ fn session(args: &Args) -> Result<i32, ArgError> {
             Call::with_control(args, "session", "session.run_log")?
                 .insert("session", Value::String(session))
                 .int_flag(args, "limit", "limit")?
-                .send_with(args, |body| body.to_string())
+                .send_with_mut(args, |body| {
+                    // 响应整形：daemon 返回 entries；对外同时提供 steps 别名，并剔除输入值字段。
+                    let Some(result) = body.get_mut("result").and_then(Value::as_object_mut) else {
+                        return String::new();
+                    };
+                    if !result.contains_key("steps") {
+                        let entries = result.get("entries").cloned().unwrap_or_else(|| json!([]));
+                        result.insert("steps".to_string(), entries);
+                    }
+                    if let Some(steps) = result.get_mut("steps").and_then(Value::as_array_mut) {
+                        for step in steps {
+                            if let Some(object) = step.as_object_mut() {
+                                object.remove("value");
+                                object.remove("inputValue");
+                                if let Some(target) = object.get_mut("target").and_then(Value::as_object_mut) {
+                                    target.remove("value");
+                                }
+                            }
+                        }
+                    }
+                    let steps = result
+                        .get("steps")
+                        .and_then(Value::as_array)
+                        .cloned()
+                        .unwrap_or_default();
+                    if steps.is_empty() {
+                        return "（该会话没有可记录的步骤）".to_string();
+                    }
+                    let rows: Vec<Vec<String>> = steps
+                        .iter()
+                        .enumerate()
+                        .map(|(index, step)| {
+                            let kind = step.get("kind").and_then(Value::as_str).unwrap_or("");
+                            let method = step.get("method").and_then(Value::as_str).unwrap_or("");
+                            let target = if kind == "navigate" {
+                                format!(
+                                    "{}{}{}",
+                                    step.get("origin").and_then(Value::as_str).unwrap_or(""),
+                                    step.get("path").and_then(Value::as_str).unwrap_or(""),
+                                    if step.get("dropped_query").and_then(Value::as_bool) == Some(true) {
+                                        "?…"
+                                    } else {
+                                        ""
+                                    }
+                                )
+                            } else {
+                                step.get("target")
+                                    .map(Value::to_string)
+                                    .unwrap_or_else(|| "null".to_string())
+                            };
+                            vec![
+                                (index + 1).to_string(),
+                                kind.to_string(),
+                                method.to_string(),
+                                target,
+                                if step.get("ok").and_then(Value::as_bool) == Some(false) {
+                                    "no".to_string()
+                                } else {
+                                    "yes".to_string()
+                                },
+                            ]
+                        })
+                        .collect();
+                    crate::format::render_table(&["#", "kind", "method", "target", "ok"], &rows)
+                })
         }
         "pause" | "resume" => {
             let session = session_arg(args, rest)
@@ -221,18 +291,57 @@ fn session(args: &Args) -> Result<i32, ArgError> {
                     format!("session 已{}", if sub == "pause" { "暂停" } else { "恢复" })
                 })
         }
-        "rebind" => Call::with_control(args, "session", "session.rebind")?
-            .text_flag(args, "session", "session")
-            .send_with(args, |body| body.to_string()),
+        "rebind" => {
+            let mut call = Call::with_control(args, "session", "session.rebind")?
+                .text_flag(args, "session", "session");
+            if let Some(raw) = args.flags.text("tab") {
+                let tab_id = raw
+                    .trim()
+                    .parse::<i64>()
+                    .map_err(|_| ArgError::new(format!("--tab 需要整数，收到 \"{raw}\"")))?;
+                // Agent 窗口标签页已由活动会话持有：禁止重绑（E_FORBIDDEN）。
+                let held = crate::rpc::call("session.list", &json!({}), args.timeout_ms()?)
+                    .ok()
+                    .and_then(|body| {
+                        body.pointer("/result/sessions")
+                            .and_then(Value::as_array)
+                            .map(|items| {
+                                items.iter().any(|item| {
+                                    item.get("tabId").and_then(Value::as_i64) == Some(tab_id)
+                                })
+                            })
+                    })
+                    .unwrap_or(false);
+                if held {
+                    let message =
+                        "不能把会话重绑到 Agent 窗口标签页（该 tab 已由活动会话持有；需要用户标签页）";
+                    if args.json {
+                        output::emit_daemon_failure(
+                            "session",
+                            &json!({"ok": false, "error": {"code": "E_FORBIDDEN", "message": message}}),
+                        );
+                    } else {
+                        eprintln!("错误 E_FORBIDDEN: {message}");
+                    }
+                    return Ok(1);
+                }
+                call = call.insert("tab", Value::from(tab_id));
+            }
+            call.send_with(args, |body| body.to_string())
+        }
         "control" => {
-            let mode = args
-                .flags
-                .text("mode")
-                .or_else(|| rest.first().map(String::as_str))
-                .ok_or_else(|| ArgError::new("session control 需要 --mode <exclusive|open>"))?;
-            Call::with_control(args, "session", "session.control_mode")?
-                .insert("mode", Value::String(mode.to_string()))
-                .send_with(args, |body| body.to_string())
+            let session = session_arg(args, rest)
+                .ok_or_else(|| ArgError::new("缺少会话 id（--session 或位置参数）"))?;
+            if let Some(mode) = args.flags.text("mode") {
+                Call::with_control(args, "session", "session.control_mode")?
+                    .insert("session", Value::String(session))
+                    .insert("mode", Value::String(mode.to_string()))
+                    .send_with(args, |body| body.to_string())
+            } else {
+                Call::with_control(args, "session", "session.control_status")?
+                    .insert("session", Value::String(session))
+                    .send_with(args, |body| body.to_string())
+            }
         }
         "claim-control" => {
             let session = session_arg(args, rest).ok_or_else(|| {
@@ -243,7 +352,7 @@ fn session(args: &Args) -> Result<i32, ArgError> {
             Call::with_control(args, "session", "session.claim_control")?
                 .insert("session", Value::String(session))
                 .text_flag(args, "control-policy", "controlPolicy")
-                .text_flag(args, "lease", "lease")
+                .duration_flag(args, "lease", "leaseMs", 60_000)?
                 .int_flag(args, "expect-epoch", "expectEpoch")?
                 .send_with(args, |body| body.to_string())
         }
@@ -256,10 +365,22 @@ fn session(args: &Args) -> Result<i32, ArgError> {
                 .int_flag(args, "expect-epoch", "expectEpoch")?
                 .send_with(args, |body| body.to_string())
         }
-        "handoff" => Call::with_control(args, "session", "session.handoff")?
-            .text_flag(args, "session", "session")
-            .text_flag(args, "to", "to")
-            .send_with(args, |body| body.to_string()),
+        "handoff" => {
+            let session = session_arg(args, rest)
+                .or_else(|| args.flags.text("session").map(str::to_string))
+                .ok_or_else(|| ArgError::new("session handoff 需要 <sessionId>"))?;
+            let target = args
+                .flags
+                .text("to")
+                .or_else(|| rest.get(1).map(String::as_str))
+                .ok_or_else(|| ArgError::new("session handoff 需要 --to <targetSession>"))?;
+            Call::with_control(args, "session", "session.handoff")?
+                .insert("session", Value::String(session))
+                .insert("to", Value::String(target.to_string()))
+                .insert("target", Value::String(target.to_string()))
+                .duration_flag(args, "lease", "leaseMs", 0)?
+                .send_with(args, |body| body.to_string())
+        }
         other => Err(ArgError::with_code(
             "E_BAD_SUBCOMMAND",
             format!("bridge session 没有子命令 \"{other}\""),
@@ -317,40 +438,117 @@ fn tab(args: &Args) -> Result<i32, ArgError> {
             }
         }
     }
-    let method: &'static str = match sub {
-        "list" => "tab.list",
-        "new" => "tab.new",
-        "close" => "tab.close",
-        "select" => "tab.select",
-        "move" => "tab.move",
-        "borrow" => "tab.borrow",
-        "return" => "tab.return",
-        "cleanup" => "tab.cleanup",
-        "alias" | "aliases" => "tab.alias",
-        "policy" => "tab.policy",
-        other => {
-            return Err(ArgError::with_code(
-                "E_BAD_SUBCOMMAND",
-                format!("bridge tab 没有子命令 \"{other}\""),
-            ))
-        }
+    let rest = args.command_args();
+    let positional = |index: usize| rest.get(index).map(String::as_str);
+    let tab_id = || -> Result<i64, ArgError> {
+        let raw = positional(1)
+            .map(str::to_string)
+            .or_else(|| args.flags.text("tab").map(str::to_string))
+            .ok_or_else(|| ArgError::new("tab 需要 <tabId>"))?;
+        raw.parse::<i64>()
+            .map_err(|_| ArgError::new(format!("<tabId> 需要整数，收到 \"{raw}\"")))
     };
-    let mut call = Call::with_control(args, "tab", method)?
-        .text_flag(args, "tab", "tab")
-        .text_flag(args, "name", "name")
-        .text_flag(args, "alias", "alias")
-        .text_flag(args, "to-window", "toWindow")
-        .int_flag(args, "index", "index")?
-        .int_flag(args, "window-id", "windowId")?
-        .bool_flag(args, "focus", "focus")
-        .bool_flag(args, "share", "share");
-    if sub == "list" {
-        call = call.subcommand("list");
+    match sub {
+        "list" => {
+            let scope = args
+                .flags
+                .text("scope")
+                .map(str::to_string)
+                .unwrap_or_else(|| "agent".to_string());
+            let mut call = Call::with_control(args, "tab", "tab.list")?
+                .insert("scope", Value::String(scope))
+                .text_flag(args, "browser", "browser")
+                .subcommand("list");
+            call = call;
+            call.send_with(args, |body| body.to_string())
+        }
+        "new" => {
+            let mut call = Call::with_control(args, "tab", "tab.new")?
+                .bool_flag(args, "focus", "focus")
+                .bool_flag(args, "window", "newWindow")
+                .bool_flag(args, "read-only", "readOnly")
+                .bool_flag(args, "keep-open", "keepOpen")
+                .text_flag(args, "group", "group")
+                .text_flag(args, "alias", "alias")
+                .text_flag(args, "allow-origins", "allowedOrigins");
+            if let Some(url) = positional(1) {
+                call = call.insert("url", Value::String(url.to_string()));
+            }
+            call.send_with(args, |body| body.to_string())
+        }
+        "close" | "select" | "move" | "borrow" | "return" => {
+            let id = tab_id()?;
+            let method: &'static str = match sub {
+                "close" => "tab.close",
+                "select" => "tab.select",
+                "move" => "tab.move",
+                "borrow" => "tab.borrow",
+                _ => "tab.return",
+            };
+            let mut call = Call::with_control(args, "tab", method)?.insert("tabId", Value::from(id));
+            match sub {
+                "move" => {
+                    let raw = args
+                        .flags
+                        .text("to-window")
+                        .ok_or_else(|| ArgError::new("tab move 需要 --to-window <windowId>"))?;
+                    let window = raw.trim().parse::<i64>().map_err(|_| {
+                        ArgError::new(format!("--to-window 需要整数，收到 \"{raw}\""))
+                    })?;
+                    call = call.insert("windowId", Value::from(window));
+                }
+                "borrow" => {
+                    call = call.duration_flag(
+                        args,
+                        "confirmation-timeout",
+                        "confirmationTimeoutMs",
+                        60_000,
+                    )?;
+                }
+                _ => {}
+            }
+            call.send_with(args, |body| body.to_string())
+        }
+        "cleanup" => {
+            let dry_run = args.flags.enabled("dry-run") || !args.flags.enabled("yes");
+            let call = Call::with_control(args, "tab", "tab.cleanup")?
+                .duration_flag(args, "idle-ms", "idleMs", 600_000)?
+                .insert("dryRun", Value::Bool(dry_run));
+            call.send_with(args, |body| body.to_string())
+        }
+        "alias" => {
+            let alias = positional(2)
+                .or_else(|| args.flags.text("alias"))
+                .ok_or_else(|| ArgError::new("tab alias 需要 <alias>"))?;
+            let clear = args.flags.enabled("clear");
+            let mut call = Call::with_control(args, "tab", "tab.alias")?
+                .insert("action", Value::String(if clear { "clear" } else { "set" }.to_string()))
+                .insert("alias", Value::String(alias.to_string()));
+            if !clear {
+                call = call.insert("tabId", Value::from(tab_id()?));
+            }
+            call.send_with(args, |body| body.to_string())
+        }
+        "aliases" => {
+            let call = Call::with_control(args, "tab", "tab.alias")?
+                .insert("action", Value::String("list".to_string()))
+                .subcommand("aliases");
+            call.send_with(args, |body| body.to_string())
+        }
+        "policy" => {
+            let call = Call::with_control(args, "tab", "tab.policy")?
+                .insert("tabId", Value::from(tab_id()?))
+                .bool_flag(args, "read-only", "readOnly")
+                .bool_flag(args, "keep-open", "keepOpen")
+                .bool_flag(args, "clear", "clear")
+                .text_flag(args, "allow-origins", "allowedOrigins");
+            call.send_with(args, |body| body.to_string())
+        }
+        other => Err(ArgError::with_code(
+            "E_BAD_SUBCOMMAND",
+            format!("bridge tab 没有子命令 \"{other}\""),
+        )),
     }
-    if let Some(tab) = args.command_args().get(1) {
-        call = call.insert("tab", Value::String(tab.clone()));
-    }
-    call.send_with(args, |body| body.to_string())
 }
 
 fn window(args: &Args) -> Result<i32, ArgError> {

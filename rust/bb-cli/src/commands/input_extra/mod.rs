@@ -247,17 +247,96 @@ fn emulate(args: &Args) -> Result<i32, ArgError> {
             "emulate 至少给一个参数（--width/--timezone/--geolocation/--reset 等）",
         ));
     }
-    let call = Call::with_control(args, "emulate", "emulate")?
-        .text_flag(args, "device", "device")
-        .int_flag(args, "width", "width")?
-        .int_flag(args, "height", "height")?
-        .int_flag(args, "dpr", "dpr")?
-        .text_flag(args, "ua", "ua")
-        .text_flag(args, "touch", "touch")
-        .text_flag(args, "timezone", "timezone")
-        .text_flag(args, "locale", "locale")
-        .bool_flag(args, "reset", "reset")
-        .target_optional(args, 0)?;
+    let device = args.flags.text("device");
+    let preset: Option<(u64, u64, f64, bool, &str)> = match device {
+        None => None,
+        Some("iphone-14") => Some((390, 844, 3.0, true, "Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15")),
+        Some("iphone-14-pro-max") => Some((430, 932, 3.0, true, "Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15")),
+        Some("iphone-se") => Some((375, 667, 2.0, true, "Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X) AppleWebKit/605.1.15")),
+        Some("pixel-7") => Some((412, 915, 2.625, true, "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36")),
+        Some("galaxy-s23") => Some((360, 780, 3.0, true, "Mozilla/5.0 (Linux; Android 13; SM-S911B) AppleWebKit/537.36")),
+        Some("ipad-mini") => Some((768, 1024, 2.0, true, "Mozilla/5.0 (iPad; CPU OS 16_0 like Mac OS X) AppleWebKit/605.1.15")),
+        Some("galaxy-tab-s8") => Some((800, 1280, 2.0, true, "Mozilla/5.0 (Linux; Android 13; SM-X700) AppleWebKit/537.36")),
+        Some(other) => return Err(ArgError::new(format!("未知 --device：{other}"))),
+    };
+    let width = match args.flags.text("width") {
+        Some(raw) => Some(raw.trim().parse::<u64>().map_err(|_| ArgError::new("--width 需要 ≥1 的整数"))?),
+        None => preset.map(|item| item.0),
+    };
+    let height = match args.flags.text("height") {
+        Some(raw) => Some(raw.trim().parse::<u64>().map_err(|_| ArgError::new("--height 需要 ≥1 的整数"))?),
+        None => preset.map(|item| item.1),
+    };
+    if width.is_some() != height.is_some() {
+        return Err(ArgError::new("--width 与 --height 需要同时给"));
+    }
+    let mut call = Call::with_control(args, "emulate", "emulate")?;
+    if let (Some(width), Some(height)) = (width, height) {
+        let mut viewport = serde_json::Map::new();
+        viewport.insert("width".to_string(), json!(width));
+        viewport.insert("height".to_string(), json!(height));
+        let dpr = if let Some(raw) = args.flags.text("dpr") {
+            Some(raw.trim().parse::<f64>().map_err(|_| ArgError::new("--dpr 需要正数"))?)
+        } else {
+            preset.map(|item| item.2)
+        };
+        if let Some(dpr) = dpr.filter(|value| value.is_finite() && *value > 0.0) {
+            viewport.insert("deviceScaleFactor".to_string(), json!(dpr));
+        }
+        if args.flags.enabled("mobile") || preset.is_some_and(|item| item.3) {
+            viewport.insert("mobile".to_string(), json!(true));
+        }
+        call = call.insert("viewport", Value::Object(viewport));
+    }
+    let ua = args
+        .flags
+        .text("ua")
+        .map(str::to_string)
+        .or_else(|| preset.map(|item| item.4.to_string()));
+    if let Some(ua) = ua.filter(|value| !value.is_empty()) {
+        call = call.insert("userAgent", Value::String(ua));
+    }
+    if let Some(language) = args.flags.text("accept-language") {
+        call = call.insert("acceptLanguage", Value::String(language.to_string()));
+    }
+    if args.flags.enabled("touch") {
+        call = call.insert("touch", Value::Bool(true));
+    }
+    if args.flags.enabled("no-touch") {
+        call = call.insert("touch", Value::Bool(false));
+    }
+    if let Some(points) = args.flags.text("max-touch-points") {
+        let points = points
+            .trim()
+            .parse::<u64>()
+            .map_err(|_| ArgError::new("--max-touch-points 需要 1–10 的整数"))?;
+        if !(1..=10).contains(&points) {
+            return Err(ArgError::new("--max-touch-points 需要 1–10 的整数"));
+        }
+        call = call.insert("maxTouchPoints", Value::from(points));
+    }
+    if let Some(timezone) = args.flags.text("timezone") {
+        call = call.insert("timezone", Value::String(timezone.to_string()));
+    }
+    if let Some(locale) = args.flags.text("locale") {
+        call = call.insert("locale", Value::String(locale.to_string()));
+    }
+    if let Some(raw) = args.flags.text("geolocation") {
+        let parts: Vec<f64> = raw
+            .split(',')
+            .map(|item| item.trim().parse::<f64>().unwrap_or(f64::NAN))
+            .collect();
+        if parts.len() < 2 || parts.iter().any(|value| !value.is_finite()) {
+            return Err(ArgError::new("--geolocation 需要 \"<lat>,<lon>\""));
+        }
+        call = call.insert(
+            "geolocation",
+            json!({"latitude": parts[0], "longitude": parts[1]}),
+        );
+    }
+    if args.flags.enabled("reset") || args.flags.enabled("off") {
+        call = call.insert("reset", Value::Bool(true));
+    }
     call.send_with(args, |body| body.to_string())
 }
 

@@ -12,6 +12,7 @@
 //! 这样多个 owner 可以并行改不同目录，不会在 `main.rs` / `lib.rs` 上产生写冲突。
 
 pub mod common;
+pub mod debug;
 
 pub mod flows;
 pub mod input;
@@ -19,6 +20,7 @@ pub mod input_extra;
 pub mod inspect;
 pub mod media;
 pub mod nav;
+pub mod recipe;
 pub mod session;
 pub mod state_ops;
 pub mod wait;

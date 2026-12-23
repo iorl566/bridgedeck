@@ -495,6 +495,7 @@ fn register_and_ack(
     let info = json!({
         "instanceId": instance_id,
         "browser": browser,
+        "protocol": message.get("protocol").cloned().unwrap_or(json!("2.0")),
         "browserVersion": message.get("browserVersion").cloned().unwrap_or(json!("")),
         "extVersion": message.get("extVersion").cloned().unwrap_or(json!("")),
         "userAgent": message.get("userAgent").cloned().unwrap_or(json!("")),

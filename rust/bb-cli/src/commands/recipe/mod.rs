@@ -1,16 +1,16 @@
-//! `recipe`：本地 recipe 存储与草稿（P7）。
+//! `recipe`：本地配方存储、人工审批、参数替换与回放编排。
 //!
-//! 对齐 Node `lib/recipe-store.mjs` + `cli/commands/recipe.mjs` 的本地子集：
 //! - 目录：`<home>/recipes`；
 //! - `list` / `show` / `save`（--file）/ `rm` / `approve`（--confirm-human）/
-//!    `draft`（--name/--session，从 `session.run_log` 生成草稿并落库）；
-//! - 审批语义：`approved:false` 草稿不能执行；approve 绑定 `stepsHash` 与过期时间。
+//!    `draft`（--name/--session，从 `session.run_log` 生成草稿并落库）/
+//!    `run`（审批闸门 → 参数替换 → 逐步 RPC → 报告落盘）；
+//! - 审批语义：`approved:false` 草稿不能执行；approve 绑定 `stepsHash`、`contentHash`
+//!    与 `expiresAt`，run 前重新计算并校验；只读配方免审批；
+//! - 草稿规则：只映射**可回放且不依赖输入值**的步骤
+//!    （navigate/reload/back/forward、click/hover/focus 的 selector/text/name），
+//!    需要输入值的动作（fill/press/select/drag/wheel…）跳过并给出原因。
 //!
-//! `draft` 规则对齐 Node `recipe-draft.mjs`：只映射**可回放且不依赖输入值**的步骤
-//! （navigate/reload/back/forward、click/hover/focus 的 selector/text/name），
-//! 需要输入值的动作（fill/press/select/drag/wheel…）跳过并给出原因。
-//!
-//! 未实现（明确报 `E_UNSUPPORTED_CAPABILITY`）：`recipe run`（引擎/参数替换/恢复策略）。
+//! 存储/审批类失败按业务失败处理（退出码 1），参数错误与人类闸门声明失败仍为退出码 2。
 
 use std::path::{Path, PathBuf};
 
@@ -21,6 +21,30 @@ use crate::output;
 
 const RECIPE_TTL_MS: i64 = 24 * 60 * 60 * 1000;
 const MAX_STEPS: usize = 100;
+const RECIPE_USAGE: &str = "bridge recipe 需要子命令：list|show|save|draft|approve|run|rm";
+
+/// 存储/审批类失败是业务失败（退出码 1），不是参数错误。
+fn is_business_failure(code: &str) -> bool {
+    matches!(
+        code,
+        "E_NOT_FOUND"
+            | "E_BAD_JSON"
+            | "E_BAD_ARG"
+            | "E_RECIPE_NOT_APPROVED"
+            | "E_RECIPE_EXPIRED"
+            | "E_RECIPE_CHANGED"
+            | "E_RECIPE_LOCKED"
+            | "E_RECIPE_DRAFT_EMPTY"
+    )
+}
+
+fn emit_business_failure(args: &Args, error: &ArgError) {
+    if args.json {
+        output::emit_arg_failure(Some("recipe"), error);
+    } else {
+        output::print_text_error(error.code, &error.message);
+    }
+}
 
 pub fn run(args: &Args) -> Result<i32, ArgError> {
     let sub = args
@@ -29,7 +53,7 @@ pub fn run(args: &Args) -> Result<i32, ArgError> {
         .map(|value| value.to_string())
         .unwrap_or_default();
     let dir = recipe_dir();
-    match sub.as_str() {
+    let result = match sub.as_str() {
         "list" => list(args, &dir),
         "show" => show(args, &dir),
         "save" => save(args, &dir),
@@ -40,23 +64,30 @@ pub fn run(args: &Args) -> Result<i32, ArgError> {
         "diff" => diff(args),
         "validate" => validate_command(args, &dir),
         other => {
-            Err(ArgError::with_code(
+            return Err(ArgError::with_code(
                 "E_BAD_SUBCOMMAND",
                 if other.is_empty() {
-                    "bridge recipe 需要子命令（可用 list|show|save|draft|approve|rm）".to_string()
+                    RECIPE_USAGE.to_string()
                 } else {
-                    format!("bridge recipe 没有子命令 \"{other}\"（可用 list|show|save|draft|approve|rm）")
+                    format!("bridge recipe 没有子命令 \"{other}\"（{RECIPE_USAGE}）")
                 },
             ))
         }
+    };
+    match result {
+        Err(error) if is_business_failure(error.code) => {
+            emit_business_failure(args, &error);
+            Ok(1)
+        }
+        other => other,
     }
 }
 
-fn recipe_dir() -> PathBuf {
+pub(crate) fn recipe_dir() -> PathBuf {
     bb_client::discovery::resolve_home().join("recipes")
 }
 
-fn sanitize_name(name: &str) -> Result<String, ArgError> {
+pub(crate) fn sanitize_name(name: &str) -> Result<String, ArgError> {
     let safe: String = name
         .chars()
         .map(|character| {
@@ -74,7 +105,7 @@ fn sanitize_name(name: &str) -> Result<String, ArgError> {
     Ok(safe)
 }
 
-fn recipe_path(dir: &Path, name: &str) -> Result<PathBuf, ArgError> {
+pub(crate) fn recipe_path(dir: &Path, name: &str) -> Result<PathBuf, ArgError> {
     Ok(dir.join(format!("{}.json", sanitize_name(name)?)))
 }
 
@@ -217,13 +248,32 @@ fn show(args: &Args, dir: &Path) -> Result<i32, ArgError> {
     Ok(0)
 }
 
-fn read_recipe(path: &Path) -> Result<Value, ArgError> {
+pub(crate) fn read_recipe(path: &Path) -> Result<Value, ArgError> {
     let text = std::fs::read_to_string(path).map_err(|_| {
         ArgError::with_code("E_NOT_FOUND", format!("recipe 不存在：{}", path.display()))
     })?;
     serde_json::from_str(&text).map_err(|error| {
         ArgError::with_code("E_BAD_JSON", format!("recipe 不是合法 JSON：{error}"))
     })
+}
+
+/// 保存时推断模型版本：显式 `version` 优先；声明了 params/policy/safety 的配方记为 v2。
+fn inferred_version(input: &Value) -> u64 {
+    if let Some(version) = input.get("version").and_then(Value::as_u64) {
+        return version;
+    }
+    let declares_v2 = ["params", "policy", "safety"].iter().any(|key| match input.get(*key) {
+        None | Some(Value::Null) => false,
+        Some(Value::Bool(false)) => false,
+        Some(Value::String(text)) => !text.is_empty(),
+        Some(Value::Number(number)) => number.as_f64() != Some(0.0),
+        Some(_) => true,
+    });
+    if declares_v2 {
+        2
+    } else {
+        1
+    }
 }
 
 fn save(args: &Args, dir: &Path) -> Result<i32, ArgError> {
@@ -253,11 +303,19 @@ fn save(args: &Args, dir: &Path) -> Result<i32, ArgError> {
         "name".to_string(),
         json!(input.get("name").and_then(Value::as_str).unwrap_or(&name)),
     );
+    let version = inferred_version(&input);
+    if version > 1 {
+        recipe.insert("version".to_string(), json!(version));
+    }
     recipe.insert("steps".to_string(), Value::Array(steps.clone()));
-    recipe.insert(
-        "params".to_string(),
-        input.get("params").cloned().unwrap_or(json!([])),
-    );
+    if let Some(params) = input.get("params") {
+        recipe.insert("params".to_string(), params.clone());
+    }
+    for key in ["policy", "safety", "source"] {
+        if let Some(value) = input.get(key) {
+            recipe.insert(key.to_string(), value.clone());
+        }
+    }
     if let Some(description) = input.get("description").and_then(Value::as_str) {
         recipe.insert("description".to_string(), json!(description));
     }
@@ -310,8 +368,9 @@ fn approve(args: &Args, dir: &Path) -> Result<i32, ArgError> {
     if !args.flags.enabled("confirm-human") {
         return Err(ArgError::with_code(
             "E_HUMAN_GATE",
-            "recipe approve 只能由人类执行：请加 --confirm-human（先 recipe show 人工看步骤）",
-        ));
+            "recipe approve 只能由人类执行：请加 --confirm-human",
+        )
+        .with_hint("先 bridge recipe show <name> 人工看步骤，再 bridge recipe approve <name> --confirm-human"));
     }
     let path = recipe_path(dir, &name)?;
     let mut recipe = read_recipe(&path)?;
@@ -325,15 +384,14 @@ fn approve(args: &Args, dir: &Path) -> Result<i32, ArgError> {
     recipe["approved"] = json!(true);
     recipe["approvedAt"] = json!(now_ms());
     recipe["approver"] = json!(approver);
+    recipe["approverHost"] = json!(
+        std::env::var("COMPUTERNAME")
+            .or_else(|_| std::env::var("HOSTNAME"))
+            .unwrap_or_default()
+    );
     recipe["stepsHash"] = json!(steps_hash(&steps));
+    recipe["contentHash"] = json!(recipe_content_hash(&recipe));
     recipe["expiresAt"] = json!(now_ms() + RECIPE_TTL_MS);
-    recipe["contentHash"] = json!(steps_hash(&json!({
-        "version": recipe.get("version").cloned().unwrap_or(json!(1)),
-        "steps": steps,
-        "params": recipe.get("params").cloned().unwrap_or(Value::Null),
-        "policy": recipe.get("policy").cloned().unwrap_or(Value::Null),
-        "safety": recipe.get("safety").cloned().unwrap_or(Value::Null),
-    })));
     write_json_atomic(&path, &recipe)?;
     if args.json {
         output::emit_page_success(
@@ -346,7 +404,7 @@ fn approve(args: &Args, dir: &Path) -> Result<i32, ArgError> {
     Ok(0)
 }
 
-/// `recipe draft`：读 `session.run_log` → 草稿步骤（Node `recipe-draft.mjs` 规则）。
+/// `recipe draft`：读 `session.run_log` → 草稿步骤（只保留可回放、不依赖输入值的动作）。
 fn draft(args: &Args, dir: &Path) -> Result<i32, ArgError> {
     let name = args
         .flags
@@ -407,6 +465,7 @@ fn draft(args: &Args, dir: &Path) -> Result<i32, ArgError> {
         .clamp(1, 200);
     let run_log = body
         .pointer("/result/entries")
+        .or_else(|| body.pointer("/result/steps"))
         .and_then(Value::as_array)
         .cloned()
         .unwrap_or_default();
@@ -493,7 +552,7 @@ fn draft(args: &Args, dir: &Path) -> Result<i32, ArgError> {
     Ok(0)
 }
 
-/// 只读（幂等）方法集合：全只读 recipe 免审批（对齐 Node recipeRisk 的 safe 语义）。
+/// 只读（幂等）方法集合：整条配方都是这些方法时免审批。
 fn is_read_only_method(method: &str) -> bool {
     matches!(
         method,
@@ -533,7 +592,54 @@ fn recipe_is_safe(steps: &[Value]) -> bool {
     })
 }
 
-/// 递归替换 `{{key}}`（与 Node `substituteParams` 同语义）。
+/// 审批闸门：只读配方直接放行；风险配方按「未审批 → 过期 → 内容变更」顺序校验。
+/// 返回 `(错误码, 消息)`，由调用方决定以业务失败收尾还是转成参数错误。
+pub(crate) fn approval_gate(recipe: &Value) -> Result<(), (&'static str, String)> {
+    let steps = recipe
+        .get("steps")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    if recipe_is_safe(&steps) {
+        return Ok(());
+    }
+    let approved = recipe.get("approved").and_then(Value::as_bool) == Some(true);
+    let approved_at = recipe.get("approvedAt").and_then(Value::as_i64);
+    let expires_at = recipe.get("expiresAt").and_then(Value::as_i64);
+    let steps_hash = recipe.get("stepsHash").and_then(Value::as_str);
+    if !approved || approved_at.is_none() || expires_at.is_none() || steps_hash.is_none() {
+        return Err((
+            "E_RECIPE_NOT_APPROVED",
+            "recipe 未审批或审批字段不完整：请人类执行 bridge recipe approve <name> --confirm-human"
+                .to_string(),
+        ));
+    }
+    if now_ms() > expires_at.unwrap_or(0) {
+        return Err((
+            "E_RECIPE_EXPIRED",
+            "recipe 审批已过期（24 小时），请重新审批：bridge recipe approve <name> --confirm-human"
+                .to_string(),
+        ));
+    }
+    if steps_hash != Some(recipe_steps_hash(&Value::Array(steps)).as_str()) {
+        return Err((
+            "E_RECIPE_CHANGED",
+            "recipe 审批后内容已变更，请重新审批：bridge recipe approve <name> --confirm-human"
+                .to_string(),
+        ));
+    }
+    if let Some(content_hash) = recipe.get("contentHash").and_then(Value::as_str) {
+        if !content_hash.is_empty() && content_hash != recipe_content_hash(recipe) {
+            return Err((
+                "E_RECIPE_CHANGED",
+                "recipe 审批后参数/失败策略已变更，请重新审批".to_string(),
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// 递归替换 `{{key}}`；缺失参数属于业务失败（`E_BAD_ARG`）。
 fn substitute_params(
     value: &Value,
     params: &std::collections::HashMap<String, String>,
@@ -551,9 +657,12 @@ fn substitute_params(
                 };
                 let key = rest[start + 2..start + end].trim();
                 let Some(value) = params.get(key) else {
-                    return Err(ArgError::new(format!(
-                        "recipe 缺少参数 {{{{{key}}}}}（用 --param {key}=值 传入）"
-                    )));
+                    return Err(ArgError::with_code(
+                        "E_BAD_ARG",
+                        format!(
+                            "recipe 缺少参数 {{{{{key}}}}}（用 --param {key}=值 传入）"
+                        ),
+                    ));
                 };
                 output.push_str(value);
                 rest = &rest[start + end + 2..];
@@ -620,9 +729,6 @@ fn run_recipe(args: &Args, dir: &Path) -> Result<i32, ArgError> {
         .and_then(Value::as_array)
         .cloned()
         .unwrap_or_default();
-    if steps.is_empty() {
-        return Err(ArgError::new("recipe 需要非空 steps 数组"));
-    }
     let (errors, _warnings) = validate_steps(&steps);
     if let Some(first) = errors.first() {
         return Err(ArgError::with_code(
@@ -631,38 +737,8 @@ fn run_recipe(args: &Args, dir: &Path) -> Result<i32, ArgError> {
         ));
     }
     let safe = recipe_is_safe(&steps);
-    if !safe {
-        // 与 Node assertRunnable 同序：未审批 → 过期 → 变更。
-        let approved = recipe.get("approved").and_then(Value::as_bool) == Some(true);
-        let approved_at = recipe.get("approvedAt").and_then(Value::as_i64);
-        let expires_at = recipe.get("expiresAt").and_then(Value::as_i64);
-        let steps_hash = recipe.get("stepsHash").and_then(Value::as_str);
-        if !approved || approved_at.is_none() || expires_at.is_none() || steps_hash.is_none() {
-            return Err(ArgError::with_code(
-                "E_RECIPE_NOT_APPROVED",
-                "recipe 未审批或审批字段不完整：请人类执行 bridge recipe approve <name> --confirm-human",
-            ));
-        }
-        if now_ms() > expires_at.unwrap_or(0) {
-            return Err(ArgError::with_code(
-                "E_RECIPE_EXPIRED",
-                "recipe 审批已过期（24 小时），请重新审批：bridge recipe approve <name> --confirm-human",
-            ));
-        }
-        if steps_hash != Some(recipe_steps_hash(&Value::Array(steps.clone())).as_str()) {
-            return Err(ArgError::with_code(
-                "E_RECIPE_CHANGED",
-                "recipe 审批后内容已变更，请重新审批：bridge recipe approve <name> --confirm-human",
-            ));
-        }
-        if let Some(content_hash) = recipe.get("contentHash").and_then(Value::as_str) {
-            if !content_hash.is_empty() && content_hash != recipe_content_hash(&recipe) {
-                return Err(ArgError::with_code(
-                    "E_RECIPE_CHANGED",
-                    "recipe 审批后参数/失败策略已变更，请重新审批",
-                ));
-            }
-        }
+    if let Err((code, message)) = approval_gate(&recipe) {
+        return Err(ArgError::with_code(code, message));
     }
     let params = args
         .flags
@@ -742,7 +818,7 @@ fn run_recipe(args: &Args, dir: &Path) -> Result<i32, ArgError> {
     let lock_path = dir.join(format!("{}.lock", sanitize_name(&name)?));
     if lock_path.exists() {
         return Err(ArgError::with_code(
-            "E_RECIPE_BUSY",
+            "E_RECIPE_LOCKED",
             format!("recipe {name} 正在运行（锁 {}）", lock_path.display()),
         ));
     }
@@ -1858,6 +1934,62 @@ mod tests {
             .warnings
             .iter()
             .any(|warning| warning.contains("截断")));
+    }
+
+    fn approved_recipe() -> Value {
+        let steps = json!([{"method": "click", "params": {"selector": "#go"}}]);
+        let mut recipe = json!({
+            "name": "risky",
+            "steps": steps,
+            "params": [],
+            "approved": true,
+            "approvedAt": now_ms(),
+            "approver": "unit",
+            "stepsHash": null,
+            "expiresAt": now_ms() + RECIPE_TTL_MS,
+        });
+        recipe["stepsHash"] = json!(recipe_steps_hash(&recipe["steps"]));
+        recipe["contentHash"] = json!(recipe_content_hash(&recipe));
+        recipe
+    }
+
+    #[test]
+    fn approval_gate_checks_approval_expiry_and_content() {
+        let safe = json!({"steps": [{"method": "observe", "params": {}}]});
+        assert!(approval_gate(&safe).is_ok(), "只读配方免审批");
+
+        let unapproved = json!({"steps": [{"method": "click", "params": {}}]});
+        assert_eq!(
+            approval_gate(&unapproved).expect_err("未审批").0,
+            "E_RECIPE_NOT_APPROVED"
+        );
+
+        let approved = approved_recipe();
+        assert!(approval_gate(&approved).is_ok(), "审批字段完整且未过期");
+
+        let mut expired = approved.clone();
+        expired["expiresAt"] = json!(now_ms() - 1);
+        assert_eq!(
+            approval_gate(&expired).expect_err("过期").0,
+            "E_RECIPE_EXPIRED"
+        );
+
+        let mut tampered = approved.clone();
+        tampered["steps"]
+            .as_array_mut()
+            .expect("steps")
+            .push(json!({"method": "click", "params": {"selector": "#other"}}));
+        assert_eq!(
+            approval_gate(&tampered).expect_err("步骤被篡改").0,
+            "E_RECIPE_CHANGED"
+        );
+
+        let mut policy_changed = approved;
+        policy_changed["policy"] = json!({"onError": "continue"});
+        assert_eq!(
+            approval_gate(&policy_changed).expect_err("策略被篡改").0,
+            "E_RECIPE_CHANGED"
+        );
     }
 }
 

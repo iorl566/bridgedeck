@@ -23,7 +23,6 @@ mod exec_cmd;
 mod install_skill;
 mod lease_cli;
 mod mcp_install;
-mod recipe_cmd;
 mod tables;
 mod update_cmd;
 mod update_install;
@@ -46,7 +45,6 @@ pub fn dispatch(args: &Args) -> Option<Result<i32, ArgError>> {
         "webmcp" => webmcp(args),
         "diagnose" => diagnose(args),
         "mcp" => mcp_passthrough(),
-        "recipe" => recipe_cmd::run(args),
         "install-skill" => install_skill::run(args),
         "exec" => exec_cmd::run(args),
         "mcp-install" => mcp_install::run(args),
@@ -720,10 +718,13 @@ fn settings(args: &Args) -> Result<i32, ArgError> {
     if sub != Some("set") {
         return settings_rpc(args, "settings.get", json!({}));
     }
-    // 人工开关：借用前确认只能在扩展设置页改；CLI/Agent 一侧本地拒绝（不触达 daemon）。
-    if args.flags.is_set("borrow-confirm") {
+    // 人工开关：借用前确认/远程入口只能在扩展设置页改；CLI/Agent 一侧本地拒绝（不触达 daemon）。
+    if args.flags.is_set("borrow-confirm")
+        || args.flags.is_set("daemon-url")
+        || args.flags.is_set("daemon-token")
+    {
         let message =
-            "借用前确认只能在浏览器扩展的设置页修改，Agent/CLI 一侧不可改（安全策略要求）";
+            "该人工开关只能在浏览器扩展的设置页修改，Agent/CLI 一侧不可改（安全策略要求）";
         if args.json {
             output::emit_daemon_failure(
                 "settings",
@@ -966,9 +967,15 @@ fn webmcp(args: &Args) -> Result<i32, ArgError> {
             .text("name")
             .or_else(|| args.command_args().get(1).map(String::as_str))
             .ok_or_else(|| ArgError::new("webmcp call 需要 --name <tool>"))?;
-        Call::with_control(args, "webmcp", "webmcp.call")?
-            .insert("name", Value::String(name.to_string()))
-            .send_with(args, |body| body.to_string())
+        let mut call = Call::with_control(args, "webmcp", "webmcp.call")?
+            .insert("name", Value::String(name.to_string()));
+        if let Some(raw) = args.flags.text("input") {
+            let input: Value = serde_json::from_str(raw).map_err(|error| {
+                ArgError::new(format!("--input 不是合法 JSON：{error}"))
+            })?;
+            call = call.insert("input", input);
+        }
+        call.send_with(args, |body| body.to_string())
     } else {
         Call::with_control(args, "webmcp", "webmcp.list")?.send_with(args, |body| body.to_string())
     }

@@ -68,11 +68,25 @@ fn wait_for_navigation(args: &Args) -> Result<i32, ArgError> {
 
 fn wait_for_element(args: &Args) -> Result<i32, ArgError> {
     let state = args.flags.text("state").unwrap_or("visible");
-    let call = Call::with_control(args, "wait-for-element", "wait-for-element")?
+    let timeout_flag = if args.flags.text("wait-timeout").is_some() {
+        "wait-timeout"
+    } else {
+        "timeout"
+    };
+    let wait_ms = args
+        .flags
+        .text(timeout_flag)
+        .and_then(|raw| crate::args::parse_duration_ms(raw).ok().flatten())
+        .unwrap_or(10_000);
+    let mut call = Call::with_control(args, "wait-for-element", "wait-for-element")?
         .target_optional(args, 0)?
         .insert("state", Value::String(state.to_string()))
-        .duration_flag(args, "wait-timeout", "timeoutMs", 30_000)?
-        .bool_flag(args, "until-visible", "untilVisible");
+        .insert("timeoutMs", Value::from(wait_ms))
+        .bool_flag(args, "until-visible", "untilVisible")
+        .set_timeout(wait_ms.saturating_add(5_000));
+    if let Some(operation_id) = args.flags.text("operation-id") {
+        call = call.insert("operationId", Value::String(operation_id.to_string()));
+    }
     call.send_with(args, |body| {
         let result = body.get("result");
         let satisfied = result

@@ -208,7 +208,11 @@ impl<'a> Call<'a> {
             } else {
                 output::print_daemon_failure(&body);
             }
-            return Ok(1);
+            let code = body
+                .pointer("/error/code")
+                .and_then(Value::as_str)
+                .unwrap_or("E_INTERNAL");
+            return Ok(output::exit_code_for_error(code));
         }
         // 统一先执行渲染闭包：其中可能有必须发生的副作用（如 screenshot 写盘），
         // 不能因为 --json 就跳过（2026-12-02：screenshot --json 不落盘的缺陷）。

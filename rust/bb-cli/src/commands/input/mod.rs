@@ -50,6 +50,7 @@ fn press(args: &Args) -> Result<i32, ArgError> {
     let mut call = Call::with_control(args, "press", "press")?
         .insert("key", Value::String(key))
         .bool_flag(args, "force", "force")
+        .bool_flag(args, "trusted", "trusted")
         .target_optional(args, 1)?;
     if let Some(text) = args.flags.text("hold-ms") {
         let hold = crate::args::parse_duration_ms(text)?.unwrap_or(0);
@@ -76,6 +77,7 @@ fn select(args: &Args) -> Result<i32, ArgError> {
 fn simple_target(args: &Args, command: &'static str) -> Result<i32, ArgError> {
     Call::with_control(args, command, command)?
         .target_required(args, 0, TARGET_MESSAGE)?
+        .bool_flag(args, "trusted", "trusted")
         .send_with(args, |_| "ok".to_string())
 }
 

@@ -67,6 +67,15 @@ pub fn emit_arg_failure(command: Option<&str>, error: &ArgError) {
     println!("{}", arg_failure_envelope(command, error));
 }
 
+/// 业务失败的退出码（与当前 CLI 一致的表格化规则；对话框待处理固定 6）。
+pub fn exit_code_for_error(code: &str) -> i32 {
+    if code == "E_DIALOG_PENDING" {
+        6
+    } else {
+        1
+    }
+}
+
 /// 人类可读错误：`错误 CODE: message` + 恢复提示（与 Node `outputFailure` 文本一致）。
 pub fn print_text_error(code: &str, message: &str) {
     eprintln!("错误 {code}: {message}");

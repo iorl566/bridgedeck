@@ -44,8 +44,10 @@ pub fn run(args: &Args) -> Result<i32, ArgError> {
         ));
     }
     match args.flags.text("sandbox") {
-        Some("evaluate") | None => run_page_evaluate(args, &source),
-        Some("vm") => delegate_to_node(args, "vm"),
+        Some("evaluate") => run_page_evaluate(args, &source),
+        // 与当前 CLI 默认一致：不带 --sandbox 走 vm（async/await + page 句柄）；
+        // 显式 --sandbox evaluate 保留页面表达式快路径。
+        Some("vm") | None => delegate_to_node(args, "vm"),
         // `quickjs` and any unknown sandbox value: Node CLI runs everything
         // that is not `vm` in its QuickJS sandbox, so mirror that here.
         Some(_) => run_quickjs(args, &source),
@@ -292,8 +294,7 @@ fn node_cli() -> Option<PathBuf> {
 fn delegate_to_node(args: &Args, sandbox: &str) -> Result<i32, ArgError> {
     let Some(cli) = node_cli() else {
         return Err(ArgError::unsupported(
-            "exec --sandbox vm 需要产品 Node CLI（未找到 cli/bridge.mjs）；\
-             可用 BB_NODE_CLI 指定，或不加 --sandbox 走页面 evaluate",
+            "exec 需要产品 Node CLI（未找到 cli/bridge.mjs）；可用 BB_NODE_CLI 指定，或显式 --sandbox quickjs",
         ));
     };
     let node = std::env::var("BB_NODE").unwrap_or_else(|_| "node".to_string());

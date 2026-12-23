@@ -97,14 +97,9 @@ impl TabControl {
             self.lease_until_ms = 0;
             self.lease_renewals = 0;
             self.holder_priority = 0;
-            let granted = self.grant_next_waiter("lease_expired");
-            if !granted {
-                self.holder = if self.sessions.contains(&self.primary) {
-                    Some(self.primary.clone())
-                } else {
-                    self.sessions.last().cloned()
-                };
-            }
+            // 租约到期且无人排队：holder 置空（写动作会按先到先得自动认领），
+            // 与产品行为一致；不自动回落 primary，避免“过期即被主会话占回”。
+            let _granted = self.grant_next_waiter("lease_expired");
             self.push_history(
                 "lease_expired",
                 previous.as_deref().unwrap_or("unknown"),
@@ -659,7 +654,7 @@ mod tests {
     }
 
     #[test]
-    fn lease_expiry_falls_back_to_primary() {
+    fn lease_expiry_clears_holder() {
         let registry = ControlRegistry::new();
         registry.status(9, "primary");
         registry.status(9, "second");
@@ -669,7 +664,8 @@ mod tests {
             .expect("short lease");
         std::thread::sleep(std::time::Duration::from_millis(5));
         let status = registry.status(9, "primary");
-        assert_eq!(status["holder"], "primary", "{status}");
+        // 到期后无人排队：holder 置空，等待写动作按先到先得认领（不自动回落 primary）。
+        assert_eq!(status["holder"], serde_json::Value::Null, "{status}");
         assert!(
             status["control"]["lastTransition"]
                 .as_str()

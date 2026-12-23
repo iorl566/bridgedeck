@@ -244,6 +244,8 @@ fn exec_sends_script_to_page_and_returns_result_envelope() {
             "exec",
             "--code",
             "document.title",
+            "--sandbox",
+            "evaluate",
             "--session",
             &session,
             "--json",
@@ -254,7 +256,10 @@ fn exec_sends_script_to_page_and_returns_result_envelope() {
         .stderr(Stdio::piped())
         .spawn()
         .expect("启动 exec");
-    let cmd = ws.read_json();
+    let mut cmd = ws.read_json();
+    while cmd["method"] == "dialog.arm" || cmd["method"] == "tab.policy" {
+        cmd = ws.read_json();
+    }
     assert_eq!(cmd["method"], "evaluate", "{cmd}");
     assert_eq!(cmd["params"]["expression"], "document.title", "{cmd}");
     ws.send_json(&json!({

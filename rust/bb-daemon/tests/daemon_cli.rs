@@ -488,29 +488,36 @@ fn send_client_text(stream: &mut TcpStream, text: &str) {
     stream.write_all(&frame).expect("写客户端帧");
 }
 
-/// 读一个服务端文本帧（服务端帧不带 mask）。
+/// 读一个服务端文本帧（服务端帧不带 mask）；跳过会话启动时自动下发的
+/// `dialog.arm` / `tab.policy` 生命周期帧，聚焦命令断言。
 fn read_server_text(stream: &mut TcpStream) -> Value {
-    let mut head = [0_u8; 2];
-    stream.read_exact(&mut head).expect("读帧头");
-    assert_eq!(head[0] & 0x80, 0x80, "服务端帧应 FIN");
-    assert_eq!(head[1] & 0x80, 0, "服务端帧不应带 mask");
-    let len = (head[1] & 0x7f) as usize;
-    let length = match len {
-        126 => {
-            let mut two = [0_u8; 2];
-            stream.read_exact(&mut two).expect("读 16 位长度");
-            u16::from_be_bytes(two) as usize
+    loop {
+        let mut head = [0_u8; 2];
+        stream.read_exact(&mut head).expect("读帧头");
+        assert_eq!(head[0] & 0x80, 0x80, "服务端帧应 FIN");
+        assert_eq!(head[1] & 0x80, 0, "服务端帧不应带 mask");
+        let len = (head[1] & 0x7f) as usize;
+        let length = match len {
+            126 => {
+                let mut two = [0_u8; 2];
+                stream.read_exact(&mut two).expect("读 16 位长度");
+                u16::from_be_bytes(two) as usize
+            }
+            127 => {
+                let mut eight = [0_u8; 8];
+                stream.read_exact(&mut eight).expect("读 64 位长度");
+                u64::from_be_bytes(eight) as usize
+            }
+            value => value,
+        };
+        let mut payload = vec![0_u8; length];
+        stream.read_exact(&mut payload).expect("读帧体");
+        let frame: Value = serde_json::from_slice(&payload).expect("帧体 JSON");
+        match frame.get("method").and_then(Value::as_str) {
+            Some("dialog.arm") | Some("tab.policy") => continue,
+            _ => return frame,
         }
-        127 => {
-            let mut eight = [0_u8; 8];
-            stream.read_exact(&mut eight).expect("读 64 位长度");
-            u64::from_be_bytes(eight) as usize
-        }
-        value => value,
-    };
-    let mut payload = vec![0_u8; length];
-    stream.read_exact(&mut payload).expect("读帧体");
-    serde_json::from_slice(&payload).expect("帧体 JSON")
+    }
 }
 
 fn ws_upgrade(port: u16) -> TcpStream {

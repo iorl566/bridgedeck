@@ -575,16 +575,122 @@ fn recipe_name(args: &Args) -> String {
         .unwrap_or_default()
 }
 
+/// dry-run 的 recipe 审批闸门失败：与运行路径同码、同消息，业务失败退出 1，不触达 daemon。
+fn recipe_gate_failure(args: &Args, code: &str, message: &str) -> i32 {
+    if args.json {
+        println!(
+            "{}",
+            json!({
+                "ok": false,
+                "error": {"code": code, "message": message},
+                "schema": "bb.cli/1",
+                "command": "recipe",
+                "subcommand": "run",
+            })
+        );
+    } else {
+        eprintln!("错误 {code}: {message}");
+    }
+    1
+}
+
 fn recipe_plan(args: &Args) -> Option<Result<i32, ArgError>> {
     let sub = args.command_args().first().map(String::as_str)?;
     let name = recipe_name(args);
-    if name.is_empty() {
-        return None;
-    }
-    let dir = bb_client::discovery::resolve_home().join("recipes");
-    let path = dir.join(format!("{name}.json"));
+    let dir = crate::commands::recipe::recipe_dir();
+    let path = crate::commands::recipe::recipe_path(&dir, &name).ok();
     match sub {
+        "list" => {
+            let plan = plan_value(
+                "recipe",
+                json!("list"),
+                "read_only",
+                vec![json!({
+                    "kind": "local",
+                    "action": "read",
+                    "paths": [dir.display().to_string()],
+                    "description": "读取 recipe 目录",
+                    "risk": "read_only",
+                })],
+                vec![],
+                vec![],
+                vec![format!("目录：{}", dir.display())],
+            );
+            emit_plan(args, "recipe", &plan);
+            Some(Ok(0))
+        }
+        "show" => {
+            let path = path?;
+            // 与真实 show 一致：文件不存在时不伪造成功计划，交给正常路径报 E_NOT_FOUND。
+            if !path.exists() {
+                return None;
+            }
+            let plan = plan_value(
+                "recipe",
+                json!("show"),
+                "read_only",
+                vec![json!({
+                    "kind": "local",
+                    "action": "read",
+                    "paths": [path.display().to_string()],
+                    "description": format!("读取 recipe：{name}"),
+                    "risk": "read_only",
+                })],
+                vec![],
+                vec![],
+                vec![format!("目标：{}", path.display())],
+            );
+            emit_plan(args, "recipe", &plan);
+            Some(Ok(0))
+        }
+        "draft" => {
+            let path = path?;
+            let session = args
+                .flags
+                .text("session")
+                .map(str::to_string)
+                .or_else(|| std::env::var("BB_SESSION").ok())
+                .filter(|value| !value.trim().is_empty())?;
+            let mut rpc_params = json!({"session": session});
+            if let Some(limit) = args
+                .flags
+                .text("limit")
+                .and_then(|value| value.trim().parse::<i64>().ok())
+            {
+                rpc_params["limit"] = json!(limit);
+            }
+            let plan = plan_value(
+                "recipe",
+                json!("draft"),
+                "local_write",
+                vec![
+                    rpc_step(
+                        "session.run_log",
+                        rpc_params,
+                        "读取会话 run log",
+                        json!({"kind": "session", "sessionId": session}),
+                        "read_only",
+                    ),
+                    json!({
+                        "kind": "local",
+                        "action": "write",
+                        "paths": [path.display().to_string()],
+                        "description": format!("写入 recipe 草稿：{name}"),
+                        "risk": "local_write",
+                    }),
+                ],
+                vec![],
+                vec![],
+                vec![
+                    format!("目标：{}", path.display()),
+                    "dry-run 不读取会话 run log，也不写入草稿文件。".to_string(),
+                ],
+            );
+            emit_plan(args, "recipe", &plan);
+            Some(Ok(0))
+        }
         "save" => {
+            let path = path?;
             let plan = plan_value(
                 "recipe",
                 json!("save"),
@@ -604,6 +710,7 @@ fn recipe_plan(args: &Args) -> Option<Result<i32, ArgError>> {
             Some(Ok(0))
         }
         "rm" => {
+            let path = path?;
             let plan = plan_value(
                 "recipe",
                 json!("rm"),
@@ -622,14 +729,37 @@ fn recipe_plan(args: &Args) -> Option<Result<i32, ArgError>> {
             emit_plan(args, "recipe", &plan);
             Some(Ok(0))
         }
+        "approve" => {
+            let path = path?;
+            let plan = plan_value(
+                "recipe",
+                json!("approve"),
+                "human_gate",
+                vec![json!({
+                    "kind": "local",
+                    "action": "write",
+                    "paths": [path.display().to_string()],
+                    "description": "写入人工审批（绑定内容指纹与过期时间）",
+                    "risk": "human_gate",
+                })],
+                vec![],
+                vec!["approve 由人类执行（--confirm-human），agent 不应自己审批自己生成的 recipe。".to_string()],
+                vec![format!("目标：{}", path.display())],
+            );
+            emit_plan(args, "recipe", &plan);
+            Some(Ok(0))
+        }
         "run" => {
+            let path = path?;
             let Ok(text) = std::fs::read_to_string(&path) else {
                 return None;
             };
             let Ok(recipe) = serde_json::from_str::<Value>(&text) else {
                 return None;
             };
-            let approved = recipe.get("approved").and_then(Value::as_bool) == Some(true);
+            if let Err((code, message)) = crate::commands::recipe::approval_gate(&recipe) {
+                return Some(Ok(recipe_gate_failure(args, code, &message)));
+            }
             let steps_raw = recipe
                 .get("steps")
                 .and_then(Value::as_array)
@@ -655,27 +785,6 @@ fn recipe_plan(args: &Args) -> Option<Result<i32, ArgError>> {
                 } else {
                     rpc_steps.push(step.clone());
                 }
-            }
-            if !approved {
-                // 与 Node 一致：本地闸门错误是业务失败（退出码 1），不是参数错误。
-                if args.json {
-                    println!(
-                        "{}",
-                        json!({
-                            "ok": false,
-                            "error": {
-                                "code": "E_RECIPE_NOT_APPROVED",
-                                "message": "recipe 未审批或审批字段不完整：请人类执行 bridge recipe approve <name> --confirm-human",
-                            },
-                            "schema": "bb.cli/1",
-                            "command": "recipe",
-                            "subcommand": "run",
-                        })
-                    );
-                } else {
-                    eprintln!("错误 E_RECIPE_NOT_APPROVED: recipe 未审批或审批字段不完整：请人类执行 bridge recipe approve <name> --confirm-human");
-                }
-                return Some(Ok(1));
             }
             let approver = recipe
                 .get("approver")

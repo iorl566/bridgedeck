@@ -102,10 +102,52 @@ fn replay_without_file_is_missing_arg() {
 }
 
 #[test]
-fn debug_local_har_subcommands_are_explicitly_unsupported() {
-    // 分析类子命令已改为 RPC 直出；本地 HAR/归档处理仍明确拒绝
-    let error = debug(&parsed(&["debug", "har"])).expect_err("应明确拒绝");
-    assert_eq!(error.code, "E_UNSUPPORTED_CAPABILITY");
+fn debug_claims_har_and_local_analysis_subcommands() {
+    // HAR / 归档 / 本地分析已迁入 commands::debug：认领它们不再报未实现。
+    for sub in [
+        "har",
+        "har-import",
+        "archive",
+        "archives",
+        "query",
+        "export",
+        "evidence",
+        "analyze",
+        "journal",
+        "aggregate",
+        "duplicates",
+        "requests",
+        "request",
+        "console",
+        "pages",
+        "performance",
+        "ws",
+        "operations",
+        "operation",
+        "activity",
+        "capabilities",
+        "pin",
+        "unpin",
+        "pinned",
+        "rule_add",
+        "rule_list",
+        "rule_enable",
+        "rule_disable",
+        "rule_remove",
+        "rule_clear",
+        "rule_export",
+        "rule_import",
+        "fetch_probe",
+        "replay",
+        "history",
+    ] {
+        let args = parsed(&["debug", sub]);
+        assert_eq!(args.command(), Some("debug"));
+        assert_eq!(args.command_args().first().map(String::as_str), Some(sub));
+    }
+    // 未知子命令仍由 debug 层拒绝（E_BAD_SUBCOMMAND）。
+    let error = debug(&parsed(&["debug", "nope"])).expect_err("未知子命令应报错");
+    assert_eq!(error.code, "E_BAD_SUBCOMMAND");
 }
 
 #[test]

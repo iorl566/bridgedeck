@@ -23,18 +23,6 @@ const TRACE_USAGE: &str = "bridge trace 需要子命令：start|status|stop|diff
 const DIALOG_USAGE: &str = "用法：bridge dialog arm|disarm|list|handle";
 const OPERATION_USAGE: &str =
     "用法：bridge operation await <id> [--timeout 60s] | operation cancel <id>";
-const RECIPE_USAGE: &str = "bridge recipe 需要子命令：list|show|save|draft|approve|run|rm";
-const DEBUG_USAGE: &str = "bridge debug 需要子命令：start|stop|status|requests|request|console|pages|performance|aggregate|duplicates|coverage|capabilities|pinned|pin|unpin|activity|operations|operation|journal|history|har|har-import|ws|export|archive|archives|query|evidence|analyze|rule_add|rule_list|rule_enable|rule_disable|rule_remove|rule_clear|rule_export|rule_import|fetch_probe|replay";
-
-/// 传输层失败：与 Node 一致按 E_DAEMON 处理（退出码 1）。
-fn client_failure(args: &Args, error: &bb_client::ClientError) -> Result<i32, ArgError> {
-    if args.json {
-        output::emit_client_failure("debug", error);
-    } else {
-        eprintln!("错误 E_DAEMON: {error}");
-    }
-    Ok(1)
-}
 pub fn dispatch(args: &Args) -> Option<Result<i32, ArgError>> {
     Some(match args.command()? {
         "plan" => plan(args),
@@ -92,19 +80,150 @@ fn plan(args: &Args) -> Result<i32, ArgError> {
     } else {
         Vec::new()
     };
-    Call::with_control(args, "plan", "plan")?
+    let call = Call::with_control(args, "plan", "plan")?
         .insert("steps", Value::Array(steps_value))
-        .bool_flag(args, "dry-run", "dryRun")
-        .send_with(args, |body| body.to_string())
+        .bool_flag(args, "dry-run", "dryRun");
+    call.send_with_mut(args, |body| plan_post_hooks(args, body))
+}
+
+/// plan/step 完成后：`--until-visible` 等待目标可见并回填 `untilVisible`；`--save-full` 落盘观察。
+fn plan_post_hooks(args: &Args, body: &mut Value) -> String {
+    let result = body.get("result").cloned().unwrap_or(Value::Null);
+    let failed = result.get("failedAt").is_some_and(|value| !value.is_null());
+    if let Some(selector) = args.flags.text("until-visible").filter(|value| !value.trim().is_empty()) {
+        if !failed {
+            let waited = wait_until_visible(args, selector.trim());
+            if let Some(object) = body.get_mut("result").and_then(Value::as_object_mut) {
+                object.insert("untilVisible".to_string(), waited);
+            }
+        }
+    }
+    if let Some(file) = args.flags.text("save-full") {
+        let text = result
+            .pointer("/observation/text")
+            .and_then(Value::as_str)
+            .map(str::to_string);
+        match text {
+            Some(text) => {
+                let target = {
+                    let raw = std::path::PathBuf::from(file);
+                    if raw.is_absolute() {
+                        raw
+                    } else {
+                        std::env::current_dir().unwrap_or_default().join(raw)
+                    }
+                };
+                if let Some(parent) = target.parent() {
+                    let _ = std::fs::create_dir_all(parent);
+                }
+                let saved = std::fs::write(&target, text).is_ok();
+                if let Some(object) = body.get_mut("result").and_then(Value::as_object_mut) {
+                    if saved {
+                        object.insert("savedTo".to_string(), Value::String(target.display().to_string()));
+                    } else {
+                        object.insert("saveError".to_string(), json!({"code": "E_OBSERVE_FAILED", "message": "观察写入失败"}));
+                    }
+                }
+            }
+            None => {
+                if let Some(object) = body.get_mut("result").and_then(Value::as_object_mut) {
+                    object.insert(
+                        "saveError".to_string(),
+                        json!({"code": "E_OBSERVE_FAILED", "message": "plan 后的同步观察不可用"}),
+                    );
+                }
+            }
+        }
+    }
+    body.to_string()
+}
+
+fn wait_until_visible(args: &Args, selector: &str) -> Value {
+    let wait_ms = args
+        .flags
+        .text("wait-timeout-ms")
+        .and_then(|value| value.trim().parse::<u64>().ok())
+        .or_else(|| {
+            args.flags
+                .text("wait-timeout")
+                .and_then(|raw| crate::args::parse_duration_ms(raw).ok().flatten())
+        })
+        .unwrap_or(10_000);
+    let mut params = serde_json::Map::new();
+    crate::commands::common::push_control(args, &mut params);
+    params.insert("selector".to_string(), Value::String(selector.to_string()));
+    params.insert("state".to_string(), Value::String("visible".to_string()));
+    params.insert("timeoutMs".to_string(), Value::from(wait_ms));
+    match crate::rpc::call(
+        "wait-for-element",
+        &Value::Object(params),
+        wait_ms.saturating_add(5_000),
+    ) {
+        Ok(body) if body.get("ok").and_then(Value::as_bool) == Some(true) => {
+            let mut result = body.get("result").cloned().unwrap_or_else(|| json!({}));
+            if let Some(object) = result.as_object_mut() {
+                object.insert("selector".to_string(), Value::String(selector.to_string()));
+            }
+            result
+        }
+        _ => json!({"selector": selector, "satisfied": false}),
+    }
 }
 
 fn step(args: &Args) -> Result<i32, ArgError> {
-    Call::with_control(args, "step", "step")?
-        .text_flag(args, "action", "action")
-        .text_flag(args, "until-visible", "untilVisible")
-        .text_flag(args, "save-full", "saveFull")
-        .int_flag(args, "max-steps", "maxSteps")?
-        .send_with(args, |body| body.to_string())
+    let method = args
+        .flags
+        .text("action")
+        .or_else(|| args.flags.text("method"))
+        .map(str::to_string)
+        .or_else(|| args.command_args().first().cloned())
+        .ok_or_else(|| {
+            ArgError::with_code("E_ARG_MISSING", "step 需要 <method> 或 --action")
+                .with_hint("用法：bridge step <method> [参数] | bridge step --action <method> --params <json>")
+        })?;
+    let mut action_params = serde_json::Map::new();
+    if let Some(raw) = args.flags.text("params") {
+        let parsed: Value = serde_json::from_str(raw)
+            .map_err(|_| ArgError::with_code("E_ARG_TYPE", "--params 不是合法 JSON"))?;
+        let Some(object) = parsed.as_object() else {
+            return Err(ArgError::with_code("E_ARG_TYPE", "--params 必须是 JSON 对象"));
+        };
+        action_params.extend(object.clone());
+    }
+    let flag_method = args.flags.text("action").is_some() || args.flags.text("method").is_some();
+    let target_index = if flag_method { 0 } else { 1 };
+    if let Some(selector) = args.flags.text("selector") {
+        action_params.insert("selector".to_string(), Value::String(selector.to_string()));
+    }
+    if let Some(reference) = args.flags.text("ref") {
+        action_params.insert("ref".to_string(), Value::String(reference.to_string()));
+    }
+    if let Some(text) = args.flags.text("text") {
+        action_params.insert("text".to_string(), Value::String(text.to_string()));
+    }
+    if let Some(target) = args.command_args().get(target_index) {
+        if method == "navigate" {
+            action_params.insert("url".to_string(), Value::String(target.clone()));
+        } else if args.flags.text("selector").is_none() && args.flags.text("ref").is_none() {
+            if target.starts_with('@') {
+                action_params.insert("ref".to_string(), Value::String(target.clone()));
+            } else {
+                action_params.insert("selector".to_string(), Value::String(target.clone()));
+            }
+        }
+    }
+    if let Some(value) = args.flags.text("value") {
+        action_params.insert("value".to_string(), Value::String(value.to_string()));
+    }
+    if let Some(key) = args.flags.text("key") {
+        action_params.insert("key".to_string(), Value::String(key.to_string()));
+    }
+    if let Some(url) = args.flags.text("url") {
+        action_params.insert("url".to_string(), Value::String(url.to_string()));
+    }
+    let action = json!({"method": method, "params": Value::Object(action_params)});
+    let call = Call::with_control(args, "step", "step")?.insert("action", action);
+    call.send_with_mut(args, |body| plan_post_hooks(args, body))
 }
 
 /// `view`：裸命令走 RPC `view`（daemon 端取最近观察）；
@@ -1492,6 +1611,7 @@ fn dialog(args: &Args) -> Result<i32, ArgError> {
         .text_flag(args, "confirm", "confirm")
         .text_flag(args, "prompt", "prompt")
         .text_flag(args, "prompt-text", "promptText")
+        .text_flag(args, "text", "text")
         .text_flag(args, "id", "id")
         .bool_flag(args, "accept", "accept")
         .bool_flag(args, "dismiss", "dismiss");
@@ -2201,195 +2321,26 @@ fn replay(args: &Args) -> Result<i32, ArgError> {
     Ok(if !args.json && failed_at.is_some() { 1 } else { 0 })
 }
 
+/// `recipe`：存储/审批/回放/草拟与 dry-run 预检都在 `commands::recipe`；
+/// 这里只保留入口并委托，避免其它 flows 分支受影响。
 fn recipe(args: &Args) -> Result<i32, ArgError> {
-    let Some(sub) = args.command_args().first().map(String::as_str) else {
-        return Err(ArgError::with_code("E_BAD_SUBCOMMAND", RECIPE_USAGE));
-    };
-    match sub {
-        "list" => {
-            let dir = bb_client::discovery::resolve_home().join("recipes");
-            let mut names: Vec<String> = Vec::new();
-            if let Ok(entries) = std::fs::read_dir(&dir) {
-                for entry in entries.flatten() {
-                    if let Some(name) = entry.file_name().to_str() {
-                        if name.ends_with(".json") {
-                            names.push(name.trim_end_matches(".json").to_string());
-                        }
-                    }
-                }
-            }
-            names.sort();
-            if args.json {
-                output::emit_page_success(
-                    "recipe",
-                    &json!({"ok": true, "result": {"recipes": names}}),
-                );
-            } else if names.is_empty() {
-                println!("(没有保存的配方)");
-            } else {
-                for name in names {
-                    println!("{name}");
-                }
-            }
-            Ok(0)
-        }
-        "show" => {
-            let name = args
-                .command_args()
-                .get(1)
-                .cloned()
-                .ok_or_else(|| ArgError::new("recipe show 需要 <name>"))?;
-            let path = bb_client::discovery::resolve_home()
-                .join("recipes")
-                .join(format!("{name}.json"));
-            match std::fs::read_to_string(&path) {
-                Ok(text) => {
-                    println!("{text}");
-                    Ok(0)
-                }
-                Err(_) => {
-                    let message = format!("读不到配方：{name}");
-                    if args.json {
-                        println!(
-                            "{}",
-                            json!({"ok": false, "error": {"code": "E_NOT_FOUND", "message": message}, "schema": "bb.cli/1", "command": "recipe"})
-                        );
-                    } else {
-                        eprintln!("错误 E_NOT_FOUND: {message}");
-                    }
-                    Ok(1)
-                }
-            }
-        }
-        "save" | "draft" | "approve" | "run" | "rm" => Err(ArgError::unsupported(format!(
-            "recipe {sub} 在 Rust CLI 中尚未实现（配方编排属后续切片）"
-        ))),
-        other => Err(ArgError::with_code(
-            "E_BAD_SUBCOMMAND",
-            format!("bridge recipe 没有子命令 \"{other}\""),
-        )),
-    }
+    crate::commands::recipe::run(args)
 }
 
-/// `debug`：状态/规则类走 RPC；分析类（需要本地聚合器）明确拒绝。
-/// `debug status`：Node 的语义是"取当前采集；失败则回退历史并返回 ok"，
-/// 不是简单透传 `debug.current` 的错误。这里按同样顺序实现。
-fn debug_status(args: &Args) -> Result<i32, ArgError> {
-    // Node 语义：先取当前采集；取不到就回退历史；两者都失败也要返回 ok（空摘要）。
-    // 注意不能走 `Call::send_with`：那会在探针失败时先输出一条失败信封，污染 --json 输出。
-    let mut params = serde_json::Map::new();
-    crate::commands::common::push_control(args, &mut params);
-    let timeout = args.timeout_ms()?;
-    let params = Value::Object(params);
-
-    let current = match crate::rpc::call("debug.current", &params, timeout) {
-        Ok(body) => body,
-        Err(error) => return client_failure(args, &error),
-    };
-    if current.get("ok").and_then(Value::as_bool) == Some(true) {
-        if args.json {
-            output::emit_page_success("debug", &current);
-        } else if !args.quiet {
-            println!("采集中");
-        }
-        return Ok(0);
-    }
-
-    let history = match crate::rpc::call("debug.history", &params, timeout) {
-        Ok(body) => body,
-        Err(error) => return client_failure(args, &error),
-    };
-    if history.get("ok").and_then(Value::as_bool) == Some(true) {
-        if args.json {
-            output::emit_page_success("debug", &history);
-        } else if !args.quiet {
-            println!("当前没有进行中的调试采集");
-        }
-        return Ok(0);
-    }
-
-    let synth = serde_json::json!({
-        "ok": true,
-        "result": {
-            "active": false,
-            "history": [],
-            "summary": {"available": 0, "latest": Value::Null,
-                        "nextSteps": ["bridge debug start：开始采集请求/控制台/页面变化"]}
-        }
-    });
-    if args.json {
-        output::emit_page_success("debug", &synth);
-    } else if !args.quiet {
-        println!("当前没有进行中的调试采集");
-    }
-    Ok(0)
-}
+/// `debug`：实现已迁入 `commands::debug`（状态 / 请求 / 诊断 / 归档 / HAR /
+/// dry-run 等全部子命令）；这里保留入口并委托，避免其它 flows 分支受影响。
 fn debug(args: &Args) -> Result<i32, ArgError> {
-    let Some(sub) = args.command_args().first().map(String::as_str) else {
-        return Err(ArgError::with_code("E_BAD_SUBCOMMAND", DEBUG_USAGE));
-    };
-    let method: &'static str = match sub {
-        "start" => "debug.start",
-        "stop" => "debug.stop",
-        "status" => return debug_status(args),
-        "request" => "debug.request",
-        "history" | "requests" => "debug.history",
-        "performance" => "debug.performance",
-        "coverage" => "debug.coverage",
-        "capabilities" => "debug.capabilities",
-        "pin" | "unpin" => "debug.pin",
-        "pinned" => "debug.pinned",
-        "fetch_probe" => "debug.fetch_probe",
-        "rule_add" => "debug.rule_add",
-        "rule_list" => "debug.rule_list",
-        "rule_clear" => "debug.rule_clear",
-        "rule_enable" => "debug.rule_enable",
-        "rule_disable" => "debug.rule_disable",
-        "rule_remove" => "debug.rule_remove",
-        "rule_export" => "debug.rule_export",
-        "rule_import" => "debug.rule_import",
-        // 分析类子命令：先返回 daemon 的原始数据（本地聚合器尚未移植，见 docs 说明）
-        "activity" | "aggregate" | "analyze" | "duplicates" | "evidence" | "journal" | "ws" => {
-            "debug.history"
-        }
-        "operations" => "operations.list",
-        "console" | "pages" => "debug.current",
-        "operation" => "operations.get",
-        "replay" => "debug.request",
-        "har" | "har-import" | "export" | "archive" | "archives" | "query" => {
-            return Err(ArgError::unsupported(format!(
-                "debug {sub} 在 Rust CLI 中尚未实现（本地 HAR/归档处理属后续切片）"
-            )))
-        }
-        other => {
-            return Err(ArgError::with_code(
-                "E_BAD_SUBCOMMAND",
-                format!("bridge debug 没有子命令 \"{other}\""),
-            ))
-        }
-    };
-    if sub == "replay" && args.command_args().get(1).is_none() && args.flags.text("id").is_none() {
-        return Err(ArgError::new("缺少参数 <id>"));
+    match args.command_args().first().map(String::as_str) {
+        Some("status") => debug_status(args),
+        _ => crate::commands::debug::run(args),
     }
-    let mut call = Call::with_control(args, "debug", method)?
-        .text_flag(args, "name", "name")
-        .text_flag(args, "id", "id")
-        .text_flag(args, "run-id", "runId")
-        .text_flag(args, "method", "method")
-        .text_flag(args, "url", "url")
-        .text_flag(args, "rule", "rule")
-        .text_flag(args, "rule-file", "ruleFile")
-        .int_flag(args, "since", "since")?
-        .int_flag(args, "limit", "limit")?
-        .int_flag(args, "slow-ms", "slowMs")?
-        .bool_flag(args, "bodies", "bodies")
-        .bool_flag(args, "pinned", "pinned");
-    if sub == "pin" {
-        call = call.insert("pinned", Value::Bool(true));
-    } else if sub == "unpin" {
-        call = call.insert("pinned", Value::Bool(false));
-    }
-    call.send_with(args, |body| body.to_string())
+}
+
+/// `debug status`：Node 的语义是"取当前采集；失败则回退历史并返回 ok"，
+/// 不是简单透传 `debug.current` 的错误；实现与其它 debug 子命令同在
+/// `commands::debug`。
+fn debug_status(args: &Args) -> Result<i32, ArgError> {
+    crate::commands::debug::run_sub(args, "status")
 }
 
 #[cfg(test)]

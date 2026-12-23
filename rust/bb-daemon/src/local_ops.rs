@@ -381,7 +381,26 @@ fn control_handoff_response(state: &DaemonState, params: &Value) -> RpcResponse 
         return no_session();
     };
     match state.controls().handoff(tab_id, &session, target) {
-        Ok(view) => RpcResponse::ok(view),
+        Ok(view) => {
+            // handoff 可带租约（`--lease`）：新持有者按 leaseMs 持有，到期后 holder 变空。
+            if let Some(lease) = params
+                .get("leaseMs")
+                .and_then(Value::as_u64)
+                .filter(|value| *value > 0)
+            {
+                let _ = state.controls().claim(
+                    tab_id,
+                    target,
+                    Some(lease),
+                    None,
+                    false,
+                    None,
+                    0,
+                    false,
+                );
+            }
+            RpcResponse::ok(view)
+        }
         Err(error) => control_error(error),
     }
 }

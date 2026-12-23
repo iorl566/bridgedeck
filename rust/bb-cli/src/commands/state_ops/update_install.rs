@@ -1,12 +1,22 @@
-//! 在线升级的"安装/回滚/暂存应用/拉取清单"（P6 收尾）。
+//! 在线升级的"安装/回滚/暂存应用/拉取清单/布局迁移"。
 //!
-//! 行为（原生二进制布局）：
+//! 布局（按目标目录探测，不绑定具体版本号）：
+//! - `single`：只有 `bridge(.exe)`（单文件布局）；首次升级后可附带 `extension/`、`sdk/`、`skill/`
+//!   数据与 `bin/bridge.cmd` 启动器；
+//! - `legacy-rust`：`bb-cli` / `bb-daemon` / `bb-mcp` / `bb-remote` 四个可执行文件；
+//! - `legacy-node`：`bin/node(.exe)` + `bin/bridge(.cmd)` + `cli/bridge.mjs` + `daemon/` + `mcp/`
+//!   + `package.json`（0.4.6 便携布局）。
+//!
+//! 行为：
 //! - 归档解包用系统 `tar`（Windows 10+ 自带 bsdtar，同时支持 zip/tar.gz）；
-//! - 受管文件：`bb-cli(.exe)` / `bb-daemon(.exe)` / `bb-mcp(.exe)` / `bb-remote(.exe)`；
-//! - 备份目录默认 `<dest>/.rollback/<stamp>`，写 `install.json`（entries 记录每个文件是否原本存在）；
-//! - 替换用"先移走旧的、再放新的"（Windows 上运行中的 exe 允许 rename，不允许覆盖写）；
-//! - 回滚按 install.json 恢复；保留最近 3 份备份；
-//! - 可选 `--manifest` 做 sha256 校验；可选重启（`--no-restart` 关闭），重启失败自动回滚。
+//! - 备份目录默认 `<dest>/.rollback/<stamp>`，写 `install.json`（entries 记录每个文件/目录原本是否存在）；
+//! - 单文件更新：`bridge(.exe)` 原子替换；旧布局的二进制/兼容 shim 先移入备份再清理；
+//!   `extension/`、`sdk/`、`skill/` 保留，归档里带了新内容则一并替换；写 `.bridge-install.json`
+//!   记录布局/版本；
+//! - 回滚按 install.json 恢复（文件与目录），保留最近 3 份备份；
+//! - 可选 `--manifest` 做 sha256 校验；可选重启（`--no-restart` 关闭），重启失败自动回滚；
+//! - `update migrate` 只报告迁移计划；`--apply`（或 `update apply`/`update install` 自动探测）
+//!   才真正执行。
 
 use std::path::{Path, PathBuf};
 
@@ -17,8 +27,15 @@ use crate::output;
 
 use super::update_state;
 
-const MANAGED: [&str; 4] = ["bb-cli", "bb-daemon", "bb-mcp", "bb-remote"];
+/// 旧 Rust 多文件布局的受管文件名（不含扩展名）。
+const LEGACY_RUST: [&str; 4] = ["bb-cli", "bb-daemon", "bb-mcp", "bb-remote"];
+/// 单文件布局的可执行文件 stem。
+const SINGLE_STEM: &str = "bridge";
 const KEEP_BACKUPS: usize = 3;
+/// 单文件安装记录（布局/版本/迁移来源）。
+const INSTALL_MANIFEST: &str = ".bridge-install.json";
+/// 迁移时保留/随包更新的数据目录。
+const PAYLOAD_DIRS: [&str; 3] = ["extension", "sdk", "skill"];
 
 fn managed_name(stem: &str) -> String {
     if cfg!(windows) {
@@ -65,8 +82,186 @@ fn fail(args: &Args, code: &str, message: &str) -> i32 {
     1
 }
 
+// ---------------------------------------------------------------------------
+// 布局探测
+// ---------------------------------------------------------------------------
+
+/// 安装目录布局。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Layout {
+    Single,
+    LegacyRust,
+    LegacyNode,
+    Empty,
+}
+
+impl Layout {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Layout::Single => "single",
+            Layout::LegacyRust => "legacy-rust",
+            Layout::LegacyNode => "legacy-node",
+            Layout::Empty => "empty",
+        }
+    }
+
+    pub fn is_legacy(self) -> bool {
+        matches!(self, Layout::LegacyRust | Layout::LegacyNode)
+    }
+
+    fn label(self) -> &'static str {
+        match self {
+            Layout::Single => "单文件安装",
+            Layout::LegacyRust => "旧多文件安装（bb-cli/bb-daemon/bb-mcp/bb-remote）",
+            Layout::LegacyNode => "旧便携布局（cli/daemon/mcp）",
+            Layout::Empty => "未识别的安装目录",
+        }
+    }
+}
+
+/// 探测安装目录布局：`bridge` 优先，其次旧多文件二进制，其次旧便携布局。
+pub fn detect_layout(dest: &Path) -> Layout {
+    if dest.join(managed_name(SINGLE_STEM)).is_file() {
+        return Layout::Single;
+    }
+    if LEGACY_RUST
+        .iter()
+        .any(|stem| dest.join(managed_name(stem)).is_file())
+    {
+        return Layout::LegacyRust;
+    }
+    let node_markers = [
+        "cli/bridge.mjs",
+        "daemon/server.mjs",
+        "mcp/server.mjs",
+        "bin/bridge.cmd",
+        "bin/bridge",
+    ];
+    if node_markers.iter().any(|rel| {
+        let mut path = dest.to_path_buf();
+        for part in rel.split('/') {
+            path.push(part);
+        }
+        path.is_file()
+    }) {
+        return Layout::LegacyNode;
+    }
+    Layout::Empty
+}
+
+/// 旧便携布局里的兼容/运行时文件；只有确认存在 Node 布局标记时才清理这些名字，
+/// 避免误删单文件安装目录里同名的无关数据。
+fn node_payload_present(dest: &Path) -> bool {
+    ["cli/bridge.mjs", "daemon/server.mjs", "mcp/server.mjs", "bin/node.exe", "bin/node"]
+        .iter()
+        .any(|rel| {
+            let mut path = dest.to_path_buf();
+            for part in rel.split('/') {
+                path.push(part);
+            }
+            path.exists()
+        })
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum CleanupAction {
+    /// 备份后移除。
+    Remove,
+    /// 备份旧启动器后写成指向 `bridge(.exe)` 的新启动器。
+    ReplaceLauncher,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct CleanupItem {
+    rel: String,
+    action: CleanupAction,
+}
+
+impl CleanupItem {
+    fn action_name(&self) -> &'static str {
+        match self.action {
+            CleanupAction::Remove => "backup-remove",
+            CleanupAction::ReplaceLauncher => "backup-replace",
+        }
+    }
+}
+
+/// 需要在迁移时清理/替换的旧文件（只返回实际存在的项）。
+fn cleanup_items(dest: &Path) -> Vec<CleanupItem> {
+    let mut items = Vec::new();
+    // 旧多文件二进制：任何布局下都清理残留。
+    for stem in LEGACY_RUST {
+        let rel = managed_name(stem);
+        if dest.join(&rel).is_file() {
+            items.push(CleanupItem {
+                rel,
+                action: CleanupAction::Remove,
+            });
+        }
+    }
+    if node_payload_present(dest) {
+        for rel in [
+            "bin/node.exe",
+            "bin/node",
+            "cli",
+            "daemon",
+            "lib",
+            "mcp",
+            "package.json",
+            "tools/install-update.mjs",
+            "tools/make-cert.ps1",
+        ] {
+            if dest.join(rel).exists() {
+                items.push(CleanupItem {
+                    rel: rel.to_string(),
+                    action: CleanupAction::Remove,
+                });
+            }
+        }
+        for rel in ["bin/bridge.cmd", "bin/bridge"] {
+            if dest.join(rel).is_file() {
+                items.push(CleanupItem {
+                    rel: rel.to_string(),
+                    action: CleanupAction::ReplaceLauncher,
+                });
+            }
+        }
+    }
+    items
+}
+
+fn launcher_content(rel: &str) -> String {
+    if rel.ends_with(".cmd") || rel.ends_with(".bat") {
+        "@echo off\r\nsetlocal\r\n\"%~dp0..\\bridge.exe\" %*\r\nexit /b %ERRORLEVEL%\r\n".to_string()
+    } else {
+        "#!/bin/sh\nexec \"$(dirname \"$0\")/../bridge\" \"$@\"\n".to_string()
+    }
+}
+
+/// 读取安装记录（`.bridge-install.json`）里的版本；缺省回退到 `package.json`。
+fn installed_version(dest: &Path) -> Option<String> {
+    if let Ok(text) = std::fs::read_to_string(dest.join(INSTALL_MANIFEST)) {
+        if let Ok(value) = serde_json::from_str::<Value>(&text) {
+            if let Some(version) = value.get("version").and_then(Value::as_str) {
+                if !version.is_empty() && version != "unknown" {
+                    return Some(version.to_string());
+                }
+            }
+        }
+    }
+    read_version(dest)
+}
+
+// ---------------------------------------------------------------------------
+// update install / apply / rollback / migrate
+// ---------------------------------------------------------------------------
+
 /// `update install --from <archive> [--dest <dir>] [--manifest <json>] [--no-restart]`
 pub fn install(args: &Args) -> Result<i32, ArgError> {
+    install_inner(args, None)
+}
+
+fn install_inner(args: &Args, stage_version: Option<String>) -> Result<i32, ArgError> {
     if let Some(rollback_dir) = args.flags.text("rollback") {
         return restore(args, &resolve(rollback_dir));
     }
@@ -106,7 +301,7 @@ pub fn install(args: &Args) -> Result<i32, ArgError> {
         let _ = update_state::skipped(
             "command",
             "unknown",
-            &dest.join(managed_name("bb-cli")),
+            &dest.join(managed_name(SINGLE_STEM)),
             "not_writable",
         );
         return Ok(fail(
@@ -119,7 +314,7 @@ pub fn install(args: &Args) -> Result<i32, ArgError> {
         ));
     }
     let _ = std::fs::remove_file(&probe);
-    let mut version: Option<String> = None;
+    let mut version: Option<String> = stage_version;
     if let Some(manifest_path) = args.flags.text("manifest") {
         let manifest_path = resolve(manifest_path);
         let text = match std::fs::read_to_string(&manifest_path) {
@@ -203,94 +398,81 @@ pub fn install(args: &Args) -> Result<i32, ArgError> {
         return Ok(fail(
             args,
             "E_UPDATE",
-            "更新包里没有 bb-* 可执行文件（不是 BridgeDeck 原生包）",
+            "更新包里没有 bridge(.exe) 或 bb-* 可执行文件（不是 BridgeDeck 更新包）",
         ));
     };
     if version.is_none() {
         version = read_version(&new_root);
     }
-    let target = version.clone().unwrap_or_else(|| "unknown".to_string());
-    let cli_exe = dest.join(managed_name("bb-cli"));
-    let mut record = update_state::start("command", &target, &cli_exe);
-    record = update_state::enter(record, "install");
-    let backup_dir = dest.join(".rollback").join(stamp());
-    let entries = match backup_and_swap(&new_root, &dest, &backup_dir, version.clone()) {
-        Ok(entries) => entries,
-        Err(error) => {
+    let package = package_layout(&new_root);
+    // `--dry-run`: validate + report the plan, never touch the installation directory.
+    if args.flags.enabled("dry-run") {
+        if package == Layout::Empty {
             let _ = std::fs::remove_dir_all(&temp);
-            return Ok(fail(args, "E_UPDATE", &format!("替换文件失败：{error}")));
+            return Ok(fail(
+                args,
+                "E_UPDATE",
+                "更新包里没有可安装的可执行文件",
+            ));
         }
+        if package == Layout::LegacyNode {
+            let _ = std::fs::remove_dir_all(&temp);
+            return Ok(fail(
+                args,
+                "E_UPDATE",
+                "更新包是旧便携布局（cli/bridge.mjs）；单文件 CLI 只安装包含 bridge.exe 的更新包",
+            ));
+        }
+        let dest_layout = detect_layout(&dest);
+        if package == Layout::LegacyRust
+            && (dest_layout == Layout::Single || dest_layout == Layout::LegacyNode)
+        {
+            let _ = std::fs::remove_dir_all(&temp);
+            let message = if dest_layout == Layout::Single {
+                "目标目录是单文件安装；旧多文件更新包不能覆盖单文件布局（请使用包含 bridge.exe 的更新包）"
+            } else {
+                "目标目录是旧便携布局；该更新包不包含 bridge.exe，无法迁移到单文件（请使用包含 bridge.exe 的更新包）"
+            };
+            return Ok(fail(args, "E_UPDATE", message));
+        }
+        let mut plan = if package == Layout::Single {
+            migration_plan(&dest, Some(&new_root), version.clone(), false)
+        } else {
+            legacy_install_plan(&new_root, &dest, version.clone())
+        };
+        plan["command"] = json!("install");
+        plan["dryRun"] = json!(true);
+        plan["from"] = json!(archive.display().to_string());
+        let _ = std::fs::remove_dir_all(&temp);
+        return Ok(emit_install_plan(args, plan));
+    }
+    let outcome = match package {
+        Layout::Single => {
+            run_single_install(args, &new_root.join(managed_name(SINGLE_STEM)), Some(&new_root), &dest, version.clone())
+        }
+        Layout::LegacyRust => {
+            let dest_layout = detect_layout(&dest);
+            if dest_layout == Layout::Single {
+                Err("目标目录是单文件安装；旧多文件更新包不能覆盖单文件布局（请使用包含 bridge.exe 的更新包）".to_string())
+            } else if dest_layout == Layout::LegacyNode {
+                Err("目标目录是旧便携布局；该更新包不包含 bridge.exe，无法迁移到单文件（请使用包含 bridge.exe 的更新包）".to_string())
+            } else {
+                install_legacy(args, &new_root, &dest, version.clone())
+            }
+        }
+        Layout::LegacyNode => Err(
+            "更新包是旧便携布局（cli/bridge.mjs）；单文件 CLI 只安装包含 bridge.exe 的更新包".to_string(),
+        ),
+        Layout::Empty => Err("更新包里没有可安装的可执行文件".to_string()),
     };
     let _ = std::fs::remove_dir_all(&temp);
-    prune_backups(&dest, KEEP_BACKUPS);
-    let restart = if args.flags.enabled("no-restart") {
-        json!({"skipped": true})
-    } else {
-        restart_daemon(&dest)
-    };
-    let restart_ok = restart.get("ok").and_then(Value::as_bool) != Some(false);
-    if !restart_ok {
-        let _ = restore_from(&backup_dir);
-        // 回滚后尝试用旧版本重新拉起 daemon。
-        let old_restart = restart_daemon(&dest);
-        let serving = old_restart.get("ok").and_then(Value::as_bool) == Some(true);
-        let message = format!(
-            "新版本 daemon 启动失败，已自动回滚：{}",
-            restart
-                .get("error")
-                .and_then(Value::as_str)
-                .unwrap_or("unknown")
-        );
-        let _ = update_state::fail(
-            record.clone(),
-            &message,
-            json!({"state": "restored", "daemonServing": serving}),
-        );
-        return Ok(fail(args, "E_UPDATE", &message));
-    }
-    if args.flags.enabled("no-restart") {
-        let _ = update_state::succeed(record);
-    } else {
-        record = update_state::enter(record, "handover");
-        let _ = update_state::succeed(record);
-    }
-    let result = json!({
-        "ok": true,
-        "result": {
-            "version": version,
-            "dest": dest.display().to_string(),
-            "backupDir": backup_dir.display().to_string(),
-            "installed": entries.len(),
-            "backup": backup_dir.display().to_string(),
-            "restart": restart,
+    match outcome {
+        Ok(outcome) => {
+            emit_install_result(args, &outcome);
+            Ok(0)
         }
-    });
-    if args.json {
-        output::emit_page_success("update", &result);
-    } else if !args.quiet {
-        println!(
-            "已安装更新：{}（备份：{}）",
-            version.unwrap_or_else(|| "unknown".to_string()),
-            backup_dir.display()
-        );
-        for entry in &entries {
-            println!(
-                "  {}（原本{}）",
-                entry["rel"],
-                if entry["existed"].as_bool() == Some(true) {
-                    "存在，已备份"
-                } else {
-                    "不存在"
-                }
-            );
-        }
-        if restart.get("ok").and_then(Value::as_bool) == Some(true) {
-            println!("daemon 已重启（pid {}）", restart["pid"]);
-        } else if restart.get("skipped").is_none() {
-            println!("提示：daemon 未自动重启，请手动 bridge daemon restart");
-        }
+        Err(message) => Ok(fail(args, "E_UPDATE", &message)),
     }
-    Ok(0)
 }
 
 /// `update install --rollback <dir>` / `update rollback <dir>`
@@ -364,6 +546,10 @@ pub fn apply(args: &Args) -> Result<i32, ArgError> {
             "update-stage.json 里没有可安装的 artifact",
         ));
     };
+    let stage_version = state
+        .get("version")
+        .and_then(Value::as_str)
+        .map(str::to_string);
     // 复用 install：把 --from 指向暂存 artifact；其余参数透传。
     let mut argv: Vec<String> = vec!["update".to_string(), "install".to_string()];
     argv.push("--from".to_string());
@@ -377,12 +563,795 @@ pub fn apply(args: &Args) -> Result<i32, ArgError> {
     if args.flags.enabled("no-restart") {
         argv.push("--no-restart".to_string());
     }
+    if args.flags.enabled("dry-run") {
+        argv.push("--dry-run".to_string());
+    }
     if args.json {
         argv.push("--json".to_string());
     }
     let parsed = crate::args::parse(&argv)?;
-    install(&parsed)
+    // `update apply` 自动探测旧布局并迁移到单文件（由 install_inner 完成）。
+    install_inner(&parsed, stage_version)
 }
+
+/// `update migrate [--from <archive>] [--dest <dir>] [--apply] [--check|--dry-run] [--no-restart]`
+///
+/// 不带 `--apply` 时只输出迁移计划（人类可读或 `--json`）；`--apply` 才真正改写安装目录。
+/// `--from` 指向含 `bridge.exe` 的更新包；缺省使用当前正在运行的 `bridge.exe`。
+pub fn migrate(args: &Args) -> Result<i32, ArgError> {
+    let dest = args
+        .flags
+        .text("dest")
+        .map(resolve)
+        .or_else(|| {
+            std::env::current_exe()
+                .ok()
+                .and_then(|exe| exe.parent().map(Path::to_path_buf))
+        })
+        .ok_or_else(|| ArgError::new("无法确定安装目录（用 --dest 指定）"))?;
+    if !dest.is_dir() {
+        return Ok(fail(
+            args,
+            "E_NOT_FOUND",
+            &format!("目标目录不存在：{}", dest.display()),
+        ));
+    }
+    let apply = args.flags.enabled("apply") && !args.flags.enabled("dry-run");
+    if let Some(from) = args.flags.text("from") {
+        let archive = resolve(from);
+        if !archive.is_file() {
+            return Ok(fail(
+                args,
+                "E_NOT_FOUND",
+                &format!("更新包不存在：{}", archive.display()),
+            ));
+        }
+        if apply {
+            // 完整安装路径会探测旧布局、备份并清理旧文件，输出里带迁移字段。
+            return install_inner(args, None);
+        }
+        let temp = home().join("update-unpack").join(stamp());
+        if let Err(message) = extract(&archive, &temp) {
+            return Ok(fail(args, "E_UPDATE", &message));
+        }
+        let Some(new_root) = find_root(&temp) else {
+            let _ = std::fs::remove_dir_all(&temp);
+            return Ok(fail(
+                args,
+                "E_UPDATE",
+                "更新包里没有 bridge(.exe) 或 bb-* 可执行文件（不是 BridgeDeck 更新包）",
+            ));
+        };
+        let package = package_layout(&new_root);
+        if package != Layout::Single {
+            let _ = std::fs::remove_dir_all(&temp);
+            return Ok(fail(
+                args,
+                "E_UPDATE",
+                "迁移需要包含 bridge.exe 的单文件更新包",
+            ));
+        }
+        let version = read_version(&new_root);
+        let report = migration_plan(&dest, Some(&new_root), version, false);
+        let _ = std::fs::remove_dir_all(&temp);
+        return Ok(emit_migration(args, report));
+    }
+    // 原地迁移：当前进程必须是 bridge（或改名后的单文件构建）。
+    let current = std::env::current_exe()
+        .map_err(|error| ArgError::new(format!("无法定位当前可执行文件：{error}")))?;
+    let stem = current
+        .file_stem()
+        .and_then(|value| value.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    if !(stem == "bridge" || stem == "bb" || stem.starts_with("bridge")) {
+        return Ok(fail(
+            args,
+            "E_UPDATE",
+            "update migrate 需要在 bridge.exe 中运行；旧布局请用 --from <含 bridge.exe 的更新包>",
+        ));
+    }
+    let version = Some(env!("CARGO_PKG_VERSION").to_string());
+    let target_exe = dest.join(managed_name(SINGLE_STEM));
+    let self_in_dest = same_path(&current, &target_exe);
+    if !apply {
+        let report = migration_plan(&dest, None, version, self_in_dest);
+        return Ok(emit_migration(args, report));
+    }
+    match run_single_install(args, &current, None, &dest, version) {
+        Ok(outcome) => {
+            let report = outcome.migration_result("self", &current, false);
+            Ok(emit_migration(args, report))
+        }
+        Err(message) => Ok(fail(args, "E_UPDATE", &message)),
+    }
+}
+
+fn emit_migration(args: &Args, report: Value) -> i32 {
+    if args.json {
+        output::emit_page_success("update", &json!({"ok": true, "result": report}));
+        return 0;
+    }
+    if args.quiet {
+        return 0;
+    }
+    let dest = report["dest"].as_str().unwrap_or("");
+    let dry_run = report["dryRun"].as_bool().unwrap_or(false);
+    if report["needsMigration"].as_bool() != Some(true) {
+        println!("已是单文件布局，无需迁移：{dest}");
+        return 0;
+    }
+    if dry_run {
+        let layout = report["layout"].as_str().unwrap_or("empty");
+        let label = match layout {
+            "legacy-rust" => "旧多文件安装（bb-cli/bb-daemon/bb-mcp/bb-remote）",
+            "legacy-node" => "旧便携布局（cli/daemon/mcp）",
+            "empty" => "未识别的安装目录",
+            other => other,
+        };
+        println!("检测到{label}：{dest}");
+        println!("迁移计划（未执行；加 --apply 执行）：");
+        for action in report["actions"].as_array().cloned().unwrap_or_default() {
+            let name = action["action"].as_str().unwrap_or("?");
+            let rel = action["rel"].as_str().unwrap_or("?");
+            let text = match name {
+                "backup-remove" => "备份并移除",
+                "backup-replace" => "备份并替换",
+                "install" => "安装",
+                _ => name,
+            };
+            println!("  {text} {rel}");
+        }
+        if let Some(preserved) = report["preserved"].as_array() {
+            if !preserved.is_empty() {
+                let names: Vec<&str> = preserved.iter().filter_map(Value::as_str).collect();
+                println!("保留：{}", names.join("、"));
+            }
+        }
+        println!(
+            "备份目录：{}（执行时创建）",
+            report["backupRoot"].as_str().unwrap_or("")
+        );
+        if let Some(warnings) = report["warnings"].as_array() {
+            for warning in warnings {
+                if let Some(text) = warning.as_str() {
+                    println!("提示：{text}");
+                }
+            }
+        }
+        return 0;
+    }
+    println!("迁移完成：{dest}");
+    if let Some(source) = report["source"]["path"].as_str() {
+        println!("  bridge.exe 来源：{source}");
+    }
+    if let Some(version) = report["version"].as_str() {
+        println!("  版本：v{version}");
+    }
+    if let Some(backup) = report["backupDir"].as_str() {
+        println!("  备份：{backup}");
+    }
+    if let Some(preserved) = report["preserved"].as_array() {
+        if !preserved.is_empty() {
+            let names: Vec<&str> = preserved.iter().filter_map(Value::as_str).collect();
+            println!("  保留：{}", names.join("、"));
+        }
+    }
+    for warning in report["warnings"].as_array().cloned().unwrap_or_default() {
+        if let Some(text) = warning.as_str() {
+            println!("  提示：{text}");
+        }
+    }
+    if report["restart"]["ok"].as_bool() == Some(true) {
+        println!("  daemon 已重启（pid {}）", report["restart"]["pid"]);
+    } else if report["restart"]["skipped"].is_null() {
+        println!("  提示：daemon 未自动重启，请手动 bridge daemon restart");
+    }
+    0
+}
+
+/// 旧多文件更新包的 `--dry-run` 计划（只读）。
+fn legacy_install_plan(new_root: &Path, dest: &Path, version: Option<String>) -> Value {
+    let mut actions = Vec::new();
+    for stem in LEGACY_RUST {
+        let name = managed_name(stem);
+        let source = new_root.join(&name).is_file();
+        let target = dest.join(&name).is_file();
+        if source {
+            actions.push(json!({
+                "action": if target { "backup-replace" } else { "install" },
+                "rel": name,
+            }));
+        } else if target {
+            actions.push(json!({"action": "backup-remove", "rel": name}));
+        }
+    }
+    json!({
+        "command": "install",
+        "dryRun": true,
+        "dest": dest.display().to_string(),
+        "layout": detect_layout(dest).as_str(),
+        "targetLayout": Layout::LegacyRust.as_str(),
+        "needsMigration": false,
+        "version": version,
+        "actions": actions,
+        "preserved": [],
+        "warnings": [],
+        "backupRoot": dest.join(".rollback").display().to_string(),
+    })
+}
+
+fn emit_install_plan(args: &Args, plan: Value) -> i32 {
+    if args.json {
+        output::emit_page_success("update", &json!({"ok": true, "result": plan}));
+        return 0;
+    }
+    if args.quiet {
+        return 0;
+    }
+    println!(
+        "更新预检（--dry-run，未写入）：{}",
+        plan["from"].as_str().unwrap_or("")
+    );
+    println!("目标目录：{}", plan["dest"].as_str().unwrap_or(""));
+    if let Some(version) = plan["version"].as_str() {
+        println!("版本：v{version}");
+    }
+    println!("将执行：");
+    for action in plan["actions"].as_array().cloned().unwrap_or_default() {
+        let name = action["action"].as_str().unwrap_or("?");
+        let rel = action["rel"].as_str().unwrap_or("?");
+        let text = match name {
+            "backup-remove" => "备份并移除",
+            "backup-replace" => "备份并替换",
+            "install" => "安装",
+            "keep" => "保留",
+            "record" => "写入记录",
+            _ => name,
+        };
+        println!("  {text} {rel}");
+    }
+    if let Some(preserved) = plan["preserved"].as_array() {
+        if !preserved.is_empty() {
+            let names: Vec<&str> = preserved.iter().filter_map(Value::as_str).collect();
+            println!("保留：{}", names.join("、"));
+        }
+    }
+    println!(
+        "备份目录：{}（执行时创建）",
+        plan["backupRoot"].as_str().unwrap_or("")
+    );
+    for warning in plan["warnings"].as_array().cloned().unwrap_or_default() {
+        if let Some(text) = warning.as_str() {
+            println!("提示：{text}");
+        }
+    }
+    0
+}
+
+// ---------------------------------------------------------------------------
+// 单文件安装/迁移
+// ---------------------------------------------------------------------------
+
+/// 单文件安装结果（`install` 与 `migrate` 共用）。
+struct SingleOutcome {
+    version: Option<String>,
+    dest: PathBuf,
+    backup_dir: PathBuf,
+    target_layout: Layout,
+    entries: Vec<Value>,
+    actions: Vec<Value>,
+    preserved: Vec<String>,
+    warnings: Vec<String>,
+    migrated: bool,
+    previous_layout: Layout,
+    previous_version: Option<String>,
+    restart: Value,
+}
+
+impl SingleOutcome {
+    fn version_json(&self) -> Value {
+        self.version.clone().map(Value::String).unwrap_or(Value::Null)
+    }
+
+    fn install_result(&self) -> Value {
+        let mut result = json!({
+            "version": self.version_json(),
+            "dest": self.dest.display().to_string(),
+            "backupDir": self.backup_dir.display().to_string(),
+            "installed": self.entries.len(),
+            "backup": self.backup_dir.display().to_string(),
+            "restart": self.restart.clone(),
+            "layout": self.target_layout.as_str(),
+        });
+        if self.target_layout == Layout::Single {
+            result["migrated"] = json!(self.migrated);
+            result["migratedFrom"] = json!(self.previous_layout.as_str());
+            result["previousVersion"] = json!(self.previous_version);
+            result["preserved"] = json!(self.preserved);
+            result["warnings"] = json!(self.warnings);
+            result["actions"] = json!(self.actions);
+        }
+        result
+    }
+
+    fn migration_result(&self, source_kind: &str, source_path: &Path, dry_run: bool) -> Value {
+        json!({
+            "command": "migrate",
+            "dryRun": dry_run,
+            "dest": self.dest.display().to_string(),
+            "layout": self.previous_layout.as_str(),
+            "targetLayout": Layout::Single.as_str(),
+            "needsMigration": self.migrated,
+            "migrated": self.migrated,
+            "previousVersion": self.previous_version.clone(),
+            "version": self.version_json(),
+            "source": {
+                "kind": source_kind,
+                "path": source_path.display().to_string(),
+                "version": self.version_json(),
+            },
+            "backupDir": self.backup_dir.display().to_string(),
+            "backupRoot": self.dest.join(".rollback").display().to_string(),
+            "actions": self.actions.clone(),
+            "preserved": self.preserved.clone(),
+            "warnings": self.warnings.clone(),
+            "restart": self.restart.clone(),
+            "installed": self.entries.len(),
+        })
+    }
+}
+
+fn emit_install_result(args: &Args, outcome: &SingleOutcome) {
+    let result = json!({"ok": true, "result": outcome.install_result()});
+    if args.json {
+        output::emit_page_success("update", &result);
+        return;
+    }
+    if args.quiet {
+        return;
+    }
+    println!(
+        "已安装更新：{}（备份：{}）",
+        outcome
+            .version
+            .clone()
+            .unwrap_or_else(|| "unknown".to_string()),
+        outcome.backup_dir.display()
+    );
+    if outcome.migrated {
+        println!(
+            "已从{}迁移到单文件 bridge.exe",
+            outcome.previous_layout.label()
+        );
+        if !outcome.preserved.is_empty() {
+            println!("  保留：{}", outcome.preserved.join("、"));
+        }
+    }
+    for entry in &outcome.entries {
+        println!(
+            "  {}（原本{}）",
+            entry["rel"],
+            if entry["existed"].as_bool() == Some(true) {
+                "存在，已备份"
+            } else {
+                "不存在"
+            }
+        );
+    }
+    for warning in &outcome.warnings {
+        println!("  提示：{warning}");
+    }
+    let restart = &outcome.restart;
+    if restart.get("ok").and_then(Value::as_bool) == Some(true) {
+        println!("daemon 已重启（pid {}）", restart["pid"]);
+    } else if restart.get("skipped").is_none() {
+        println!("提示：daemon 未自动重启，请手动 bridge daemon restart");
+    }
+}
+
+/// 迁移计划（只读）：基于目标目录与（可选的）新包根目录。
+fn migration_plan(
+    dest: &Path,
+    new_root: Option<&Path>,
+    version: Option<String>,
+    self_in_dest: bool,
+) -> Value {
+    let layout = detect_layout(dest);
+    let items = cleanup_items(dest);
+    let mut payload: Vec<String> = Vec::new();
+    if let Some(root) = new_root {
+        for dir in PAYLOAD_DIRS {
+            if root.join(dir).is_dir() {
+                payload.push(dir.to_string());
+            }
+        }
+    }
+    let needs_bridge = new_root.is_some() || !self_in_dest;
+    let mut actions: Vec<Value> = items
+        .iter()
+        .map(|item| json!({"action": item.action_name(), "rel": item.rel}))
+        .collect();
+    if needs_bridge {
+        actions.push(json!({"action": "install", "rel": managed_name(SINGLE_STEM)}));
+    } else {
+        actions.push(json!({"action": "keep", "rel": managed_name(SINGLE_STEM)}));
+    }
+    for dir in &payload {
+        actions.push(json!({"action": "backup-replace", "rel": dir}));
+    }
+    let mut preserved: Vec<String> = Vec::new();
+    for dir in PAYLOAD_DIRS {
+        let in_dest = dest.join(dir).exists();
+        let in_package = new_root.is_some_and(|root| root.join(dir).is_dir());
+        if in_dest || in_package {
+            preserved.push(dir.to_string());
+        }
+    }
+    let mut warnings: Vec<String> = Vec::new();
+    if layout == Layout::Empty {
+        warnings.push("未识别现有布局；将按新安装写入 bridge.exe".to_string());
+    }
+    let previous_version = installed_version(dest);
+    let needs_migration = layout.is_legacy() || !items.is_empty() || needs_bridge;
+    json!({
+        "command": "migrate",
+        "dryRun": true,
+        "dest": dest.display().to_string(),
+        "layout": layout.as_str(),
+        "targetLayout": Layout::Single.as_str(),
+        "needsMigration": needs_migration,
+        "migrated": false,
+        "previousVersion": previous_version,
+        "version": version,
+        "source": {
+            "kind": if new_root.is_some() { "archive" } else { "self" },
+            "path": new_root
+                .map(|root| root.join(managed_name(SINGLE_STEM)).display().to_string())
+                .unwrap_or_else(|| "当前 bridge.exe".to_string()),
+            "version": version,
+        },
+        "backupDir": Value::Null,
+        "backupRoot": dest.join(".rollback").display().to_string(),
+        "actions": actions,
+        "preserved": preserved,
+        "warnings": warnings,
+    })
+}
+
+/// 真正执行单文件安装/迁移。`bridge_source` 是新 `bridge(.exe)` 的来源；`payload_root`
+/// 存在时从该根目录更新 `extension/`、`sdk/`、`skill/`（原地迁移时为 `None`，保留现有数据）。
+fn run_single_install(
+    args: &Args,
+    bridge_source: &Path,
+    payload_root: Option<&Path>,
+    dest: &Path,
+    version: Option<String>,
+) -> Result<SingleOutcome, String> {
+    let target_exe = dest.join(managed_name(SINGLE_STEM));
+    let previous_layout = detect_layout(dest);
+    let previous_version = if previous_layout == Layout::Single {
+        installed_version(dest)
+    } else {
+        read_version(dest)
+    };
+    let items = cleanup_items(dest);
+    let mut payload: Vec<String> = Vec::new();
+    if let Some(root) = payload_root {
+        for dir in PAYLOAD_DIRS {
+            if root.join(dir).is_dir() {
+                payload.push(dir.to_string());
+            }
+        }
+    }
+    let target_label = version.clone().unwrap_or_else(|| "unknown".to_string());
+    let mut record = update_state::start("command", &target_label, &target_exe);
+    record = update_state::enter(record, "install");
+
+    let restart_requested = !args.flags.enabled("no-restart");
+    let snapshot = daemon_snapshot();
+    let stop = if restart_requested {
+        stop_daemon(snapshot.as_ref())
+    } else {
+        json!({"skipped": true})
+    };
+    let mut warnings: Vec<String> = Vec::new();
+    if stop.get("ok").and_then(Value::as_bool) == Some(false) {
+        // Do not touch files while an old daemon still holds the port/files: an aborted stop would
+        // otherwise turn into a failed restart and a half-migrated directory.
+        let message = format!(
+            "旧 daemon 未在 5s 内停止（pid {}，port {}）；已中止安装且未修改文件，请先停止 daemon 再重试",
+            stop.get("pid").and_then(Value::as_u64).unwrap_or(0),
+            stop.get("port").and_then(Value::as_u64).unwrap_or(0)
+        );
+        let _ = update_state::fail(record, &message, json!({"state": "unchanged"}));
+        return Err(message);
+    }
+
+    let backup_dir = dest.join(".rollback").join(stamp());
+    let mut actions: Vec<Value> = Vec::new();
+    let mut entries: Vec<Value> = Vec::new();
+
+    // 备份记录先落盘：每完成一项就写 install.json，进程中途失败也能按已完成的条目回滚。
+    let mut log = BackupLog::new(
+        dest,
+        &backup_dir,
+        version.as_deref(),
+        json!({
+            "migrated": previous_layout.is_legacy() || !items.is_empty(),
+            "previousLayout": previous_layout.as_str(),
+            "previousVersion": previous_version,
+            "targetLayout": Layout::Single.as_str(),
+        }),
+    )
+    .map_err(|error| format!("创建备份目录失败：{error}"))?;
+
+    let result = (|| -> Result<(), String> {
+        // 1) 清理/替换旧布局文件（先移入备份）。
+        for item in &items {
+            let target = dest.join(&item.rel);
+            let backup = backup_dir.join(&item.rel);
+            match item.action {
+                CleanupAction::Remove => {
+                    if !target.exists() {
+                        continue;
+                    }
+                    match move_into_backup(&target, &backup) {
+                        Ok(()) => {
+                            log.record(&item.rel, true);
+                            entries.push(json!({"rel": item.rel, "existed": true}));
+                            actions.push(json!({"action": item.action_name(), "rel": item.rel}));
+                        }
+                        Err(MoveFailure::Remove(detail)) => {
+                            // 备份已成功但旧文件被占用：保留现场并如实提示，不算迁移成功项。
+                            warnings.push(format!(
+                                "旧文件正在使用，未能移除：{}（{detail}；备份在 {}）",
+                                item.rel,
+                                backup.display()
+                            ));
+                        }
+                        Err(MoveFailure::Backup(detail)) => {
+                            return Err(format!("备份旧文件失败（{}）：{detail}", item.rel));
+                        }
+                    }
+                }
+                CleanupAction::ReplaceLauncher => {
+                    let existed = target.is_file();
+                    if existed {
+                        move_into_backup(&target, &backup)
+                            .map_err(|failure| format!("备份旧启动器失败：{failure}"))?;
+                    }
+                    write_file_atomic(&target, launcher_content(&item.rel).as_bytes())
+                        .map_err(|error| format!("写启动器失败（{}）：{error}", item.rel))?;
+                    if let Err(error) = set_executable(&target) {
+                        return Err(format!("设置启动器权限失败（{}）：{error}", item.rel));
+                    }
+                    log.record(&item.rel, existed);
+                    entries.push(json!({"rel": item.rel, "existed": existed}));
+                    actions.push(json!({"action": item.action_name(), "rel": item.rel}));
+                }
+            }
+        }
+
+        // 2) 替换 bridge(.exe)：先备份旧文件，再原子落位。
+        if same_path(bridge_source, &target_exe) {
+            actions.push(json!({"action": "keep", "rel": managed_name(SINGLE_STEM)}));
+        } else {
+            let existed = target_exe.exists();
+            if existed {
+                let backup = backup_dir.join(managed_name(SINGLE_STEM));
+                move_into_backup(&target_exe, &backup)
+                    .map_err(|failure| format!("备份旧 bridge 失败：{failure}"))?;
+            }
+            copy_file_atomic(bridge_source, &target_exe)
+                .map_err(|error| format!("写入 {} 失败：{error}", target_exe.display()))?;
+            if let Err(error) = set_executable(&target_exe) {
+                return Err(format!("设置可执行权限失败：{error}"));
+            }
+            log.record(&managed_name(SINGLE_STEM), existed);
+            entries.push(json!({"rel": managed_name(SINGLE_STEM), "existed": existed}));
+            actions.push(json!({
+                "action": if existed { "backup-replace" } else { "install" },
+                "rel": managed_name(SINGLE_STEM),
+            }));
+        }
+
+        // 3) 随包更新保留目录（extension/sdk/skill）。
+        if let Some(root) = payload_root {
+            for dir in &payload {
+                let source = root.join(dir);
+                let target = dest.join(dir);
+                let existed = target.exists();
+                if existed {
+                    let backup = backup_dir.join(dir);
+                    move_into_backup(&target, &backup)
+                        .map_err(|failure| format!("备份旧 {dir} 失败：{failure}"))?;
+                }
+                copy_path(&source, &target)
+                    .map_err(|error| format!("更新 {dir} 失败：{error}"))?;
+                log.record(dir, existed);
+                entries.push(json!({"rel": dir, "existed": existed}));
+                actions.push(json!({
+                    "action": if existed { "backup-replace" } else { "install" },
+                    "rel": dir,
+                }));
+            }
+        }
+
+        // 4) 安装记录（供 doctor/后续迁移判断布局与版本）。
+        let manifest = json!({
+            "schema": "bridge.install/1",
+            "layout": Layout::Single.as_str(),
+            "version": version,
+            "previousVersion": previous_version,
+            "previousLayout": previous_layout.as_str(),
+            "migrated": previous_layout.is_legacy() || !items.is_empty(),
+            "installedAt": now_ms(),
+            "backupDir": backup_dir.display().to_string(),
+        });
+        let manifest_path = dest.join(INSTALL_MANIFEST);
+        let manifest_existed = manifest_path.is_file();
+        if manifest_existed {
+            move_into_backup(&manifest_path, &backup_dir.join(INSTALL_MANIFEST))
+                .map_err(|failure| format!("备份旧安装记录失败：{failure}"))?;
+        }
+        let text = format!(
+            "{}\n",
+            serde_json::to_string_pretty(&manifest).unwrap_or_default()
+        );
+        write_file_atomic(&manifest_path, text.as_bytes())
+            .map_err(|error| format!("写安装记录失败：{error}"))?;
+        log.record(INSTALL_MANIFEST, manifest_existed);
+        entries.push(json!({"rel": INSTALL_MANIFEST, "existed": manifest_existed}));
+        actions.push(json!({"action": "record", "rel": INSTALL_MANIFEST}));
+        Ok(())
+    })();
+
+    if let Err(message) = result {
+        let _ = restore_from(&backup_dir);
+        // 回滚后尽量把旧 daemon 拉起来（迁移场景旧布局仍在磁盘上）。
+        if restart_requested && snapshot.is_some() {
+            let old = start_daemon(dest, snapshot.as_ref());
+            let _ = update_state::fail(
+                record,
+                &message,
+                json!({"state": "restored", "daemonServing": old.get("ok") == Some(&Value::Bool(true))}),
+            );
+        } else {
+            let _ = update_state::fail(record, &message, json!({"state": "restored"}));
+        }
+        return Err(message);
+    }
+
+    // 5) 重启 daemon（新入口：bridge __daemon；旧布局回退 bb-daemon）。
+    let restart = if restart_requested {
+        start_daemon(dest, snapshot.as_ref())
+    } else {
+        json!({"skipped": true})
+    };
+    let restart_ok = restart.get("ok").and_then(Value::as_bool) != Some(false);
+    if !restart_ok {
+        let _ = restore_from(&backup_dir);
+        let old_restart = start_daemon(dest, snapshot.as_ref());
+        let serving = old_restart.get("ok").and_then(Value::as_bool) == Some(true);
+        let message = format!(
+            "新版本 daemon 启动失败，已自动回滚：{}",
+            restart
+                .get("error")
+                .and_then(Value::as_str)
+                .unwrap_or("unknown")
+        );
+        let _ = update_state::fail(
+            record,
+            &message,
+            json!({"state": "restored", "daemonServing": serving}),
+        );
+        return Err(message);
+    }
+    if restart_requested {
+        record = update_state::enter(record, "handover");
+    }
+    let _ = update_state::succeed(record);
+
+    prune_backups(dest, KEEP_BACKUPS);
+    let mut preserved: Vec<String> = Vec::new();
+    for dir in PAYLOAD_DIRS {
+        if dest.join(dir).exists() {
+            preserved.push(dir.to_string());
+        }
+    }
+    let migrated = previous_layout.is_legacy()
+        || actions.iter().any(|action| {
+            matches!(
+                action["action"].as_str(),
+                Some("backup-remove") | Some("backup-replace")
+            )
+        });
+    Ok(SingleOutcome {
+        version,
+        dest: dest.to_path_buf(),
+        backup_dir,
+        target_layout: Layout::Single,
+        entries,
+        actions,
+        preserved,
+        warnings,
+        migrated,
+        previous_layout,
+        previous_version,
+        restart,
+    })
+}
+
+/// 旧多文件二进制包的安装（保持 0.4.6 既有行为：替换 4 个受管文件）。
+fn install_legacy(
+    args: &Args,
+    new_root: &Path,
+    dest: &Path,
+    version: Option<String>,
+) -> Result<SingleOutcome, String> {
+    let target = version.clone().unwrap_or_else(|| "unknown".to_string());
+    let cli_exe = dest.join(managed_name("bb-cli"));
+    let mut record = update_state::start("command", &target, &cli_exe);
+    record = update_state::enter(record, "install");
+    let backup_dir = dest.join(".rollback").join(stamp());
+    let entries = match backup_and_swap(new_root, dest, &backup_dir, version.clone()) {
+        Ok(entries) => entries,
+        Err(error) => {
+            let _ = update_state::fail(record, &format!("替换文件失败：{error}"), json!({"state": "unchanged"}));
+            return Err(format!("替换文件失败：{error}"));
+        }
+    };
+    prune_backups(dest, KEEP_BACKUPS);
+    let restart = if args.flags.enabled("no-restart") {
+        json!({"skipped": true})
+    } else {
+        restart_daemon(dest)
+    };
+    let restart_ok = restart.get("ok").and_then(Value::as_bool) != Some(false);
+    if !restart_ok {
+        let _ = restore_from(&backup_dir);
+        let old_restart = restart_daemon(dest);
+        let serving = old_restart.get("ok").and_then(Value::as_bool) == Some(true);
+        let message = format!(
+            "新版本 daemon 启动失败，已自动回滚：{}",
+            restart
+                .get("error")
+                .and_then(Value::as_str)
+                .unwrap_or("unknown")
+        );
+        let _ = update_state::fail(
+            record,
+            &message,
+            json!({"state": "restored", "daemonServing": serving}),
+        );
+        return Err(message);
+    }
+    if args.flags.enabled("no-restart") {
+        let _ = update_state::succeed(record);
+    } else {
+        record = update_state::enter(record, "handover");
+        let _ = update_state::succeed(record);
+    }
+    Ok(SingleOutcome {
+        version,
+        dest: dest.to_path_buf(),
+        backup_dir,
+        target_layout: Layout::LegacyRust,
+        entries,
+        actions: Vec::new(),
+        preserved: Vec::new(),
+        warnings: Vec::new(),
+        migrated: false,
+        previous_layout: Layout::LegacyRust,
+        previous_version: None,
+        restart,
+    })
+}
+
+// ---------------------------------------------------------------------------
+// 拉取清单
+// ---------------------------------------------------------------------------
 
 /// `update fetch [--source <url|path>] [--out <file>]`：下载/复制发布清单到缓存。
 pub fn fetch(args: &Args) -> Result<i32, ArgError> {
@@ -457,33 +1426,86 @@ pub fn fetch(args: &Args) -> Result<i32, ArgError> {
 }
 
 fn fetch_http(url: &str) -> Result<String, ArgError> {
-    let helper = std::env::current_exe().ok().and_then(|exe| {
-        exe.parent().map(|dir| {
-            dir.join(if cfg!(windows) {
-                "bb-remote.exe"
-            } else {
-                "bb-remote"
-            })
-        })
-    });
-    let Some(helper) = helper.filter(|path| path.is_file()) else {
-        return Err(ArgError::new(
-            "找不到 bb-remote 助手（应与 bb-cli 同目录），无法下载发布清单",
-        ));
+    // Single executable: `bridge __remote fetch <url>`; old layout: sibling `bb-remote`.
+    crate::remote::helper_fetch(url).map_err(|message| ArgError::new(message))
+}
+
+// ---------------------------------------------------------------------------
+// 安装布局报告（doctor）
+// ---------------------------------------------------------------------------
+
+/// `doctor` 的 install-layout 检查：报告当前可执行文件所在目录的布局、残留旧文件与版本记录。
+/// 只读，不修改任何文件；返回 `(status, detail)`，`status` 只会是 `ok`/`warn`。
+pub(crate) fn layout_check() -> (String, String) {
+    let Some(dest) = std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(Path::to_path_buf))
+    else {
+        return ("warn".to_string(), "无法定位当前可执行文件目录".to_string());
     };
-    let output = std::process::Command::new(helper)
-        .arg("fetch")
-        .arg(url)
-        .stdin(std::process::Stdio::null())
-        .output()
-        .map_err(|error| ArgError::new(format!("启动 bb-remote 失败：{error}")))?;
-    if !output.status.success() {
-        return Err(ArgError::new(format!(
-            "下载清单失败：{}",
-            String::from_utf8_lossy(&output.stderr).trim()
-        )));
+    let layout = detect_layout(&dest);
+    let leftovers = cleanup_items(&dest);
+    let current = env!("CARGO_PKG_VERSION");
+    match layout {
+        Layout::Single => {
+            if !leftovers.is_empty() {
+                let rels: Vec<&str> = leftovers.iter().map(|item| item.rel.as_str()).collect();
+                return (
+                    "warn".to_string(),
+                    format!(
+                        "单文件安装 {} 仍残留旧文件：{}；运行 bridge update migrate --apply 清理",
+                        dest.display(),
+                        rels.join("、")
+                    ),
+                );
+            }
+            let recorded = read_install_manifest_version(&dest);
+            let mut detail = format!("单文件安装：{}（bridge.exe）", dest.display());
+            match recorded {
+                Some(version) if version == current => {
+                    detail.push_str(&format!("，记录版本 v{version}"));
+                }
+                Some(version) => {
+                    detail.push_str(&format!(
+                        "，记录版本 v{version}，当前 CLI v{current}（可用 bridge update 更新）"
+                    ));
+                }
+                None => detail.push_str(&format!("，当前 CLI v{current}")),
+            }
+            ("ok".to_string(), detail)
+        }
+        Layout::LegacyRust => (
+            "warn".to_string(),
+            format!(
+                "检测到旧多文件安装（bb-cli/bb-daemon/bb-mcp/bb-remote）：{}；运行 bridge update migrate --apply 迁移到单文件",
+                dest.display()
+            ),
+        ),
+        Layout::LegacyNode => (
+            "warn".to_string(),
+            format!(
+                "检测到旧便携布局（cli/daemon/mcp）：{}；用新版 bridge update install --from <含 bridge.exe 的更新包> 迁移",
+                dest.display()
+            ),
+        ),
+        Layout::Empty => (
+            "warn".to_string(),
+            format!(
+                "未识别安装布局：{}（当前可执行文件旁没有 bridge.exe 或旧布局标记）",
+                dest.display()
+            ),
+        ),
     }
-    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+}
+
+fn read_install_manifest_version(dest: &Path) -> Option<String> {
+    let text = std::fs::read_to_string(dest.join(INSTALL_MANIFEST)).ok()?;
+    let value: Value = serde_json::from_str(&text).ok()?;
+    value
+        .get("version")
+        .and_then(Value::as_str)
+        .filter(|version| !version.is_empty() && *version != "unknown")
+        .map(str::to_string)
 }
 
 // ---------------------------------------------------------------------------
@@ -511,14 +1533,31 @@ fn extract(archive: &Path, destination: &Path) -> Result<(), String> {
     }
 }
 
-fn has_managed(root: &Path) -> bool {
-    MANAGED
+fn has_marker(dir: &Path) -> bool {
+    package_layout(dir) != Layout::Empty
+}
+
+/// 归档内布局：`bridge` → 单文件；旧四个二进制 → legacy-rust；`cli/bridge.mjs` → legacy-node。
+fn package_layout(root: &Path) -> Layout {
+    if root.join(managed_name(SINGLE_STEM)).is_file() {
+        return Layout::Single;
+    }
+    if LEGACY_RUST
         .iter()
         .any(|stem| root.join(managed_name(stem)).is_file())
+    {
+        return Layout::LegacyRust;
+    }
+    if root.join("cli").join("bridge.mjs").is_file()
+        || root.join("daemon").join("server.mjs").is_file()
+    {
+        return Layout::LegacyNode;
+    }
+    Layout::Empty
 }
 
 fn find_root(dir: &Path) -> Option<PathBuf> {
-    if has_managed(dir) {
+    if has_marker(dir) {
         return Some(dir.to_path_buf());
     }
     let entries = std::fs::read_dir(dir).ok()?;
@@ -527,7 +1566,7 @@ fn find_root(dir: &Path) -> Option<PathBuf> {
             continue;
         }
         let candidate = entry.path();
-        if has_managed(&candidate) {
+        if has_marker(&candidate) {
             return Some(candidate);
         }
     }
@@ -543,7 +1582,7 @@ fn read_version(root: &Path) -> Option<String> {
         .map(str::to_string)
 }
 
-/// 备份 + 替换受管文件，返回 entries 并写 install.json。
+/// 备份 + 替换旧多文件受管文件，返回 entries 并写 install.json。
 fn backup_and_swap(
     new_root: &Path,
     dest: &Path,
@@ -552,23 +1591,18 @@ fn backup_and_swap(
 ) -> std::io::Result<Vec<Value>> {
     std::fs::create_dir_all(backup_dir)?;
     let mut entries = Vec::new();
-    for stem in MANAGED {
+    for stem in LEGACY_RUST {
         let name = managed_name(stem);
         let target = dest.join(&name);
         let source = new_root.join(&name);
         let existed = target.is_file();
         if existed {
-            std::fs::copy(&target, backup_dir.join(&name))?;
+            move_into_backup(&target, &backup_dir.join(&name)).map_err(|failure| {
+                std::io::Error::other(format!("备份 {name} 失败：{failure}"))
+            })?;
         }
         if source.is_file() {
-            if existed {
-                // Windows：运行中的 exe 允许 rename，不允许覆盖写。
-                let parked = backup_dir.join(format!("{name}.old"));
-                std::fs::rename(&target, &parked)?;
-            }
             std::fs::copy(&source, &target)?;
-        } else if existed {
-            std::fs::remove_file(&target)?;
         }
         entries.push(json!({"rel": name, "existed": existed}));
     }
@@ -577,6 +1611,7 @@ fn backup_and_swap(
         "dest": dest.display().to_string(),
         "entries": entries,
         "createdAt": now_ms(),
+        "layout": Layout::LegacyRust.as_str(),
     });
     std::fs::write(
         backup_dir.join("install.json"),
@@ -586,6 +1621,163 @@ fn backup_and_swap(
         ),
     )?;
     Ok(entries)
+}
+
+/// 备份目录的增量写入器：每完成一项就更新 install.json，保证中途失败可回滚。
+struct BackupLog {
+    dest: PathBuf,
+    backup_dir: PathBuf,
+    version: Option<String>,
+    meta: Value,
+    entries: Vec<Value>,
+}
+
+impl BackupLog {
+    fn new(
+        dest: &Path,
+        backup_dir: &Path,
+        version: Option<&str>,
+        meta: Value,
+    ) -> std::io::Result<Self> {
+        std::fs::create_dir_all(backup_dir)?;
+        let log = BackupLog {
+            dest: dest.to_path_buf(),
+            backup_dir: backup_dir.to_path_buf(),
+            version: version.map(str::to_string),
+            meta,
+            entries: Vec::new(),
+        };
+        log.write()?;
+        Ok(log)
+    }
+
+    fn record(&mut self, rel: &str, existed: bool) {
+        self.entries.push(json!({"rel": rel, "existed": existed}));
+        let _ = self.write();
+    }
+
+    fn write(&self) -> std::io::Result<()> {
+        let mut record = json!({
+            "version": self.version,
+            "dest": self.dest.display().to_string(),
+            "entries": self.entries,
+            "createdAt": now_ms(),
+            "layout": Layout::Single.as_str(),
+        });
+        if let Some(meta) = self.meta.as_object() {
+            for (key, value) in meta {
+                record[key] = value.clone();
+            }
+        }
+        std::fs::write(
+            self.backup_dir.join("install.json"),
+            format!(
+                "{}\n",
+                serde_json::to_string_pretty(&record).unwrap_or_default()
+            ),
+        )
+    }
+}
+
+enum MoveFailure {
+    Backup(String),
+    Remove(String),
+}
+
+impl std::fmt::Display for MoveFailure {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            MoveFailure::Backup(detail) => write!(formatter, "{detail}"),
+            MoveFailure::Remove(detail) => write!(formatter, "已备份但未能移除旧文件：{detail}"),
+        }
+    }
+}
+
+fn copy_path(source: &Path, target: &Path) -> std::io::Result<()> {
+    let meta = std::fs::symlink_metadata(source)?;
+    if meta.is_dir() {
+        std::fs::create_dir_all(target)?;
+        for entry in std::fs::read_dir(source)? {
+            let entry = entry?;
+            copy_path(&entry.path(), &target.join(entry.file_name()))?;
+        }
+        Ok(())
+    } else {
+        if let Some(parent) = target.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        std::fs::copy(source, target).map(|_| ())
+    }
+}
+
+fn remove_path(path: &Path) -> std::io::Result<()> {
+    let meta = std::fs::symlink_metadata(path)?;
+    if meta.is_dir() {
+        std::fs::remove_dir_all(path)
+    } else {
+        std::fs::remove_file(path)
+    }
+}
+
+/// 把 `target` 移到备份位置；先尝试 rename（同卷、运行中的 exe 也允许），失败再复制后删除。
+fn move_into_backup(target: &Path, backup: &Path) -> Result<(), MoveFailure> {
+    if let Some(parent) = backup.parent() {
+        std::fs::create_dir_all(parent).map_err(|error| MoveFailure::Backup(error.to_string()))?;
+    }
+    if std::fs::rename(target, backup).is_ok() {
+        return Ok(());
+    }
+    copy_path(target, backup).map_err(|error| MoveFailure::Backup(error.to_string()))?;
+    remove_path(target).map_err(|error| MoveFailure::Remove(error.to_string()))
+}
+
+fn write_file_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    let temp = path.with_file_name(format!(
+        ".{}.new-{}",
+        path.file_name()
+            .map(|name| name.to_string_lossy().to_string())
+            .unwrap_or_else(|| "bridge".to_string()),
+        stamp()
+    ));
+    std::fs::write(&temp, bytes)?;
+    match std::fs::rename(&temp, path) {
+        Ok(()) => Ok(()),
+        Err(error) => {
+            let _ = std::fs::remove_file(&temp);
+            Err(error)
+        }
+    }
+}
+
+fn copy_file_atomic(source: &Path, target: &Path) -> std::io::Result<()> {
+    let bytes = std::fs::read(source)?;
+    // 目标已由调用方移入备份；这里原子落位，避免半写文件被当成可执行文件。
+    write_file_atomic(target, &bytes)
+}
+
+fn set_executable(path: &Path) -> std::io::Result<()> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mut permissions = std::fs::metadata(path)?.permissions();
+        permissions.set_mode(0o755);
+        std::fs::set_permissions(path, permissions)?;
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = path;
+        Ok(())
+    }
+}
+
+fn same_path(left: &Path, right: &Path) -> bool {
+    match (std::fs::canonicalize(left), std::fs::canonicalize(right)) {
+        (Ok(a), Ok(b)) => a == b,
+        _ => left == right,
+    }
 }
 
 fn restore_from(backup_dir: &Path) -> Result<Value, String> {
@@ -605,18 +1797,16 @@ fn restore_from(backup_dir: &Path) -> Result<Value, String> {
         .unwrap_or_default();
     for entry in entries {
         let rel = entry.get("rel").and_then(Value::as_str).unwrap_or("");
-        if rel.is_empty() {
+        if rel.is_empty() || rel.contains("..") || Path::new(rel).is_absolute() {
             continue;
         }
         let target = dest.join(rel);
         let backup = backup_dir.join(rel);
-        if entry.get("existed").and_then(Value::as_bool) == Some(true) && backup.is_file() {
-            if target.exists() {
-                let _ = std::fs::remove_file(&target);
-            }
-            std::fs::copy(&backup, &target).map_err(|error| format!("恢复 {rel} 失败：{error}"))?;
-        } else if target.exists() {
-            let _ = std::fs::remove_file(&target);
+        if target.exists() {
+            remove_path(&target).map_err(|error| format!("移除当前 {rel} 失败：{error}"))?;
+        }
+        if entry.get("existed").and_then(Value::as_bool) == Some(true) && backup.exists() {
+            copy_path(&backup, &target).map_err(|error| format!("恢复 {rel} 失败：{error}"))?;
         }
     }
     Ok(record)
@@ -644,48 +1834,109 @@ fn daemon_json() -> Option<PathBuf> {
     path.is_file().then_some(path)
 }
 
-fn restart_daemon(dest: &Path) -> Value {
-    let Some(info_path) = daemon_json() else {
+struct DaemonSnapshot {
+    pid: u64,
+    port: u16,
+}
+
+/// 读取当前 daemon.json 的 pid 与端口（停止前快照；daemon 退出会删除 daemon.json）。
+fn daemon_snapshot() -> Option<DaemonSnapshot> {
+    let info_path = daemon_json()?;
+    let text = std::fs::read_to_string(&info_path).ok()?;
+    let info: Value = serde_json::from_str(&text).ok()?;
+    let pid = info.get("pid").and_then(Value::as_u64).unwrap_or(0);
+    let port = info.get("port").and_then(Value::as_u64).unwrap_or(0) as u16;
+    (port > 0).then_some(DaemonSnapshot { pid, port })
+}
+
+/// 停止旧 daemon（RPC 优先，失败忽略），等 health 下线（最多 5s）。
+fn stop_daemon(snapshot: Option<&DaemonSnapshot>) -> Value {
+    let Some(snapshot) = snapshot else {
         return json!({"skipped": true, "reason": "没有运行中的 daemon"});
     };
-    let Ok(text) = std::fs::read_to_string(&info_path) else {
-        return json!({"ok": false, "error": "读取 daemon.json 失败"});
-    };
-    let Ok(info) = serde_json::from_str::<Value>(&text) else {
-        return json!({"ok": false, "error": "daemon.json 不是合法 JSON"});
-    };
-    let old_pid = info.get("pid").and_then(Value::as_u64).unwrap_or(0);
-    let port = info.get("port").and_then(Value::as_u64).unwrap_or(0) as u16;
-    // 停掉旧 daemon（优先走 RPC，失败则忽略）
-    if let Ok(daemon_info) = bb_client::parse_daemon_json(&info_path, &text) {
-        let _ = bb_client::post_rpc(&daemon_info, "daemon.stop", &json!({}), 5_000);
+    let info_path = home().join("daemon.json");
+    if let Ok(text) = std::fs::read_to_string(&info_path) {
+        if let Ok(daemon_info) = bb_client::parse_daemon_json(&info_path, &text) {
+            let _ = bb_client::post_rpc(&daemon_info, "daemon.stop", &json!({}), 5_000);
+        }
     }
-    // 等旧 daemon 真正退出（最多 5s），避免新旧锁/端口冲突。
-    let stop_deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
-    while std::time::Instant::now() < stop_deadline {
-        if bb_client::http::get_health(port, 200).is_err() {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let mut stopped = false;
+    while std::time::Instant::now() < deadline {
+        if bb_client::http::get_health(snapshot.port, 200).is_err() {
+            stopped = true;
             break;
         }
         std::thread::sleep(std::time::Duration::from_millis(100));
     }
-    let exe = dest.join(managed_name("bb-daemon"));
-    if !exe.is_file() {
-        return json!({"ok": false, "error": format!("找不到 {}", exe.display())});
+    json!({"ok": stopped, "pid": snapshot.pid, "port": snapshot.port})
+}
+
+/// 安装后 daemon 的启动入口：单文件用 `bridge __daemon`，旧布局回退 `bb-daemon`。
+fn daemon_launch(dest: &Path, port: u16) -> Option<(PathBuf, Vec<String>)> {
+    let bridge = dest.join(managed_name(SINGLE_STEM));
+    if bridge.is_file() {
+        return Some((
+            bridge,
+            vec![
+                "__daemon".to_string(),
+                "--port".to_string(),
+                port.to_string(),
+                "--foreground".to_string(),
+            ],
+        ));
     }
+    let daemon = dest.join(managed_name("bb-daemon"));
+    if daemon.is_file() {
+        return Some((
+            daemon,
+            vec![
+                "--port".to_string(),
+                port.to_string(),
+                "--foreground".to_string(),
+            ],
+        ));
+    }
+    None
+}
+
+/// 重启 daemon（旧布局安装路径使用）：先停旧进程，再按当前布局启动。
+fn restart_daemon(dest: &Path) -> Value {
+    let snapshot = daemon_snapshot();
+    if snapshot.is_none() {
+        return json!({"skipped": true, "reason": "没有运行中的 daemon"});
+    }
+    let stop = stop_daemon(snapshot.as_ref());
+    if stop.get("ok").and_then(Value::as_bool) == Some(false) {
+        return json!({"ok": false, "error": "旧 daemon 未在 5s 内停止"});
+    }
+    start_daemon(dest, snapshot.as_ref())
+}
+
+/// 启动新 daemon 并确认 daemon.json 更新 + health 通过（最多 20s）。
+fn start_daemon(dest: &Path, snapshot: Option<&DaemonSnapshot>) -> Value {
+    let Some(snapshot) = snapshot else {
+        return json!({"skipped": true, "reason": "没有运行中的 daemon"});
+    };
+    let Some((exe, args)) = daemon_launch(dest, snapshot.port) else {
+        return json!({
+            "ok": false,
+            "error": format!(
+                "找不到 daemon 入口（{} 或 {}）",
+                dest.join(managed_name(SINGLE_STEM)).display(),
+                dest.join(managed_name("bb-daemon")).display()
+            ),
+        });
+    };
     let extra_env = [
         ("BB_HOME_RS", home().as_os_str().to_os_string()),
         ("BB_DAEMON_DETACHED", std::ffi::OsString::from("1")),
-    ];
-    let args = vec![
-        "--port".to_string(),
-        port.to_string(),
-        "--foreground".to_string(),
     ];
     let spawned_pid = match crate::win_spawn::spawn_detached(&exe, &args, &extra_env) {
         Ok(pid) => pid,
         Err(error) => return json!({"ok": false, "error": error}),
     };
-    // 20s 内确认新 daemon 就绪（pid 变化 + health 200）。
+    let info_path = home().join("daemon.json");
     let started = std::time::Instant::now();
     let deadline = started + std::time::Duration::from_secs(20);
     loop {
@@ -694,7 +1945,7 @@ fn restart_daemon(dest: &Path) -> Value {
                 let new_pid = current.get("pid").and_then(Value::as_u64).unwrap_or(0);
                 let new_port = current.get("port").and_then(Value::as_u64).unwrap_or(0) as u16;
                 if new_pid != 0
-                    && new_pid != old_pid
+                    && new_pid != snapshot.pid
                     && new_port > 0
                     && bb_client::http::get_health(new_port, 500).is_ok()
                 {
@@ -741,7 +1992,7 @@ mod tests {
         let backup = dest.join(".rollback").join("t1");
         let entries =
             backup_and_swap(&new_root, &dest, &backup, Some("9.9.9".to_string())).expect("swap");
-        assert_eq!(entries.len(), MANAGED.len());
+        assert_eq!(entries.len(), LEGACY_RUST.len());
         assert_eq!(
             std::fs::read(dest.join(managed_name("bb-cli"))).expect("read"),
             b"new"
@@ -767,5 +2018,206 @@ mod tests {
         std::fs::write(inner.join(managed_name("bb-daemon")), b"x").expect("bin");
         assert_eq!(find_root(&base), Some(inner));
         assert!(find_root(&temp_dir("empty")).is_none());
+    }
+
+    #[test]
+    fn find_root_detects_single_exe_package() {
+        let base = temp_dir("single-root");
+        let inner = base.join("bridgedeck-single");
+        std::fs::create_dir_all(&inner).expect("inner");
+        std::fs::write(inner.join(managed_name(SINGLE_STEM)), b"exe").expect("exe");
+        assert_eq!(find_root(&base), Some(inner));
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn detects_install_layouts() {
+        let single = temp_dir("layout-single");
+        std::fs::write(single.join(managed_name(SINGLE_STEM)), b"x").expect("bridge");
+        assert_eq!(detect_layout(&single), Layout::Single);
+
+        let legacy = temp_dir("layout-legacy");
+        std::fs::write(legacy.join(managed_name("bb-cli")), b"x").expect("bb-cli");
+        assert_eq!(detect_layout(&legacy), Layout::LegacyRust);
+
+        let node = temp_dir("layout-node");
+        std::fs::create_dir_all(node.join("cli")).expect("cli");
+        std::fs::write(node.join("cli").join("bridge.mjs"), b"x").expect("bridge.mjs");
+        std::fs::write(node.join("package.json"), b"{}").expect("package");
+        assert_eq!(detect_layout(&node), Layout::LegacyNode);
+
+        let empty = temp_dir("layout-empty");
+        assert_eq!(detect_layout(&empty), Layout::Empty);
+        for dir in [single, legacy, node, empty] {
+            let _ = std::fs::remove_dir_all(dir);
+        }
+    }
+
+    /// 把 BB_HOME 指向隔离目录，避免测试写用户真实 `~/.browser-bridge`。
+    fn with_temp_home<T>(tag: &str, run: impl FnOnce() -> T) -> T {
+        let home = std::env::temp_dir().join(format!(
+            "bb-update-install-home-{tag}-{}-{}",
+            std::process::id(),
+            now_ms()
+        ));
+        std::fs::create_dir_all(&home).expect("home");
+        let previous = std::env::var_os("BB_HOME");
+        std::env::set_var("BB_HOME", &home);
+        let result = run();
+        match previous {
+            Some(value) => std::env::set_var("BB_HOME", value),
+            None => std::env::remove_var("BB_HOME"),
+        }
+        let _ = std::fs::remove_dir_all(&home);
+        result
+    }
+
+    fn fake_bridge(tag: &str) -> (PathBuf, PathBuf) {
+        let dest = temp_dir(&format!("{tag}-dest"));
+        let new_root = temp_dir(&format!("{tag}-new"));
+        std::fs::write(new_root.join(managed_name(SINGLE_STEM)), b"new-bridge").expect("bridge");
+        std::fs::write(new_root.join("package.json"), br#"{"version":"9.9.9"}"#).expect("pkg");
+        (dest, new_root)
+    }
+
+    fn args_for(values: &[&str]) -> Args {
+        crate::args::parse(
+            &values
+                .iter()
+                .map(|value| (*value).to_string())
+                .collect::<Vec<_>>(),
+        )
+        .expect("args")
+    }
+
+    #[test]
+    fn single_install_migrates_legacy_rust_and_rolls_back() {
+        let (dest, new_root) = fake_bridge("migrate-rust");
+        std::fs::write(dest.join(managed_name("bb-cli")), b"old-cli").expect("cli");
+        std::fs::write(dest.join(managed_name("bb-daemon")), b"old-daemon").expect("daemon");
+        std::fs::write(dest.join(managed_name("bb-mcp")), b"old-mcp").expect("mcp");
+        std::fs::write(dest.join(managed_name("bb-remote")), b"old-remote").expect("remote");
+        std::fs::create_dir_all(dest.join("extension")).expect("ext");
+        std::fs::write(dest.join("extension").join("manifest.json"), b"{\"version\":\"9.9.9\"}")
+            .expect("manifest");
+        let args = args_for(&["update", "install", "--no-restart"]);
+        let outcome = with_temp_home("migrate-rust", || {
+            run_single_install(
+                &args,
+                &new_root.join(managed_name(SINGLE_STEM)),
+                Some(&new_root),
+                &dest,
+                Some("9.9.9".to_string()),
+            )
+        })
+        .expect("migrate");
+        assert!(outcome.migrated, "应识别为迁移");
+        assert_eq!(outcome.previous_layout, Layout::LegacyRust);
+        assert_eq!(
+            std::fs::read(dest.join(managed_name(SINGLE_STEM))).expect("bridge"),
+            b"new-bridge"
+        );
+        for stem in LEGACY_RUST {
+            assert!(
+                !dest.join(managed_name(stem)).exists(),
+                "{stem} 应已清理"
+            );
+        }
+        assert!(dest.join("extension").join("manifest.json").exists());
+        assert!(dest.join(INSTALL_MANIFEST).is_file());
+        assert!(dest.join(".rollback").is_dir());
+
+        // 回滚：旧二进制恢复，新 bridge 移除。
+        restore_from(&outcome.backup_dir).expect("rollback");
+        assert!(!dest.join(managed_name(SINGLE_STEM)).exists());
+        assert_eq!(
+            std::fs::read(dest.join(managed_name("bb-cli"))).expect("restored"),
+            b"old-cli"
+        );
+        assert!(dest.join("extension").join("manifest.json").exists());
+
+        let _ = std::fs::remove_dir_all(&dest);
+        let _ = std::fs::remove_dir_all(&new_root);
+    }
+
+    #[test]
+    fn single_install_migrates_legacy_node_and_keeps_data() {
+        let (dest, new_root) = fake_bridge("migrate-node");
+        std::fs::create_dir_all(dest.join("cli")).expect("cli");
+        std::fs::write(dest.join("cli").join("bridge.mjs"), b"old").expect("bridge.mjs");
+        std::fs::create_dir_all(dest.join("daemon")).expect("daemon");
+        std::fs::write(dest.join("daemon").join("server.mjs"), b"old").expect("server");
+        std::fs::create_dir_all(dest.join("bin")).expect("bin");
+        std::fs::write(dest.join("bin").join("bridge.cmd"), b"old").expect("cmd");
+        if cfg!(windows) {
+            std::fs::write(dest.join("bin").join("node.exe"), b"node").expect("node");
+        }
+        std::fs::write(dest.join("package.json"), br#"{"version":"0.4.6"}"#).expect("pkg");
+        std::fs::create_dir_all(dest.join("extension")).expect("ext");
+        std::fs::write(dest.join("extension").join("manifest.json"), b"{}").expect("manifest");
+        let args = args_for(&["update", "install", "--no-restart"]);
+        let outcome = with_temp_home("migrate-node", || {
+            run_single_install(
+                &args,
+                &new_root.join(managed_name(SINGLE_STEM)),
+                Some(&new_root),
+                &dest,
+                Some("9.9.9".to_string()),
+            )
+        })
+        .expect("migrate");
+        assert_eq!(outcome.previous_layout, Layout::LegacyNode);
+        assert_eq!(outcome.previous_version.as_deref(), Some("0.4.6"));
+        assert!(!dest.join("cli").exists(), "cli 兼容目录应清理");
+        assert!(!dest.join("daemon").exists(), "daemon 目录应清理");
+        assert!(!dest.join("package.json").exists(), "旧 package.json 应备份清理");
+        assert!(!dest.join("bin").join("node.exe").exists(), "node 运行时应清理");
+        assert!(dest.join("bin").join("bridge.cmd").is_file(), "启动器应保留并重写");
+        let launcher = std::fs::read_to_string(dest.join("bin").join("bridge.cmd")).expect("launcher");
+        assert!(launcher.contains("bridge.exe"), "{launcher}");
+        assert!(dest.join("extension").join("manifest.json").exists(), "extension 数据保留");
+        assert!(dest.join(managed_name(SINGLE_STEM)).is_file());
+
+        restore_from(&outcome.backup_dir).expect("rollback");
+        assert!(dest.join("cli").join("bridge.mjs").is_file(), "回滚应恢复旧布局");
+        assert!(dest.join("daemon").join("server.mjs").is_file());
+        assert_eq!(
+            std::fs::read_to_string(dest.join("package.json")).expect("pkg"),
+            r#"{"version":"0.4.6"}"#
+        );
+        assert!(!dest.join(managed_name(SINGLE_STEM)).exists());
+        let _ = std::fs::remove_dir_all(&dest);
+        let _ = std::fs::remove_dir_all(&new_root);
+    }
+
+    #[test]
+    fn migration_plan_is_read_only_and_reports_actions() {
+        let dest = temp_dir("plan");
+        std::fs::write(dest.join(managed_name("bb-cli")), b"old").expect("cli");
+        std::fs::write(dest.join(managed_name("bb-remote")), b"old").expect("remote");
+        let plan = migration_plan(&dest, None, Some("9.9.9".to_string()), false);
+        assert_eq!(plan["dryRun"], true);
+        assert_eq!(plan["layout"], "legacy-rust");
+        assert_eq!(plan["needsMigration"], true);
+        assert_eq!(plan["actions"][0]["action"], "backup-remove");
+        assert!(plan["actions"]
+            .as_array()
+            .expect("actions")
+            .iter()
+            .any(|action| action["rel"] == managed_name(SINGLE_STEM)));
+        // 计划不落盘：旧文件仍在，没有创建 bridge.exe 或备份目录。
+        assert!(dest.join(managed_name("bb-cli")).is_file());
+        assert!(!dest.join(managed_name(SINGLE_STEM)).exists());
+        assert!(!dest.join(".rollback").exists());
+        let _ = std::fs::remove_dir_all(&dest);
+    }
+
+    #[test]
+    fn layout_check_reports_single_install() {
+        // 测试进程不在 bridge 目录内，layout_check 只读当前可执行文件目录：至少不 panic、
+        // 返回 ok/warn 二选一。
+        let (status, detail) = layout_check();
+        assert!(status == "ok" || status == "warn", "{status}");
+        assert!(!detail.is_empty());
     }
 }

@@ -70,4 +70,4 @@ git push
 
 `node tools/repo-clean.mjs --apply` 在有 git 时会直接执行上面的移除；没有 git 时会生成 `repo-clean-commands.txt`（已 gitignore）。
 
-清理完成后：跟踪文件 **2997**（含 `rust/` 单可执行实现与行为用例），根目录只剩产品目录与用户文档；内部过程材料统一放本地 `docs/analysis/` 与 `rust/` 的本地忽略项（MAP/ADR/research 等）。
+清理完成后：跟踪文件 **3008**（含 `rust/` 单可执行实现与行为用例），根目录只剩产品目录与用户文档；内部过程材料统一放本地 `docs/analysis/` 与 `rust/` 的本地忽略项（MAP/ADR/research 等）。

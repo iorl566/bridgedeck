@@ -20,9 +20,6 @@ use crate::args::{ArgError, FlagMap};
 /// 已解析但 阶段 1 未实现的控制类选项（命令模块统一拒绝）。
 pub const UNSUPPORTED_CONTROL_FLAGS: &[&str] = &[
     "session-scope",
-    "expect",
-    "depends-on",
-    "settle",
     "node-scope",
     "focus",
     "wait-timeout",
@@ -62,6 +59,23 @@ pub fn apply_with(
     if let Some(raw) = flags.text("tab-id") {
         let digits = !raw.is_empty() && raw.bytes().all(|byte| byte.is_ascii_digit());
         if !digits {
+            // 与当前 CLI 一致：`--tab-id` 支持 tab 别名，先经 daemon 解析成数字。
+            if let Ok(body) = crate::rpc::call(
+                "tab.alias",
+                &json!({"action": "resolve", "alias": raw}),
+                10_000,
+            ) {
+                let resolved = body
+                    .pointer("/result/tabId")
+                    .and_then(Value::as_u64)
+                    .or_else(|| body.get("tabId").and_then(Value::as_u64));
+                if body.get("ok").and_then(Value::as_bool) == Some(true) {
+                    if let Some(tab_id) = resolved {
+                        params.insert("tabId".to_string(), json!(tab_id));
+                        return Ok(());
+                    }
+                }
+            }
             return Err(ArgError::new(
                 "--tab-id 需要整数或 tab 别名（先用 bridge tab alias 设置）",
             ));
@@ -83,6 +97,26 @@ pub fn apply_with(
             "observation".to_string(),
             json!(flags.text("observation").unwrap_or_default()),
         );
+    }
+    if let Some(raw) = flags.text("expect") {
+        let expect: Value = serde_json::from_str(raw)
+            .map_err(|error| ArgError::new(format!("--expect 不是合法 JSON：{error}")))?;
+        if !expect.is_array() {
+            return Err(ArgError::new("--expect 需要数组"));
+        }
+        params.insert("expect".to_string(), expect);
+    }
+    if let Some(raw) = flags.text("depends-on") {
+        let depends: Value = serde_json::from_str(raw)
+            .map_err(|error| ArgError::new(format!("--depends-on 不是合法 JSON：{error}")))?;
+        if !depends.is_array() {
+            return Err(ArgError::new("--depends-on 需要数组"));
+        }
+        params.insert("dependsOn".to_string(), depends);
+    }
+    if let Some(raw) = flags.text("settle") {
+        let settle_ms = crate::args::parse_duration_ms(raw)?.unwrap_or(0);
+        params.insert("settleMs".to_string(), json!(settle_ms));
     }
     Ok(())
 }

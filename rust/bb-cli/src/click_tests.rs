@@ -143,12 +143,13 @@ fn follow_and_input_mode_switches_are_rejected() {
         vec!["click", "@e1", "--wait-navigation"],
         vec!["click", "@e1", "--human"],
         vec!["click", "@e1", "--synthetic"],
-        vec!["click", "@e1", "--trusted"],
     ] {
         let error = options(&items).expect_err("未实现能力应拒绝");
         assert_eq!(error.code, E_UNSUPPORTED_CAPABILITY);
     }
-    // `--human=false` / `--synthetic=false` 明确关闭该项 → 不是「使用未实现能力」。
+    // 显式 `--trusted` 已实现（与默认 trusted 一致）；`--human=false` / `--synthetic=false` 同样合法。
+    let trusted = options(&["click", "@e1", "--trusted"]).expect("--trusted 合法参数");
+    assert_eq!(trusted.params["trusted"], true);
     let parsed =
         options(&["click", "@e1", "--human=false", "--synthetic=false"]).expect("合法参数");
     assert_eq!(parsed.params["trusted"], true);

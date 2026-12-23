@@ -128,7 +128,7 @@ impl DaemonState {
     /// 指定 token（测试用；生产入口走 [`DaemonState::new`]）。
     pub fn with_token(port: u16, home: PathBuf, token: String) -> Self {
         let home_for_stores = home.clone();
-        Self {
+        let state = Self {
             pid: std::process::id(),
             port,
             started_at: now_ms(),
@@ -159,6 +159,87 @@ impl DaemonState {
             session_queues: std::sync::Mutex::new(std::collections::HashMap::new()),
             command_stats: crate::command_stats::CommandStats::new(),
             batch: crate::batch::BatchStore::new(),
+        };
+        state.load_sessions();
+        state
+    }
+
+    /// 会话持久化文件（与当前 daemon 共用 `sessions.json` 形状）。
+    fn sessions_path(&self) -> PathBuf {
+        self.home.join("sessions.json")
+    }
+
+    /// 把会话记录写入 `sessions.json`（原子替换；`connected` 是运行时字段不落盘）。
+    fn save_sessions(&self) {
+        let mut list: Vec<Value> = self
+            .session_records
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner())
+            .values()
+            .cloned()
+            .collect();
+        for record in &mut list {
+            if let Some(object) = record.as_object_mut() {
+                object.remove("connected");
+            }
+        }
+        let payload = json!({"version": 1, "sessions": list});
+        let target = self.sessions_path();
+        let temp = target.with_file_name("sessions.json.tmp");
+        if let Some(parent) = target.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        if std::fs::write(&temp, payload.to_string()).is_ok() {
+            let _ = std::fs::rename(&temp, &target);
+        }
+    }
+
+    /// 启动时恢复会话记录并重新绑定实例（扩展带同一 instanceId 重连后即可继续操作）。
+    fn load_sessions(&self) {
+        let Ok(text) = std::fs::read_to_string(self.sessions_path()) else {
+            return;
+        };
+        let Ok(payload) = serde_json::from_str::<Value>(&text) else {
+            return;
+        };
+        let items = payload
+            .get("sessions")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        let mut records = self
+            .session_records
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        let mut bindings: Vec<(String, String, Option<u64>)> = Vec::new();
+        for mut record in items {
+            let Some(session_id) = record
+                .get("sessionId")
+                .and_then(Value::as_str)
+                .map(str::to_string)
+            else {
+                continue;
+            };
+            if let Some(object) = record.as_object_mut() {
+                object.insert("restored".to_string(), Value::Bool(true));
+                object.remove("connected");
+            }
+            let instance_id = record
+                .get("instanceId")
+                .and_then(Value::as_str)
+                .map(str::to_string);
+            let tab_id = record.get("tabId").and_then(Value::as_u64);
+            records.insert(session_id.clone(), record);
+            if let Some(instance_id) = instance_id {
+                bindings.push((session_id, instance_id, tab_id));
+            }
+        }
+        drop(records);
+        for (session_id, instance_id, tab_id) in bindings {
+            self.bind_session(&session_id, &instance_id);
+            if let Some(tab_id) = tab_id {
+                self.controls.register(tab_id, &session_id);
+            }
         }
     }
 
@@ -196,6 +277,8 @@ impl DaemonState {
                 record.insert("title".to_string(), Value::String(title.to_string()));
             }
         }
+        drop(records);
+        self.save_sessions();
     }
 
     /// Tab 控制权/租约。
@@ -376,6 +459,7 @@ impl DaemonState {
         if let Some(tab_id) = tab_id {
             self.controls.register(tab_id, session_id);
         }
+        self.save_sessions();
     }
 
     /// 读取会话记录。
@@ -389,20 +473,43 @@ impl DaemonState {
 
     /// 删除会话记录（返回被删记录）。
     pub fn remove_session_record(&self, session_id: &str) -> Option<serde_json::Value> {
-        self.session_records
+        let removed = self
+            .session_records
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .remove(session_id)
+            .remove(session_id);
+        self.save_sessions();
+        removed
     }
 
-    /// 全部会话记录（按创建顺序不稳定，调用方自行排序）。
+    /// 全部会话记录（附运行时 `connected`；按创建顺序不稳定，调用方自行排序）。
     pub fn session_records(&self) -> Vec<serde_json::Value> {
-        self.session_records
+        let mut records: Vec<Value> = self
+            .session_records
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .values()
-            .cloned()
-            .collect()
+            .iter()
+            .map(|(session_id, record)| {
+                let mut record = record.clone();
+                let connected = self.instance_for_session(session_id).is_some();
+                if let Some(object) = record.as_object_mut() {
+                    object.insert("connected".to_string(), Value::Bool(connected));
+                }
+                record
+            })
+            .collect();
+        // 与当前 daemon 一致：稳定按 startedAt 升序，便于列表/恢复顺序判断。
+        records.sort_by_key(|record| {
+            (
+                record.get("startedAt").and_then(Value::as_u64).unwrap_or(0),
+                record
+                    .get("sessionId")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_string(),
+            )
+        });
+        records
     }
 
     /// 取消会话归属（instance 断开/stop 时）。

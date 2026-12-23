@@ -83,9 +83,10 @@ pub fn run(args: &Args) -> Result<i32, ArgError> {
         "install" => super::update_install::install(args),
         "rollback" => super::update_install::rollback(args),
         "apply" => super::update_install::apply(args),
+        "migrate" => super::update_install::migrate(args),
         "fetch" => super::update_install::fetch(args),
         other => Err(ArgError::new(format!(
-            "update 只支持 latest|check|state|auto|verify|stage|install|rollback|apply|fetch；不认识 '{other}'"
+            "update 只支持 latest|check|state|auto|verify|stage|install|rollback|apply|migrate|fetch；不认识 '{other}'"
         ))),
     }
 }
@@ -323,45 +324,8 @@ fn verify_ed25519_via_helper(
     message: &str,
     signature_base64: &str,
 ) -> Result<bool, String> {
-    let helper = std::env::current_exe()
-        .ok()
-        .and_then(|exe| {
-            exe.parent().map(|dir| {
-                dir.join(if cfg!(windows) {
-                    "bb-remote.exe"
-                } else {
-                    "bb-remote"
-                })
-            })
-        })
-        .filter(|path| path.is_file())
-        .ok_or_else(|| {
-            "找不到 bb-remote 助手（应与 bb-cli 同目录），无法校验 ed25519 签名".to_string()
-        })?;
-    let dir = home().join("update-cache");
-    std::fs::create_dir_all(&dir).map_err(|error| format!("创建缓存目录失败：{error}"))?;
-    let stamp = format!("{}-{}", now_ms(), std::process::id());
-    let key_path = dir.join(format!("release-key-{stamp}.pem"));
-    let msg_path = dir.join(format!("release-canonical-{stamp}.json"));
-    std::fs::write(&key_path, key).map_err(|error| format!("写公钥临时文件失败：{error}"))?;
-    std::fs::write(&msg_path, message).map_err(|error| format!("写消息临时文件失败：{error}"))?;
-    let output = std::process::Command::new(&helper)
-        .arg("ed25519-verify")
-        .arg(&key_path)
-        .arg(&msg_path)
-        .arg(signature_base64)
-        .stdin(std::process::Stdio::null())
-        .output();
-    let _ = std::fs::remove_file(&key_path);
-    let _ = std::fs::remove_file(&msg_path);
-    let output = output.map_err(|error| format!("启动 bb-remote 失败：{error}"))?;
-    if !output.status.success() {
-        return Err(format!(
-            "bb-remote 验签失败：{}",
-            String::from_utf8_lossy(&output.stderr).trim()
-        ));
-    }
-    Ok(String::from_utf8_lossy(&output.stdout).trim() == "ok")
+    // Single executable: `bridge __remote ed25519-verify`; old layout: sibling `bb-remote`.
+    crate::remote::helper_verify_ed25519(key, message, signature_base64)
 }
 
 /// 按清单校验本地 artifact（bytes + sha256）。
@@ -609,36 +573,8 @@ fn fetch_manifest(source: &str) -> Result<Value, String> {
 }
 
 fn fetch_http(url: &str) -> Result<String, String> {
-    let helper = std::env::current_exe()
-        .ok()
-        .and_then(|exe| {
-            exe.parent().map(|dir| {
-                dir.join(if cfg!(windows) {
-                    "bb-remote.exe"
-                } else {
-                    "bb-remote"
-                })
-            })
-        })
-        .filter(|path| path.is_file())
-        .ok_or_else(|| {
-            "找不到 bb-remote 助手（应与 bb-cli 同目录），无法下载更新清单".to_string()
-        })?;
-    let output = std::process::Command::new(helper)
-        .arg("fetch")
-        .arg(url)
-        .stdin(std::process::Stdio::null())
-        .output()
-        .map_err(|error| format!("启动 bb-remote 失败：{error}"))?;
-    if !output.status.success() {
-        let detail = String::from_utf8_lossy(&output.stderr).trim().to_string();
-        return Err(if detail.is_empty() {
-            format!("下载更新清单失败（{}）", url)
-        } else {
-            detail
-        });
-    }
-    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+    // Single executable: `bridge __remote fetch <url>`; old layout: sibling `bb-remote`.
+    crate::remote::helper_fetch(url)
 }
 
 #[cfg(test)]

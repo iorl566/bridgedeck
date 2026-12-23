@@ -389,6 +389,11 @@ fn console(args: &Args) -> Result<i32, ArgError> {
 fn network(args: &Args) -> Result<i32, ArgError> {
     let rest = args.command_args();
     let sub = rest.first().map(String::as_str).unwrap_or("list");
+    // HAR 批量重放与 `debug replay --replay-file` 共用 HAR 解析/定位逻辑，
+    // 实现在 commands::debug（这里只做委托，不改动其它 network 子命令）。
+    if sub == "replay-har" {
+        return crate::commands::debug::network_replay_har(args);
+    }
     let method: &'static str = match sub {
         "start" => "network.start",
         "stop" => "network.stop",

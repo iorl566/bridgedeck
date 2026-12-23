@@ -37,6 +37,16 @@ fn main() -> ExitCode {
             Err(code) => ExitCode::from(code),
         };
     }
+    // Hidden remote-helper role: the TLS/fetch/verify half of `--daemon-url` and `update`.
+    // It lives in this executable so a single `bridge.exe` needs no `bb-remote.exe` sibling.
+    if first.as_deref() == Some("__remote") {
+        let rest: Vec<String> = argv
+            .iter()
+            .skip(2)
+            .map(|arg| arg.to_string_lossy().into_owned())
+            .collect();
+        return ExitCode::from(u8::try_from(bb_remote::run_cli(&rest)).unwrap_or(1));
+    }
     // All CLI roles are answered in Rust; no Node fallback remains here.
     original::report_fallbacks();
     bb_cli::entry::run_with(argv[1..].to_vec())

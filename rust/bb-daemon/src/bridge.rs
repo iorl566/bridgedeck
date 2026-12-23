@@ -339,7 +339,7 @@ pub fn start_session(state: &DaemonState, params: &Value) -> RpcResponse {
             return no_session();
         };
         let session_id = new_session_id();
-        let record = json!({
+        let mut record = json!({
             "sessionId": session_id,
             "instanceId": handle.instance_id,
             "tabId": wanted,
@@ -356,6 +356,8 @@ pub fn start_session(state: &DaemonState, params: &Value) -> RpcResponse {
             "at": crate::state::now_ms(),
         });
         state.bind_session(&session_id, &handle.instance_id);
+        state.put_session_record(&session_id, record.clone());
+        apply_started_control(state, wanted, &session_id, params, &mut record);
         state.put_session_record(&session_id, record.clone());
         return RpcResponse::ok(record);
     }
@@ -388,7 +390,7 @@ pub fn start_session(state: &DaemonState, params: &Value) -> RpcResponse {
             }
         };
         let session_id = new_session_id();
-        let record = json!({
+        let mut record = json!({
             "sessionId": session_id,
             "instanceId": handle.instance_id,
             "tabId": wanted,
@@ -405,6 +407,17 @@ pub fn start_session(state: &DaemonState, params: &Value) -> RpcResponse {
         });
         state.bind_session(&session_id, &handle.instance_id);
         state.put_session_record(&session_id, record.clone());
+        apply_started_control(state, wanted, &session_id, params, &mut record);
+        state.put_session_record(&session_id, record.clone());
+        // 与当前 daemon 一致：会话建立后自动挂载对话框拦截（queue 策略），
+        // 使后续动作触发原生弹窗时先回 E_DIALOG_PENDING 而不是等待超时。
+        send_command_no_wait(
+            state,
+            &handle,
+            "dialog.arm",
+            &json!({"tabId": wanted, "policy": {"queue": true}}),
+        );
+        apply_started_policy(state, &handle, wanted, params);
         if let Some(token) = params.get("requestId").and_then(Value::as_str) {
             if crate::start_journal::normalize_start_token(token).is_ok() {
                 state.start_journal().mark_ready(token, record.clone());
@@ -452,7 +465,7 @@ pub fn start_session(state: &DaemonState, params: &Value) -> RpcResponse {
     };
     let session_id = new_session_id();
     state.bind_session(&session_id, &handle.instance_id);
-    let record = json!({
+    let mut record = json!({
         "sessionId": session_id,
         "instanceId": handle.instance_id,
         "tabId": tab_id,
@@ -468,6 +481,16 @@ pub fn start_session(state: &DaemonState, params: &Value) -> RpcResponse {
         "at": crate::state::now_ms(),
     });
     state.put_session_record(&session_id, record.clone());
+    apply_started_control(state, tab_id, &session_id, params, &mut record);
+    state.put_session_record(&session_id, record.clone());
+    // 自动挂载对话框拦截（queue 策略）：新会话窗口上的原生弹窗先回 dialog_pending。
+    send_command_no_wait(
+        state,
+        &handle,
+        "dialog.arm",
+        &json!({"tabId": tab_id, "policy": {"queue": true}}),
+    );
+    apply_started_policy(state, &handle, tab_id, params);
     // 可恢复启动：带合法 requestId 时回填 ready（session.request_status 才能看到）
     if let Some(token) = params.get("requestId").and_then(Value::as_str) {
         if crate::start_journal::normalize_start_token(token).is_ok() {
@@ -478,6 +501,49 @@ pub fn start_session(state: &DaemonState, params: &Value) -> RpcResponse {
 }
 
 /// `session.stop` / `session.stop_all`：删会话记录 + 解绑；尽力关 tab。
+/// 会话启动时登记控制权：`--control exclusive|open|shared`（缺省 open），把控制视图写回记录。
+fn apply_started_control(
+    state: &DaemonState,
+    tab_id: u64,
+    session_id: &str,
+    params: &Value,
+    record: &mut Value,
+) {
+    let mode = match params.get("control").and_then(Value::as_str) {
+        Some("exclusive") => "exclusive",
+        Some("shared") => "shared",
+        Some("open") => "open",
+        _ => "open",
+    };
+    state.controls().register(tab_id, session_id);
+    if let Ok(view) = state.controls().set_mode(tab_id, session_id, mode) {
+        if let Some(control) = view.get("control").cloned() {
+            if let Some(object) = record.as_object_mut() {
+                object.insert("control".to_string(), control);
+            }
+        }
+    }
+}
+
+/// `--scope read`：启动时把 tab 置为只读（只读会话的变更动作应回 E_READ_ONLY）。
+fn apply_started_policy(
+    state: &DaemonState,
+    handle: &std::sync::Arc<crate::state::ExtensionHandle>,
+    tab_id: u64,
+    params: &Value,
+) {
+    let read_only = params.get("scope").and_then(Value::as_str) == Some("read")
+        || params.get("readOnly").and_then(Value::as_bool) == Some(true);
+    if read_only {
+        send_command_no_wait(
+            state,
+            handle,
+            "tab.policy",
+            &json!({"tabId": tab_id, "readOnly": true}),
+        );
+    }
+}
+
 pub fn stop_session(state: &DaemonState, params: &Value, force_all: bool) -> RpcResponse {
     let stop_all = force_all || params.get("all").and_then(Value::as_bool).unwrap_or(false);
     let wanted = params
@@ -502,6 +568,7 @@ pub fn stop_session(state: &DaemonState, params: &Value, force_all: bool) -> Rpc
     };
     let mut stopped_ids: Vec<String> = Vec::new();
     let mut failed: Vec<Value> = Vec::new();
+    let mut handed_off: Option<Value> = None;
     for session_id in targets {
         let Some(record) = state.remove_session_record(&session_id) else {
             failed.push(json!({"sessionId": session_id, "code": "E_NO_SESSION"}));
@@ -518,10 +585,47 @@ pub fn stop_session(state: &DaemonState, params: &Value, force_all: bool) -> Rpc
         state.run_log().clear(&session_id);
         state.contexts().remove_session(&session_id);
         stopped_ids.push(session_id.clone());
-        // 尽力关掉 Agent 窗口开的 tab：只发不等（等回包会让 stop_all 被扩展拖住）。
-        if let Some(tab_id) = record.get("tabId").and_then(Value::as_u64) {
-            if let Some(handle) = state.extension_handles().first().cloned() {
-                send_command_no_wait(state, &handle, "tab.close", &json!({"tabId": tab_id}));
+        let shared = record.get("shared").and_then(Value::as_bool) == Some(true);
+        let borrowed = record.get("borrowed").and_then(Value::as_bool) == Some(true);
+        let tab_id = record.get("tabId").and_then(Value::as_u64);
+        // 同一 tab 上的共享会话：主会话停止时提升一个共享会话为持有者，不关 tab。
+        if !shared {
+            if let Some(tab_id) = tab_id {
+                let remaining: Vec<Value> = state
+                    .session_records()
+                    .into_iter()
+                    .filter(|item| item.get("tabId").and_then(Value::as_u64) == Some(tab_id))
+                    .collect();
+                if let Some(promoted) = remaining.into_iter().find(|item| {
+                    item.get("shared").and_then(Value::as_bool) == Some(true)
+                }) {
+                    if let Some(promoted_id) =
+                        promoted.get("sessionId").and_then(Value::as_str).map(str::to_string)
+                    {
+                        let mut promoted_record = promoted.clone();
+                        if let Some(object) = promoted_record.as_object_mut() {
+                            object.insert("shared".to_string(), Value::Bool(false));
+                            object.insert("ownerSession".to_string(), Value::Null);
+                            object.insert("connected".to_string(), Value::Bool(true));
+                        }
+                        state.put_session_record(&promoted_id, promoted_record);
+                        handed_off = Some(json!({
+                            "sessionId": promoted_id,
+                            "tabId": tab_id,
+                            "windowId": record.get("windowId").cloned().unwrap_or(Value::Null),
+                            "instanceId": record.get("instanceId").cloned().unwrap_or(Value::Null),
+                        }));
+                    }
+                }
+            }
+        }
+        // 尽力关掉 Agent 窗口开的 tab：共享/借用/仍有其他会话时保持 tab 存活。
+        let promoted = handed_off.is_some();
+        if !shared && !borrowed && !promoted {
+            if let Some(tab_id) = tab_id {
+                if let Some(handle) = state.extension_handles().first().cloned() {
+                    send_command_no_wait(state, &handle, "tab.close", &json!({"tabId": tab_id}));
+                }
             }
         }
     }
@@ -539,7 +643,7 @@ pub fn stop_session(state: &DaemonState, params: &Value, force_all: bool) -> Rpc
         RpcResponse::ok(json!({
             "ok": true,
             "borrowed": false,
-            "handedOff": Value::Null,
+            "handedOff": handed_off.unwrap_or(Value::Null),
         }))
     }
 }
@@ -601,6 +705,11 @@ pub fn forward(state: &DaemonState, method: &str, params: &Value) -> RpcResponse
     let handle = match session {
         Some(session) => match state.instance_for_session(session) {
             Some(handle) => handle,
+            // 实例级方法（如 ui.open）不依赖具体会话：会话已停止时仍可路由到在线扩展。
+            None if meta.owner == "instance" => match state.extension_handles().first() {
+                Some(handle) => std::sync::Arc::clone(handle),
+                None => return no_browser(),
+            },
             None => return no_session(),
         },
         None if opens_session => match state.extension_handles().first() {
@@ -644,6 +753,91 @@ pub fn forward(state: &DaemonState, method: &str, params: &Value) -> RpcResponse
     if let Some(object) = forward_params.as_object_mut() {
         object.remove("session");
         object.remove("sessionId");
+    }
+
+    // 大文件上传：把已完成的 transferId 解析成真实 staging 路径注入扩展（chooser/CDP 兜底）。
+    if method == "upload" {
+        if let Some(session_id) = session {
+            if let Err(error) = state
+                .transfer()
+                .inject_paths(&mut forward_params, session_id)
+            {
+                return match error.data() {
+                    Some(data) => crate::rpc::error_with_data(
+                        error.code(),
+                        error.message(),
+                        data,
+                    ),
+                    None => RpcResponse::error(200, error.code(), error.message()),
+                };
+            }
+        }
+    }
+
+    // 2.8) 控制权闸门：exclusive 下非持有者的变更动作被拒；空闲时写动作自动认领租约。
+    let control_admin = matches!(
+        method,
+        "session.claim_control"
+            | "session.release_control"
+            | "session.control_mode"
+            | "session.handoff"
+            | "session.control_status"
+            | "session.stop"
+            | "session.stop_all"
+    );
+    if is_mutating(method) && !control_admin && method != "session.start" {
+        if let (Some(session_id), Some(tab_id)) = (
+            session,
+            forward_params.get("tabId").and_then(Value::as_u64),
+        ) {
+            let status = state.controls().status(tab_id, session_id);
+            let mode = status
+                .get("mode")
+                .and_then(Value::as_str)
+                .unwrap_or("open")
+                .to_string();
+            let holder = status.get("holder").and_then(Value::as_str).map(str::to_string);
+            if mode == "exclusive" && holder.as_deref() != Some(session_id) {
+                if holder.is_some() {
+                    let epoch = status.get("epoch").and_then(Value::as_u64).unwrap_or(0);
+                    return crate::rpc::error_with_data(
+                        "E_CONTROL_NOT_HELD",
+                        &format!(
+                            "会话 {session_id} 未持有 tab {tab_id} 的控制权（当前持有者：{}）",
+                            holder.as_deref().unwrap_or("")
+                        ),
+                        json!({
+                            "holder": holder.clone(),
+                            "epoch": epoch,
+                            "mode": mode,
+                            "session": session_id,
+                            "tabId": tab_id,
+                        }),
+                    );
+                }
+                let _ = state.controls().claim(
+                    tab_id,
+                    session_id,
+                    Some(30_000),
+                    None,
+                    false,
+                    None,
+                    0,
+                    false,
+                );
+            } else if holder.is_none() {
+                let _ = state.controls().claim(
+                    tab_id,
+                    session_id,
+                    Some(30_000),
+                    None,
+                    false,
+                    None,
+                    0,
+                    false,
+                );
+            }
+        }
     }
 
     // 3) 执行策略（P2）：deadline / outcome / 超时取消
@@ -779,7 +973,7 @@ pub fn forward(state: &DaemonState, method: &str, params: &Value) -> RpcResponse
             }
         }
     }
-    // W3.2：dependsOn 只接受本 daemon 签发过的 observation；expect 在副作用动作前做输入前断言。
+    // dependsOn 字符串形式只接受本 daemon 签发过的 observation；对象条件交给扩展校验。
     if let Some(response) = depends_on_error(state, params) {
         return response;
     }
@@ -889,7 +1083,34 @@ pub fn forward(state: &DaemonState, method: &str, params: &Value) -> RpcResponse
                     .and_then(Value::as_str)
                     .unwrap_or("扩展返回失败")
                     .to_string();
-                RpcResponse::error(200, &code, &text)
+                // 保留扩展错误里的结构化证据（dialog/operationId、receipt 等）。
+                match message
+                    .get("error")
+                    .and_then(|error| error.get("data"))
+                    .cloned()
+                {
+                    Some(mut data) if !data.is_null() => {
+                        // 与当前 daemon 一致：派发前被拦下的变更动作标注 effect_state=none。
+                        if is_mutating(method) {
+                            let has_effect = data
+                                .get("effect_state")
+                                .or_else(|| data.get("effectState"))
+                                .is_some();
+                            if !has_effect
+                                && data.get("dispatched").and_then(Value::as_bool) == Some(false)
+                            {
+                                if let Some(object) = data.as_object_mut() {
+                                    object.insert(
+                                        "effect_state".to_string(),
+                                        json!("none"),
+                                    );
+                                }
+                            }
+                        }
+                        crate::rpc::error_with_data(&code, &text, data)
+                    }
+                    _ => RpcResponse::error(200, &code, &text),
+                }
             }
         }
         Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
@@ -1089,6 +1310,10 @@ fn depends_on_error(state: &DaemonState, params: &Value) -> Option<RpcResponse> 
     if items.len() > 16 {
         return Some(RpcResponse::error(200, "E_BAD_ARG", "dependsOn 最多 16 项"));
     }
+    // 对象形式（target/field/equals）是事实依赖条件，由扩展在派发前求值。
+    if items.iter().any(|item| !item.is_string()) {
+        return None;
+    }
     for item in items {
         let Some(id) = item
             .as_str()
@@ -1137,6 +1362,15 @@ fn expect_failed(
         "field": field,
         "expected": expected,
         "actual": actual,
+        "mismatch": {
+            "reason": "mismatch",
+            "target": target,
+            "field": field,
+            "expected": expected,
+            "actual": actual,
+        },
+        "effect_state": "none",
+        "dispatched": false,
     });
     response
 }

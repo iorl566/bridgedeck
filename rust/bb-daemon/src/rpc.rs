@@ -155,7 +155,7 @@ pub fn handle_rpc_body(state: &DaemonState, body: &[u8]) -> RpcResponse {
     response
 }
 
-fn error_with_data(code: &str, message: &str, data: Value) -> RpcResponse {
+pub(crate) fn error_with_data(code: &str, message: &str, data: Value) -> RpcResponse {
     RpcResponse {
         status: 200,
         payload: json!({"ok": false, "error": {"code": code, "message": message, "data": data}}),
