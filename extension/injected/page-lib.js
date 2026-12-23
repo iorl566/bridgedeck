@@ -1377,6 +1377,28 @@
         }
       }
       const role = roleOf(el);
+      // 单控件被动 listitem 包装折叠：只保留交互控件本身（少一行/一层，不丢控件 ref、名字与值）。
+      if (role === 'listitem' && tag === 'LI' && el.children.length === 1 && !el.shadowRoot
+        && !el.getAttribute('aria-selected') && !el.getAttribute('data-selected')
+        && !el.getAttribute('aria-label') && !el.getAttribute('title') && !el.id) {
+        const only = el.children[0];
+        const onlyTag = String(only.tagName || '').toUpperCase();
+        const onlyRole = roleOf(only);
+        if (onlyRole && INTERACTIVE_ROLES.has(onlyRole) && onlyTag !== 'INPUT' && onlyTag !== 'TEXTAREA' && onlyTag !== 'SELECT') {
+          walk(only, depth);
+          return;
+        }
+      }
+      // 空被动结构容器（无文字、无标签、无子节点）不输出，避免只留一行无信息角色名。
+      if (role && CONTAINER_ROLES.has(role)
+        && el.children.length === 0 && !el.shadowRoot
+        && !cleanDisplayText(el.getAttribute('aria-label') || '')
+        && !el.hasAttribute('aria-labelledby')
+        && !cleanDisplayText(el.getAttribute('title') || '')
+        && !cleanDisplayText(el.textContent || '')
+        && !INTERACTIVE_ROLES.has(role)) {
+        return;
+      }
       let emitted = false;
       if (role && SEMANTIC_ROLES.has(role)) {
         lines.push(formatNode(el, role, depth, ctx));
@@ -1413,13 +1435,16 @@
         }
       }
       const childDepth = emitted ? depth + 1 : depth;
-      const children = el.children;
-      for (let i = 0; i < children.length; i += 1) walk(children[i], childDepth);
-      // shadow DOM：open 模式的影子树也要出现在观察与 ref 表里
-      if (el.shadowRoot) {
-        ctx.surfaces.shadows += 1;
-        const shadowChildren = el.shadowRoot.children;
-        for (let i = 0; i < shadowChildren.length; i += 1) walk(shadowChildren[i], childDepth);
+      // 单值原生 <select> 的选项已汇总到 [options: ...] 标记，不再逐项输出（省 token；select 自身 ref/值仍可用）。
+      if (!(tag === 'SELECT' && role === 'combobox')) {
+        const children = el.children;
+        for (let i = 0; i < children.length; i += 1) walk(children[i], childDepth);
+        // shadow DOM：open 模式的影子树也要出现在观察与 ref 表里
+        if (el.shadowRoot) {
+          ctx.surfaces.shadows += 1;
+          const shadowChildren = el.shadowRoot.children;
+          for (let i = 0; i < shadowChildren.length; i += 1) walk(shadowChildren[i], childDepth);
+        }
       }
     }
 

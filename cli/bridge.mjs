@@ -28,7 +28,7 @@ function isFastStatusArgs(argv) {
 }
 
 // 与 protocol/manifest.json 的 protocolCurrent 主版本保持一致；tests/unit/fastpath-protocol.test.mjs 守护漂移。
-// 这里刻意不 import method-catalog：动态 import 本地模块会多付 20–25ms（见 docs/PERFORMANCE-0.4.5.md）。
+// 这里刻意不 import method-catalog：动态 import 本地模块会多付 20–25ms（见本地性能基线记录）。
 const FASTPATH_PROTOCOL_MAJOR = 2;
 
 /** 直接复用 daemon.json 的 port/token（与 main.mjs 的快路径同源），不做额外端口探测。 */

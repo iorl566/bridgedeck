@@ -1,0 +1,32 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>VOM_FOLD_PENDING</title>
+<style>
+  body { margin: 0; padding: 20px; font-family: system-ui, sans-serif; }
+  nav:empty { min-height: 4px; }
+</style></head>
+<body>
+<nav id="empty-nav"></nav>
+<form id="empty-form"></form>
+<main id="content">
+  <h1 id="title">VOM 折叠夹具</h1>
+  <ul id="list">
+    <li><button id="lb1" type="button">Alpha</button></li>
+    <li><a id="la1" href="#x">Beta</a></li>
+    <li aria-selected="true"><button id="lb2" type="button">Selected Option</button></li>
+    <li class="muted">Gamma 纯文本项</li>
+  </ul>
+  <select id="city">
+    <option value="ny">New York</option>
+    <option value="la" selected>Los Angeles</option>
+  </select>
+  <select id="country" aria-label="Country">
+    <option value="cn">China</option>
+  </select>
+  <select id="multi" multiple>
+    <option value="m1">M1</option>
+    <option value="m2">M2</option>
+  </select>
+</main>
+<script src="/extension/injected/page-lib.js"></script>
+<script type="module" src="./vom-token-fold.js"></script>
+</body></html>
