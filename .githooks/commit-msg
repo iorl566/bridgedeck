@@ -1,0 +1,12 @@
+#!/bin/sh
+# 提交信息检查钩子：安装方式 git config core.hooksPath .githooks
+# 只检查当前提交信息；CI 的 commit-messages 任务会检查全部提交与 tag。
+if [ -z "$1" ]; then exit 0; fi
+ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
+cd "$ROOT" || exit 0
+NODE_BIN="${BRIDGEDECK_NODE:-node}"
+if ! command -v "$NODE_BIN" >/dev/null 2>&1; then
+  echo "commit-msg: 未找到 node，跳过提交信息检查（可设置 BRIDGEDECK_NODE）" >&2
+  exit 0
+fi
+exec "$NODE_BIN" tools/commit-msg-check.mjs --file "$1"

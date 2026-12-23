@@ -18,7 +18,7 @@ function isLocalOnly(file) {
   if (LOCAL_ONLY_FILES.has(file)) return true;
   if (LOCAL_ONLY_PREFIXES.some((prefix) => file.startsWith(prefix))) return true;
   if (file.startsWith('docs/assets/') && !ASSET_ALLOW.has(file)) return true;
-  if (/^docs\/STORE-/i.test(file) || /^docs\/.*REMAINING-GAPS/i.test(file) || /^docs\/.*ALIGNMENT/i.test(file)) return true;
+  if (/^docs\/STORE-/i.test(file) || /^docs\/.*GAPS/i.test(file) || /^docs\/.*ALIGNMENT/i.test(file)) return true;
   return false;
 }
 const VENDOR_PREFIX = ['vendor/', 'extension/vendor/', 'cli/vendor/'];

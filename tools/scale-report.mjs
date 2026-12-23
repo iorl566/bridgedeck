@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// tools/scale-report.mjs —— 规模报告 + 规模门禁（文件数/行数/单文件上限 + 上游 对标百分比）。
+// tools/scale-report.mjs —— 规模报告 + 规模门禁（文件数/行数/单文件上限 + 体量参照百分比）。
 //
 // 0.3.0 早期版本只打印“文件数 / 行数 / 目标百分比”，没有上限、没有单文件约束、阈值写死。
 // 把它升级成真正的门禁（默认只报告，--check 才按门禁退出）：
 //   - 绝对上限：文件数、总行数、单文件行数（生成物用更宽的上限，避免把 generated 表算成手写膨胀）；
 //   - 体量参考：历史体量 316,463 行（rs/ts/tsx/js/mjs 口径），
-//     报告对标百分比，并可设最低门槛；
+//     报告体量参照百分比，并可设最低门槛；
 //   - 基线回归：tools/scale-baseline.json 记录上一次确认的规模；超容差即失败，
 //     必须显式 `--update-baseline` 才会抬高上限（避免“越写越多顺手改基线”）；
 //   - 阈值可配置：--limits <file|json>、BB_SCALE_MAX_FILES / BB_SCALE_MAX_LINES /
@@ -36,7 +36,7 @@ export const SCALE_TARGET_LINES = 329000;
 export const DEFAULT_LIMITS = Object.freeze({
   // 0.3.0 冻结期上限 1,400/260,000 是为当时的发布范围设的护栏；体量参考
   // 目标本身是 316,463 行（见 docs/上游-PARITY-PROGRAM.md §5），护栏必须高于目标才可执行，
-  // 否则对标程序会被“发布护栏”而不是质量标准卡住。回归仍由 baseline.regression（±0.5%）把关。
+  // 否则体量统计会被“发布护栏”而不是质量标准卡住。回归仍由 baseline.regression（±0.5%）把关。
   maxFiles: 1800,
   // 仓库实际 382k 行（含 MCP 反向审计/夹具/决策文档）；护栏上调到 390k，
   // 回归仍由 baseline.regression（±0.5%）把关，硬上限只防失控增长。
@@ -333,7 +333,7 @@ function printUsageText() {
 
 用法：
   node tools/scale-report.mjs                     # 只报告
-  node tools/scale-report.mjs --check             # 门禁（超限/基线漂移/对标下限）
+  node tools/scale-report.mjs --check             # 门禁（超限/基线漂移/体量下限）
   node tools/scale-report.mjs --json [--check]    # 机器可读
   node tools/scale-report.mjs --limits <file|json>
   node tools/scale-report.mjs --baseline <file>

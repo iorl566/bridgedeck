@@ -1,6 +1,6 @@
 # 仓库结构（GitHub 只放产品与用户文档）
 
-> 目标：仓库根干净——打开只看到产品目录、测试、工具链和用户文档；过程材料、迁移镜像、实测产物留在本地磁盘，不入库；仓库文本不出现参考/对照实现名称与第三方产品名称。
+> 目标：仓库根干净——打开只看到产品目录、测试、工具链和用户文档；过程材料、旧架构目录、实测产物留在本地磁盘，不入库；仓库文本不出现参考/对照实现名称与第三方产品名称。
 
 ## 根目录
 
@@ -21,6 +21,7 @@ tests/          单测、浏览器测试、CLI/MCP/扩展自测
 tools/          E2E、构建、签名、发布、质量门禁
 docs/           用户文档、发布记录、站点页（GitHub Pages）
 .github/        CI/release 流水线
+.githooks/      提交信息检查钩子（git config core.hooksPath .githooks）
 AGENT_INSTALL.md / install*.{sh,ps1} / uninstall*.{sh,ps1} / LICENSE / README.md
 ```
 
@@ -45,23 +46,27 @@ node tools/repo-clean.mjs --simulate   # 模拟清理后剩余命中（应为 0�
 node tools/product-name-check.mjs      # 全部跟踪文本文件：参考/对照实现名称 + 第三方产品名称
 node tools/check-vendor-leak.mjs       # 全部跟踪文本文件：参考/对照实现名称
 node tools/release-brand-scan.mjs      # 跟踪文本；加 --dist 时额外扫描 dist 下已构建发布包
+node tools/commit-msg-check.mjs --all  # 全部提交与 tag：第三方名称、外部版本口径、内部编号与过程用语、提交身份
+git config core.hooksPath .githooks    # 可选：本地 commit-msg 钩子
 npm run repo:check
 ```
+
+`commit-msg-check` 复用同一词表并追加提交信息专用规则（第三方名称、对比口径、内部编号、过程用语、提交身份等）；CI 的 `commit-messages` 任务执行 `--all`，本地可用 `npm run msg:check` 与钩子提前拦截。
 
 `product-name-check` / `check-vendor-leak` / `release-brand-scan` 共用 `tools/lib/brand-tokens.mjs`（base64 词表）与 `tools/lib/brand-scan.mjs`；扫描范围为 git 跟踪的文本文件（跳过 `vendor/` 运行时；第三方产品名组跳过 `translation/` 多语言词条）。命名类门禁已接入 `.github/workflows/quality.yml`。
 
 ## 一次性清理（Git 已跟踪的旧文件）
 
-Git 的 `.gitignore` 不会自动取消已跟踪文件。仓库里由旧提交带入的过程材料/迁移镜像/未引用资产共 **624+ 个**，需要执行一次 `git rm --cached`（保留磁盘文件）：
+Git 的 `.gitignore` 不会自动取消已跟踪文件。仓库里由旧提交带入的过程材料/旧架构目录/未引用资产共 **624+ 个**，需要执行一次 `git rm --cached`（保留磁盘文件）：
 
 ```bash
 # 在装有 git 的机器上、仓库根执行
 git rm -r --cached --quiet -- <按 repo-clean-commands.txt 复制>
 git add -A
-git commit -m "chore: 仓库卫生：过程材料与迁移镜像不入库"
+git commit -m "chore: 仓库卫生：过程材料与旧架构目录不入库"
 git push
 ```
 
 `node tools/repo-clean.mjs --apply` 在有 git 时会直接执行上面的移除；没有 git 时会生成 `repo-clean-commands.txt`（已 gitignore）。
 
-清理完成后：跟踪文件 **1968**，根目录只剩产品目录与用户文档；内部过程材料统一放本地 `docs/analysis/`。
+清理完成后：跟踪文件 **1971**，根目录只剩产品目录与用户文档；内部过程材料统一放本地 `docs/analysis/`。

@@ -61,6 +61,24 @@ test('内部引用门禁：能抓到过程引用与内部任务编号，不误�
   assert.equal(scanBrandText(clean, { groups: ['process'] }).length, 0, '普通数值/文本对齐不应误伤：' + clean);
 });
 
+test('内容门禁：拦截旧版本记录/对比口径类过程用语，不误伤常规技术用词', () => {
+  const processTexts = [
+    ['竞', '品'].join(''),
+    ['对', '标'].join(''),
+    ['参考', '镜像'].join(''),
+    ['内部', '资料'].join(''),
+    ['内部', '基准'].join(''),
+    ['迁移', '镜像'].join(''),
+    ['REMAINING', '-GAPS'].join(''),
+    ['extension', '-mirror'].join(''),
+  ];
+  for (const text of processTexts) {
+    assert.ok(scanBrandText(text, { groups: ['process'] }).length > 0, '未抓到过程用语：' + text);
+  }
+  const clean = '第三方依赖；内部网站；对齐文本；基线快照；迁移说明';
+  assert.equal(scanBrandText(clean, { groups: ['process'] }).length, 0, '常规技术用词不应误伤：' + clean);
+});
+
 test('仓库卫生：内部文档/未引用资产/协议快照/旧单文件工具命中，白名单资产放行', () => {
   const hit = (file) => classify([file]).map((item) => item.rule);
   assert.ok(hit('docs/PERF-NOTES.md').includes('doc-internal'), '内部性能文档未被拦截');

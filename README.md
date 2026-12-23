@@ -324,7 +324,11 @@ node tools/package-portable.mjs     # 当前平台便携包（Windows zip / macO
 node tools/package-portable.mjs --platform linux --arch arm64   # 交叉打包（下载对应 Node 运行时）
 bash tools/build-macos-pkg.sh --stage <dir> --version 0.4.6 --out dist/x.pkg   # 仅 macOS
 node tools/release.mjs --check      # 发布产物一致性
+node tools/commit-msg-check.mjs --all   # 提交信息与提交身份检查（CI 同跑）
+git config core.hooksPath .githooks      # 可选：本地提交时自动检查提交信息
 ```
+
+提交信息保持中性：用 `feat/fix/docs/chore: 更新/修复 <模块>` 或 `release: BridgeDeck x.y.z`，不要写第三方名称、外部版本口径、内部编号或过程用语；文件内容另由命名与仓库卫生检查约束。
 
 CI 共 10 条流水线：`ci.yml`（三平台测试 + 交叉打包）、`quality.yml`、`real-browser-e2e.yml`、`publish-cli.yml`（手动预发布）、`release-all.yml`、`release-cli.yml`、`release-extension.yml`、`release-dsh-plugin.yml`、`release-store.yml`、`sign-release.yml`。
 

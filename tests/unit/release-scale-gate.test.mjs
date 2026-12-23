@@ -143,7 +143,7 @@ test('loadLimits/loadScaleBaseline：文件与 inline JSON；坏输入不放行'
   }
 });
 
-test('evaluateScale：上限内通过；文件/行/单文件/基线/对标分别失败', () => {
+test('evaluateScale：上限内通过；文件/行/单文件/基线/体量参照分别失败', () => {
   const limits = { ...DEFAULT_LIMITS, minParityPct: 10 };
   const base = { files: 100, lines: 1000 };
   const pass = evaluateScale({
@@ -190,7 +190,7 @@ test('evaluateScale：上限内通过；文件/行/单文件/基线/对标分别
   assert.ok(lowParity.violations.some((item) => item.id === 'reference.parity'));
 });
 
-test('formatReport：报告含对标百分比/分组/上限状态；check/报告模式措辞不同', () => {
+test('formatReport：报告含体量参照百分比/分组/上限状态；check/报告模式措辞不同', () => {
   const evaluated = evaluateScale({ summary: summaryOf(10, 1000, [{ file: 'lib/a.mjs', lines: 100, generated: false }]), limits: { ...DEFAULT_LIMITS, minParityPct: 1 }, baseline: { files: 10, lines: 1000 }, referenceLines: 10000 });
   const report = formatReport({ summary: summaryOf(10, 1000, [{ file: 'lib/a.mjs', lines: 100, generated: false }]), parity: evaluated.parity, checks: evaluated.checks, violations: evaluated.violations, ok: evaluated.ok, checkMode: false });
   assert.match(report, /BridgeDeck 规模/);
@@ -228,9 +228,9 @@ test('真实 CLI：默认只报告 exit 0；--update-baseline 后 --check 通过
     assert.ok(result.summary.lines > 100000, '真实仓库行数应 > 100000');
     assert.equal(result.checkMode, false);
     assert.ok(result.parity.referenceLines >= 300000);
-    // 对标百分比是相对参照体量的比例：>100% 表示已超过对照体量，仍属合理区间
-    // （上限留出裕量，避免把“超过对标”误判为坏数据；下限防止真实行数读空）。
-    assert.ok(result.parity.parityPct > 20 && result.parity.parityPct < 150, '对标百分比应在合理区间：' + result.parity.parityPct);
+    // 体量百分比是相对参照体量的比例：>100% 表示已超过参照体量，仍属合理区间
+    // （上限留出裕量，避免把“超过参照”误判为坏数据；下限防止真实行数读空）。
+    assert.ok(result.parity.parityPct > 20 && result.parity.parityPct < 150, '体量百分比应在合理区间：' + result.parity.parityPct);
     assert.ok(result.summary.groups.extension > 10000);
     assert.ok(result.limits.maxFiles > 0);
     assert.equal(result.summary.largest.length, 8);

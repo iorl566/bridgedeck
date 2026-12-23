@@ -54,7 +54,7 @@ const DOC_INTERNAL = [
   /^docs\/REAL-SITE-REGRESSION\.md$/,
   /^docs\/R\d+-REPORT\.md$/,
   /^docs\/OVERLAY-UI-REDESIGN\.md$/,
-  /^docs\/.*REMAINING-GAPS.*\.md$/,
+  /^docs\/.*GAPS.*\.md$/,
   /^docs\/DECISIONS.*\.md$/,
   /^docs\/R\d+-DECISIONS\.md$/,
   /^docs\/.*-VS-.*\.md$/i,
@@ -132,11 +132,11 @@ function main() {
   }
   console.log('跟踪文件数：' + paths.length + '（index v' + (index && index.version) + '）');
   console.log('顶层分布：' + [...top.entries()].sort((a, b) => b[1] - a[1]).map(([d, n]) => d + '=' + n).join(' '));
-  console.log('应移除：共 ' + hits.length + '（过程材料 ' + internal.length + ' / 迁移镜像 ' + legacy.length + '）');
+  console.log('应移除：共 ' + hits.length + '（过程材料 ' + internal.length + ' / 旧架构目录 ' + legacy.length + '）');
 
   const groups = [
     ['过程材料（Tier 1，建议立即清理）', internal],
-    ['迁移镜像（Tier 2，Node-only 产品不再使用）', legacy],
+    ['旧架构目录（Tier 2，当前产品不再使用）', legacy],
   ];
   for (const [label, list] of groups) {
     if (!list.length) continue;

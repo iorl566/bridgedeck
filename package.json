@@ -56,7 +56,9 @@
     "brand:scan": "node tools/release-brand-scan.mjs",
     "name:check": "node tools/product-name-check.mjs",
     "pack:o200k": "node tools/pack-o200k.mjs",
-    "check:o200k": "node tools/pack-o200k.mjs --check"
+    "check:o200k": "node tools/pack-o200k.mjs --check",
+    "msg:check": "node tools/commit-msg-check.mjs --all",
+    "hooks:install": "git config core.hooksPath .githooks"
   },
   "engines": {
     "node": ">=20"

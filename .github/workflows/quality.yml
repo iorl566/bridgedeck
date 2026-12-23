@@ -78,3 +78,16 @@ jobs:
         run: node tools/product-name-check.mjs
       - name: Repo hygiene check (unrelated docs / assets / legacy files)
         run: node tools/repo-clean.mjs --check
+
+  commit-messages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Commit message and identity check
+        run: node tools/commit-msg-check.mjs --all

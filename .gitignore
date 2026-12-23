@@ -22,7 +22,7 @@ apps/extension/.wxt/
 apps/extension/.output/
 apps/extension/coverage/
 crates/*/target/
-# 内部资料：商店运营/竞品对比/性能实测/日志，不随发布
+# 本地资料：商店运营/对比测试/性能实测/日志，不随发布
 docs/comparison/
 docs/store-listing/
 docs/assets/store/
@@ -91,7 +91,7 @@ docs/MCP-SURFACE.md
 docs/REAL-SITE-REGRESSION.md
 docs/R[0-9]*-REPORT.md
 docs/OVERLAY-UI-REDESIGN.md
-docs/*REMAINING-GAPS*.md
+docs/*GAPS*.md
 docs/DECISIONS*.md
 docs/R[0-9]*-DECISIONS.md
 docs/*-VS-*.md
