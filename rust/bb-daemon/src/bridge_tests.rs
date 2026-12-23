@@ -119,3 +119,29 @@ fn stop_session_detaches_tab_control_and_falls_back_to_remaining_session() {
         "A 必须已从 tab 控制表解绑：{status}"
     );
 }
+
+#[test]
+fn queue_bypass_methods_match_waits() {
+    for method in [
+        "operation.await",
+        "operation.cancel",
+        "record.await",
+        "dialog.status",
+        "dialog.accept",
+        "dialog.dismiss",
+        "cooperate.wait",
+        "cooperate.handback",
+        "cooperate.sync",
+        "wait-for-navigation",
+        "debug.fetch_probe",
+        "request-help",
+        "session.pause",
+        "session.resume",
+        "session.rebind",
+    ] {
+        assert!(super::bypasses_queue(method), "{method} 应旁路会话队列");
+    }
+    for method in ["click", "fill", "record.start", "record.status", "observe"] {
+        assert!(!super::bypasses_queue(method), "{method} 应进入会话队列");
+    }
+}

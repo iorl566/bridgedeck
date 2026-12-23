@@ -1,0 +1,21 @@
+[package]
+name = "bb-format"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "Pure Rust port of the CLI formatting helpers in cli/lib/format.mjs"
+
+[lib]
+name = "bb_format"
+path = "src/lib.rs"
+
+[dependencies]
+chrono = "0.4"
+chrono-tz = "0.10"
+ryu-js = "1.0.4"
+
+[dev-dependencies]
+serde_json = "1"
+
+[workspace]

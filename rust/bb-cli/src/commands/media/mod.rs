@@ -15,7 +15,7 @@ use crate::args::{ArgError, Args};
 use crate::commands::common::Call;
 
 const VIDEO_USAGE: &str = "bridge video 需要子命令：start|stop|status|save|verify|durability|list|prune|discard|recover|info|merge|split|trim";
-const RECORD_USAGE: &str = "bridge record 需要子命令：start|stop|status|list|export";
+const RECORD_USAGE: &str = "用法：bridge record start|stop|status|await|list|export [id] [--out <dir>]";
 
 pub fn dispatch(args: &Args) -> Option<Result<i32, ArgError>> {
     Some(match args.command()? {
@@ -141,8 +141,11 @@ fn video(args: &Args) -> Result<i32, ArgError> {
 
 fn record(args: &Args) -> Result<i32, ArgError> {
     let Some(sub) = args.command_args().first().map(String::as_str) else {
-        return Err(ArgError::with_code("E_BAD_SUBCOMMAND", RECORD_USAGE));
+        return Err(ArgError::new(RECORD_USAGE));
     };
+    if sub == "await" {
+        return record_await(args);
+    }
     let method: &'static str = match sub {
         "start" => "record.start",
         "stop" => "record.stop",
@@ -151,17 +154,64 @@ fn record(args: &Args) -> Result<i32, ArgError> {
         // Node 的 record export = 取记录 + 本地落盘；RPC 面只有 list，
         // 这里先返回 daemon 的记录数据（落盘属后续切片，文档已标注）
         "export" => "record.list",
-        other => {
-            return Err(ArgError::with_code(
-                "E_BAD_SUBCOMMAND",
-                format!("bridge record 没有子命令 \"{other}\""),
-            ))
-        }
+        _ => return Err(ArgError::new(RECORD_USAGE)),
     };
     Call::with_control(args, "record", method)?
         .text_flag(args, "recording", "recording")
         .text_flag(args, "out", "out")
         .send_with(args, |body| body.to_string())
+}
+
+/// `bridge record await`：等待录制结束/落盘；`--timeout` 是本次等待预算（缺省 30s），
+/// RPC 超时多留 5s 给 daemon 往返（与 Node `record.mjs` 同口径）。
+fn record_await(args: &Args) -> Result<i32, ArgError> {
+    let wait_ms = if args.flags.text("timeout").is_some() {
+        args.timeout_ms()?
+    } else {
+        30_000
+    };
+    Call::with_control(args, "record", "record.await")?
+        .insert("timeoutMs", Value::from(wait_ms))
+        .text_flag(args, "recording", "recording")
+        .set_timeout(wait_ms.saturating_add(5_000))
+        .send_with(args, record_await_text)
+}
+
+/// 人类可读渲染；与 Node 的四种分支一致（仍在录制 / 找不到 / 已结束 / 没有进行中）。
+fn record_await_text(body: &Value) -> String {
+    let result = body.get("result").cloned().unwrap_or(Value::Null);
+    let number = |value: Option<&Value>| -> String {
+        let n = value.and_then(Value::as_f64).unwrap_or(0.0);
+        if n.fract() == 0.0 {
+            format!("{}", n as i64)
+        } else {
+            format!("{n}")
+        }
+    };
+    let waited = number(result.get("waitedMs"));
+    if result.get("timedOut").and_then(Value::as_bool) == Some(true) {
+        return format!("仍在录制：已等待 {waited}ms，录制尚未结束（可延长 --timeout 再等）");
+    }
+    let id = result
+        .get("recording")
+        .and_then(|recording| recording.get("id"))
+        .and_then(Value::as_str);
+    if result.get("found").and_then(Value::as_bool) == Some(false) {
+        if let Some(id) = id {
+            return format!("没有找到该录制：{id}");
+        }
+    }
+    if result.get("active").and_then(Value::as_bool) == Some(false) {
+        if let Some(id) = id {
+            let events = number(
+                result
+                    .get("recording")
+                    .and_then(|recording| recording.get("events")),
+            );
+            return format!("录制已结束：{id}（{events} 条事件，等待 {waited}ms）");
+        }
+    }
+    "(没有进行中的记录)".to_string()
 }
 
 #[cfg(test)]

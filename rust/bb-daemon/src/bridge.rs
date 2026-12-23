@@ -76,6 +76,28 @@ fn wal_gate_response(state: &DaemonState, tab_id: u64) -> Option<RpcResponse> {
 }
 
 /// 方法是否由扩展执行（`session` / `instance` 归属）。
+/// 会话队列旁路方法：这些方法本身在等待/解除另一个命令，排在它后面会死锁。
+pub(crate) fn bypasses_queue(method: &str) -> bool {
+    matches!(
+        method,
+        "operation.await"
+            | "operation.cancel"
+            | "record.await"
+            | "dialog.status"
+            | "dialog.accept"
+            | "dialog.dismiss"
+            | "cooperate.wait"
+            | "cooperate.handback"
+            | "cooperate.sync"
+            | "wait-for-navigation"
+            | "debug.fetch_probe"
+            | "request-help"
+            | "session.pause"
+            | "session.resume"
+            | "session.rebind"
+    )
+}
+
 pub fn is_extension_method(method: &str) -> bool {
     // `session.start` 在目录里标 local（daemon 管会话），但它必须由扩展开窗，
     // 因此和 session/instance 一样走转发；没有扩展时同样回 E_NO_BROWSER（与 Node 一致）。
@@ -525,7 +547,11 @@ pub fn forward(state: &DaemonState, method: &str, params: &Value) -> RpcResponse
         .and_then(Value::as_u64)
         .unwrap_or(0)
         .min(9);
-    let queue = session.map(|session_id| state.session_queue(session_id));
+    let queue = if bypasses_queue(method) {
+        None
+    } else {
+        session.map(|session_id| state.session_queue(session_id))
+    };
     let _queue_guard = match queue.as_ref().map(|queue| queue.acquire(priority)) {
         Some(Some(guard)) => Some(guard),
         Some(None) => {

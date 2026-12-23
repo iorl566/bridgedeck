@@ -102,6 +102,8 @@ repo-clean-commands.txt
 
 # 新版单可执行实现：构建产物与本地过程材料不入库（源码/用例/契约配置入库）
 rust/target/
+rust/*/target/
+rust/*/check-target/
 rust/.rust-anything/
 rust/MAP.md
 rust/DECISIONS.md

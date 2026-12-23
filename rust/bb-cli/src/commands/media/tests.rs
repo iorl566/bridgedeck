@@ -49,5 +49,34 @@ fn video_local_processing_is_explicitly_unsupported() {
 #[test]
 fn record_requires_subcommand() {
     let error = record(&parsed(&["record"])).expect_err("缺子命令应报错");
-    assert_eq!(error.code, "E_BAD_SUBCOMMAND");
+    assert_eq!(error.code, "E_ARG_USAGE");
+    assert_eq!(
+        error.message,
+        "用法：bridge record start|stop|status|await|list|export [id] [--out <dir>]"
+    );
+}
+
+#[test]
+fn record_unknown_subcommand_uses_usage_error() {
+    let error = record(&parsed(&["record", "nosuch"])).expect_err("未知子命令应报错");
+    assert_eq!(error.code, "E_ARG_USAGE");
+    assert_eq!(
+        error.message,
+        "用法：bridge record start|stop|status|await|list|export [id] [--out <dir>]"
+    );
+}
+
+#[test]
+fn record_await_text_matches_node_branches() {
+    let body = serde_json::json!({"ok": true, "result": {"timedOut": true, "waitedMs": 30000}});
+    assert_eq!(
+        record_await_text(&body),
+        "仍在录制：已等待 30000ms，录制尚未结束（可延长 --timeout 再等）"
+    );
+    let body = serde_json::json!({"ok": true, "result": {"found": false, "recording": {"id": "r1"}, "waitedMs": 12}});
+    assert_eq!(record_await_text(&body), "没有找到该录制：r1");
+    let body = serde_json::json!({"ok": true, "result": {"active": false, "waitedMs": 250, "recording": {"id": "r1", "events": 7}}});
+    assert_eq!(record_await_text(&body), "录制已结束：r1（7 条事件，等待 250ms）");
+    let body = serde_json::json!({"ok": true, "result": {}});
+    assert_eq!(record_await_text(&body), "(没有进行中的记录)");
 }
