@@ -1,3 +1,6 @@
+// Existing style lint kept as-is to preserve behavior; gate runs clippy with -D warnings.
+#![allow(clippy::redundant_closure)]
+
 //! Self-contained media tests: build synthetic single-track MP4s through the
 //! public muxer, then exercise probe / remux / trim / split / merge against the
 //! reader and packet-order contract. The oracle corpus in

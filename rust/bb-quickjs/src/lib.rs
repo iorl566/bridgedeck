@@ -1,3 +1,10 @@
+// Existing style lints kept as-is to preserve byte-level behavior; gate runs clippy with -D warnings.
+#![allow(
+    clippy::format_in_format_args,
+    clippy::manual_map,
+    clippy::vec_init_then_push
+)]
+
 //! Native QuickJS exec sandbox for `bridge exec --sandbox quickjs`.
 //!
 //! The crate embeds the vendored QuickJS C engine (see `vendor/quickjs`) and

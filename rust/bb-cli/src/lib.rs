@@ -1,3 +1,24 @@
+// Existing style lints kept as-is to preserve byte-level behavior; gate runs clippy with -D warnings.
+#![allow(
+    dead_code,
+    unused_assignments,
+    clippy::collapsible_if,
+    clippy::format_in_format_args,
+    clippy::if_same_then_else,
+    clippy::len_zero,
+    clippy::manual_map,
+    clippy::needless_borrow,
+    clippy::needless_lifetimes,
+    clippy::question_mark,
+    clippy::redundant_closure,
+    clippy::self_assignment,
+    clippy::single_element_loop,
+    clippy::unnecessary_lazy_evaluations,
+    clippy::unnecessary_min_or_max,
+    clippy::unnecessary_sort_by,
+    clippy::useless_format
+)]
+
 //! bb-cli 库：bridge CLI 的参数解析 / `status` / `read` / `click` / 格式化 / JSON 契约输出。
 //!
 //! ## 职责

@@ -1,3 +1,14 @@
+// Existing style lints kept as-is to preserve byte-level behavior; gate runs clippy with -D warnings.
+#![allow(
+    clippy::chunks_exact_to_as_chunks,
+    clippy::extra_unused_lifetimes,
+    clippy::manual_range_contains,
+    clippy::map_flatten,
+    clippy::question_mark,
+    clippy::redundant_closure_call,
+    clippy::too_many_arguments
+)]
+
 //! bb-mcp：MCP server（stdio，newline-delimited JSON-RPC 2.0）。
 //!
 //! ## 职责

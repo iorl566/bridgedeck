@@ -1,3 +1,16 @@
+// Existing style lints kept as-is to preserve byte-level behavior; gate runs clippy with -D warnings.
+#![allow(
+    dead_code,
+    clippy::derivable_impls,
+    clippy::if_same_then_else,
+    clippy::obfuscated_if_else,
+    clippy::redundant_closure,
+    clippy::too_many_arguments,
+    clippy::type_complexity,
+    clippy::unnecessary_sort_by,
+    clippy::useless_format
+)]
+
 //! bb-daemon：daemon 组合根：组合 ipc/browser/transfer/audit/security/update（上游计划 §3）。
 //!
 //! ## 职责

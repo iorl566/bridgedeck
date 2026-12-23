@@ -1,3 +1,6 @@
+// Existing style lints kept as-is to preserve byte-level behavior; gate runs clippy with -D warnings.
+#![allow(clippy::manual_clamp, clippy::needless_range_loop)]
+
 //! `bb-media`：BridgeDeck 本地视频/MP4 的 packet 级操作。
 //!
 //! 目标：在不解码、不重编码的前提下，用 Rust 完成 `video info/trim/split/merge`

@@ -211,8 +211,8 @@ mod windows_local {
             milliseconds: 0,
         };
         let mut local = SystemTime::default();
-        // SAFETY: 两个指针都指向本栈帧内有效的 SYSTEMTIME；时区参数传 NULL 表示当前时区。
         let ok =
+            // SAFETY: 两个指针都指向本栈帧内有效的 SYSTEMTIME；时区参数传 NULL 表示当前时区。
             unsafe { SystemTimeToTzSpecificLocalTime(std::ptr::null(), &universal, &mut local) };
         if ok == 0 {
             None

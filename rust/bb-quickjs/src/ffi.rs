@@ -71,8 +71,8 @@ fn take_c_string(ptr: *mut c_char) -> Option<String> {
     if ptr.is_null() {
         return None;
     }
-    // SAFETY: ptr is a non-null NUL-terminated C string from the QuickJS API, valid for this call.
     Some(
+        // SAFETY: ptr is a non-null NUL-terminated C string from the QuickJS API, valid for this call.
         unsafe { CStr::from_ptr(ptr) }
             .to_string_lossy()
             .into_owned(),
