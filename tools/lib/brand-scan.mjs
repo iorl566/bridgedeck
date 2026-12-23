@@ -108,6 +108,18 @@ export function scanTrackedBrands(root, { groups = ['reference', 'thirdParty', '
   return { files: files.length, hits };
 }
 
+/** 解压出的目录/文件补上可读权限（Windows 生成的 zip 经 unzip 解压后可能带 000/只读位）。 */
+function makeTreeReadable(dir) {
+  try { fs.chmodSync(dir, 0o755); } catch { /* 非 POSIX 或已可读 */ }
+  let entries = [];
+  try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) makeTreeReadable(full);
+    else { try { fs.chmodSync(full, 0o644); } catch { /* 忽略 */ } }
+  }
+}
+
 /** 解压发布压缩包并扫描其中文本文件。 */
 export function scanArchiveBrands(archive, { groups = ['reference', 'thirdParty'] } = {}) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'brand-scan-'));
@@ -119,10 +131,10 @@ export function scanArchiveBrands(archive, { groups = ['reference', 'thirdParty'
   };
   const extractors = [['tar', ['-xf', archive, '-C', tmp]]];
   if (isZip) {
-    // Linux 的 GNU tar 不支持 zip；unzip 对 Windows 生成的 zip 可能只给 warning（exit 1）但文件已完整解出；
-    // 再用 python3/bsdtar 兜底，避免把可读归档误判为不可读。
-    extractors.push(['unzip', ['-q', archive, '-d', tmp]]);
+    // Linux 的 GNU tar 不支持 zip；优先用 python3 标准库（对 Windows 生成的反斜杠路径更稳），
+    // 再退回 unzip/bsdtar。unzip 对 Windows zip 可能只给 warning（exit 1）但文件已完整解出。
     extractors.push(['python3', ['-m', 'zipfile', '-e', archive, tmp]]);
+    extractors.push(['unzip', ['-q', archive, '-d', tmp]]);
     extractors.push(['bsdtar', ['-xf', archive, '-C', tmp]]);
   }
   try {
@@ -138,6 +150,7 @@ export function scanArchiveBrands(archive, { groups = ['reference', 'thirdParty'
     if (!ok) {
       return { scanned: 0, hits: [{ group: 'archive', term: '(unreadable)', line: 0, text: path.basename(archive) + (errorText ? ' (' + errorText.slice(0, 120) + ')' : ''), file: archive }] };
     }
+    makeTreeReadable(tmp);
     const files = walk(tmp, tmp, []);
     for (const file of files) {
       if (!isTextFile(file)) continue;
