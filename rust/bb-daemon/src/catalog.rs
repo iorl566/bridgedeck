@@ -114,7 +114,7 @@ pub fn meta(method: &str) -> Option<&'static MethodMeta> {
     META.get(method)
 }
 
-/// 目录里的方法数量（自检用；应等于契约冻结时的 165）。
+/// 目录里的方法数量（自检用；应等于冻结的 `protocol/methods.json` 的 `methodNames` 数量）。
 pub fn len() -> usize {
     names().len()
 }
@@ -125,10 +125,16 @@ mod tests {
 
     #[test]
     fn catalog_matches_frozen_contract_size() {
+        let root: serde_json::Value =
+            serde_json::from_str(METHODS_JSON).expect("冻结的协议方法目录损坏");
+        let expected = root
+            .get("methodNames")
+            .and_then(serde_json::Value::as_array)
+            .map_or(0, Vec::len);
         assert_eq!(
             len(),
-            165,
-            "协议目录应包含 165 个方法（与 protocol/methods.json 一致）"
+            expected,
+            "协议目录应包含 {expected} 个方法（与 protocol/methods.json 一致）"
         );
     }
 

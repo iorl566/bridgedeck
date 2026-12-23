@@ -229,6 +229,10 @@ fn call(
     let _ = tls
         .sock
         .set_write_timeout(Some(Duration::from_millis(timeout_ms.max(1) + 5_000)));
+    // rustls drives the handshake lazily; finish it before reading the peer certificate.
+    tls.conn
+        .complete_io(&mut tls.sock)
+        .map_err(|error| ("E_TLS", format!("TLS 握手失败：{error}")))?;
     let certificate = tls
         .conn
         .peer_certificates()

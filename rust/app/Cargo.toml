@@ -11,5 +11,7 @@ path = "src/main.rs"
 
 [dependencies]
 clap = "4"
+bb-daemon = { path = "../bb-daemon" }
+bb-mcp = { path = "../bb-mcp" }
 
 [workspace]
