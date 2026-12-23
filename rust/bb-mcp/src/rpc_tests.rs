@@ -248,7 +248,7 @@ fn negotiate_omitted_or_blank_version() {
 }
 
 #[test]
-fn wire_snapshot_declares_only_implemented_capabilities() {
+fn wire_snapshot_declares_the_full_method_surface() {
     let snapshot = wire_snapshot(&negotiate(Some(DEFAULT_PROTOCOL_VERSION)));
     assert_eq!(snapshot["jsonrpc"], "2.0");
     assert_eq!(snapshot["batch"], false);
@@ -257,10 +257,26 @@ fn wire_snapshot_declares_only_implemented_capabilities() {
     assert_eq!(snapshot["limits"]["maxIdLength"], MAX_ID_LENGTH);
     assert_eq!(snapshot["negotiated"]["version"], DEFAULT_PROTOCOL_VERSION);
     assert_eq!(snapshot["negotiated"]["supported"], true);
-    assert_eq!(snapshot["methods"].as_array().unwrap().len(), 9);
+    assert_eq!(snapshot["methods"].as_array().unwrap().len(), 17);
     let methods = snapshot["methods"].as_array().unwrap();
-    assert!(methods.iter().any(|method| method == "tools/call"));
-    assert!(methods.iter().any(|method| method == "tools/list"));
+    for expected in [
+        "tools/call",
+        "tools/list",
+        "resources/list",
+        "resources/templates/list",
+        "resources/read",
+        "resources/subscribe",
+        "resources/unsubscribe",
+        "prompts/list",
+        "prompts/get",
+        "completion/complete",
+        "notifications/cancelled",
+    ] {
+        assert!(
+            methods.iter().any(|method| method == expected),
+            "缺 {expected}"
+        );
+    }
     assert_eq!(
         snapshot["notificationMethods"].as_array().unwrap().len(),
         NOTIFICATION_METHODS.len()

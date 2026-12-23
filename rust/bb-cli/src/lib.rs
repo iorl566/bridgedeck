@@ -30,11 +30,13 @@
 //! - 未实现的子命令明确报「未实现」并以退出码 2 结束，绝不假装成功。
 //! - `src/` 单文件 ≤ 400 行。
 
+pub mod arg_contract;
 pub mod args;
 pub mod click;
 pub mod commands;
 pub mod control;
 pub mod dataurl;
+pub mod dry_run;
 pub mod entry;
 pub mod format;
 pub mod help;

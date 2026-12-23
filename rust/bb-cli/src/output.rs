@@ -213,6 +213,7 @@ fn derive_list_page(
     let (items_key, total_key, offset_key) = match (command, subcommand) {
         ("session", "list") => ("sessions", None, None),
         ("recipe", "list") => ("recipes", None, None),
+        ("tab", "list") => ("tabs", None, None),
         ("audit", "list") => ("entries", Some("total"), Some("offset")),
         _ => return None,
     };
@@ -367,6 +368,61 @@ fn decorate_error(error: &mut Map<String, Value>) {
 /// Node `derivePage` 的 阶段 1 子集：只有 `hasMore` / `truncated` 标记时补 `page`。
 fn derive_page(result: Option<&Value>) -> Option<Value> {
     let object = result?.as_object()?;
+    // plan：按执行结果 steps/completed 推导（与当前 CLI 分页口径一致）。
+    if object.contains_key("completed") && object.get("steps").is_some_and(Value::is_array) {
+        let returned = object
+            .get("steps")
+            .and_then(Value::as_array)
+            .map(|steps| steps.len() as u64)
+            .unwrap_or(0);
+        let mut page = Map::new();
+        page.insert("returned".to_string(), json!(returned));
+        page.insert("total".to_string(), json!(returned));
+        page.insert("totalExact".to_string(), json!(false));
+        page.insert("hasMore".to_string(), json!(false));
+        return Some(Value::Object(page));
+    }
+    // extract：按 rowCount/rows、truncated、coverage 声明总数推导（与当前 CLI 分页口径一致）。
+    if object.contains_key("rowCount") && object.contains_key("columns") {
+        let returned = object
+            .get("rowCount")
+            .and_then(Value::as_u64)
+            .or_else(|| object.get("rows").and_then(Value::as_array).map(|rows| rows.len() as u64))
+            .unwrap_or(0);
+        let truncated = object.get("truncated").and_then(Value::as_bool);
+        let coverage = object.get("coverage");
+        let declared = coverage
+            .and_then(|value| value.get("declared"))
+            .and_then(Value::as_u64)
+            .or_else(|| {
+                coverage
+                    .and_then(|value| value.get("total"))
+                    .and_then(Value::as_u64)
+            });
+        let cursor = object
+            .get("cursor")
+            .or_else(|| object.get("nextCursor"))
+            .and_then(Value::as_str)
+            .filter(|value| !value.is_empty());
+        let has_more = object.get("hasMore").and_then(Value::as_bool) == Some(true)
+            || truncated == Some(true)
+            || cursor.is_some();
+        let mut page = Map::new();
+        page.insert("returned".to_string(), json!(returned));
+        page.insert(
+            "total".to_string(),
+            json!(declared.unwrap_or(returned)),
+        );
+        page.insert("totalExact".to_string(), json!(declared.is_some()));
+        page.insert("hasMore".to_string(), json!(has_more));
+        if let Some(truncated) = truncated {
+            page.insert("truncated".to_string(), json!(truncated));
+        }
+        if let Some(cursor) = cursor {
+            page.insert("cursor".to_string(), json!(cursor));
+        }
+        return Some(Value::Object(page));
+    }
     let has_more = object.get("hasMore").and_then(Value::as_bool);
     let truncated = object.get("truncated").and_then(Value::as_bool);
     if has_more.is_none() && truncated.is_none() {

@@ -1,0 +1,5660 @@
+{
+  "schema": "bridge.arg-contract/1",
+  "generator": "rust/tools/gen-arg-contract-data.mjs",
+  "source": "cli/lib/command-specs.mjs",
+  "globalFlags": [
+    "json",
+    "quiet",
+    "verbose",
+    "port",
+    "timeout",
+    "help",
+    "dry-run"
+  ],
+  "commandAliases": {
+    "goto": "navigate",
+    "eval": "evaluate",
+    "js": "evaluate",
+    "scroll": "scroll-to",
+    "wait": "wait-for-element",
+    "back": "navigate-back",
+    "forward": "navigate-forward"
+  },
+  "tabSubAliases": {
+    "ls": "list",
+    "rm": "close",
+    "switch": "select"
+  },
+  "commands": {
+    "session": {
+      "order": [
+        "start",
+        "prepare",
+        "claim",
+        "cancel",
+        "request",
+        "stop",
+        "run-log",
+        "pause",
+        "resume",
+        "rebind",
+        "list",
+        "control",
+        "claim-control",
+        "release-control",
+        "handoff"
+      ],
+      "subs": {
+        "start": {
+          "aliases": [],
+          "usage": "bridge session start [--browser <id|名字|edge|chrome>] [--tab <tabId>] [--share] [--control open|exclusive] [--focus|--no-focus] [--incognito] [--request-id <token>] [--agent-name <名字>] [--project <名字>] [--controller-color #rrggbb] [--scope <名字>] [--allow-domains a,b] [--deny-domains x,y] [--min-interval 300ms] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "focus",
+              "kind": "bool"
+            },
+            {
+              "name": "no-focus",
+              "kind": "bool"
+            },
+            {
+              "name": "minimized",
+              "kind": "bool"
+            },
+            {
+              "name": "incognito",
+              "kind": "bool"
+            },
+            {
+              "name": "browser",
+              "kind": "string"
+            },
+            {
+              "name": "scope",
+              "kind": "string"
+            },
+            {
+              "name": "agent-name",
+              "kind": "name"
+            },
+            {
+              "name": "project",
+              "kind": "name"
+            },
+            {
+              "name": "controller-color",
+              "kind": "color"
+            },
+            {
+              "name": "tab",
+              "kind": "tab-id",
+              "min": 1
+            },
+            {
+              "name": "share",
+              "kind": "bool"
+            },
+            {
+              "name": "control",
+              "kind": "enum",
+              "values": [
+                "open",
+                "exclusive"
+              ]
+            },
+            {
+              "name": "request-id",
+              "kind": "string"
+            },
+            {
+              "name": "allow-domains",
+              "kind": "string"
+            },
+            {
+              "name": "deny-domains",
+              "kind": "string"
+            },
+            {
+              "name": "min-interval",
+              "kind": "duration"
+            }
+          ],
+          "requires": [
+            {
+              "flag": "share",
+              "requires": [
+                "tab"
+              ],
+              "hint": "共享已有标签页需要 --tab <tabId>。"
+            }
+          ],
+          "exclusive": [
+            {
+              "flags": [
+                "focus",
+                "no-focus"
+              ],
+              "hint": "--focus 与 --no-focus 互斥。"
+            }
+          ],
+          "checks": [
+            "controller"
+          ]
+        },
+        "prepare": {
+          "aliases": [],
+          "usage": "bridge session prepare --request-id <token> [--browser <id>] [--incognito] [--no-focus]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "request-id",
+              "kind": "string"
+            },
+            {
+              "name": "browser",
+              "kind": "string"
+            },
+            {
+              "name": "incognito",
+              "kind": "bool"
+            },
+            {
+              "name": "no-focus",
+              "kind": "bool"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "request-id"
+          ]
+        },
+        "claim": {
+          "aliases": [],
+          "usage": "bridge session claim --request-id <token>",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "request-id",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "request-id"
+          ]
+        },
+        "cancel": {
+          "aliases": [],
+          "usage": "bridge session cancel --request-id <token>",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "request-id",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "request-id"
+          ]
+        },
+        "request": {
+          "aliases": [],
+          "usage": "bridge session request --request-id <token>",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "request-id",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "request-id"
+          ]
+        },
+        "stop": {
+          "aliases": [],
+          "usage": "bridge session stop <sessionId> [--keep] | bridge session stop --all [--keep]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 1,
+            "labels": [
+              "<sessionId>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "session-id",
+              "label": "<sessionId>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "all",
+              "kind": "bool"
+            },
+            {
+              "name": "keep",
+              "kind": "bool"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "session-stop"
+          ]
+        },
+        "run-log": {
+          "aliases": [
+            "run_log"
+          ],
+          "usage": "bridge session run-log <sessionId> [--limit N]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 1,
+            "labels": [
+              "<sessionId>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "session-id",
+              "label": "<sessionId>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "limit",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "session-required"
+          ]
+        },
+        "pause": {
+          "aliases": [],
+          "usage": "bridge session pause <sessionId> [--reason <文本>]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 1,
+            "labels": [
+              "<sessionId>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "session-id",
+              "label": "<sessionId>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "reason",
+              "kind": "string"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "session-required"
+          ]
+        },
+        "resume": {
+          "aliases": [],
+          "usage": "bridge session resume <sessionId> [--auto]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 1,
+            "labels": [
+              "<sessionId>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "session-id",
+              "label": "<sessionId>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "auto",
+              "kind": "bool"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "session-required"
+          ]
+        },
+        "rebind": {
+          "aliases": [],
+          "usage": "bridge session rebind <sessionId> --tab <tabId> [--release-old]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 1,
+            "labels": [
+              "<sessionId>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "session-id",
+              "label": "<sessionId>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "tab",
+              "kind": "tab-id",
+              "min": 1
+            },
+            {
+              "name": "release-old",
+              "kind": "bool"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "session-required",
+            "session-rebind-tab"
+          ]
+        },
+        "list": {
+          "aliases": [],
+          "usage": "bridge session list [--json]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "control": {
+          "aliases": [],
+          "usage": "bridge session control <sessionId> [--mode open|exclusive]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 1,
+            "labels": [
+              "<sessionId>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "session-id",
+              "label": "<sessionId>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "mode",
+              "kind": "enum",
+              "values": [
+                "open",
+                "exclusive"
+              ]
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "session-required"
+          ]
+        },
+        "claim-control": {
+          "aliases": [],
+          "usage": "bridge session claim-control <sessionId> [--lease 60s] [--expect-epoch N]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 1,
+            "labels": [
+              "<sessionId>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "session-id",
+              "label": "<sessionId>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "lease",
+              "kind": "duration"
+            },
+            {
+              "name": "expect-epoch",
+              "kind": "int",
+              "min": 0
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "session-required"
+          ]
+        },
+        "release-control": {
+          "aliases": [],
+          "usage": "bridge session release-control <sessionId> [--expect-epoch N]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 1,
+            "labels": [
+              "<sessionId>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "session-id",
+              "label": "<sessionId>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "expect-epoch",
+              "kind": "int",
+              "min": 0
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "session-required",
+            "session-release-control-absent"
+          ]
+        },
+        "handoff": {
+          "aliases": [],
+          "usage": "bridge session handoff <sessionId> --to <targetSessionId> [--lease 60s] [--expect-epoch N]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 2,
+            "labels": [
+              "<sessionId>",
+              "[targetSessionId]"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "session-id",
+              "label": "<sessionId>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "to",
+              "kind": "session-id"
+            },
+            {
+              "name": "lease",
+              "kind": "duration"
+            },
+            {
+              "name": "expect-epoch",
+              "kind": "int",
+              "min": 0
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "session-handoff"
+          ]
+        }
+      }
+    },
+    "tab": {
+      "order": [
+        "list",
+        "new",
+        "close",
+        "select",
+        "move",
+        "borrow",
+        "return",
+        "cleanup",
+        "alias",
+        "aliases",
+        "policy"
+      ],
+      "subs": {
+        "list": {
+          "aliases": [],
+          "usage": "bridge tab list [--scope agent|user|all] [--json]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "scope",
+              "kind": "enum",
+              "values": [
+                "agent",
+                "user",
+                "all"
+              ]
+            },
+            {
+              "name": "browser",
+              "kind": "string"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "new": {
+          "aliases": [],
+          "usage": "bridge tab new [url] [--focus] [--window] [--read-only] [--allow-origins a,b] [--keep-open] [--group <名字>] [--alias <名字>]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 1,
+            "labels": [
+              "[url]"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "url",
+              "label": "[url]"
+            }
+          ],
+          "flags": [
+            {
+              "name": "focus",
+              "kind": "bool"
+            },
+            {
+              "name": "window",
+              "kind": "bool"
+            },
+            {
+              "name": "read-only",
+              "kind": "bool"
+            },
+            {
+              "name": "allow-origins",
+              "kind": "string"
+            },
+            {
+              "name": "keep-open",
+              "kind": "bool"
+            },
+            {
+              "name": "group",
+              "kind": "string"
+            },
+            {
+              "name": "alias",
+              "kind": "alias"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "close": {
+          "aliases": [],
+          "usage": "bridge tab close <tabId>",
+          "offset": 2,
+          "positionals": {
+            "min": 1,
+            "max": 1,
+            "labels": [
+              "<tabId>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "tab-id",
+              "label": "<tabId>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "select": {
+          "aliases": [],
+          "usage": "bridge tab select <tabId>",
+          "offset": 2,
+          "positionals": {
+            "min": 1,
+            "max": 1,
+            "labels": [
+              "<tabId>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "tab-id",
+              "label": "<tabId>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "move": {
+          "aliases": [],
+          "usage": "bridge tab move <tabId> --to-window <windowId>",
+          "offset": 2,
+          "positionals": {
+            "min": 1,
+            "max": 1,
+            "labels": [
+              "<tabId>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "tab-id",
+              "label": "<tabId>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "to-window",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "require-to-window"
+          ]
+        },
+        "borrow": {
+          "aliases": [],
+          "usage": "bridge tab borrow <tabId> [--confirmation-timeout 60s]",
+          "offset": 2,
+          "positionals": {
+            "min": 1,
+            "max": 1,
+            "labels": [
+              "<tabId>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "tab-id",
+              "label": "<tabId>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "confirmation-timeout",
+              "kind": "duration"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "return": {
+          "aliases": [],
+          "usage": "bridge tab return <tabId>",
+          "offset": 2,
+          "positionals": {
+            "min": 1,
+            "max": 1,
+            "labels": [
+              "<tabId>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "tab-id",
+              "label": "<tabId>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "cleanup": {
+          "aliases": [],
+          "usage": "bridge tab cleanup [--idle-ms 10m] [--dry-run] [--yes]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "idle-ms",
+              "kind": "duration"
+            },
+            {
+              "name": "yes",
+              "kind": "bool"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "alias": {
+          "aliases": [],
+          "usage": "bridge tab alias <tabId> <alias> | bridge tab alias <tabId> --clear <alias>",
+          "offset": 2,
+          "positionals": {
+            "min": 2,
+            "max": 2,
+            "labels": [
+              "<tabId>",
+              "<alias>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "tab-id",
+              "label": "<tabId>"
+            },
+            {
+              "index": 1,
+              "kind": "alias",
+              "label": "<alias>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "clear",
+              "kind": "bool"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "aliases": {
+          "aliases": [],
+          "usage": "bridge tab aliases",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "policy": {
+          "aliases": [],
+          "usage": "bridge tab policy <tabId> [--read-only] [--keep-open] [--allow-origins a,b] [--clear]",
+          "offset": 2,
+          "positionals": {
+            "min": 1,
+            "max": 1,
+            "labels": [
+              "<tabId>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "tab-id",
+              "label": "<tabId>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "read-only",
+              "kind": "bool"
+            },
+            {
+              "name": "keep-open",
+              "kind": "bool"
+            },
+            {
+              "name": "allow-origins",
+              "kind": "string"
+            },
+            {
+              "name": "clear",
+              "kind": "bool"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "policy-at-least-one"
+          ]
+        }
+      }
+    },
+    "plan": {
+      "order": [
+        "default",
+        "step",
+        "view"
+      ],
+      "subs": {
+        "default": {
+          "aliases": [],
+          "usage": "bridge plan [--max-tokens N] [--until-visible <selector>] [--wait-timeout-ms N] [--save-full <path>] [--fast] (--steps <json> | --steps-file <json> | --stdin | -- <动作...>)",
+          "offset": 1,
+          "positionals": {
+            "min": 0,
+            "max": 500,
+            "labels": [
+              "<动作...>"
+            ],
+            "hint": null,
+            "extraHint": "简洁动作请放在 `--` 之后；更多参数用 --steps JSON 或 --stdin。"
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "steps",
+              "kind": "json"
+            },
+            {
+              "name": "steps-file",
+              "kind": "path"
+            },
+            {
+              "name": "stdin",
+              "kind": "bool"
+            },
+            {
+              "name": "until-visible",
+              "kind": "string"
+            },
+            {
+              "name": "wait-timeout-ms",
+              "kind": "int",
+              "min": 1,
+              "max": 25000
+            },
+            {
+              "name": "save-full",
+              "kind": "path"
+            },
+            {
+              "name": "fast",
+              "kind": "bool"
+            },
+            {
+              "name": "max-tokens",
+              "kind": "int",
+              "min": 1,
+              "max": 20000
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            },
+            {
+              "name": "tab-id",
+              "kind": "string"
+            },
+            {
+              "name": "context",
+              "kind": "string"
+            },
+            {
+              "name": "observation",
+              "kind": "string"
+            },
+            {
+              "name": "expect",
+              "kind": "json"
+            },
+            {
+              "name": "depends-on",
+              "kind": "json"
+            },
+            {
+              "name": "settle",
+              "kind": "duration"
+            },
+            {
+              "name": "node-scope",
+              "kind": "bool"
+            },
+            {
+              "name": "focus",
+              "kind": "bool"
+            },
+            {
+              "name": "wait-timeout",
+              "kind": "duration"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "plan-sources",
+            "plan-steps"
+          ]
+        },
+        "step": {
+          "aliases": [],
+          "usage": "bridge step <method> [<ref|selector>] [--value v] [--key k] [--url u] [--max-tokens N] [--until-visible <selector>] [--save-full <path>] | bridge step --action <method> --params <json>",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 2,
+            "labels": [
+              "[method]",
+              "[ref|selector]"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "string",
+              "label": "[method]"
+            },
+            {
+              "index": 1,
+              "kind": "string",
+              "label": "[ref|selector]"
+            }
+          ],
+          "flags": [
+            {
+              "name": "ref",
+              "kind": "string"
+            },
+            {
+              "name": "selector",
+              "kind": "string"
+            },
+            {
+              "name": "text",
+              "kind": "string"
+            },
+            {
+              "name": "stable-ref",
+              "kind": "string"
+            },
+            {
+              "name": "action",
+              "kind": "string"
+            },
+            {
+              "name": "method",
+              "kind": "string"
+            },
+            {
+              "name": "params",
+              "kind": "string"
+            },
+            {
+              "name": "value",
+              "kind": "string"
+            },
+            {
+              "name": "key",
+              "kind": "string"
+            },
+            {
+              "name": "url",
+              "kind": "url",
+              "schemes": [
+                "http:",
+                "https:",
+                "about:",
+                "file:"
+              ]
+            },
+            {
+              "name": "until-visible",
+              "kind": "string"
+            },
+            {
+              "name": "wait-timeout-ms",
+              "kind": "int",
+              "min": 1,
+              "max": 25000
+            },
+            {
+              "name": "save-full",
+              "kind": "path"
+            },
+            {
+              "name": "max-tokens",
+              "kind": "int",
+              "min": 1,
+              "max": 20000
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            },
+            {
+              "name": "tab-id",
+              "kind": "string"
+            },
+            {
+              "name": "context",
+              "kind": "string"
+            },
+            {
+              "name": "observation",
+              "kind": "string"
+            },
+            {
+              "name": "expect",
+              "kind": "json"
+            },
+            {
+              "name": "depends-on",
+              "kind": "json"
+            },
+            {
+              "name": "settle",
+              "kind": "duration"
+            },
+            {
+              "name": "node-scope",
+              "kind": "bool"
+            },
+            {
+              "name": "focus",
+              "kind": "bool"
+            },
+            {
+              "name": "wait-timeout",
+              "kind": "duration"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "step-method"
+          ]
+        },
+        "view": {
+          "aliases": [],
+          "usage": "bridge view [--grep <文本>] [--offset N] [--limit N] | bridge view <file> [--find <文本>] [--start-line N] [--line-count N]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 1,
+            "labels": [
+              "[file]"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "optional-string",
+              "label": "[file]"
+            }
+          ],
+          "flags": [
+            {
+              "name": "grep",
+              "kind": "string"
+            },
+            {
+              "name": "offset",
+              "kind": "int",
+              "min": 0
+            },
+            {
+              "name": "limit",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "find",
+              "kind": "string"
+            },
+            {
+              "name": "start-line",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "line-count",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            },
+            {
+              "name": "tab-id",
+              "kind": "string"
+            },
+            {
+              "name": "context",
+              "kind": "string"
+            },
+            {
+              "name": "observation",
+              "kind": "string"
+            },
+            {
+              "name": "expect",
+              "kind": "json"
+            },
+            {
+              "name": "depends-on",
+              "kind": "json"
+            },
+            {
+              "name": "settle",
+              "kind": "duration"
+            },
+            {
+              "name": "node-scope",
+              "kind": "bool"
+            },
+            {
+              "name": "focus",
+              "kind": "bool"
+            },
+            {
+              "name": "wait-timeout",
+              "kind": "duration"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "view-mode"
+          ]
+        }
+      }
+    },
+    "replay": {
+      "order": [
+        "default"
+      ],
+      "subs": {
+        "default": {
+          "aliases": [],
+          "usage": "bridge replay <trace.json> [--dry-run] [--until-visible <selector>] [--wait-timeout-ms N] [--save-full <path>]",
+          "offset": 1,
+          "positionals": {
+            "min": 1,
+            "max": 1,
+            "labels": [
+              "<trace.json>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "path",
+              "label": "<trace.json>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "until-visible",
+              "kind": "string"
+            },
+            {
+              "name": "wait-timeout-ms",
+              "kind": "int",
+              "min": 1,
+              "max": 25000
+            },
+            {
+              "name": "save-full",
+              "kind": "path"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            },
+            {
+              "name": "tab-id",
+              "kind": "string"
+            },
+            {
+              "name": "context",
+              "kind": "string"
+            },
+            {
+              "name": "observation",
+              "kind": "string"
+            },
+            {
+              "name": "expect",
+              "kind": "json"
+            },
+            {
+              "name": "depends-on",
+              "kind": "json"
+            },
+            {
+              "name": "settle",
+              "kind": "duration"
+            },
+            {
+              "name": "node-scope",
+              "kind": "bool"
+            },
+            {
+              "name": "focus",
+              "kind": "bool"
+            },
+            {
+              "name": "wait-timeout",
+              "kind": "duration"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        }
+      }
+    },
+    "step": {
+      "order": [
+        "default"
+      ],
+      "subs": {
+        "default": {
+          "aliases": [],
+          "usage": "bridge step <method> [<ref|selector>] [--value v] [--key k] [--url u] [--max-tokens N] [--until-visible <selector>] [--save-full <path>] | bridge step --action <method> --params <json>",
+          "offset": 1,
+          "positionals": {
+            "min": 0,
+            "max": 2,
+            "labels": [
+              "[method]",
+              "[ref|selector]"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "string",
+              "label": "[method]"
+            },
+            {
+              "index": 1,
+              "kind": "string",
+              "label": "[ref|selector]"
+            }
+          ],
+          "flags": [
+            {
+              "name": "ref",
+              "kind": "string"
+            },
+            {
+              "name": "selector",
+              "kind": "string"
+            },
+            {
+              "name": "text",
+              "kind": "string"
+            },
+            {
+              "name": "stable-ref",
+              "kind": "string"
+            },
+            {
+              "name": "action",
+              "kind": "string"
+            },
+            {
+              "name": "method",
+              "kind": "string"
+            },
+            {
+              "name": "params",
+              "kind": "string"
+            },
+            {
+              "name": "value",
+              "kind": "string"
+            },
+            {
+              "name": "key",
+              "kind": "string"
+            },
+            {
+              "name": "url",
+              "kind": "url",
+              "schemes": [
+                "http:",
+                "https:",
+                "about:",
+                "file:"
+              ]
+            },
+            {
+              "name": "until-visible",
+              "kind": "string"
+            },
+            {
+              "name": "wait-timeout-ms",
+              "kind": "int",
+              "min": 1,
+              "max": 25000
+            },
+            {
+              "name": "save-full",
+              "kind": "path"
+            },
+            {
+              "name": "max-tokens",
+              "kind": "int",
+              "min": 1,
+              "max": 20000
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            },
+            {
+              "name": "tab-id",
+              "kind": "string"
+            },
+            {
+              "name": "context",
+              "kind": "string"
+            },
+            {
+              "name": "observation",
+              "kind": "string"
+            },
+            {
+              "name": "expect",
+              "kind": "json"
+            },
+            {
+              "name": "depends-on",
+              "kind": "json"
+            },
+            {
+              "name": "settle",
+              "kind": "duration"
+            },
+            {
+              "name": "node-scope",
+              "kind": "bool"
+            },
+            {
+              "name": "focus",
+              "kind": "bool"
+            },
+            {
+              "name": "wait-timeout",
+              "kind": "duration"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "step-method"
+          ]
+        }
+      }
+    },
+    "view": {
+      "order": [
+        "default"
+      ],
+      "subs": {
+        "default": {
+          "aliases": [],
+          "usage": "bridge view [--grep <文本>] [--offset N] [--limit N] | bridge view <file> [--find <文本>] [--start-line N] [--line-count N]",
+          "offset": 1,
+          "positionals": {
+            "min": 0,
+            "max": 1,
+            "labels": [
+              "[file]"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "optional-string",
+              "label": "[file]"
+            }
+          ],
+          "flags": [
+            {
+              "name": "grep",
+              "kind": "string"
+            },
+            {
+              "name": "offset",
+              "kind": "int",
+              "min": 0
+            },
+            {
+              "name": "limit",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "find",
+              "kind": "string"
+            },
+            {
+              "name": "start-line",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "line-count",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            },
+            {
+              "name": "tab-id",
+              "kind": "string"
+            },
+            {
+              "name": "context",
+              "kind": "string"
+            },
+            {
+              "name": "observation",
+              "kind": "string"
+            },
+            {
+              "name": "expect",
+              "kind": "json"
+            },
+            {
+              "name": "depends-on",
+              "kind": "json"
+            },
+            {
+              "name": "settle",
+              "kind": "duration"
+            },
+            {
+              "name": "node-scope",
+              "kind": "bool"
+            },
+            {
+              "name": "focus",
+              "kind": "bool"
+            },
+            {
+              "name": "wait-timeout",
+              "kind": "duration"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "view-mode"
+          ]
+        }
+      }
+    },
+    "recipe": {
+      "order": [
+        "list",
+        "show",
+        "save",
+        "draft",
+        "approve",
+        "run",
+        "rm"
+      ],
+      "subs": {
+        "list": {
+          "aliases": [],
+          "usage": "bridge recipe list",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "show": {
+          "aliases": [],
+          "usage": "bridge recipe show <name>",
+          "offset": 2,
+          "positionals": {
+            "min": 1,
+            "max": 1,
+            "labels": [
+              "<name>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "string",
+              "label": "<name>"
+            }
+          ],
+          "flags": [],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "save": {
+          "aliases": [],
+          "usage": "bridge recipe save <name> --file <recipe.json>",
+          "offset": 2,
+          "positionals": {
+            "min": 1,
+            "max": 1,
+            "labels": [
+              "<name>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "string",
+              "label": "<name>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "file",
+              "kind": "path"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "require-file"
+          ]
+        },
+        "draft": {
+          "aliases": [],
+          "usage": "bridge recipe draft --name <name> --session <id> [--limit N] [--max-steps N]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 1,
+            "labels": [
+              "[name]"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "optional-string",
+              "label": "[name]"
+            }
+          ],
+          "flags": [
+            {
+              "name": "name",
+              "kind": "name"
+            },
+            {
+              "name": "limit",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "max-steps",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "out",
+              "kind": "path"
+            },
+            {
+              "name": "overwrite",
+              "kind": "bool"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "recipe-draft"
+          ]
+        },
+        "approve": {
+          "aliases": [],
+          "usage": "bridge recipe approve <name> --confirm-human [--by <名字>]",
+          "offset": 2,
+          "positionals": {
+            "min": 1,
+            "max": 1,
+            "labels": [
+              "<name>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "string",
+              "label": "<name>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "confirm-human",
+              "kind": "bool"
+            },
+            {
+              "name": "by",
+              "kind": "name"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "human-gate"
+          ]
+        },
+        "run": {
+          "aliases": [],
+          "usage": "bridge recipe run <name> [--param k=v ...] [--session <id>]",
+          "offset": 2,
+          "positionals": {
+            "min": 1,
+            "max": 1,
+            "labels": [
+              "<name>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "string",
+              "label": "<name>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "param",
+              "kind": "key-value",
+              "repeatable": true
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            },
+            {
+              "name": "tab-id",
+              "kind": "string"
+            },
+            {
+              "name": "context",
+              "kind": "string"
+            },
+            {
+              "name": "observation",
+              "kind": "string"
+            },
+            {
+              "name": "expect",
+              "kind": "json"
+            },
+            {
+              "name": "depends-on",
+              "kind": "json"
+            },
+            {
+              "name": "settle",
+              "kind": "duration"
+            },
+            {
+              "name": "node-scope",
+              "kind": "bool"
+            },
+            {
+              "name": "focus",
+              "kind": "bool"
+            },
+            {
+              "name": "wait-timeout",
+              "kind": "duration"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "rm": {
+          "aliases": [],
+          "usage": "bridge recipe rm <name>",
+          "offset": 2,
+          "positionals": {
+            "min": 1,
+            "max": 1,
+            "labels": [
+              "<name>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "string",
+              "label": "<name>"
+            }
+          ],
+          "flags": [],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        }
+      }
+    },
+    "open": {
+      "order": [
+        "default"
+      ],
+      "subs": {
+        "default": {
+          "aliases": [],
+          "usage": "bridge open [url] [--observe] [--wait-for <文本>] [--wait-not <文本>] [--timeout-ms N] [--wait-until load|domcontentloaded|commit] [--reuse-window] [--snapshot] [--browser <id|名字>] [--focus] [--incognito] [--scope <名字>] [--agent-name <名字>] [--max-tokens N] [--full] [--compact]",
+          "offset": 1,
+          "positionals": {
+            "min": 0,
+            "max": 1,
+            "labels": [
+              "[url]"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "url",
+              "label": "[url]"
+            }
+          ],
+          "flags": [
+            {
+              "name": "observe",
+              "kind": "bool"
+            },
+            {
+              "name": "full",
+              "kind": "bool"
+            },
+            {
+              "name": "compact",
+              "kind": "bool"
+            },
+            {
+              "name": "focus",
+              "kind": "bool"
+            },
+            {
+              "name": "incognito",
+              "kind": "bool"
+            },
+            {
+              "name": "browser",
+              "kind": "string"
+            },
+            {
+              "name": "scope",
+              "kind": "string"
+            },
+            {
+              "name": "agent-name",
+              "kind": "name"
+            },
+            {
+              "name": "project",
+              "kind": "name"
+            },
+            {
+              "name": "controller-color",
+              "kind": "color"
+            },
+            {
+              "name": "max-tokens",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "wait-for",
+              "kind": "string"
+            },
+            {
+              "name": "wait-not",
+              "kind": "string"
+            },
+            {
+              "name": "timeout-ms",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "wait-until",
+              "kind": "enum",
+              "values": [
+                "load",
+                "domcontentloaded",
+                "networkidle",
+                "commit"
+              ]
+            },
+            {
+              "name": "reuse-window",
+              "kind": "bool"
+            },
+            {
+              "name": "snapshot",
+              "kind": "bool"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            }
+          ],
+          "requires": [
+            {
+              "flag": "observe",
+              "requires": [],
+              "hint": ""
+            }
+          ],
+          "exclusive": [],
+          "checks": [
+            "open-checks"
+          ]
+        }
+      }
+    },
+    "extract": {
+      "order": [
+        "default",
+        "discover",
+        "table",
+        "list"
+      ],
+      "subs": {
+        "default": {
+          "aliases": [],
+          "usage": "bridge extract [<ref|selector>] [--format json|csv --out <path>] [--max-rows N] [--max-bytes N] [--max-cells N] [--cursor <token>] [--expect-revision N] [--full]",
+          "offset": 1,
+          "positionals": {
+            "min": 0,
+            "max": 1,
+            "labels": [
+              "[ref|selector]"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "optional-string",
+              "label": "[ref|selector]"
+            }
+          ],
+          "flags": [
+            {
+              "name": "max-rows",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "max-columns",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "max-bytes",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "max-cells",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "max-targets",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "preview-columns",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "format",
+              "kind": "enum",
+              "values": [
+                "json",
+                "csv"
+              ]
+            },
+            {
+              "name": "out",
+              "kind": "path"
+            },
+            {
+              "name": "overwrite",
+              "kind": "bool"
+            },
+            {
+              "name": "full",
+              "kind": "bool"
+            },
+            {
+              "name": "csv-safe",
+              "kind": "bool"
+            },
+            {
+              "name": "frame",
+              "kind": "int",
+              "min": 0
+            },
+            {
+              "name": "cursor",
+              "kind": "string"
+            },
+            {
+              "name": "expect-revision",
+              "kind": "int",
+              "min": 0
+            },
+            {
+              "name": "target",
+              "kind": "string"
+            },
+            {
+              "name": "item-selector",
+              "kind": "string"
+            },
+            {
+              "name": "fields-json",
+              "kind": "json"
+            },
+            {
+              "name": "fields",
+              "kind": "path"
+            },
+            {
+              "name": "ref",
+              "kind": "string"
+            },
+            {
+              "name": "selector",
+              "kind": "string"
+            },
+            {
+              "name": "text",
+              "kind": "string"
+            },
+            {
+              "name": "stable-ref",
+              "kind": "string"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            },
+            {
+              "name": "tab-id",
+              "kind": "string"
+            },
+            {
+              "name": "context",
+              "kind": "string"
+            },
+            {
+              "name": "observation",
+              "kind": "string"
+            },
+            {
+              "name": "expect",
+              "kind": "json"
+            },
+            {
+              "name": "depends-on",
+              "kind": "json"
+            },
+            {
+              "name": "settle",
+              "kind": "duration"
+            },
+            {
+              "name": "node-scope",
+              "kind": "bool"
+            },
+            {
+              "name": "focus",
+              "kind": "bool"
+            },
+            {
+              "name": "wait-timeout",
+              "kind": "duration"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "extract-default"
+          ]
+        },
+        "discover": {
+          "aliases": [],
+          "usage": "bridge extract discover [--max-targets N] [--preview-columns N] [--full]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "max-rows",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "max-columns",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "max-bytes",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "max-cells",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "max-targets",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "preview-columns",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "format",
+              "kind": "enum",
+              "values": [
+                "json",
+                "csv"
+              ]
+            },
+            {
+              "name": "out",
+              "kind": "path"
+            },
+            {
+              "name": "overwrite",
+              "kind": "bool"
+            },
+            {
+              "name": "full",
+              "kind": "bool"
+            },
+            {
+              "name": "csv-safe",
+              "kind": "bool"
+            },
+            {
+              "name": "frame",
+              "kind": "int",
+              "min": 0
+            },
+            {
+              "name": "cursor",
+              "kind": "string"
+            },
+            {
+              "name": "expect-revision",
+              "kind": "int",
+              "min": 0
+            },
+            {
+              "name": "target",
+              "kind": "string"
+            },
+            {
+              "name": "item-selector",
+              "kind": "string"
+            },
+            {
+              "name": "fields-json",
+              "kind": "json"
+            },
+            {
+              "name": "fields",
+              "kind": "path"
+            },
+            {
+              "name": "ref",
+              "kind": "string"
+            },
+            {
+              "name": "selector",
+              "kind": "string"
+            },
+            {
+              "name": "text",
+              "kind": "string"
+            },
+            {
+              "name": "stable-ref",
+              "kind": "string"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            },
+            {
+              "name": "tab-id",
+              "kind": "string"
+            },
+            {
+              "name": "context",
+              "kind": "string"
+            },
+            {
+              "name": "observation",
+              "kind": "string"
+            },
+            {
+              "name": "expect",
+              "kind": "json"
+            },
+            {
+              "name": "depends-on",
+              "kind": "json"
+            },
+            {
+              "name": "settle",
+              "kind": "duration"
+            },
+            {
+              "name": "node-scope",
+              "kind": "bool"
+            },
+            {
+              "name": "focus",
+              "kind": "bool"
+            },
+            {
+              "name": "wait-timeout",
+              "kind": "duration"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "extract-discover"
+          ]
+        },
+        "table": {
+          "aliases": [],
+          "usage": "bridge extract table --target <id> | --selector <css> | --ref @eN [--max-rows N] [--format json|csv --out <path>] [--full]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 1,
+            "labels": [
+              "[ref|selector]"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "optional-string",
+              "label": "[ref|selector]"
+            }
+          ],
+          "flags": [
+            {
+              "name": "max-rows",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "max-columns",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "max-bytes",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "max-cells",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "max-targets",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "preview-columns",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "format",
+              "kind": "enum",
+              "values": [
+                "json",
+                "csv"
+              ]
+            },
+            {
+              "name": "out",
+              "kind": "path"
+            },
+            {
+              "name": "overwrite",
+              "kind": "bool"
+            },
+            {
+              "name": "full",
+              "kind": "bool"
+            },
+            {
+              "name": "csv-safe",
+              "kind": "bool"
+            },
+            {
+              "name": "frame",
+              "kind": "int",
+              "min": 0
+            },
+            {
+              "name": "cursor",
+              "kind": "string"
+            },
+            {
+              "name": "expect-revision",
+              "kind": "int",
+              "min": 0
+            },
+            {
+              "name": "target",
+              "kind": "string"
+            },
+            {
+              "name": "item-selector",
+              "kind": "string"
+            },
+            {
+              "name": "fields-json",
+              "kind": "json"
+            },
+            {
+              "name": "fields",
+              "kind": "path"
+            },
+            {
+              "name": "ref",
+              "kind": "string"
+            },
+            {
+              "name": "selector",
+              "kind": "string"
+            },
+            {
+              "name": "text",
+              "kind": "string"
+            },
+            {
+              "name": "stable-ref",
+              "kind": "string"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            },
+            {
+              "name": "tab-id",
+              "kind": "string"
+            },
+            {
+              "name": "context",
+              "kind": "string"
+            },
+            {
+              "name": "observation",
+              "kind": "string"
+            },
+            {
+              "name": "expect",
+              "kind": "json"
+            },
+            {
+              "name": "depends-on",
+              "kind": "json"
+            },
+            {
+              "name": "settle",
+              "kind": "duration"
+            },
+            {
+              "name": "node-scope",
+              "kind": "bool"
+            },
+            {
+              "name": "focus",
+              "kind": "bool"
+            },
+            {
+              "name": "wait-timeout",
+              "kind": "duration"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "extract-table"
+          ]
+        },
+        "list": {
+          "aliases": [],
+          "usage": "bridge extract list --selector <css> [--item-selector <css>] [--fields-json <json>] [--max-rows N] [--full]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 1,
+            "labels": [
+              "[ref|selector]"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "optional-string",
+              "label": "[ref|selector]"
+            }
+          ],
+          "flags": [
+            {
+              "name": "max-rows",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "max-columns",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "max-bytes",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "max-cells",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "max-targets",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "preview-columns",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "format",
+              "kind": "enum",
+              "values": [
+                "json",
+                "csv"
+              ]
+            },
+            {
+              "name": "out",
+              "kind": "path"
+            },
+            {
+              "name": "overwrite",
+              "kind": "bool"
+            },
+            {
+              "name": "full",
+              "kind": "bool"
+            },
+            {
+              "name": "csv-safe",
+              "kind": "bool"
+            },
+            {
+              "name": "frame",
+              "kind": "int",
+              "min": 0
+            },
+            {
+              "name": "cursor",
+              "kind": "string"
+            },
+            {
+              "name": "expect-revision",
+              "kind": "int",
+              "min": 0
+            },
+            {
+              "name": "target",
+              "kind": "string"
+            },
+            {
+              "name": "item-selector",
+              "kind": "string"
+            },
+            {
+              "name": "fields-json",
+              "kind": "json"
+            },
+            {
+              "name": "fields",
+              "kind": "path"
+            },
+            {
+              "name": "ref",
+              "kind": "string"
+            },
+            {
+              "name": "selector",
+              "kind": "string"
+            },
+            {
+              "name": "text",
+              "kind": "string"
+            },
+            {
+              "name": "stable-ref",
+              "kind": "string"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            },
+            {
+              "name": "tab-id",
+              "kind": "string"
+            },
+            {
+              "name": "context",
+              "kind": "string"
+            },
+            {
+              "name": "observation",
+              "kind": "string"
+            },
+            {
+              "name": "expect",
+              "kind": "json"
+            },
+            {
+              "name": "depends-on",
+              "kind": "json"
+            },
+            {
+              "name": "settle",
+              "kind": "duration"
+            },
+            {
+              "name": "node-scope",
+              "kind": "bool"
+            },
+            {
+              "name": "focus",
+              "kind": "bool"
+            },
+            {
+              "name": "wait-timeout",
+              "kind": "duration"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "extract-list"
+          ]
+        }
+      }
+    },
+    "wait-for-element": {
+      "order": [
+        "default"
+      ],
+      "subs": {
+        "default": {
+          "aliases": [],
+          "usage": "bridge wait-for-element <selector|@ref> [--state visible|hidden|attached|detached] [--timeout 20s] [--operation-id <id>]",
+          "offset": 1,
+          "positionals": {
+            "min": 0,
+            "max": 1,
+            "labels": [
+              "<selector|@ref>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "optional-string",
+              "label": "<selector|@ref>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "ref",
+              "kind": "string"
+            },
+            {
+              "name": "selector",
+              "kind": "string"
+            },
+            {
+              "name": "text",
+              "kind": "string"
+            },
+            {
+              "name": "stable-ref",
+              "kind": "string"
+            },
+            {
+              "name": "state",
+              "kind": "enum",
+              "values": [
+                "visible",
+                "hidden",
+                "attached",
+                "detached"
+              ]
+            },
+            {
+              "name": "timeout",
+              "kind": "duration"
+            },
+            {
+              "name": "operation-id",
+              "kind": "string"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            },
+            {
+              "name": "tab-id",
+              "kind": "string"
+            },
+            {
+              "name": "context",
+              "kind": "string"
+            },
+            {
+              "name": "observation",
+              "kind": "string"
+            },
+            {
+              "name": "expect",
+              "kind": "json"
+            },
+            {
+              "name": "depends-on",
+              "kind": "json"
+            },
+            {
+              "name": "settle",
+              "kind": "duration"
+            },
+            {
+              "name": "node-scope",
+              "kind": "bool"
+            },
+            {
+              "name": "focus",
+              "kind": "bool"
+            },
+            {
+              "name": "wait-timeout",
+              "kind": "duration"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "target-source",
+            "control-json"
+          ]
+        }
+      }
+    },
+    "wait-for-navigation": {
+      "order": [
+        "default"
+      ],
+      "subs": {
+        "default": {
+          "aliases": [],
+          "usage": "bridge wait-for-navigation [--wait-until load|domcontentloaded|networkidle|commit] [--timeout 30s]",
+          "offset": 1,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "wait-until",
+              "kind": "enum",
+              "values": [
+                "load",
+                "domcontentloaded",
+                "networkidle",
+                "commit"
+              ]
+            },
+            {
+              "name": "timeout",
+              "kind": "duration"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            },
+            {
+              "name": "tab-id",
+              "kind": "string"
+            },
+            {
+              "name": "context",
+              "kind": "string"
+            },
+            {
+              "name": "observation",
+              "kind": "string"
+            },
+            {
+              "name": "expect",
+              "kind": "json"
+            },
+            {
+              "name": "depends-on",
+              "kind": "json"
+            },
+            {
+              "name": "settle",
+              "kind": "duration"
+            },
+            {
+              "name": "node-scope",
+              "kind": "bool"
+            },
+            {
+              "name": "focus",
+              "kind": "bool"
+            },
+            {
+              "name": "wait-timeout",
+              "kind": "duration"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        }
+      }
+    },
+    "video": {
+      "order": [
+        "start",
+        "stop",
+        "status",
+        "save",
+        "verify",
+        "durability",
+        "list",
+        "prune",
+        "discard",
+        "recover",
+        "info",
+        "merge",
+        "split",
+        "trim"
+      ],
+      "subs": {
+        "start": {
+          "aliases": [],
+          "usage": "bridge video start [--duration 60s] [--quality <档位>] [--encoder <名字>] [--force-frames] [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "duration",
+              "kind": "duration"
+            },
+            {
+              "name": "quality",
+              "kind": "string"
+            },
+            {
+              "name": "encoder",
+              "kind": "string"
+            },
+            {
+              "name": "force-frames",
+              "kind": "bool"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "stop": {
+          "aliases": [],
+          "usage": "bridge video stop [<recordingId>] [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 1,
+            "labels": [
+              "[recordingId]"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "optional-string",
+              "label": "[recordingId]"
+            }
+          ],
+          "flags": [
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "status": {
+          "aliases": [],
+          "usage": "bridge video status [<recordingId>] [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 1,
+            "labels": [
+              "[recordingId]"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "optional-string",
+              "label": "[recordingId]"
+            }
+          ],
+          "flags": [
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "save": {
+          "aliases": [],
+          "usage": "bridge video save <recordingId> --out <file> [--overwrite] [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 1,
+            "max": 1,
+            "labels": [
+              "<recordingId>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "string",
+              "label": "<recordingId>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "out",
+              "kind": "path"
+            },
+            {
+              "name": "overwrite",
+              "kind": "bool"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "require-out"
+          ]
+        },
+        "verify": {
+          "aliases": [],
+          "usage": "bridge video verify <recordingId> [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 1,
+            "max": 1,
+            "labels": [
+              "<recordingId>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "string",
+              "label": "<recordingId>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "durability": {
+          "aliases": [],
+          "usage": "bridge video durability [<recordingId>] [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 1,
+            "labels": [
+              "[recordingId]"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "optional-string",
+              "label": "[recordingId]"
+            }
+          ],
+          "flags": [
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "list": {
+          "aliases": [],
+          "usage": "bridge video list [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "prune": {
+          "aliases": [],
+          "usage": "bridge video prune [--ttl 24h] [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "ttl",
+              "kind": "duration",
+              "minMs": 0
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "discard": {
+          "aliases": [],
+          "usage": "bridge video discard <recordingId> [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 1,
+            "max": 1,
+            "labels": [
+              "<recordingId>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "string",
+              "label": "<recordingId>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "recover": {
+          "aliases": [],
+          "usage": "bridge video recover [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "info": {
+          "aliases": [],
+          "usage": "bridge video info <file> [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 1,
+            "max": 1,
+            "labels": [
+              "<file>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "file",
+              "label": "<file>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "merge": {
+          "aliases": [],
+          "usage": "bridge video merge <file...> --out <file> [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 2,
+            "max": 20,
+            "labels": [
+              "<file>",
+              "<file>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "file",
+              "label": "<file>"
+            },
+            {
+              "index": 1,
+              "kind": "file",
+              "label": "<file>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "out",
+              "kind": "path"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "require-out"
+          ]
+        },
+        "split": {
+          "aliases": [],
+          "usage": "bridge video split <file> --out-dir <dir> [--parts 2] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 1,
+            "max": 1,
+            "labels": [
+              "<file>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "file",
+              "label": "<file>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "out-dir",
+              "kind": "path"
+            },
+            {
+              "name": "parts",
+              "kind": "int",
+              "min": 1,
+              "max": 1000
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "require-out-dir"
+          ]
+        },
+        "trim": {
+          "aliases": [],
+          "usage": "bridge video trim <file> --out <file> [--start 0s] [--end 5s] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 1,
+            "max": 1,
+            "labels": [
+              "<file>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "file",
+              "label": "<file>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "out",
+              "kind": "path"
+            },
+            {
+              "name": "start",
+              "kind": "duration",
+              "minMs": 0
+            },
+            {
+              "name": "end",
+              "kind": "duration",
+              "minMs": 0
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "require-out"
+          ]
+        }
+      }
+    },
+    "longshot": {
+      "order": [
+        "recover"
+      ],
+      "subs": {
+        "recover": {
+          "aliases": [],
+          "usage": "bridge longshot recover <longshotId> --out <file> [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 1,
+            "max": 1,
+            "labels": [
+              "<longshotId>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "string",
+              "label": "<longshotId>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "out",
+              "kind": "path"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "require-out"
+          ]
+        }
+      }
+    },
+    "record": {
+      "order": [
+        "start",
+        "stop",
+        "status",
+        "await",
+        "list",
+        "export"
+      ],
+      "subs": {
+        "start": {
+          "aliases": [],
+          "usage": "bridge record start [--screenshots] [--include-agent] [--blocking] [--out <dir>] [--url <url>] [--purpose <text>] [--redact-values] [--max-page-tokens N] [--trace-version 2|3] [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "screenshots",
+              "kind": "bool"
+            },
+            {
+              "name": "include-agent",
+              "kind": "bool"
+            },
+            {
+              "name": "blocking",
+              "kind": "bool"
+            },
+            {
+              "name": "out",
+              "kind": "path"
+            },
+            {
+              "name": "url",
+              "kind": "url",
+              "schemes": [
+                "http:",
+                "https:"
+              ]
+            },
+            {
+              "name": "purpose",
+              "kind": "string"
+            },
+            {
+              "name": "redact-values",
+              "kind": "bool"
+            },
+            {
+              "name": "max-page-tokens",
+              "kind": "int",
+              "min": 1,
+              "max": 20000
+            },
+            {
+              "name": "trace-version",
+              "kind": "int",
+              "min": 2,
+              "max": 3
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "stop": {
+          "aliases": [],
+          "usage": "bridge record stop [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "status": {
+          "aliases": [],
+          "usage": "bridge record status [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "await": {
+          "aliases": [],
+          "usage": "bridge record await [--recording <id>] [--timeout 30s] [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "recording",
+              "kind": "string"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "list": {
+          "aliases": [],
+          "usage": "bridge record list [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "export": {
+          "aliases": [],
+          "usage": "bridge record export [<id>] [--out <dir>] [--screenshot] [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 1,
+            "labels": [
+              "[id]"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "optional-string",
+              "label": "[id]"
+            }
+          ],
+          "flags": [
+            {
+              "name": "out",
+              "kind": "path"
+            },
+            {
+              "name": "screenshot",
+              "kind": "bool"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        }
+      }
+    },
+    "debug": {
+      "order": [
+        "start",
+        "stop",
+        "status",
+        "requests",
+        "request",
+        "console",
+        "pages",
+        "performance",
+        "aggregate",
+        "duplicates",
+        "coverage",
+        "capabilities",
+        "pinned",
+        "pin",
+        "unpin",
+        "activity",
+        "operations",
+        "operation",
+        "journal",
+        "history",
+        "har",
+        "har-import",
+        "ws",
+        "export",
+        "archive",
+        "archives",
+        "query",
+        "evidence",
+        "analyze",
+        "rule_add",
+        "rule_list",
+        "rule_enable",
+        "rule_disable",
+        "rule_remove",
+        "rule_clear",
+        "rule_export",
+        "rule_import",
+        "fetch_probe",
+        "replay"
+      ],
+      "subs": {
+        "start": {
+          "aliases": [],
+          "usage": "bridge debug start [--name <名字>] [--bodies] [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "name",
+              "kind": "name"
+            },
+            {
+              "name": "bodies",
+              "kind": "bool"
+            },
+            {
+              "name": "run-id",
+              "kind": "string"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "stop": {
+          "aliases": [],
+          "usage": "bridge debug stop [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "status": {
+          "aliases": [],
+          "usage": "bridge debug status [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "requests": {
+          "aliases": [],
+          "usage": "bridge debug requests [--filter <子串>] [--method GET] [--status 200] [--kind all|business|resource|extension] [--state all|pending|complete|failed] [--resource-type <t>] [--offset N] [--limit N] [--since N] [--fields a,b] [--full] [--out <file>] [--overwrite] [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "filter",
+              "kind": "string"
+            },
+            {
+              "name": "url",
+              "kind": "string"
+            },
+            {
+              "name": "method",
+              "kind": "string"
+            },
+            {
+              "name": "status",
+              "kind": "int",
+              "min": 100,
+              "max": 599
+            },
+            {
+              "name": "resource-type",
+              "kind": "string"
+            },
+            {
+              "name": "state",
+              "kind": "enum",
+              "values": [
+                "all",
+                "pending",
+                "complete",
+                "failed"
+              ]
+            },
+            {
+              "name": "kind",
+              "kind": "enum",
+              "values": [
+                "all",
+                "business",
+                "resource",
+                "extension"
+              ]
+            },
+            {
+              "name": "offset",
+              "kind": "int",
+              "min": 0
+            },
+            {
+              "name": "limit",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "fields",
+              "kind": "string"
+            },
+            {
+              "name": "full",
+              "kind": "bool"
+            },
+            {
+              "name": "out",
+              "kind": "path"
+            },
+            {
+              "name": "overwrite",
+              "kind": "bool"
+            },
+            {
+              "name": "since",
+              "kind": "int",
+              "min": 0
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "request": {
+          "aliases": [],
+          "usage": "bridge debug request <id> [--part all|headers|timing|request|response|metadata] [--pointer <jsonPointer>] [--max-chars N] [--offset N] [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 1,
+            "max": 1,
+            "labels": [
+              "<id>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "int",
+              "label": "<id>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "part",
+              "kind": "enum",
+              "values": [
+                "all",
+                "headers",
+                "timing",
+                "request",
+                "response",
+                "metadata"
+              ]
+            },
+            {
+              "name": "pointer",
+              "kind": "string"
+            },
+            {
+              "name": "max-chars",
+              "kind": "int",
+              "min": 1,
+              "max": 16384
+            },
+            {
+              "name": "offset",
+              "kind": "int",
+              "min": 0,
+              "max": 65536
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "console": {
+          "aliases": [],
+          "usage": "bridge debug console [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "pages": {
+          "aliases": [],
+          "usage": "bridge debug pages [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "performance": {
+          "aliases": [],
+          "usage": "bridge debug performance [--insight] [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "insight",
+              "kind": "bool"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "aggregate": {
+          "aliases": [],
+          "usage": "bridge debug aggregate [--filter <子串>] [--slow-ms N] [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "filter",
+              "kind": "string"
+            },
+            {
+              "name": "slow-ms",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "duplicates": {
+          "aliases": [],
+          "usage": "bridge debug duplicates [--window-ms N] [--filter <子串>] [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "window-ms",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "filter",
+              "kind": "string"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "coverage": {
+          "aliases": [],
+          "usage": "bridge debug coverage [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "capabilities": {
+          "aliases": [],
+          "usage": "bridge debug capabilities [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "pinned": {
+          "aliases": [],
+          "usage": "bridge debug pinned [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "pin": {
+          "aliases": [],
+          "usage": "bridge debug pin <id> [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 1,
+            "max": 1,
+            "labels": [
+              "<id>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "string",
+              "label": "<id>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "unpin": {
+          "aliases": [],
+          "usage": "bridge debug unpin <id> [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 1,
+            "max": 1,
+            "labels": [
+              "<id>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "string",
+              "label": "<id>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "activity": {
+          "aliases": [],
+          "usage": "bridge debug activity [--limit N] [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "limit",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "operations": {
+          "aliases": [],
+          "usage": "bridge debug operations [--limit N] [--since 1h] [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "limit",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "since",
+              "kind": "string"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "operation": {
+          "aliases": [],
+          "usage": "bridge debug operation <id> [--with-requests] [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 1,
+            "max": 1,
+            "labels": [
+              "<id>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "string",
+              "label": "<id>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "with-requests",
+              "kind": "bool"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "journal": {
+          "aliases": [],
+          "usage": "bridge debug journal [--limit N] [--merged] [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "limit",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "merged",
+              "kind": "bool"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "history": {
+          "aliases": [],
+          "usage": "bridge debug history [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "har": {
+          "aliases": [],
+          "usage": "bridge debug har --output <har.json> [--limit 100] [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "output",
+              "kind": "path"
+            },
+            {
+              "name": "limit",
+              "kind": "int",
+              "min": 1,
+              "max": 500
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "require-output"
+          ]
+        },
+        "har-import": {
+          "aliases": [],
+          "usage": "bridge debug har-import <har.json> --output <archive.json> [--name <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 1,
+            "labels": [
+              "<har.json>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "optional-string",
+              "label": "<har.json>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "file",
+              "kind": "path"
+            },
+            {
+              "name": "output",
+              "kind": "path"
+            },
+            {
+              "name": "name",
+              "kind": "name"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "har-import"
+          ]
+        },
+        "ws": {
+          "aliases": [],
+          "usage": "bridge debug ws [--output <file>] [--limit N] [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "output",
+              "kind": "path"
+            },
+            {
+              "name": "limit",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "export": {
+          "aliases": [],
+          "usage": "bridge debug export --output <file> [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "output",
+              "kind": "path"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "require-output"
+          ]
+        },
+        "archive": {
+          "aliases": [],
+          "usage": "bridge debug archive --output <file> [--name <id>] [--max-requests N] [--max-console N] [--max-bytes N] [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "output",
+              "kind": "path"
+            },
+            {
+              "name": "name",
+              "kind": "name"
+            },
+            {
+              "name": "max-requests",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "max-console",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "max-bytes",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "require-output"
+          ]
+        },
+        "archives": {
+          "aliases": [],
+          "usage": "bridge debug archives --dir <dir> [--prune] [--max N] [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "dir",
+              "kind": "path"
+            },
+            {
+              "name": "prune",
+              "kind": "bool"
+            },
+            {
+              "name": "max",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "archives-dir"
+          ]
+        },
+        "query": {
+          "aliases": [],
+          "usage": "bridge debug query --file <archive.json> | --dir <dir> [--filter <子串>] [--method GET] [--status 200] [--kind all|business|resource|extension] [--min-duration N] [--limit N] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "file",
+              "kind": "path"
+            },
+            {
+              "name": "dir",
+              "kind": "path"
+            },
+            {
+              "name": "filter",
+              "kind": "string"
+            },
+            {
+              "name": "url",
+              "kind": "string"
+            },
+            {
+              "name": "method",
+              "kind": "string"
+            },
+            {
+              "name": "status",
+              "kind": "int",
+              "min": 100,
+              "max": 599
+            },
+            {
+              "name": "kind",
+              "kind": "enum",
+              "values": [
+                "all",
+                "business",
+                "resource",
+                "extension"
+              ]
+            },
+            {
+              "name": "min-duration",
+              "kind": "int",
+              "min": 0
+            },
+            {
+              "name": "limit",
+              "kind": "int",
+              "min": 1
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "debug-query"
+          ]
+        },
+        "evidence": {
+          "aliases": [],
+          "usage": "bridge debug evidence [--file <archive.json>] [--output <file>] [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "file",
+              "kind": "path"
+            },
+            {
+              "name": "output",
+              "kind": "path"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "analyze": {
+          "aliases": [],
+          "usage": "bridge debug analyze [--file <archive.json>] [--min-duration N] [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "file",
+              "kind": "path"
+            },
+            {
+              "name": "min-duration",
+              "kind": "int",
+              "min": 0
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "rule_add": {
+          "aliases": [],
+          "usage": "bridge debug rule_add --rule '<json>' | --rule-file <file> [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "rule",
+              "kind": "json"
+            },
+            {
+              "name": "rule-file",
+              "kind": "path"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "rule-add"
+          ]
+        },
+        "rule_list": {
+          "aliases": [],
+          "usage": "bridge debug rule_list [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "rule_enable": {
+          "aliases": [],
+          "usage": "bridge debug rule_enable <id> [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 1,
+            "max": 1,
+            "labels": [
+              "<id>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "int",
+              "label": "<id>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "rule_disable": {
+          "aliases": [],
+          "usage": "bridge debug rule_disable <id> [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 1,
+            "max": 1,
+            "labels": [
+              "<id>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "int",
+              "label": "<id>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "rule_remove": {
+          "aliases": [],
+          "usage": "bridge debug rule_remove <id> [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 1,
+            "max": 1,
+            "labels": [
+              "<id>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "int",
+              "label": "<id>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "rule_clear": {
+          "aliases": [],
+          "usage": "bridge debug rule_clear [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "rule_export": {
+          "aliases": [],
+          "usage": "bridge debug rule_export --output <file> [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "output",
+              "kind": "path"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "require-output"
+          ]
+        },
+        "rule_import": {
+          "aliases": [],
+          "usage": "bridge debug rule_import --file <rules.json> [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 1,
+            "labels": [
+              "[rules.json]"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "optional-string",
+              "label": "[rules.json]"
+            }
+          ],
+          "flags": [
+            {
+              "name": "file",
+              "kind": "path"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "rule-import"
+          ]
+        },
+        "fetch_probe": {
+          "aliases": [],
+          "usage": "bridge debug fetch_probe [--ms 1500] [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "ms",
+              "kind": "int",
+              "min": 200
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "replay": {
+          "aliases": [],
+          "usage": "bridge debug replay <id> | --replay-file <har.json> [--method GET] [--url <substr>] [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 1,
+            "labels": [
+              "<id>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "replay-file",
+              "kind": "string"
+            },
+            {
+              "name": "method",
+              "kind": "string"
+            },
+            {
+              "name": "url",
+              "kind": "string"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        }
+      }
+    },
+    "trace": {
+      "order": [
+        "start",
+        "status",
+        "stop",
+        "diff",
+        "summary",
+        "view"
+      ],
+      "subs": {
+        "start": {
+          "aliases": [],
+          "usage": "bridge trace start [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "status": {
+          "aliases": [],
+          "usage": "bridge trace status [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "stop": {
+          "aliases": [],
+          "usage": "bridge trace stop [--out <trace.json>] [--session <id>] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 0,
+            "labels": [],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [],
+          "flags": [
+            {
+              "name": "out",
+              "kind": "path"
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "diff": {
+          "aliases": [],
+          "usage": "bridge trace diff <base.json> <head.json> [--limit 10] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 2,
+            "max": 2,
+            "labels": [
+              "<base.json>",
+              "<head.json>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "file",
+              "label": "<base.json>"
+            },
+            {
+              "index": 1,
+              "kind": "file",
+              "label": "<head.json>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "limit",
+              "kind": "int",
+              "min": 1,
+              "max": 1000
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": []
+        },
+        "summary": {
+          "aliases": [],
+          "usage": "bridge trace summary <trace.json> [--limit 20] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 1,
+            "labels": [
+              "<trace.json>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "optional-string",
+              "label": "<trace.json>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "file",
+              "kind": "path"
+            },
+            {
+              "name": "limit",
+              "kind": "int",
+              "min": 1,
+              "max": 1000
+            },
+            {
+              "name": "session",
+              "kind": "string"
+            },
+            {
+              "name": "session-scope",
+              "kind": "string"
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "trace-file"
+          ]
+        },
+        "view": {
+          "aliases": [],
+          "usage": "bridge trace view <trace.json> [--debug <archive.json>] [--out <viewer.html>] [--limit N] [--max-bytes N] [--max-chars N] [--dry-run]",
+          "offset": 2,
+          "positionals": {
+            "min": 0,
+            "max": 1,
+            "labels": [
+              "<trace.json>"
+            ],
+            "hint": null,
+            "extraHint": null
+          },
+          "positionalKinds": [
+            {
+              "index": 0,
+              "kind": "optional-string",
+              "label": "<trace.json>"
+            }
+          ],
+          "flags": [
+            {
+              "name": "file",
+              "kind": "path"
+            },
+            {
+              "name": "debug",
+              "kind": "path"
+            },
+            {
+              "name": "out",
+              "kind": "path"
+            },
+            {
+              "name": "limit",
+              "kind": "int",
+              "min": 1,
+              "max": 1000
+            },
+            {
+              "name": "max-bytes",
+              "kind": "int",
+              "min": 1024
+            },
+            {
+              "name": "max-chars",
+              "kind": "int",
+              "min": 16
+            }
+          ],
+          "requires": [],
+          "exclusive": [],
+          "checks": [
+            "trace-file"
+          ]
+        }
+      }
+    }
+  }
+}

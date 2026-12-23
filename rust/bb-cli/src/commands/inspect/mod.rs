@@ -44,17 +44,79 @@ fn observe(args: &Args, visual_only: bool) -> Result<i32, ArgError> {
     if visual_only {
         call = call.insert("visualOnly", Value::Bool(true));
     }
-    call.send_with(args, |body| {
-        let result = body.get("result");
-        let text = result
-            .and_then(|value| value.get("text"))
+    call.send_with_mut(args, |body| {
+        let mut result = body.get("result").cloned().unwrap_or(Value::Null);
+        let observation = result
+            .get("observation")
+            .or_else(|| result.get("text"))
             .and_then(Value::as_str)
-            .unwrap_or("");
-        let refs = result
-            .and_then(|value| value.get("refs"))
-            .and_then(Value::as_u64)
-            .unwrap_or(0);
-        format!("{}\nrefs: {refs}", text.trim())
+            .unwrap_or("")
+            .to_string();
+        let url = result
+            .get("url")
+            .or_else(|| result.pointer("/context/url"))
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        let title = result
+            .get("title")
+            .or_else(|| result.pointer("/context/title"))
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        let refs = result.get("refs").and_then(Value::as_u64).unwrap_or(0);
+        let mut saved_to: Option<String> = None;
+        if let Some(out) = args.flags.text("save-full") {
+            let raw = std::path::PathBuf::from(out);
+            let target = if raw.is_absolute() {
+                raw
+            } else {
+                std::env::current_dir().unwrap_or_default().join(raw)
+            };
+            let write = || -> std::io::Result<()> {
+                if let Some(parent) = target.parent() {
+                    std::fs::create_dir_all(parent)?;
+                }
+                let temp = target.with_file_name(format!(
+                    "{}.tmp-{}",
+                    target
+                        .file_name()
+                        .and_then(|name| name.to_str())
+                        .unwrap_or("observation"),
+                    std::process::id()
+                ));
+                std::fs::write(&temp, &observation)?;
+                if let Err(error) = std::fs::rename(&temp, &target) {
+                    let _ = std::fs::remove_file(&temp);
+                    return Err(error);
+                }
+                Ok(())
+            };
+            if write().is_ok() {
+                saved_to = Some(target.display().to_string());
+            }
+        }
+        if let Some(saved_to) = &saved_to {
+            if let Some(object) = result.as_object_mut() {
+                object.insert("savedTo".to_string(), Value::String(saved_to.clone()));
+            }
+            if let Some(object) = body.as_object_mut() {
+                object.insert("result".to_string(), result.clone());
+            }
+        }
+        let mut lines = Vec::new();
+        if !url.is_empty() {
+            lines.push(format!("url: {url}"));
+        }
+        if !title.is_empty() {
+            lines.push(format!("title: {title}"));
+        }
+        lines.push(observation.trim().to_string());
+        lines.push(format!("refs: {refs}"));
+        if let Some(saved_to) = saved_to {
+            lines.push(format!("已保存：{saved_to}"));
+        }
+        lines.join("\n")
     })
 }
 
@@ -88,6 +150,18 @@ fn get_html(args: &Args) -> Result<i32, ArgError> {
 }
 
 fn evaluate(args: &Args) -> Result<i32, ArgError> {
+    if args.flags.enabled("unverified")
+        && (args.flags.text("observation").is_some()
+            || args.flags.text("expect").is_some()
+            || args.flags.text("depends-on").is_some())
+    {
+        return Err(ArgError::with_code(
+            "E_ARG_CONFLICT",
+            "--unverified 不能与 --expect/--depends-on/--observation 同时使用",
+        )
+        .with_hint("去掉 --unverified，或去掉 --expect/--depends-on/--observation。")
+        .with_usage("bridge evaluate <expression> [--unverified]"));
+    }
     let code = args
         .flags
         .text("code")
@@ -157,6 +231,68 @@ fn network(args: &Args) -> Result<i32, ArgError> {
     call.send_with(args, |body| body.to_string())
 }
 
+fn csv_escape(raw: &str, csv_safe: bool) -> String {
+    let mut text = raw.to_string();
+    if csv_safe
+        && text
+            .chars()
+            .next()
+            .is_some_and(|first| matches!(first, '=' | '+' | '-' | '@'))
+    {
+        text.insert(0, '\'');
+    }
+    if text
+        .chars()
+        .any(|ch| matches!(ch, '"' | ',' | '\n' | '\r'))
+    {
+        format!("\"{}\"", text.replace('"', "\"\""))
+    } else {
+        text
+    }
+}
+
+fn extract_to_csv(result: &Value, csv_safe: bool) -> String {
+    let columns = result
+        .get("columns")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let rows = result
+        .get("rows")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let mut lines: Vec<String> = Vec::new();
+    let header: Vec<String> = columns
+        .iter()
+        .map(|column| {
+            let label = column
+                .get("label")
+                .or_else(|| column.get("key"))
+                .and_then(Value::as_str)
+                .unwrap_or("");
+            csv_escape(label, csv_safe)
+        })
+        .collect();
+    lines.push(header.join(","));
+    for row in rows {
+        let cells: Vec<String> = columns
+            .iter()
+            .map(|column| {
+                let key = column.get("key").and_then(Value::as_str).unwrap_or("");
+                let raw = row.get(key).map(|value| match value {
+                    Value::String(text) => text.clone(),
+                    Value::Null => String::new(),
+                    other => other.to_string(),
+                });
+                csv_escape(&raw.unwrap_or_default(), csv_safe)
+            })
+            .collect();
+        lines.push(cells.join(","));
+    }
+    format!("{}\r\n", lines.join("\r\n"))
+}
+
 /// `extract [default|discover|list|table]`，默认 `extract`。
 fn extract(args: &Args) -> Result<i32, ArgError> {
     let rest = args.command_args();
@@ -174,7 +310,58 @@ fn extract(args: &Args) -> Result<i32, ArgError> {
         .int_flag(args, "max-cells", "maxCells")?
         .text_flag(args, "item-selector", "itemSelector");
     call = call.target_optional(args, 1)?;
-    call.send_with(args, |body| body.to_string())
+    let format = args
+        .flags
+        .text("format")
+        .unwrap_or("json")
+        .to_ascii_lowercase();
+    let out = args.flags.text("out").map(str::to_string);
+    let csv_safe = args.flags.enabled("csv-safe");
+    call.send_with_mut(args, move |body| {
+        if format != "csv" {
+            return body.to_string();
+        }
+        let Some(out) = out else {
+            return body.to_string();
+        };
+        let target = {
+            let raw = std::path::PathBuf::from(&out);
+            if raw.is_absolute() {
+                raw
+            } else {
+                std::env::current_dir().unwrap_or_default().join(raw)
+            }
+        };
+        let result = body.get("result").cloned().unwrap_or(Value::Null);
+        let csv = extract_to_csv(&result, csv_safe);
+        let write = || -> std::io::Result<()> {
+            if let Some(parent) = target.parent() {
+                std::fs::create_dir_all(parent)?;
+            }
+            std::fs::write(&target, format!("\u{feff}{csv}"))
+        };
+        if let Err(error) = write() {
+            let message = format!("写入 CSV 失败（{}）：{error}", target.display());
+            if let Some(object) = body.as_object_mut() {
+                *object = serde_json::Map::new();
+                object.insert("ok".to_string(), Value::Bool(false));
+                object.insert(
+                    "error".to_string(),
+                    serde_json::json!({"code": "E_ENV", "message": message}),
+                );
+            }
+            return message;
+        }
+        let rows = result
+            .get("rowCount")
+            .and_then(Value::as_u64)
+            .unwrap_or(0);
+        if let Some(object) = body.get_mut("result").and_then(Value::as_object_mut) {
+            object.insert("path".to_string(), Value::String(target.display().to_string()));
+            object.insert("format".to_string(), Value::String("csv".to_string()));
+        }
+        format!("已导出 CSV：{}（{rows} 行）", target.display())
+    })
 }
 
 #[cfg(test)]

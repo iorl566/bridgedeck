@@ -1552,15 +1552,18 @@ fn validate_steps(steps: &[Value]) -> (Vec<String>, Vec<String>) {
             errors.push(format!("#{} 不是对象", index + 1));
             continue;
         };
-        match object.get("method").and_then(Value::as_str) {
-            Some(method) if !method.trim().is_empty() => {
-                if !method.chars().all(|character| {
-                    character.is_alphanumeric() || matches!(character, '.' | '_' | '-')
-                }) {
-                    warnings.push(format!("#{} method 含非常规字符：{method}", index + 1));
+        let is_human = object.get("type").and_then(Value::as_str) == Some("human");
+        if !is_human {
+            match object.get("method").and_then(Value::as_str) {
+                Some(method) if !method.trim().is_empty() => {
+                    if !method.chars().all(|character| {
+                        character.is_alphanumeric() || matches!(character, '.' | '_' | '-')
+                    }) {
+                        warnings.push(format!("#{} method 含非常规字符：{method}", index + 1));
+                    }
                 }
+                _ => errors.push(format!("#{} 缺少 method（非空字符串）", index + 1)),
             }
-            _ => errors.push(format!("#{} 缺少 method（非空字符串）", index + 1)),
         }
         if let Some(params) = object.get("params") {
             if !params.is_object() {
@@ -1592,6 +1595,7 @@ fn validate_steps(steps: &[Value]) -> (Vec<String>, Vec<String>) {
             if !matches!(
                 key.as_str(),
                 "method" | "params" | "expect" | "note" | "when" | "onError" | "retries" | "sync"
+                    | "type" | "reason"
             ) {
                 warnings.push(format!("#{} 有未知字段：{key}", index + 1));
             }

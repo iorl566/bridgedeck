@@ -1,14 +1,14 @@
 //! MCP server 的请求分派 + stdio 读循环。
 //!
-//! 方法面（阶段 2）：`initialize` / `tools/list` / `tools/call` / `ping` /
-//! `notifications/initialized`（静默）/ `shutdown`、`exit`（回 `{}` 后退出）/ 未知 method → -32601。
+//! 方法面：`initialize` / `tools/list` / `tools/call` / `ping` / `notifications/initialized`
+//! （静默）/ `resources/list` / `resources/templates/list` / `resources/read` /
+//! `resources/subscribe` / `resources/unsubscribe` / `prompts/list` / `prompts/get` /
+//! `completion/complete` / `shutdown`、`exit` / 未知 method → -32601。
 //!
-//! `tools/call` 的流程与 Node 逐步对齐：
-//! 1. 未知工具 → `isError:true` 的 result（`未知工具：<name>`）；
-//! 2. 入参校验失败 → `isError:true` + `_meta["browser-bridge/validation"]`；
-//! 3. 审批闸门 → `E_HUMAN_GATE`（见 [`crate::approval`]）；
-//! 4. 用 `tools[i].method[0]` 经 [`RpcTransport`] 透传 `arguments`，包装成 Node 同形状 result。
+//! `tools/call`：未知工具 → 校验 → 审批闸门 → 透传 `method[0]` → 包装结果；成功后回填
+//! 观察/证据/时间线快照并推送 `notifications/resources/updated`（同一事件源）。
 
+use std::cell::RefCell;
 use std::io::{BufRead, Write};
 use std::time::Instant;
 
@@ -16,26 +16,54 @@ use serde_json::{json, Map, Value};
 
 use crate::approval::{self, ApprovalSettings};
 use crate::args;
+use crate::config::Runtime;
 use crate::error::Failure;
+use crate::graph::ResourceGraph;
+use crate::resources::{RecordResult, ResourceRegistry};
 use crate::result;
 use crate::rpc::{self, Decoded, Request};
+use crate::subscriptions::SubscriptionRegistry;
 use crate::tools::{Contract, Tool};
 use crate::transport::RpcTransport;
 
-/// initialize 的 `instructions`（阶段 2 的真实能力边界，不抄 Node 的完整清单）。
-const INSTRUCTIONS: &str = "BridgeDeck Rust MCP（阶段 2）。先 browser_status 确认环境；read 级工具可直接调用；destructive 工具在开启审批（BB_MCP_APPROVAL）时需要在该次 tools/call 的 params._meta 里传 \"browser-bridge/approval\": \"confirmed\" 才会放行，browser_update 恒定需要确认。tools/call 会把 arguments 原样透传给 daemon 协议方法；失败时 _meta[\"browser-bridge/error\"] 给出 category/retryable/retryDelayMs 恢复建议。已知边界：本地工具（无协议方法映射）与 resources/prompts/completion/progress 尚未实现；多方法工具只透传 method[0]；tools/list 条目与 Node 实测输出逐字一致（含 title/annotations/_meta）。";
+/// 会话级可变状态。
+pub(crate) struct State {
+    /// 资源注册表（快照存储 + 持久化 + 更新事件统计）。
+    pub(crate) resources: ResourceRegistry,
+    /// 资源订阅集合。
+    pub(crate) subscriptions: SubscriptionRegistry,
+    /// 上一次 resources/list 的图谱（graphDiff 的上一次快照）。
+    pub(crate) last_resource_graph: Option<ResourceGraph>,
+    /// 上一次 subscribe/unsubscribe 回执时的订阅条目（diff 的上一次条目）。
+    pub(crate) last_subscriptions: Vec<Value>,
+}
 
-/// MCP server（持有冻结契约 + RPC 传输 + 审批设置）。
+impl State {
+    fn new(runtime: &Runtime) -> Self {
+        Self {
+            resources: ResourceRegistry::new(runtime.clone()),
+            subscriptions: SubscriptionRegistry::new(runtime.subscription_limits.clone()),
+            last_resource_graph: None,
+            last_subscriptions: Vec::new(),
+        }
+    }
+}
+
+/// MCP server（持有冻结契约 + RPC 传输 + 审批设置 + 会话状态）。
 pub struct Server<'a> {
-    contract: &'a Contract,
-    transport: &'a dyn RpcTransport,
-    approval: ApprovalSettings,
+    pub(crate) contract: &'a Contract,
+    pub(crate) transport: &'a dyn RpcTransport,
+    pub(crate) approval: ApprovalSettings,
+    pub(crate) runtime: Runtime,
+    pub(crate) state: RefCell<State>,
 }
 
 /// 一条输入行处理完的产物。
 pub struct Outcome {
-    /// 要写回 stdout 的 JSON-RPC 消息（`None` = 静默）。
+    /// 主响应消息（`None` 表示纯通知/静默）。
     pub message: Option<Value>,
+    /// 主响应之前要写出的通知消息（`notifications/resources/updated` 等）。
+    pub notifications: Vec<Value>,
     /// 是否在写完消息后退出进程（`shutdown` / `exit`）。
     pub exit: bool,
 }
@@ -45,6 +73,7 @@ impl Outcome {
     pub fn silent() -> Self {
         Self {
             message: None,
+            notifications: Vec::new(),
             exit: false,
         }
     }
@@ -53,6 +82,16 @@ impl Outcome {
     pub fn reply(message: Value) -> Self {
         Self {
             message: Some(message),
+            notifications: Vec::new(),
+            exit: false,
+        }
+    }
+
+    /// 回一帧并带出通知（通知先写）。
+    pub fn reply_with(message: Value, notifications: Vec<Value>) -> Self {
+        Self {
+            message: Some(message),
+            notifications,
             exit: false,
         }
     }
@@ -61,22 +100,36 @@ impl Outcome {
     pub fn exiting(message: Value) -> Self {
         Self {
             message: Some(message),
+            notifications: Vec::new(),
             exit: true,
         }
     }
 }
 
 impl<'a> Server<'a> {
-    /// 构造 server。
+    /// 按进程环境构造 server（生产入口）。
     pub fn new(
         contract: &'a Contract,
         transport: &'a dyn RpcTransport,
         approval: ApprovalSettings,
     ) -> Self {
+        Self::with_runtime(contract, transport, approval, Runtime::from_env())
+    }
+
+    /// 指定运行时配置构造 server（测试/自测用，避免读写用户目录）。
+    pub fn with_runtime(
+        contract: &'a Contract,
+        transport: &'a dyn RpcTransport,
+        approval: ApprovalSettings,
+        runtime: Runtime,
+    ) -> Self {
+        let state = State::new(&runtime);
         Self {
             contract,
             transport,
             approval,
+            runtime,
+            state: RefCell::new(state),
         }
     }
 
@@ -95,93 +148,207 @@ impl<'a> Server<'a> {
 
     /// 处理一条 JSON-RPC 请求。
     pub fn handle_request(&self, request: &Request) -> Outcome {
+        let id = &request.id;
         match request.method.as_str() {
-            "initialize" => Outcome::reply(rpc::result_message(
-                &request.id,
-                self.initialize(&request.params),
-            )),
+            "initialize" => {
+                Outcome::reply(rpc::result_message(id, self.initialize(&request.params)))
+            }
             "notifications/initialized" | "initialized" => Outcome::silent(),
-            "ping" => Outcome::reply(rpc::result_message(&request.id, json!({}))),
-            "tools/list" => Outcome::reply(rpc::result_message(&request.id, self.tools_list())),
-            "tools/call" => Outcome::reply(rpc::result_message(
-                &request.id,
-                self.tools_call(&request.params),
-            )),
-            "shutdown" | "exit" => Outcome::exiting(rpc::result_message(&request.id, json!({}))),
+            "ping" => Outcome::reply(rpc::result_message(id, json!({}))),
+            "tools/list" => Outcome::reply(rpc::result_message(id, self.tools_list())),
+            "tools/call" => self.tools_call(request),
+            "resources/list" => self.resources_list(id, &request.params),
+            "resources/templates/list" => self.resources_templates_list(id, &request.params),
+            "resources/read" => self.resources_read(id, &request.params),
+            "resources/subscribe" => self.resources_subscription(id, &request.params, true),
+            "resources/unsubscribe" => self.resources_subscription(id, &request.params, false),
+            "prompts/list" => self.prompts_list(id, &request.params),
+            "prompts/get" => self.prompts_get(id, &request.params),
+            "completion/complete" => self.completion_complete(id, &request.params),
+            "shutdown" | "exit" => {
+                {
+                    let mut state = self.state.borrow_mut();
+                    state.subscriptions.clear(&request.method);
+                    state.last_subscriptions = Vec::new();
+                }
+                Outcome::exiting(rpc::result_message(id, json!({})))
+            }
             other => Outcome::reply(rpc::error_message(
-                &request.id,
+                id,
                 rpc::code::METHOD_NOT_FOUND,
                 &format!("Method not found: {other}"),
             )),
         }
     }
 
-    /// `initialize`：serverInfo 与 Node 对齐；客户端 capabilities 一律忽略（不校验）。
-    fn initialize(&self, params: &Value) -> Value {
-        let requested = params.get("protocolVersion").and_then(Value::as_str);
-        let negotiated = rpc::negotiate(requested);
-        json!({
-            "protocolVersion": negotiated.version,
-            "capabilities": {
-                "tools": {"listChanged": false},
-                "experimental": {
-                    "browser-bridge/wire": rpc::wire_snapshot(&negotiated),
-                    "browser-bridge/error-map": crate::error::error_map_snapshot(),
-                },
-            },
-            "serverInfo": {"name": crate::SERVER_NAME, "version": crate::SERVER_VERSION},
-            "instructions": INSTRUCTIONS,
-        })
-    }
-
-    /// `tools/list`：95 条工具条目**原样**来自冻结契约的 `listEntries`
-    /// （与 Node `tools/list` 实测输出一致，含 title / annotations / _meta.policy）。
-    fn tools_list(&self) -> Value {
-        let mut out = Map::new();
-        out.insert(
-            "tools".to_string(),
-            Value::Array(self.contract.list_entries.clone()),
-        );
-        // 列表级 _meta 必须嵌在 "_meta" 下（不是平铺到 result 顶层），否则与 Node 结构不符。
-        if let Some(meta) = &self.contract.list_meta {
-            out.insert("_meta".to_string(), meta.clone());
-        }
-        Value::Object(out)
-    }
-
-    /// `tools/call`：校验 → 审批 → 透传 `method[0]` → 包装结果。
-    fn tools_call(&self, params: &Value) -> Value {
+    /// `tools/call`：校验 → 审批 → 透传 `method[0]` → 回填快照 → 包装结果。
+    fn tools_call(&self, request: &Request) -> Outcome {
+        let params = &request.params;
         let name = js_string_of(params.get("name"));
         let Some(tool) = self.contract.tool(&name) else {
-            return result::unknown_tool(&name);
+            return Outcome::reply(rpc::result_message(
+                &request.id,
+                result::unknown_tool(&name),
+            ));
         };
         let arguments = normalize_arguments(params.get("arguments"));
         if let Err(errors) = args::validate(&tool.input_schema, &arguments) {
-            return result::validation_failure(tool, &errors);
+            return Outcome::reply(rpc::result_message(
+                &request.id,
+                result::validation_failure(tool, &errors),
+            ));
         }
         if let Some(gate) = approval::gate_result(tool, params, &self.approval) {
-            return gate;
+            return Outcome::reply(rpc::result_message(&request.id, gate));
         }
         let Some(method) = tool.primary_method() else {
-            return self.unsupported_local(tool);
+            return Outcome::reply(rpc::result_message(
+                &request.id,
+                self.unsupported_local(tool),
+            ));
         };
         let started = Instant::now();
+        let policy = crate::progress::policy_for(self.contract, &tool.name, &self.runtime);
+        let token = crate::progress::token_from(params);
+        let mut progress = policy.as_ref().map(|policy| {
+            crate::progress::ProgressSession::new(policy, token, self.runtime.progress_enabled)
+        });
+        let mut progress_notifications: Vec<Value> = Vec::new();
+        if let Some(session) = progress.as_mut() {
+            if let Some(notification) = session.start(0) {
+                progress_notifications.push(notification);
+            }
+        }
         match self.transport.call(method, &arguments, tool.timeout_ms()) {
-            Ok(payload) => result::success(tool, &payload, elapsed_ms(started)),
-            Err(failure) => result::failure(&failure, tool, elapsed_ms(started)),
+            Ok(payload) => {
+                let elapsed = elapsed_ms(started);
+                if let Some(session) = progress.as_mut() {
+                    if let Some(notification) = session.finish(elapsed) {
+                        progress_notifications.push(notification);
+                    }
+                }
+                let (recorded, resource_notifications) =
+                    self.record_tool_result(&tool.name, &arguments, &payload);
+                let mut value = result::success(tool, &payload, elapsed);
+                apply_recorded_meta(&mut value, &recorded);
+                if let Some(session) = &progress {
+                    insert_meta(
+                        &mut value,
+                        "browser-bridge/progress",
+                        session.result_meta(elapsed),
+                    );
+                }
+                let mut notifications = progress_notifications;
+                notifications.extend(resource_notifications);
+                Outcome::reply_with(rpc::result_message(&request.id, value), notifications)
+            }
+            Err(failure) => {
+                let elapsed = elapsed_ms(started);
+                if let Some(session) = progress.as_mut() {
+                    if let Some(notification) = session.fail(failure.normalized_code(), elapsed) {
+                        progress_notifications.push(notification);
+                    }
+                }
+                let mut value = result::failure(&failure, tool, elapsed);
+                if let Some(session) = &progress {
+                    insert_meta(
+                        &mut value,
+                        "browser-bridge/progress",
+                        session.result_meta(elapsed),
+                    );
+                }
+                Outcome::reply_with(
+                    rpc::result_message(&request.id, value),
+                    progress_notifications,
+                )
+            }
         }
     }
 
-    /// 本地工具（没有协议方法）在 阶段 2 明确拒绝，而不是假装执行成功。
+    /// 工具成功后的快照回填 + 订阅通知（同一事件源）。
+    fn record_tool_result(
+        &self,
+        tool_name: &str,
+        arguments: &Value,
+        payload: &Value,
+    ) -> (Option<RecordResult>, Vec<Value>) {
+        let mut state = self.state.borrow_mut();
+        let recorded = state
+            .resources
+            .record_tool_result(tool_name, arguments, payload);
+        let Some(recorded) = recorded else {
+            return (None, Vec::new());
+        };
+        let mut notifications = Vec::new();
+        for event in &recorded.updates {
+            let uris: Vec<String> = event
+                .get("uris")
+                .and_then(Value::as_array)
+                .map(|items| {
+                    items
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .map(str::to_string)
+                        .collect()
+                })
+                .unwrap_or_default();
+            let (messages, _report) = state.subscriptions.notify_updated(&uris, event);
+            notifications.extend(messages);
+        }
+        (Some(recorded), notifications)
+    }
+
+    /// 本地工具（没有协议方法）明确拒绝，而不是假装执行成功。
     fn unsupported_local(&self, tool: &Tool) -> Value {
         let failure = Failure::new(
             "E_UNSUPPORTED_CAPABILITY",
             format!(
-                "工具 {} 没有协议方法映射（本地工具），Rust MCP 阶段 2 未实现本地执行；请用 Node MCP server",
+                "工具 {} 没有协议方法映射（本地工具）；bb-mcp 尚未实现本地执行",
                 tool.name
             ),
         );
         result::failure(&failure, tool, 0)
+    }
+}
+
+/// 往 `tools/call` 结果的 `_meta` 里写一个字段。
+fn insert_meta(value: &mut Value, key: &str, field: Value) {
+    if let Some(meta) = value.get_mut("_meta").and_then(Value::as_object_mut) {
+        meta.insert(key.to_string(), field);
+    }
+}
+
+/// 把快照回填结果写进 `tools/call` 的 `_meta`（与现有实现的字段一致）。
+fn apply_recorded_meta(value: &mut Value, recorded: &Option<RecordResult>) {
+    let Some(recorded) = recorded else { return };
+    let Some(meta) = value.get_mut("_meta").and_then(Value::as_object_mut) else {
+        return;
+    };
+    if let Some(snapshot) = &recorded.snapshot {
+        meta.insert("browser-bridge/snapshot".to_string(), snapshot.clone());
+    }
+    if !recorded.updates.is_empty() {
+        let uris: Vec<Value> = recorded
+            .updates
+            .iter()
+            .flat_map(|event| {
+                event
+                    .get("uris")
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default()
+            })
+            .collect();
+        let action = recorded
+            .updates
+            .last()
+            .and_then(|event| event.get("action"))
+            .cloned()
+            .unwrap_or(Value::Null);
+        meta.insert(
+            "browser-bridge/resource-updates".to_string(),
+            json!({"count": recorded.updates.len(), "uris": uris, "action": action}),
+        );
     }
 }
 
@@ -257,8 +424,13 @@ pub fn serve(
         }
         let text = String::from_utf8_lossy(&buffer);
         let outcome = server.handle_line(&text);
+        for notification in &outcome.notifications {
+            output.write_all(rpc::serialize(notification).as_bytes())?;
+        }
         if let Some(message) = &outcome.message {
             output.write_all(rpc::serialize(message).as_bytes())?;
+        }
+        if !outcome.notifications.is_empty() || outcome.message.is_some() {
             output.flush()?;
         }
         if outcome.exit {
@@ -266,6 +438,19 @@ pub fn serve(
         }
     }
     Ok(())
+}
+
+/// `tools/list` 的 result（条目原样来自冻结契约）。
+pub(crate) fn tool_list_result(contract: &Contract) -> Value {
+    let mut out = Map::new();
+    out.insert(
+        "tools".to_string(),
+        Value::Array(contract.list_entries.clone()),
+    );
+    if let Some(meta) = &contract.list_meta {
+        out.insert("_meta".to_string(), meta.clone());
+    }
+    Value::Object(out)
 }
 
 #[cfg(test)]

@@ -1,0 +1,1507 @@
+{
+  "protocolVersion": "2024-11-05",
+  "capabilities": {
+    "tools": {
+      "listChanged": false
+    },
+    "resources": {
+      "subscribe": true,
+      "listChanged": false,
+      "subscription": {
+        "notification": "notifications/resources/updated",
+        "uriScoped": true,
+        "maxSubscriptions": 256,
+        "cleanupOnDisconnect": true
+      },
+      "pagination": {
+        "cursorParam": "cursor",
+        "limitParam": "limit",
+        "offsetParam": "offset",
+        "defaultLimit": 32768,
+        "maxLimit": 65536,
+        "unit": "char"
+      },
+      "listPagination": {
+        "supported": true,
+        "version": "bb1",
+        "cursorParam": "cursor",
+        "limitParam": "limit",
+        "defaultLimit": 50,
+        "maxLimit": 200,
+        "maxCursorLength": 512,
+        "methods": [
+          "resources/list",
+          "resources/templates/list",
+          "prompts/list"
+        ],
+        "opaque": true,
+        "labelScoped": true
+      }
+    },
+    "prompts": {
+      "listChanged": false,
+      "versioned": true,
+      "versionParam": "version"
+    },
+    "completions": {},
+    "experimental": {
+      "browser-bridge/wire": {
+        "jsonrpc": "2.0",
+        "batch": false,
+        "batchErrorCode": -32600,
+        "methods": [
+          "initialize",
+          "notifications/initialized",
+          "initialized",
+          "ping",
+          "tools/list",
+          "tools/call",
+          "resources/list",
+          "resources/templates/list",
+          "resources/read",
+          "resources/subscribe",
+          "resources/unsubscribe",
+          "prompts/list",
+          "prompts/get",
+          "completion/complete",
+          "shutdown",
+          "exit",
+          "notifications/cancelled"
+        ],
+        "notificationMethods": [
+          "notifications/initialized",
+          "initialized",
+          "notifications/cancelled"
+        ],
+        "limits": {
+          "maxLineBytes": 4194304,
+          "maxIdLength": 128
+        },
+        "protocolVersions": [
+          "2025-06-18",
+          "2025-03-26",
+          "2024-11-05"
+        ],
+        "defaultProtocolVersion": "2024-11-05",
+        "negotiated": {
+          "version": "2024-11-05",
+          "requested": "2024-11-05",
+          "supported": true,
+          "fallback": false,
+          "reason": "requested-version-supported",
+          "supportedVersions": [
+            "2025-06-18",
+            "2025-03-26",
+            "2024-11-05"
+          ]
+        }
+      },
+      "browser-bridge/progress": {
+        "supported": true,
+        "tokenMeta": "_meta.progressToken",
+        "classes": [
+          "stream",
+          "observe",
+          "interactive",
+          "fast"
+        ],
+        "byClass": {
+          "stream": 48,
+          "observe": 14,
+          "interactive": 30,
+          "fast": 8
+        },
+        "maxNotifications": 240,
+        "notification": "notifications/progress"
+      },
+      "browser-bridge/cancellation": {
+        "supported": true,
+        "notification": "notifications/cancelled",
+        "response": "suppressed",
+        "remoteDaemonCancel": true,
+        "remoteMethods": [
+          "inflight.list",
+          "command.cancel"
+        ]
+      },
+      "browser-bridge/snapshots": {
+        "persisted": true,
+        "dir": "__SNAPSHOT_DIR__",
+        "restored": {
+          "observation": 0,
+          "evidence": 0,
+          "journal": 0,
+          "skipped": 0,
+          "corrupt": 0
+        },
+        "ttlMs": 86400000,
+        "maxTotalBytes": 4194304,
+        "maxEntryBytes": 196608,
+        "freshness": {
+          "states": [
+            "fresh",
+            "recent",
+            "stale",
+            "expired",
+            "static",
+            "unknown"
+          ],
+          "actions": {
+            "fresh": "use",
+            "recent": "revalidate",
+            "stale": "refresh",
+            "expired": "recollect",
+            "static": "use",
+            "unknown": "recollect"
+          },
+          "windows": {
+            "freshMs": 300000,
+            "recentMs": 1800000,
+            "expiredMs": 7200000,
+            "source": "default"
+          },
+          "env": "BB_MCP_FRESH_MS",
+          "readMetaKey": "browser-bridge/freshness",
+          "listMetaKey": "browser-bridge/resources",
+          "staticKinds": [
+            "skill-main",
+            "skill-reference",
+            "update-state",
+            "protocol-summary"
+          ],
+          "dynamicKinds": [
+            "observation",
+            "evidence",
+            "journal"
+          ]
+        }
+      },
+      "browser-bridge/resource-subscriptions": {
+        "supported": true,
+        "notification": "notifications/resources/updated",
+        "uriScoped": true,
+        "maxSubscriptions": 256,
+        "maxNotificationsPerUpdate": 64,
+        "cleanupOnDisconnect": true,
+        "listChanged": false,
+        "methods": [
+          "resources/subscribe",
+          "resources/unsubscribe"
+        ]
+      },
+      "browser-bridge/list-pagination": {
+        "supported": true,
+        "version": "bb1",
+        "cursorParam": "cursor",
+        "limitParam": "limit",
+        "defaultLimit": 50,
+        "maxLimit": 200,
+        "maxCursorLength": 512,
+        "methods": [
+          "resources/list",
+          "resources/templates/list",
+          "prompts/list"
+        ],
+        "opaque": true,
+        "labelScoped": true
+      },
+      "browser-bridge/resource-index": {
+        "kinds": [
+          "skill-main",
+          "skill-reference",
+          "update-state",
+          "protocol-summary",
+          "observation",
+          "evidence",
+          "journal",
+          "unknown"
+        ],
+        "dynamicKinds": [
+          "observation",
+          "evidence",
+          "journal"
+        ],
+        "staticKinds": [
+          "skill-main",
+          "skill-reference",
+          "update-state",
+          "protocol-summary"
+        ],
+        "sortModes": [
+          "catalog",
+          "kind",
+          "uri",
+          "priority"
+        ],
+        "kindPriority": {
+          "observation": 0.9,
+          "skill-main": 0.8,
+          "skill-reference": 0.7,
+          "evidence": 0.7,
+          "journal": 0.7,
+          "protocol-summary": 0.6,
+          "update-state": 0.4,
+          "unknown": 0.1
+        },
+        "templates": 4,
+        "defaultSort": "catalog",
+        "uriScheme": "bridge://"
+      },
+      "browser-bridge/approval": {
+        "supported": true,
+        "grades": {
+          "NONE": "none",
+          "CONFIRM": "confirm",
+          "MANDATORY": "mandatory"
+        },
+        "labels": {
+          "none": "无需确认：可直接调用",
+          "confirm": "需要确认：destructive 工具，默认拦截；BB_MCP_APPROVAL=off 可关闭",
+          "mandatory": "强制确认：任何环境都必须带 approval 确认"
+        },
+        "actions": {
+          "none": "proceed",
+          "confirm": "confirm-when-enforced",
+          "mandatory": "always-confirm"
+        },
+        "metaKey": "browser-bridge/approval",
+        "confirmValue": "confirmed",
+        "retry": "after-action",
+        "envVariable": "BB_MCP_APPROVAL",
+        "envEnforced": false,
+        "envDisabled": false,
+        "byGrade": {
+          "none": 93,
+          "confirm": 6,
+          "mandatory": 1
+        },
+        "approvals": [
+          "browser_session_stop",
+          "browser_settings",
+          "browser_pair",
+          "browser_recipe",
+          "browser_update",
+          "browser_evaluate",
+          "browser_tab_close"
+        ],
+        "mandatory": [
+          "browser_update"
+        ],
+        "total": 100
+      },
+      "browser-bridge/error-map": {
+        "categories": [
+          "validation",
+          "session",
+          "transport",
+          "cancellation",
+          "timeout",
+          "resource",
+          "approval",
+          "protocol",
+          "ledger",
+          "internal",
+          "unknown"
+        ],
+        "rules": 10,
+        "retryPolicy": {
+          "maxAttempts": 3,
+          "baseDelayMs": 250,
+          "maxDelayMs": 4000,
+          "jitter": true,
+          "retryableRetryModes": [
+            "yes",
+            "transient"
+          ],
+          "actionRetryModes": [
+            "after-action",
+            "after-fix"
+          ]
+        },
+        "nonRetryable": [
+          "E_DAEMON",
+          "E_DISCONNECTED",
+          "E_ENV",
+          "E_NO_SESSION",
+          "E_SESSION_STOPPED",
+          "E_HUMAN_GATE",
+          "E_UNSUPPORTED_CAPABILITY",
+          "E_UNKNOWN_METHOD",
+          "E_PROTOCOL_UNSUPPORTED",
+          "E_CANCELLED",
+          "E_REQUEST_CANCELLED",
+          "E_SNAPSHOT_DISABLED",
+          "E_ARG_MISSING",
+          "E_ARG_TYPE",
+          "E_ARG_ENUM",
+          "E_ARG_UNEXPECTED",
+          "E_TARGET_DETACHED"
+        ],
+        "terminal": [
+          "E_DAEMON",
+          "E_DISCONNECTED",
+          "E_ENV",
+          "E_SESSION_STOPPED",
+          "E_NO_SESSION"
+        ],
+        "metaKey": "browser-bridge/error",
+        "recoverySource": "lib/error-codes.mjs"
+      },
+      "browser-bridge/completions": {
+        "supported": true,
+        "refTypes": [
+          "ref/prompt",
+          "ref/resource"
+        ],
+        "limits": {
+          "maxValues": 100,
+          "maxValueLength": 256,
+          "maxArgumentNameLength": 64,
+          "defaultLimit": 100
+        },
+        "prompts": 9,
+        "templates": 4,
+        "enumArguments": 4,
+        "promptSources": [
+          {
+            "prompt": "cooperation_handoff",
+            "argument": "session",
+            "kind": "sessions"
+          },
+          {
+            "prompt": "recipe_from_session",
+            "argument": "session",
+            "kind": "sessions"
+          },
+          {
+            "prompt": "har_analysis",
+            "argument": "source",
+            "kind": "har-sources"
+          }
+        ],
+        "catalog": {
+          "skillReferences": 14,
+          "sessions": 0
+        },
+        "cursorParam": "cursor",
+        "freeFormReturnsEmpty": true
+      },
+      "browser-bridge/resource-graph": {
+        "supported": true,
+        "nodeKinds": [
+          "skill-main",
+          "skill-reference",
+          "update-state",
+          "protocol-summary",
+          "observation",
+          "evidence",
+          "journal",
+          "unknown",
+          "session",
+          "template"
+        ],
+        "virtualKinds": [
+          "session",
+          "template"
+        ],
+        "edgeTypes": [
+          "template-instance",
+          "session-scope",
+          "session-sibling",
+          "latest-shadow",
+          "skill-parent"
+        ],
+        "templates": [
+          "bridge://skill/references/{name}",
+          "bridge://observation/{session}",
+          "bridge://debug/evidence/{session}",
+          "bridge://debug/journal/{session}"
+        ],
+        "latestAliases": {
+          "observation": "bridge://observation/latest",
+          "evidence": "bridge://debug/evidence/latest",
+          "journal": "bridge://debug/journal/latest"
+        },
+        "limits": {
+          "maxDepth": 4,
+          "maxNeighbors": 512,
+          "maxPathNodes": 4096
+        },
+        "diff": {
+          "metaKey": "browser-bridge/resources",
+          "fields": [
+            "graph",
+            "graphDiff"
+          ],
+          "diffFields": [
+            "nodesAdded",
+            "nodesRemoved",
+            "nodesChanged",
+            "edgesAdded",
+            "edgesRemoved",
+            "fingerprintChanged"
+          ]
+        },
+        "related": {
+          "method": "resources/subscribe",
+          "metaField": "browser-bridge/subscription",
+          "field": "related",
+          "note": "订阅回执会带图谱邻居 URI（同会话兄弟 / latest 别名 / 技能父文档），客户端可决定是否一并订阅"
+        }
+      },
+      "browser-bridge/subscription-diff": {
+        "supported": true,
+        "limits": {
+          "maxSuggestions": 8,
+          "maxHealthItems": 32,
+          "idleAfterMs": 300000,
+          "staleAfterMs": 1800000,
+          "maxTrackedUris": 512
+        },
+        "reasons": {
+          "NEW": "new",
+          "DUPLICATE": "duplicate",
+          "ORPHAN": "orphan-resource-gone",
+          "ALIAS": "latest-alias",
+          "SESSION": "session-scoped",
+          "STATIC": "static-resource"
+        },
+        "fields": {
+          "diff": [
+            "added",
+            "removed",
+            "kept",
+            "changed",
+            "counts",
+            "unchanged"
+          ],
+          "coverage": [
+            "total",
+            "subscribedDynamic",
+            "unsubscribedDynamic",
+            "coverage",
+            "aliasesCovered",
+            "orphanSubscriptions",
+            "suggestions"
+          ],
+          "health": [
+            "total",
+            "idle",
+            "stale",
+            "neverNotified",
+            "notified",
+            "healthy"
+          ]
+        },
+        "plan": {
+          "fields": [
+            "toSubscribe",
+            "toUnsubscribe",
+            "unchanged",
+            "ops"
+          ]
+        },
+        "reconcile": "sdk.syncResourceSubscriptions(desired)"
+      },
+      "browser-bridge/prompt-versions": {
+        "supported": true,
+        "format": "semver (x.y.z)",
+        "param": "version",
+        "reasons": {
+          "LATEST": "latest",
+          "EXACT": "exact",
+          "INVALID": "invalid-version",
+          "NOT_SERVED": "version-not-served",
+          "FUTURE": "future-version",
+          "MAJOR": "major-mismatch",
+          "UNKNOWN_PROMPT": "unknown-prompt"
+        },
+        "stability": {
+          "STABLE": "stable",
+          "EXPERIMENTAL": "experimental",
+          "DEPRECATED": "deprecated"
+        },
+        "bumps": {
+          "MAJOR": "major",
+          "MINOR": "minor",
+          "PATCH": "patch",
+          "NONE": "none"
+        },
+        "total": 9,
+        "prompts": [
+          {
+            "name": "browser_task_brief",
+            "version": "1.0.0",
+            "stability": "stable",
+            "fingerprint": "9050402a4190691fd649a91f501d1423ef052dd879fe04184cd48ed7d88b4da7"
+          },
+          {
+            "name": "debug_investigation",
+            "version": "1.0.0",
+            "stability": "stable",
+            "fingerprint": "50fd37b16e9faab4daa04d42ee8ea6b19b45dde3832d278e3b9c4385234a9936"
+          },
+          {
+            "name": "cooperation_handoff",
+            "version": "1.0.0",
+            "stability": "stable",
+            "fingerprint": "ce8e70b932d7c5b5e43fbc2f840317f8c0fe28ac8c57c279e7fe10217d81073b"
+          },
+          {
+            "name": "recipe_from_session",
+            "version": "1.0.0",
+            "stability": "stable",
+            "fingerprint": "0587d5e159365015fefa3e427b0960da23ba14bac34de6fe51d725fe83ef5618"
+          },
+          {
+            "name": "page_action_plan",
+            "version": "1.0.0",
+            "stability": "stable",
+            "fingerprint": "ea3bbeca6f8c48c2d462f7cf17c6f0a2b38fabb3f0405762c0cd6a57d24b8c66"
+          },
+          {
+            "name": "har_analysis",
+            "version": "1.0.0",
+            "stability": "stable",
+            "fingerprint": "0c25a41174f97c4a4934c0e38afc45f063350aa3c3b52b01350936357493d06a"
+          },
+          {
+            "name": "network_diagnosis",
+            "version": "1.0.0",
+            "stability": "stable",
+            "fingerprint": "abb47199659f3daafd75e48b0a14ab7d34b98e5efa8c9439ef73da6b7ec8c977"
+          },
+          {
+            "name": "longshot_recovery",
+            "version": "1.0.0",
+            "stability": "stable",
+            "fingerprint": "aa4243500c8ab0544048eb999615defbc58428841194bbda451cc1abdc125108"
+          },
+          {
+            "name": "video_verify",
+            "version": "1.0.0",
+            "stability": "stable",
+            "fingerprint": "72fdcad320d586920e3c20fd99f176c5d04e1dcf231477c9c9a79514fef0908f"
+          }
+        ],
+        "fields": {
+          "list": "prompts/list[]._meta[\"browser-bridge/prompt\"].version",
+          "get": "prompts/get._meta[\"browser-bridge/prompt\"].version",
+          "fallback": "prompts/get._meta[\"browser-bridge/prompt\"].version.fallback"
+        },
+        "rendering": "server 只渲染当前版本；请求老版本会如实标 fallback=true（不返回伪造的旧渲染）"
+      },
+      "browser-bridge/prompt-completion": {
+        "supported": true,
+        "sources": [
+          {
+            "argument": "session",
+            "source": "sessions",
+            "description": "已知会话 id（来自资源快照/会话列表）"
+          },
+          {
+            "argument": "source",
+            "source": "har-sources",
+            "description": "HAR 来源：latest 或既有 .har 文件"
+          }
+        ],
+        "kinds": {
+          "ENUM": "prompt-enum",
+          "SESSIONS": "sessions",
+          "HAR_SOURCES": "har-sources",
+          "FREE_FORM": "free-form"
+        },
+        "limits": {
+          "maxValues": 100,
+          "maxValueLength": 256,
+          "maxHarSources": 24
+        },
+        "freeFormReturnsEmpty": true,
+        "hints": {
+          "task": "自然语言任务描述：没有固定候选，直接输入",
+          "url": "目标 URL：没有固定候选，直接输入",
+          "constraints": "自然语言约束：没有固定候选，直接输入",
+          "symptom": "现象描述：没有固定候选，直接输入",
+          "target": "页面目标（URL/元素）：没有固定候选，直接输入",
+          "reason": "原因描述：没有固定候选，直接输入",
+          "goal": "目标描述：没有固定候选，直接输入",
+          "failure": "失败类型：见枚举候选",
+          "recording": "录制 id：没有固定候选，输入 video_list 里看到的 id",
+          "checks": "校验项：见枚举候选",
+          "focus": "分析重点：见枚举候选",
+          "layer": "协议层：见枚举候选"
+        }
+      },
+      "browser-bridge/approval-audit": {
+        "supported": true,
+        "decisions": {
+          "NOT_REQUIRED": "not-required",
+          "APPROVED": "approved",
+          "MANDATORY_APPROVED": "mandatory-approved",
+          "BYPASSED": "bypassed",
+          "DENIED": "denied"
+        },
+        "reasonCodes": {
+          "NOT_REQUIRED": "not-required",
+          "CONFIRMED": "approved-confirmed",
+          "MANDATORY": "approved-mandatory",
+          "BYPASSED": "bypassed-not-enforced",
+          "DENIED_ENFORCED": "denied-enforced",
+          "DENIED_MANDATORY": "denied-mandatory"
+        },
+        "riskBands": {
+          "LOW": "low",
+          "MEDIUM": "medium",
+          "HIGH": "high",
+          "CRITICAL": "critical"
+        },
+        "escalations": {
+          "NONE": "none",
+          "CONFIRM": "confirm",
+          "MANDATORY": "mandatory",
+          "MANUAL_REVIEW": "manual-review"
+        },
+        "limits": {
+          "maxEntries": 256,
+          "maxParamsDigestLength": 32,
+          "maxReasonLength": 200,
+          "retention": 256
+        },
+        "envVariable": "BB_MCP_APPROVAL_AUDIT",
+        "enabled": true,
+        "ledger": {
+          "enabled": true,
+          "size": 0,
+          "capacity": 256,
+          "headHash": null,
+          "chainAlgorithm": "sha256",
+          "retention": "memory-only"
+        },
+        "receipt": {
+          "metaKey": "browser-bridge/approval-receipt",
+          "idPrefix": "apr_",
+          "verifiable": true,
+          "fields": [
+            "id",
+            "seq",
+            "tool",
+            "grade",
+            "decision",
+            "at",
+            "paramsDigest",
+            "hash",
+            "prevHash"
+          ]
+        },
+        "audit": {
+          "metaKey": "browser-bridge/approval-audit",
+          "fields": [
+            "decision",
+            "reasonCode",
+            "enforced",
+            "escalation",
+            "riskBand",
+            "ledgerSeq",
+            "chainHead"
+          ]
+        },
+        "tools": [
+          {
+            "name": "browser_brief",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 13,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_update_state",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 5,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_session_start",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_session_stop",
+            "grade": "confirm",
+            "riskBand": "critical",
+            "riskScore": 88,
+            "escalation": "manual-review"
+          },
+          {
+            "name": "browser_audit",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 13,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_settings",
+            "grade": "confirm",
+            "riskBand": "critical",
+            "riskScore": 88,
+            "escalation": "manual-review"
+          },
+          {
+            "name": "browser_pair",
+            "grade": "confirm",
+            "riskBand": "critical",
+            "riskScore": 88,
+            "escalation": "manual-review"
+          },
+          {
+            "name": "browser_install_skill",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 33,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_recipe",
+            "grade": "confirm",
+            "riskBand": "critical",
+            "riskScore": 88,
+            "escalation": "manual-review"
+          },
+          {
+            "name": "browser_update",
+            "grade": "mandatory",
+            "riskBand": "critical",
+            "riskScore": 100,
+            "escalation": "mandatory"
+          },
+          {
+            "name": "browser_record_start",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_record_stop",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_record_list",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 13,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_status",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 13,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_plan",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_observe",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 13,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_navigate",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 33,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_click",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_click_backend",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_fill",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_read",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 13,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_extract",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 13,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_evaluate",
+            "grade": "confirm",
+            "riskBand": "critical",
+            "riskScore": 88,
+            "escalation": "manual-review"
+          },
+          {
+            "name": "browser_screenshot",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 13,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_longshot_recover",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 13,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_download",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_upload",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_pdf",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 13,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_tabs",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 13,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_tab_new",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_tab_close",
+            "grade": "confirm",
+            "riskBand": "critical",
+            "riskScore": 88,
+            "escalation": "manual-review"
+          },
+          {
+            "name": "browser_tab_select",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 33,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_tab_move",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 33,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_refs_negotiate",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 13,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_trace_start",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_trace_stop",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_trace_summary",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 5,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_debug_start",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_debug_stop",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_debug_analyze",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 5,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_debug_evidence",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 5,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_debug_journal",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 5,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_debug_query",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 5,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_debug_archive",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 5,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_debug_archives",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 5,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_network_replay_har",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_debug_har",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 5,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_debug_har_import",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 5,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_network_waterfall",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 13,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_network_list",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 13,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_rule_list",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 13,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_rule_add",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_rule_clear",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 33,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_rule_set",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_video_start",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_video_stop",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_video_recover",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_video_status",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 13,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_video_list",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 13,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_video_trim",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 25,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_video_info",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 5,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_video_split",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 25,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_video_merge",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 25,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_window",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 33,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_wait_for",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 13,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_cooperate_sync",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 13,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_dialog",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_ledger",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_wait_ms",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 13,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_view",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 13,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_press",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_hover",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_select",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_drag",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_scroll_to",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_wheel",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_focus",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_blur",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_reload",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_back",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_forward",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_console",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 13,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_session_request_prepare",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_session_request_status",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 13,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_session_request_claim",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_session_request_cancel",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_tab_borrow",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_tab_return",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_inspect_html",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 13,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_assist_emulate",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_assist_request_help",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_assist_operation_await",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 13,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_assist_operation_cancel",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_session_browsers",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 13,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_session_list",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 13,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_snapshot",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 13,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_wait_for_navigation",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 13,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_screenshot_read",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 13,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_screenshot_release",
+            "grade": "none",
+            "riskBand": "low",
+            "riskScore": 13,
+            "escalation": "none"
+          },
+          {
+            "name": "browser_record_await",
+            "grade": "none",
+            "riskBand": "medium",
+            "riskScore": 41,
+            "escalation": "none"
+          }
+        ],
+        "byBand": {
+          "low": 42,
+          "medium": 51,
+          "critical": 7
+        },
+        "byEscalation": {
+          "none": 93,
+          "manual-review": 6,
+          "mandatory": 1
+        }
+      },
+      "browser-bridge/recovery-playbook": {
+        "supported": true,
+        "actions": {
+          "RETRY": "retry",
+          "CHECK_STATUS": "check-status",
+          "RECONNECT": "reconnect",
+          "REVALIDATE_SESSION": "revalidate-session",
+          "START_SESSION": "start-session",
+          "REOBSERVE": "reobserve",
+          "RESOURCE_REFRESH": "resource-refresh",
+          "DROP_CURSOR": "drop-cursor",
+          "REDUCE_SCOPE": "reduce-scope",
+          "FIX_ARGUMENTS": "fix-arguments",
+          "HUMAN": "human",
+          "STOP": "stop"
+        },
+        "severities": {
+          "INFO": "info",
+          "WARN": "warn",
+          "ERROR": "error",
+          "FATAL": "fatal"
+        },
+        "limits": {
+          "maxSteps": 8,
+          "maxHumanSteps": 2,
+          "maxHistory": 32,
+          "maxNotesLength": 240
+        },
+        "metaKey": "browser-bridge/recovery",
+        "retryPolicy": {
+          "maxAttempts": 3,
+          "baseDelayMs": 250,
+          "maxDelayMs": 4000,
+          "jitter": true,
+          "retryableRetryModes": [
+            "yes",
+            "transient"
+          ],
+          "actionRetryModes": [
+            "after-action",
+            "after-fix"
+          ]
+        },
+        "codePlaybooks": 31,
+        "familyPatterns": 5,
+        "categories": 11,
+        "audit": {
+          "ok": true,
+          "errors": 0,
+          "stats": {
+            "codePlaybooks": 31,
+            "familyPlaybooks": 5,
+            "categoryPlaybooks": 11,
+            "totalSteps": 100,
+            "categories": 11,
+            "actions": 12
+          }
+        },
+        "fields": [
+          "code",
+          "category",
+          "severity",
+          "terminal",
+          "nextStep",
+          "steps",
+          "escalateToHuman",
+          "retry",
+          "summary"
+        ],
+        "stateful": {
+          "class": "RecoverySession",
+          "methods": [
+            "next",
+            "record",
+            "run",
+            "snapshot"
+          ]
+        }
+      }
+    }
+  },
+  "serverInfo": {
+    "name": "browser-bridge",
+    "version": "0.1.1"
+  },
+  "instructions": "先 browser_status 确认环境；read 级工具可直接调用，destructive 工具需要在 params._meta 传 \"browser-bridge/approval\": \"confirmed\"。长任务可在 tools/call 的 params._meta.progressToken 里带一个 string/number 令牌以接收 notifications/progress（按工具分档节流）；需要中止时发 notifications/cancelled（requestId 为原请求 id，响应会被抑制）。大块文本用 resources 按需读取（bridge://skill/SKILL.md、bridge://observation/latest、bridge://debug/journal/latest）；超过单段上限时用 ?limit=&cursor= 续读。观察/证据/journal 快照会落盘到 BB_HOME/mcp-snapshots 并在重启后恢复 latest。需要“变了就通知”时用 resources/subscribe 订阅 bridge://observation/latest、bridge://debug/evidence/latest、bridge://debug/journal/latest 或会话级 URI，快照更新会收到 notifications/resources/updated（uri 精确匹配；断开自动清理订阅）。resources/list、prompts/list、resources/templates/list 支持 limit/cursor 分页（默认全量，nextCursor 续读）；资源快照在 resources/read 的 _meta.freshnessState 里给出 fresh/recent/stale/expired；可用 completion/complete 取 prompt 参数与资源模板变量的候选值；失败时 tools/call 的 _meta[\"browser-bridge/error\"] 给出 category/retryable/retryDelayMs 恢复建议。扩展：resources/list 的 _meta 带关系图（graph/graphDiff）与订阅覆盖（subscriptionCoverage/subscriptionHealth）；resources/subscribe 回执带 diff/related 邻居；prompts/list 每个 prompt 带 version/fingerprint，prompts/get 支持 version 协商并显式标 fallback；tools/call 的 _meta[\"browser-bridge/approval-audit\"] 记录审批决策与哈希链，确认放行会带可校验的 _meta[\"browser-bridge/approval-receipt\"]；失败时 _meta[\"browser-bridge/recovery\"] 给多步恢复剧本（nextStep/steps/escalateToHuman）。"
+}

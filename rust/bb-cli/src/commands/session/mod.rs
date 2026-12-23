@@ -41,6 +41,18 @@ fn sub_of(args: &Args) -> Option<&str> {
     args.command_args().first().map(String::as_str)
 }
 
+/// 隐式会话 scope：`BB_SESSION_SCOPE` 优先，`DSH_SESSION_ID` 兜底（与当前 CLI 行为一致）。
+fn env_session_scope() -> Option<String> {
+    ["BB_SESSION_SCOPE", "DSH_SESSION_ID"]
+        .iter()
+        .find_map(|key| {
+            std::env::var(key)
+                .ok()
+                .map(|value| value.trim().to_string())
+                .filter(|value| !value.is_empty())
+        })
+}
+
 /// 会话 id：`--session` 优先，其次子命令后的第一个位置参数。
 fn session_arg(args: &Args, rest: &[String]) -> Option<String> {
     args.flags
@@ -62,7 +74,7 @@ fn session(args: &Args) -> Result<i32, ArgError> {
             } else {
                 "session.start"
             };
-            let call = Call::with_control(args, "session", method)?
+            let mut call = Call::with_control(args, "session", method)?
                 .text_flag(args, "browser", "browser")
                 .text_flag(args, "request-id", "requestId")
                 .text_flag(args, "scope", "scope")
@@ -77,6 +89,11 @@ fn session(args: &Args) -> Result<i32, ArgError> {
                 .bool_flag(args, "focus", "focus")
                 .bool_flag(args, "incognito", "incognito")
                 .bool_flag(args, "share", "share");
+            if args.flags.text("scope").is_none() {
+                if let Some(scope) = env_session_scope() {
+                    call = call.insert("scope", Value::String(scope));
+                }
+            }
             call.send_with(args, session_text)
         }
         "prepare" | "claim" | "cancel" | "request" => {
@@ -321,6 +338,9 @@ fn tab(args: &Args) -> Result<i32, ArgError> {
         .int_flag(args, "window-id", "windowId")?
         .bool_flag(args, "focus", "focus")
         .bool_flag(args, "share", "share");
+    if sub == "list" {
+        call = call.subcommand("list");
+    }
     if let Some(tab) = args.command_args().get(1) {
         call = call.insert("tab", Value::String(tab.clone()));
     }
@@ -367,6 +387,11 @@ fn open(args: &Args) -> Result<i32, ArgError> {
     for (flag, key) in [("browser", "browser"), ("scope", "scope")] {
         if let Some(value) = args.flags.text(flag) {
             start.insert(key.to_string(), Value::String(value.to_string()));
+        }
+    }
+    if !start.contains_key("scope") {
+        if let Some(scope) = env_session_scope() {
+            start.insert("scope".to_string(), Value::String(scope));
         }
     }
     for (flag, key) in [("width", "width"), ("height", "height")] {

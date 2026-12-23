@@ -10,7 +10,7 @@ use std::process::ExitCode;
 use crate::args::ArgError;
 use crate::commands;
 use crate::help;
-use crate::{args, click, output, read, status};
+use crate::{arg_contract, args, click, output, read, status};
 
 /// 版本号来自 Cargo.toml。
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -138,6 +138,19 @@ pub fn run_with(raw: Vec<OsString>) -> ExitCode {
         print!("{}", help::main());
         return ExitCode::SUCCESS;
     }
+
+    // 参数契约层：目标命令在分派前统一校验（未知 flag、取值类型、位置参数、requires/exclusive、
+    // 自定义组合检查）；未知命令仍走下面的既有路径。失败 = 退出码 2。
+    if let Err(error) = arg_contract::validate(&parsed) {
+        let command = arg_contract::envelope_command(&parsed);
+        // Node 在参数错误时：jsonMode 或 argv 里出现 `--json` 都输出单行失败信封。
+        if parsed.json || argv.iter().any(|argument| argument == "--json") {
+            output::emit_arg_failure(command.as_deref(), &error);
+        }
+        output::print_arg_error(&arg_contract::human_error(&error));
+        return ExitCode::from(2);
+    }
+
     // P1.5：--daemon-url / BB_DAEMON_URL 初始化远程 TLS 目标（失败按参数错误处理）。
     if let Err(error) = crate::remote::configure(&parsed) {
         if parsed.json {
@@ -145,6 +158,20 @@ pub fn run_with(raw: Vec<OsString>) -> ExitCode {
         }
         output::print_arg_error(&error);
         return ExitCode::from(2);
+    }
+
+    // `--dry-run`：本地预检（参数/目标/风险/将发送的请求），不触达 daemon。
+    if let Some(result) = crate::dry_run::maybe(&parsed) {
+        return match result {
+            Ok(code) => exit_code(code),
+            Err(error) => {
+                if parsed.json {
+                    output::emit_arg_failure(parsed.command(), &error);
+                }
+                output::print_arg_error(&error);
+                ExitCode::from(2)
+            }
+        };
     }
 
     // P0.2：daemon 写的升级检查缓存 → CLI 提示（不打扰 --json/--quiet）。

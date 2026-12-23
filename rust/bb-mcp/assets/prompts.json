@@ -1,0 +1,800 @@
+{
+  "list": [
+    {
+      "name": "browser_task_brief",
+      "title": "浏览器任务简报",
+      "description": "为一个页面任务生成执行简报：先观察、再决定动作、按 ref 操作并验证。",
+      "arguments": [
+        {
+          "name": "task",
+          "description": "要完成的页面任务（自然语言）",
+          "required": true
+        },
+        {
+          "name": "url",
+          "description": "目标 URL（可选；给出时先导航再观察）",
+          "required": false
+        },
+        {
+          "name": "constraints",
+          "description": "额外约束（可选；如只读、不要提交表单）",
+          "required": false
+        }
+      ],
+      "_meta": {
+        "browser-bridge/prompt": {
+          "name": "browser_task_brief",
+          "tags": [
+            "task",
+            "observe",
+            "action"
+          ],
+          "resources": [
+            "bridge://skill/SKILL.md",
+            "bridge://observation/latest"
+          ],
+          "arguments": [
+            {
+              "name": "task",
+              "required": true,
+              "enum": null
+            },
+            {
+              "name": "url",
+              "required": false,
+              "enum": null
+            },
+            {
+              "name": "constraints",
+              "required": false,
+              "enum": null
+            }
+          ]
+        },
+        "browser-bridge/prompt-version": {
+          "version": "1.0.0",
+          "fingerprint": "9050402a4190691fd649a91f501d1423ef052dd879fe04184cd48ed7d88b4da7",
+          "stability": "stable",
+          "deprecated": false,
+          "requested": null,
+          "exact": true,
+          "fallback": false,
+          "reason": "latest",
+          "availableVersions": [
+            "1.0.0"
+          ],
+          "changelog": [
+            {
+              "version": "1.0.0",
+              "date": "2026-11-26",
+              "changes": [
+                "建立版本基线：任务简报模板（task/url/constraints）+ 显式 tier/审批/资源提示"
+              ],
+              "stability": "stable"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "debug_investigation",
+      "title": "调试调查",
+      "description": "为一个页面问题建立调试采集、证据包与 HAR/trace 分析流程。",
+      "arguments": [
+        {
+          "name": "symptom",
+          "description": "观察到的现象/报错",
+          "required": true
+        },
+        {
+          "name": "target",
+          "description": "相关 URL 或元素（可选）",
+          "required": false
+        }
+      ],
+      "_meta": {
+        "browser-bridge/prompt": {
+          "name": "debug_investigation",
+          "tags": [
+            "debug",
+            "network",
+            "evidence"
+          ],
+          "resources": [
+            "bridge://debug/evidence/latest",
+            "bridge://debug/journal/latest"
+          ],
+          "arguments": [
+            {
+              "name": "symptom",
+              "required": true,
+              "enum": null
+            },
+            {
+              "name": "target",
+              "required": false,
+              "enum": null
+            }
+          ]
+        },
+        "browser-bridge/prompt-version": {
+          "version": "1.0.0",
+          "fingerprint": "50fd37b16e9faab4daa04d42ee8ea6b19b45dde3832d278e3b9c4385234a9936",
+          "stability": "stable",
+          "deprecated": false,
+          "requested": null,
+          "exact": true,
+          "fallback": false,
+          "reason": "latest",
+          "availableVersions": [
+            "1.0.0"
+          ],
+          "changelog": [
+            {
+              "version": "1.0.0",
+              "date": "2026-11-26",
+              "changes": [
+                "建立版本基线：调试调查流程（debug_start → analyze → evidence → HAR/journal）"
+              ],
+              "stability": "stable"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "cooperation_handoff",
+      "title": "协作交接",
+      "description": "在人工接管/交还浏览器控制权时生成交接说明与下一步。",
+      "arguments": [
+        {
+          "name": "reason",
+          "description": "需要人工接管的原因",
+          "required": true
+        },
+        {
+          "name": "session",
+          "description": "会话 id（可选；省略则用当前会话）",
+          "required": false
+        }
+      ],
+      "_meta": {
+        "browser-bridge/prompt": {
+          "name": "cooperation_handoff",
+          "tags": [
+            "cooperation",
+            "human-gate"
+          ],
+          "resources": [
+            "bridge://skill/SKILL.md"
+          ],
+          "arguments": [
+            {
+              "name": "reason",
+              "required": true,
+              "enum": null
+            },
+            {
+              "name": "session",
+              "required": false,
+              "enum": null
+            }
+          ]
+        },
+        "browser-bridge/prompt-version": {
+          "version": "1.0.0",
+          "fingerprint": "ce8e70b932d7c5b5e43fbc2f840317f8c0fe28ac8c57c279e7fe10217d81073b",
+          "stability": "stable",
+          "deprecated": false,
+          "requested": null,
+          "exact": true,
+          "fallback": false,
+          "reason": "latest",
+          "availableVersions": [
+            "1.0.0"
+          ],
+          "changelog": [
+            {
+              "version": "1.0.0",
+              "date": "2026-11-26",
+              "changes": [
+                "建立版本基线：人工接管/交还的交接流程（brief → cooperate_sync → 继续）"
+              ],
+              "stability": "stable"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "recipe_from_session",
+      "title": "从会话生成配方",
+      "description": "把一次成功操作沉淀成可审批、可回放的 recipe 草稿。",
+      "arguments": [
+        {
+          "name": "goal",
+          "description": "希望可重复执行的流程目标",
+          "required": true
+        },
+        {
+          "name": "session",
+          "description": "会话 id（可选）",
+          "required": false
+        }
+      ],
+      "_meta": {
+        "browser-bridge/prompt": {
+          "name": "recipe_from_session",
+          "tags": [
+            "recipe",
+            "replay"
+          ],
+          "resources": [
+            "bridge://skill/SKILL.md"
+          ],
+          "arguments": [
+            {
+              "name": "goal",
+              "required": true,
+              "enum": null
+            },
+            {
+              "name": "session",
+              "required": false,
+              "enum": null
+            }
+          ]
+        },
+        "browser-bridge/prompt-version": {
+          "version": "1.0.0",
+          "fingerprint": "0587d5e159365015fefa3e427b0960da23ba14bac34de6fe51d725fe83ef5618",
+          "stability": "stable",
+          "deprecated": false,
+          "requested": null,
+          "exact": true,
+          "fallback": false,
+          "reason": "latest",
+          "availableVersions": [
+            "1.0.0"
+          ],
+          "changelog": [
+            {
+              "version": "1.0.0",
+              "date": "2026-11-26",
+              "changes": [
+                "建立版本基线：record → recipe draft/save → approve/run 的配方沉淀流程"
+              ],
+              "stability": "stable"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "page_action_plan",
+      "title": "页面动作计划",
+      "description": "把目标拆成可串行执行的动作序列，并声明失败策略。",
+      "arguments": [
+        {
+          "name": "goal",
+          "description": "要达成的页面状态",
+          "required": true
+        },
+        {
+          "name": "constraints",
+          "description": "只读/禁止提交等约束（可选）",
+          "required": false
+        }
+      ],
+      "_meta": {
+        "browser-bridge/prompt": {
+          "name": "page_action_plan",
+          "tags": [
+            "plan",
+            "action"
+          ],
+          "resources": [
+            "bridge://observation/latest"
+          ],
+          "arguments": [
+            {
+              "name": "goal",
+              "required": true,
+              "enum": null
+            },
+            {
+              "name": "constraints",
+              "required": false,
+              "enum": null
+            }
+          ]
+        },
+        "browser-bridge/prompt-version": {
+          "version": "1.0.0",
+          "fingerprint": "ea3bbeca6f8c48c2d462f7cf17c6f0a2b38fabb3f0405762c0cd6a57d24b8c66",
+          "stability": "stable",
+          "deprecated": false,
+          "requested": null,
+          "exact": true,
+          "fallback": false,
+          "reason": "latest",
+          "availableVersions": [
+            "1.0.0"
+          ],
+          "changelog": [
+            {
+              "version": "1.0.0",
+              "date": "2026-11-26",
+              "changes": [
+                "建立版本基线：页面动作计划（步骤 → ref → 断言，destructive 单独确认）"
+              ],
+              "stability": "stable"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "har_analysis",
+      "title": "HAR 分析",
+      "description": "分析 HAR 1.2 归档：耗时分解、错误分布、跨 frame 条目与可重放候选。",
+      "arguments": [
+        {
+          "name": "source",
+          "description": "HAR 文件路径，或 latest（从当前会话导出）",
+          "required": true
+        },
+        {
+          "name": "focus",
+          "description": "分析重点（默认 timings）",
+          "required": false
+        }
+      ],
+      "_meta": {
+        "browser-bridge/prompt": {
+          "name": "har_analysis",
+          "tags": [
+            "har",
+            "network",
+            "analysis"
+          ],
+          "resources": [
+            "bridge://protocol/summary",
+            "bridge://debug/journal/latest"
+          ],
+          "arguments": [
+            {
+              "name": "source",
+              "required": true,
+              "enum": null
+            },
+            {
+              "name": "focus",
+              "required": false,
+              "enum": [
+                "timings",
+                "errors",
+                "payloads",
+                "replay"
+              ]
+            }
+          ]
+        },
+        "browser-bridge/prompt-version": {
+          "version": "1.0.0",
+          "fingerprint": "0c25a41174f97c4a4934c0e38afc45f063350aa3c3b52b01350936357493d06a",
+          "stability": "stable",
+          "deprecated": false,
+          "requested": null,
+          "exact": true,
+          "fallback": false,
+          "reason": "latest",
+          "availableVersions": [
+            "1.0.0"
+          ],
+          "changelog": [
+            {
+              "version": "1.0.0",
+              "date": "2026-11-26",
+              "changes": [
+                "建立版本基线：HAR 1.2 分析（timings/errors/payloads/replay 枚举）"
+              ],
+              "stability": "stable"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "network_diagnosis",
+      "title": "网络诊断",
+      "description": "从症状出发定位 DNS/TLS/HTTP/WebSocket/缓存层的真实失败点，并给出证据闭环。",
+      "arguments": [
+        {
+          "name": "symptom",
+          "description": "观察到的网络现象（超时/500/CORS/WS 断开等）",
+          "required": true
+        },
+        {
+          "name": "url",
+          "description": "相关 URL（可选；默认当前页面）",
+          "required": false
+        },
+        {
+          "name": "layer",
+          "description": "怀疑的协议层（默认不预设，先看事实）",
+          "required": false
+        }
+      ],
+      "_meta": {
+        "browser-bridge/prompt": {
+          "name": "network_diagnosis",
+          "tags": [
+            "network",
+            "diagnosis",
+            "websocket"
+          ],
+          "resources": [
+            "bridge://debug/journal/latest",
+            "bridge://debug/evidence/latest"
+          ],
+          "arguments": [
+            {
+              "name": "symptom",
+              "required": true,
+              "enum": null
+            },
+            {
+              "name": "url",
+              "required": false,
+              "enum": null
+            },
+            {
+              "name": "layer",
+              "required": false,
+              "enum": [
+                "dns",
+                "tls",
+                "http",
+                "websocket",
+                "cache"
+              ]
+            }
+          ]
+        },
+        "browser-bridge/prompt-version": {
+          "version": "1.0.0",
+          "fingerprint": "abb47199659f3daafd75e48b0a14ab7d34b98e5efa8c9439ef73da6b7ec8c977",
+          "stability": "stable",
+          "deprecated": false,
+          "requested": null,
+          "exact": true,
+          "fallback": false,
+          "reason": "latest",
+          "availableVersions": [
+            "1.0.0"
+          ],
+          "changelog": [
+            {
+              "version": "1.0.0",
+              "date": "2026-11-26",
+              "changes": [
+                "建立版本基线：网络诊断分层（dns/tls/http/websocket/cache 枚举 + 证据闭环）"
+              ],
+              "stability": "stable"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "longshot_recovery",
+      "title": "长截图恢复",
+      "description": "按 stale/gap/crash/dpi-budget 四种失败形态恢复长截图，保留可校验的 manifest 证据。",
+      "arguments": [
+        {
+          "name": "failure",
+          "description": "失败形态",
+          "required": true
+        },
+        {
+          "name": "url",
+          "description": "目标页面 URL（可选；默认当前标签页）",
+          "required": false
+        }
+      ],
+      "_meta": {
+        "browser-bridge/prompt": {
+          "name": "longshot_recovery",
+          "tags": [
+            "screenshot",
+            "recovery",
+            "capture"
+          ],
+          "resources": [
+            "bridge://skill/SKILL.md",
+            "bridge://observation/latest"
+          ],
+          "arguments": [
+            {
+              "name": "failure",
+              "required": true,
+              "enum": [
+                "stale",
+                "gap",
+                "crash",
+                "dpi-budget"
+              ]
+            },
+            {
+              "name": "url",
+              "required": false,
+              "enum": null
+            }
+          ]
+        },
+        "browser-bridge/prompt-version": {
+          "version": "1.0.0",
+          "fingerprint": "aa4243500c8ab0544048eb999615defbc58428841194bbda451cc1abdc125108",
+          "stability": "stable",
+          "deprecated": false,
+          "requested": null,
+          "exact": true,
+          "fallback": false,
+          "reason": "latest",
+          "availableVersions": [
+            "1.0.0"
+          ],
+          "changelog": [
+            {
+              "version": "1.0.0",
+              "date": "2026-11-26",
+              "changes": [
+                "建立版本基线：长截图四类失败形态恢复（stale/gap/crash/dpi-budget）"
+              ],
+              "stability": "stable"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "video_verify",
+      "title": "视频校验",
+      "description": "校验录制视频的完整性（时长/分片/sidx）并给出修复或剪辑路径。",
+      "arguments": [
+        {
+          "name": "recording",
+          "description": "录制 id 或本地文件路径",
+          "required": true
+        },
+        {
+          "name": "checks",
+          "description": "校验项（默认 all）",
+          "required": false
+        }
+      ],
+      "_meta": {
+        "browser-bridge/prompt": {
+          "name": "video_verify",
+          "tags": [
+            "video",
+            "verify",
+            "recovery"
+          ],
+          "resources": [
+            "bridge://skill/SKILL.md"
+          ],
+          "arguments": [
+            {
+              "name": "recording",
+              "required": true,
+              "enum": null
+            },
+            {
+              "name": "checks",
+              "required": false,
+              "enum": [
+                "duration",
+                "frames",
+                "sidx",
+                "all"
+              ]
+            }
+          ]
+        },
+        "browser-bridge/prompt-version": {
+          "version": "1.0.0",
+          "fingerprint": "72fdcad320d586920e3c20fd99f176c5d04e1dcf231477c9c9a79514fef0908f",
+          "stability": "stable",
+          "deprecated": false,
+          "requested": null,
+          "exact": true,
+          "fallback": false,
+          "reason": "latest",
+          "availableVersions": [
+            "1.0.0"
+          ],
+          "changelog": [
+            {
+              "version": "1.0.0",
+              "date": "2026-11-26",
+              "changes": [
+                "建立版本基线：视频校验（duration/frames/sidx/all 枚举 + 修复路径）"
+              ],
+              "stability": "stable"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "versioning": {
+    "supported": true,
+    "format": "semver (x.y.z)",
+    "param": "version",
+    "reasons": {
+      "LATEST": "latest",
+      "EXACT": "exact",
+      "INVALID": "invalid-version",
+      "NOT_SERVED": "version-not-served",
+      "FUTURE": "future-version",
+      "MAJOR": "major-mismatch",
+      "UNKNOWN_PROMPT": "unknown-prompt"
+    },
+    "stability": {
+      "STABLE": "stable",
+      "EXPERIMENTAL": "experimental",
+      "DEPRECATED": "deprecated"
+    },
+    "bumps": {
+      "MAJOR": "major",
+      "MINOR": "minor",
+      "PATCH": "patch",
+      "NONE": "none"
+    },
+    "total": 9,
+    "prompts": [
+      {
+        "name": "browser_task_brief",
+        "version": "1.0.0",
+        "stability": "stable",
+        "fingerprint": "9050402a4190691fd649a91f501d1423ef052dd879fe04184cd48ed7d88b4da7"
+      },
+      {
+        "name": "debug_investigation",
+        "version": "1.0.0",
+        "stability": "stable",
+        "fingerprint": "50fd37b16e9faab4daa04d42ee8ea6b19b45dde3832d278e3b9c4385234a9936"
+      },
+      {
+        "name": "cooperation_handoff",
+        "version": "1.0.0",
+        "stability": "stable",
+        "fingerprint": "ce8e70b932d7c5b5e43fbc2f840317f8c0fe28ac8c57c279e7fe10217d81073b"
+      },
+      {
+        "name": "recipe_from_session",
+        "version": "1.0.0",
+        "stability": "stable",
+        "fingerprint": "0587d5e159365015fefa3e427b0960da23ba14bac34de6fe51d725fe83ef5618"
+      },
+      {
+        "name": "page_action_plan",
+        "version": "1.0.0",
+        "stability": "stable",
+        "fingerprint": "ea3bbeca6f8c48c2d462f7cf17c6f0a2b38fabb3f0405762c0cd6a57d24b8c66"
+      },
+      {
+        "name": "har_analysis",
+        "version": "1.0.0",
+        "stability": "stable",
+        "fingerprint": "0c25a41174f97c4a4934c0e38afc45f063350aa3c3b52b01350936357493d06a"
+      },
+      {
+        "name": "network_diagnosis",
+        "version": "1.0.0",
+        "stability": "stable",
+        "fingerprint": "abb47199659f3daafd75e48b0a14ab7d34b98e5efa8c9439ef73da6b7ec8c977"
+      },
+      {
+        "name": "longshot_recovery",
+        "version": "1.0.0",
+        "stability": "stable",
+        "fingerprint": "aa4243500c8ab0544048eb999615defbc58428841194bbda451cc1abdc125108"
+      },
+      {
+        "name": "video_verify",
+        "version": "1.0.0",
+        "stability": "stable",
+        "fingerprint": "72fdcad320d586920e3c20fd99f176c5d04e1dcf231477c9c9a79514fef0908f"
+      }
+    ],
+    "fields": {
+      "list": "prompts/list[]._meta[\"browser-bridge/prompt\"].version",
+      "get": "prompts/get._meta[\"browser-bridge/prompt\"].version",
+      "fallback": "prompts/get._meta[\"browser-bridge/prompt\"].version.fallback"
+    },
+    "rendering": "server 只渲染当前版本；请求老版本会如实标 fallback=true（不返回伪造的旧渲染）"
+  },
+  "completion": {
+    "supported": true,
+    "sources": [
+      {
+        "argument": "session",
+        "source": "sessions",
+        "description": "已知会话 id（来自资源快照/会话列表）"
+      },
+      {
+        "argument": "source",
+        "source": "har-sources",
+        "description": "HAR 来源：latest 或既有 .har 文件"
+      }
+    ],
+    "kinds": {
+      "ENUM": "prompt-enum",
+      "SESSIONS": "sessions",
+      "HAR_SOURCES": "har-sources",
+      "FREE_FORM": "free-form"
+    },
+    "limits": {
+      "maxValues": 100,
+      "maxValueLength": 256,
+      "maxHarSources": 24
+    },
+    "freeFormReturnsEmpty": true,
+    "hints": {
+      "task": "自然语言任务描述：没有固定候选，直接输入",
+      "url": "目标 URL：没有固定候选，直接输入",
+      "constraints": "自然语言约束：没有固定候选，直接输入",
+      "symptom": "现象描述：没有固定候选，直接输入",
+      "target": "页面目标（URL/元素）：没有固定候选，直接输入",
+      "reason": "原因描述：没有固定候选，直接输入",
+      "goal": "目标描述：没有固定候选，直接输入",
+      "failure": "失败类型：见枚举候选",
+      "recording": "录制 id：没有固定候选，输入 video_list 里看到的 id",
+      "checks": "校验项：见枚举候选",
+      "focus": "分析重点：见枚举候选",
+      "layer": "协议层：见枚举候选"
+    }
+  },
+  "completions": {
+    "supported": true,
+    "refTypes": [
+      "ref/prompt",
+      "ref/resource"
+    ],
+    "limits": {
+      "maxValues": 100,
+      "maxValueLength": 256,
+      "maxArgumentNameLength": 64,
+      "defaultLimit": 100
+    },
+    "prompts": 9,
+    "templates": 4,
+    "enumArguments": 4,
+    "promptSources": [
+      {
+        "prompt": "cooperation_handoff",
+        "argument": "session",
+        "kind": "sessions"
+      },
+      {
+        "prompt": "recipe_from_session",
+        "argument": "session",
+        "kind": "sessions"
+      },
+      {
+        "prompt": "har_analysis",
+        "argument": "source",
+        "kind": "har-sources"
+      }
+    ],
+    "catalog": {
+      "skillReferences": 14,
+      "sessions": 0
+    },
+    "cursorParam": "cursor",
+    "freeFormReturnsEmpty": true
+  }
+}

@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::approval::ApprovalSettings;
+use crate::config::Runtime;
 use crate::error::Failure;
 use crate::tools::contract;
 use crate::transport::RpcTransport;
@@ -45,11 +46,21 @@ impl RpcTransport for MockTransport {
 }
 
 fn server(transport: &MockTransport) -> Server<'_> {
-    Server::new(contract(), transport, ApprovalSettings { enforced: false })
+    Server::with_runtime(
+        contract(),
+        transport,
+        ApprovalSettings { enforced: false },
+        Runtime::for_tests("target-test-home"),
+    )
 }
 
 fn server_with(transport: &MockTransport, enforced: bool) -> Server<'_> {
-    Server::new(contract(), transport, ApprovalSettings { enforced })
+    Server::with_runtime(
+        contract(),
+        transport,
+        ApprovalSettings { enforced },
+        Runtime::for_tests("target-test-home"),
+    )
 }
 
 fn result_of(outcome: &Outcome) -> &Value {

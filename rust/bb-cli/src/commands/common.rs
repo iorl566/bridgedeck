@@ -182,7 +182,15 @@ impl<'a> Call<'a> {
     where
         F: FnOnce(&Value) -> String,
     {
-        let body = match rpc::call(self.method, &Value::Object(self.params), self.timeout_ms) {
+        self.send_with_mut(args, |body| text(body))
+    }
+
+    /// 同 [`Self::send_with`]，但允许渲染闭包在输出前修改 `result`（例如 `observe --save-full` 写入 `savedTo`）。
+    pub fn send_with_mut<F>(self, args: &Args, text: F) -> Result<i32, ArgError>
+    where
+        F: FnOnce(&mut Value) -> String,
+    {
+        let mut body = match rpc::call(self.method, &Value::Object(self.params), self.timeout_ms) {
             Ok(reply) => reply,
             Err(error) => {
                 if args.json {
@@ -204,7 +212,7 @@ impl<'a> Call<'a> {
         }
         // 统一先执行渲染闭包：其中可能有必须发生的副作用（如 screenshot 写盘），
         // 不能因为 --json 就跳过（2026-12-02：screenshot --json 不落盘的缺陷）。
-        let display = text(&body);
+        let display = text(&mut body);
         if args.json {
             if let Some(subcommand) = self.subcommand {
                 output::emit_list_success(self.command, subcommand, &body, None);

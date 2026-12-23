@@ -1,0 +1,2929 @@
+{
+  "schema": "bridge.arg-contract-cases/1",
+  "source": "cli/ (Node CLI 0.4.6)",
+  "capture": "isolated BB_HOME; BB_AUTO_START=0; BB_NO_PROBE=1; no DSH_SESSION_ID; every case run with --json and without",
+  "cases": [
+    {
+      "name": "session start --share 缺 --tab",
+      "args": [
+        "session",
+        "start",
+        "--share"
+      ],
+      "command": "session",
+      "code": "E_ARG_REQUIRES",
+      "message": "`--share` 需要同时提供 `--tab`",
+      "hint": "共享已有标签页需要 --tab <tabId>。",
+      "usage": "bridge session start [--browser <id|名字|edge|chrome>] [--tab <tabId>] [--share] [--control open|exclusive] [--focus|--no-focus] [--incognito] [--request-id <token>] [--agent-name <名字>] [--project <名字>] [--controller-color #rrggbb] [--scope <名字>] [--allow-domains a,b] [--deny-domains x,y] [--min-interval 300ms] [--dry-run]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "session start --project 缺 --agent-name",
+      "args": [
+        "session",
+        "start",
+        "--project",
+        "p1"
+      ],
+      "command": "session",
+      "code": "E_ARG_REQUIRES",
+      "message": "`--project` / `--controller-color` 需要同时提供 `--agent-name`",
+      "hint": "补上 --agent-name <名字>，或删掉 --project/--controller-color。",
+      "usage": "bridge session start [--browser <id|名字|edge|chrome>] [--tab <tabId>] [--share] [--control open|exclusive] [--focus|--no-focus] [--incognito] [--request-id <token>] [--agent-name <名字>] [--project <名字>] [--controller-color #rrggbb] [--scope <名字>] [--allow-domains a,b] [--deny-domains x,y] [--min-interval 300ms] [--dry-run]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "session start --focus/--no-focus 互斥",
+      "args": [
+        "session",
+        "start",
+        "--focus",
+        "--no-focus"
+      ],
+      "command": "session",
+      "code": "E_ARG_CONFLICT",
+      "message": "以下参数互斥，只能给一个：`--focus`、`--no-focus`",
+      "hint": "--focus 与 --no-focus 互斥。\n  用法：bridge session start [--browser <id|名字|edge|chrome>] [--tab <tabId>] [--share] [--control open|exclusive] [--focus|--no-focus] [--incognito] [--request-id <token>] [--agent-name <名字>] [--project <名字>] [--controller-color #rrggbb] [--scope <名字>] [--allow-domains a,b] [--deny-domains x,y] [--min-interval 300ms] [--dry-run]",
+      "usage": "bridge session start [--browser <id|名字|edge|chrome>] [--tab <tabId>] [--share] [--control open|exclusive] [--focus|--no-focus] [--incognito] [--request-id <token>] [--agent-name <名字>] [--project <名字>] [--controller-color #rrggbb] [--scope <名字>] [--allow-domains a,b] [--deny-domains x,y] [--min-interval 300ms] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "session start --tab 0 越界",
+      "args": [
+        "session",
+        "start",
+        "--tab",
+        "0"
+      ],
+      "command": "session",
+      "code": "E_ARG_RANGE",
+      "message": "`--tab` 需要 ≥1 的 tabId，收到 0",
+      "hint": "tabId 取自 bridge tab list 或 session start 的结果。\n  用法：bridge session start [--browser <id|名字|edge|chrome>] [--tab <tabId>] [--share] [--control open|exclusive] [--focus|--no-focus] [--incognito] [--request-id <token>] [--agent-name <名字>] [--project <名字>] [--controller-color #rrggbb] [--scope <名字>] [--allow-domains a,b] [--deny-domains x,y] [--min-interval 300ms] [--dry-run]",
+      "usage": "bridge session start [--browser <id|名字|edge|chrome>] [--tab <tabId>] [--share] [--control open|exclusive] [--focus|--no-focus] [--incognito] [--request-id <token>] [--agent-name <名字>] [--project <名字>] [--controller-color #rrggbb] [--scope <名字>] [--allow-domains a,b] [--deny-domains x,y] [--min-interval 300ms] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "session start --control 非法枚举",
+      "args": [
+        "session",
+        "start",
+        "--control",
+        "shared"
+      ],
+      "command": "session",
+      "code": "E_ARG_ENUM",
+      "message": "`--control` 只支持 open|exclusive，收到 \"shared\"",
+      "hint": "改成 open / exclusive 之一。\n  用法：bridge session start [--browser <id|名字|edge|chrome>] [--tab <tabId>] [--share] [--control open|exclusive] [--focus|--no-focus] [--incognito] [--request-id <token>] [--agent-name <名字>] [--project <名字>] [--controller-color #rrggbb] [--scope <名字>] [--allow-domains a,b] [--deny-domains x,y] [--min-interval 300ms] [--dry-run]",
+      "usage": "bridge session start [--browser <id|名字|edge|chrome>] [--tab <tabId>] [--share] [--control open|exclusive] [--focus|--no-focus] [--incognito] [--request-id <token>] [--agent-name <名字>] [--project <名字>] [--controller-color #rrggbb] [--scope <名字>] [--allow-domains a,b] [--deny-domains x,y] [--min-interval 300ms] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "session start --min-interval 非法时长",
+      "args": [
+        "session",
+        "start",
+        "--min-interval",
+        "5x"
+      ],
+      "command": "session",
+      "code": "E_ARG_TYPE",
+      "message": "`--min-interval` 时间格式非法：时间格式应为 500ms / 20s / 2m / 1h / 30d，收到 \"5x\"",
+      "hint": "用 500ms / 20s / 2m / 1h / 30d 这类写法。\n  用法：bridge session start [--browser <id|名字|edge|chrome>] [--tab <tabId>] [--share] [--control open|exclusive] [--focus|--no-focus] [--incognito] [--request-id <token>] [--agent-name <名字>] [--project <名字>] [--controller-color #rrggbb] [--scope <名字>] [--allow-domains a,b] [--deny-domains x,y] [--min-interval 300ms] [--dry-run]",
+      "usage": "bridge session start [--browser <id|名字|edge|chrome>] [--tab <tabId>] [--share] [--control open|exclusive] [--focus|--no-focus] [--incognito] [--request-id <token>] [--agent-name <名字>] [--project <名字>] [--controller-color #rrggbb] [--scope <名字>] [--allow-domains a,b] [--deny-domains x,y] [--min-interval 300ms] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "session stop 缺 id 与 --all",
+      "args": [
+        "session",
+        "stop"
+      ],
+      "command": "session",
+      "code": "E_ARG_MISSING",
+      "message": "缺少要停止的会话",
+      "hint": "补上 <sessionId> 或 --session <id>（bridge session list 可查）；只有一个会话时可省略。\n  用法：bridge session stop <sessionId> [--keep] | bridge session stop --all [--keep]",
+      "usage": "bridge session stop <sessionId> [--keep] | bridge session stop --all [--keep]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "session stop --all 与位置 id 同时给",
+      "args": [
+        "session",
+        "stop",
+        "--all",
+        "abcd"
+      ],
+      "command": "session",
+      "code": "E_ARG_CONFLICT",
+      "message": "--all 不能再指定 <sessionId>",
+      "hint": "去掉位置参数，或去掉 --all 只停一个会话。",
+      "usage": "bridge session stop <sessionId> [--keep] | bridge session stop --all [--keep]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "session rebind 缺 --tab",
+      "args": [
+        "session",
+        "rebind",
+        "abcd"
+      ],
+      "command": "session",
+      "code": "E_ARG_MISSING",
+      "message": "session rebind 需要 --tab <tabId>",
+      "hint": "用法：bridge session rebind <sessionId> --tab <tabId> [--release-old]",
+      "usage": "bridge session rebind <sessionId> --tab <tabId> [--release-old]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "session claim-control --lease 非时长",
+      "args": [
+        "session",
+        "claim-control",
+        "abcd",
+        "--lease",
+        "soon"
+      ],
+      "command": "session",
+      "code": "E_ARG_TYPE",
+      "message": "`--lease` 时间格式非法：时间格式应为 500ms / 20s / 2m / 1h / 30d，收到 \"soon\"",
+      "hint": "用 500ms / 20s / 2m / 1h / 30d 这类写法。\n  用法：bridge session claim-control <sessionId> [--lease 60s] [--expect-epoch N]",
+      "usage": "bridge session claim-control <sessionId> [--lease 60s] [--expect-epoch N]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "session control --mode 非法",
+      "args": [
+        "session",
+        "control",
+        "abcd",
+        "--mode",
+        "solo"
+      ],
+      "command": "session",
+      "code": "E_ARG_ENUM",
+      "message": "`--mode` 只支持 open|exclusive，收到 \"solo\"",
+      "hint": "改成 open / exclusive 之一。\n  用法：bridge session control <sessionId> [--mode open|exclusive]",
+      "usage": "bridge session control <sessionId> [--mode open|exclusive]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "session handoff --to 指向自己",
+      "args": [
+        "session",
+        "handoff",
+        "abcd",
+        "--to",
+        "abcd"
+      ],
+      "command": "session",
+      "code": "E_ARG_CONFLICT",
+      "message": "handoff 的来源与目标会话相同",
+      "hint": "--to 必须是同一 tab 上的另一个会话（bridge session list 可查）。",
+      "usage": "bridge session handoff <sessionId> --to <targetSessionId> [--lease 60s] [--expect-epoch N]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "session list 不允许 --tab",
+      "args": [
+        "session",
+        "list",
+        "--tab",
+        "3"
+      ],
+      "command": "session",
+      "code": "E_UNKNOWN_FLAG",
+      "message": "`--tab` 不是 bridge bridge session list 支持的参数",
+      "hint": "去掉 `--tab`，或换用 bridge help session 查看该命令支持的参数。\n  可用参数：--dry-run --help --json --port --quiet --timeout --verbose",
+      "usage": "bridge session list [--json]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "tab close 非整数 tabId",
+      "args": [
+        "tab",
+        "close",
+        "abc"
+      ],
+      "command": "tab",
+      "code": "E_ARG_TYPE",
+      "message": "<tabId> 需要整数 tabId，收到 \"abc\"",
+      "hint": "tabId 取自 bridge tab list；别名请先 tab alias。\n  用法：bridge tab close <tabId>",
+      "usage": "bridge tab close <tabId>",
+      "humanUsageLine": false
+    },
+    {
+      "name": "tab list 不允许 --limit",
+      "args": [
+        "tab",
+        "list",
+        "--limit",
+        "5"
+      ],
+      "command": "tab",
+      "code": "E_UNKNOWN_FLAG",
+      "message": "`--limit` 不是 bridge bridge tab list 支持的参数",
+      "hint": "去掉 `--limit`，或换用 bridge help tab 查看该命令支持的参数。\n  可用参数：--browser --dry-run --help --json --port --quiet --scope --session --session-scope --timeout --verbose",
+      "usage": "bridge tab list [--scope agent|user|all] [--json]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "tab move 缺 --to-window",
+      "args": [
+        "tab",
+        "move",
+        "12"
+      ],
+      "command": "tab",
+      "code": "E_ARG_MISSING",
+      "message": "tab move 需要 --to-window <windowId>",
+      "hint": "窗口 id 来自 bridge tab list / session start 的 windowId。",
+      "usage": "bridge tab move <tabId> --to-window <windowId>",
+      "humanUsageLine": true
+    },
+    {
+      "name": "tab move --to-window 非整数",
+      "args": [
+        "tab",
+        "move",
+        "12",
+        "--to-window",
+        "x"
+      ],
+      "command": "tab",
+      "code": "E_ARG_TYPE",
+      "message": "`--to-window` 需要整数，收到 \"x\"",
+      "hint": "例如 --to-window 3。\n  用法：bridge tab move <tabId> --to-window <windowId>",
+      "usage": "bridge tab move <tabId> --to-window <windowId>",
+      "humanUsageLine": false
+    },
+    {
+      "name": "tab policy 没有任何策略开关",
+      "args": [
+        "tab",
+        "policy",
+        "12"
+      ],
+      "command": "tab",
+      "code": "E_ARG_MISSING",
+      "message": "tab policy 至少需要 --read-only / --keep-open / --allow-origins / --clear 之一",
+      "hint": "只查策略请用 bridge tab list --json（control 字段）；设置策略至少给一个开关。",
+      "usage": "bridge tab policy <tabId> [--read-only] [--keep-open] [--allow-origins a,b] [--clear]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "tab cleanup --idle-ms 非法时长",
+      "args": [
+        "tab",
+        "cleanup",
+        "--idle-ms",
+        "10x"
+      ],
+      "command": "tab",
+      "code": "E_ARG_TYPE",
+      "message": "`--idle-ms` 时间格式非法：时间格式应为 500ms / 20s / 2m / 1h / 30d，收到 \"10x\"",
+      "hint": "用 500ms / 20s / 2m / 1h / 30d 这类写法。\n  用法：bridge tab cleanup [--idle-ms 10m] [--dry-run] [--yes]",
+      "usage": "bridge tab cleanup [--idle-ms 10m] [--dry-run] [--yes]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "plan --steps 为空数组",
+      "args": [
+        "plan",
+        "--steps",
+        "[]"
+      ],
+      "command": "plan",
+      "code": "E_ARG_TYPE",
+      "message": "--steps 需要非空数组",
+      "hint": "示例：--steps '[{\"method\":\"click\",\"params\":{\"selector\":\"#a\"}}]'。",
+      "usage": "bridge plan --steps <json>",
+      "humanUsageLine": true
+    },
+    {
+      "name": "plan --steps 非 JSON",
+      "args": [
+        "plan",
+        "--steps",
+        "not-json"
+      ],
+      "command": "plan",
+      "code": "E_ARG_TYPE",
+      "message": "`--steps` 不是合法 JSON：Unexpected token 'o', \"not-json\" is not valid JSON",
+      "hint": "用单引号包住 JSON：--steps '[...]'。",
+      "usage": "bridge plan [--max-tokens N] [--until-visible <selector>] [--wait-timeout-ms N] [--save-full <path>] [--fast] (--steps <json> | --steps-file <json> | --stdin | -- <动作...>)",
+      "humanUsageLine": true
+    },
+    {
+      "name": "plan 同时给 --steps/--steps-file",
+      "args": [
+        "plan",
+        "--steps",
+        "[]",
+        "--steps-file",
+        "p.json"
+      ],
+      "command": "plan",
+      "code": "E_ARG_REQUIRES",
+      "message": "plan 需要 --steps / --steps-file / --stdin / -- <动作...> 四选一",
+      "hint": "内联 JSON：bridge plan --steps '[{\"method\":\"click\",\"params\":{\"selector\":\"#a\"}}]'；简洁动作：bridge plan -- fill @e1 \"Ada\" click @e2；脚本：bridge plan --stdin。",
+      "usage": "bridge plan [--max-tokens N] [--until-visible <selector>] [--wait-timeout-ms N] [--save-full <path>] [--fast] (--steps <json> | --steps-file <json> | --stdin | -- <动作...>)",
+      "humanUsageLine": true
+    },
+    {
+      "name": "plan 不允许 --grep",
+      "args": [
+        "plan",
+        "--steps",
+        "[{\"method\":\"click\"}]",
+        "--grep",
+        "x"
+      ],
+      "command": "plan",
+      "code": "E_UNKNOWN_FLAG",
+      "message": "`--grep` 不是 bridge bridge plan 支持的参数",
+      "hint": "去掉 `--grep`，或换用 bridge help plan 查看该命令支持的参数。\n  可用参数：--context --depends-on --dry-run --expect --fast --focus --help --json --max-tokens --node-scope --observation --port --quiet --save-full --session --session-scope --settle --stdin --steps --steps-file --tab-id --timeout --until-visible --verbose --wait-timeout --wait-timeout-ms",
+      "usage": "bridge plan [--max-tokens N] [--until-visible <selector>] [--wait-timeout-ms N] [--save-full <path>] [--fast] (--steps <json> | --steps-file <json> | --stdin | -- <动作...>)",
+      "humanUsageLine": true
+    },
+    {
+      "name": "recipe approve 缺 --confirm-human",
+      "args": [
+        "recipe",
+        "approve",
+        "x"
+      ],
+      "command": "recipe",
+      "code": "E_HUMAN_GATE",
+      "message": "recipe approve 只能由人类执行：请加 --confirm-human",
+      "hint": "先 bridge recipe show <name> 人工看过步骤，再 bridge recipe approve <name> --confirm-human。",
+      "usage": "bridge recipe approve <name> --confirm-human [--by <名字>]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "recipe save 缺 --file",
+      "args": [
+        "recipe",
+        "save",
+        "x"
+      ],
+      "command": "recipe",
+      "code": "E_ARG_MISSING",
+      "message": "recipe save 需要 --file <json>",
+      "hint": "例如 bridge recipe save checkout --file recipe.json。",
+      "usage": "bridge recipe save <name> --file <recipe.json>",
+      "humanUsageLine": true
+    },
+    {
+      "name": "recipe run 缺名字",
+      "args": [
+        "recipe",
+        "run"
+      ],
+      "command": "recipe",
+      "code": "E_ARG_MISSING",
+      "message": "缺少参数 <name>",
+      "hint": "按用法补上位置参数；bridge help recipe 有示例。\n  用法：bridge recipe run <name> [--param k=v ...] [--session <id>]",
+      "usage": "bridge recipe run <name> [--param k=v ...] [--session <id>]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "open --observe 缺 URL",
+      "args": [
+        "open",
+        "--observe"
+      ],
+      "command": "open",
+      "code": "E_ARG_REQUIRES",
+      "message": "--observe 需要 URL：bridge open <url> --observe",
+      "hint": "补上 URL（例如 bridge open https://example.com/ --observe）。",
+      "usage": "bridge open [url] [--observe] [--wait-for <文本>] [--wait-not <文本>] [--timeout-ms N] [--wait-until load|domcontentloaded|commit] [--reuse-window] [--snapshot] [--browser <id|名字>] [--focus] [--incognito] [--scope <名字>] [--agent-name <名字>] [--max-tokens N] [--full] [--compact]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "open 非 http(s) URL",
+      "args": [
+        "open",
+        "ftp://example.com/"
+      ],
+      "command": "open",
+      "code": "E_ARG_TYPE",
+      "message": "`--[url]` 需要 http/https/file/about URL，收到 \"ftp://example.com/\"",
+      "hint": "例如 --[url] https://example.com/。\n  用法：bridge open [url] [--observe] [--wait-for <文本>] [--wait-not <文本>] [--timeout-ms N] [--wait-until load|domcontentloaded|commit] [--reuse-window] [--snapshot] [--browser <id|名字>] [--focus] [--incognito] [--scope <名字>] [--agent-name <名字>] [--max-tokens N] [--full] [--compact]",
+      "usage": "bridge open [url] [--observe] [--wait-for <文本>] [--wait-not <文本>] [--timeout-ms N] [--wait-until load|domcontentloaded|commit] [--reuse-window] [--snapshot] [--browser <id|名字>] [--focus] [--incognito] [--scope <名字>] [--agent-name <名字>] [--max-tokens N] [--full] [--compact]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "open 多余位置参数",
+      "args": [
+        "open",
+        "https://a.example/",
+        "https://b.example/"
+      ],
+      "command": "open",
+      "code": "E_ARG_UNEXPECTED",
+      "message": "多余的参数：https://b.example/",
+      "hint": "该子命令最多接受 1 个位置参数。\n  用法：bridge open [url] [--observe] [--wait-for <文本>] [--wait-not <文本>] [--timeout-ms N] [--wait-until load|domcontentloaded|commit] [--reuse-window] [--snapshot] [--browser <id|名字>] [--focus] [--incognito] [--scope <名字>] [--agent-name <名字>] [--max-tokens N] [--full] [--compact]",
+      "usage": "bridge open [url] [--observe] [--wait-for <文本>] [--wait-not <文本>] [--timeout-ms N] [--wait-until load|domcontentloaded|commit] [--reuse-window] [--snapshot] [--browser <id|名字>] [--focus] [--incognito] [--scope <名字>] [--agent-name <名字>] [--max-tokens N] [--full] [--compact]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "open 不允许 --session",
+      "args": [
+        "open",
+        "https://a.example/",
+        "--session",
+        "abcd"
+      ],
+      "command": "open",
+      "code": "E_ARG_CONFLICT",
+      "message": "open 不能带 --session（它会新建会话）",
+      "hint": "已有会话请直接 bridge navigate <url> --session <id>。",
+      "usage": "bridge open [url] [--observe] [--wait-for <文本>] [--wait-not <文本>] [--timeout-ms N] [--wait-until load|domcontentloaded|commit] [--reuse-window] [--snapshot] [--browser <id|名字>] [--focus] [--incognito] [--scope <名字>] [--agent-name <名字>] [--max-tokens N] [--full] [--compact]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "extract --format 非法枚举",
+      "args": [
+        "extract",
+        "--format",
+        "xml"
+      ],
+      "command": "extract",
+      "code": "E_ARG_ENUM",
+      "message": "`--format` 只支持 json|csv，收到 \"xml\"",
+      "hint": "改成 json / csv 之一。\n  用法：bridge extract [<ref|selector>] [--format json|csv --out <path>] [--max-rows N] [--max-bytes N] [--max-cells N] [--cursor <token>] [--expect-revision N] [--full]",
+      "usage": "bridge extract [<ref|selector>] [--format json|csv --out <path>] [--max-rows N] [--max-bytes N] [--max-cells N] [--cursor <token>] [--expect-revision N] [--full]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "extract --format csv 缺 --out",
+      "args": [
+        "extract",
+        "--format",
+        "csv"
+      ],
+      "command": "extract",
+      "code": "E_ARG_REQUIRES",
+      "message": "--format csv 需要 --out <path>",
+      "hint": "例如 bridge extract --selector table --format csv --out people.csv。",
+      "usage": "bridge extract [<ref|selector>] [--format json|csv --out <path>] [--max-rows N] [--max-bytes N] [--max-cells N] [--cursor <token>] [--expect-revision N] [--full]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "extract --csv-safe 非 csv",
+      "args": [
+        "extract",
+        "--csv-safe"
+      ],
+      "command": "extract",
+      "code": "E_ARG_REQUIRES",
+      "message": "--csv-safe 只在 --format csv 下生效",
+      "hint": "加上 --format csv --out <path>，或删掉 --csv-safe。",
+      "usage": "bridge extract [<ref|selector>] [--format json|csv --out <path>] [--max-rows N] [--max-bytes N] [--max-cells N] [--cursor <token>] [--expect-revision N] [--full]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "extract discover 不接受 --out",
+      "args": [
+        "extract",
+        "discover",
+        "--out",
+        "x.csv"
+      ],
+      "command": "extract",
+      "code": "E_ARG_CONFLICT",
+      "message": "这些参数不能一起使用：`--out`",
+      "hint": "discover 只列候选；导出请用 bridge extract --target <id>。",
+      "usage": "bridge extract discover [--max-targets N] [--preview-columns N] [--full]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "extract table 缺目标",
+      "args": [
+        "extract",
+        "table"
+      ],
+      "command": "extract",
+      "code": "E_ARG_MISSING",
+      "message": "缺少目标：<ref|selector> 或 --ref/--selector/--text/--stable-ref",
+      "hint": "先 bridge observe 拿 @eN，再 bridge extract table @eN；也可以直接给 CSS selector。",
+      "usage": "bridge extract table --target <id> | --selector <css> | --ref @eN [--max-rows N] [--format json|csv --out <path>] [--full]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "extract list --fields-json 非 JSON",
+      "args": [
+        "extract",
+        "list",
+        "--selector",
+        "#x",
+        "--fields-json",
+        "nope"
+      ],
+      "command": "extract",
+      "code": "E_ARG_TYPE",
+      "message": "`--fields-json` 不是合法 JSON：Unexpected token 'o', \"nope\" is not valid JSON",
+      "hint": "用单引号包住 JSON：--fields-json '[...]'。",
+      "usage": "bridge extract list --selector <css> [--item-selector <css>] [--fields-json <json>] [--max-rows N] [--full]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "wait-for-element 缺目标",
+      "args": [
+        "wait-for-element"
+      ],
+      "command": "wait-for-element",
+      "code": "E_ARG_MISSING",
+      "message": "缺少目标：<ref|selector> 或 --ref/--selector/--text/--stable-ref",
+      "hint": "先 bridge observe 拿 @eN，再 bridge wait-for-element @eN；也可以直接给 CSS selector。",
+      "usage": "bridge wait-for-element <selector|@ref> [--state visible|hidden|attached|detached] [--timeout 20s] [--operation-id <id>]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "wait-for-element --state 非法",
+      "args": [
+        "wait-for-element",
+        "#x",
+        "--state",
+        "solid"
+      ],
+      "command": "wait-for-element",
+      "code": "E_ARG_ENUM",
+      "message": "`--state` 只支持 visible|hidden|attached|detached，收到 \"solid\"",
+      "hint": "改成 visible / hidden / attached / detached 之一。\n  用法：bridge wait-for-element <selector|@ref> [--state visible|hidden|attached|detached] [--timeout 20s] [--operation-id <id>]",
+      "usage": "bridge wait-for-element <selector|@ref> [--state visible|hidden|attached|detached] [--timeout 20s] [--operation-id <id>]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "wait-for-element 位置目标与 --ref 冲突",
+      "args": [
+        "wait-for-element",
+        "#x",
+        "--ref",
+        "@e1"
+      ],
+      "command": "wait-for-element",
+      "code": "E_ARG_CONFLICT",
+      "message": "位置参数目标与 --ref 不能同时给",
+      "hint": "二选一：位置参数 <ref|selector> 或 --ref/--selector/--text/--stable-ref。",
+      "usage": "bridge wait-for-element <selector|@ref> [--state visible|hidden|attached|detached] [--timeout 20s] [--operation-id <id>]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "wait-for-navigation --wait-until 非法",
+      "args": [
+        "wait-for-navigation",
+        "--wait-until",
+        "paint"
+      ],
+      "command": "wait-for-navigation",
+      "code": "E_ARG_ENUM",
+      "message": "`--wait-until` 只支持 load|domcontentloaded|networkidle|commit，收到 \"paint\"",
+      "hint": "改成 load / domcontentloaded / networkidle / commit 之一。\n  用法：bridge wait-for-navigation [--wait-until load|domcontentloaded|networkidle|commit] [--timeout 30s]",
+      "usage": "bridge wait-for-navigation [--wait-until load|domcontentloaded|networkidle|commit] [--timeout 30s]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "view 文件模式不接受 --grep",
+      "args": [
+        "view",
+        "notes.txt",
+        "--grep",
+        "x"
+      ],
+      "command": "view",
+      "code": "E_ARG_CONFLICT",
+      "message": "这些参数不能一起使用：`--grep`",
+      "hint": "文件模式用 --find/--start-line/--line-count；--grep/--offset/--limit 用于观察缓存模式。",
+      "usage": "bridge view [--grep <文本>] [--offset N] [--limit N] | bridge view <file> [--find <文本>] [--start-line N] [--line-count N]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "session 未知子命令",
+      "args": [
+        "session",
+        "frobnicate"
+      ],
+      "command": "session",
+      "code": "E_BAD_SUBCOMMAND",
+      "message": "bridge session 没有子命令 \"frobnicate\"",
+      "hint": "可用子命令：start|prepare|claim|cancel|request|stop|run-log|pause|resume|rebind|list|control|claim-control|release-control|handoff。用 bridge help session 查看用法。",
+      "usage": "bridge session <子命令>",
+      "humanUsageLine": true
+    },
+    {
+      "name": "tab 缺子命令",
+      "args": [
+        "tab"
+      ],
+      "command": "tab",
+      "code": "E_BAD_SUBCOMMAND",
+      "message": "bridge tab 需要子命令：list|new|close|select|move|borrow|return|cleanup|alias|aliases|policy",
+      "hint": "用法：bridge tab <子命令>；用 bridge help tab 查看每个子命令的参数。",
+      "usage": "bridge tab <子命令>",
+      "humanUsageLine": false
+    },
+    {
+      "name": "video start 不接受 --ref",
+      "args": [
+        "video",
+        "start",
+        "--ref",
+        "@e1"
+      ],
+      "command": "video",
+      "code": "E_UNKNOWN_FLAG",
+      "message": "`--ref` 不是 bridge bridge video start 支持的参数",
+      "hint": "去掉 `--ref`，或换用 bridge help video 查看该命令支持的参数。\n  可用参数：--dry-run --duration --encoder --force-frames --help --json --port --quality --quiet --session --session-scope --timeout --verbose",
+      "usage": "bridge video start [--duration 60s] [--quality <档位>] [--encoder <名字>] [--force-frames] [--session <id>] [--dry-run]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "video save 缺 --out",
+      "args": [
+        "video",
+        "save",
+        "rec-1"
+      ],
+      "command": "video",
+      "code": "E_ARG_MISSING",
+      "message": "video save 需要 --out <file>",
+      "hint": "例如 bridge video save rec-a1b2 --out demo.webm。",
+      "usage": "bridge video save <recordingId> --out <file> [--overwrite] [--session <id>] [--dry-run]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "video split --parts 0 越界",
+      "args": [
+        "video",
+        "split",
+        "f.webm",
+        "--out-dir",
+        "d",
+        "--parts",
+        "0"
+      ],
+      "command": "video",
+      "code": "E_ARG_RANGE",
+      "message": "`--parts` 必须 >= 1，收到 0",
+      "hint": "按范围给值。\n  用法：bridge video split <file> --out-dir <dir> [--parts 2] [--dry-run]",
+      "usage": "bridge video split <file> --out-dir <dir> [--parts 2] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "video 未知子命令",
+      "args": [
+        "video",
+        "frobnicate"
+      ],
+      "command": "video",
+      "code": "E_BAD_SUBCOMMAND",
+      "message": "bridge video 没有子命令 \"frobnicate\"",
+      "hint": "可用子命令：start|stop|status|save|verify|durability|list|prune|discard|recover|info|merge|split|trim。用 bridge help video 查看用法。",
+      "usage": "bridge video <子命令>",
+      "humanUsageLine": true
+    },
+    {
+      "name": "longshot recover 缺 --out",
+      "args": [
+        "longshot",
+        "recover",
+        "ls-1"
+      ],
+      "command": "longshot",
+      "code": "E_ARG_MISSING",
+      "message": "longshot recover 需要 --out <file>",
+      "hint": "例如 bridge longshot recover ls-a1b2 --out shot.png。",
+      "usage": "bridge longshot recover <longshotId> --out <file> [--session <id>] [--dry-run]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "record start 不接受 --limit",
+      "args": [
+        "record",
+        "start",
+        "--limit",
+        "3"
+      ],
+      "command": "record",
+      "code": "E_UNKNOWN_FLAG",
+      "message": "`--limit` 不是 bridge bridge record start 支持的参数",
+      "hint": "去掉 `--limit`，或换用 bridge help record 查看该命令支持的参数。\n  可用参数：--blocking --dry-run --help --include-agent --json --max-page-tokens --out --port --purpose --quiet --redact-values --screenshots --session --session-scope --timeout --trace-version --url --verbose",
+      "usage": "bridge record start [--screenshots] [--include-agent] [--blocking] [--out <dir>] [--url <url>] [--purpose <text>] [--redact-values] [--max-page-tokens N] [--trace-version 2|3] [--session <id>] [--dry-run]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "trace view 缺文件",
+      "args": [
+        "trace",
+        "view"
+      ],
+      "command": "trace",
+      "code": "E_ARG_MISSING",
+      "message": "trace view 需要 <trace.json>",
+      "hint": "例如 bridge trace view trace.json。",
+      "usage": "bridge trace view <trace.json> [--debug <archive.json>] [--out <viewer.html>] [--limit N] [--max-bytes N] [--max-chars N] [--dry-run]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "trace diff 只有一个文件",
+      "args": [
+        "trace",
+        "diff",
+        "a.json"
+      ],
+      "command": "trace",
+      "code": "E_ARG_MISSING",
+      "message": "缺少参数 <head.json>",
+      "hint": "按用法补上位置参数；bridge help trace 有示例。\n  用法：bridge trace diff <base.json> <head.json> [--limit 10] [--dry-run]",
+      "usage": "bridge trace diff <base.json> <head.json> [--limit 10] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "debug requests --kind 非法",
+      "args": [
+        "debug",
+        "requests",
+        "--kind",
+        "nope"
+      ],
+      "command": "debug",
+      "code": "E_ARG_ENUM",
+      "message": "`--kind` 只支持 all|business|resource|extension，收到 \"nope\"",
+      "hint": "改成 all / business / resource / extension 之一。\n  用法：bridge debug requests [--filter <子串>] [--method GET] [--status 200] [--kind all|business|resource|extension] [--state all|pending|complete|failed] [--resource-type <t>] [--offset N] [--limit N] [--since N] [--fields a,b] [--full] [--out <file>] [--overwrite] [--session <id>] [--dry-run]",
+      "usage": "bridge debug requests [--filter <子串>] [--method GET] [--status 200] [--kind all|business|resource|extension] [--state all|pending|complete|failed] [--resource-type <t>] [--offset N] [--limit N] [--since N] [--fields a,b] [--full] [--out <file>] [--overwrite] [--session <id>] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "debug requests --status 越界",
+      "args": [
+        "debug",
+        "requests",
+        "--status",
+        "999"
+      ],
+      "command": "debug",
+      "code": "E_ARG_RANGE",
+      "message": "`--status` 必须 <= 599，收到 999",
+      "hint": "按范围给值。\n  用法：bridge debug requests [--filter <子串>] [--method GET] [--status 200] [--kind all|business|resource|extension] [--state all|pending|complete|failed] [--resource-type <t>] [--offset N] [--limit N] [--since N] [--fields a,b] [--full] [--out <file>] [--overwrite] [--session <id>] [--dry-run]",
+      "usage": "bridge debug requests [--filter <子串>] [--method GET] [--status 200] [--kind all|business|resource|extension] [--state all|pending|complete|failed] [--resource-type <t>] [--offset N] [--limit N] [--since N] [--fields a,b] [--full] [--out <file>] [--overwrite] [--session <id>] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "debug request 非整数 id",
+      "args": [
+        "debug",
+        "request",
+        "abc"
+      ],
+      "command": "debug",
+      "code": "E_ARG_TYPE",
+      "message": "<id> 需要整数，收到 \"abc\"",
+      "hint": "按用法给整数。\n  用法：bridge debug request <id> [--part all|headers|timing|request|response|metadata] [--pointer <jsonPointer>] [--max-chars N] [--offset N] [--session <id>] [--dry-run]",
+      "usage": "bridge debug request <id> [--part all|headers|timing|request|response|metadata] [--pointer <jsonPointer>] [--max-chars N] [--offset N] [--session <id>] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "debug rule_add --rule/--rule-file 互斥",
+      "args": [
+        "debug",
+        "rule_add",
+        "--rule",
+        "{\"a\":1}",
+        "--rule-file",
+        "r.json"
+      ],
+      "command": "debug",
+      "code": "E_ARG_CONFLICT",
+      "message": "--rule 与 --rule-file 只能给一个",
+      "hint": "内联用 --rule '<json>'，文件用 --rule-file <file>。",
+      "usage": "bridge debug rule_add --rule '<json>' | --rule-file <file> [--session <id>] [--dry-run]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "debug query 缺 --file/--dir",
+      "args": [
+        "debug",
+        "query"
+      ],
+      "command": "debug",
+      "code": "E_ARG_MISSING",
+      "message": "debug query 需要 --file <archive.json> 或 --dir <dir>",
+      "hint": "例如 bridge debug query --file debug-export.json --filter /api/。",
+      "usage": "bridge debug query --file <archive.json> | --dir <dir> [--filter <子串>] [--method GET] [--status 200] [--kind all|business|resource|extension] [--min-duration N] [--limit N] [--dry-run]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "debug archive 缺 --output",
+      "args": [
+        "debug",
+        "archive"
+      ],
+      "command": "debug",
+      "code": "E_ARG_MISSING",
+      "message": "bridge debug archive 需要 --output <file>",
+      "hint": "用法：bridge debug archive --output <file> [--name <id>] [--max-requests N] [--max-console N] [--max-bytes N] [--session <id>] [--dry-run]",
+      "usage": "bridge debug archive --output <file> [--name <id>] [--max-requests N] [--max-console N] [--max-bytes N] [--session <id>] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "debug 缺子命令",
+      "args": [
+        "debug"
+      ],
+      "command": "debug",
+      "code": "E_BAD_SUBCOMMAND",
+      "message": "bridge debug 需要子命令：start|stop|status|requests|request|console|pages|performance|aggregate|duplicates|coverage|capabilities|pinned|pin|unpin|activity|operations|operation|journal|history|har|har-import|ws|export|archive|archives|query|evidence|analyze|rule_add|rule_list|rule_enable|rule_disable|rule_remove|rule_clear|rule_export|rule_import|fetch_probe|replay",
+      "hint": "用法：bridge debug <子命令>；用 bridge help debug 查看每个子命令的参数。",
+      "usage": "bridge debug <子命令>",
+      "humanUsageLine": false
+    },
+    {
+      "name": "session start --agent-name 空",
+      "args": [
+        "session",
+        "start",
+        "--agent-name",
+        "  "
+      ],
+      "command": "session",
+      "code": "E_ARG_TYPE",
+      "message": "`--agent-name` 需要非空值",
+      "hint": "名字不能为空。\n  用法：bridge session start [--browser <id|名字|edge|chrome>] [--tab <tabId>] [--share] [--control open|exclusive] [--focus|--no-focus] [--incognito] [--request-id <token>] [--agent-name <名字>] [--project <名字>] [--controller-color #rrggbb] [--scope <名字>] [--allow-domains a,b] [--deny-domains x,y] [--min-interval 300ms] [--dry-run]",
+      "usage": "bridge session start [--browser <id|名字|edge|chrome>] [--tab <tabId>] [--share] [--control open|exclusive] [--focus|--no-focus] [--incognito] [--request-id <token>] [--agent-name <名字>] [--project <名字>] [--controller-color #rrggbb] [--scope <名字>] [--allow-domains a,b] [--deny-domains x,y] [--min-interval 300ms] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "session start --agent-name 超长",
+      "args": [
+        "session",
+        "start",
+        "--agent-name",
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      ],
+      "command": "session",
+      "code": "E_ARG_RANGE",
+      "message": "`--agent-name` 最长 80 个字符，收到 81 个",
+      "hint": "缩短到 80 字符以内。\n  用法：bridge session start [--browser <id|名字|edge|chrome>] [--tab <tabId>] [--share] [--control open|exclusive] [--focus|--no-focus] [--incognito] [--request-id <token>] [--agent-name <名字>] [--project <名字>] [--controller-color #rrggbb] [--scope <名字>] [--allow-domains a,b] [--deny-domains x,y] [--min-interval 300ms] [--dry-run]",
+      "usage": "bridge session start [--browser <id|名字|edge|chrome>] [--tab <tabId>] [--share] [--control open|exclusive] [--focus|--no-focus] [--incognito] [--request-id <token>] [--agent-name <名字>] [--project <名字>] [--controller-color #rrggbb] [--scope <名字>] [--allow-domains a,b] [--deny-domains x,y] [--min-interval 300ms] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "session start --controller-color 非法",
+      "args": [
+        "session",
+        "start",
+        "--agent-name",
+        "a",
+        "--controller-color",
+        "red"
+      ],
+      "command": "session",
+      "code": "E_ARG_TYPE",
+      "message": "`--controller-color` 需要 #rrggbb 颜色，收到 \"red\"",
+      "hint": "例如 --controller-color \"#3b82f6\"。\n  用法：bridge session start [--browser <id|名字|edge|chrome>] [--tab <tabId>] [--share] [--control open|exclusive] [--focus|--no-focus] [--incognito] [--request-id <token>] [--agent-name <名字>] [--project <名字>] [--controller-color #rrggbb] [--scope <名字>] [--allow-domains a,b] [--deny-domains x,y] [--min-interval 300ms] [--dry-run]",
+      "usage": "bridge session start [--browser <id|名字|edge|chrome>] [--tab <tabId>] [--share] [--control open|exclusive] [--focus|--no-focus] [--incognito] [--request-id <token>] [--agent-name <名字>] [--project <名字>] [--controller-color #rrggbb] [--scope <名字>] [--allow-domains a,b] [--deny-domains x,y] [--min-interval 300ms] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "session start --browser 空",
+      "args": [
+        "session",
+        "start",
+        "--browser",
+        ""
+      ],
+      "command": "session",
+      "code": "E_ARG_TYPE",
+      "message": "`--browser` 需要非空值",
+      "hint": "按用法给一个具体值。\n  用法：bridge session start [--browser <id|名字|edge|chrome>] [--tab <tabId>] [--share] [--control open|exclusive] [--focus|--no-focus] [--incognito] [--request-id <token>] [--agent-name <名字>] [--project <名字>] [--controller-color #rrggbb] [--scope <名字>] [--allow-domains a,b] [--deny-domains x,y] [--min-interval 300ms] [--dry-run]",
+      "usage": "bridge session start [--browser <id|名字|edge|chrome>] [--tab <tabId>] [--share] [--control open|exclusive] [--focus|--no-focus] [--incognito] [--request-id <token>] [--agent-name <名字>] [--project <名字>] [--controller-color #rrggbb] [--scope <名字>] [--allow-domains a,b] [--deny-domains x,y] [--min-interval 300ms] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "session start --tab 非整数",
+      "args": [
+        "session",
+        "start",
+        "--tab",
+        "abc"
+      ],
+      "command": "session",
+      "code": "E_ARG_TYPE",
+      "message": "`--tab` 需要整数，收到 \"abc\"",
+      "hint": "例如 --tab 3。\n  用法：bridge session start [--browser <id|名字|edge|chrome>] [--tab <tabId>] [--share] [--control open|exclusive] [--focus|--no-focus] [--incognito] [--request-id <token>] [--agent-name <名字>] [--project <名字>] [--controller-color #rrggbb] [--scope <名字>] [--allow-domains a,b] [--deny-domains x,y] [--min-interval 300ms] [--dry-run]",
+      "usage": "bridge session start [--browser <id|名字|edge|chrome>] [--tab <tabId>] [--share] [--control open|exclusive] [--focus|--no-focus] [--incognito] [--request-id <token>] [--agent-name <名字>] [--project <名字>] [--controller-color #rrggbb] [--scope <名字>] [--allow-domains a,b] [--deny-domains x,y] [--min-interval 300ms] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "session start --tab 负数",
+      "args": [
+        "session",
+        "start",
+        "--tab",
+        "-1"
+      ],
+      "command": "session",
+      "code": "E_ARG_RANGE",
+      "message": "`--tab` 需要 ≥1 的 tabId，收到 -1",
+      "hint": "tabId 取自 bridge tab list 或 session start 的结果。\n  用法：bridge session start [--browser <id|名字|edge|chrome>] [--tab <tabId>] [--share] [--control open|exclusive] [--focus|--no-focus] [--incognito] [--request-id <token>] [--agent-name <名字>] [--project <名字>] [--controller-color #rrggbb] [--scope <名字>] [--allow-domains a,b] [--deny-domains x,y] [--min-interval 300ms] [--dry-run]",
+      "usage": "bridge session start [--browser <id|名字|edge|chrome>] [--tab <tabId>] [--share] [--control open|exclusive] [--focus|--no-focus] [--incognito] [--request-id <token>] [--agent-name <名字>] [--project <名字>] [--controller-color #rrggbb] [--scope <名字>] [--allow-domains a,b] [--deny-domains x,y] [--min-interval 300ms] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "session stop --all --session 冲突",
+      "args": [
+        "session",
+        "stop",
+        "--all",
+        "--session",
+        "abcd"
+      ],
+      "command": "session",
+      "code": "E_ARG_CONFLICT",
+      "message": "这些参数不能一起使用：`--session`",
+      "hint": "--all 与指定会话互斥：bridge session stop --all。",
+      "usage": "bridge session stop <sessionId> [--keep] | bridge session stop --all [--keep]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "session stop 位置 id 非法",
+      "args": [
+        "session",
+        "stop",
+        "bad!id"
+      ],
+      "command": "session",
+      "code": "E_ARG_TYPE",
+      "message": "sessionId 只能包含字母/数字/下划线/短横线，收到 \"bad!id\"",
+      "hint": "sessionId 取自 bridge session list。\n  用法：bridge session stop <sessionId> [--keep] | bridge session stop --all [--keep]",
+      "usage": "bridge session stop <sessionId> [--keep] | bridge session stop --all [--keep]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "session handoff --to 非法",
+      "args": [
+        "session",
+        "handoff",
+        "abcd",
+        "--to",
+        "bad id"
+      ],
+      "command": "session",
+      "code": "E_ARG_TYPE",
+      "message": "sessionId 只能包含字母/数字/下划线/短横线，收到 \"bad id\"",
+      "hint": "sessionId 取自 bridge session list。\n  用法：bridge session handoff <sessionId> --to <targetSessionId> [--lease 60s] [--expect-epoch N]",
+      "usage": "bridge session handoff <sessionId> --to <targetSessionId> [--lease 60s] [--expect-epoch N]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "session rebind --tab 0",
+      "args": [
+        "session",
+        "rebind",
+        "abcd",
+        "--tab",
+        "0"
+      ],
+      "command": "session",
+      "code": "E_ARG_RANGE",
+      "message": "`--tab` 需要 ≥1 的 tabId，收到 0",
+      "hint": "tabId 取自 bridge tab list 或 session start 的结果。\n  用法：bridge session rebind <sessionId> --tab <tabId> [--release-old]",
+      "usage": "bridge session rebind <sessionId> --tab <tabId> [--release-old]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "session pause 缺 id",
+      "args": [
+        "session",
+        "pause"
+      ],
+      "command": "session",
+      "code": "E_ARG_MISSING",
+      "message": "缺少会话 id",
+      "hint": "补上 <sessionId> 或 --session <id>（bridge session list 可查）；只有一个会话时可省略。\n  用法：bridge session pause <sessionId> [--reason <文本>]",
+      "usage": "bridge session pause <sessionId> [--reason <文本>]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "session claim-control --expect-epoch 非整数",
+      "args": [
+        "session",
+        "claim-control",
+        "abcd",
+        "--expect-epoch",
+        "x"
+      ],
+      "command": "session",
+      "code": "E_ARG_TYPE",
+      "message": "`--expect-epoch` 需要整数，收到 \"x\"",
+      "hint": "例如 --expect-epoch 3。\n  用法：bridge session claim-control <sessionId> [--lease 60s] [--expect-epoch N]",
+      "usage": "bridge session claim-control <sessionId> [--lease 60s] [--expect-epoch N]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "tab close 0",
+      "args": [
+        "tab",
+        "close",
+        "0"
+      ],
+      "command": "tab",
+      "code": "E_ARG_RANGE",
+      "message": "<tabId> 需要 >= 1，收到 0",
+      "hint": "tabId 从 1 开始。\n  用法：bridge tab close <tabId>",
+      "usage": "bridge tab close <tabId>",
+      "humanUsageLine": false
+    },
+    {
+      "name": "tab new 非 http URL",
+      "args": [
+        "tab",
+        "new",
+        "ftp://example.com/"
+      ],
+      "command": "tab",
+      "code": "E_ARG_TYPE",
+      "message": "`--[url]` 需要 http/https/file/about URL，收到 \"ftp://example.com/\"",
+      "hint": "例如 --[url] https://example.com/。\n  用法：bridge tab new [url] [--focus] [--window] [--read-only] [--allow-origins a,b] [--keep-open] [--group <名字>] [--alias <名字>]",
+      "usage": "bridge tab new [url] [--focus] [--window] [--read-only] [--allow-origins a,b] [--keep-open] [--group <名字>] [--alias <名字>]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "tab borrow 非整数",
+      "args": [
+        "tab",
+        "borrow",
+        "1.5"
+      ],
+      "command": "tab",
+      "code": "E_ARG_TYPE",
+      "message": "<tabId> 需要整数 tabId，收到 \"1.5\"",
+      "hint": "tabId 取自 bridge tab list；别名请先 tab alias。\n  用法：bridge tab borrow <tabId> [--confirmation-timeout 60s]",
+      "usage": "bridge tab borrow <tabId> [--confirmation-timeout 60s]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "tab alias 缺 alias",
+      "args": [
+        "tab",
+        "alias",
+        "12"
+      ],
+      "command": "tab",
+      "code": "E_ARG_MISSING",
+      "message": "缺少参数 <alias>",
+      "hint": "按用法补上位置参数；bridge help tab 有示例。\n  用法：bridge tab alias <tabId> <alias> | bridge tab alias <tabId> --clear <alias>",
+      "usage": "bridge tab alias <tabId> <alias> | bridge tab alias <tabId> --clear <alias>",
+      "humanUsageLine": false
+    },
+    {
+      "name": "tab alias 非法 alias",
+      "args": [
+        "tab",
+        "alias",
+        "12",
+        "bad alias"
+      ],
+      "command": "tab",
+      "code": "E_ARG_TYPE",
+      "message": "alias 不能包含空白且最长 64 字符，收到 \"bad alias\"",
+      "hint": "例如 bridge tab alias 12 checkout。\n  用法：bridge tab alias <tabId> <alias> | bridge tab alias <tabId> --clear <alias>",
+      "usage": "bridge tab alias <tabId> <alias> | bridge tab alias <tabId> --clear <alias>",
+      "humanUsageLine": false
+    },
+    {
+      "name": "tab move 多发位置参数",
+      "args": [
+        "tab",
+        "move",
+        "12",
+        "13"
+      ],
+      "command": "tab",
+      "code": "E_ARG_UNEXPECTED",
+      "message": "多余的参数：13",
+      "hint": "该子命令最多接受 1 个位置参数。\n  用法：bridge tab move <tabId> --to-window <windowId>",
+      "usage": "bridge tab move <tabId> --to-window <windowId>",
+      "humanUsageLine": false
+    },
+    {
+      "name": "plan 无来源",
+      "args": [
+        "plan"
+      ],
+      "command": "plan",
+      "code": "E_ARG_REQUIRES",
+      "message": "plan 需要 --steps / --steps-file / --stdin / -- <动作...> 四选一",
+      "hint": "内联 JSON：bridge plan --steps '[{\"method\":\"click\",\"params\":{\"selector\":\"#a\"}}]'；简洁动作：bridge plan -- fill @e1 \"Ada\" click @e2；脚本：bridge plan --stdin。",
+      "usage": "bridge plan [--max-tokens N] [--until-visible <selector>] [--wait-timeout-ms N] [--save-full <path>] [--fast] (--steps <json> | --steps-file <json> | --stdin | -- <动作...>)",
+      "humanUsageLine": true
+    },
+    {
+      "name": "plan 两个来源",
+      "args": [
+        "plan",
+        "--steps",
+        "[{\"method\":\"click\"}]",
+        "--stdin"
+      ],
+      "command": "plan",
+      "code": "E_ARG_REQUIRES",
+      "message": "plan 需要 --steps / --steps-file / --stdin / -- <动作...> 四选一",
+      "hint": "内联 JSON：bridge plan --steps '[{\"method\":\"click\",\"params\":{\"selector\":\"#a\"}}]'；简洁动作：bridge plan -- fill @e1 \"Ada\" click @e2；脚本：bridge plan --stdin。",
+      "usage": "bridge plan [--max-tokens N] [--until-visible <selector>] [--wait-timeout-ms N] [--save-full <path>] [--fast] (--steps <json> | --steps-file <json> | --stdin | -- <动作...>)",
+      "humanUsageLine": true
+    },
+    {
+      "name": "plan --steps 非数组",
+      "args": [
+        "plan",
+        "--steps",
+        "{\"method\":\"click\"}"
+      ],
+      "command": "plan",
+      "code": "E_ARG_TYPE",
+      "message": "--steps 需要非空数组",
+      "hint": "示例：--steps '[{\"method\":\"click\",\"params\":{\"selector\":\"#a\"}}]'。",
+      "usage": "bridge plan --steps <json>",
+      "humanUsageLine": true
+    },
+    {
+      "name": "plan --steps 空对象数组元素",
+      "args": [
+        "plan",
+        "--steps",
+        "[{}]"
+      ],
+      "command": "plan",
+      "code": "E_ARG_TYPE",
+      "message": "第 1 步缺少 method",
+      "hint": "每一步形如 {\"method\":\"click\",\"params\":{...}}。",
+      "usage": "bridge plan --steps <json>",
+      "humanUsageLine": true
+    },
+    {
+      "name": "plan --wait-timeout-ms 0",
+      "args": [
+        "plan",
+        "--steps",
+        "[{\"method\":\"click\"}]",
+        "--wait-timeout-ms",
+        "0"
+      ],
+      "command": "plan",
+      "code": "E_ARG_RANGE",
+      "message": "`--wait-timeout-ms` 必须 >= 1，收到 0",
+      "hint": "按范围给值。\n  用法：bridge plan [--max-tokens N] [--until-visible <selector>] [--wait-timeout-ms N] [--save-full <path>] [--fast] (--steps <json> | --steps-file <json> | --stdin | -- <动作...>)",
+      "usage": "bridge plan [--max-tokens N] [--until-visible <selector>] [--wait-timeout-ms N] [--save-full <path>] [--fast] (--steps <json> | --steps-file <json> | --stdin | -- <动作...>)",
+      "humanUsageLine": false
+    },
+    {
+      "name": "step 缺 method",
+      "args": [
+        "step"
+      ],
+      "command": "step",
+      "code": "E_ARG_MISSING",
+      "message": "step 需要 <method> 或 --action",
+      "hint": "用法：bridge step <method> [<ref|selector>] [--value v] [--key k] [--url u] [--max-tokens N] [--until-visible <selector>] [--save-full <path>] | bridge step --action <method> --params <json>",
+      "usage": "bridge step <method> [<ref|selector>] [--value v] [--key k] [--url u] [--max-tokens N] [--until-visible <selector>] [--save-full <path>] | bridge step --action <method> --params <json>",
+      "humanUsageLine": false
+    },
+    {
+      "name": "step 非法 method",
+      "args": [
+        "step",
+        "1bad"
+      ],
+      "command": "step",
+      "code": "E_ARG_TYPE",
+      "message": "步骤方法名不合法：1bad",
+      "hint": "方法名来自协议 catalog：bridge schema | findstr 1bad",
+      "usage": "bridge step <method> [<ref|selector>] [--value v] [--key k] [--url u] [--max-tokens N] [--until-visible <selector>] [--save-full <path>] | bridge step --action <method> --params <json>",
+      "humanUsageLine": true
+    },
+    {
+      "name": "step --action 缺",
+      "args": [
+        "step",
+        "click",
+        "--action",
+        ""
+      ],
+      "command": "step",
+      "code": "E_ARG_TYPE",
+      "message": "`--action` 需要非空值",
+      "hint": "按用法给一个具体值。\n  用法：bridge step <method> [<ref|selector>] [--value v] [--key k] [--url u] [--max-tokens N] [--until-visible <selector>] [--save-full <path>] | bridge step --action <method> --params <json>",
+      "usage": "bridge step <method> [<ref|selector>] [--value v] [--key k] [--url u] [--max-tokens N] [--until-visible <selector>] [--save-full <path>] | bridge step --action <method> --params <json>",
+      "humanUsageLine": false
+    },
+    {
+      "name": "view 观察缓存模式带 --find",
+      "args": [
+        "view",
+        "--find",
+        "x"
+      ],
+      "command": "view",
+      "code": "E_ARG_CONFLICT",
+      "message": "这些参数不能一起使用：`--find`",
+      "hint": "--find/--start-line/--line-count 需要文件参数：bridge view <file> --find <文本>。",
+      "usage": "bridge view [--grep <文本>] [--offset N] [--limit N] | bridge view <file> [--find <文本>] [--start-line N] [--line-count N]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "view 文件模式带 --offset",
+      "args": [
+        "view",
+        "notes.txt",
+        "--offset",
+        "1"
+      ],
+      "command": "view",
+      "code": "E_ARG_CONFLICT",
+      "message": "这些参数不能一起使用：`--offset`",
+      "hint": "文件模式用 --find/--start-line/--line-count；--grep/--offset/--limit 用于观察缓存模式。",
+      "usage": "bridge view [--grep <文本>] [--offset N] [--limit N] | bridge view <file> [--find <文本>] [--start-line N] [--line-count N]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "recipe run --param 非 k=v",
+      "args": [
+        "recipe",
+        "run",
+        "x",
+        "--param",
+        "city"
+      ],
+      "command": "recipe",
+      "code": "E_ARG_TYPE",
+      "message": "`--param` 需要 key=value，收到 \"city\"",
+      "hint": null,
+      "usage": null,
+      "humanUsageLine": false
+    },
+    {
+      "name": "open --timeout-ms 无等待",
+      "args": [
+        "open",
+        "https://a.example/",
+        "--timeout-ms",
+        "1000"
+      ],
+      "command": "open",
+      "code": "E_ARG_REQUIRES",
+      "message": "--timeout-ms 需要配合 --wait-for/--wait-not 使用",
+      "hint": "加上 --wait-for <文本> 或 --wait-not <文本>。",
+      "usage": "bridge open [url] [--observe] [--wait-for <文本>] [--wait-not <文本>] [--timeout-ms N] [--wait-until load|domcontentloaded|commit] [--reuse-window] [--snapshot] [--browser <id|名字>] [--focus] [--incognito] [--scope <名字>] [--agent-name <名字>] [--max-tokens N] [--full] [--compact]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "open --wait-for 缺 URL",
+      "args": [
+        "open",
+        "--wait-for",
+        "x"
+      ],
+      "command": "open",
+      "code": "E_ARG_REQUIRES",
+      "message": "--wait-for/--wait-not 需要 URL（open 会先导航再轮询）",
+      "hint": "补上 URL，例如 bridge open https://example.com/ --wait-for \"就绪\"。",
+      "usage": "bridge open [url] [--observe] [--wait-for <文本>] [--wait-not <文本>] [--timeout-ms N] [--wait-until load|domcontentloaded|commit] [--reuse-window] [--snapshot] [--browser <id|名字>] [--focus] [--incognito] [--scope <名字>] [--agent-name <名字>] [--max-tokens N] [--full] [--compact]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "open --max-tokens 无观察",
+      "args": [
+        "open",
+        "https://a.example/",
+        "--max-tokens",
+        "100"
+      ],
+      "command": "open",
+      "code": "E_ARG_REQUIRES",
+      "message": "--max-tokens 需要 --observe 或 --wait-for/--wait-not（它只影响 open 的观察预算）",
+      "hint": "加上 --observe（或等待参数），或删掉 --max-tokens。",
+      "usage": "bridge open [url] [--observe] [--wait-for <文本>] [--wait-not <文本>] [--timeout-ms N] [--wait-until load|domcontentloaded|commit] [--reuse-window] [--snapshot] [--browser <id|名字>] [--focus] [--incognito] [--scope <名字>] [--agent-name <名字>] [--max-tokens N] [--full] [--compact]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "open --project 缺 --agent-name",
+      "args": [
+        "open",
+        "https://a.example/",
+        "--project",
+        "p"
+      ],
+      "command": "open",
+      "code": "E_ARG_REQUIRES",
+      "message": "`--project` / `--controller-color` 需要同时提供 `--agent-name`",
+      "hint": "补上 --agent-name <名字>，或删掉 --project/--controller-color。",
+      "usage": "bridge open [url] [--observe] [--wait-for <文本>] [--wait-not <文本>] [--timeout-ms N] [--wait-until load|domcontentloaded|commit] [--reuse-window] [--snapshot] [--browser <id|名字>] [--focus] [--incognito] [--scope <名字>] [--agent-name <名字>] [--max-tokens N] [--full] [--compact]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "open --controller-color 非法",
+      "args": [
+        "open",
+        "https://a.example/",
+        "--agent-name",
+        "a",
+        "--controller-color",
+        "red"
+      ],
+      "command": "open",
+      "code": "E_ARG_TYPE",
+      "message": "`--controller-color` 需要 #rrggbb 颜色，收到 \"red\"",
+      "hint": "例如 --controller-color \"#3b82f6\"。\n  用法：bridge open [url] [--observe] [--wait-for <文本>] [--wait-not <文本>] [--timeout-ms N] [--wait-until load|domcontentloaded|commit] [--reuse-window] [--snapshot] [--browser <id|名字>] [--focus] [--incognito] [--scope <名字>] [--agent-name <名字>] [--max-tokens N] [--full] [--compact]",
+      "usage": "bridge open [url] [--observe] [--wait-for <文本>] [--wait-not <文本>] [--timeout-ms N] [--wait-until load|domcontentloaded|commit] [--reuse-window] [--snapshot] [--browser <id|名字>] [--focus] [--incognito] [--scope <名字>] [--agent-name <名字>] [--max-tokens N] [--full] [--compact]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "open --controller-color 缺 --agent-name",
+      "args": [
+        "open",
+        "https://a.example/",
+        "--controller-color",
+        "#112233"
+      ],
+      "command": "open",
+      "code": "E_ARG_REQUIRES",
+      "message": "`--project` / `--controller-color` 需要同时提供 `--agent-name`",
+      "hint": "补上 --agent-name <名字>，或删掉 --project/--controller-color。",
+      "usage": "bridge open [url] [--observe] [--wait-for <文本>] [--wait-not <文本>] [--timeout-ms N] [--wait-until load|domcontentloaded|commit] [--reuse-window] [--snapshot] [--browser <id|名字>] [--focus] [--incognito] [--scope <名字>] [--agent-name <名字>] [--max-tokens N] [--full] [--compact]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "extract --out 非 csv",
+      "args": [
+        "extract",
+        "--out",
+        "x.json"
+      ],
+      "command": "extract",
+      "code": "E_ARG_CONFLICT",
+      "message": "--out 只在 --format csv 下使用（JSON 输出走 stdout）",
+      "hint": "JSON 导出直接重定向：bridge extract --json > out.json；或加 --format csv。",
+      "usage": "bridge extract [<ref|selector>] [--format json|csv --out <path>] [--max-rows N] [--max-bytes N] [--max-cells N] [--cursor <token>] [--expect-revision N] [--full]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "extract --format csv 无 out 但带 target",
+      "args": [
+        "extract",
+        "table",
+        "--target",
+        "1",
+        "--format",
+        "csv"
+      ],
+      "command": "extract",
+      "code": "E_ARG_REQUIRES",
+      "message": "--format csv 需要 --out <path>",
+      "hint": "例如 bridge extract table --target 1 --format csv --out people.csv。",
+      "usage": "bridge extract table --target <id> | --selector <css> | --ref @eN [--max-rows N] [--format json|csv --out <path>] [--full]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "extract table --ref 与 --selector 冲突",
+      "args": [
+        "extract",
+        "table",
+        "--ref",
+        "@e1",
+        "--selector",
+        "#x"
+      ],
+      "command": "extract",
+      "code": "E_ARG_CONFLICT",
+      "message": "--ref、--selector、--text、--stable-ref 只能给一个",
+      "hint": "保留一个目标来源；位置参数 <ref|selector> 也可以。",
+      "usage": "bridge extract table --target <id> | --selector <css> | --ref @eN [--max-rows N] [--format json|csv --out <path>] [--full]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "extract list --item-selector 含空格",
+      "args": [
+        "extract",
+        "list",
+        "--selector",
+        "#x",
+        "--item-selector",
+        "li a"
+      ],
+      "command": "extract",
+      "code": "E_ARG_TYPE",
+      "message": "--item-selector 需要 CSS selector",
+      "hint": "例如 --item-selector li。",
+      "usage": "bridge extract list --selector <css> [--item-selector <css>] [--fields-json <json>] [--max-rows N] [--full]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "wait-for-element --expect 非数组",
+      "args": [
+        "wait-for-element",
+        "#x",
+        "--expect",
+        "{}"
+      ],
+      "command": "wait-for-element",
+      "code": "E_ARG_TYPE",
+      "message": "`--expect` 需要 JSON 数组（协议要求数组）",
+      "hint": "例如 --expect '[{\"kind\":\"ref\",\"ref\":\"@e1\"}]'。",
+      "usage": "bridge wait-for-element <selector|@ref> [--state visible|hidden|attached|detached] [--timeout 20s] [--operation-id <id>]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "wait-for-navigation 多余位置参数",
+      "args": [
+        "wait-for-navigation",
+        "x"
+      ],
+      "command": "wait-for-navigation",
+      "code": "E_ARG_UNEXPECTED",
+      "message": "多余的参数：x",
+      "hint": "该子命令最多接受 0 个位置参数。\n  用法：bridge wait-for-navigation [--wait-until load|domcontentloaded|networkidle|commit] [--timeout 30s]",
+      "usage": "bridge wait-for-navigation [--wait-until load|domcontentloaded|networkidle|commit] [--timeout 30s]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "video save 缺位置 id",
+      "args": [
+        "video",
+        "save",
+        "--out",
+        "x.webm"
+      ],
+      "command": "video",
+      "code": "E_ARG_MISSING",
+      "message": "缺少参数 <recordingId>",
+      "hint": "按用法补上位置参数；bridge help video 有示例。\n  用法：bridge video save <recordingId> --out <file> [--overwrite] [--session <id>] [--dry-run]",
+      "usage": "bridge video save <recordingId> --out <file> [--overwrite] [--session <id>] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "video merge 缺 --out",
+      "args": [
+        "video",
+        "merge",
+        "a.webm",
+        "b.webm"
+      ],
+      "command": "video",
+      "code": "E_ARG_MISSING",
+      "message": "video merge 需要 --out <file>",
+      "hint": "例如 bridge video merge a.webm b.webm --out merged.webm。",
+      "usage": "bridge video merge <file...> --out <file> [--dry-run]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "video split 缺 --out-dir",
+      "args": [
+        "video",
+        "split",
+        "f.webm"
+      ],
+      "command": "video",
+      "code": "E_ARG_MISSING",
+      "message": "video split 需要 --out-dir <dir>",
+      "hint": "例如 bridge video split demo.webm --out-dir parts。",
+      "usage": "bridge video split <file> --out-dir <dir> [--parts 2] [--dry-run]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "video trim 缺 --out",
+      "args": [
+        "video",
+        "trim",
+        "f.webm"
+      ],
+      "command": "video",
+      "code": "E_ARG_MISSING",
+      "message": "video trim 需要 --out <file>",
+      "hint": "例如 bridge video trim demo.webm --out clip.webm --end 5s。",
+      "usage": "bridge video trim <file> --out <file> [--start 0s] [--end 5s] [--dry-run]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "video save 多余位置参数",
+      "args": [
+        "video",
+        "save",
+        "rec",
+        "extra",
+        "--out",
+        "x.webm"
+      ],
+      "command": "video",
+      "code": "E_ARG_UNEXPECTED",
+      "message": "多余的参数：extra",
+      "hint": "该子命令最多接受 1 个位置参数。\n  用法：bridge video save <recordingId> --out <file> [--overwrite] [--session <id>] [--dry-run]",
+      "usage": "bridge video save <recordingId> --out <file> [--overwrite] [--session <id>] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "longshot recover 缺位置 id",
+      "args": [
+        "longshot",
+        "recover",
+        "--out",
+        "x.png"
+      ],
+      "command": "longshot",
+      "code": "E_ARG_MISSING",
+      "message": "缺少参数 <longshotId>",
+      "hint": "按用法补上位置参数；bridge help longshot 有示例。\n  用法：bridge longshot recover <longshotId> --out <file> [--session <id>] [--dry-run]",
+      "usage": "bridge longshot recover <longshotId> --out <file> [--session <id>] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "record start --trace-version 4",
+      "args": [
+        "record",
+        "start",
+        "--trace-version",
+        "4"
+      ],
+      "command": "record",
+      "code": "E_ARG_RANGE",
+      "message": "`--trace-version` 必须 <= 3，收到 4",
+      "hint": "按范围给值。\n  用法：bridge record start [--screenshots] [--include-agent] [--blocking] [--out <dir>] [--url <url>] [--purpose <text>] [--redact-values] [--max-page-tokens N] [--trace-version 2|3] [--session <id>] [--dry-run]",
+      "usage": "bridge record start [--screenshots] [--include-agent] [--blocking] [--out <dir>] [--url <url>] [--purpose <text>] [--redact-values] [--max-page-tokens N] [--trace-version 2|3] [--session <id>] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "record start --url 非 http",
+      "args": [
+        "record",
+        "start",
+        "--url",
+        "ftp://x/"
+      ],
+      "command": "record",
+      "code": "E_ARG_TYPE",
+      "message": "`--url` 需要 http/https URL，收到 \"ftp://x/\"",
+      "hint": "例如 --url https://example.com/。\n  用法：bridge record start [--screenshots] [--include-agent] [--blocking] [--out <dir>] [--url <url>] [--purpose <text>] [--redact-values] [--max-page-tokens N] [--trace-version 2|3] [--session <id>] [--dry-run]",
+      "usage": "bridge record start [--screenshots] [--include-agent] [--blocking] [--out <dir>] [--url <url>] [--purpose <text>] [--redact-values] [--max-page-tokens N] [--trace-version 2|3] [--session <id>] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "debug requests --limit 0",
+      "args": [
+        "debug",
+        "requests",
+        "--limit",
+        "0"
+      ],
+      "command": "debug",
+      "code": "E_ARG_RANGE",
+      "message": "`--limit` 必须 >= 1，收到 0",
+      "hint": "按范围给值。\n  用法：bridge debug requests [--filter <子串>] [--method GET] [--status 200] [--kind all|business|resource|extension] [--state all|pending|complete|failed] [--resource-type <t>] [--offset N] [--limit N] [--since N] [--fields a,b] [--full] [--out <file>] [--overwrite] [--session <id>] [--dry-run]",
+      "usage": "bridge debug requests [--filter <子串>] [--method GET] [--status 200] [--kind all|business|resource|extension] [--state all|pending|complete|failed] [--resource-type <t>] [--offset N] [--limit N] [--since N] [--fields a,b] [--full] [--out <file>] [--overwrite] [--session <id>] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "debug requests --state 非法",
+      "args": [
+        "debug",
+        "requests",
+        "--state",
+        "nope"
+      ],
+      "command": "debug",
+      "code": "E_ARG_ENUM",
+      "message": "`--state` 只支持 all|pending|complete|failed，收到 \"nope\"",
+      "hint": "改成 all / pending / complete / failed 之一。\n  用法：bridge debug requests [--filter <子串>] [--method GET] [--status 200] [--kind all|business|resource|extension] [--state all|pending|complete|failed] [--resource-type <t>] [--offset N] [--limit N] [--since N] [--fields a,b] [--full] [--out <file>] [--overwrite] [--session <id>] [--dry-run]",
+      "usage": "bridge debug requests [--filter <子串>] [--method GET] [--status 200] [--kind all|business|resource|extension] [--state all|pending|complete|failed] [--resource-type <t>] [--offset N] [--limit N] [--since N] [--fields a,b] [--full] [--out <file>] [--overwrite] [--session <id>] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "debug request --part 非法",
+      "args": [
+        "debug",
+        "request",
+        "5",
+        "--part",
+        "nope"
+      ],
+      "command": "debug",
+      "code": "E_ARG_ENUM",
+      "message": "`--part` 只支持 all|headers|timing|request|response|metadata，收到 \"nope\"",
+      "hint": "改成 all / headers / timing / request / response / metadata 之一。\n  用法：bridge debug request <id> [--part all|headers|timing|request|response|metadata] [--pointer <jsonPointer>] [--max-chars N] [--offset N] [--session <id>] [--dry-run]",
+      "usage": "bridge debug request <id> [--part all|headers|timing|request|response|metadata] [--pointer <jsonPointer>] [--max-chars N] [--offset N] [--session <id>] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "debug request 缺 id",
+      "args": [
+        "debug",
+        "request"
+      ],
+      "command": "debug",
+      "code": "E_ARG_MISSING",
+      "message": "缺少参数 <id>",
+      "hint": "按用法补上位置参数；bridge help debug 有示例。\n  用法：bridge debug request <id> [--part all|headers|timing|request|response|metadata] [--pointer <jsonPointer>] [--max-chars N] [--offset N] [--session <id>] [--dry-run]",
+      "usage": "bridge debug request <id> [--part all|headers|timing|request|response|metadata] [--pointer <jsonPointer>] [--max-chars N] [--offset N] [--session <id>] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "debug request --max-chars 0",
+      "args": [
+        "debug",
+        "request",
+        "5",
+        "--max-chars",
+        "0"
+      ],
+      "command": "debug",
+      "code": "E_ARG_RANGE",
+      "message": "`--max-chars` 必须 >= 1，收到 0",
+      "hint": "按范围给值。\n  用法：bridge debug request <id> [--part all|headers|timing|request|response|metadata] [--pointer <jsonPointer>] [--max-chars N] [--offset N] [--session <id>] [--dry-run]",
+      "usage": "bridge debug request <id> [--part all|headers|timing|request|response|metadata] [--pointer <jsonPointer>] [--max-chars N] [--offset N] [--session <id>] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "debug rule_add 两者都缺",
+      "args": [
+        "debug",
+        "rule_add"
+      ],
+      "command": "debug",
+      "code": "E_ARG_MISSING",
+      "message": "debug rule_add 需要 --rule 或 --rule-file",
+      "hint": "例如 bridge debug rule_add --rule '{\"urlPattern\":\"*/api/*\",\"action\":\"block\"}'。",
+      "usage": "bridge debug rule_add --rule '<json>' | --rule-file <file> [--session <id>] [--dry-run]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "debug rule_add --rule 非 JSON",
+      "args": [
+        "debug",
+        "rule_add",
+        "--rule",
+        "nope"
+      ],
+      "command": "debug",
+      "code": "E_ARG_TYPE",
+      "message": "`--rule` 不是合法 JSON：Unexpected token 'o', \"nope\" is not valid JSON",
+      "hint": "用单引号包住 JSON：--rule '[...]'。",
+      "usage": "bridge debug rule_add --rule '<json>' | --rule-file <file> [--session <id>] [--dry-run]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "debug query 位置参数",
+      "args": [
+        "debug",
+        "query",
+        "extra"
+      ],
+      "command": "debug",
+      "code": "E_ARG_UNEXPECTED",
+      "message": "多余的参数：extra",
+      "hint": "该子命令最多接受 0 个位置参数。\n  用法：bridge debug query --file <archive.json> | --dir <dir> [--filter <子串>] [--method GET] [--status 200] [--kind all|business|resource|extension] [--min-duration N] [--limit N] [--dry-run]",
+      "usage": "bridge debug query --file <archive.json> | --dir <dir> [--filter <子串>] [--method GET] [--status 200] [--kind all|business|resource|extension] [--min-duration N] [--limit N] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "debug query --file 与 --dir 冲突",
+      "args": [
+        "debug",
+        "query",
+        "--file",
+        "a.json",
+        "--dir",
+        "d"
+      ],
+      "command": "debug",
+      "code": "E_ARG_CONFLICT",
+      "message": "--file 与 --dir 只能给一个",
+      "hint": "单文件用 --file，目录用 --dir。",
+      "usage": "bridge debug query --file <archive.json> | --dir <dir> [--filter <子串>] [--method GET] [--status 200] [--kind all|business|resource|extension] [--min-duration N] [--limit N] [--dry-run]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "debug archive 缺 --output 但带位置参数",
+      "args": [
+        "debug",
+        "archive",
+        "extra"
+      ],
+      "command": "debug",
+      "code": "E_ARG_UNEXPECTED",
+      "message": "多余的参数：extra",
+      "hint": "该子命令最多接受 0 个位置参数。\n  用法：bridge debug archive --output <file> [--name <id>] [--max-requests N] [--max-console N] [--max-bytes N] [--session <id>] [--dry-run]",
+      "usage": "bridge debug archive --output <file> [--name <id>] [--max-requests N] [--max-console N] [--max-bytes N] [--session <id>] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "debug har 缺 --output",
+      "args": [
+        "debug",
+        "har"
+      ],
+      "command": "debug",
+      "code": "E_ARG_MISSING",
+      "message": "bridge debug har 需要 --output <file>",
+      "hint": "用法：bridge debug har --output <har.json> [--limit 100] [--session <id>] [--dry-run]",
+      "usage": "bridge debug har --output <har.json> [--limit 100] [--session <id>] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "debug har-import 缺文件",
+      "args": [
+        "debug",
+        "har-import",
+        "--output",
+        "a.json"
+      ],
+      "command": "debug",
+      "code": "E_ARG_MISSING",
+      "message": "debug har-import 需要 <har.json>",
+      "hint": "例如 bridge debug har-import net.har --output archive.json。",
+      "usage": "bridge debug har-import <har.json> --output <archive.json> [--name <id>] [--dry-run]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "debug har-import 缺 output",
+      "args": [
+        "debug",
+        "har-import",
+        "net.har"
+      ],
+      "command": "debug",
+      "code": "E_ARG_MISSING",
+      "message": "debug har-import 需要 --output <archive.json>",
+      "hint": "例如 bridge debug har-import net.har --output archive.json。",
+      "usage": "bridge debug har-import <har.json> --output <archive.json> [--name <id>] [--dry-run]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "debug rule_import 缺 file",
+      "args": [
+        "debug",
+        "rule_import"
+      ],
+      "command": "debug",
+      "code": "E_ARG_MISSING",
+      "message": "debug rule_import 需要 --file <rules.json>",
+      "hint": "例如 bridge debug rule_import --file rules.json。",
+      "usage": "bridge debug rule_import --file <rules.json> [--session <id>] [--dry-run]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "debug archives 缺 dir",
+      "args": [
+        "debug",
+        "archives"
+      ],
+      "command": "debug",
+      "code": "E_ARG_MISSING",
+      "message": "debug archives 需要 --dir <dir>",
+      "hint": "例如 bridge debug archives --dir out。",
+      "usage": "bridge debug archives --dir <dir> [--prune] [--max N] [--session <id>] [--dry-run]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "debug export 缺 output",
+      "args": [
+        "debug",
+        "export"
+      ],
+      "command": "debug",
+      "code": "E_ARG_MISSING",
+      "message": "bridge debug export 需要 --output <file>",
+      "hint": "用法：bridge debug export --output <file> [--session <id>] [--dry-run]",
+      "usage": "bridge debug export --output <file> [--session <id>] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "debug rule_export 缺 output",
+      "args": [
+        "debug",
+        "rule_export"
+      ],
+      "command": "debug",
+      "code": "E_ARG_MISSING",
+      "message": "bridge debug rule_export 需要 --output <file>",
+      "hint": "用法：bridge debug rule_export --output <file> [--session <id>] [--dry-run]",
+      "usage": "bridge debug rule_export --output <file> [--session <id>] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "trace summary 缺文件",
+      "args": [
+        "trace",
+        "summary"
+      ],
+      "command": "trace",
+      "code": "E_ARG_MISSING",
+      "message": "trace summary 需要 <trace.json>",
+      "hint": "例如 bridge trace summary trace.json。",
+      "usage": "bridge trace summary <trace.json> [--limit 20] [--dry-run]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "trace summary 多余位置参数",
+      "args": [
+        "trace",
+        "summary",
+        "a.json",
+        "b.json"
+      ],
+      "command": "trace",
+      "code": "E_ARG_UNEXPECTED",
+      "message": "多余的参数：b.json",
+      "hint": "该子命令最多接受 1 个位置参数。\n  用法：bridge trace summary <trace.json> [--limit 20] [--dry-run]",
+      "usage": "bridge trace summary <trace.json> [--limit 20] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "trace view 多余位置参数",
+      "args": [
+        "trace",
+        "view",
+        "a.json",
+        "b.json"
+      ],
+      "command": "trace",
+      "code": "E_ARG_UNEXPECTED",
+      "message": "多余的参数：b.json",
+      "hint": "该子命令最多接受 1 个位置参数。\n  用法：bridge trace view <trace.json> [--debug <archive.json>] [--out <viewer.html>] [--limit N] [--max-bytes N] [--max-chars N] [--dry-run]",
+      "usage": "bridge trace view <trace.json> [--debug <archive.json>] [--out <viewer.html>] [--limit N] [--max-bytes N] [--max-chars N] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "trace diff 三个文件",
+      "args": [
+        "trace",
+        "diff",
+        "a.json",
+        "b.json",
+        "c.json"
+      ],
+      "command": "trace",
+      "code": "E_ARG_UNEXPECTED",
+      "message": "多余的参数：c.json",
+      "hint": "该子命令最多接受 2 个位置参数。\n  用法：bridge trace diff <base.json> <head.json> [--limit 10] [--dry-run]",
+      "usage": "bridge trace diff <base.json> <head.json> [--limit 10] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "recipe 未知子命令",
+      "args": [
+        "recipe",
+        "frobnicate"
+      ],
+      "command": "recipe",
+      "code": "E_BAD_SUBCOMMAND",
+      "message": "bridge recipe 没有子命令 \"frobnicate\"",
+      "hint": "可用子命令：list|show|save|draft|approve|run|rm。用 bridge help recipe 查看用法。",
+      "usage": "bridge recipe <子命令>",
+      "humanUsageLine": true
+    },
+    {
+      "name": "longshot 未知子命令",
+      "args": [
+        "longshot",
+        "frobnicate"
+      ],
+      "command": "longshot",
+      "code": "E_BAD_SUBCOMMAND",
+      "message": "bridge longshot 没有子命令 \"frobnicate\"",
+      "hint": "可用子命令：recover。用 bridge help longshot 查看用法。",
+      "usage": "bridge longshot <子命令>",
+      "humanUsageLine": true
+    },
+    {
+      "name": "record 未知子命令",
+      "args": [
+        "record",
+        "frobnicate"
+      ],
+      "command": "record",
+      "code": "E_BAD_SUBCOMMAND",
+      "message": "bridge record 没有子命令 \"frobnicate\"",
+      "hint": "可用子命令：start|stop|status|await|list|export。用 bridge help record 查看用法。",
+      "usage": "bridge record <子命令>",
+      "humanUsageLine": true
+    },
+    {
+      "name": "trace 未知子命令",
+      "args": [
+        "trace",
+        "frobnicate"
+      ],
+      "command": "trace",
+      "code": "E_BAD_SUBCOMMAND",
+      "message": "bridge trace 没有子命令 \"frobnicate\"",
+      "hint": "可用子命令：start|status|stop|diff|summary|view。用 bridge help trace 查看用法。",
+      "usage": "bridge trace <子命令>",
+      "humanUsageLine": true
+    },
+    {
+      "name": "tab ls 别名不校验多余参数",
+      "args": [
+        "tab",
+        "ls",
+        "--limit",
+        "5"
+      ],
+      "command": "tab",
+      "code": "E_UNKNOWN_FLAG",
+      "message": "`--limit` 不是 bridge bridge tab list 支持的参数",
+      "hint": "去掉 `--limit`，或换用 bridge help tab 查看该命令支持的参数。\n  可用参数：--browser --dry-run --help --json --port --quiet --scope --session --session-scope --timeout --verbose",
+      "usage": "bridge tab list [--scope agent|user|all] [--json]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "tab rm 别名参数类型",
+      "args": [
+        "tab",
+        "rm",
+        "abc"
+      ],
+      "command": "tab",
+      "code": "E_ARG_TYPE",
+      "message": "<tabId> 需要整数 tabId，收到 \"abc\"",
+      "hint": "tabId 取自 bridge tab list；别名请先 tab alias。\n  用法：bridge tab close <tabId>",
+      "usage": "bridge tab close <tabId>",
+      "humanUsageLine": false
+    },
+    {
+      "name": "wait 别名缺目标",
+      "args": [
+        "wait"
+      ],
+      "command": "wait-for-element",
+      "code": "E_ARG_MISSING",
+      "message": "缺少目标：<ref|selector> 或 --ref/--selector/--text/--stable-ref",
+      "hint": "先 bridge observe 拿 @eN，再 bridge wait-for-element @eN；也可以直接给 CSS selector。",
+      "usage": "bridge wait-for-element <selector|@ref> [--state visible|hidden|attached|detached] [--timeout 20s] [--operation-id <id>]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "wait 别名非法状态",
+      "args": [
+        "wait",
+        "#x",
+        "--state",
+        "solid"
+      ],
+      "command": "wait-for-element",
+      "code": "E_ARG_ENUM",
+      "message": "`--state` 只支持 visible|hidden|attached|detached，收到 \"solid\"",
+      "hint": "改成 visible / hidden / attached / detached 之一。\n  用法：bridge wait-for-element <selector|@ref> [--state visible|hidden|attached|detached] [--timeout 20s] [--operation-id <id>]",
+      "usage": "bridge wait-for-element <selector|@ref> [--state visible|hidden|attached|detached] [--timeout 20s] [--operation-id <id>]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "session release-control --lease 不允许",
+      "args": [
+        "session",
+        "release-control",
+        "abcd",
+        "--lease",
+        "5s"
+      ],
+      "command": "session",
+      "code": "E_UNKNOWN_FLAG",
+      "message": "`--lease` 不是 bridge bridge session release-control 支持的参数",
+      "hint": "去掉 `--lease`，或换用 bridge help session 查看该命令支持的参数。\n  可用参数：--dry-run --expect-epoch --help --json --port --quiet --session --session-scope --timeout --verbose",
+      "usage": "bridge session release-control <sessionId> [--expect-epoch N]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "session prepare 缺 --request-id",
+      "args": [
+        "session",
+        "prepare"
+      ],
+      "command": "session",
+      "code": "E_ARG_MISSING",
+      "message": "session prepare 需要 --request-id <token>",
+      "hint": "用法：bridge session prepare --request-id <token> [--browser <id>] [--incognito] [--no-focus]",
+      "usage": "bridge session prepare --request-id <token> [--browser <id>] [--incognito] [--no-focus]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "session claim 缺 --request-id",
+      "args": [
+        "session",
+        "claim"
+      ],
+      "command": "session",
+      "code": "E_ARG_MISSING",
+      "message": "session claim 需要 --request-id <token>",
+      "hint": "用法：bridge session claim --request-id <token>",
+      "usage": "bridge session claim --request-id <token>",
+      "humanUsageLine": false
+    },
+    {
+      "name": "session cancel 缺 --request-id",
+      "args": [
+        "session",
+        "cancel"
+      ],
+      "command": "session",
+      "code": "E_ARG_MISSING",
+      "message": "session cancel 需要 --request-id <token>",
+      "hint": "用法：bridge session cancel --request-id <token>",
+      "usage": "bridge session cancel --request-id <token>",
+      "humanUsageLine": false
+    },
+    {
+      "name": "session request 缺 --request-id",
+      "args": [
+        "session",
+        "request"
+      ],
+      "command": "session",
+      "code": "E_ARG_MISSING",
+      "message": "session request 需要 --request-id <token>",
+      "hint": "用法：bridge session request --request-id <token>",
+      "usage": "bridge session request --request-id <token>",
+      "humanUsageLine": false
+    },
+    {
+      "name": "session run-log 缺 id",
+      "args": [
+        "session",
+        "run-log"
+      ],
+      "command": "session",
+      "code": "E_ARG_MISSING",
+      "message": "缺少会话 id",
+      "hint": "补上 <sessionId> 或 --session <id>（bridge session list 可查）；只有一个会话时可省略。\n  用法：bridge session run-log <sessionId> [--limit N]",
+      "usage": "bridge session run-log <sessionId> [--limit N]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "session resume 缺 id",
+      "args": [
+        "session",
+        "resume"
+      ],
+      "command": "session",
+      "code": "E_ARG_MISSING",
+      "message": "缺少会话 id",
+      "hint": "补上 <sessionId> 或 --session <id>（bridge session list 可查）；只有一个会话时可省略。\n  用法：bridge session resume <sessionId> [--auto]",
+      "usage": "bridge session resume <sessionId> [--auto]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "session control 缺 id",
+      "args": [
+        "session",
+        "control"
+      ],
+      "command": "session",
+      "code": "E_ARG_MISSING",
+      "message": "缺少会话 id",
+      "hint": "补上 <sessionId> 或 --session <id>（bridge session list 可查）；只有一个会话时可省略。\n  用法：bridge session control <sessionId> [--mode open|exclusive]",
+      "usage": "bridge session control <sessionId> [--mode open|exclusive]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "session claim-control 缺 id",
+      "args": [
+        "session",
+        "claim-control"
+      ],
+      "command": "session",
+      "code": "E_ARG_MISSING",
+      "message": "缺少会话 id",
+      "hint": "补上 <sessionId> 或 --session <id>（bridge session list 可查）；只有一个会话时可省略。\n  用法：bridge session claim-control <sessionId> [--lease 60s] [--expect-epoch N]",
+      "usage": "bridge session claim-control <sessionId> [--lease 60s] [--expect-epoch N]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "session release-control 缺 id",
+      "args": [
+        "session",
+        "release-control"
+      ],
+      "command": "session",
+      "code": "E_ARG_MISSING",
+      "message": "缺少会话 id",
+      "hint": "补上 <sessionId> 或 --session <id>（bridge session list 可查）；只有一个会话时可省略。\n  用法：bridge session release-control <sessionId> [--expect-epoch N]",
+      "usage": "bridge session release-control <sessionId> [--expect-epoch N]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "session handoff 缺 id",
+      "args": [
+        "session",
+        "handoff"
+      ],
+      "command": "session",
+      "code": "E_ARG_MISSING",
+      "message": "缺少会话 id",
+      "hint": "补上 <sessionId> 或 --session <id>（bridge session list 可查）；只有一个会话时可省略。\n  用法：bridge session handoff <sessionId> --to <targetSessionId> [--lease 60s] [--expect-epoch N]",
+      "usage": "bridge session handoff <sessionId> --to <targetSessionId> [--lease 60s] [--expect-epoch N]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "session handoff 缺 to",
+      "args": [
+        "session",
+        "handoff",
+        "abcd"
+      ],
+      "command": "session",
+      "code": "E_ARG_MISSING",
+      "message": "session handoff 需要 --to <targetSessionId>",
+      "hint": "用法：bridge session handoff a1b2 --to c3d4。",
+      "usage": "bridge session handoff <sessionId> --to <targetSessionId> [--lease 60s] [--expect-epoch N]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "session handoff 位置目标与自身相同",
+      "args": [
+        "session",
+        "handoff",
+        "abcd",
+        "abcd"
+      ],
+      "command": "session",
+      "code": "E_ARG_CONFLICT",
+      "message": "handoff 的来源与目标会话相同",
+      "hint": "--to 必须是同一 tab 上的另一个会话（bridge session list 可查）。",
+      "usage": "bridge session handoff <sessionId> --to <targetSessionId> [--lease 60s] [--expect-epoch N]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "session stop --all 与 --session 冲突",
+      "args": [
+        "session",
+        "stop",
+        "--all",
+        "--session",
+        "abcd"
+      ],
+      "command": "session",
+      "code": "E_ARG_CONFLICT",
+      "message": "这些参数不能一起使用：`--session`",
+      "hint": "--all 与指定会话互斥：bridge session stop --all。",
+      "usage": "bridge session stop <sessionId> [--keep] | bridge session stop --all [--keep]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "session stop --all 与 --session-scope 冲突",
+      "args": [
+        "session",
+        "stop",
+        "--all",
+        "--session-scope",
+        "s1"
+      ],
+      "command": "session",
+      "code": "E_ARG_CONFLICT",
+      "message": "这些参数不能一起使用：`--session-scope`",
+      "hint": "--all 与指定会话互斥：bridge session stop --all。",
+      "usage": "bridge session stop <sessionId> [--keep] | bridge session stop --all [--keep]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "session stop --session 与位置不同",
+      "args": [
+        "session",
+        "stop",
+        "abcd",
+        "--session",
+        "wxyz"
+      ],
+      "command": "session",
+      "code": "E_ARG_CONFLICT",
+      "message": "会话 id 给了两个不同值：位置参数 \"abcd\" 与 --session \"wxyz\"",
+      "hint": "只保留一个。\n  用法：bridge session stop <sessionId> [--keep] | bridge session stop --all [--keep]",
+      "usage": "bridge session stop <sessionId> [--keep] | bridge session stop --all [--keep]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "session start --request-id 空",
+      "args": [
+        "session",
+        "start",
+        "--request-id",
+        ""
+      ],
+      "command": "session",
+      "code": "E_ARG_TYPE",
+      "message": "`--request-id` 需要非空值",
+      "hint": "按用法给一个具体值。\n  用法：bridge session start [--browser <id|名字|edge|chrome>] [--tab <tabId>] [--share] [--control open|exclusive] [--focus|--no-focus] [--incognito] [--request-id <token>] [--agent-name <名字>] [--project <名字>] [--controller-color #rrggbb] [--scope <名字>] [--allow-domains a,b] [--deny-domains x,y] [--min-interval 300ms] [--dry-run]",
+      "usage": "bridge session start [--browser <id|名字|edge|chrome>] [--tab <tabId>] [--share] [--control open|exclusive] [--focus|--no-focus] [--incognito] [--request-id <token>] [--agent-name <名字>] [--project <名字>] [--controller-color #rrggbb] [--scope <名字>] [--allow-domains a,b] [--deny-domains x,y] [--min-interval 300ms] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "session start --allow-domains 空",
+      "args": [
+        "session",
+        "start",
+        "--allow-domains",
+        ""
+      ],
+      "command": "session",
+      "code": "E_ARG_TYPE",
+      "message": "`--allow-domains` 需要非空值",
+      "hint": "按用法给一个具体值。\n  用法：bridge session start [--browser <id|名字|edge|chrome>] [--tab <tabId>] [--share] [--control open|exclusive] [--focus|--no-focus] [--incognito] [--request-id <token>] [--agent-name <名字>] [--project <名字>] [--controller-color #rrggbb] [--scope <名字>] [--allow-domains a,b] [--deny-domains x,y] [--min-interval 300ms] [--dry-run]",
+      "usage": "bridge session start [--browser <id|名字|edge|chrome>] [--tab <tabId>] [--share] [--control open|exclusive] [--focus|--no-focus] [--incognito] [--request-id <token>] [--agent-name <名字>] [--project <名字>] [--controller-color #rrggbb] [--scope <名字>] [--allow-domains a,b] [--deny-domains x,y] [--min-interval 300ms] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "session start flag 校验先于互斥",
+      "args": [
+        "session",
+        "start",
+        "--min-interval",
+        "5x",
+        "--focus",
+        "--no-focus"
+      ],
+      "command": "session",
+      "code": "E_ARG_TYPE",
+      "message": "`--min-interval` 时间格式非法：时间格式应为 500ms / 20s / 2m / 1h / 30d，收到 \"5x\"",
+      "hint": "用 500ms / 20s / 2m / 1h / 30d 这类写法。\n  用法：bridge session start [--browser <id|名字|edge|chrome>] [--tab <tabId>] [--share] [--control open|exclusive] [--focus|--no-focus] [--incognito] [--request-id <token>] [--agent-name <名字>] [--project <名字>] [--controller-color #rrggbb] [--scope <名字>] [--allow-domains a,b] [--deny-domains x,y] [--min-interval 300ms] [--dry-run]",
+      "usage": "bridge session start [--browser <id|名字|edge|chrome>] [--tab <tabId>] [--share] [--control open|exclusive] [--focus|--no-focus] [--incognito] [--request-id <token>] [--agent-name <名字>] [--project <名字>] [--controller-color #rrggbb] [--scope <名字>] [--allow-domains a,b] [--deny-domains x,y] [--min-interval 300ms] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "session start 互斥先于 controller",
+      "args": [
+        "session",
+        "start",
+        "--focus",
+        "--no-focus",
+        "--project",
+        "p1"
+      ],
+      "command": "session",
+      "code": "E_ARG_CONFLICT",
+      "message": "以下参数互斥，只能给一个：`--focus`、`--no-focus`",
+      "hint": "--focus 与 --no-focus 互斥。\n  用法：bridge session start [--browser <id|名字|edge|chrome>] [--tab <tabId>] [--share] [--control open|exclusive] [--focus|--no-focus] [--incognito] [--request-id <token>] [--agent-name <名字>] [--project <名字>] [--controller-color #rrggbb] [--scope <名字>] [--allow-domains a,b] [--deny-domains x,y] [--min-interval 300ms] [--dry-run]",
+      "usage": "bridge session start [--browser <id|名字|edge|chrome>] [--tab <tabId>] [--share] [--control open|exclusive] [--focus|--no-focus] [--incognito] [--request-id <token>] [--agent-name <名字>] [--project <名字>] [--controller-color #rrggbb] [--scope <名字>] [--allow-domains a,b] [--deny-domains x,y] [--min-interval 300ms] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "session start requires 先于 controller",
+      "args": [
+        "session",
+        "start",
+        "--share",
+        "--project",
+        "p1"
+      ],
+      "command": "session",
+      "code": "E_ARG_REQUIRES",
+      "message": "`--share` 需要同时提供 `--tab`",
+      "hint": "共享已有标签页需要 --tab <tabId>。",
+      "usage": "bridge session start [--browser <id|名字|edge|chrome>] [--tab <tabId>] [--share] [--control open|exclusive] [--focus|--no-focus] [--incognito] [--request-id <token>] [--agent-name <名字>] [--project <名字>] [--controller-color #rrggbb] [--scope <名字>] [--allow-domains a,b] [--deny-domains x,y] [--min-interval 300ms] [--dry-run]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "session handoff flag 校验先于自定义检查",
+      "args": [
+        "session",
+        "handoff",
+        "abcd",
+        "--to",
+        "abcd",
+        "--lease",
+        "soon"
+      ],
+      "command": "session",
+      "code": "E_ARG_TYPE",
+      "message": "`--lease` 时间格式非法：时间格式应为 500ms / 20s / 2m / 1h / 30d，收到 \"soon\"",
+      "hint": "用 500ms / 20s / 2m / 1h / 30d 这类写法。\n  用法：bridge session handoff <sessionId> --to <targetSessionId> [--lease 60s] [--expect-epoch N]",
+      "usage": "bridge session handoff <sessionId> --to <targetSessionId> [--lease 60s] [--expect-epoch N]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "tab move --to-window 0",
+      "args": [
+        "tab",
+        "move",
+        "12",
+        "--to-window",
+        "0"
+      ],
+      "command": "tab",
+      "code": "E_ARG_RANGE",
+      "message": "`--to-window` 必须 >= 1，收到 0",
+      "hint": "按范围给值。\n  用法：bridge tab move <tabId> --to-window <windowId>",
+      "usage": "bridge tab move <tabId> --to-window <windowId>",
+      "humanUsageLine": false
+    },
+    {
+      "name": "video prune --ttl 非法",
+      "args": [
+        "video",
+        "prune",
+        "--ttl",
+        "10x"
+      ],
+      "command": "video",
+      "code": "E_ARG_TYPE",
+      "message": "`--ttl` 时间格式非法：时间格式应为 500ms / 20s / 2m / 1h / 30d，收到 \"10x\"",
+      "hint": "用 500ms / 20s / 2m / 1h / 30d 这类写法。\n  用法：bridge video prune [--ttl 24h] [--session <id>] [--dry-run]",
+      "usage": "bridge video prune [--ttl 24h] [--session <id>] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "record start --max-page-tokens 0",
+      "args": [
+        "record",
+        "start",
+        "--max-page-tokens",
+        "0"
+      ],
+      "command": "record",
+      "code": "E_ARG_RANGE",
+      "message": "`--max-page-tokens` 必须 >= 1，收到 0",
+      "hint": "按范围给值。\n  用法：bridge record start [--screenshots] [--include-agent] [--blocking] [--out <dir>] [--url <url>] [--purpose <text>] [--redact-values] [--max-page-tokens N] [--trace-version 2|3] [--session <id>] [--dry-run]",
+      "usage": "bridge record start [--screenshots] [--include-agent] [--blocking] [--out <dir>] [--url <url>] [--purpose <text>] [--redact-values] [--max-page-tokens N] [--trace-version 2|3] [--session <id>] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "debug request --offset 超出范围",
+      "args": [
+        "debug",
+        "request",
+        "5",
+        "--offset",
+        "70000"
+      ],
+      "command": "debug",
+      "code": "E_ARG_RANGE",
+      "message": "`--offset` 必须 <= 65536，收到 70000",
+      "hint": "按范围给值。\n  用法：bridge debug request <id> [--part all|headers|timing|request|response|metadata] [--pointer <jsonPointer>] [--max-chars N] [--offset N] [--session <id>] [--dry-run]",
+      "usage": "bridge debug request <id> [--part all|headers|timing|request|response|metadata] [--pointer <jsonPointer>] [--max-chars N] [--offset N] [--session <id>] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "debug requests --status 低于下限",
+      "args": [
+        "debug",
+        "requests",
+        "--status",
+        "99"
+      ],
+      "command": "debug",
+      "code": "E_ARG_RANGE",
+      "message": "`--status` 必须 >= 100，收到 99",
+      "hint": "按范围给值。\n  用法：bridge debug requests [--filter <子串>] [--method GET] [--status 200] [--kind all|business|resource|extension] [--state all|pending|complete|failed] [--resource-type <t>] [--offset N] [--limit N] [--since N] [--fields a,b] [--full] [--out <file>] [--overwrite] [--session <id>] [--dry-run]",
+      "usage": "bridge debug requests [--filter <子串>] [--method GET] [--status 200] [--kind all|business|resource|extension] [--state all|pending|complete|failed] [--resource-type <t>] [--offset N] [--limit N] [--since N] [--fields a,b] [--full] [--out <file>] [--overwrite] [--session <id>] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "debug har --limit 超上限",
+      "args": [
+        "debug",
+        "har",
+        "--limit",
+        "501"
+      ],
+      "command": "debug",
+      "code": "E_ARG_RANGE",
+      "message": "`--limit` 必须 <= 500，收到 501",
+      "hint": "按范围给值。\n  用法：bridge debug har --output <har.json> [--limit 100] [--session <id>] [--dry-run]",
+      "usage": "bridge debug har --output <har.json> [--limit 100] [--session <id>] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "debug archive --max-requests 0",
+      "args": [
+        "debug",
+        "archive",
+        "--max-requests",
+        "0"
+      ],
+      "command": "debug",
+      "code": "E_ARG_RANGE",
+      "message": "`--max-requests` 必须 >= 1，收到 0",
+      "hint": "按范围给值。\n  用法：bridge debug archive --output <file> [--name <id>] [--max-requests N] [--max-console N] [--max-bytes N] [--session <id>] [--dry-run]",
+      "usage": "bridge debug archive --output <file> [--name <id>] [--max-requests N] [--max-console N] [--max-bytes N] [--session <id>] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "debug rule_enable 非整数",
+      "args": [
+        "debug",
+        "rule_enable",
+        "abc"
+      ],
+      "command": "debug",
+      "code": "E_ARG_TYPE",
+      "message": "<id> 需要整数，收到 \"abc\"",
+      "hint": "按用法给整数。\n  用法：bridge debug rule_enable <id> [--session <id>] [--dry-run]",
+      "usage": "bridge debug rule_enable <id> [--session <id>] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "video merge 缺第二个位置参数",
+      "args": [
+        "video",
+        "merge",
+        "a.webm"
+      ],
+      "command": "video",
+      "code": "E_ARG_MISSING",
+      "message": "缺少参数 <file>",
+      "hint": "按用法补上位置参数；bridge help video 有示例。\n  用法：bridge video merge <file...> --out <file> [--dry-run]",
+      "usage": "bridge video merge <file...> --out <file> [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "video split --parts 超上限",
+      "args": [
+        "video",
+        "split",
+        "f.webm",
+        "--out-dir",
+        "d",
+        "--parts",
+        "1001"
+      ],
+      "command": "video",
+      "code": "E_ARG_RANGE",
+      "message": "`--parts` 必须 <= 1000，收到 1001",
+      "hint": "按范围给值。\n  用法：bridge video split <file> --out-dir <dir> [--parts 2] [--dry-run]",
+      "usage": "bridge video split <file> --out-dir <dir> [--parts 2] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "step --action 空值",
+      "args": [
+        "step",
+        "click",
+        "--action",
+        ""
+      ],
+      "command": "step",
+      "code": "E_ARG_TYPE",
+      "message": "`--action` 需要非空值",
+      "hint": "按用法给一个具体值。\n  用法：bridge step <method> [<ref|selector>] [--value v] [--key k] [--url u] [--max-tokens N] [--until-visible <selector>] [--save-full <path>] | bridge step --action <method> --params <json>",
+      "usage": "bridge step <method> [<ref|selector>] [--value v] [--key k] [--url u] [--max-tokens N] [--until-visible <selector>] [--save-full <path>] | bridge step --action <method> --params <json>",
+      "humanUsageLine": false
+    },
+    {
+      "name": "step --url 非 http",
+      "args": [
+        "step",
+        "click",
+        "--url",
+        "ftp://x/"
+      ],
+      "command": "step",
+      "code": "E_ARG_TYPE",
+      "message": "`--url` 需要 http/https/about/file URL，收到 \"ftp://x/\"",
+      "hint": "例如 --url https://example.com/。\n  用法：bridge step <method> [<ref|selector>] [--value v] [--key k] [--url u] [--max-tokens N] [--until-visible <selector>] [--save-full <path>] | bridge step --action <method> --params <json>",
+      "usage": "bridge step <method> [<ref|selector>] [--value v] [--key k] [--url u] [--max-tokens N] [--until-visible <selector>] [--save-full <path>] | bridge step --action <method> --params <json>",
+      "humanUsageLine": false
+    },
+    {
+      "name": "plan --steps 第二步缺 method",
+      "args": [
+        "plan",
+        "--steps",
+        "[{\"method\":\"click\"},{\"method\":\"\"}]"
+      ],
+      "command": "plan",
+      "code": "E_ARG_TYPE",
+      "message": "第 2 步缺少 method",
+      "hint": "每一步形如 {\"method\":\"click\",\"params\":{...}}。",
+      "usage": "bridge plan --steps <json>",
+      "humanUsageLine": true
+    },
+    {
+      "name": "plan --steps 元素不是对象",
+      "args": [
+        "plan",
+        "--steps",
+        "[[]]"
+      ],
+      "command": "plan",
+      "code": "E_ARG_TYPE",
+      "message": "第 1 步不是对象",
+      "hint": "每一步形如 {\"method\":\"click\",\"params\":{...}}。",
+      "usage": "bridge plan --steps <json>",
+      "humanUsageLine": true
+    },
+    {
+      "name": "plan --steps 带 steps 包裹对象",
+      "args": [
+        "plan",
+        "--steps",
+        "{\"steps\":[]}"
+      ],
+      "command": "plan",
+      "code": "E_ARG_TYPE",
+      "message": "--steps 需要非空数组",
+      "hint": "示例：--steps '[{\"method\":\"click\",\"params\":{\"selector\":\"#a\"}}]'。",
+      "usage": "bridge plan --steps <json>",
+      "humanUsageLine": true
+    },
+    {
+      "name": "plan flag 校验先于来源检查",
+      "args": [
+        "plan",
+        "--steps",
+        "[{\"method\":\"click\"}]",
+        "--wait-timeout-ms",
+        "0",
+        "--stdin"
+      ],
+      "command": "plan",
+      "code": "E_ARG_RANGE",
+      "message": "`--wait-timeout-ms` 必须 >= 1，收到 0",
+      "hint": "按范围给值。\n  用法：bridge plan [--max-tokens N] [--until-visible <selector>] [--wait-timeout-ms N] [--save-full <path>] [--fast] (--steps <json> | --steps-file <json> | --stdin | -- <动作...>)",
+      "usage": "bridge plan [--max-tokens N] [--until-visible <selector>] [--wait-timeout-ms N] [--save-full <path>] [--fast] (--steps <json> | --steps-file <json> | --stdin | -- <动作...>)",
+      "humanUsageLine": false
+    },
+    {
+      "name": "plan 来源检查先于 steps 形状",
+      "args": [
+        "plan",
+        "--steps",
+        "[]",
+        "--stdin"
+      ],
+      "command": "plan",
+      "code": "E_ARG_REQUIRES",
+      "message": "plan 需要 --steps / --steps-file / --stdin / -- <动作...> 四选一",
+      "hint": "内联 JSON：bridge plan --steps '[{\"method\":\"click\",\"params\":{\"selector\":\"#a\"}}]'；简洁动作：bridge plan -- fill @e1 \"Ada\" click @e2；脚本：bridge plan --stdin。",
+      "usage": "bridge plan [--max-tokens N] [--until-visible <selector>] [--wait-timeout-ms N] [--save-full <path>] [--fast] (--steps <json> | --steps-file <json> | --stdin | -- <动作...>)",
+      "humanUsageLine": true
+    },
+    {
+      "name": "extract table --format csv 缺 --out",
+      "args": [
+        "extract",
+        "table",
+        "--format",
+        "csv"
+      ],
+      "command": "extract",
+      "code": "E_ARG_MISSING",
+      "message": "缺少目标：<ref|selector> 或 --ref/--selector/--text/--stable-ref",
+      "hint": "先 bridge observe 拿 @eN，再 bridge extract table @eN；也可以直接给 CSS selector。",
+      "usage": "bridge extract table --target <id> | --selector <css> | --ref @eN [--max-rows N] [--format json|csv --out <path>] [--full]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "extract discover --format csv",
+      "args": [
+        "extract",
+        "discover",
+        "--format",
+        "csv"
+      ],
+      "command": "extract",
+      "code": "E_ARG_CONFLICT",
+      "message": "这些参数不能一起使用：`--format`",
+      "hint": "discover 只列候选；导出请用 bridge extract --target <id>。",
+      "usage": "bridge extract discover [--max-targets N] [--preview-columns N] [--full]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "extract discover --format csv --out x",
+      "args": [
+        "extract",
+        "discover",
+        "--format",
+        "csv",
+        "--out",
+        "x"
+      ],
+      "command": "extract",
+      "code": "E_ARG_CONFLICT",
+      "message": "这些参数不能一起使用：`--format`、`--out`",
+      "hint": "discover 只列候选；导出请用 bridge extract --target <id>。",
+      "usage": "bridge extract discover [--max-targets N] [--preview-columns N] [--full]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "extract list --fields-json 非数组",
+      "args": [
+        "extract",
+        "list",
+        "--selector",
+        "#x",
+        "--fields-json",
+        "{\"a\":1}"
+      ],
+      "command": "extract",
+      "code": "E_ARG_TYPE",
+      "message": "--fields-json 需要数组或 {fields:[...]}",
+      "hint": "例如 --fields-json '[{\"name\":\"text\"}]'。",
+      "usage": "bridge extract list --selector <css> [--item-selector <css>] [--fields-json <json>] [--max-rows N] [--full]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "extract list --fields-json 缺 fields 数组",
+      "args": [
+        "extract",
+        "list",
+        "--selector",
+        "#x",
+        "--fields-json",
+        "{\"fields\":1}"
+      ],
+      "command": "extract",
+      "code": "E_ARG_TYPE",
+      "message": "--fields-json 需要数组或 {fields:[...]}",
+      "hint": "例如 --fields-json '[{\"name\":\"text\"}]'。",
+      "usage": "bridge extract list --selector <css> [--item-selector <css>] [--fields-json <json>] [--max-rows N] [--full]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "extract 校验顺序：max-rows 先于 format",
+      "args": [
+        "extract",
+        "--format",
+        "xml",
+        "--max-rows",
+        "0"
+      ],
+      "command": "extract",
+      "code": "E_ARG_RANGE",
+      "message": "`--max-rows` 必须 >= 1，收到 0",
+      "hint": "按范围给值。\n  用法：bridge extract [<ref|selector>] [--format json|csv --out <path>] [--max-rows N] [--max-bytes N] [--max-cells N] [--cursor <token>] [--expect-revision N] [--full]",
+      "usage": "bridge extract [<ref|selector>] [--format json|csv --out <path>] [--max-rows N] [--max-bytes N] [--max-cells N] [--cursor <token>] [--expect-revision N] [--full]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "wait-for-element 两个来源冲突",
+      "args": [
+        "wait-for-element",
+        "--ref",
+        "@e1",
+        "--selector",
+        "#x"
+      ],
+      "command": "wait-for-element",
+      "code": "E_ARG_CONFLICT",
+      "message": "--ref、--selector、--text、--stable-ref 只能给一个",
+      "hint": "保留一个目标来源；位置参数 <ref|selector> 也可以。",
+      "usage": "bridge wait-for-element <selector|@ref> [--state visible|hidden|attached|detached] [--timeout 20s] [--operation-id <id>]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "wait-for-element 位置目标与 --selector 冲突",
+      "args": [
+        "wait-for-element",
+        "#x",
+        "--selector",
+        "#y"
+      ],
+      "command": "wait-for-element",
+      "code": "E_ARG_CONFLICT",
+      "message": "位置参数目标与 --selector 不能同时给",
+      "hint": "二选一：位置参数 <ref|selector> 或 --ref/--selector/--text/--stable-ref。",
+      "usage": "bridge wait-for-element <selector|@ref> [--state visible|hidden|attached|detached] [--timeout 20s] [--operation-id <id>]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "wait-for-element --depends-on 非数组",
+      "args": [
+        "wait-for-element",
+        "#x",
+        "--depends-on",
+        "{}"
+      ],
+      "command": "wait-for-element",
+      "code": "E_ARG_TYPE",
+      "message": "`--depends-on` 需要 JSON 数组（协议要求数组）",
+      "hint": "例如 --depends-on '[{\"kind\":\"ref\",\"ref\":\"@e1\"}]'。",
+      "usage": "bridge wait-for-element <selector|@ref> [--state visible|hidden|attached|detached] [--timeout 20s] [--operation-id <id>]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "wait-for-element --expect 非 JSON",
+      "args": [
+        "wait-for-element",
+        "#x",
+        "--expect",
+        "nope"
+      ],
+      "command": "wait-for-element",
+      "code": "E_ARG_TYPE",
+      "message": "`--expect` 不是合法 JSON：Unexpected token 'o', \"nope\" is not valid JSON",
+      "hint": "用单引号包住 JSON：--expect '[...]'。",
+      "usage": "bridge wait-for-element <selector|@ref> [--state visible|hidden|attached|detached] [--timeout 20s] [--operation-id <id>]",
+      "humanUsageLine": true
+    },
+    {
+      "name": "debug 校验顺序：status 先于 kind",
+      "args": [
+        "debug",
+        "requests",
+        "--kind",
+        "nope",
+        "--status",
+        "999"
+      ],
+      "command": "debug",
+      "code": "E_ARG_RANGE",
+      "message": "`--status` 必须 <= 599，收到 999",
+      "hint": "按范围给值。\n  用法：bridge debug requests [--filter <子串>] [--method GET] [--status 200] [--kind all|business|resource|extension] [--state all|pending|complete|failed] [--resource-type <t>] [--offset N] [--limit N] [--since N] [--fields a,b] [--full] [--out <file>] [--overwrite] [--session <id>] [--dry-run]",
+      "usage": "bridge debug requests [--filter <子串>] [--method GET] [--status 200] [--kind all|business|resource|extension] [--state all|pending|complete|failed] [--resource-type <t>] [--offset N] [--limit N] [--since N] [--fields a,b] [--full] [--out <file>] [--overwrite] [--session <id>] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "trace summary --file 与位置参数同给",
+      "args": [
+        "trace",
+        "summary",
+        "a.json",
+        "b.json"
+      ],
+      "command": "trace",
+      "code": "E_ARG_UNEXPECTED",
+      "message": "多余的参数：b.json",
+      "hint": "该子命令最多接受 1 个位置参数。\n  用法：bridge trace summary <trace.json> [--limit 20] [--dry-run]",
+      "usage": "bridge trace summary <trace.json> [--limit 20] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "trace summary --limit 0",
+      "args": [
+        "trace",
+        "summary",
+        "a.json",
+        "--limit",
+        "0"
+      ],
+      "command": "trace",
+      "code": "E_ARG_RANGE",
+      "message": "`--limit` 必须 >= 1，收到 0",
+      "hint": "按范围给值。\n  用法：bridge trace summary <trace.json> [--limit 20] [--dry-run]",
+      "usage": "bridge trace summary <trace.json> [--limit 20] [--dry-run]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "recipe save 缺名字带 --file",
+      "args": [
+        "recipe",
+        "save",
+        "--file",
+        "x.json"
+      ],
+      "command": "recipe",
+      "code": "E_ARG_MISSING",
+      "message": "缺少参数 <name>",
+      "hint": "按用法补上位置参数；bridge help recipe 有示例。\n  用法：bridge recipe save <name> --file <recipe.json>",
+      "usage": "bridge recipe save <name> --file <recipe.json>",
+      "humanUsageLine": false
+    },
+    {
+      "name": "recipe draft 缺 name",
+      "args": [
+        "recipe",
+        "draft",
+        "--session",
+        "abcd"
+      ],
+      "command": "recipe",
+      "code": "E_ARG_MISSING",
+      "message": "recipe draft 需要 --name <name>",
+      "hint": "用法：bridge recipe draft --name <name> --session <id> [--limit N] [--max-steps N]",
+      "usage": "bridge recipe draft --name <name> --session <id> [--limit N] [--max-steps N]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "recipe draft 缺 session",
+      "args": [
+        "recipe",
+        "draft",
+        "--name",
+        "x"
+      ],
+      "command": "recipe",
+      "code": "E_ARG_MISSING",
+      "message": "缺少会话 id",
+      "hint": "补上 <sessionId> 或 --session <id>（bridge session list 可查）；只有一个会话时可省略。\n  用法：bridge recipe draft --name <name> --session <id> [--limit N] [--max-steps N]",
+      "usage": "bridge recipe draft --name <name> --session <id> [--limit N] [--max-steps N]",
+      "humanUsageLine": false
+    },
+    {
+      "name": "recipe approve 缺名字",
+      "args": [
+        "recipe",
+        "approve",
+        "--confirm-human"
+      ],
+      "command": "recipe",
+      "code": "E_ARG_MISSING",
+      "message": "缺少参数 <name>",
+      "hint": "按用法补上位置参数；bridge help recipe 有示例。\n  用法：bridge recipe approve <name> --confirm-human [--by <名字>]",
+      "usage": "bridge recipe approve <name> --confirm-human [--by <名字>]",
+      "humanUsageLine": false
+    }
+  ],
+  "humanCases": [
+    {
+      "name": "session start --share 缺 --tab",
+      "args": [
+        "session",
+        "start",
+        "--share"
+      ],
+      "stderr": "参数错误：`--share` 需要同时提供 `--tab`\n  代码：E_ARG_REQUIRES\n  提示：共享已有标签页需要 --tab <tabId>。\n  用法：bridge session start [--browser <id|名字|edge|chrome>] [--tab <tabId>] [--share] [--control open|exclusive] [--focus|--no-focus] [--incognito] [--request-id <token>] [--agent-name <名字>] [--project <名字>] [--controller-color #rrggbb] [--scope <名字>] [--allow-domains a,b] [--deny-domains x,y] [--min-interval 300ms] [--dry-run]\n运行 bridge -h 查看用法\n"
+    },
+    {
+      "name": "session stop 缺 id 与 --all",
+      "args": [
+        "session",
+        "stop"
+      ],
+      "stderr": "参数错误：缺少要停止的会话\n  代码：E_ARG_MISSING\n  提示：补上 <sessionId> 或 --session <id>（bridge session list 可查）；只有一个会话时可省略。\n  用法：bridge session stop <sessionId> [--keep] | bridge session stop --all [--keep]\n运行 bridge -h 查看用法\n"
+    },
+    {
+      "name": "plan --steps 为空数组",
+      "args": [
+        "plan",
+        "--steps",
+        "[]"
+      ],
+      "stderr": "参数错误：--steps 需要非空数组\n  代码：E_ARG_TYPE\n  提示：示例：--steps '[{\"method\":\"click\",\"params\":{\"selector\":\"#a\"}}]'。\n  用法：bridge plan --steps <json>\n运行 bridge -h 查看用法\n"
+    },
+    {
+      "name": "recipe run 缺名字",
+      "args": [
+        "recipe",
+        "run"
+      ],
+      "stderr": "参数错误：缺少参数 <name>\n  代码：E_ARG_MISSING\n  提示：按用法补上位置参数；bridge help recipe 有示例。\n  用法：bridge recipe run <name> [--param k=v ...] [--session <id>]\n运行 bridge -h 查看用法\n"
+    },
+    {
+      "name": "extract --format csv 缺 --out",
+      "args": [
+        "extract",
+        "--format",
+        "csv"
+      ],
+      "stderr": "参数错误：--format csv 需要 --out <path>\n  代码：E_ARG_REQUIRES\n  提示：例如 bridge extract --selector table --format csv --out people.csv。\n  用法：bridge extract [<ref|selector>] [--format json|csv --out <path>] [--max-rows N] [--max-bytes N] [--max-cells N] [--cursor <token>] [--expect-revision N] [--full]\n运行 bridge -h 查看用法\n"
+    },
+    {
+      "name": "wait-for-element 位置目标与 --ref 冲突",
+      "args": [
+        "wait-for-element",
+        "#x",
+        "--ref",
+        "@e1"
+      ],
+      "stderr": "参数错误：位置参数目标与 --ref 不能同时给\n  代码：E_ARG_CONFLICT\n  提示：二选一：位置参数 <ref|selector> 或 --ref/--selector/--text/--stable-ref。\n  用法：bridge wait-for-element <selector|@ref> [--state visible|hidden|attached|detached] [--timeout 20s] [--operation-id <id>]\n运行 bridge -h 查看用法\n"
+    },
+    {
+      "name": "session 未知子命令",
+      "args": [
+        "session",
+        "frobnicate"
+      ],
+      "stderr": "参数错误：bridge session 没有子命令 \"frobnicate\"\n  代码：E_BAD_SUBCOMMAND\n  提示：可用子命令：start|prepare|claim|cancel|request|stop|run-log|pause|resume|rebind|list|control|claim-control|release-control|handoff。用 bridge help session 查看用法。\n  用法：bridge session <子命令>\n运行 bridge -h 查看用法\n"
+    },
+    {
+      "name": "tab 缺子命令",
+      "args": [
+        "tab"
+      ],
+      "stderr": "参数错误：bridge tab 需要子命令：list|new|close|select|move|borrow|return|cleanup|alias|aliases|policy\n  代码：E_BAD_SUBCOMMAND\n  提示：用法：bridge tab <子命令>；用 bridge help tab 查看每个子命令的参数。\n运行 bridge -h 查看用法\n"
+    },
+    {
+      "name": "video save 缺 --out",
+      "args": [
+        "video",
+        "save",
+        "rec-1"
+      ],
+      "stderr": "参数错误：video save 需要 --out <file>\n  代码：E_ARG_MISSING\n  提示：例如 bridge video save rec-a1b2 --out demo.webm。\n  用法：bridge video save <recordingId> --out <file> [--overwrite] [--session <id>] [--dry-run]\n运行 bridge -h 查看用法\n"
+    },
+    {
+      "name": "debug archive 缺 --output",
+      "args": [
+        "debug",
+        "archive"
+      ],
+      "stderr": "参数错误：bridge debug archive 需要 --output <file>\n  代码：E_ARG_MISSING\n  提示：用法：bridge debug archive --output <file> [--name <id>] [--max-requests N] [--max-console N] [--max-bytes N] [--session <id>] [--dry-run]\n运行 bridge -h 查看用法\n"
+    },
+    {
+      "name": "recipe run --param 非 k=v",
+      "args": [
+        "recipe",
+        "run",
+        "x",
+        "--param",
+        "city"
+      ],
+      "stderr": "参数错误：`--param` 需要 key=value，收到 \"city\"\n  代码：E_ARG_TYPE\n运行 bridge -h 查看用法\n"
+    },
+    {
+      "name": "session prepare 缺 --request-id",
+      "args": [
+        "session",
+        "prepare"
+      ],
+      "stderr": "参数错误：session prepare 需要 --request-id <token>\n  代码：E_ARG_MISSING\n  提示：用法：bridge session prepare --request-id <token> [--browser <id>] [--incognito] [--no-focus]\n运行 bridge -h 查看用法\n"
+    }
+  ]
+}

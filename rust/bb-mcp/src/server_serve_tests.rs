@@ -4,6 +4,7 @@
 
 use super::*;
 use crate::approval::ApprovalSettings;
+use crate::config::Runtime;
 use crate::error::Failure;
 use crate::tools::contract;
 use crate::transport::RpcTransport;
@@ -20,10 +21,11 @@ impl RpcTransport for NoopTransport {
 }
 
 fn server_without_daemon() -> Server<'static> {
-    Server::new(
+    Server::with_runtime(
         contract(),
         &NoopTransport,
         ApprovalSettings { enforced: false },
+        Runtime::for_tests("target-test-home"),
     )
 }
 

@@ -1,6 +1,6 @@
 //! MCP stdio 传输的 JSON-RPC 2.0 信封层（解码 / 分类 / 应答 / 版本协商）。
 //!
-//! 对齐 `mcp/wire.mjs`：错误码、批量数组拒绝、id 校验、`params` 必须是对象、
+//! 与 `mcp/wire.mjs` 一致：错误码、批量数组拒绝、id 校验、`params` 必须是对象、
 //! 通知静默、未知 method → -32601、协议版本协商（不认识就回默认版本，不假装支持）。
 //!
 //! 纯函数、无 IO：不读文件、不写 stdout，便于离线单测。
@@ -20,7 +20,7 @@ pub mod code {
     pub const METHOD_NOT_FOUND: i64 = -32601;
     /// 参数非法。
     pub const INVALID_PARAMS: i64 = -32602;
-    /// 内部错误。
+    /// 服务端错误。
     pub const INTERNAL_ERROR: i64 = -32603;
     /// 资源不存在。
     pub const RESOURCE_NOT_FOUND: i64 = -32002;
@@ -49,17 +49,23 @@ pub const NOTIFICATION_METHODS: [&str; 3] = [
     "notifications/cancelled",
 ];
 
-/// 阶段 2 实际实现的方法（`initialize` 的 `experimental["browser-bridge/wire"].methods`）。
-///
-/// 注意：Node 的 `WIRE_METHODS` 还声明 resources/prompts/completion 等方法；Rust 阶段 2
-/// 未实现它们，因此这里只声明真的能应答的方法，不假装支持。
-pub const IMPLEMENTED_METHODS: [&str; 9] = [
+/// server 声明支持的线上方法（`initialize` 的
+/// `experimental["browser-bridge/wire"].methods`；顺序与现有实现一致）。
+pub const WIRE_METHODS: [&str; 17] = [
     "initialize",
     "notifications/initialized",
     "initialized",
     "ping",
     "tools/list",
     "tools/call",
+    "resources/list",
+    "resources/templates/list",
+    "resources/read",
+    "resources/subscribe",
+    "resources/unsubscribe",
+    "prompts/list",
+    "prompts/get",
+    "completion/complete",
     "shutdown",
     "exit",
     "notifications/cancelled",
@@ -130,7 +136,7 @@ pub fn decode_line(text: &str) -> Decoded {
     classify(parsed)
 }
 
-/// 已解析 JSON 值的分类（对齐 `mcp/wire.mjs: classifyMessage`）。
+/// 已解析 JSON 值的分类（与 `mcp/wire.mjs: classifyMessage` 一致）。
 fn classify(value: Value) -> Decoded {
     if value.is_array() {
         return invalid(
@@ -224,7 +230,7 @@ pub fn result_message(id: &Value, result: Value) -> Value {
     json!({"jsonrpc": JSONRPC_VERSION, "id": id, "result": result})
 }
 
-/// 错误应答对象（对齐 `errorResponse`：id 缺省回 null）。
+/// 错误应答对象（与 `errorResponse` 一致：id 缺省回 null）。
 pub fn error_message(id: &Value, rpc_code: i64, message: &str) -> Value {
     json!({
         "jsonrpc": JSONRPC_VERSION,
@@ -240,7 +246,7 @@ pub fn serialize(message: &Value) -> String {
     text
 }
 
-/// 协议版本协商结果（对齐 `negotiateProtocolVersion` 的返回对象）。
+/// 协议版本协商结果（与 `negotiateProtocolVersion` 的返回对象一致）。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Negotiated {
     /// 协商后的版本。
@@ -308,7 +314,7 @@ pub fn wire_snapshot(negotiated: &Negotiated) -> Value {
         "jsonrpc": JSONRPC_VERSION,
         "batch": false,
         "batchErrorCode": code::INVALID_REQUEST,
-        "methods": IMPLEMENTED_METHODS,
+        "methods": WIRE_METHODS,
         "notificationMethods": NOTIFICATION_METHODS,
         "limits": {"maxLineBytes": MAX_LINE_BYTES, "maxIdLength": MAX_ID_LENGTH},
         "protocolVersions": SUPPORTED_PROTOCOL_VERSIONS,

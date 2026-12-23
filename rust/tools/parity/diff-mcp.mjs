@@ -13,6 +13,9 @@
 //      are used as a baseline for both sides.
 //   3. tools/call with an unknown tool: full JSON-RPC response shape
 //   4. unknown JSON-RPC method: full error shape
+//   5. surface: a fixed sequence of resources/*, prompts/* and completion/complete
+//      requests replayed against both servers; responses are compared after
+//      volatile timestamps/ages are normalised
 //
 // The Rust binary is the multicall binary and is invoked as `<bin> mcp` by
 // default. Use RUST_BRIDGE_BIN / --rust-bin and --rust-args to point at another
@@ -59,7 +62,83 @@ const INIT_PARAMS = {
 };
 const UNKNOWN_TOOL = 'no_such_tool_parity';
 const UNKNOWN_METHOD = 'no/such/method';
-const CASE_IDS = ['initialize', 'tools-list', 'tools-call-unknown-tool', 'unknown-method'];
+const CASE_IDS = ['initialize', 'tools-list', 'tools-call-unknown-tool', 'unknown-method', 'surface'];
+// Surface sequence: every request is replayed against both servers in the same
+// session; responses are compared after volatile timestamps/ages are normalised.
+const SURFACE_SEQUENCE = [
+  ['resources/list', {}],
+  ['resources/list', { limit: 3 }],
+  ['resources/list', { cursor: 'bb1.resources.3', limit: 3 }],
+  ['resources/list', { kind: 'skill-main' }],
+  ['resources/list', { query: 'protocol' }],
+  ['resources/list', { mimeType: 'text/markdown' }],
+  ['resources/list', { sort: 'priority', limit: 4 }],
+  ['resources/list', { limit: 0 }],
+  ['resources/list', { cursor: 'garbage' }],
+  ['resources/templates/list', {}],
+  ['resources/templates/list', { limit: 2 }],
+  ['resources/templates/list', { cursor: 'bb1.templates.2', limit: 2 }],
+  ['resources/templates/list', { cursor: 'garbage' }],
+  ['resources/read', { uri: 'bridge://skill/SKILL.md' }],
+  ['resources/read', { uri: 'bridge://skill/references/environment.md' }],
+  ['resources/read', { uri: 'bridge://protocol/summary' }],
+  ['resources/read', { uri: 'bridge://update/state' }],
+  ['resources/read', { uri: 'bridge://observation/latest' }],
+  ['resources/read', { uri: 'bridge://debug/evidence/latest' }],
+  ['resources/read', { uri: 'bridge://debug/journal/latest' }],
+  ['resources/read', { uri: 'bridge://protocol/summary?limit=100' }],
+  ['resources/read', { uri: 'bridge://protocol/summary?limit=100&cursor=100' }],
+  ['resources/read', { uri: 'bridge://protocol/summary?nope=1' }],
+  ['resources/read', { uri: 'bridge://skill/references/not-a-real.md' }],
+  ['resources/read', { uri: 'bridge://skill/references/..%2F..%2Fpackage.json' }],
+  ['resources/read', { uri: 'bridge://nope' }],
+  ['resources/read', { uri: 42 }],
+  ['prompts/list', {}],
+  ['prompts/list', { limit: 3 }],
+  ['prompts/list', { cursor: 'bb1.prompts.3', limit: 3 }],
+  ['prompts/list', { cursor: 'bb1.resources.0' }],
+  ['prompts/get', { name: 'browser_task_brief', arguments: { task: '登录并查看订单', url: 'https://example.test/' } }],
+  ['prompts/get', { name: 'browser_task_brief', arguments: { task: '检查页面' } }],
+  ['prompts/get', { name: 'debug_investigation', arguments: { symptom: '点击后无响应', target: '#submit' } }],
+  ['prompts/get', { name: 'cooperation_handoff', arguments: { reason: '需要人工完成验证码', session: 's1' } }],
+  ['prompts/get', { name: 'recipe_from_session', arguments: { goal: '登录后导出订单', session: 's1' } }],
+  ['prompts/get', { name: 'page_action_plan', arguments: { goal: '打开订单详情', constraints: '不要提交表单' } }],
+  ['prompts/get', { name: 'har_analysis', arguments: { source: 'latest', focus: 'errors' } }],
+  ['prompts/get', { name: 'har_analysis', arguments: { source: 'run-1.har' } }],
+  ['prompts/get', { name: 'network_diagnosis', arguments: { symptom: 'WebSocket 断开', url: 'https://example.test/ws', layer: 'websocket' } }],
+  ['prompts/get', { name: 'longshot_recovery', arguments: { failure: 'gap', url: 'https://example.test/long' } }],
+  ['prompts/get', { name: 'longshot_recovery', arguments: { failure: 'crash' } }],
+  ['prompts/get', { name: 'video_verify', arguments: { recording: 'rec-1', checks: 'sidx' } }],
+  ['prompts/get', { name: 'video_verify', arguments: { recording: 'rec-1' } }],
+  ['prompts/get', { name: 'har_analysis', arguments: { source: 'latest' }, version: '1.0.0' }],
+  ['prompts/get', { name: 'har_analysis', arguments: { source: 'latest' }, version: '9.9.9' }],
+  ['prompts/get', { name: 'har_analysis', arguments: { source: 'latest' }, version: 'abc' }],
+  ['prompts/get', { name: 'nope_prompt', arguments: {} }],
+  ['prompts/get', { name: 'debug_investigation', arguments: {} }],
+  ['prompts/get', { name: 'longshot_recovery', arguments: { failure: 'nope' } }],
+  ['prompts/get', { name: 'browser_task_brief', arguments: { task: 'x', extra: 'y' } }],
+  ['completion/complete', { ref: { type: 'ref/prompt', name: 'har_analysis' }, argument: { name: 'focus', value: '' } }],
+  ['completion/complete', { ref: { type: 'ref/prompt', name: 'har_analysis' }, argument: { name: 'focus', value: 'err' } }],
+  ['completion/complete', { ref: { type: 'ref/prompt', name: 'har_analysis' }, argument: { name: 'focus', value: 'zzz' } }],
+  ['completion/complete', { ref: { type: 'ref/prompt', name: 'browser_task_brief' }, argument: { name: 'task', value: 'x' } }],
+  ['completion/complete', { ref: { type: 'ref/prompt', name: 'cooperation_handoff' }, argument: { name: 'session', value: '' } }],
+  ['completion/complete', { ref: { type: 'ref/prompt', name: 'har_analysis' }, argument: { name: 'source', value: 'lat' } }],
+  ['completion/complete', { ref: { type: 'ref/resource', uri: 'bridge://skill/references/{name}' }, argument: { name: 'name', value: '' } }],
+  ['completion/complete', { ref: { type: 'ref/resource', uri: 'bridge://skill/references/{name}' }, argument: { name: 'name', value: '' }, limit: 2 }],
+  ['completion/complete', { ref: { type: 'ref/resource', uri: 'bridge://observation/{session}' }, argument: { name: 'session', value: '' } }],
+  ['completion/complete', { ref: { type: 'ref/prompt', name: 'nope_prompt' }, argument: { name: 'x', value: '' } }],
+  ['completion/complete', { ref: { type: 'ref/prompt', name: 'har_analysis' }, argument: { name: 'nope', value: '' } }],
+  ['completion/complete', { ref: { type: 'ref/resource', uri: 'bridge://observation/{session}' }, argument: { name: 'wrong', value: '' } }],
+  ['resources/subscribe', { uri: 'bridge://protocol/summary' }],
+  ['resources/subscribe', { uri: 'bridge://protocol/summary' }],
+  ['resources/subscribe', { uri: 'bridge://observation/s-fake' }],
+  ['resources/subscribe', { uri: 'bridge://nope' }],
+  ['resources/subscribe', {}],
+  ['resources/list', {}],
+  ['resources/unsubscribe', { uri: 'bridge://protocol/summary' }],
+  ['resources/unsubscribe', { uri: 'bridge://observation/never' }],
+  ['resources/list', {}],
+];
 
 const argv = process.argv.slice(2);
 
@@ -71,7 +150,7 @@ Usage:
 Options:
   --json                    print the JSON report (it is also written to --out)
   --only=a,b                select cases: initialize, tools-list,
-                            tools-call-unknown-tool, unknown-method
+                            tools-call-unknown-tool, unknown-method, surface
   --timeout=MS              per-request timeout in ms (default ${DEFAULT_TIMEOUT_MS})
   --contract=PATH           tool contract (default protocol/mcp-tools.json)
   --rust-bin=PATH           Rust multicall binary (default RUST_BRIDGE_BIN or
@@ -250,7 +329,7 @@ function isolatedEnv(home, port) {
 // ---------------------------------------------------------------------------
 
 const VOLATILE_KEY =
-  /^(?:pid|port|uptimeMs|startedAt|startedAtMs|startTime|createdAt|updatedAt|connectedAt|servedAt|completedAt|lastSeenAt|timestamp|at|ts|now|elapsedMs|durationMs|tookMs|waitedMs|latencyMs|pollIntervalMs|heartbeatMs)$/i;
+  /^(?:pid|port|uptimeMs|startedAt|startedAtMs|startTime|createdAt|updatedAt|connectedAt|servedAt|completedAt|lastSeenAt|timestamp|at|ts|now|elapsedMs|durationMs|tookMs|waitedMs|latencyMs|pollIntervalMs|heartbeatMs|subscribedAt|lastNotifiedAt|ageMs|longestIdleMs)$/i;
 const SECRET_KEY = /^(?:token|secret|password|authorization|api[_-]?key|credential|credentials)$/i;
 
 function normalizeValue(value, keyHint, normalize) {
@@ -1034,6 +1113,14 @@ async function main() {
           const response = await client.request(UNKNOWN_METHOD, {}, timeoutMs);
           return { response };
         }
+        if (id === 'surface') {
+          const sequence = [];
+          for (const [method, params] of SURFACE_SEQUENCE) {
+            const response = await client.request(method, params, timeoutMs);
+            sequence.push({ method, params, response: pickResponse(response) });
+          }
+          return { response: { sequence } };
+        }
         throw new Error(`unknown case ${id}`);
       };
       let nodeObs = null;
@@ -1096,6 +1183,7 @@ async function main() {
   const diffCases = cases.filter((item) => item.verdict !== 'match');
   const toolsCase = cases.find((item) => item.id === 'tools-list');
   const initCase = cases.find((item) => item.id === 'initialize');
+  const surfaceCase = cases.find((item) => item.id === 'surface');
   const report = {
     schema: SCHEMA,
     generatedAt: startedAt,
@@ -1151,6 +1239,9 @@ async function main() {
             wireOnlyNode: initCase.capabilities ? initCase.capabilities.wire.onlyNode : [],
             instructionsEqual: initCase.instructions ? initCase.instructions.equal : null,
           }
+        : null,
+      methodSurface: surfaceCase
+        ? { requests: SURFACE_SEQUENCE.length, verdict: surfaceCase.verdict, diffs: surfaceCase.diffs.length }
         : null,
     },
   };
@@ -1221,6 +1312,11 @@ function writeHuman(report) {
       lines.push(`  wire methods only in node: ${wireOnlyNode.join(', ') || '(none)'}`);
       lines.push(`  instructions equal: ${init.instructionsEqual}`);
     }
+  }
+  if (report.summary.methodSurface) {
+    const surface = report.summary.methodSurface;
+    lines.push('');
+    lines.push(`surface: ${surface.requests} requests, verdict=${surface.verdict}, diffs=${surface.diffs}`);
   }
   const diffsByCase = report.cases.filter((item) => item.verdict !== 'match');
   if (diffsByCase.length) {
