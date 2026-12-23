@@ -171,6 +171,7 @@ fn drag(args: &Args) -> Result<i32, ArgError> {
     }
     call = call
         .bool_flag(args, "html5", "html5")
+        .bool_flag(args, "trusted", "trusted")
         .bool_flag(args, "force", "force")
         .duration_flag(args, "hold", "holdMs", 0)?
         .duration_flag(args, "duration", "durationMs", 0)?

@@ -503,6 +503,15 @@ fn extract(args: &Args) -> Result<i32, ArgError> {
         .text_flag(args, "cursor", "cursor")
         .text_flag(args, "item-selector", "itemSelector");
     call = call.target_optional(args, 1)?;
+    if method == "extract.table" {
+        if let Some(raw) = args.flags.text("target") {
+            let target = raw.trim().parse::<u64>().map_err(|_| {
+                ArgError::with_code("E_ARG_TYPE", "--target 需要整数 id")
+                    .with_usage("bridge extract table --target <id>")
+            })?;
+            call = call.insert("target", Value::from(target));
+        }
+    }
     let format = args
         .flags
         .text("format")

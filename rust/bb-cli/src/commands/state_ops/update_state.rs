@@ -34,10 +34,81 @@ pub fn now_secs() -> i64 {
         .unwrap_or(0)
 }
 
+pub fn now_millis() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|value| i64::try_from(value.as_millis()).unwrap_or(i64::MAX))
+        .unwrap_or(0)
+}
+
+/// epoch 毫秒 → `YYYY-MM-DDTHH:MM:SS.sssZ`（与 `new Date(ms).toISOString()` 同形）。
+pub fn iso_from_millis(ms: i64) -> String {
+    let seconds = ms.div_euclid(1_000);
+    let millis = ms.rem_euclid(1_000);
+    let days = seconds.div_euclid(86_400);
+    let time_of_day = seconds.rem_euclid(86_400);
+    let (year, month, day) = civil_from_days(days);
+    let hour = time_of_day / 3_600;
+    let minute = (time_of_day % 3_600) / 60;
+    let second = time_of_day % 60;
+    format!("{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}.{millis:03}Z")
+}
+
+/// 当前 UTC 时间的 ISO 字符串（`updatedAt` 等字段用）。
+pub fn iso_now() -> String {
+    iso_from_millis(now_millis())
+}
+
+/// Howard Hinnant 的 `civil_from_days`：days since 1970-01-01 → (year, month, day)。
+fn civil_from_days(days: i64) -> (i64, u32, u32) {
+    let shifted = days + 719_468;
+    let era = if shifted >= 0 {
+        shifted
+    } else {
+        shifted - 146_096
+    } / 146_097;
+    let day_of_era = shifted - era * 146_097;
+    let year_of_era =
+        (day_of_era - day_of_era / 1_460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
+    let year = year_of_era + era * 400;
+    let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
+    let month_prime = (5 * day_of_year + 2) / 153;
+    let day = day_of_year - (153 * month_prime + 2) / 5 + 1;
+    let month = if month_prime < 10 {
+        month_prime + 3
+    } else {
+        month_prime - 9
+    };
+    let year = if month <= 2 { year + 1 } else { year };
+    (
+        year,
+        u32::try_from(month).unwrap_or(1),
+        u32::try_from(day).unwrap_or(1),
+    )
+}
+
 pub fn read_state() -> Option<Value> {
     std::fs::read_to_string(state_path())
         .ok()
         .and_then(|text| serde_json::from_str(&text).ok())
+}
+
+/// 合并写入 `update-state.json`：只覆盖 patch 里的键，其余（lastCheck/lastFetch/...）保留。
+///
+/// 与 `cli/lib/update-state.mjs` 的 `writeUpdateState` 一样采用「读-合并-原子写」，
+/// 并在顶层补 `updatedAt`。
+pub fn write_patch(patch: &Value) -> std::io::Result<()> {
+    let mut current = read_state().unwrap_or_else(|| json!({}));
+    if !current.is_object() {
+        current = json!({});
+    }
+    if let (Some(target), Some(patch_map)) = (current.as_object_mut(), patch.as_object()) {
+        for (key, value) in patch_map {
+            target.insert(key.clone(), value.clone());
+        }
+        target.insert("updatedAt".to_string(), json!(iso_now()));
+    }
+    write_atomic(&state_path(), &current)
 }
 
 pub fn read_check_cache() -> Option<Value> {

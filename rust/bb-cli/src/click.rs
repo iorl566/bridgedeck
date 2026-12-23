@@ -25,7 +25,7 @@ pub const COMMAND: &str = "click";
 /// `--closed-shadow-text` / `--capture` 系：Node 在目标解析前就分流（阶段 1 拒绝）。
 const UNSUPPORTED_EARLY_FLAGS: &[&str] = &["capture", "image-x", "image-y"];
 /// 输入模式/导航跟随类开关：Node 在参数拼装阶段消费（阶段 1 拒绝）。
-const UNSUPPORTED_SWITCH_FLAGS: &[&str] = &["follow", "wait-navigation", "human", "synthetic"];
+const UNSUPPORTED_SWITCH_FLAGS: &[&str] = &["follow", "wait-navigation", "synthetic"];
 /// `--expect-revision` 的错误文案（Node click 分支，与 read 文案不同）。
 const REVISION_MESSAGE: &str = "--expect-revision 需要 ≥0 的整数（取自 observe 的 revision）";
 /// 连续点击上限（Node `--click-count 最多 10`）。
@@ -82,6 +82,9 @@ impl Options {
         target.insert_into(&mut params);
         reject_unsupported(flags, UNSUPPORTED_SWITCH_FLAGS)?;
         params.insert("trusted".to_string(), json!(true));
+        if flags.enabled("human") {
+            params.insert("human".to_string(), json!(true));
+        }
         if let Some(modifiers) = flags.text("modifiers") {
             params.insert("modifiers".to_string(), json!(modifiers));
         }
@@ -126,6 +129,53 @@ impl Options {
 
 /// 执行 `click`，返回进程退出码（参数错误通过 `Err` 交给 main 统一输出）。
 pub fn run(args: &Args) -> Result<i32, ArgError> {
+    // `click --capture <id> --image-x N --image-y N`：按标注截图的像素坐标点击（click-point）。
+    if let Some(capture) = args.flags.text("capture") {
+        let image_x = args
+            .flags
+            .text("image-x")
+            .ok_or_else(|| ArgError::new("click --capture 需要同时给 --image-x 与 --image-y"))?;
+        let image_y = args
+            .flags
+            .text("image-y")
+            .ok_or_else(|| ArgError::new("click --capture 需要同时给 --image-x 与 --image-y"))?;
+        let x: f64 = image_x
+            .trim()
+            .parse()
+            .map_err(|_| ArgError::new("--image-x 需要数字"))?;
+        let y: f64 = image_y
+            .trim()
+            .parse()
+            .map_err(|_| ArgError::new("--image-y 需要数字"))?;
+        let mut params = serde_json::Map::new();
+        crate::commands::common::push_control(args, &mut params);
+        params.insert("capture".to_string(), json!(capture));
+        params.insert("imageX".to_string(), json!(x));
+        params.insert("imageY".to_string(), json!(y));
+        let timeout_ms = args.timeout_ms()?;
+        let body = match rpc::call("click-point", &Value::Object(params), timeout_ms) {
+            Ok(body) => body,
+            Err(error) => return Ok(client_failure(args, &error)),
+        };
+        if !is_ok(&body) {
+            if args.json {
+                output::emit_daemon_failure(COMMAND, &body);
+            } else {
+                output::print_daemon_failure(&body);
+            }
+            let code = body
+                .pointer("/error/code")
+                .and_then(Value::as_str)
+                .unwrap_or("E_INTERNAL");
+            return Ok(output::exit_code_for_error(code));
+        }
+        if args.json {
+            output::emit_page_success(COMMAND, &body);
+        } else if !args.quiet {
+            println!("ok");
+        }
+        return Ok(0);
+    }
     let options = Options::parse(args)?;
     let timeout_ms = args.timeout_ms()?;
     Ok(execute(&options, timeout_ms, args))

@@ -380,6 +380,52 @@ impl TransferStore {
         }))
     }
 
+    /// 把浏览器下载结果导入 staging（`download` 成功后的 `transferId`/`transferBytes`）。
+    pub fn stage_download(&self, source: &std::path::Path, session_id: &str) -> Option<Value> {
+        let bytes = std::fs::read(source).ok()?;
+        if bytes.is_empty() || bytes.len() as u64 > MAX_BYTES {
+            return None;
+        }
+        let name = safe_name(
+            source
+                .file_name()
+                .and_then(|value| value.to_str())
+                .unwrap_or("download.bin"),
+        )
+        .ok()?;
+        let mut entries = self
+            .entries
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        let mut id = random_transfer_id();
+        while entries.contains_key(&id) {
+            id = random_transfer_id();
+        }
+        let dir = self.root.join(&id);
+        std::fs::create_dir_all(&dir).ok()?;
+        let path = dir.join(&name);
+        std::fs::write(&path, &bytes).ok()?;
+        let at = now_ms();
+        entries.insert(
+            id.clone(),
+            Entry {
+                id: id.clone(),
+                session_id: session_id.to_string(),
+                name,
+                byte_size: bytes.len() as u64,
+                received: bytes.len() as u64,
+                path,
+                finished: true,
+                verified: true,
+                checksum: Some(sha256_hex(&bytes)),
+                resume_count: 0,
+                created_at: at,
+                last_activity_at: at,
+            },
+        );
+        Some(json!({"transferId": id, "transferBytes": bytes.len()}))
+    }
+
     /// `transfer.chunk`
     pub fn chunk(&self, params: &Value) -> Result<Value, TransferError> {
         let id = require_transfer_id(params)?;

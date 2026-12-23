@@ -26,25 +26,216 @@ pub fn dispatch(args: &Args) -> Option<Result<i32, ArgError>> {
     })
 }
 
+fn transfer_read(transfer_id: &str) -> Result<Vec<u8>, String> {
+    let mut out = Vec::new();
+    let mut offset = 0_u64;
+    for _ in 0..512 {
+        let body = crate::rpc::call(
+            "transfer.read",
+            &json!({"transferId": transfer_id, "offset": offset, "maxBytes": 1024 * 1024}),
+            60_000,
+        )
+        .map_err(|error| error.to_string())?;
+        if body.get("ok").and_then(Value::as_bool) != Some(true) {
+            return Err(body
+                .pointer("/error/message")
+                .and_then(Value::as_str)
+                .unwrap_or("transfer.read 失败")
+                .to_string());
+        }
+        let result = body.get("result").cloned().unwrap_or_else(|| json!({}));
+        if let Some(encoded) = result.get("dataBase64").and_then(Value::as_str) {
+            if let Some(bytes) = crate::dataurl::decode_base64(encoded) {
+                out.extend_from_slice(&bytes);
+            }
+        }
+        if result.get("eof").and_then(Value::as_bool) == Some(true) {
+            return Ok(out);
+        }
+        let next = result
+            .get("nextOffset")
+            .and_then(Value::as_u64)
+            .unwrap_or(offset);
+        if next <= offset {
+            return Err("transfer.read 没有推进 offset".to_string());
+        }
+        offset = next;
+    }
+    Err("transfer.read 分块过多".to_string())
+}
+
 fn download(args: &Args) -> Result<i32, ArgError> {
     if args.command_args().is_empty() && args.flags.text("url").is_none() {
         return Err(ArgError::new("download 需要 <ref|selector> 或 --url <url>"));
     }
+    let timeout_ms = args
+        .flags
+        .text("timeout")
+        .and_then(|raw| crate::args::parse_duration_ms(raw).ok().flatten())
+        .unwrap_or(60_000);
     let call = Call::with_control(args, "download", "download")?
         .text_flag(args, "url", "url")
         .text_flag(args, "out", "out")
         // download.browser_relative_dir / max_byte_size（Node CLI 同名 flag）
         .text_flag(args, "relative-dir", "browserRelativeDir")
         .int_flag(args, "max-bytes", "maxByteSize")?
-        .duration_flag(args, "timeout", "timeoutMs", 60_000)?
+        .insert("timeoutMs", Value::from(timeout_ms))
+        .set_timeout(args.timeout_ms()?.max(timeout_ms.saturating_add(3_000)))
         .target_optional(args, 0)?;
-    call.send_with(args, |body| {
-        body.get("result")
-            .and_then(|result| result.get("path"))
+    let body = match crate::rpc::call(call.method, &Value::Object(call.params), call.timeout_ms) {
+        Ok(body) => body,
+        Err(error) => {
+            if args.json {
+                crate::output::emit_client_failure("download", &error);
+            } else {
+                eprintln!("错误 E_DAEMON: {error}");
+            }
+            return Ok(1);
+        }
+    };
+    if body.get("ok").and_then(Value::as_bool) != Some(true) {
+        if args.json {
+            crate::output::emit_daemon_failure("download", &body);
+        } else {
+            crate::output::print_daemon_failure(&body);
+        }
+        let code = body
+            .pointer("/error/code")
             .and_then(Value::as_str)
-            .map(|path| format!("已下载：{path}"))
-            .unwrap_or_else(|| "ok".to_string())
-    })
+            .unwrap_or("E_INTERNAL");
+        return Ok(crate::output::exit_code_for_error(code));
+    }
+    let mut body = body;
+    let mut result = body.get("result").cloned().unwrap_or_else(|| json!({}));
+    let filename = result.get("filename").and_then(Value::as_str).map(str::to_string);
+    let transfer_id = result.get("transferId").and_then(Value::as_str).map(str::to_string);
+    let mut release_transfer = transfer_id.is_some();
+    if let Some(out) = args.flags.text("out") {
+        let target = {
+            let raw = std::path::PathBuf::from(out);
+            if raw.is_absolute() {
+                raw
+            } else {
+                std::env::current_dir().unwrap_or_default().join(raw)
+            }
+        };
+        if let Some(filename) = &filename {
+            let overwrite = args.flags.enabled("overwrite");
+            if target.exists() && !overwrite {
+                if let Some(id) = &transfer_id {
+                    let _ = crate::rpc::call(
+                        "transfer.release",
+                        &json!({"transferId": id}),
+                        10_000,
+                    );
+                }
+                let message = format!("目标文件已存在：{}（加 --overwrite 覆盖）", target.display());
+                if args.json {
+                    crate::output::emit_daemon_failure(
+                        "download",
+                        &json!({"ok": false, "error": {"code": "E_EXISTS", "message": message}}),
+                    );
+                } else {
+                    eprintln!("错误 E_EXISTS: {message}");
+                }
+                return Ok(1);
+            }
+            let bytes = if let Some(id) = &transfer_id {
+                transfer_read(id).map_err(|message| ArgError::with_code("E_DOWNLOAD_FAILED", message))?
+            } else {
+                std::fs::read(filename).map_err(|error| {
+                    ArgError::with_code(
+                        "E_DOWNLOAD_FAILED",
+                        format!("读取下载文件失败（{filename}）：{error}"),
+                    )
+                })?
+            };
+            if let Some(parent) = target.parent() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+            let write = || -> std::io::Result<()> {
+                if overwrite {
+                    std::fs::write(&target, &bytes)
+                } else {
+                    use std::io::Write;
+                    let mut file = std::fs::OpenOptions::new()
+                        .write(true)
+                        .create_new(true)
+                        .open(&target)?;
+                    file.write_all(&bytes)
+                }
+            };
+            if let Err(error) = write() {
+                let code = if error.kind() == std::io::ErrorKind::AlreadyExists {
+                    "E_EXISTS"
+                } else {
+                    "E_DOWNLOAD_FAILED"
+                };
+                let message = format!("写入下载文件失败：{error}");
+                if args.json {
+                    crate::output::emit_daemon_failure(
+                        "download",
+                        &json!({"ok": false, "error": {"code": code, "message": message}}),
+                    );
+                } else {
+                    eprintln!("错误 {code}: {message}");
+                }
+                return Ok(1);
+            }
+            if args.flags.enabled("move") && transfer_id.is_none() {
+                if let Ok(original) = std::path::absolute(filename) {
+                    if original != target {
+                        let _ = std::fs::remove_file(original);
+                        if let Some(object) = result.as_object_mut() {
+                            object.insert("browserCopyRemoved".to_string(), Value::Bool(true));
+                        }
+                    }
+                }
+            }
+            if let Some(object) = result.as_object_mut() {
+                object.insert("path".to_string(), Value::String(target.display().to_string()));
+            }
+        }
+    }
+    if let Some(id) = &transfer_id {
+        if release_transfer {
+            let _ = crate::rpc::call(
+                "transfer.release",
+                &json!({"transferId": id}),
+                10_000,
+            );
+            if let Some(object) = result.as_object_mut() {
+                object.insert("transferReleased".to_string(), Value::Bool(true));
+            }
+        }
+        release_transfer = false;
+        let _ = release_transfer;
+    }
+    if let Some(filename) = &filename {
+        if let Some(object) = result.as_object_mut() {
+            object.insert("browserPath".to_string(), Value::String(filename.clone()));
+        }
+    }
+    if let Some(object) = body.as_object_mut() {
+        object.insert("result".to_string(), result.clone());
+    }
+    if args.json {
+        crate::output::emit_page_success("download", &body);
+        return Ok(0);
+    }
+    if !args.quiet {
+        let out = result.get("path").and_then(Value::as_str).unwrap_or("");
+        let bytes = result.get("bytes").and_then(Value::as_u64).unwrap_or(0);
+        if out.is_empty() {
+            println!(
+                "已下载：{}（{bytes} 字节）",
+                filename.as_deref().unwrap_or("")
+            );
+        } else {
+            println!("已下载：{out}（{bytes} 字节）");
+        }
+    }
+    Ok(0)
 }
 
 fn upload(args: &Args) -> Result<i32, ArgError> {
@@ -382,18 +573,97 @@ fn visual(args: &Args, command: &'static str) -> Result<i32, ArgError> {
 }
 
 fn request_help(args: &Args) -> Result<i32, ArgError> {
-    let reason = args
+    let prompt = args
         .flags
         .text("reason")
+        .or_else(|| args.flags.text("prompt"))
         .or_else(|| args.command_args().first().map(String::as_str))
-        .ok_or_else(|| ArgError::new("request-help 需要 --reason <说明>"))?;
+        .ok_or_else(|| ArgError::new("request-help 需要 --prompt 或 --reason <text>"))?;
+    let timeout_ms = args
+        .flags
+        .text("timeout")
+        .and_then(|raw| crate::args::parse_duration_ms(raw).ok().flatten())
+        .unwrap_or(180_000)
+        .max(5_000);
     let mut call = Call::with_control(args, "request-help", "request-help")?
-        .insert("reason", Value::String(reason.to_string()))
-        .duration_flag(args, "timeout", "timeoutMs", 60_000)?;
-    if let Some(criteria) = args.flags.text("criteria") {
-        call = call.insert("criteria", Value::String(criteria.to_string()));
+        .insert("reason", Value::String(prompt.to_string()))
+        .insert("timeoutMs", Value::from(timeout_ms))
+        .set_timeout(timeout_ms.saturating_add(5_000));
+    if let Some(raw) = args.flags.text("target") {
+        let targets: Vec<Value> = raw
+            .split(',')
+            .map(str::trim)
+            .filter(|item| !item.is_empty())
+            .take(8)
+            .map(|item| Value::String(item.to_string()))
+            .collect();
+        if let Some(first) = targets.first().cloned() {
+            call = call.insert("target", first);
+            call = call.insert("targets", Value::Array(targets));
+        }
     }
-    call.send_with(args, |body| body.to_string())
+    if let Some(title) = args.flags.text("title") {
+        call = call.insert("title", Value::String(title.to_string()));
+    }
+    if let Some(raw) = args.flags.text("until") {
+        let criteria: Value = serde_json::from_str(raw)
+            .map_err(|_| ArgError::new("--until 需要 JSON 数组"))?;
+        let Some(items) = criteria.as_array() else {
+            return Err(ArgError::new("--until 需要 JSON 数组"));
+        };
+        if items.is_empty() || items.len() > 10 {
+            return Err(ArgError::new("--until 需要 1-10 条完成条件"));
+        }
+        let mut normalized = Vec::new();
+        for item in items {
+            let Some(object) = item.as_object() else {
+                return Err(ArgError::new("--until 每条条件需要对象"));
+            };
+            let kind = object
+                .get("kind")
+                .or_else(|| object.get("type"))
+                .and_then(Value::as_str)
+                .unwrap_or("");
+            match kind {
+                "selector_exists" | "selector_visible" => {
+                    let selector = object
+                        .get("selector")
+                        .and_then(Value::as_str)
+                        .unwrap_or("");
+                    if selector.is_empty() {
+                        return Err(ArgError::new(format!(
+                            "--until 的 {kind} 需要 selector"
+                        )));
+                    }
+                    normalized.push(json!({"kind": kind, "selector": selector}));
+                }
+                "text_exists" | "url_contains" => {
+                    let text = object.get("text").and_then(Value::as_str).unwrap_or("");
+                    if text.is_empty() {
+                        return Err(ArgError::new(format!("--until 的 {kind} 需要 text")));
+                    }
+                    normalized.push(json!({"kind": kind, "text": text}));
+                }
+                _ => {
+                    return Err(ArgError::new(
+                        "--until 支持 selector_exists/selector_visible/text_exists/url_contains",
+                    ));
+                }
+            }
+        }
+        call = call.insert("criteria", Value::Array(normalized));
+    }
+    call.send_with(args, |body| {
+        let action = body
+            .pointer("/result/action")
+            .and_then(Value::as_str)
+            .unwrap_or("timeout");
+        match action {
+            "done" => "用户已处理完成".to_string(),
+            "skip" => "用户选择跳过".to_string(),
+            _ => "等待超时，用户未响应".to_string(),
+        }
+    })
 }
 
 #[cfg(test)]

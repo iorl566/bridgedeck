@@ -20,7 +20,6 @@ use crate::args::{ArgError, FlagMap};
 /// 已解析但 阶段 1 未实现的控制类选项（命令模块统一拒绝）。
 pub const UNSUPPORTED_CONTROL_FLAGS: &[&str] = &[
     "session-scope",
-    "node-scope",
     "focus",
     "wait-timeout",
     "heal",
@@ -117,6 +116,9 @@ pub fn apply_with(
     if let Some(raw) = flags.text("settle") {
         let settle_ms = crate::args::parse_duration_ms(raw)?.unwrap_or(0);
         params.insert("settleMs".to_string(), json!(settle_ms));
+    }
+    if flags.enabled("node-scope") {
+        params.insert("nodeScope".to_string(), json!(true));
     }
     Ok(())
 }

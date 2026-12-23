@@ -971,6 +971,18 @@ fn cooperate(args: &Args) -> Result<i32, ArgError> {
         .int_flag(args, "max-tokens", "maxTokens")?
         .int_flag(args, "timeout-ms", "timeoutMs")?
         .bool_flag(args, "auto", "auto");
+    if sub == "hold" {
+        let release = args.flags.enabled("release")
+            || args.flags.text("release").is_some_and(|value| value != "false");
+        call = call.insert("held", Value::Bool(!release));
+    }
+    if args.flags.text("timeout-ms").is_none() {
+        if let Some(raw) = args.flags.text("timeout") {
+            if let Some(ms) = crate::args::parse_duration_ms(raw).ok().flatten() {
+                call = call.insert("timeoutMs", Value::from(ms));
+            }
+        }
+    }
     if let Some(id) = args.command_args().get(1) {
         call = call.insert("operationId", Value::String(id.clone()));
     }

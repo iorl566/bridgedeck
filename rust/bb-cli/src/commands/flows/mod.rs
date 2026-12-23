@@ -330,10 +330,64 @@ fn view(args: &Args) -> Result<i32, ArgError> {
     };
     match std::fs::read_to_string(&resolved) {
         Ok(text) => {
-            if args.json {
-                output::emit_page_success("view", &json!({"ok": true, "result": {"text": text}}));
+            let all: Vec<&str> = text.split('\n').collect();
+            let total = all.len();
+            let find = args.flags.text("find").unwrap_or("").to_string();
+            let mut matched = 0_usize;
+            let mut rows: Vec<usize> = Vec::new();
+            if !find.is_empty() {
+                let needle = find.to_lowercase();
+                let mut keep = std::collections::BTreeSet::new();
+                for (index, line) in all.iter().enumerate() {
+                    if !line.to_lowercase().contains(&needle) {
+                        continue;
+                    }
+                    matched += 1;
+                    for offset in -2_i64..=2 {
+                        let target = index as i64 + offset;
+                        if target >= 0 && (target as usize) < total {
+                            keep.insert(target as usize);
+                        }
+                    }
+                }
+                rows = keep.into_iter().collect();
             } else {
-                println!("{text}");
+                let start = args
+                    .flags
+                    .text("start-line")
+                    .and_then(|value| value.trim().parse::<usize>().ok())
+                    .filter(|value| *value >= 1)
+                    .unwrap_or(1);
+                let count = args
+                    .flags
+                    .text("line-count")
+                    .and_then(|value| value.trim().parse::<usize>().ok())
+                    .filter(|value| *value >= 1)
+                    .unwrap_or(200);
+                let begin = (start - 1).min(total);
+                let end = (begin + count).min(total);
+                rows = (begin..end).collect();
+            }
+            if args.json {
+                let lines: Vec<Value> = rows
+                    .iter()
+                    .map(|index| json!({"number": index + 1, "text": all[*index]}))
+                    .collect();
+                output::emit_page_success(
+                    "view",
+                    &json!({"ok": true, "result": {
+                        "file": resolved.display().to_string(),
+                        "total": total,
+                        "matched": matched,
+                        "lines": lines,
+                    }}),
+                );
+            } else if rows.is_empty() {
+                println!("(没有内容)");
+            } else {
+                for index in rows {
+                    println!("{:>5} | {}", index + 1, all[index]);
+                }
             }
             Ok(0)
         }

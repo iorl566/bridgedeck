@@ -840,6 +840,37 @@ pub fn forward(state: &DaemonState, method: &str, params: &Value) -> RpcResponse
         }
     }
 
+    // 2.9) 暂停会话：只读动作放行，变更动作回 E_SESSION_PAUSED（resume 后恢复）。
+    if let Some(session_id) = session {
+        let paused = state
+            .session_record(session_id)
+            .and_then(|record| record.get("paused").and_then(Value::as_bool))
+            == Some(true);
+        let control_admin = matches!(
+            method,
+            "session.resume"
+                | "session.pause"
+                | "session.stop"
+                | "session.stop_all"
+                | "session.control_mode"
+                | "session.claim_control"
+                | "session.release_control"
+                | "session.handoff"
+        );
+        if paused && is_mutating(method) && !control_admin {
+            return crate::rpc::error_with_data(
+                "E_SESSION_PAUSED",
+                &format!("会话 {session_id} 已暂停；先 bridge session resume <id>"),
+                json!({
+                    "session": session_id,
+                    "paused": true,
+                    "effect_state": "none",
+                    "dispatched": false,
+                }),
+            );
+        }
+    }
+
     // 3) 执行策略（P2）：deadline / outcome / 超时取消
     let timeout_ms = params
         .get("timeoutMs")
@@ -1009,7 +1040,9 @@ pub fn forward(state: &DaemonState, method: &str, params: &Value) -> RpcResponse
         "id": call_id,
         "method": method,
         "params": forward_params,
-        "timeoutMs": timeout_ms,
+        // 扩展命令预算用 daemon 的实际等待上限（含宽限），避免命令自身计时器
+        // 抢在方法级超时（如 download 的 E_NO_DOWNLOAD）之前报 E_TIMEOUT。
+        "timeoutMs": wait_ms,
     });
     if handle
         .write_frame(&encode_frame(
@@ -1031,6 +1064,26 @@ pub fn forward(state: &DaemonState, method: &str, params: &Value) -> RpcResponse
             let ok = message.get("ok").and_then(Value::as_bool) == Some(true);
             if ok {
                 let mut result = message.get("result").cloned().unwrap_or(Value::Null);
+                // 下载成功：把浏览器落盘文件导入 staging，供 CLI `--out` 分块读取（transfer.read）。
+                if method == "download" {
+                    if let (Some(session_id), Some(filename)) = (
+                        session,
+                        result.get("filename").and_then(Value::as_str),
+                    ) {
+                        if let Some(staged) = state
+                            .transfer()
+                            .stage_download(std::path::Path::new(filename), session_id)
+                        {
+                            if let (Some(object), Some(staged)) =
+                                (result.as_object_mut(), staged.as_object())
+                            {
+                                for (key, value) in staged {
+                                    object.insert(key.clone(), value.clone());
+                                }
+                            }
+                        }
+                    }
+                }
                 annotate_effect_success(&mut result, method);
                 bind_session_if_needed(state, method, params, &handle.instance_id, &result);
                 // 能力降级响应补证据（与 Node `effectiveMethod !== method` 分支同形）。
@@ -1096,14 +1149,19 @@ pub fn forward(state: &DaemonState, method: &str, params: &Value) -> RpcResponse
                                 .get("effect_state")
                                 .or_else(|| data.get("effectState"))
                                 .is_some();
-                            if !has_effect
-                                && data.get("dispatched").and_then(Value::as_bool) == Some(false)
-                            {
-                                if let Some(object) = data.as_object_mut() {
-                                    object.insert(
-                                        "effect_state".to_string(),
-                                        json!("none"),
-                                    );
+                            if !has_effect {
+                                let dispatched = data.get("dispatched").and_then(Value::as_bool);
+                                if dispatched == Some(false) || dispatched == Some(true) {
+                                    if let Some(object) = data.as_object_mut() {
+                                        object.insert(
+                                            "effect_state".to_string(),
+                                            json!(if dispatched == Some(false) {
+                                                "none"
+                                            } else {
+                                                "unknown"
+                                            }),
+                                        );
+                                    }
                                 }
                             }
                         }
@@ -1350,12 +1408,7 @@ fn expect_failed(
     expected: &Value,
     actual: &Value,
 ) -> RpcResponse {
-    let mut response = RpcResponse::error(
-        200,
-        "E_EXPECT_FAILED",
-        &format!("expect[{index}] 未满足：{field} 期望 {expected}，实际 {actual}"),
-    );
-    response.payload["data"] = json!({
+    let data = json!({
         "reason": "expect_failed",
         "index": index,
         "target": target,
@@ -1372,6 +1425,13 @@ fn expect_failed(
         "effect_state": "none",
         "dispatched": false,
     });
+    let mut response = crate::rpc::error_with_data(
+        "E_EXPECT_FAILED",
+        &format!("expect[{index}] 未满足：{field} 期望 {expected}，实际 {actual}"),
+        data.clone(),
+    );
+    // 兼容旧客户端/测试读取顶层 data（新产品形状在 error.data 内）。
+    response.payload["data"] = data;
     response
 }
 

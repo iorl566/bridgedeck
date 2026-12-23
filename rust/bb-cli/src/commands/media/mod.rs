@@ -362,12 +362,66 @@ fn screenshot(args: &Args) -> Result<i32, ArgError> {
             bytes = meta.len();
         }
     }
-    let saved = json!({
+    let mut saved = json!({
         "path": target.display().to_string(),
         "width": width,
         "height": height,
         "bytes": bytes,
     });
+    if let Some(object) = saved.as_object_mut() {
+        for key in [
+            "capture_id",
+            "captureAlias",
+            "capture_mode",
+            "visual",
+            "capture_skipped",
+            "tiled",
+            "tile_size",
+            "fixedFooter",
+            "fixedTop",
+            "dpr",
+            "fixedBands",
+            "stale",
+            "stale_retries",
+            "stale_attempts",
+            "stale_repairs",
+            "extended",
+            "rewritten_tiles",
+            "longshot_id",
+            "tiles_persisted",
+            "segmented",
+            "segment_count",
+            "diff",
+            "full_page",
+            "visual_refs",
+            "profile",
+            "streamed",
+        ] {
+            if let Some(value) = result.get(key) {
+                object.insert(key.to_string(), value.clone());
+            }
+        }
+        // 兼容扩展的 camelCase 字段名。
+        for (camel, snake) in [
+            ("captureId", "capture_id"),
+            ("visualRefs", "visual_refs"),
+            ("tileSize", "tile_size"),
+            ("longshotId", "longshot_id"),
+            ("fullPage", "full_page"),
+        ] {
+            if !object.contains_key(snake) {
+                if let Some(value) = result.get(camel) {
+                    object.insert(snake.to_string(), value.clone());
+                }
+            }
+        }
+        if result.get("segments").is_some() {
+            object.insert(
+                "segments".to_string(),
+                result.get("segments").cloned().unwrap_or(Value::Null),
+            );
+        }
+    }
     if args.json {
         output::emit_page_success(
             "screenshot",

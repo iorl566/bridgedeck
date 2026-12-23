@@ -58,11 +58,11 @@ pub fn require_positional(args: &Args, index: usize, message: &str) -> Result<St
 /// - daemon 业务失败（`ok:false`）→ 退出码 1，`--json` 发 `daemon_failure` 信封；
 /// - 成功 → `--json` 发 `page_success` 单行信封，否则打印文本。
 pub struct Call<'a> {
-    command: &'a str,
-    method: &'a str,
-    subcommand: Option<&'a str>,
-    params: Map<String, Value>,
-    timeout_ms: u64,
+    pub(crate) command: &'a str,
+    pub(crate) method: &'a str,
+    pub(crate) subcommand: Option<&'a str>,
+    pub(crate) params: Map<String, Value>,
+    pub(crate) timeout_ms: u64,
 }
 
 impl<'a> Call<'a> {

@@ -518,6 +518,420 @@ fn restore(args: &Args, backup_dir: &Path) -> Result<i32, ArgError> {
     }
 }
 
+// ---------------------------------------------------------------------------
+// 按 staging 目录应用 / 回滚（`update apply --staging` / `update rollback --backup`）
+// ---------------------------------------------------------------------------
+
+/// 只接受纯文件名（拒绝路径分隔符、`..`、盘符），防止清单/记录里的路径穿越。
+fn safe_basename(name: &str) -> bool {
+    if name.is_empty() || name == "." || name == ".." {
+        return false;
+    }
+    if name.contains('/') || name.contains('\\') || name.contains(':') {
+        return false;
+    }
+    Path::new(name)
+        .file_name()
+        .and_then(|value| value.to_str())
+        == Some(name)
+}
+
+/// 词法越界检查：`candidate` 必须位于 `base` 内（与 Node `assertInside` 一致）。
+fn assert_inside(base: &Path, candidate: &Path, label: &str) -> Result<PathBuf, String> {
+    if candidate != base && !candidate.starts_with(base) {
+        return Err(format!("{label} 越界：{}", candidate.display()));
+    }
+    Ok(candidate.to_path_buf())
+}
+
+/// `path.relative(base, path)`（两者均为绝对路径）。
+fn relative_to(base: &Path, path: &Path) -> String {
+    let base_components: Vec<_> = base.components().collect();
+    let path_components: Vec<_> = path.components().collect();
+    let common = base_components
+        .iter()
+        .zip(path_components.iter())
+        .take_while(|(left, right)| left == right)
+        .count();
+    let mut out = PathBuf::new();
+    for _ in common..base_components.len() {
+        out.push("..");
+    }
+    for component in &path_components[common..] {
+        out.push(component.as_os_str());
+    }
+    out.display().to_string()
+}
+
+/// 备份目录时间戳：`YYYYMMDDHHMMSS-<4 hex>`（与 Node 的 `.backup-<stamp>` 同形）。
+fn backup_stamp() -> String {
+    let compact: String = update_state::iso_now()
+        .chars()
+        .filter(|character| !matches!(character, '-' | ':' | 'T' | 'Z' | '.'))
+        .collect();
+    let prefix: String = compact.chars().take(14).collect();
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|value| value.as_nanos())
+        .unwrap_or(0);
+    let mixed = nanos ^ ((std::process::id() as u128) << 7) ^ (nanos >> 17);
+    format!(
+        "{prefix}-{:02x}{:02x}",
+        (mixed & 0xff) as u8,
+        ((mixed >> 8) & 0xff) as u8
+    )
+}
+
+fn sha256_file(path: &Path) -> Result<String, String> {
+    std::fs::read(path)
+        .map(|content| crate::sha256::sha256_hex(&content))
+        .map_err(|error| format!("读取 {} 失败：{error}", path.display()))
+}
+
+/// `update apply --staging <dir> --target <dir>`：把 staging 里的 artifact 写入目标目录，
+/// 旧文件先备份到 `<target>/.backup-<stamp>` 并写 `backup.json`。
+pub fn apply_staging(args: &Args) -> Result<i32, ArgError> {
+    let Some(staging) = args.flags.text("staging") else {
+        return Err(ArgError::new("update apply 需要 --staging <dir>"));
+    };
+    let Some(target_flag) = args.flags.text("target") else {
+        return Err(ArgError::new("update apply 需要 --target <dir>"));
+    };
+    let staged_dir = resolve(staging);
+    let record_path = staged_dir.join("staged.json");
+    if !record_path.is_file() {
+        return Ok(fail(
+            args,
+            "E_NOT_FOUND",
+            &format!("staging 目录缺少 staged.json：{}", record_path.display()),
+        ));
+    }
+    let record: Value = match std::fs::read_to_string(&record_path)
+        .ok()
+        .and_then(|text| serde_json::from_str(&text).ok())
+    {
+        Some(record) => record,
+        None => {
+            return Ok(fail(
+                args,
+                "E_RELEASE_INVALID",
+                &format!("staged.json 不是合法 JSON：{}", record_path.display()),
+            ))
+        }
+    };
+    let target = resolve(target_flag);
+    if let Err(error) = std::fs::create_dir_all(&target) {
+        return Ok(fail(
+            args,
+            "E_UPDATE",
+            &format!("创建目标目录失败（{}）：{error}", target.display()),
+        ));
+    }
+    let backup_dir = target.join(format!(".backup-{}", backup_stamp()));
+    if let Err(error) = std::fs::create_dir_all(&backup_dir) {
+        return Ok(fail(
+            args,
+            "E_UPDATE",
+            &format!("创建备份目录失败（{}）：{error}", backup_dir.display()),
+        ));
+    }
+
+    let mut files: Vec<Value> = Vec::new();
+    for item in record
+        .get("artifacts")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default()
+    {
+        let Some(name) = item.get("name").and_then(Value::as_str) else {
+            return Ok(fail(
+                args,
+                "E_RELEASE_INVALID",
+                "staged.json artifact 缺少 name",
+            ));
+        };
+        if !safe_basename(name) {
+            return Ok(fail(
+                args,
+                "E_RELEASE_INVALID",
+                &format!("artifact name 含路径：{name}"),
+            ));
+        }
+        let src = match assert_inside(&staged_dir, &staged_dir.join(name), "artifact src") {
+            Ok(path) => path,
+            Err(message) => return Ok(fail(args, "E_RELEASE_INVALID", &message)),
+        };
+        if !src.is_file() {
+            return Ok(fail(
+                args,
+                "E_NOT_FOUND",
+                &format!("staging 缺少文件：{}", src.display()),
+            ));
+        }
+        let expected_sha256 = item
+            .get("sha256")
+            .and_then(Value::as_str)
+            .map(str::to_lowercase);
+        let actual_sha256 = match sha256_file(&src) {
+            Ok(value) => value,
+            Err(message) => return Ok(fail(args, "E_NOT_FOUND", &message)),
+        };
+        if expected_sha256.as_deref() != Some(actual_sha256.as_str()) {
+            return Ok(fail(
+                args,
+                "E_RELEASE_INVALID",
+                &format!("staging 文件哈希不匹配：{name}"),
+            ));
+        }
+        let dest = match assert_inside(&target, &target.join(name), "artifact dest") {
+            Ok(path) => path,
+            Err(message) => return Ok(fail(args, "E_RELEASE_INVALID", &message)),
+        };
+        let existed = dest.is_file();
+        let mut backup = Value::Null;
+        let mut before_sha256 = Value::Null;
+        if existed {
+            let backup_file = backup_dir.join(name);
+            if let Err(error) = std::fs::copy(&dest, &backup_file) {
+                return Ok(fail(
+                    args,
+                    "E_UPDATE",
+                    &format!("备份旧文件失败（{name}）：{error}"),
+                ));
+            }
+            backup = json!(relative_to(&target, &backup_file));
+            before_sha256 = json!(match sha256_file(&dest) {
+                Ok(value) => value,
+                Err(message) => return Ok(fail(args, "E_NOT_FOUND", &message)),
+            });
+        }
+        if let Err(error) = std::fs::copy(&src, &dest) {
+            return Ok(fail(
+                args,
+                "E_UPDATE",
+                &format!("写入目标文件失败（{name}）：{error}"),
+            ));
+        }
+        let written_sha256 = match sha256_file(&dest) {
+            Ok(value) => value,
+            Err(message) => return Ok(fail(args, "E_UPDATE", &message)),
+        };
+        if written_sha256 != actual_sha256 {
+            return Ok(fail(
+                args,
+                "E_RELEASE_INVALID",
+                &format!("写入后校验失败：{name}"),
+            ));
+        }
+        files.push(json!({
+            "name": name,
+            "existed": existed,
+            "backup": backup,
+            "beforeSha256": before_sha256,
+            "bytes": item.get("bytes").cloned().unwrap_or(Value::Null),
+            "sha256": actual_sha256,
+        }));
+    }
+
+    let version = record.get("version").cloned().unwrap_or(Value::Null);
+    let backup_record = json!({
+        "version": version,
+        "target": target.display().to_string(),
+        "backupDir": backup_dir.display().to_string(),
+        "files": files,
+        "createdAt": update_state::iso_now(),
+    });
+    let backup_text = format!(
+        "{}\n",
+        serde_json::to_string_pretty(&backup_record).unwrap_or_default()
+    );
+    if let Err(error) = std::fs::write(backup_dir.join("backup.json"), backup_text) {
+        return Ok(fail(
+            args,
+            "E_UPDATE",
+            &format!("写 backup.json 失败：{error}"),
+        ));
+    }
+    let _ = update_state::write_patch(&json!({
+        "lastApply": {
+            "version": version,
+            "target": target.display().to_string(),
+            "backupDir": backup_dir.display().to_string(),
+            "files": files.len(),
+            "at": update_state::iso_now(),
+        }
+    }));
+    let result = json!({
+        "version": version,
+        "target": target.display().to_string(),
+        "backupDir": backup_dir.display().to_string(),
+        "files": files,
+    });
+    if args.json {
+        output::emit_page_success("update", &json!({"ok": true, "result": result}));
+    } else if !args.quiet {
+        println!(
+            "已应用 v{} → {}",
+            version.as_str().unwrap_or("?"),
+            target.display()
+        );
+        for item in result["files"].as_array().cloned().unwrap_or_default() {
+            println!(
+                "  {}{}",
+                item["name"].as_str().unwrap_or("?"),
+                if item["existed"].as_bool() == Some(true) {
+                    "（已备份）"
+                } else {
+                    "（新增）"
+                }
+            );
+        }
+        println!("回滚目录：{}", backup_dir.display());
+    }
+    Ok(0)
+}
+
+/// `update rollback --backup <dir>`：按 `backup.json` 还原旧文件、移除新增文件。
+pub fn rollback_staging(args: &Args) -> Result<i32, ArgError> {
+    let Some(backup_flag) = args.flags.text("backup") else {
+        return Err(ArgError::new("update rollback 需要 --backup <dir>"));
+    };
+    let backup_dir = resolve(backup_flag);
+    let record_path = backup_dir.join("backup.json");
+    if !record_path.is_file() {
+        return Ok(fail(
+            args,
+            "E_NOT_FOUND",
+            &format!("备份目录缺少 backup.json：{}", record_path.display()),
+        ));
+    }
+    let record: Value = match std::fs::read_to_string(&record_path)
+        .ok()
+        .and_then(|text| serde_json::from_str(&text).ok())
+    {
+        Some(record) => record,
+        None => {
+            return Ok(fail(
+                args,
+                "E_RELEASE_INVALID",
+                &format!("backup.json 不是合法 JSON：{}", record_path.display()),
+            ))
+        }
+    };
+    let target = match record.get("target").and_then(Value::as_str) {
+        Some(value) if !value.is_empty() => resolve(value),
+        _ => return Ok(fail(args, "E_RELEASE_INVALID", "backup.json 缺少 target")),
+    };
+    let mut restored: Vec<Value> = Vec::new();
+    for item in record
+        .get("files")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default()
+    {
+        let Some(name) = item.get("name").and_then(Value::as_str) else {
+            return Ok(fail(
+                args,
+                "E_RELEASE_INVALID",
+                "backup.json files 条目缺少 name",
+            ));
+        };
+        if !safe_basename(name) {
+            return Ok(fail(
+                args,
+                "E_RELEASE_INVALID",
+                &format!("artifact name 含路径：{name}"),
+            ));
+        }
+        let dest = match assert_inside(&target, &target.join(name), "artifact dest") {
+            Ok(path) => path,
+            Err(message) => return Ok(fail(args, "E_RELEASE_INVALID", &message)),
+        };
+        let existed = item.get("existed").and_then(Value::as_bool).unwrap_or(false);
+        if existed {
+            let backup_file = match item
+                .get("backup")
+                .and_then(Value::as_str)
+                .filter(|value| !value.is_empty())
+            {
+                Some(relative) => target.join(relative),
+                None => backup_dir.join(name),
+            };
+            let backup_file = match assert_inside(&target, &backup_file, "rollback backup") {
+                Ok(path) => path,
+                Err(message) => return Ok(fail(args, "E_RELEASE_INVALID", &message)),
+            };
+            if !backup_file.is_file() {
+                return Ok(fail(
+                    args,
+                    "E_NOT_FOUND",
+                    &format!("备份文件缺失：{}", backup_file.display()),
+                ));
+            }
+            if let Some(parent) = dest.parent() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+            if let Err(error) = std::fs::copy(&backup_file, &dest) {
+                return Ok(fail(
+                    args,
+                    "E_UPDATE",
+                    &format!("回滚写入失败（{name}）：{error}"),
+                ));
+            }
+            if let Some(before) = item.get("beforeSha256").and_then(Value::as_str) {
+                let actual = match sha256_file(&dest) {
+                    Ok(value) => value,
+                    Err(message) => return Ok(fail(args, "E_NOT_FOUND", &message)),
+                };
+                if actual != before.to_lowercase() {
+                    return Ok(fail(
+                        args,
+                        "E_RELEASE_INVALID",
+                        &format!("回滚后哈希不符：{name}"),
+                    ));
+                }
+            }
+        } else {
+            let _ = std::fs::remove_file(&dest);
+        }
+        restored.push(json!({"name": name, "existed": existed}));
+    }
+    let version = record.get("version").cloned().unwrap_or(Value::Null);
+    let result = json!({
+        "version": version,
+        "target": target.display().to_string(),
+        "restored": restored,
+    });
+    let _ = update_state::write_patch(&json!({
+        "lastRollback": {
+            "version": version,
+            "target": target.display().to_string(),
+            "at": update_state::iso_now(),
+        }
+    }));
+    if args.json {
+        output::emit_page_success("update", &json!({"ok": true, "result": result}));
+    } else if !args.quiet {
+        println!(
+            "已回滚 v{} ← {}",
+            version.as_str().unwrap_or("?"),
+            target.display()
+        );
+        for item in restored {
+            println!(
+                "  {}{}",
+                item["name"].as_str().unwrap_or("?"),
+                if item["existed"].as_bool() == Some(true) {
+                    "（恢复旧文件）"
+                } else {
+                    "（移除新增文件）"
+                }
+            );
+        }
+    }
+    Ok(0)
+}
+
 /// `update apply`：把 `update-stage.json` 里已暂存的第一个归档安装到当前安装目录。
 pub fn apply(args: &Args) -> Result<i32, ArgError> {
     let state_path = home().join("update-stage.json");
@@ -1383,6 +1797,11 @@ pub fn fetch(args: &Args) -> Result<i32, ArgError> {
             "发布清单缺少 version/artifacts",
         ));
     }
+    // 显式 `--key` 时才校验签名；无效签名拒绝落盘。没有密钥时如实记录 valid=null。
+    let signature = super::update_cmd::signature_info(&manifest, args, false);
+    if signature["valid"].as_bool() == Some(false) {
+        return Ok(fail(args, "E_RELEASE_INVALID", "远程发布清单签名无效"));
+    }
     let out = args
         .flags
         .text("out")
@@ -1401,26 +1820,48 @@ pub fn fetch(args: &Args) -> Result<i32, ArgError> {
         std::fs::write(&out, format!("{text}\n"))
             .map_err(|error| ArgError::new(format!("写 --out 失败：{error}")))?;
     }
-    let result = json!({
-        "ok": true,
-        "result": {
+    let version = manifest.get("version").cloned().unwrap_or(Value::Null);
+    let artifact_count = manifest
+        .get("artifacts")
+        .and_then(Value::as_array)
+        .map(Vec::len)
+        .unwrap_or(0);
+    let _ = update_state::write_patch(&json!({
+        "lastFetch": {
             "source": source,
             "out": out.display().to_string(),
-            "cached": cache.display().to_string(),
-            "version": manifest.get("version").cloned().unwrap_or(Value::Null),
+            "version": version,
+            "artifacts": artifact_count,
+            "signature": signature,
+            "at": update_state::iso_now(),
         }
+    }));
+    let result = json!({
+        "source": source,
+        "out": out.display().to_string(),
+        "cached": cache.display().to_string(),
+        "version": version,
+        "artifacts": artifact_count,
+        "signature": signature,
     });
     if args.json {
-        output::emit_page_success("update", &result);
+        output::emit_page_success("update", &json!({"ok": true, "result": result}));
     } else if !args.quiet {
         println!(
             "已获取发布清单：{}（版本 {}）",
             out.display(),
-            manifest
-                .get("version")
-                .and_then(Value::as_str)
-                .unwrap_or("?")
+            version.as_str().unwrap_or("?")
         );
+        if signature["present"].as_bool() == Some(true) {
+            println!(
+                "签名：{}",
+                match signature["valid"].as_bool() {
+                    Some(true) => "有效",
+                    Some(false) => "无效",
+                    None => "未提供 key，未校验",
+                }
+            );
+        }
     }
     Ok(0)
 }

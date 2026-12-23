@@ -365,6 +365,49 @@ fn control_mode_response(state: &DaemonState, params: &Value) -> RpcResponse {
     }
 }
 
+/// `session.pause` / `session.resume`：记录暂停状态（写动作在暂停期间被拒绝）。
+fn pause_response(state: &DaemonState, params: &Value, paused: bool) -> RpcResponse {
+    let wanted = params
+        .get("session")
+        .or_else(|| params.get("sessionId"))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_string);
+    let session = wanted.or_else(|| {
+        let records = state.session_records();
+        if records.len() == 1 {
+            records[0]
+                .get("sessionId")
+                .and_then(Value::as_str)
+                .map(str::to_string)
+        } else {
+            None
+        }
+    });
+    let Some(session) = session else {
+        return no_session();
+    };
+    let Some(mut record) = state.session_record(&session) else {
+        return no_session();
+    };
+    if let Some(object) = record.as_object_mut() {
+        object.insert("paused".to_string(), Value::Bool(paused));
+        object.insert(
+            "phase".to_string(),
+            Value::String(if paused { "paused" } else { "active" }.to_string()),
+        );
+    }
+    state.put_session_record(&session, record);
+    RpcResponse::ok(json!({
+        "ok": true,
+        "sessionId": session,
+        "session": session,
+        "paused": paused,
+        "phase": if paused { "paused" } else { "active" },
+    }))
+}
+
 fn control_handoff_response(state: &DaemonState, params: &Value) -> RpcResponse {
     // 与 Node 一致：必填参数先于会话解析（空参数应回 E_BAD_ARG，而不是 E_NO_SESSION）。
     let target = params
@@ -433,9 +476,14 @@ pub fn dispatch(state: &DaemonState, method: &str, params: &Value) -> Option<Rpc
         "session.release_control" => control_release_response(state, params),
         "session.control_mode" => control_mode_response(state, params),
         "session.handoff" => control_handoff_response(state, params),
-        "session.stop" | "session.rebind" | "session.pause" | "session.resume" | "view" => {
-            no_session()
-        }
+        // 会话暂停/恢复：`session.pause {paused:false}` 等价恢复（sessions 状态机口径）。
+        "session.pause" => pause_response(
+            state,
+            params,
+            params.get("paused").and_then(Value::as_bool).unwrap_or(true),
+        ),
+        "session.resume" => pause_response(state, params, false),
+        "session.stop" | "session.rebind" | "view" => no_session(),
         "settings.get" | "settings.set" => no_browser(),
         "pair.create" => pair_response(state.pairing().create(params, state.port())),
         "pair.list" => RpcResponse::ok(state.pairing().list(state.port(), &[])),
