@@ -1,0 +1,104 @@
+{
+  "schema": "rust-anything/bridge@1",
+  "root": "../..",
+  "unit": "mcp/tool-args.mjs",
+  "language": "ts",
+  "kind": "napi",
+  "crate_name": "bb-mcp-args",
+  "exports": [
+    {
+      "name": "valueType",
+      "file": "mcp/tool-args.mjs",
+      "line": 26,
+      "params": [
+        {
+          "name": "value",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "validateToolArgs",
+      "file": "mcp/tool-args.mjs",
+      "line": 110,
+      "params": [
+        {
+          "name": "schema",
+          "ts_type": "{properties?:object, required?:string[], additionalProperties?:boolean, type?:string}",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "args",
+          "ts_type": "object",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "{ ok:boolean, errors:Array<{code:string,path:string,message:string}> }",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "assertToolArgs",
+      "file": "mcp/tool-args.mjs",
+      "line": 139,
+      "params": [
+        {
+          "name": "schema",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        },
+        {
+          "name": "args",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    },
+    {
+      "name": "formatArgErrors",
+      "file": "mcp/tool-args.mjs",
+      "line": 146,
+      "params": [
+        {
+          "name": "errors",
+          "ts_type": "unknown",
+          "optional": false,
+          "rest": false
+        }
+      ],
+      "returns": "unknown",
+      "is_async": false,
+      "is_generator": false,
+      "type_params": [],
+      "uses_instanceof": false
+    }
+  ],
+  "classes": [],
+  "js_only": [
+    {
+      "name": "ToolArgumentError",
+      "file": "mcp/tool-args.mjs",
+      "line": 128,
+      "reason": "class: extends another class, public field `name`"
+    }
+  ],
+  "messages": true
+}

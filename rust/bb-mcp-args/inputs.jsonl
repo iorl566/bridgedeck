@@ -1,0 +1,51 @@
+{"fn":"valueType","args":[null]}
+{"fn":"valueType","args":[true]}
+{"fn":"valueType","args":["x"]}
+{"fn":"valueType","args":[1]}
+{"fn":"valueType","args":[1.5]}
+{"fn":"valueType","args":[1e20]}
+{"fn":"valueType","args":[[]]}
+{"fn":"valueType","args":[{}]}
+{"fn":"validateToolArgs","args":[null, {}]}
+{"fn":"validateToolArgs","args":[{"type":"object"}, null]}
+{"fn":"validateToolArgs","args":[{"type":"object"}, []]}
+{"fn":"validateToolArgs","args":[{"type":"object"}, "x"]}
+{"fn":"validateToolArgs","args":[{"type":["object","null"]}, []]}
+{"fn":"validateToolArgs","args":[{"type":"object","required":["a","b"]}, {"a":1}]}
+{"fn":"validateToolArgs","args":[{"type":"object","required":["a"]}, {"a":null}]}
+{"fn":"validateToolArgs","args":[{"type":"object","additionalProperties":false,"properties":{"a":{"type":"string"}}}, {"a":"x","b":1,"2":3}]}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"string"}}}, {"a":1}]}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"integer"}}}, {"a":1.5}]}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"number"}}}, {"a":2}]}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"boolean"}}}, {"a":"yes"}]}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"array"}}}, {"a":"no"}]}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"object"}}}, {"a":1}]}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"null"}}}, {"a":1}]}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":["integer","string"]}}}, {"a":"x"}]}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"string"}}}, {"a":"😀😀"}]}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"string","minLength":3}}}, {"a":"😀"}]}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"string","minLength":2}}}, {"a":"😀"}]}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"string","enum":["a","b"]}}}, {"a":"c"}]}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"enum":["a",1,null]}}}, {"a":"b"}]}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"integer","minimum":1,"maximum":3}}}, {"a":0}]}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"integer","minimum":1,"maximum":3}}}, {"a":4}]}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"integer","minimum":1,"maximum":3}}}, {"a":3}]}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"string"}}}}, {"a":["x"]}]}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"string"}}}}, {"a":["x","y","z"]}]}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"array","items":{"type":"string"}}}}, {"a":["x",1]}]}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"object","required":["b"],"properties":{"b":{"type":"string"}}}}}, {"a":{}}]}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"object","additionalProperties":false,"properties":{"b":{"type":"string"}}}}}, {"a":{"b":"x","c":2}}]}
+{"fn":"validateToolArgs","args":[{"required":["a"],"properties":{"a":{"type":"string"}}}, {"a":"x"}]}
+{"fn":"validateToolArgs","args":[{"type":"string"}, {}]}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"string"}}}, {"a":[]}]}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"string"}}}, {"a":{}}]}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"string"}}}, {"a":123456789012345678901234567890.0}]}
+{"fn":"formatArgErrors","args":[[]]}
+{"fn":"formatArgErrors","args":[[{"code":"E_ARG_MISSING","path":"a","message":"缺少必填参数"}]]}
+{"fn":"formatArgErrors","args":[[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"},{"code":"E_ARG_RANGE","path":"x[0]","message":"长度不能小于 2，实际 1"}]]}
+{"fn":"formatArgErrors","args":[[{"code":"E_BAD","message":"无 path"}]]}
+{"fn":"assertToolArgs","args":[{"type":"object","properties":{"a":{"type":"string"}}}, {"a":"x"}]}
+{"fn":"assertToolArgs","args":[{"type":"object"}, null]}
+{"fn":"assertToolArgs","args":[{"type":"object","required":["a"]}, {}]}
+{"fn":"assertToolArgs","args":[null, {}]}
+{"fn":"assertToolArgs","args":[{"type":"object","properties":{"a":{"type":"integer"}}}, {"a":"x"}]}

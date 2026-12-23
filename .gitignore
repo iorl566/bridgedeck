@@ -114,6 +114,8 @@ rust/audit.jsonl
 rust/OBLIGATIONS.json
 rust/OBLIGATIONS.evidence.json
 rust/obligations-fallbacks.jsonl
+rust/.app-record/
+rust/bb-mcp-args/check-target/
 rust/app-cases/files/
 rust/app-cases/http/files/
 rust/app-cases/shadow/

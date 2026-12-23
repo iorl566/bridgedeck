@@ -1,0 +1,206 @@
+{"fn":"valueType","args":[[]],"ok":"array","post":true}
+{"fn":"valueType","args":[0],"ok":"integer","post":true}
+{"fn":"valueType","args":[{"a":"b"}],"ok":"object","post":true}
+{"fn":"valueType","args":[["a",1]],"ok":"array","post":true}
+{"fn":"valueType","args":[null],"ok":"null","post":true}
+{"fn":"valueType","args":[{"a":{"b":"c"}}],"ok":"object","post":true}
+{"fn":"valueType","args":[true],"ok":"boolean","post":true}
+{"fn":"valueType","args":["x"],"ok":"string","post":true}
+{"fn":"valueType","args":[{}],"ok":"object","post":true}
+{"fn":"valueType","args":[{"2":4,"10":3,"zebra":1,"apple":2,"é":5,"Apple":6}],"ok":"object","post":true}
+{"fn":"valueType","args":[{"n":9007199254740992,"f":1e+21,"t":0.1,"neg":-7}],"ok":"object","post":true}
+{"fn":"valueType","args":[{"extra":{"keep":"v1"}}],"ok":"object","post":true}
+{"fn":"valueType","args":[{"extra":{"keep":"v1"},"value":null}],"ok":"object","post":true}
+{"fn":"valueType","args":[{"extra":{"keep":"v1"},"value":false}],"ok":"object","post":true}
+{"fn":"valueType","args":[{"extra":{"keep":"v1"},"value":0}],"ok":"object","post":true}
+{"fn":"valueType","args":[[3,1,2]],"ok":"array","post":true}
+{"fn":"validateToolArgs","args":[{"properties":null,"required":[":"],"additionalProperties":true},0],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":["a",1],"required":["emoji 👍🏽 mix﻿bom","src/a/b.ts","ΣΊΣΥΦΟΣ"],"type":"abc"},null],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":0,"required":["hellons:key.path"],"additionalProperties":true,"type":"  padded  "},["a",1]],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"required":[],"additionalProperties":true,"type":"é"},"x"],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"required":[],"additionalProperties":false,"type":"日本語のテキスト"},["a",1]],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":"x","required":["a..b","./x/**/*.json","hello"],"type":"ΣΊΣΥΦΟΣ"},{}],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[null,[]],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"工具缺少 inputSchema"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"required":["aΣΊΣΥΦΟΣ","hello日本語のテキスト"],"additionalProperties":true,"type":"a..b"},true],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":true,"type":"{name} has {count} items"},true],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":0,"required":["hello","é"],"additionalProperties":true,"type":"ab"},[]],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[0,{"a":"b"}],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"工具缺少 inputSchema"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":{},"required":[],"additionalProperties":false},0],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"required":[],"additionalProperties":false,"type":"Hello World"},"x"],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"a":"b"},{"a":"b"}],"ok":{"ok":true,"errors":[]},"post":true}
+{"fn":"validateToolArgs","args":[{"additionalProperties":true,"type":"hello world"},["a",1]],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"required":["HELLO","key_name-1"],"additionalProperties":false},{"a":"b"}],"ok":{"ok":false,"errors":[{"code":"E_ARG_MISSING","path":"HELLO","message":"缺少必填参数"},{"code":"E_ARG_MISSING","path":"key_name-1","message":"缺少必填参数"},{"code":"E_ARG_UNEXPECTED","path":"a","message":"schema 未声明该参数"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":"x","required":["ünïcödé"],"additionalProperties":false,"type":"trailing."},0],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":{},"required":["a.b.c","emoji 👍🏽 mix","ΣΊΣΥΦΟΣ"],"additionalProperties":true,"type":"İstanbul"},null],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[0,"x"],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"工具缺少 inputSchema"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":null,"additionalProperties":true,"type":"ns:key.path"},["a",1]],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":"x","required":[],"type":"é"},{"a":"b"}],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":["x",{"a":{"b":"c"}}],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"工具缺少 inputSchema"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":null,"additionalProperties":true},"x"],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":null,"required":["abcstraße","key_name-1a:b:c","abc"],"additionalProperties":false,"type":"abc:"},{}],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":[],"required":["src/a/b.ts","😀","hello"],"type":"a..b"},0],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":true,"required":["日本語のテキストkey_name-1","a.b.ckey_name-1","trailing."],"type":"key_name-1"},{"a":{"b":"c"}}],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":{},"additionalProperties":true,"type":"a..bhello world"},null],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":{},"additionalProperties":false,"type":"a:b:chello world"},["a",1]],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":{},"required":[],"additionalProperties":false,"type":"{name} has {count} items"},{}],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"a":"b"},["a",1]],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":"x","required":["ünïcödé.leading"],"additionalProperties":true,"type":"hello"},{"a":{"b":"c"}}],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":0,"required":[],"additionalProperties":true,"type":"a"},{"a":{"b":"c"}}],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":{},"required":[],"additionalProperties":true,"type":"a.b.c"},{"a":{"b":"c"}}],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":0,"additionalProperties":true,"type":"  padded  :"},[]],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":{},"required":["tab\tseparated","ab","src/a/b.tstrailing."],"type":":"},[]],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":"x","required":[],"type":"ns:key.pathsrc/a/b.ts"},{"a":"b"}],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":null,"required":["ab"],"type":"{name} has {count} itemsa"},[]],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[null,{"a":{"b":"c"}}],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"工具缺少 inputSchema"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":0,"additionalProperties":true,"type":"straße"},{}],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":0,"required":["a:b:c","日本語のテキスト"],"additionalProperties":false},[]],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":{"a":{"b":"c"}},"required":["straße"],"additionalProperties":true,"type":"src/a/b.ts"},0],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":["a",1],"additionalProperties":true},"x"],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"additionalProperties":true,"type":"./x/**/*.json"},[]],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":{},"required":["a😀b😀c","😀","trailing.😀"],"additionalProperties":false,"type":"ΣΊΣΥΦΟΣ"},{}],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"required":["HELLO"],"additionalProperties":true,"type":"İstanbul"},{}],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":null,"required":["  padded  ","{name} has {count} items"],"additionalProperties":false,"type":"Hello World"},{"a":"b"}],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":{"a":{"b":"c"}},"required":["ünïcödé","tab\tseparated:",":"],"type":"straße"},null],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[["a",1],null],"ok":{"ok":true,"errors":[]},"post":true}
+{"fn":"validateToolArgs","args":[true,{"a":{"b":"c"}}],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"工具缺少 inputSchema"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"required":["hello"],"additionalProperties":true,"type":"trailing."},null],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":null,"required":[":"],"additionalProperties":true},{"2":4,"10":3,"zebra":1,"apple":2,"é":5,"Apple":6}],"ok":{"ok":false,"errors":[{"code":"E_ARG_MISSING","path":":","message":"缺少必填参数"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":null,"required":[":"],"additionalProperties":true},{"n":9007199254740992,"f":1e+21,"t":0.1,"neg":-7}],"ok":{"ok":false,"errors":[{"code":"E_ARG_MISSING","path":":","message":"缺少必填参数"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":null,"required":[":"],"additionalProperties":true},{"extra":{"keep":"v1"}}],"ok":{"ok":false,"errors":[{"code":"E_ARG_MISSING","path":":","message":"缺少必填参数"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":null,"required":[":"],"additionalProperties":true},{"extra":{"keep":"v1"},"value":null}],"ok":{"ok":false,"errors":[{"code":"E_ARG_MISSING","path":":","message":"缺少必填参数"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":null,"required":[":"],"additionalProperties":true},{"extra":{"keep":"v1"},"value":false}],"ok":{"ok":false,"errors":[{"code":"E_ARG_MISSING","path":":","message":"缺少必填参数"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":null,"required":[":"],"additionalProperties":true},{"extra":{"keep":"v1"},"value":0}],"ok":{"ok":false,"errors":[{"code":"E_ARG_MISSING","path":":","message":"缺少必填参数"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":null,"required":[":"],"additionalProperties":true},[3,1,2]],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true}
+{"fn":"validateToolArgs","args":[{"properties":null,"required":[":"],"additionalProperties":true},{}],"ok":{"ok":false,"errors":[{"code":"E_ARG_MISSING","path":":","message":"缺少必填参数"}]},"post":true}
+{"fn":"assertToolArgs","args":[{},{"a":{"b":"c"}}],"ok":{"a":{"b":"c"}},"post":true}
+{"fn":"assertToolArgs","args":[0,0],"error":"E_ARG_TYPE: <arguments> — 工具缺少 inputSchema","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":[{"a":{"b":"c"}},[]],"error":"E_ARG_TYPE: <arguments> — arguments 必须是对象","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":[null,"x"],"error":"E_ARG_TYPE: <arguments> — 工具缺少 inputSchema","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":[["a",1],{"a":{"b":"c"}}],"ok":{"a":{"b":"c"}},"post":true}
+{"fn":"assertToolArgs","args":[0,null],"error":"E_ARG_TYPE: <arguments> — 工具缺少 inputSchema","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":[0,["a",1]],"error":"E_ARG_TYPE: <arguments> — 工具缺少 inputSchema","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":[{},["a",1]],"error":"E_ARG_TYPE: <arguments> — arguments 必须是对象","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":[["a",1],null],"ok":{},"post":true}
+{"fn":"assertToolArgs","args":[{},[]],"error":"E_ARG_TYPE: <arguments> — arguments 必须是对象","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":[["a",1],"x"],"error":"E_ARG_TYPE: <arguments> — arguments 必须是对象","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":[0,[]],"error":"E_ARG_TYPE: <arguments> — 工具缺少 inputSchema","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":[["a",1],true],"error":"E_ARG_TYPE: <arguments> — arguments 必须是对象","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":[[],{}],"ok":{},"post":true}
+{"fn":"assertToolArgs","args":[{"a":{"b":"c"}},true],"error":"E_ARG_TYPE: <arguments> — arguments 必须是对象","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":[true,{"a":"b"}],"error":"E_ARG_TYPE: <arguments> — 工具缺少 inputSchema","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":[true,{}],"error":"E_ARG_TYPE: <arguments> — 工具缺少 inputSchema","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":[[],true],"error":"E_ARG_TYPE: <arguments> — arguments 必须是对象","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":[{"a":{"b":"c"}},0],"error":"E_ARG_TYPE: <arguments> — arguments 必须是对象","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":[["a",1],0],"error":"E_ARG_TYPE: <arguments> — arguments 必须是对象","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":[null,{"a":"b"}],"error":"E_ARG_TYPE: <arguments> — 工具缺少 inputSchema","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":["x",{"a":{"b":"c"}}],"error":"E_ARG_TYPE: <arguments> — 工具缺少 inputSchema","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":[null,null],"error":"E_ARG_TYPE: <arguments> — 工具缺少 inputSchema","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":["x","x"],"error":"E_ARG_TYPE: <arguments> — 工具缺少 inputSchema","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":[[],null],"ok":{},"post":true}
+{"fn":"assertToolArgs","args":["x",{"a":"b"}],"error":"E_ARG_TYPE: <arguments> — 工具缺少 inputSchema","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":[["a",1],{}],"ok":{},"post":true}
+{"fn":"assertToolArgs","args":[{"a":{"b":"c"}},["a",1]],"error":"E_ARG_TYPE: <arguments> — arguments 必须是对象","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":[{},0],"error":"E_ARG_TYPE: <arguments> — arguments 必须是对象","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":[[],["a",1]],"error":"E_ARG_TYPE: <arguments> — arguments 必须是对象","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":[[],{"a":"b"}],"ok":{"a":"b"},"post":true}
+{"fn":"assertToolArgs","args":[null,["a",1]],"error":"E_ARG_TYPE: <arguments> — 工具缺少 inputSchema","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":["x",[]],"error":"E_ARG_TYPE: <arguments> — 工具缺少 inputSchema","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":[true,[]],"error":"E_ARG_TYPE: <arguments> — 工具缺少 inputSchema","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":[{},{"a":"b"}],"ok":{"a":"b"},"post":true}
+{"fn":"assertToolArgs","args":[[],[]],"error":"E_ARG_TYPE: <arguments> — arguments 必须是对象","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":["x",null],"error":"E_ARG_TYPE: <arguments> — 工具缺少 inputSchema","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":[{"a":{"b":"c"}},null],"ok":{},"post":true}
+{"fn":"assertToolArgs","args":[true,null],"error":"E_ARG_TYPE: <arguments> — 工具缺少 inputSchema","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":["x",true],"error":"E_ARG_TYPE: <arguments> — 工具缺少 inputSchema","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":[{},"x"],"error":"E_ARG_TYPE: <arguments> — arguments 必须是对象","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":[{"a":{"b":"c"}},{"a":"b"}],"ok":{"a":"b"},"post":true}
+{"fn":"assertToolArgs","args":[0,true],"error":"E_ARG_TYPE: <arguments> — 工具缺少 inputSchema","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":[0,{"a":"b"}],"error":"E_ARG_TYPE: <arguments> — 工具缺少 inputSchema","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":[["a",1],[]],"error":"E_ARG_TYPE: <arguments> — arguments 必须是对象","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":[{"a":"b"},true],"error":"E_ARG_TYPE: <arguments> — arguments 必须是对象","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":[true,0],"error":"E_ARG_TYPE: <arguments> — 工具缺少 inputSchema","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":[null,{"a":{"b":"c"}}],"error":"E_ARG_TYPE: <arguments> — 工具缺少 inputSchema","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":[null,0],"error":"E_ARG_TYPE: <arguments> — 工具缺少 inputSchema","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":[{},null],"ok":{},"post":true}
+{"fn":"assertToolArgs","args":[{"2":4,"10":3,"zebra":1,"apple":2,"é":5,"Apple":6},{"a":{"b":"c"}}],"ok":{"a":{"b":"c"}},"post":true}
+{"fn":"assertToolArgs","args":[{"n":9007199254740992,"f":1e+21,"t":0.1,"neg":-7},{"a":{"b":"c"}}],"ok":{"a":{"b":"c"}},"post":true}
+{"fn":"assertToolArgs","args":[{"extra":{"keep":"v1"}},{"a":{"b":"c"}}],"ok":{"a":{"b":"c"}},"post":true}
+{"fn":"assertToolArgs","args":[{"extra":{"keep":"v1"},"value":null},{"a":{"b":"c"}}],"ok":{"a":{"b":"c"}},"post":true}
+{"fn":"assertToolArgs","args":[{"extra":{"keep":"v1"},"value":false},{"a":{"b":"c"}}],"ok":{"a":{"b":"c"}},"post":true}
+{"fn":"assertToolArgs","args":[{"extra":{"keep":"v1"},"value":0},{"a":{"b":"c"}}],"ok":{"a":{"b":"c"}},"post":true}
+{"fn":"assertToolArgs","args":[[3,1,2],{"a":{"b":"c"}}],"ok":{"a":{"b":"c"}},"post":true}
+{"fn":"assertToolArgs","args":[{},{"2":4,"10":3,"zebra":1,"apple":2,"é":5,"Apple":6}],"ok":{"2":4,"10":3,"zebra":1,"apple":2,"é":5,"Apple":6},"post":true}
+{"fn":"assertToolArgs","args":[{},{"n":9007199254740992,"f":1e+21,"t":0.1,"neg":-7}],"ok":{"n":9007199254740992,"f":1e+21,"t":0.1,"neg":-7},"post":true}
+{"fn":"assertToolArgs","args":[{},{"extra":{"keep":"v1"}}],"ok":{"extra":{"keep":"v1"}},"post":true}
+{"fn":"assertToolArgs","args":[{},{"extra":{"keep":"v1"},"value":null}],"ok":{"extra":{"keep":"v1"},"value":null},"post":true}
+{"fn":"assertToolArgs","args":[{},{"extra":{"keep":"v1"},"value":false}],"ok":{"extra":{"keep":"v1"},"value":false},"post":true}
+{"fn":"assertToolArgs","args":[{},{"extra":{"keep":"v1"},"value":0}],"ok":{"extra":{"keep":"v1"},"value":0},"post":true}
+{"fn":"assertToolArgs","args":[{},[3,1,2]],"error":"E_ARG_TYPE: <arguments> — arguments 必须是对象","error_type":"ToolArgumentError","post":true}
+{"fn":"assertToolArgs","args":[{},{}],"ok":{},"post":true}
+{"fn":"formatArgErrors","args":[0],"error":"errors.map is not a function","error_type":"TypeError","post":true}
+{"fn":"formatArgErrors","args":[{"a":{"b":"c"}}],"error":"errors.map is not a function","error_type":"TypeError","post":true}
+{"fn":"formatArgErrors","args":[{}],"error":"errors.map is not a function","error_type":"TypeError","post":true}
+{"fn":"formatArgErrors","args":["x"],"error":"errors.map is not a function","error_type":"TypeError","post":true}
+{"fn":"formatArgErrors","args":[[]],"ok":"","post":true}
+{"fn":"formatArgErrors","args":[true],"error":"errors.map is not a function","error_type":"TypeError","post":true}
+{"fn":"formatArgErrors","args":[["a",1]],"ok":"undefined <arguments>: undefined; undefined <arguments>: undefined","post":true}
+{"fn":"formatArgErrors","args":[{"a":"b"}],"error":"errors.map is not a function","error_type":"TypeError","post":true}
+{"fn":"formatArgErrors","args":[null],"error":"Cannot read properties of null (reading 'map')","error_type":"TypeError","post":true}
+{"fn":"formatArgErrors","args":[{"2":4,"10":3,"zebra":1,"apple":2,"é":5,"Apple":6}],"error":"errors.map is not a function","error_type":"TypeError","post":true}
+{"fn":"formatArgErrors","args":[{"n":9007199254740992,"f":1e+21,"t":0.1,"neg":-7}],"error":"errors.map is not a function","error_type":"TypeError","post":true}
+{"fn":"formatArgErrors","args":[{"extra":{"keep":"v1"}}],"error":"errors.map is not a function","error_type":"TypeError","post":true}
+{"fn":"formatArgErrors","args":[{"extra":{"keep":"v1"},"value":null}],"error":"errors.map is not a function","error_type":"TypeError","post":true}
+{"fn":"formatArgErrors","args":[{"extra":{"keep":"v1"},"value":false}],"error":"errors.map is not a function","error_type":"TypeError","post":true}
+{"fn":"formatArgErrors","args":[{"extra":{"keep":"v1"},"value":0}],"error":"errors.map is not a function","error_type":"TypeError","post":true}
+{"fn":"formatArgErrors","args":[[3,1,2]],"ok":"undefined <arguments>: undefined; undefined <arguments>: undefined; undefined <arguments>: undefined","post":true}
+{"fn":"valueType","args":[null],"ok":"null","post":true,"from":{"source":"inputs","line":1,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"valueType","args":[true],"ok":"boolean","post":true,"from":{"source":"inputs","line":2,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"valueType","args":["x"],"ok":"string","post":true,"from":{"source":"inputs","line":3,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"valueType","args":[1],"ok":"integer","post":true,"from":{"source":"inputs","line":4,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"valueType","args":[1.5],"ok":"number","post":true,"from":{"source":"inputs","line":5,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"valueType","args":[100000000000000000000],"ok":"integer","post":true,"from":{"source":"inputs","line":6,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"valueType","args":[[]],"ok":"array","post":true,"from":{"source":"inputs","line":7,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"valueType","args":[{}],"ok":"object","post":true,"from":{"source":"inputs","line":8,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"validateToolArgs","args":[null,{}],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"工具缺少 inputSchema"}]},"post":true,"from":{"source":"inputs","line":9,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"validateToolArgs","args":[{"type":"object"},null],"ok":{"ok":true,"errors":[]},"post":true,"from":{"source":"inputs","line":10,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"validateToolArgs","args":[{"type":"object"},[]],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true,"from":{"source":"inputs","line":11,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"validateToolArgs","args":[{"type":"object"},"x"],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true,"from":{"source":"inputs","line":12,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"validateToolArgs","args":[{"type":["object","null"]},[]],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true,"from":{"source":"inputs","line":13,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"validateToolArgs","args":[{"type":"object","required":["a","b"]},{"a":1}],"ok":{"ok":false,"errors":[{"code":"E_ARG_MISSING","path":"b","message":"缺少必填参数"}]},"post":true,"from":{"source":"inputs","line":14,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"validateToolArgs","args":[{"type":"object","required":["a"]},{"a":null}],"ok":{"ok":true,"errors":[]},"post":true,"from":{"source":"inputs","line":15,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"validateToolArgs","args":[{"type":"object","additionalProperties":false,"properties":{"a":{"type":"string"}}},{"2":3,"a":"x","b":1}],"ok":{"ok":false,"errors":[{"code":"E_ARG_UNEXPECTED","path":"2","message":"schema 未声明该参数"},{"code":"E_ARG_UNEXPECTED","path":"b","message":"schema 未声明该参数"}]},"post":true,"from":{"source":"inputs","line":16,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"string"}}},{"a":1}],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"a","message":"期望 string，实际 integer（1）"}]},"post":true,"from":{"source":"inputs","line":17,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"integer"}}},{"a":1.5}],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"a","message":"期望 integer，实际 number（1.5）"}]},"post":true,"from":{"source":"inputs","line":18,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"number"}}},{"a":2}],"ok":{"ok":true,"errors":[]},"post":true,"from":{"source":"inputs","line":19,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"boolean"}}},{"a":"yes"}],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"a","message":"期望 boolean，实际 string（\"yes\"）"}]},"post":true,"from":{"source":"inputs","line":20,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"array"}}},{"a":"no"}],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"a","message":"期望 array，实际 string（\"no\"）"}]},"post":true,"from":{"source":"inputs","line":21,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"object"}}},{"a":1}],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"a","message":"期望 object，实际 integer（1）"}]},"post":true,"from":{"source":"inputs","line":22,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"null"}}},{"a":1}],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"a","message":"期望 null，实际 integer（1）"}]},"post":true,"from":{"source":"inputs","line":23,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":["integer","string"]}}},{"a":"x"}],"ok":{"ok":true,"errors":[]},"post":true,"from":{"source":"inputs","line":24,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"string"}}},{"a":"😀😀"}],"ok":{"ok":true,"errors":[]},"post":true,"from":{"source":"inputs","line":25,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"string","minLength":3}}},{"a":"😀"}],"ok":{"ok":false,"errors":[{"code":"E_ARG_RANGE","path":"a","message":"长度不能小于 3，实际 2"}]},"post":true,"from":{"source":"inputs","line":26,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"string","minLength":2}}},{"a":"😀"}],"ok":{"ok":true,"errors":[]},"post":true,"from":{"source":"inputs","line":27,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"string","enum":["a","b"]}}},{"a":"c"}],"ok":{"ok":false,"errors":[{"code":"E_ARG_ENUM","path":"a","message":"取值必须是 \"a\"|\"b\"，实际 \"c\""}]},"post":true,"from":{"source":"inputs","line":28,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"enum":["a",1,null]}}},{"a":"b"}],"ok":{"ok":false,"errors":[{"code":"E_ARG_ENUM","path":"a","message":"取值必须是 \"a\"|1|null，实际 \"b\""}]},"post":true,"from":{"source":"inputs","line":29,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"integer","minimum":1,"maximum":3}}},{"a":0}],"ok":{"ok":false,"errors":[{"code":"E_ARG_RANGE","path":"a","message":"不能小于 1，实际 0"}]},"post":true,"from":{"source":"inputs","line":30,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"integer","minimum":1,"maximum":3}}},{"a":4}],"ok":{"ok":false,"errors":[{"code":"E_ARG_RANGE","path":"a","message":"不能大于 3，实际 4"}]},"post":true,"from":{"source":"inputs","line":31,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"integer","minimum":1,"maximum":3}}},{"a":3}],"ok":{"ok":true,"errors":[]},"post":true,"from":{"source":"inputs","line":32,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"string"}}}},{"a":["x"]}],"ok":{"ok":false,"errors":[{"code":"E_ARG_RANGE","path":"a","message":"至少需要 2 项，实际 1"}]},"post":true,"from":{"source":"inputs","line":33,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"string"}}}},{"a":["x","y","z"]}],"ok":{"ok":false,"errors":[{"code":"E_ARG_RANGE","path":"a","message":"最多允许 2 项，实际 3"}]},"post":true,"from":{"source":"inputs","line":34,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"array","items":{"type":"string"}}}},{"a":["x",1]}],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"a[1]","message":"期望 string，实际 integer（1）"}]},"post":true,"from":{"source":"inputs","line":35,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"object","required":["b"],"properties":{"b":{"type":"string"}}}}},{"a":{}}],"ok":{"ok":false,"errors":[{"code":"E_ARG_MISSING","path":"a.b","message":"缺少必填参数"}]},"post":true,"from":{"source":"inputs","line":36,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"object","additionalProperties":false,"properties":{"b":{"type":"string"}}}}},{"a":{"b":"x","c":2}}],"ok":{"ok":false,"errors":[{"code":"E_ARG_UNEXPECTED","path":"a.c","message":"schema 未声明该参数"}]},"post":true,"from":{"source":"inputs","line":37,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"validateToolArgs","args":[{"required":["a"],"properties":{"a":{"type":"string"}}},{"a":"x"}],"ok":{"ok":true,"errors":[]},"post":true,"from":{"source":"inputs","line":38,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"validateToolArgs","args":[{"type":"string"},{}],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"}]},"post":true,"from":{"source":"inputs","line":39,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"string"}}},{"a":[]}],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"a","message":"期望 string，实际 array（array(0)）"}]},"post":true,"from":{"source":"inputs","line":40,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"string"}}},{"a":{}}],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"a","message":"期望 string，实际 object（object）"}]},"post":true,"from":{"source":"inputs","line":41,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"validateToolArgs","args":[{"type":"object","properties":{"a":{"type":"string"}}},{"a":1.2345678901234568e+29}],"ok":{"ok":false,"errors":[{"code":"E_ARG_TYPE","path":"a","message":"期望 string，实际 integer（1.2345678901234568e+29）"}]},"post":true,"from":{"source":"inputs","line":42,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"formatArgErrors","args":[[]],"ok":"","post":true,"from":{"source":"inputs","line":43,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"formatArgErrors","args":[[{"code":"E_ARG_MISSING","path":"a","message":"缺少必填参数"}]],"ok":"E_ARG_MISSING a: 缺少必填参数","post":true,"from":{"source":"inputs","line":44,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"formatArgErrors","args":[[{"code":"E_ARG_TYPE","path":"","message":"arguments 必须是对象"},{"code":"E_ARG_RANGE","path":"x[0]","message":"长度不能小于 2，实际 1"}]],"ok":"E_ARG_TYPE <arguments>: arguments 必须是对象; E_ARG_RANGE x[0]: 长度不能小于 2，实际 1","post":true,"from":{"source":"inputs","line":45,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"formatArgErrors","args":[[{"code":"E_BAD","message":"无 path"}]],"ok":"E_BAD <arguments>: 无 path","post":true,"from":{"source":"inputs","line":46,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"assertToolArgs","args":[{"type":"object","properties":{"a":{"type":"string"}}},{"a":"x"}],"ok":{"a":"x"},"post":true,"from":{"source":"inputs","line":47,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"assertToolArgs","args":[{"type":"object"},null],"ok":{},"post":true,"from":{"source":"inputs","line":48,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"assertToolArgs","args":[{"type":"object","required":["a"]},{}],"error":"E_ARG_MISSING: a — 缺少必填参数","error_type":"ToolArgumentError","post":true,"from":{"source":"inputs","line":49,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"assertToolArgs","args":[null,{}],"error":"E_ARG_TYPE: <arguments> — 工具缺少 inputSchema","error_type":"ToolArgumentError","post":true,"from":{"source":"inputs","line":50,"file":"rust/bb-mcp-args/inputs.jsonl"}}
+{"fn":"assertToolArgs","args":[{"type":"object","properties":{"a":{"type":"integer"}}},{"a":"x"}],"error":"E_ARG_TYPE: a — 期望 integer，实际 string（\"x\"）","error_type":"ToolArgumentError","post":true,"from":{"source":"inputs","line":51,"file":"rust/bb-mcp-args/inputs.jsonl"}}
