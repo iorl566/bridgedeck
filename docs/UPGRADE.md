@@ -24,43 +24,42 @@ Popup 底部也会显示 `CLI x / Ext y / 协议 vN`。**扩展与 CLI/daemon �
 - 想立即更新：打开 `edge://extensions`，开启“开发人员模式”，点“更新”，或重启 Edge；
 - 确认：`bridge browsers --json` 里的 `extVersion` 应为目标版本。
 
-## 3. 升级 CLI / daemon（Windows 便携版）
+## 3. 升级 CLI / daemon（Windows，0.4.6 → 0.5.0 单文件）
 
-1. 从 GitHub Release 下载 `BridgeDeck-cli-<version>-win32-x64.zip`；
-2. 停止 daemon：
+0.5.0 起 CLI / daemon / MCP / 远程助手合并为一个 `bridge.exe`。从 0.4.6 升级使用迁移包 `BridgeDeck-migration-0.5.0-win32-x64.zip`：
 
-   ```powershell
-   bridge daemon stop
-   ```
-
-3. 备份并替换安装目录（默认 `%LOCALAPPDATA%\BridgeDeck`），保留 `bin\node.exe` 即可；
-4. 启动并验证：
+1. 从 GitHub Release 下载迁移包与 `release.json`；
+2. 在旧安装目录（默认 `%LOCALAPPDATA%\BridgeDeck`）执行：
 
    ```powershell
-   bridge daemon start
-   bridge doctor
+   bridge update install --from BridgeDeck-migration-0.5.0-win32-x64.zip --manifest release.json
+   bridge update migrate --dest <旧安装目录> --apply
    ```
 
-也可以一条命令检查并安装最新版：
+   第一条命令由 0.4.6 更新器替换受管文件并启动新版 daemon；可执行文件先位于 `cli\bridge.exe`，daemon 兼容入口或首次通过 `bin\bridge.cmd` 运行时会把它复制到安装目录根。第二条用显式 `--dest` 清理旧文件与兼容入口、写入单文件安装记录；
+3. 验证：
+
+   ```powershell
+   bridge --version          # 0.5.0
+   bridge doctor             # install-layout 应为 single
+   bridge mcp-install        # 把 MCP 客户端入口改写为 bridge.exe mcp
+   ```
+
+也可以直接用新的 `bridge.exe` 迁移旧目录：
 
 ```powershell
-bridge update latest --check     # 只看有没有新版本
-bridge update latest --apply     # 下载 → sha256 校验 → 安装
-bridge daemon restart
+bridge.exe update migrate --dest <旧安装目录>            # 只读计划
+bridge.exe update migrate --dest <旧安装目录> --apply    # 执行
 ```
 
-或使用离线包：
-
-```powershell
-bridge update install --from <下载的 zip> --no-restart
-bridge daemon restart
-```
-
-安装器会先试跑，失败自动回滚到上一版本。
+- 旧文件备份在 `.rollback/<时间戳>/`，保留最近 3 份；`BB_HOME`（`~/.browser-bridge`）与浏览器配置不变；
+- 回滚：`bridge update rollback <备份目录>`；用升级前备份回滚会恢复 0.4.6 的旧文件，备份条目之外的 `bridge.exe` 与 `.bridge-install.json` 需手动移除；
+- `update latest --check` 只报告版本，`--apply` 不会安装；安装请用 `update stage` + `update apply`、`update install --from` 或 `update migrate`；
+- 新安装：解压迁移包后直接运行 `bridge.exe`，或运行后续版本提供的 `BridgeDeckSetup-<version>.exe` 覆盖安装。
 
 ## 4. 升级 CLI（安装器版本）
 
-运行新版 `BridgeDeckSetup-<version>.exe` 覆盖安装，然后：
+若发布页提供 `BridgeDeckSetup-<version>.exe`，运行它覆盖安装，然后：
 
 ```powershell
 bridge daemon restart

@@ -13,9 +13,11 @@ use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::time::Duration;
 
+use std::sync::Arc;
+
 use serde_json::{json, Value};
 
-use crate::state::DaemonState;
+use crate::state::{DaemonState, ExtensionHandle};
 use crate::ws::{close_payload, decode_frame, encode_frame, OpCode, WsError};
 
 /// 单次读超时：没有数据时定期醒来发 ping 保活（Node daemon 是 15s 一次心跳）。
@@ -27,6 +29,8 @@ pub fn run(state: &DaemonState, stream: &mut TcpStream) {
     let _ = stream.set_write_timeout(Some(READ_TIMEOUT));
     let mut buffer: Vec<u8> = Vec::new();
     let mut registered_id: Option<String> = None;
+    // 本连接注册时使用的句柄：断开清理只注销自己，避免旧连接晚退时误删同实例的新连接。
+    let mut registered_handle: Option<Arc<ExtensionHandle>> = None;
     // 与 Node 一致：握手后 5s 内没收到 hello 就关（Node close 4008 'hello timeout'）。
     let hello_deadline = std::time::Instant::now() + Duration::from_secs(5);
     let mut greeted = false;
@@ -109,8 +113,10 @@ pub fn run(state: &DaemonState, stream: &mut TcpStream) {
                         &close_payload(code, &reason),
                         None,
                     ));
-                    if let Some(id) = registered_id.take() {
-                        state.unregister_extension(&id);
+                    if let (Some(id), Some(handle)) =
+                        (registered_id.take(), registered_handle.take())
+                    {
+                        state.unregister_extension(&id, &handle);
                     }
                     return;
                 }
@@ -130,6 +136,7 @@ pub fn run(state: &DaemonState, stream: &mut TcpStream) {
                             stream,
                             &frame.payload,
                             &mut registered_id,
+                            &mut registered_handle,
                             &mut greeted,
                             &mut auth,
                             &mut auth_token,
@@ -155,6 +162,7 @@ pub fn run(state: &DaemonState, stream: &mut TcpStream) {
                             stream,
                             &payload,
                             &mut registered_id,
+                            &mut registered_handle,
                             &mut greeted,
                             &mut auth,
                             &mut auth_token,
@@ -165,8 +173,8 @@ pub fn run(state: &DaemonState, stream: &mut TcpStream) {
             }
         }
     }
-    if let Some(id) = registered_id.take() {
-        state.unregister_extension(&id);
+    if let (Some(id), Some(handle)) = (registered_id.take(), registered_handle.take()) {
+        state.unregister_extension(&id, &handle);
     }
 }
 
@@ -213,6 +221,7 @@ fn handle_text(
     stream: &mut TcpStream,
     payload: &[u8],
     registered: &mut Option<String>,
+    registered_handle: &mut Option<Arc<ExtensionHandle>>,
     greeted: &mut bool,
     auth: &mut crate::auth::AuthSession,
     auth_token: &mut Option<String>,
@@ -308,6 +317,7 @@ fn handle_text(
                 &message,
                 &mut HandshakeState {
                     registered,
+                    handle: registered_handle,
                     greeted,
                     auth_token,
                 },
@@ -341,6 +351,7 @@ fn handle_text(
                         &hello,
                         &mut HandshakeState {
                             registered,
+                            handle: registered_handle,
                             greeted,
                             auth_token,
                         },
@@ -453,6 +464,8 @@ fn hello_ack_frame(
 /// 握手过程中的可变状态（注册 id / 是否已问候 / 认证后的 token）。
 struct HandshakeState<'a> {
     registered: &'a mut Option<String>,
+    /// 本连接注册产生的句柄；断开时用它区分“当前连接”与“已被重连替换的旧连接”。
+    handle: &'a mut Option<Arc<ExtensionHandle>>,
     greeted: &'a mut bool,
     auth_token: &'a mut Option<String>,
 }
@@ -501,17 +514,18 @@ fn register_and_ack(
         "userAgent": message.get("userAgent").cloned().unwrap_or(json!("")),
         "capabilities": capabilities,
         "connectedAt": crate::state::now_ms(),
+        // `browsers` / `status.browsers` 的公开视图字段（Node `instancePublicView` 同名字段）：
+        // 本机未配对连接如实标 `unpaired`，认证通过后为 `verified`。
+        "localAuth": if verified { "verified" } else { "unpaired" },
     });
     let writer = match stream.try_clone() {
         Ok(writer) => writer,
         Err(_) => return Some(false),
     };
-    state.register_extension(std::sync::Arc::new(crate::state::ExtensionHandle::new(
-        instance_id.clone(),
-        info,
-        writer,
-    )));
+    let handle = Arc::new(ExtensionHandle::new(instance_id.clone(), info, writer));
+    state.register_extension(Arc::clone(&handle));
     *handshake.registered = Some(instance_id.clone());
+    *handshake.handle = Some(handle);
     *handshake.greeted = true;
     // 认证通过后记住 token：后续 auth-commit 用它验签
     if let Some(token) = token {

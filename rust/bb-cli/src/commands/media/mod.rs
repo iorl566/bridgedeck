@@ -335,7 +335,100 @@ fn screenshot(args: &Args) -> Result<i32, ArgError> {
     let mut width = result.get("width").and_then(Value::as_u64).unwrap_or(0);
     let mut height = result.get("height").and_then(Value::as_u64).unwrap_or(0);
     let mut bytes = 0_u64;
-    if let Some(data_url) = result.get("dataUrl").and_then(Value::as_str) {
+    let mut segment_meta: Vec<Value> = Vec::new();
+    // 流式截图：扩展暂存 base64，CLI 分块 screenshot.read → 拼成文件 → release。
+    // 仅流式截图走 `captureId`；`capture_id` 是标注截图的身份（供 click --capture），不能读取即释放。
+    let capture_stream = result
+        .get("captureId")
+        .and_then(Value::as_str)
+        .map(str::to_string);
+    if let Some(capture_id) = capture_stream.as_deref() {
+        let mut chunks: Vec<u8> = Vec::new();
+        let mut offset = 0_u64;
+        for _ in 0..10_000 {
+            let mut params = serde_json::Map::new();
+            crate::commands::common::push_control(args, &mut params);
+            params.insert("captureId".to_string(), json!(capture_id));
+            params.insert("offset".to_string(), Value::from(offset));
+            params.insert("length".to_string(), Value::from(512 * 1024_u64));
+            let body = match crate::rpc::call(
+                "screenshot.read",
+                &Value::Object(params),
+                args.timeout_ms()?,
+            ) {
+                Ok(body) => body,
+                Err(error) => {
+                    let message = format!("读取截图块失败：{error}");
+                    if args.json {
+                        output::emit_daemon_failure(
+                            "screenshot",
+                            &json!({"ok": false, "error": {"code": "E_SCREENSHOT", "message": message}}),
+                        );
+                    } else {
+                        eprintln!("错误 E_SCREENSHOT: {message}");
+                    }
+                    return Ok(1);
+                }
+            };
+            if body.get("ok").and_then(Value::as_bool) != Some(true) {
+                if args.json {
+                    output::emit_daemon_failure("screenshot", &body);
+                } else {
+                    output::print_daemon_failure(&body);
+                }
+                return Ok(1);
+            }
+            let chunk = body.get("result").cloned().unwrap_or_else(|| json!({}));
+            if let Some(encoded) = chunk.get("dataBase64").and_then(Value::as_str) {
+                if let Some(decoded) = crate::dataurl::decode_base64(encoded) {
+                    chunks.extend_from_slice(&decoded);
+                }
+            }
+            let next = chunk.get("nextOffset").and_then(Value::as_u64);
+            if chunk.get("eof").and_then(Value::as_bool) == Some(true) {
+                break;
+            }
+            match next {
+                Some(value) if value > offset => offset = value,
+                _ => {
+                    let message = "截图流提前结束或缺少 nextOffset".to_string();
+                    if args.json {
+                        output::emit_daemon_failure(
+                            "screenshot",
+                            &json!({"ok": false, "error": {"code": "E_INTERNAL", "message": message}}),
+                        );
+                    } else {
+                        eprintln!("错误 E_INTERNAL: {message}");
+                    }
+                    return Ok(1);
+                }
+            }
+        }
+        if let Some(parent) = target.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        if let Err(error) = std::fs::write(&target, &chunks) {
+            let message = format!("截图已捕获，但写入本地文件失败：{error}");
+            if args.json {
+                output::emit_daemon_failure(
+                    "screenshot",
+                    &json!({"ok": false, "error": {"code": "E_SCREENSHOT", "message": message}}),
+                );
+            } else {
+                eprintln!("错误 E_SCREENSHOT: {message}");
+            }
+            return Ok(1);
+        }
+        bytes = chunks.len() as u64;
+        let mut release_params = serde_json::Map::new();
+        crate::commands::common::push_control(args, &mut release_params);
+        release_params.insert("captureId".to_string(), json!(capture_id));
+        let _ = crate::rpc::call(
+            "screenshot.release",
+            &Value::Object(release_params),
+            args.timeout_ms()?,
+        );
+    } else if let Some(data_url) = result.get("dataUrl").and_then(Value::as_str) {
         match crate::dataurl::write_data_url(&target.display().to_string(), data_url) {
             Ok(written) => bytes = written as u64,
             Err(error) => {
@@ -357,9 +450,74 @@ fn screenshot(args: &Args) -> Result<i32, ArgError> {
                 height = u32::from_be_bytes([raw[20], raw[21], raw[22], raw[23]]) as u64;
             }
         }
+        // 分段截图：主文件是第一段，其余段写到 `<base>-<n><ext>` 并在结果里给出 path/height/offsetY。
+        if let Some(segments) = result.get("segments").and_then(Value::as_array) {
+            if segments.len() > 1 {
+                let extension = target
+                    .extension()
+                    .and_then(|value| value.to_str())
+                    .map(|value| format!(".{value}"))
+                    .unwrap_or_default();
+                let base = target.with_extension("");
+                let base = base.display().to_string();
+                for (index, segment) in segments.iter().enumerate() {
+                    let segment_path = if index == 0 {
+                        target.clone()
+                    } else {
+                        std::path::PathBuf::from(format!("{base}-{}{extension}", index + 1))
+                    };
+                    if index > 0 {
+                        if let Some(data_url) = segment.get("dataUrl").and_then(Value::as_str) {
+                            let _ = crate::dataurl::write_data_url(
+                                &segment_path.display().to_string(),
+                                data_url,
+                            );
+                        }
+                    }
+                    segment_meta.push(json!({
+                        "path": segment_path.display().to_string(),
+                        "height": segment.get("height").cloned().unwrap_or(Value::Null),
+                        "offsetY": segment.get("offsetY").cloned().unwrap_or(Value::Null),
+                    }));
+                }
+            }
+        }
     } else if let Some(path) = result.get("path").and_then(Value::as_str) {
         if let Ok(meta) = std::fs::metadata(path) {
             bytes = meta.len();
+        }
+    }
+    // 流式分段截图：主文件已是首段，其余段同样落盘并产出 path 元数据。
+    if segment_meta.is_empty() {
+        if let Some(segments) = result.get("segments").and_then(Value::as_array) {
+            if segments.len() > 1 {
+                let extension = target
+                    .extension()
+                    .and_then(|value| value.to_str())
+                    .map(|value| format!(".{value}"))
+                    .unwrap_or_default();
+                let base = target.with_extension("").display().to_string();
+                for (index, segment) in segments.iter().enumerate() {
+                    let segment_path = if index == 0 {
+                        target.clone()
+                    } else {
+                        std::path::PathBuf::from(format!("{base}-{}{extension}", index + 1))
+                    };
+                    if index > 0 {
+                        if let Some(data_url) = segment.get("dataUrl").and_then(Value::as_str) {
+                            let _ = crate::dataurl::write_data_url(
+                                &segment_path.display().to_string(),
+                                data_url,
+                            );
+                        }
+                    }
+                    segment_meta.push(json!({
+                        "path": segment_path.display().to_string(),
+                        "height": segment.get("height").cloned().unwrap_or(Value::Null),
+                        "offsetY": segment.get("offsetY").cloned().unwrap_or(Value::Null),
+                    }));
+                }
+            }
         }
     }
     let mut saved = json!({
@@ -415,10 +573,12 @@ fn screenshot(args: &Args) -> Result<i32, ArgError> {
                 }
             }
         }
-        if result.get("segments").is_some() {
+        if !segment_meta.is_empty() {
+            object.insert("segments".to_string(), Value::Array(segment_meta.clone()));
+            object.insert("segmented".to_string(), Value::Bool(true));
             object.insert(
-                "segments".to_string(),
-                result.get("segments").cloned().unwrap_or(Value::Null),
+                "segment_count".to_string(),
+                Value::from(segment_meta.len() as u64),
             );
         }
     }
@@ -547,6 +707,191 @@ fn video(args: &Args) -> Result<i32, ArgError> {
     if sub == "recover" {
         return video_recovery::run(args);
     }
+    // `status` / `durability`：Node 侧先查活动录制再回读录制列表，结果带 id/持久化字段。
+    if matches!(sub, "status" | "durability") {
+        let id = args.command_args().get(1).map(String::as_str);
+        let mut params = serde_json::Map::new();
+        crate::commands::common::push_control(args, &mut params);
+        let session = params.get("session").cloned();
+        let timeout = args.timeout_ms()?;
+        if sub == "status" {
+            let mut active_params = params.clone();
+            if let Some(session) = &session {
+                active_params.insert("session".to_string(), session.clone());
+            }
+            let active = match crate::rpc::call("video.status", &Value::Object(active_params), timeout) {
+                Ok(body) if body.get("ok").and_then(Value::as_bool) == Some(true) => {
+                    body.get("result").cloned().unwrap_or_else(|| json!({}))
+                }
+                Ok(body) => {
+                    if args.json {
+                        output::emit_daemon_failure("video", &body);
+                    } else {
+                        output::print_daemon_failure(&body);
+                    }
+                    let code = body
+                        .pointer("/error/code")
+                        .and_then(Value::as_str)
+                        .unwrap_or("E_INTERNAL");
+                    return Ok(output::exit_code_for_error(code));
+                }
+                Err(error) => {
+                    if args.json {
+                        output::emit_client_failure("video", &error);
+                    } else {
+                        eprintln!("错误 E_DAEMON: {error}");
+                    }
+                    return Ok(1);
+                }
+            };
+            let recording_id = active
+                .get("recordingId")
+                .and_then(Value::as_str)
+                .map(str::to_string);
+            if active.get("active").and_then(Value::as_bool) == Some(true)
+                && (id.is_none() || recording_id.as_deref() == id)
+            {
+                let mut result = active;
+                if let Some(object) = result.as_object_mut() {
+                    object.insert("state".to_string(), Value::String("recording".to_string()));
+                }
+                if args.json {
+                    output::emit_page_success("video", &json!({"ok": true, "result": result}));
+                } else {
+                    println!(
+                        "录制中：{}",
+                        recording_id.as_deref().unwrap_or("")
+                    );
+                }
+                return Ok(0);
+            }
+            let mut found = None;
+            for attempt in 0..6 {
+                let listed = match crate::rpc::call("video.list", &Value::Object(params.clone()), timeout) {
+                    Ok(body) => body,
+                    Err(error) => {
+                        if args.json {
+                            output::emit_client_failure("video", &error);
+                        } else {
+                            eprintln!("错误 E_DAEMON: {error}");
+                        }
+                        return Ok(1);
+                    }
+                };
+                if listed.get("ok").and_then(Value::as_bool) != Some(true) {
+                    if args.json {
+                        output::emit_daemon_failure("video", &listed);
+                    } else {
+                        output::print_daemon_failure(&listed);
+                    }
+                    return Ok(1);
+                }
+                let recordings = listed
+                    .pointer("/result/recordings")
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default();
+                found = recordings.into_iter().find(|item| {
+                    id.is_none() || item.get("id").and_then(Value::as_str) == id
+                });
+                if found.is_some() || attempt == 5 {
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(500));
+            }
+            let Some(record) = found else {
+                let message = format!("找不到录制 {}", id.unwrap_or(""));
+                if args.json {
+                    output::emit_daemon_failure(
+                        "video",
+                        &json!({"ok": false, "error": {"code": "E_NOT_FOUND", "message": message}}),
+                    );
+                } else {
+                    eprintln!("错误 E_NOT_FOUND: {message}");
+                }
+                return Ok(1);
+            };
+            let mut result = record;
+            if let Some(object) = result.as_object_mut() {
+                object.insert("state".to_string(), Value::String("ready".to_string()));
+            }
+            if args.json {
+                output::emit_page_success("video", &json!({"ok": true, "result": result}));
+            } else {
+                println!(
+                    "已就绪：{}",
+                    result.get("id").and_then(Value::as_str).unwrap_or("")
+                );
+            }
+            return Ok(0);
+        }
+        let listed = match crate::rpc::call("video.list", &Value::Object(params), timeout) {
+            Ok(body) if body.get("ok").and_then(Value::as_bool) == Some(true) => body,
+            Ok(body) => {
+                if args.json {
+                    output::emit_daemon_failure("video", &body);
+                } else {
+                    output::print_daemon_failure(&body);
+                }
+                return Ok(1);
+            }
+            Err(error) => {
+                if args.json {
+                    output::emit_client_failure("video", &error);
+                } else {
+                    eprintln!("错误 E_DAEMON: {error}");
+                }
+                return Ok(1);
+            }
+        };
+        let recordings = listed
+            .pointer("/result/recordings")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        let Some(record) = recordings
+            .into_iter()
+            .find(|item| match id {
+                Some(id) => item.get("id").and_then(Value::as_str) == Some(id),
+                None => true,
+            })
+        else {
+            let message = match id {
+                Some(id) => format!("没有该录制：{id}"),
+                None => "没有录制".to_string(),
+            };
+            if args.json {
+                output::emit_daemon_failure(
+                    "video",
+                    &json!({"ok": false, "error": {"code": "E_NOT_FOUND", "message": message}}),
+                );
+            } else {
+                eprintln!("错误 E_NOT_FOUND: {message}");
+            }
+            return Ok(1);
+        };
+        let result = json!({
+            "id": record.get("id").cloned().unwrap_or(Value::Null),
+            "durability": record.get("durability").cloned().unwrap_or_else(|| json!("unknown")),
+            "durability_parts": record.get("durability_parts").cloned().unwrap_or(Value::Null),
+            "durability_policy": record.get("durability_policy").cloned().unwrap_or_else(|| json!("browser-readback")),
+            "fsync_supported": record.get("fsync_supported").and_then(Value::as_bool) == Some(true),
+            "storage_persisted": record.get("storage_persisted").and_then(Value::as_bool) == Some(true),
+            "storage_quota": record.get("storage_quota").cloned().unwrap_or(Value::Null),
+            "completeness": record.get("completeness").cloned().unwrap_or(Value::Null),
+        });
+        if args.json {
+            output::emit_page_success("video", &json!({"ok": true, "result": result}));
+        } else {
+            println!(
+                "durability={} policy={} fsync={}",
+                result.get("durability").and_then(Value::as_str).unwrap_or("unknown"),
+                result.get("durability_policy").and_then(Value::as_str).unwrap_or(""),
+                result.get("fsync_supported").and_then(Value::as_bool).unwrap_or(false)
+            );
+        }
+        return Ok(0);
+    }
     let method: &'static str = match sub {
         "start" => "video.start",
         "stop" => "video.stop",
@@ -572,7 +917,7 @@ fn video(args: &Args) -> Result<i32, ArgError> {
         .int_flag(args, "max-duration-ms", "maxDurationMs")?
         .duration_flag(args, "ttl", "ttlMs", 0)?
         .bool_flag(args, "force-frames", "forceFrames");
-    if matches!(sub, "discard" | "verify" | "fetch") {
+    if matches!(sub, "discard" | "verify" | "fetch" | "status" | "durability") {
         if let Some(id) = args.command_args().get(1) {
             call = call.insert("recording", Value::String(id.clone()));
         }

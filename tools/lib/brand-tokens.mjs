@@ -41,7 +41,6 @@ export const BRAND_PATTERNS_B64 = Object.freeze([
   'MFwuN1wuMQ==',
   'MFwuN1wuMA==',
   'MFwuNlwuMA==',
-  'MFwuNVwuMA==',
   'MFwuN1xzKuWvuem9kA==',
   '5a+56b2QXHMqMFwuNw==',
   'MFwuNlxzKuWvuem9kA==',

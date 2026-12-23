@@ -25,7 +25,7 @@ pub const COMMAND: &str = "click";
 /// `--closed-shadow-text` / `--capture` 系：Node 在目标解析前就分流（阶段 1 拒绝）。
 const UNSUPPORTED_EARLY_FLAGS: &[&str] = &["capture", "image-x", "image-y"];
 /// 输入模式/导航跟随类开关：Node 在参数拼装阶段消费（阶段 1 拒绝）。
-const UNSUPPORTED_SWITCH_FLAGS: &[&str] = &["follow", "wait-navigation", "synthetic"];
+const UNSUPPORTED_SWITCH_FLAGS: &[&str] = &["wait-navigation"];
 /// `--expect-revision` 的错误文案（Node click 分支，与 read 文案不同）。
 const REVISION_MESSAGE: &str = "--expect-revision 需要 ≥0 的整数（取自 observe 的 revision）";
 /// 连续点击上限（Node `--click-count 最多 10`）。
@@ -42,6 +42,11 @@ pub struct Options {
     pub button: Option<String>,
     /// 实际 RPC 方法：普通点击 `click`；`--closed-shadow-text` → `shadow.click`。
     pub method: &'static str,
+    /// `--follow`：点击后跟随新打开的标签页并重绑会话。
+    pub follow: bool,
+    /// `--follow` 的会话 id 与点击前标签页集合。
+    pub follow_session: Option<String>,
+    pub follow_before: Vec<u64>,
 }
 
 impl Options {
@@ -64,6 +69,9 @@ impl Options {
                 click_count: 1,
                 button: None,
                 method: "shadow.click",
+                follow: false,
+                follow_session: None,
+                follow_before: Vec::new(),
             });
         }
         // 1) click-point 视觉坐标分支：阶段 1 明确拒绝。
@@ -84,6 +92,14 @@ impl Options {
         params.insert("trusted".to_string(), json!(true));
         if flags.enabled("human") {
             params.insert("human".to_string(), json!(true));
+        }
+        if flags.enabled("follow") {
+            params.insert("follow".to_string(), json!(true));
+        }
+        // `--synthetic`：强制合成事件（关闭 trusted 输入），Node 同口径。
+        if flags.enabled("synthetic") {
+            params.insert("synthetic".to_string(), json!(true));
+            params.insert("trusted".to_string(), json!(false));
         }
         if let Some(modifiers) = flags.text("modifiers") {
             params.insert("modifiers".to_string(), json!(modifiers));
@@ -123,6 +139,9 @@ impl Options {
             click_count,
             button,
             method: COMMAND,
+            follow: false,
+            follow_session: None,
+            follow_before: Vec::new(),
         })
     }
 }
@@ -176,9 +195,93 @@ pub fn run(args: &Args) -> Result<i32, ArgError> {
         }
         return Ok(0);
     }
-    let options = Options::parse(args)?;
+    let mut options = Options::parse(args)?;
     let timeout_ms = args.timeout_ms()?;
+    if args.flags.enabled("follow") {
+        let session = args
+            .flags
+            .text("session")
+            .or_else(|| args.flags.text("session-id"))
+            .ok_or_else(|| ArgError::new("--follow 需要 --session <id>"))?
+            .to_string();
+        let listed = rpc::call("tab.list", &json!({"session": session}), timeout_ms)
+            .map_err(|error| ArgError::new(format!("读取标签页失败：{error}")))?;
+        let before = listed
+            .pointer("/result/tabs")
+            .and_then(Value::as_array)
+            .map(|tabs| {
+                tabs.iter()
+                    .filter_map(|tab| tab.get("tabId").and_then(Value::as_u64))
+                    .collect()
+            })
+            .unwrap_or_default();
+        options.follow = true;
+        options.follow_session = Some(session);
+        options.follow_before = before;
+    }
     Ok(execute(&options, timeout_ms, args))
+}
+
+/// `click --follow`：轮询会话标签页，找到点击后新开的标签页并 `session.rebind`。
+fn follow_opened_tab(
+    session: &str,
+    before: &[u64],
+    timeout_ms: u64,
+) -> Result<Option<Value>, (String, String)> {
+    for _ in 0..24 {
+        let listed = rpc::call("tab.list", &json!({"session": session}), timeout_ms)
+            .map_err(|error| ("E_FOLLOW_FAILED".to_string(), error.to_string()))?;
+        let tabs = listed
+            .pointer("/result/tabs")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        let fresh: Vec<&Value> = tabs
+            .iter()
+            .filter(|tab| {
+                tab.get("tabId")
+                    .and_then(Value::as_u64)
+                    .map(|id| !before.contains(&id))
+                    .unwrap_or(false)
+            })
+            .collect();
+        if let Some(tab) = fresh.last() {
+            let tab_id = tab.get("tabId").and_then(Value::as_u64).unwrap_or(0);
+            let rebind = rpc::call(
+                "session.rebind",
+                &json!({"session": session, "tab": tab_id, "releaseOld": false, "follow": true}),
+                timeout_ms.max(20_000),
+            )
+            .map_err(|error| ("E_FOLLOW_FAILED".to_string(), error.to_string()))?;
+            if rebind.get("ok").and_then(Value::as_bool) != Some(true) {
+                let detail = serde_json::to_string(rebind.get("error").unwrap_or(&Value::Null))
+                    .unwrap_or_default();
+                return Err((
+                    "E_FOLLOW_FAILED".to_string(),
+                    format!("新标签页已打开，但 session rebind 失败：{detail}"),
+                ));
+            }
+            let url = tab
+                .get("url")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string();
+            if url.to_lowercase().contains("/login/errorpage.html") {
+                return Err((
+                    "E_APP_SSO_FAILED".to_string(),
+                    "应用启动被 IAM 拒绝（SSO20004 App子帐号不可用）；请使用 --trusted 点击或检查应用授权"
+                        .to_string(),
+                ));
+            }
+            return Ok(Some(json!({
+                "tabId": tab_id,
+                "url": url,
+                "title": tab.get("title").and_then(Value::as_str).unwrap_or(""),
+            })));
+        }
+        std::thread::sleep(std::time::Duration::from_millis(500));
+    }
+    Ok(None)
 }
 
 fn execute(options: &Options, timeout_ms: u64, args: &Args) -> i32 {
@@ -234,6 +337,40 @@ fn execute(options: &Options, timeout_ms: u64, args: &Args) -> i32 {
             .and_then(Value::as_str)
             .unwrap_or("E_INTERNAL");
         return output::exit_code_for_error(code);
+    }
+    if options.follow {
+        if let Some(session) = options.follow_session.as_deref() {
+            match follow_opened_tab(session, &options.follow_before, timeout_ms) {
+                Ok(Some(followed)) => {
+                    if let Some(result) = body.get_mut("result") {
+                        if !result.is_object() {
+                            *result = json!({});
+                        }
+                        if let Some(object) = result.as_object_mut() {
+                            object.insert("followed".to_string(), followed.clone());
+                        }
+                    }
+                    if !args.json && !args.quiet {
+                        println!(
+                            "已跟随新标签页：{}",
+                            followed.get("url").and_then(Value::as_str).unwrap_or("")
+                        );
+                    }
+                }
+                Ok(None) => {}
+                Err((code, message)) => {
+                    if args.json {
+                        output::emit_daemon_failure(
+                            COMMAND,
+                            &json!({"ok": false, "error": {"code": code, "message": message}}),
+                        );
+                    } else {
+                        eprintln!("跟随失败：{message}");
+                    }
+                    return 1;
+                }
+            }
+        }
     }
     if args.json {
         output::emit_page_success(COMMAND, &body);

@@ -248,6 +248,7 @@ fn dispatch(state: &DaemonState, method: &str, params: &Value) -> RpcResponse {
         "session.start" | "session.start_tracked" => crate::bridge::start_session(state, params),
         "session.stop" => crate::bridge::stop_session(state, params, false),
         "session.stop_all" => crate::bridge::stop_session(state, params, true),
+        "session.rebind" => crate::bridge::rebind_session(state, params),
         "session.list" => crate::bridge::list_sessions(state),
         other if crate::bridge::is_extension_method(other) => {
             crate::bridge::forward(state, other, params)

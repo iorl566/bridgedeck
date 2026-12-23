@@ -70,6 +70,51 @@ pub struct InflightEntry {
 /// 等待扩展响应的接收端（发送端存进 `pending`，收到 `call-res` 时投递）。
 pub type ReplySender = std::sync::mpsc::Sender<Value>;
 
+/// 当前 daemon 协议的特性矩阵（来自冻结 status 模板的 `compatibility.daemon.features`）。
+fn daemon_feature_matrix() -> &'static Value {
+    static FEATURES: std::sync::LazyLock<Value> = std::sync::LazyLock::new(|| {
+        crate::status_template::compatibility_block(json!([]))
+            .get("daemon")
+            .and_then(|daemon| daemon.get("features"))
+            .cloned()
+            .unwrap_or_else(|| json!({}))
+    });
+    &FEATURES
+}
+
+/// 构造 `compatibility.browsers`：每个已连接扩展一条 `{instanceId, protocol, features}`。
+///
+/// `/ws` 握手只接受协议主版本 2 的扩展（见 `extension::protocol_major_supported`），
+/// 这些扩展与当前 daemon 的特性可用性相同，因此复用 daemon 特性矩阵并只把每个特性的
+/// `actual` 替换成对端实际上报的协议版本；不臆造扩展能力位。
+fn compatibility_browsers(extensions: &[Value]) -> Vec<Value> {
+    let base = daemon_feature_matrix();
+    extensions
+        .iter()
+        .map(|info| {
+            let protocol = info
+                .get("protocol")
+                .and_then(Value::as_str)
+                .filter(|value| !value.is_empty())
+                .unwrap_or("2.0")
+                .to_string();
+            let mut features = base.clone();
+            if let Some(object) = features.as_object_mut() {
+                for feature in object.values_mut() {
+                    if let Some(feature) = feature.as_object_mut() {
+                        feature.insert("actual".to_string(), json!(protocol));
+                    }
+                }
+            }
+            json!({
+                "instanceId": info.get("instanceId").cloned().unwrap_or(Value::Null),
+                "protocol": protocol,
+                "features": features,
+            })
+        })
+        .collect()
+}
+
 pub struct DaemonState {
     pid: u32,
     port: u16,
@@ -542,13 +587,29 @@ impl DaemonState {
         }
     }
 
-    /// 注销断开的扩展实例，并清掉它名下的会话与在途命令。
-    pub fn unregister_extension(&self, instance_id: &str) {
-        if let Ok(mut list) = self.extensions.lock() {
-            list.retain(|item| item.instance_id != instance_id);
-        }
-        if let Ok(mut sessions) = self.sessions.lock() {
-            sessions.retain(|_, owner| owner != instance_id);
+    /// 注销一条**当前**扩展连接（`handle` 必须仍是该实例的注册句柄），并让它的在途命令失败。
+    ///
+    /// 同一实例重连时旧连接可能晚于新连接退出：旧连接清理不能移除新连接，也不能清掉
+    /// 新连接的在途命令。会话记录按 Node `dropInstance` 语义**保留**（断开只影响
+    /// `connected` 计算），这样设置切换/WS 抖动重连后同一实例的会话仍可继续使用。
+    pub fn unregister_extension(
+        &self,
+        instance_id: &str,
+        handle: &std::sync::Arc<ExtensionHandle>,
+    ) {
+        {
+            let Ok(mut list) = self.extensions.lock() else {
+                return;
+            };
+            let Some(position) = list.iter().position(|item| item.instance_id == instance_id)
+            else {
+                return;
+            };
+            if !std::sync::Arc::ptr_eq(&list[position], handle) {
+                // 该实例已经换了新连接：这次是旧连接迟到的清理，什么都不动。
+                return;
+            }
+            list.remove(position);
         }
         if let Ok(mut pending) = self.pending.lock() {
             for sender in pending.values() {
@@ -741,6 +802,9 @@ impl DaemonState {
 
     /// `GET /health` 载荷：字段与 Node `health.healthPayload()` 一致。
     pub fn health_payload(&self) -> Value {
+        // `browsers` / `sessions` 取本进程实时连接与活动会话数（Node `healthPayload` 同源）。
+        let browsers = self.extensions().len();
+        let sessions = self.session_records().len();
         json!({
             "ok": true,
             "service": SERVICE,
@@ -752,8 +816,8 @@ impl DaemonState {
             "tls": false,
             "bind": crate::BIND_ADDRESS,
             "publicUrl": Value::Null,
-            "browsers": 0,
-            "sessions": 0,
+            "browsers": browsers,
+            "sessions": sessions,
         })
     }
 
@@ -771,6 +835,9 @@ impl DaemonState {
         // compatibility 里的 browsers 用一次字符串替换注入（避免每请求序列化 74KB 模板）。
         let extensions = self.extensions();
         let browsers_json = serde_json::to_string(&extensions).unwrap_or_else(|_| "[]".to_string());
+        let compatibility_browsers_json =
+            serde_json::to_string(&compatibility_browsers(&extensions))
+                .unwrap_or_else(|_| "[]".to_string());
         let sessions_json =
             serde_json::to_string(&self.session_records()).unwrap_or_else(|_| "[]".to_string());
         let inflight_json = serde_json::to_string(&self.inflight_status_rows())
@@ -779,7 +846,7 @@ impl DaemonState {
             serde_json::to_string(&self.queue_status_rows()).unwrap_or_else(|_| "[]".to_string());
         let compatibility = crate::status_template::compatibility_json_static().replacen(
             "\"browsers\":[]",
-            &format!("\"browsers\":{browsers_json}"),
+            &format!("\"browsers\":{compatibility_browsers_json}"),
             1,
         );
         format!(
@@ -846,9 +913,9 @@ impl DaemonState {
     /// `status` 载荷：顶层键与 Node `buildStatus()` 一致（13 个）。
     ///
     /// - `service/version/protocol/pid/port/uptimeMs`：本进程真实值；
-    /// - `browsers/sessions/inflight/queues`：本切片恒为空数组（没有扩展连接/会话/命令派发）；
-    /// - `auth`：冻结模板（空闲 daemon 恒为 `{tracked:0,blocked:[]}`，本进程没有连接/配对状态）；
-    /// - `compatibility`：冻结的静态特征矩阵，`browsers` 取本进程真实扩展连接（恒 `[]`）；
+    /// - `browsers/sessions/inflight/queues`：本进程真实的扩展连接/会话/在途/队列快照；
+    /// - `auth`：冻结模板（空闲 daemon 恒为 `{tracked:0,blocked:[]}`）；
+    /// - `compatibility`：冻结的静态特征矩阵，`browsers` 取本进程真实扩展连接并带特性矩阵；
     /// - `recovery`：冻结快照 + 本进程启动/当前时间回填（见 [`crate::status_template`]）。
     pub fn status_payload(&self) -> Value {
         let extensions = self.extensions();
@@ -869,7 +936,9 @@ impl DaemonState {
                 self.started_at,
                 self.uptime_ms(),
             ),
-            "compatibility": crate::status_template::compatibility_block(json!(extensions)),
+            "compatibility": crate::status_template::compatibility_block(json!(
+                compatibility_browsers(&extensions)
+            )),
         })
     }
 }
@@ -961,6 +1030,31 @@ mod tests {
         assert_eq!(health["sessions"], 0);
         assert!(health["uptimeMs"].as_u64().is_some());
         assert!(!health.to_string().contains("token"));
+    }
+
+    #[test]
+    fn compatibility_browsers_carry_feature_obligations() {
+        let rows = compatibility_browsers(&[json!({
+            "instanceId": "abcd1234",
+            "protocol": "2.0",
+        })]);
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0]["instanceId"], "abcd1234");
+        assert_eq!(rows[0]["protocol"], "2.0");
+        assert_eq!(
+            rows[0]["features"]["har"]["obligations"]["counts"]["obligations"],
+            7
+        );
+        assert_eq!(rows[0]["features"]["video"]["actual"], "2.0");
+        assert_eq!(rows[0]["features"]["video"]["support"]["monotone"], true);
+        assert_eq!(rows[0]["features"]["video"]["available"], true);
+
+        let newer = compatibility_browsers(&[json!({
+            "instanceId": "abcd1234",
+            "protocol": "2.1",
+        })]);
+        assert_eq!(newer[0]["features"]["video"]["actual"], "2.1");
+        assert_eq!(newer[0]["features"]["video"]["available"], true);
     }
 
     #[test]

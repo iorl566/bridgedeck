@@ -648,6 +648,102 @@ pub fn stop_session(state: &DaemonState, params: &Value, force_all: bool) -> Rpc
     }
 }
 
+/// `session.rebind`：把会话切到同一实例的新标签页（click --follow / 手工重绑）。
+pub fn rebind_session(state: &DaemonState, params: &Value) -> RpcResponse {
+    let session = params
+        .get("session")
+        .or_else(|| params.get("sessionId"))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|value| !value.is_empty());
+    let Some(session) = session else {
+        return no_session();
+    };
+    let Some(wanted) = params
+        .get("tab")
+        .or_else(|| params.get("tabId"))
+        .and_then(|value| {
+            value
+                .as_u64()
+                .or_else(|| value.as_str().and_then(|text| text.trim().parse::<u64>().ok()))
+        })
+    else {
+        return RpcResponse::error(200, "E_BAD_ARG", "session.rebind 需要 --tab <tabId>");
+    };
+    let Some(mut record) = state.session_record(session) else {
+        return no_session();
+    };
+    let old_tab = record.get("tabId").and_then(Value::as_u64);
+    if old_tab != Some(wanted) {
+        let follow = params.get("follow").and_then(Value::as_bool) == Some(true);
+        let mut listed_tab = Value::Null;
+        if follow {
+            let listed = forward(state, "tab.list", &json!({"session": session}));
+            if let Some(tab) = listed
+                .payload
+                .pointer("/result/tabs")
+                .and_then(Value::as_array)
+                .and_then(|tabs| {
+                    tabs.iter()
+                        .find(|tab| tab.get("tabId").and_then(Value::as_u64) == Some(wanted))
+                        .cloned()
+                })
+            {
+                listed_tab = tab;
+            }
+        }
+        // click --follow 打开的新标签页与当前会话同属 Agent 窗口：不走 tab.borrow（会按“借用用户窗口”拒绝），
+        // 直接把会话记录与控制切到新标签页；其余重绑仍需 tab.borrow 授权。
+        let same_window = follow
+            && listed_tab.get("windowId").and_then(Value::as_u64)
+                == record.get("windowId").and_then(Value::as_u64);
+        let info = if same_window {
+            listed_tab
+        } else {
+            let borrow = forward(
+                state,
+                "tab.borrow",
+                &json!({"session": session, "tabId": wanted}),
+            );
+            if borrow.payload.get("ok").and_then(Value::as_bool) != Some(true) {
+                return borrow;
+            }
+            borrow.payload.get("result").cloned().unwrap_or(Value::Null)
+        };
+        if let Some(object) = record.as_object_mut() {
+            object.insert("tabId".to_string(), Value::from(wanted));
+            if let Some(window) = info.get("windowId").and_then(Value::as_u64) {
+                object.insert("windowId".to_string(), Value::from(window));
+            }
+            if let Some(url) = info.get("url").and_then(Value::as_str) {
+                object.insert("url".to_string(), Value::String(url.to_string()));
+            }
+            if let Some(title) = info.get("title").and_then(Value::as_str) {
+                object.insert("title".to_string(), Value::String(title.to_string()));
+            }
+        }
+        if let Some(old) = old_tab {
+            state.controls().detach_session(old, session);
+        }
+        state.put_session_record(session, record.clone());
+        let _ = forward(
+            state,
+            "dialog.arm",
+            &json!({"session": session, "tabId": wanted, "policy": {"queue": true}}),
+        );
+        let _ = forward(
+            state,
+            "control-hint",
+            &json!({"session": session, "tabId": wanted, "enabled": true}),
+        );
+    }
+    let mut view = record;
+    if let Some(object) = view.as_object_mut() {
+        object.insert("connected".to_string(), Value::Bool(true));
+    }
+    RpcResponse::ok(view)
+}
+
 /// `session.list`：本地会话记录。
 pub fn list_sessions(state: &DaemonState) -> RpcResponse {
     RpcResponse::ok(json!({"sessions": state.session_records()}))
@@ -685,10 +781,12 @@ pub fn forward(state: &DaemonState, method: &str, params: &Value) -> RpcResponse
         .and_then(Value::as_str)
         .map(str::to_string);
     let opens_session = matches!(method, "session.start" | "session.start_tracked");
-    // Node 语义：会话归属方法在没传 session 时，若只有一个活动会话则默认用它。
+    // Node 语义：只有会话归属方法在没传 session 时才默认用唯一活动会话；
+    // 实例/本机方法（tab.list、ui.open、window.* 等）不得隐式绑定会话或注入 tabId，
+    // 否则 tab/ui 轮询会被误当作会话动作（影响人工输入归因、窗口焦点等）。
     let session_owned = match requested_session {
         Some(session) => Some(session),
-        None if !opens_session => {
+        None if !opens_session && meta.owner == "session" => {
             let records = state.session_records();
             if records.len() == 1 {
                 records[0]
@@ -732,10 +830,12 @@ pub fn forward(state: &DaemonState, method: &str, params: &Value) -> RpcResponse
             .is_some_and(|items| items.iter().any(|item| item.as_str() == Some("frames")));
     let method = if downgraded { "observe" } else { method };
 
-    // 2.5) Node daemon 语义：按 session 解析出 tabId 并注入给扩展
+    // 2.5) Node daemon 语义：仅会话归属方法按 session 解析出 tabId 并注入给扩展
     // （扩展不做会话管理；CLI 传 --session 时由 daemon 补 tabId）。
     let mut forward_params = params.clone();
-    if let (Some(session_id), Some(object)) = (session, forward_params.as_object_mut()) {
+    if let (Some(session_id), Some(object)) =
+        (session.filter(|_| meta.owner == "session"), forward_params.as_object_mut())
+    {
         if !object.contains_key("session") && !object.contains_key("sessionId") {
             object.insert("session".to_string(), Value::String(session_id.to_string()));
         }

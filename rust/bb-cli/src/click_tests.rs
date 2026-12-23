@@ -139,9 +139,7 @@ fn closed_shadow_text_routes_to_shadow_click() {
 #[test]
 fn follow_and_input_mode_switches_are_rejected() {
     for items in [
-        vec!["click", "@e1", "--follow"],
         vec!["click", "@e1", "--wait-navigation"],
-        vec!["click", "@e1", "--synthetic"],
     ] {
         let error = options(&items).expect_err("未实现能力应拒绝");
         assert_eq!(error.code, E_UNSUPPORTED_CAPABILITY);
