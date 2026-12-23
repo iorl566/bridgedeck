@@ -145,10 +145,23 @@ pub fn handle_rpc_body(state: &DaemonState, body: &[u8]) -> RpcResponse {
         return RpcResponse::error(404, UNKNOWN_METHOD_CODE, "unknown method: ");
     };
     // 与 Node `daemon/rpc.js` 一致：计时从「方法已确定、即将派发」开始。
-    let params = message
+    let mut params = message
         .get("params")
         .cloned()
         .unwrap_or_else(|| serde_json::json!({}));
+    // RPC 级 `timeoutMs`（Node 请求体同名字段）：仅当方法参数未显式给 timeoutMs 时，
+    // 作为该次命令的执行预算（客户端 `--timeout` 语义），不转发给扩展。
+    if params.get("timeoutMs").is_none() {
+        if let Some(timeout_ms) = message
+            .get("timeoutMs")
+            .and_then(Value::as_u64)
+            .filter(|value| *value > 0)
+        {
+            if let Some(object) = params.as_object_mut() {
+                object.insert("__rpcTimeoutMs".to_string(), Value::from(timeout_ms));
+            }
+        }
+    }
     let started = Instant::now();
     let response = dispatch(state, method, &params);
     record_audit(state, method, &response, started);

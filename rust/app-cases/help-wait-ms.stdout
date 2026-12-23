@@ -1,4 +1,4 @@
-BridgeDeck CLI v0.4.6（bridge）
+BridgeDeck CLI v0.5.0（bridge）
 
 用法：
   bridge <命令> [参数] [--session <id>] [--json] [--port <n>] [--timeout <ms>]

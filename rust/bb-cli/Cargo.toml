@@ -7,10 +7,10 @@ publish.workspace = true
 description = "bridge CLI: status command, argument parsing, JSON envelope / error mapping"
 
 [dependencies]
-bb-client = { version = "0.4.6", path = "../bb-client" }
-bb-media = { version = "0.4.6", path = "../bb-media" }
-bb-quickjs = { version = "0.4.6", path = "../bb-quickjs" }
-bb-trace = { version = "0.4.6", path = "../bb-trace" }
+bb-client = { version = "0.5.0", path = "../bb-client" }
+bb-media = { version = "0.5.0", path = "../bb-media" }
+bb-quickjs = { version = "0.5.0", path = "../bb-quickjs" }
+bb-trace = { version = "0.5.0", path = "../bb-trace" }
 fs2 = "0.4"
 serde_json.workspace = true
 

@@ -10,7 +10,7 @@ checksum = "2cb931c189b85683d69a5cfad41d4d418671e1ac413dd209f3f2fc31e3cfd902"
 
 [[package]]
 name = "bb-audit"
-version = "0.4.6"
+version = "0.5.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -19,7 +19,7 @@ dependencies = [
 
 [[package]]
 name = "bb-cli"
-version = "0.4.6"
+version = "0.5.0"
 dependencies = [
  "bb-client",
  "bb-media",
@@ -32,7 +32,7 @@ dependencies = [
 
 [[package]]
 name = "bb-client"
-version = "0.4.6"
+version = "0.5.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -41,7 +41,7 @@ dependencies = [
 
 [[package]]
 name = "bb-daemon"
-version = "0.4.6"
+version = "0.5.0"
 dependencies = [
  "bb-audit",
  "bb-client",
@@ -54,7 +54,7 @@ dependencies = [
 
 [[package]]
 name = "bb-mcp"
-version = "0.4.6"
+version = "0.5.0"
 dependencies = [
  "bb-client",
  "serde_json",
@@ -62,7 +62,7 @@ dependencies = [
 
 [[package]]
 name = "bb-media"
-version = "0.4.6"
+version = "0.5.0"
 dependencies = [
  "mp4box",
  "serde",
@@ -70,7 +70,7 @@ dependencies = [
 
 [[package]]
 name = "bb-quickjs"
-version = "0.4.6"
+version = "0.5.0"
 dependencies = [
  "cc",
  "ryu-js",
@@ -79,7 +79,7 @@ dependencies = [
 
 [[package]]
 name = "bb-remote"
-version = "0.4.6"
+version = "0.5.0"
 dependencies = [
  "ring",
  "rustls",
@@ -88,7 +88,7 @@ dependencies = [
 
 [[package]]
 name = "bb-trace"
-version = "0.4.6"
+version = "0.5.0"
 dependencies = [
  "ryu-js",
  "serde_json",
@@ -96,7 +96,7 @@ dependencies = [
 
 [[package]]
 name = "bridge"
-version = "0.4.6"
+version = "0.5.0"
 dependencies = [
  "bb-cli",
  "bb-daemon",

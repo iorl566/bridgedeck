@@ -312,6 +312,38 @@ fn pick_handle(
 /// 对齐 Node `daemon/session-start.js` 的三条分支：默认开新 Agent 窗口；`--tab` 借用用户
 /// 标签页（扩展开启确认条，daemon 只路由与登记）；`--share` 加入同 tab 已有会话（不抢主会话）。
 pub fn start_session(state: &DaemonState, params: &Value) -> RpcResponse {
+    // 可恢复启动（requestId）：过期拒绝、已取消墓碑拒绝、已就绪复用同一会话。
+    if let Some(raw) = params.get("requestId").and_then(Value::as_str) {
+        match crate::start_journal::normalize_start_token(raw) {
+            Err(error) => return RpcResponse::error(200, error.code(), error.message()),
+            Ok(token) => {
+                if let Some(entry) = state.start_journal().get(&token) {
+                    if entry.get("state").and_then(Value::as_str) == Some("cancelled") {
+                        return RpcResponse::error(
+                            200,
+                            "E_REQUEST_CANCELLED",
+                            &format!("该 requestId 已被取消，不能再次启动：{token}"),
+                        );
+                    }
+                    if let Some(existing) = entry
+                        .pointer("/result/sessionId")
+                        .and_then(Value::as_str)
+                    {
+                        if let Some(mut record) = state.session_record(existing) {
+                            if let Some(object) = record.as_object_mut() {
+                                object.insert("reused".to_string(), Value::Bool(true));
+                                object.insert(
+                                    "requestId".to_string(),
+                                    Value::String(token.clone()),
+                                );
+                            }
+                            return RpcResponse::ok(record);
+                        }
+                    }
+                }
+            }
+        }
+    }
     let share = params
         .get("share")
         .and_then(Value::as_bool)
@@ -814,7 +846,30 @@ pub fn forward(state: &DaemonState, method: &str, params: &Value) -> RpcResponse
             Some(handle) => std::sync::Arc::clone(handle),
             None => return no_browser(),
         },
-        None if meta.owner == "session" => return no_session(),
+        None if meta.owner == "session" => {
+            // 多会话且未指定 --session：E_NO_SESSION 消息列出候选 id（与 Node 消歧口径一致）。
+            let candidates: Vec<String> = state
+                .session_records()
+                .iter()
+                .filter_map(|record| {
+                    record
+                        .get("sessionId")
+                        .and_then(Value::as_str)
+                        .map(str::to_string)
+                })
+                .collect();
+            if candidates.len() > 1 {
+                return RpcResponse::error(
+                    200,
+                    "E_NO_SESSION",
+                    &format!(
+                        "多个活动会话，请用 --session 指定；可选：{}",
+                        candidates.join("、")
+                    ),
+                );
+            }
+            return no_session();
+        }
         None => match state.extension_handles().first() {
             Some(handle) => std::sync::Arc::clone(handle),
             None => return no_browser(),
@@ -974,6 +1029,7 @@ pub fn forward(state: &DaemonState, method: &str, params: &Value) -> RpcResponse
     // 3) 执行策略（P2）：deadline / outcome / 超时取消
     let timeout_ms = params
         .get("timeoutMs")
+        .or_else(|| params.get("__rpcTimeoutMs"))
         .and_then(Value::as_u64)
         .unwrap_or(DEFAULT_TIMEOUT_MS);
     let policy = crate::policy::execution_policy(method, params);
@@ -1121,9 +1177,10 @@ pub fn forward(state: &DaemonState, method: &str, params: &Value) -> RpcResponse
             return response;
         }
     }
-    // planRefs 是 daemon 侧预检参数，不转发给扩展。
+    // planRefs / __rpcTimeoutMs 是 daemon 侧预检参数，不转发给扩展。
     if let Some(object) = forward_params.as_object_mut() {
         object.remove("planRefs");
+        object.remove("__rpcTimeoutMs");
     }
     // 队列诊断：命令即将真正写帧，记一次 dispatch（含排队等待 / tab 公平性）。
     let tab_key = session_tab
