@@ -1,0 +1,4985 @@
+{
+  "schema": 1,
+  "source": "cli/lib/format.mjs",
+  "generatedBy": "rust/tools/gen-format-cases.mjs",
+  "timezone": "Asia/Shanghai",
+  "count": 467,
+  "functions": {
+    "charWidth": 50,
+    "textWidth": 24,
+    "padEndWidth": 64,
+    "truncateText": 103,
+    "renderTable": 24,
+    "formatUptime": 37,
+    "formatTime": 38,
+    "formatLease": 67,
+    "formatBytes": 60
+  },
+  "cases": [
+    {
+      "fn": "charWidth",
+      "args": [
+        "ჿ"
+      ],
+      "expected": 1,
+      "note": "U+10FF"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "ᄀ"
+      ],
+      "expected": 2,
+      "note": "U+1100"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "ᅟ"
+      ],
+      "expected": 2,
+      "note": "U+115F"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "ᅠ"
+      ],
+      "expected": 1,
+      "note": "U+1160"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "⹿"
+      ],
+      "expected": 1,
+      "note": "U+2E7F"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "⺀"
+      ],
+      "expected": 2,
+      "note": "U+2E80"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "꓏"
+      ],
+      "expected": 2,
+      "note": "U+A4CF"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "ꓐ"
+      ],
+      "expected": 1,
+      "note": "U+A4D0"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "꯿"
+      ],
+      "expected": 1,
+      "note": "U+ABFF"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "가"
+      ],
+      "expected": 2,
+      "note": "U+AC00"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "힣"
+      ],
+      "expected": 2,
+      "note": "U+D7A3"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "힤"
+      ],
+      "expected": 1,
+      "note": "U+D7A4"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        ""
+      ],
+      "expected": 1,
+      "note": "U+F8FF"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "豈"
+      ],
+      "expected": 2,
+      "note": "U+F900"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "﫿"
+      ],
+      "expected": 2,
+      "note": "U+FAFF"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "ﬀ"
+      ],
+      "expected": 1,
+      "note": "U+FB00"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "︯"
+      ],
+      "expected": 1,
+      "note": "U+FE2F"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "︰"
+      ],
+      "expected": 2,
+      "note": "U+FE30"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "﹏"
+      ],
+      "expected": 2,
+      "note": "U+FE4F"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "﹐"
+      ],
+      "expected": 1,
+      "note": "U+FE50"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "﻿"
+      ],
+      "expected": 1,
+      "note": "U+FEFF"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "＀"
+      ],
+      "expected": 2,
+      "note": "U+FF00"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "｠"
+      ],
+      "expected": 2,
+      "note": "U+FF60"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "｡"
+      ],
+      "expected": 1,
+      "note": "U+FF61"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "￟"
+      ],
+      "expected": 1,
+      "note": "U+FFDF"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "￠"
+      ],
+      "expected": 2,
+      "note": "U+FFE0"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "￦"
+      ],
+      "expected": 2,
+      "note": "U+FFE6"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "￧"
+      ],
+      "expected": 1,
+      "note": "U+FFE7"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "🋿"
+      ],
+      "expected": 1,
+      "note": "U+1F2FF"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "🌀"
+      ],
+      "expected": 2,
+      "note": "U+1F300"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "🧿"
+      ],
+      "expected": 2,
+      "note": "U+1F9FF"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "🨀"
+      ],
+      "expected": 1,
+      "note": "U+1FA00"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        ""
+      ],
+      "expected": 1,
+      "note": "empty string"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "a"
+      ],
+      "expected": 1,
+      "note": "ASCII"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "ab"
+      ],
+      "expected": 1,
+      "note": "only the first code point is inspected"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "中文"
+      ],
+      "expected": 2,
+      "note": "CJK: first code point only"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "😀"
+      ],
+      "expected": 2,
+      "note": "emoji is one code point outside the BMP"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "😀a"
+      ],
+      "expected": 2,
+      "note": "only the first code point is inspected"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "🇨"
+      ],
+      "expected": 1,
+      "note": "regional indicator"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "🇨🇳"
+      ],
+      "expected": 1,
+      "note": "flag sequence: first regional indicator only"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "❤"
+      ],
+      "expected": 1,
+      "note": "heavy black heart"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "❤️"
+      ],
+      "expected": 1,
+      "note": "heart + variation selector"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "1️⃣"
+      ],
+      "expected": 1,
+      "note": "keycap sequence: first code point only"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "‍"
+      ],
+      "expected": 1,
+      "note": "zero-width joiner"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "́"
+      ],
+      "expected": 1,
+      "note": "combining acute accent"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "ｱ"
+      ],
+      "expected": 1,
+      "note": "halfwidth katakana"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "Ａ"
+      ],
+      "expected": 2,
+      "note": "fullwidth Latin letter"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "􏿿"
+      ],
+      "expected": 1,
+      "note": "highest Unicode code point"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "\t"
+      ],
+      "expected": 1,
+      "note": "tab"
+    },
+    {
+      "fn": "charWidth",
+      "args": [
+        "\n"
+      ],
+      "expected": 1,
+      "note": "newline"
+    },
+    {
+      "fn": "textWidth",
+      "args": [
+        ""
+      ],
+      "expected": 0,
+      "note": "empty string"
+    },
+    {
+      "fn": "textWidth",
+      "args": [
+        "abc"
+      ],
+      "expected": 3,
+      "note": "ASCII"
+    },
+    {
+      "fn": "textWidth",
+      "args": [
+        " "
+      ],
+      "expected": 1,
+      "note": "single space"
+    },
+    {
+      "fn": "textWidth",
+      "args": [
+        "\t\n"
+      ],
+      "expected": 2,
+      "note": "tab and newline each count as one cell"
+    },
+    {
+      "fn": "textWidth",
+      "args": [
+        "中文"
+      ],
+      "expected": 4,
+      "note": "CJK"
+    },
+    {
+      "fn": "textWidth",
+      "args": [
+        "中文abc"
+      ],
+      "expected": 7,
+      "note": "CJK + ASCII"
+    },
+    {
+      "fn": "textWidth",
+      "args": [
+        "😀"
+      ],
+      "expected": 2,
+      "note": "single emoji"
+    },
+    {
+      "fn": "textWidth",
+      "args": [
+        "😀😀"
+      ],
+      "expected": 4,
+      "note": "two emoji"
+    },
+    {
+      "fn": "textWidth",
+      "args": [
+        "😀a"
+      ],
+      "expected": 3,
+      "note": "emoji + ASCII"
+    },
+    {
+      "fn": "textWidth",
+      "args": [
+        "a😀"
+      ],
+      "expected": 3,
+      "note": "ASCII + emoji"
+    },
+    {
+      "fn": "textWidth",
+      "args": [
+        "👨‍👩‍👧"
+      ],
+      "expected": 8,
+      "note": "ZWJ family: three emoji code points and two joiners"
+    },
+    {
+      "fn": "textWidth",
+      "args": [
+        "🇨🇳"
+      ],
+      "expected": 2,
+      "note": "flag: two regional indicators, each width 1"
+    },
+    {
+      "fn": "textWidth",
+      "args": [
+        "❤️"
+      ],
+      "expected": 2,
+      "note": "heart + variation selector"
+    },
+    {
+      "fn": "textWidth",
+      "args": [
+        "1️⃣"
+      ],
+      "expected": 3,
+      "note": "keycap sequence: three separate code points"
+    },
+    {
+      "fn": "textWidth",
+      "args": [
+        "é"
+      ],
+      "expected": 2,
+      "note": "combining acute accent"
+    },
+    {
+      "fn": "textWidth",
+      "args": [
+        "👍🏽"
+      ],
+      "expected": 4,
+      "note": "emoji + skin-tone modifier"
+    },
+    {
+      "fn": "textWidth",
+      "args": [
+        "ｱＡ가ᄀ"
+      ],
+      "expected": 7,
+      "note": "halfwidth, fullwidth, Hangul syllable, Hangul Jamo"
+    },
+    {
+      "fn": "textWidth",
+      "args": [
+        " 　﻿​"
+      ],
+      "expected": 5,
+      "note": "NBSP, ideographic space, BOM, zero-width space"
+    },
+    {
+      "fn": "textWidth",
+      "args": [
+        "a\u0000b"
+      ],
+      "expected": 3,
+      "note": "NUL inside text"
+    },
+    {
+      "fn": "textWidth",
+      "args": [
+        "中文😀abc"
+      ],
+      "expected": 9,
+      "note": "mixed scripts"
+    },
+    {
+      "fn": "textWidth",
+      "args": [
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      ],
+      "expected": 200,
+      "note": "long ASCII"
+    },
+    {
+      "fn": "textWidth",
+      "args": [
+        "中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中"
+      ],
+      "expected": 200,
+      "note": "long CJK"
+    },
+    {
+      "fn": "textWidth",
+      "args": [
+        "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+      ],
+      "expected": 200,
+      "note": "long emoji"
+    },
+    {
+      "fn": "textWidth",
+      "args": [
+        "ჿᄀᅟᅠ⹿⺀꓏ꓐ꯿가힣힤豈﫿ﬀ︯︰﹏﹐﻿＀｠｡￟￠￦￧🋿🌀🧿🨀"
+      ],
+      "expected": 48,
+      "note": "all wide-range boundaries in one string"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "",
+        0
+      ],
+      "expected": "",
+      "note": "empty string"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "",
+        1
+      ],
+      "expected": " ",
+      "note": "empty string"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "",
+        2
+      ],
+      "expected": "  ",
+      "note": "empty string"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "",
+        8
+      ],
+      "expected": "        ",
+      "note": "empty string"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "",
+        20
+      ],
+      "expected": "                    ",
+      "note": "empty string"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "abc",
+        0
+      ],
+      "expected": "abc",
+      "note": "ASCII"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "abc",
+        2
+      ],
+      "expected": "abc",
+      "note": "ASCII"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "abc",
+        3
+      ],
+      "expected": "abc",
+      "note": "ASCII"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "abc",
+        4
+      ],
+      "expected": "abc ",
+      "note": "ASCII"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "abc",
+        5
+      ],
+      "expected": "abc  ",
+      "note": "ASCII"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "abc",
+        8
+      ],
+      "expected": "abc     ",
+      "note": "ASCII"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "abc",
+        20
+      ],
+      "expected": "abc                 ",
+      "note": "ASCII"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "中文",
+        0
+      ],
+      "expected": "中文",
+      "note": "CJK"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "中文",
+        3
+      ],
+      "expected": "中文",
+      "note": "CJK"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "中文",
+        4
+      ],
+      "expected": "中文",
+      "note": "CJK"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "中文",
+        5
+      ],
+      "expected": "中文 ",
+      "note": "CJK"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "中文",
+        6
+      ],
+      "expected": "中文  ",
+      "note": "CJK"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "中文",
+        8
+      ],
+      "expected": "中文    ",
+      "note": "CJK"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "中文",
+        20
+      ],
+      "expected": "中文                ",
+      "note": "CJK"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "😀",
+        0
+      ],
+      "expected": "😀",
+      "note": "emoji"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "😀",
+        1
+      ],
+      "expected": "😀",
+      "note": "emoji"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "😀",
+        2
+      ],
+      "expected": "😀",
+      "note": "emoji"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "😀",
+        3
+      ],
+      "expected": "😀 ",
+      "note": "emoji"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "😀",
+        4
+      ],
+      "expected": "😀  ",
+      "note": "emoji"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "😀",
+        8
+      ],
+      "expected": "😀      ",
+      "note": "emoji"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "😀",
+        20
+      ],
+      "expected": "😀                  ",
+      "note": "emoji"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "a中😀",
+        0
+      ],
+      "expected": "a中😀",
+      "note": "mixed widths"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "a中😀",
+        4
+      ],
+      "expected": "a中😀",
+      "note": "mixed widths"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "a中😀",
+        5
+      ],
+      "expected": "a中😀",
+      "note": "mixed widths"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "a中😀",
+        6
+      ],
+      "expected": "a中😀 ",
+      "note": "mixed widths"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "a中😀",
+        7
+      ],
+      "expected": "a中😀  ",
+      "note": "mixed widths"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "a中😀",
+        8
+      ],
+      "expected": "a中😀   ",
+      "note": "mixed widths"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "a中😀",
+        20
+      ],
+      "expected": "a中😀               ",
+      "note": "mixed widths"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "👨‍👩‍👧",
+        0
+      ],
+      "expected": "👨‍👩‍👧",
+      "note": "ZWJ family width 8"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "👨‍👩‍👧",
+        7
+      ],
+      "expected": "👨‍👩‍👧",
+      "note": "ZWJ family width 8"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "👨‍👩‍👧",
+        8
+      ],
+      "expected": "👨‍👩‍👧",
+      "note": "ZWJ family width 8"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "👨‍👩‍👧",
+        9
+      ],
+      "expected": "👨‍👩‍👧 ",
+      "note": "ZWJ family width 8"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "👨‍👩‍👧",
+        10
+      ],
+      "expected": "👨‍👩‍👧  ",
+      "note": "ZWJ family width 8"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "👨‍👩‍👧",
+        20
+      ],
+      "expected": "👨‍👩‍👧            ",
+      "note": "ZWJ family width 8"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "🇨🇳",
+        0
+      ],
+      "expected": "🇨🇳",
+      "note": "flag width 2"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "🇨🇳",
+        1
+      ],
+      "expected": "🇨🇳",
+      "note": "flag width 2"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "🇨🇳",
+        2
+      ],
+      "expected": "🇨🇳",
+      "note": "flag width 2"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "🇨🇳",
+        3
+      ],
+      "expected": "🇨🇳 ",
+      "note": "flag width 2"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "🇨🇳",
+        4
+      ],
+      "expected": "🇨🇳  ",
+      "note": "flag width 2"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "🇨🇳",
+        8
+      ],
+      "expected": "🇨🇳      ",
+      "note": "flag width 2"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "🇨🇳",
+        20
+      ],
+      "expected": "🇨🇳                  ",
+      "note": "flag width 2"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "é",
+        0
+      ],
+      "expected": "é",
+      "note": "combining sequence width 2"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "é",
+        1
+      ],
+      "expected": "é",
+      "note": "combining sequence width 2"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "é",
+        2
+      ],
+      "expected": "é",
+      "note": "combining sequence width 2"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "é",
+        3
+      ],
+      "expected": "é ",
+      "note": "combining sequence width 2"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "é",
+        4
+      ],
+      "expected": "é  ",
+      "note": "combining sequence width 2"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "é",
+        8
+      ],
+      "expected": "é      ",
+      "note": "combining sequence width 2"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "é",
+        20
+      ],
+      "expected": "é                  ",
+      "note": "combining sequence width 2"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "a\nb",
+        0
+      ],
+      "expected": "a\nb",
+      "note": "newline inside the text"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "a\nb",
+        2
+      ],
+      "expected": "a\nb",
+      "note": "newline inside the text"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "a\nb",
+        3
+      ],
+      "expected": "a\nb",
+      "note": "newline inside the text"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "a\nb",
+        4
+      ],
+      "expected": "a\nb ",
+      "note": "newline inside the text"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "a\nb",
+        5
+      ],
+      "expected": "a\nb  ",
+      "note": "newline inside the text"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "a\nb",
+        8
+      ],
+      "expected": "a\nb     ",
+      "note": "newline inside the text"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "a\nb",
+        20
+      ],
+      "expected": "a\nb                 ",
+      "note": "newline inside the text"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        40
+      ],
+      "expected": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "note": "long text is wider than the target width"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        50
+      ],
+      "expected": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "note": "long text exactly fills the target width"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        60
+      ],
+      "expected": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx          ",
+      "note": "long text is padded to the target width"
+    },
+    {
+      "fn": "padEndWidth",
+      "args": [
+        "中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中",
+        62
+      ],
+      "expected": "中中中中中中中中中中中中中中中中中中中中中中中中中中中中中中  ",
+      "note": "long CJK text is padded by display cells"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "",
+        0
+      ],
+      "expected": "",
+      "expectedUtf16": [],
+      "note": "empty string"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "",
+        1
+      ],
+      "expected": "",
+      "expectedUtf16": [],
+      "note": "empty string"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "",
+        2
+      ],
+      "expected": "",
+      "expectedUtf16": [],
+      "note": "empty string"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "",
+        3
+      ],
+      "expected": "",
+      "expectedUtf16": [],
+      "note": "empty string"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "",
+        4
+      ],
+      "expected": "",
+      "expectedUtf16": [],
+      "note": "empty string"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "",
+        5
+      ],
+      "expected": "",
+      "expectedUtf16": [],
+      "note": "empty string"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "",
+        6
+      ],
+      "expected": "",
+      "expectedUtf16": [],
+      "note": "empty string"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "",
+        20
+      ],
+      "expected": "",
+      "expectedUtf16": [],
+      "note": "empty string"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "a",
+        0
+      ],
+      "expected": "…",
+      "expectedUtf16": [
+        8230
+      ],
+      "note": "single ASCII character"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "a",
+        1
+      ],
+      "expected": "a",
+      "expectedUtf16": [
+        97
+      ],
+      "note": "single ASCII character"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "a",
+        2
+      ],
+      "expected": "a",
+      "expectedUtf16": [
+        97
+      ],
+      "note": "single ASCII character"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "a",
+        3
+      ],
+      "expected": "a",
+      "expectedUtf16": [
+        97
+      ],
+      "note": "single ASCII character"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "a",
+        4
+      ],
+      "expected": "a",
+      "expectedUtf16": [
+        97
+      ],
+      "note": "single ASCII character"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "a",
+        5
+      ],
+      "expected": "a",
+      "expectedUtf16": [
+        97
+      ],
+      "note": "single ASCII character"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "a",
+        6
+      ],
+      "expected": "a",
+      "expectedUtf16": [
+        97
+      ],
+      "note": "single ASCII character"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "a",
+        20
+      ],
+      "expected": "a",
+      "expectedUtf16": [
+        97
+      ],
+      "note": "single ASCII character"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "abc",
+        0
+      ],
+      "expected": "…",
+      "expectedUtf16": [
+        8230
+      ],
+      "note": "ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "abc",
+        1
+      ],
+      "expected": "…",
+      "expectedUtf16": [
+        8230
+      ],
+      "note": "ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "abc",
+        2
+      ],
+      "expected": "a…",
+      "expectedUtf16": [
+        97,
+        8230
+      ],
+      "note": "ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "abc",
+        3
+      ],
+      "expected": "abc",
+      "expectedUtf16": [
+        97,
+        98,
+        99
+      ],
+      "note": "ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "abc",
+        4
+      ],
+      "expected": "abc",
+      "expectedUtf16": [
+        97,
+        98,
+        99
+      ],
+      "note": "ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "abc",
+        5
+      ],
+      "expected": "abc",
+      "expectedUtf16": [
+        97,
+        98,
+        99
+      ],
+      "note": "ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "abc",
+        6
+      ],
+      "expected": "abc",
+      "expectedUtf16": [
+        97,
+        98,
+        99
+      ],
+      "note": "ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "abc",
+        20
+      ],
+      "expected": "abc",
+      "expectedUtf16": [
+        97,
+        98,
+        99
+      ],
+      "note": "ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "中文测试",
+        0
+      ],
+      "expected": "…",
+      "expectedUtf16": [
+        8230
+      ],
+      "note": "CJK"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "中文测试",
+        1
+      ],
+      "expected": "…",
+      "expectedUtf16": [
+        8230
+      ],
+      "note": "CJK"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "中文测试",
+        2
+      ],
+      "expected": "中…",
+      "expectedUtf16": [
+        20013,
+        8230
+      ],
+      "note": "CJK"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "中文测试",
+        3
+      ],
+      "expected": "中文…",
+      "expectedUtf16": [
+        20013,
+        25991,
+        8230
+      ],
+      "note": "CJK"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "中文测试",
+        4
+      ],
+      "expected": "中文测试",
+      "expectedUtf16": [
+        20013,
+        25991,
+        27979,
+        35797
+      ],
+      "note": "CJK"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "中文测试",
+        5
+      ],
+      "expected": "中文测试",
+      "expectedUtf16": [
+        20013,
+        25991,
+        27979,
+        35797
+      ],
+      "note": "CJK"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "中文测试",
+        6
+      ],
+      "expected": "中文测试",
+      "expectedUtf16": [
+        20013,
+        25991,
+        27979,
+        35797
+      ],
+      "note": "CJK"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "中文测试",
+        20
+      ],
+      "expected": "中文测试",
+      "expectedUtf16": [
+        20013,
+        25991,
+        27979,
+        35797
+      ],
+      "note": "CJK"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "😀",
+        0
+      ],
+      "expected": "…",
+      "expectedUtf16": [
+        8230
+      ],
+      "note": "single emoji"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "😀",
+        1
+      ],
+      "expected": "…",
+      "expectedUtf16": [
+        8230
+      ],
+      "note": "single emoji"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "😀",
+        2
+      ],
+      "expected": "😀",
+      "expectedUtf16": [
+        55357,
+        56832
+      ],
+      "note": "single emoji"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "😀",
+        3
+      ],
+      "expected": "😀",
+      "expectedUtf16": [
+        55357,
+        56832
+      ],
+      "note": "single emoji"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "😀",
+        4
+      ],
+      "expected": "😀",
+      "expectedUtf16": [
+        55357,
+        56832
+      ],
+      "note": "single emoji"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "😀",
+        5
+      ],
+      "expected": "😀",
+      "expectedUtf16": [
+        55357,
+        56832
+      ],
+      "note": "single emoji"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "😀",
+        6
+      ],
+      "expected": "😀",
+      "expectedUtf16": [
+        55357,
+        56832
+      ],
+      "note": "single emoji"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "😀",
+        20
+      ],
+      "expected": "😀",
+      "expectedUtf16": [
+        55357,
+        56832
+      ],
+      "note": "single emoji"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "😀abc",
+        0
+      ],
+      "expected": "…",
+      "expectedUtf16": [
+        8230
+      ],
+      "note": "emoji + ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "😀abc",
+        1
+      ],
+      "expected": "…",
+      "expectedUtf16": [
+        8230
+      ],
+      "note": "emoji + ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "😀abc",
+        2
+      ],
+      "expected": "�…",
+      "expectedUtf16": [
+        55357,
+        8230
+      ],
+      "note": "emoji + ASCII; cut splits a surrogate pair; the display form uses U+FFFD"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "😀abc",
+        3
+      ],
+      "expected": "😀…",
+      "expectedUtf16": [
+        55357,
+        56832,
+        8230
+      ],
+      "note": "emoji + ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "😀abc",
+        4
+      ],
+      "expected": "😀a…",
+      "expectedUtf16": [
+        55357,
+        56832,
+        97,
+        8230
+      ],
+      "note": "emoji + ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "😀abc",
+        5
+      ],
+      "expected": "😀abc",
+      "expectedUtf16": [
+        55357,
+        56832,
+        97,
+        98,
+        99
+      ],
+      "note": "emoji + ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "😀abc",
+        6
+      ],
+      "expected": "😀abc",
+      "expectedUtf16": [
+        55357,
+        56832,
+        97,
+        98,
+        99
+      ],
+      "note": "emoji + ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "😀abc",
+        20
+      ],
+      "expected": "😀abc",
+      "expectedUtf16": [
+        55357,
+        56832,
+        97,
+        98,
+        99
+      ],
+      "note": "emoji + ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "😀😀😀",
+        0
+      ],
+      "expected": "…",
+      "expectedUtf16": [
+        8230
+      ],
+      "note": "three emoji"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "😀😀😀",
+        1
+      ],
+      "expected": "…",
+      "expectedUtf16": [
+        8230
+      ],
+      "note": "three emoji"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "😀😀😀",
+        2
+      ],
+      "expected": "�…",
+      "expectedUtf16": [
+        55357,
+        8230
+      ],
+      "note": "three emoji; cut splits a surrogate pair; the display form uses U+FFFD"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "😀😀😀",
+        3
+      ],
+      "expected": "😀…",
+      "expectedUtf16": [
+        55357,
+        56832,
+        8230
+      ],
+      "note": "three emoji"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "😀😀😀",
+        4
+      ],
+      "expected": "😀�…",
+      "expectedUtf16": [
+        55357,
+        56832,
+        55357,
+        8230
+      ],
+      "note": "three emoji; cut splits a surrogate pair; the display form uses U+FFFD"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "😀😀😀",
+        5
+      ],
+      "expected": "😀😀…",
+      "expectedUtf16": [
+        55357,
+        56832,
+        55357,
+        56832,
+        8230
+      ],
+      "note": "three emoji"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "😀😀😀",
+        6
+      ],
+      "expected": "😀😀😀",
+      "expectedUtf16": [
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832
+      ],
+      "note": "three emoji"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "😀😀😀",
+        7
+      ],
+      "expected": "😀😀😀",
+      "expectedUtf16": [
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832
+      ],
+      "note": "three emoji"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "😀😀😀",
+        20
+      ],
+      "expected": "😀😀😀",
+      "expectedUtf16": [
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832
+      ],
+      "note": "three emoji"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "a中😀b",
+        0
+      ],
+      "expected": "…",
+      "expectedUtf16": [
+        8230
+      ],
+      "note": "mixed text with a surrogate pair in the middle"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "a中😀b",
+        1
+      ],
+      "expected": "…",
+      "expectedUtf16": [
+        8230
+      ],
+      "note": "mixed text with a surrogate pair in the middle"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "a中😀b",
+        2
+      ],
+      "expected": "a…",
+      "expectedUtf16": [
+        97,
+        8230
+      ],
+      "note": "mixed text with a surrogate pair in the middle"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "a中😀b",
+        3
+      ],
+      "expected": "a中…",
+      "expectedUtf16": [
+        97,
+        20013,
+        8230
+      ],
+      "note": "mixed text with a surrogate pair in the middle"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "a中😀b",
+        4
+      ],
+      "expected": "a中�…",
+      "expectedUtf16": [
+        97,
+        20013,
+        55357,
+        8230
+      ],
+      "note": "mixed text with a surrogate pair in the middle; cut splits a surrogate pair; the display form uses U+FFFD"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "a中😀b",
+        5
+      ],
+      "expected": "a中😀b",
+      "expectedUtf16": [
+        97,
+        20013,
+        55357,
+        56832,
+        98
+      ],
+      "note": "mixed text with a surrogate pair in the middle"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "a中😀b",
+        6
+      ],
+      "expected": "a中😀b",
+      "expectedUtf16": [
+        97,
+        20013,
+        55357,
+        56832,
+        98
+      ],
+      "note": "mixed text with a surrogate pair in the middle"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "a中😀b",
+        20
+      ],
+      "expected": "a中😀b",
+      "expectedUtf16": [
+        97,
+        20013,
+        55357,
+        56832,
+        98
+      ],
+      "note": "mixed text with a surrogate pair in the middle"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "🇨🇳x",
+        0
+      ],
+      "expected": "…",
+      "expectedUtf16": [
+        8230
+      ],
+      "note": "flag + ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "🇨🇳x",
+        1
+      ],
+      "expected": "…",
+      "expectedUtf16": [
+        8230
+      ],
+      "note": "flag + ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "🇨🇳x",
+        2
+      ],
+      "expected": "�…",
+      "expectedUtf16": [
+        55356,
+        8230
+      ],
+      "note": "flag + ASCII; cut splits a surrogate pair; the display form uses U+FFFD"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "🇨🇳x",
+        3
+      ],
+      "expected": "🇨…",
+      "expectedUtf16": [
+        55356,
+        56808,
+        8230
+      ],
+      "note": "flag + ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "🇨🇳x",
+        4
+      ],
+      "expected": "🇨�…",
+      "expectedUtf16": [
+        55356,
+        56808,
+        55356,
+        8230
+      ],
+      "note": "flag + ASCII; cut splits a surrogate pair; the display form uses U+FFFD"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "🇨🇳x",
+        5
+      ],
+      "expected": "🇨🇳x",
+      "expectedUtf16": [
+        55356,
+        56808,
+        55356,
+        56819,
+        120
+      ],
+      "note": "flag + ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "🇨🇳x",
+        6
+      ],
+      "expected": "🇨🇳x",
+      "expectedUtf16": [
+        55356,
+        56808,
+        55356,
+        56819,
+        120
+      ],
+      "note": "flag + ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "🇨🇳x",
+        20
+      ],
+      "expected": "🇨🇳x",
+      "expectedUtf16": [
+        55356,
+        56808,
+        55356,
+        56819,
+        120
+      ],
+      "note": "flag + ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "éx",
+        0
+      ],
+      "expected": "…",
+      "expectedUtf16": [
+        8230
+      ],
+      "note": "combining sequence + ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "éx",
+        1
+      ],
+      "expected": "…",
+      "expectedUtf16": [
+        8230
+      ],
+      "note": "combining sequence + ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "éx",
+        2
+      ],
+      "expected": "e…",
+      "expectedUtf16": [
+        101,
+        8230
+      ],
+      "note": "combining sequence + ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "éx",
+        3
+      ],
+      "expected": "éx",
+      "expectedUtf16": [
+        101,
+        769,
+        120
+      ],
+      "note": "combining sequence + ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "éx",
+        4
+      ],
+      "expected": "éx",
+      "expectedUtf16": [
+        101,
+        769,
+        120
+      ],
+      "note": "combining sequence + ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "éx",
+        5
+      ],
+      "expected": "éx",
+      "expectedUtf16": [
+        101,
+        769,
+        120
+      ],
+      "note": "combining sequence + ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "éx",
+        6
+      ],
+      "expected": "éx",
+      "expectedUtf16": [
+        101,
+        769,
+        120
+      ],
+      "note": "combining sequence + ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "éx",
+        20
+      ],
+      "expected": "éx",
+      "expectedUtf16": [
+        101,
+        769,
+        120
+      ],
+      "note": "combining sequence + ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij",
+        0
+      ],
+      "expected": "…",
+      "expectedUtf16": [
+        8230
+      ],
+      "note": "long ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij",
+        1
+      ],
+      "expected": "…",
+      "expectedUtf16": [
+        8230
+      ],
+      "note": "long ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij",
+        2
+      ],
+      "expected": "a…",
+      "expectedUtf16": [
+        97,
+        8230
+      ],
+      "note": "long ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij",
+        3
+      ],
+      "expected": "ab…",
+      "expectedUtf16": [
+        97,
+        98,
+        8230
+      ],
+      "note": "long ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij",
+        4
+      ],
+      "expected": "abc…",
+      "expectedUtf16": [
+        97,
+        98,
+        99,
+        8230
+      ],
+      "note": "long ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij",
+        5
+      ],
+      "expected": "abcd…",
+      "expectedUtf16": [
+        97,
+        98,
+        99,
+        100,
+        8230
+      ],
+      "note": "long ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij",
+        6
+      ],
+      "expected": "abcde…",
+      "expectedUtf16": [
+        97,
+        98,
+        99,
+        100,
+        101,
+        8230
+      ],
+      "note": "long ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij",
+        20
+      ],
+      "expected": "abcdefghijabcdefghi…",
+      "expectedUtf16": [
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        8230
+      ],
+      "note": "long ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij",
+        99
+      ],
+      "expected": "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefgh…",
+      "expectedUtf16": [
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        8230
+      ],
+      "note": "long ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij",
+        100
+      ],
+      "expected": "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij",
+      "expectedUtf16": [
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106
+      ],
+      "note": "long ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij",
+        101
+      ],
+      "expected": "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij",
+      "expectedUtf16": [
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106
+      ],
+      "note": "long ASCII"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        0
+      ],
+      "expected": "…",
+      "expectedUtf16": [
+        8230
+      ],
+      "note": "long emoji"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        1
+      ],
+      "expected": "…",
+      "expectedUtf16": [
+        8230
+      ],
+      "note": "long emoji"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        2
+      ],
+      "expected": "�…",
+      "expectedUtf16": [
+        55357,
+        8230
+      ],
+      "note": "long emoji; cut splits a surrogate pair; the display form uses U+FFFD"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        3
+      ],
+      "expected": "😀…",
+      "expectedUtf16": [
+        55357,
+        56832,
+        8230
+      ],
+      "note": "long emoji"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        4
+      ],
+      "expected": "😀�…",
+      "expectedUtf16": [
+        55357,
+        56832,
+        55357,
+        8230
+      ],
+      "note": "long emoji; cut splits a surrogate pair; the display form uses U+FFFD"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        5
+      ],
+      "expected": "😀😀…",
+      "expectedUtf16": [
+        55357,
+        56832,
+        55357,
+        56832,
+        8230
+      ],
+      "note": "long emoji"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        6
+      ],
+      "expected": "😀😀�…",
+      "expectedUtf16": [
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        8230
+      ],
+      "note": "long emoji; cut splits a surrogate pair; the display form uses U+FFFD"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        20
+      ],
+      "expected": "😀😀😀😀😀😀😀😀😀�…",
+      "expectedUtf16": [
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        8230
+      ],
+      "note": "long emoji; cut splits a surrogate pair; the display form uses U+FFFD"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        39
+      ],
+      "expected": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀…",
+      "expectedUtf16": [
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        8230
+      ],
+      "note": "long emoji"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        40
+      ],
+      "expected": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "expectedUtf16": [
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832
+      ],
+      "note": "long emoji"
+    },
+    {
+      "fn": "truncateText",
+      "args": [
+        "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        41
+      ],
+      "expected": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "expectedUtf16": [
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832,
+        55357,
+        56832
+      ],
+      "note": "long emoji"
+    },
+    {
+      "fn": "renderTable",
+      "args": [
+        [
+          "name",
+          "age"
+        ],
+        [
+          [
+            "alice",
+            "30"
+          ],
+          [
+            "bob",
+            "7"
+          ]
+        ]
+      ],
+      "expected": "name   age\n-----  ---\nalice  30\nbob    7",
+      "note": "ASCII columns"
+    },
+    {
+      "fn": "renderTable",
+      "args": [
+        [
+          "名称",
+          "值"
+        ],
+        [
+          [
+            "中文",
+            "1"
+          ],
+          [
+            "a",
+            "值"
+          ]
+        ]
+      ],
+      "expected": "名称  值\n----  --\n中文  1\na     值",
+      "note": "CJK alignment"
+    },
+    {
+      "fn": "renderTable",
+      "args": [
+        [
+          "emoji",
+          "w"
+        ],
+        [
+          [
+            "😀",
+            "2"
+          ],
+          [
+            "中",
+            "2"
+          ],
+          [
+            "🇨🇳",
+            "2"
+          ]
+        ]
+      ],
+      "expected": "emoji  w\n-----  -\n😀     2\n中     2\n🇨🇳     2",
+      "note": "wide cells"
+    },
+    {
+      "fn": "renderTable",
+      "args": [
+        [],
+        []
+      ],
+      "expected": "",
+      "note": "empty headers and empty rows"
+    },
+    {
+      "fn": "renderTable",
+      "args": [
+        [
+          "a"
+        ],
+        []
+      ],
+      "expected": "",
+      "note": "empty rows return an empty string"
+    },
+    {
+      "fn": "renderTable",
+      "args": [
+        [],
+        [
+          [
+            "a",
+            "b"
+          ],
+          [
+            "c"
+          ]
+        ]
+      ],
+      "expected": "\n\na  b\nc",
+      "note": "empty header list still renders data rows"
+    },
+    {
+      "fn": "renderTable",
+      "args": [
+        [
+          "a",
+          "b",
+          "c"
+        ],
+        [
+          [
+            "x"
+          ],
+          [
+            "y",
+            "z"
+          ]
+        ]
+      ],
+      "expected": "a  b  c\n-  -  -\nx\ny  z",
+      "note": "rows shorter than the header list"
+    },
+    {
+      "fn": "renderTable",
+      "args": [
+        [
+          "a"
+        ],
+        [
+          [
+            "x",
+            "y",
+            "zz"
+          ],
+          [
+            "q"
+          ]
+        ]
+      ],
+      "expected": "a\n-\nx  y  zz\nq",
+      "note": "extra cells beyond headers are not padded"
+    },
+    {
+      "fn": "renderTable",
+      "args": [
+        [
+          "a",
+          "b"
+        ],
+        [
+          [],
+          [
+            "x",
+            "y"
+          ]
+        ]
+      ],
+      "expected": "a  b\n-  -\n\nx  y",
+      "note": "empty row in the middle"
+    },
+    {
+      "fn": "renderTable",
+      "args": [
+        [
+          "中文"
+        ],
+        [
+          [
+            "a"
+          ]
+        ]
+      ],
+      "expected": "中文\n----\na",
+      "note": "wide header, narrow cell"
+    },
+    {
+      "fn": "renderTable",
+      "args": [
+        [
+          "h"
+        ],
+        [
+          [
+            "  x  "
+          ],
+          [
+            "y\t"
+          ]
+        ]
+      ],
+      "expected": "h\n-----\n  x\ny",
+      "note": "trailing spaces and a tab are trimmed"
+    },
+    {
+      "fn": "renderTable",
+      "args": [
+        [
+          "h"
+        ],
+        [
+          [
+            "a﻿"
+          ],
+          [
+            "b"
+          ],
+          [
+            "c "
+          ],
+          [
+            "d　"
+          ],
+          [
+            "e​"
+          ]
+        ]
+      ],
+      "expected": "h\n---\na\nb\nc\nd\ne​",
+      "note": "JavaScript trimEnd whitespace set, including U+FEFF and excluding U+0085"
+    },
+    {
+      "fn": "renderTable",
+      "args": [
+        [
+          "h"
+        ],
+        [
+          [
+            "   "
+          ]
+        ]
+      ],
+      "expected": "h\n---\n",
+      "note": "whitespace-only cell trims to an empty line"
+    },
+    {
+      "fn": "renderTable",
+      "args": [
+        [
+          "",
+          ""
+        ],
+        [
+          [
+            "",
+            ""
+          ]
+        ]
+      ],
+      "expected": "\n\n",
+      "note": "zero-width columns"
+    },
+    {
+      "fn": "renderTable",
+      "args": [
+        [
+          ""
+        ],
+        [
+          [
+            "abc"
+          ],
+          [
+            "x"
+          ]
+        ]
+      ],
+      "expected": "\n---\nabc\nx",
+      "note": "empty header label with wider data"
+    },
+    {
+      "fn": "renderTable",
+      "args": [
+        [
+          "x"
+        ],
+        [
+          [
+            "😀"
+          ]
+        ]
+      ],
+      "expected": "x\n--\n😀",
+      "note": "emoji cell sets the column width"
+    },
+    {
+      "fn": "renderTable",
+      "args": [
+        [
+          "family"
+        ],
+        [
+          [
+            "👨‍👩‍👧"
+          ]
+        ]
+      ],
+      "expected": "family\n--------\n👨‍👩‍👧",
+      "note": "ZWJ family width 8"
+    },
+    {
+      "fn": "renderTable",
+      "args": [
+        [
+          "flag"
+        ],
+        [
+          [
+            "🇨🇳"
+          ]
+        ]
+      ],
+      "expected": "flag\n----\n🇨🇳",
+      "note": "flag width 2"
+    },
+    {
+      "fn": "renderTable",
+      "args": [
+        [
+          "id",
+          "title",
+          "size"
+        ],
+        [
+          [
+            "1",
+            "short",
+            "10 B"
+          ],
+          [
+            "2",
+            "中文标题",
+            "2.0 KB"
+          ],
+          [
+            "3",
+            "😀 emoji",
+            "1.0 MB"
+          ]
+        ]
+      ],
+      "expected": "id  title     size\n--  --------  ------\n1   short     10 B\n2   中文标题  2.0 KB\n3   😀 emoji  1.0 MB",
+      "note": "mixed widths and rows"
+    },
+    {
+      "fn": "renderTable",
+      "args": [
+        [
+          "a"
+        ],
+        [
+          [
+            "x",
+            "中",
+            "😀"
+          ]
+        ]
+      ],
+      "expected": "a\n-\nx  中  😀",
+      "note": "wide extra cells have no column width"
+    },
+    {
+      "fn": "renderTable",
+      "args": [
+        [
+          "a"
+        ],
+        [
+          [
+            "x\ny"
+          ]
+        ]
+      ],
+      "expected": "a\n---\nx\ny",
+      "note": "newline inside a cell stays in the output"
+    },
+    {
+      "fn": "renderTable",
+      "args": [
+        [
+          "h  "
+        ],
+        [
+          [
+            "x"
+          ]
+        ]
+      ],
+      "expected": "h\n---\nx",
+      "note": "header with trailing spaces sets the column width"
+    },
+    {
+      "fn": "renderTable",
+      "args": [
+        [
+          "name",
+          "name"
+        ],
+        [
+          [
+            "a",
+            "b"
+          ]
+        ]
+      ],
+      "expected": "name  name\n----  ----\na     b",
+      "note": "duplicate headers"
+    },
+    {
+      "fn": "renderTable",
+      "args": [
+        [
+          "a",
+          "b"
+        ],
+        [
+          [
+            "x",
+            ""
+          ],
+          [
+            "",
+            "y"
+          ],
+          [
+            "x",
+            "y"
+          ]
+        ]
+      ],
+      "expected": "a  b\n-  -\nx\n   y\nx  y",
+      "note": "empty cells"
+    },
+    {
+      "fn": "formatUptime",
+      "args": [
+        0
+      ],
+      "expected": "0s"
+    },
+    {
+      "fn": "formatUptime",
+      "args": [
+        1
+      ],
+      "expected": "0s"
+    },
+    {
+      "fn": "formatUptime",
+      "args": [
+        999
+      ],
+      "expected": "0s"
+    },
+    {
+      "fn": "formatUptime",
+      "args": [
+        1000
+      ],
+      "expected": "1s"
+    },
+    {
+      "fn": "formatUptime",
+      "args": [
+        1500
+      ],
+      "expected": "1s"
+    },
+    {
+      "fn": "formatUptime",
+      "args": [
+        59999
+      ],
+      "expected": "59s"
+    },
+    {
+      "fn": "formatUptime",
+      "args": [
+        59999.9
+      ],
+      "expected": "59s"
+    },
+    {
+      "fn": "formatUptime",
+      "args": [
+        60000
+      ],
+      "expected": "1m 0s"
+    },
+    {
+      "fn": "formatUptime",
+      "args": [
+        60001
+      ],
+      "expected": "1m 0s"
+    },
+    {
+      "fn": "formatUptime",
+      "args": [
+        61000
+      ],
+      "expected": "1m 1s"
+    },
+    {
+      "fn": "formatUptime",
+      "args": [
+        119999
+      ],
+      "expected": "1m 59s"
+    },
+    {
+      "fn": "formatUptime",
+      "args": [
+        120000
+      ],
+      "expected": "2m 0s"
+    },
+    {
+      "fn": "formatUptime",
+      "args": [
+        3599999
+      ],
+      "expected": "59m 59s"
+    },
+    {
+      "fn": "formatUptime",
+      "args": [
+        3600000
+      ],
+      "expected": "1h 0m"
+    },
+    {
+      "fn": "formatUptime",
+      "args": [
+        3600001
+      ],
+      "expected": "1h 0m"
+    },
+    {
+      "fn": "formatUptime",
+      "args": [
+        86399999
+      ],
+      "expected": "23h 59m"
+    },
+    {
+      "fn": "formatUptime",
+      "args": [
+        86400000
+      ],
+      "expected": "1d 0h 0m"
+    },
+    {
+      "fn": "formatUptime",
+      "args": [
+        90000000
+      ],
+      "expected": "1d 1h 0m"
+    },
+    {
+      "fn": "formatUptime",
+      "args": [
+        90061000
+      ],
+      "expected": "1d 1h 1m"
+    },
+    {
+      "fn": "formatUptime",
+      "args": [
+        1000000000
+      ],
+      "expected": "11d 13h 46m"
+    },
+    {
+      "fn": "formatUptime",
+      "args": [
+        1000000000000000
+      ],
+      "expected": "11574074d 1h 46m"
+    },
+    {
+      "fn": "formatUptime",
+      "args": [
+        100000000000000000000
+      ],
+      "expected": "1157407407407d 9h 46m"
+    },
+    {
+      "fn": "formatUptime",
+      "args": [
+        1e+300
+      ],
+      "expected": "1.1574074074074073e+292d 12h 41m"
+    },
+    {
+      "fn": "formatUptime",
+      "args": [
+        -1
+      ],
+      "expected": "0s",
+      "note": "negative values clamp to zero"
+    },
+    {
+      "fn": "formatUptime",
+      "args": [
+        -999
+      ],
+      "expected": "0s",
+      "note": "negative values clamp to zero"
+    },
+    {
+      "fn": "formatUptime",
+      "args": [
+        -1000
+      ],
+      "expected": "0s",
+      "note": "negative values clamp to zero"
+    },
+    {
+      "fn": "formatUptime",
+      "args": [
+        {
+          "$f64": "-0"
+        }
+      ],
+      "expected": "0s",
+      "note": "negative zero clamps to positive zero"
+    },
+    {
+      "fn": "formatUptime",
+      "args": [
+        -0.5
+      ],
+      "expected": "0s",
+      "note": "negative fraction clamps to zero"
+    },
+    {
+      "fn": "formatUptime",
+      "args": [
+        {
+          "$f64": "-Infinity"
+        }
+      ],
+      "expected": "0s",
+      "note": "negative infinity clamps to zero"
+    },
+    {
+      "fn": "formatUptime",
+      "args": [
+        {
+          "$f64": "NaN"
+        }
+      ],
+      "expected": "NaNs",
+      "note": "NaN propagates through the arithmetic"
+    },
+    {
+      "fn": "formatUptime",
+      "args": [
+        {
+          "$f64": "Infinity"
+        }
+      ],
+      "expected": "Infinityd NaNh NaNm",
+      "note": "infinity propagates, and its remainders are NaN"
+    },
+    {
+      "fn": "formatUptime",
+      "args": [
+        999.9
+      ],
+      "expected": "0s",
+      "note": "fractional seconds are floored"
+    },
+    {
+      "fn": "formatUptime",
+      "args": [
+        1000.9
+      ],
+      "expected": "1s",
+      "note": "fractional seconds are floored"
+    },
+    {
+      "fn": "formatUptime",
+      "args": [
+        60000.9
+      ],
+      "expected": "1m 0s",
+      "note": "fractional seconds are floored"
+    },
+    {
+      "fn": "formatUptime",
+      "args": [
+        1e-7
+      ],
+      "expected": "0s",
+      "note": "tiny value floors to zero"
+    },
+    {
+      "fn": "formatUptime",
+      "args": [
+        5e-324
+      ],
+      "expected": "0s",
+      "note": "smallest positive f64 floors to zero"
+    },
+    {
+      "fn": "formatUptime",
+      "args": [
+        0.5
+      ],
+      "expected": "0s",
+      "note": "sub-second value floors to zero"
+    },
+    {
+      "fn": "formatTime",
+      "args": [
+        1704067200000
+      ],
+      "expected": "2024-01-01 08:00:00",
+      "note": "new year, UTC+08:00"
+    },
+    {
+      "fn": "formatTime",
+      "args": [
+        1704038399000
+      ],
+      "expected": "2023-12-31 23:59:59",
+      "note": "second before local new year"
+    },
+    {
+      "fn": "formatTime",
+      "args": [
+        1704038400000
+      ],
+      "expected": "2024-01-01 00:00:00",
+      "note": "local new year"
+    },
+    {
+      "fn": "formatTime",
+      "args": [
+        1704038400001
+      ],
+      "expected": "2024-01-01 00:00:00",
+      "note": "millisecond after local new year"
+    },
+    {
+      "fn": "formatTime",
+      "args": [
+        1709135999000
+      ],
+      "expected": "2024-02-28 23:59:59",
+      "note": "second before leap day"
+    },
+    {
+      "fn": "formatTime",
+      "args": [
+        1709136000000
+      ],
+      "expected": "2024-02-29 00:00:00",
+      "note": "leap day starts in +08:00"
+    },
+    {
+      "fn": "formatTime",
+      "args": [
+        1709222399000
+      ],
+      "expected": "2024-02-29 23:59:59",
+      "note": "leap day ends in +08:00"
+    },
+    {
+      "fn": "formatTime",
+      "args": [
+        1709222400000
+      ],
+      "expected": "2024-03-01 00:00:00",
+      "note": "day after leap day"
+    },
+    {
+      "fn": "formatTime",
+      "args": [
+        951753600000
+      ],
+      "expected": "2000-02-29 00:00:00",
+      "note": "leap day 2000"
+    },
+    {
+      "fn": "formatTime",
+      "args": [
+        951839999000
+      ],
+      "expected": "2000-02-29 23:59:59",
+      "note": "leap day 2000 ends"
+    },
+    {
+      "fn": "formatTime",
+      "args": [
+        4107513599000
+      ],
+      "expected": "2100-02-28 23:59:59",
+      "note": "2100 is not a leap year"
+    },
+    {
+      "fn": "formatTime",
+      "args": [
+        4107513600000
+      ],
+      "expected": "2100-03-01 00:00:00",
+      "note": "2100-03-01 starts in +08:00"
+    },
+    {
+      "fn": "formatTime",
+      "args": [
+        1735660799000
+      ],
+      "expected": "2024-12-31 23:59:59",
+      "note": "second before the next year"
+    },
+    {
+      "fn": "formatTime",
+      "args": [
+        1735660800000
+      ],
+      "expected": "2025-01-01 00:00:00",
+      "note": "next year starts in +08:00"
+    },
+    {
+      "fn": "formatTime",
+      "args": [
+        1735689600000
+      ],
+      "expected": "2025-01-01 08:00:00",
+      "note": "local 2025-01-01 08:00:00"
+    },
+    {
+      "fn": "formatTime",
+      "args": [
+        1
+      ],
+      "expected": "1970-01-01 08:00:00",
+      "note": "one millisecond after the epoch, local +08:00"
+    },
+    {
+      "fn": "formatTime",
+      "args": [
+        -1
+      ],
+      "expected": "1970-01-01 07:59:59",
+      "note": "one millisecond before the epoch"
+    },
+    {
+      "fn": "formatTime",
+      "args": [
+        583729200000
+      ],
+      "expected": "1988-07-01 12:00:00",
+      "note": "1988 China daylight time (UTC+09:00)"
+    },
+    {
+      "fn": "formatTime",
+      "args": [
+        583783200000
+      ],
+      "expected": "1988-07-02 03:00:00",
+      "note": "1988 daylight time crosses local midnight"
+    },
+    {
+      "fn": "formatTime",
+      "args": [
+        568008000000
+      ],
+      "expected": "1988-01-01 12:00:00",
+      "note": "1988 winter (UTC+08:00)"
+    },
+    {
+      "fn": "formatTime",
+      "args": [
+        2147486400000
+      ],
+      "expected": "2038-01-19 12:00:00",
+      "note": "2038 boundary"
+    },
+    {
+      "fn": "formatTime",
+      "args": [
+        253402271999000
+      ],
+      "expected": "9999-12-31 23:59:59",
+      "note": "far future"
+    },
+    {
+      "fn": "formatTime",
+      "args": [
+        -30627460800000
+      ],
+      "expected": "999-06-15 20:05:43",
+      "note": "year 999 is not zero-padded; local mean time +08:05:43"
+    },
+    {
+      "fn": "formatTime",
+      "args": [
+        -30595924800000
+      ],
+      "expected": "1000-06-15 20:05:43",
+      "note": "year 1000"
+    },
+    {
+      "fn": "formatTime",
+      "args": [
+        -59028696000000
+      ],
+      "expected": "99-06-15 20:05:43",
+      "note": "two-digit year is not zero-padded"
+    },
+    {
+      "fn": "formatTime",
+      "args": [
+        253402300800000
+      ],
+      "expected": "10000-01-01 08:00:00",
+      "note": "five-digit year"
+    },
+    {
+      "fn": "formatTime",
+      "args": [
+        -2208988800000
+      ],
+      "expected": "1900-01-01 08:05:43",
+      "note": "local mean time +08:05:43"
+    },
+    {
+      "fn": "formatTime",
+      "args": [
+        -2177452800000
+      ],
+      "expected": "1901-01-01 08:00:00",
+      "note": "zone switches to +08:00"
+    },
+    {
+      "fn": "formatTime",
+      "args": [
+        1704067200000.9
+      ],
+      "expected": "2024-01-01 08:00:00",
+      "note": "fractional milliseconds truncate toward zero"
+    },
+    {
+      "fn": "formatTime",
+      "args": [
+        1704067200999.9
+      ],
+      "expected": "2024-01-01 08:00:00",
+      "note": "fractional milliseconds truncate toward zero"
+    },
+    {
+      "fn": "formatTime",
+      "args": [
+        1704067201000.9
+      ],
+      "expected": "2024-01-01 08:00:01",
+      "note": "fractional milliseconds truncate toward zero"
+    },
+    {
+      "fn": "formatTime",
+      "args": [
+        0.5
+      ],
+      "expected": "1970-01-01 08:00:00",
+      "note": "positive fraction below one millisecond becomes the epoch"
+    },
+    {
+      "fn": "formatTime",
+      "args": [
+        -0.5
+      ],
+      "expected": "1970-01-01 08:00:00",
+      "note": "negative fraction below one millisecond becomes the epoch"
+    },
+    {
+      "fn": "formatTime",
+      "args": [
+        -1.5
+      ],
+      "expected": "1970-01-01 07:59:59",
+      "note": "negative fraction truncates toward zero"
+    },
+    {
+      "fn": "formatTime",
+      "args": [
+        8640000000000001
+      ],
+      "expected": "NaN-NaN-NaN NaN:NaN:NaN",
+      "note": "outside the JavaScript Date range"
+    },
+    {
+      "fn": "formatTime",
+      "args": [
+        -8640000000000001
+      ],
+      "expected": "NaN-NaN-NaN NaN:NaN:NaN",
+      "note": "outside the JavaScript Date range"
+    },
+    {
+      "fn": "formatTime",
+      "args": [
+        {
+          "$f64": "Infinity"
+        }
+      ],
+      "expected": "NaN-NaN-NaN NaN:NaN:NaN",
+      "note": "invalid Date"
+    },
+    {
+      "fn": "formatTime",
+      "args": [
+        {
+          "$f64": "-Infinity"
+        }
+      ],
+      "expected": "NaN-NaN-NaN NaN:NaN:NaN",
+      "note": "invalid Date"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        0
+      ],
+      "expected": "0s"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        {
+          "$f64": "-0"
+        }
+      ],
+      "expected": "0s"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        0.5
+      ],
+      "expected": "0.5ms"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        0.001
+      ],
+      "expected": "0.001ms"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        0.000001
+      ],
+      "expected": "0.000001ms"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        1e-7
+      ],
+      "expected": "1e-7ms",
+      "note": "raw millisecond branch uses JavaScript exponent spelling"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        5e-324
+      ],
+      "expected": "5e-324ms"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        999
+      ],
+      "expected": "999ms"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        999.9
+      ],
+      "expected": "999.9ms"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        999.999
+      ],
+      "expected": "999.999ms"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        999.9999999999999
+      ],
+      "expected": "999.9999999999999ms"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        1000
+      ],
+      "expected": "1.0s"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        1000.1
+      ],
+      "expected": "1.0s"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        1000.5
+      ],
+      "expected": "1.0s"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        1001
+      ],
+      "expected": "1.0s"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        1010
+      ],
+      "expected": "1.0s"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        1024
+      ],
+      "expected": "1.0s"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        1050
+      ],
+      "expected": "1.1s"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        1150
+      ],
+      "expected": "1.1s",
+      "note": "toFixed(1): 1.15 rounds to 1.1"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        1250
+      ],
+      "expected": "1.3s",
+      "note": "toFixed(1): 1.25 rounds to 1.3"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        1350
+      ],
+      "expected": "1.4s",
+      "note": "toFixed(1): 1.35 rounds to 1.4"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        1450
+      ],
+      "expected": "1.4s",
+      "note": "toFixed(1): 1.45 rounds to 1.4"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        1550
+      ],
+      "expected": "1.6s",
+      "note": "toFixed(1): 1.55 rounds to 1.6"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        1650
+      ],
+      "expected": "1.6s",
+      "note": "toFixed(1): 1.65 rounds to 1.6"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        1750
+      ],
+      "expected": "1.8s",
+      "note": "toFixed(1): 1.75 rounds to 1.8"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        2050
+      ],
+      "expected": "2.0s",
+      "note": "toFixed(1): 2.05 uses the binary value"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        2550
+      ],
+      "expected": "2.5s",
+      "note": "toFixed(1): 2.55 uses the binary value"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        5994
+      ],
+      "expected": "6.0s"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        5995
+      ],
+      "expected": "6.0s",
+      "note": "toFixed(1): 5.995 uses the binary value"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        9994
+      ],
+      "expected": "10.0s",
+      "note": "toFixed(1): 9.994 rounds to 10.0"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        9995
+      ],
+      "expected": "10.0s",
+      "note": "toFixed(1): 9.995 uses the binary value"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        9999
+      ],
+      "expected": "10.0s"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        10000
+      ],
+      "expected": "10.0s"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        59949
+      ],
+      "expected": "59.9s",
+      "note": "toFixed(1): 59.949 rounds to 59.9"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        59950
+      ],
+      "expected": "60.0s",
+      "note": "toFixed(1): 59.95 uses the binary value"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        59999
+      ],
+      "expected": "60.0s",
+      "note": "toFixed(1): 59.999 rounds to 60.0"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        59999.9
+      ],
+      "expected": "60.0s"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        59999.99999999999
+      ],
+      "expected": "60.0s"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        60000
+      ],
+      "expected": "1m"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        60000.5
+      ],
+      "expected": "1m"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        60001
+      ],
+      "expected": "1m"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        60499
+      ],
+      "expected": "1m"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        60500
+      ],
+      "expected": "1m1s"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        60501
+      ],
+      "expected": "1m1s"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        60999
+      ],
+      "expected": "1m1s"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        61000
+      ],
+      "expected": "1m1s"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        119499
+      ],
+      "expected": "1m59s"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        119500
+      ],
+      "expected": "1m60s",
+      "note": "rounded seconds reach 60"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        119999
+      ],
+      "expected": "1m60s",
+      "note": "rounded seconds reach 60"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        120000
+      ],
+      "expected": "2m"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        150000
+      ],
+      "expected": "2m30s"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        179999
+      ],
+      "expected": "2m60s",
+      "note": "rounded seconds reach 60"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        180000
+      ],
+      "expected": "3m"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        3599999
+      ],
+      "expected": "59m60s",
+      "note": "rounded seconds reach 60"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        3600000
+      ],
+      "expected": "60m"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        3600001
+      ],
+      "expected": "60m"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        86400000
+      ],
+      "expected": "1440m"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        1000000
+      ],
+      "expected": "16m40s"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        1000000000
+      ],
+      "expected": "16666m40s"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        1000000000000000
+      ],
+      "expected": "16666666666m40s"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        100000000000000000000
+      ],
+      "expected": "1666666666666666m40s",
+      "note": "minute branch uses JavaScript number spelling"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        1e+300
+      ],
+      "expected": "1.6666666666666668e+295m20s"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        -1
+      ],
+      "expected": "0s"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        -1000
+      ],
+      "expected": "0s"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        {
+          "$f64": "-Infinity"
+        }
+      ],
+      "expected": "0s",
+      "note": "negative infinity clamps to 0s"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        {
+          "$f64": "Infinity"
+        }
+      ],
+      "expected": "Infinitym",
+      "note": "infinity becomes Infinitym"
+    },
+    {
+      "fn": "formatLease",
+      "args": [
+        {
+          "$f64": "NaN"
+        }
+      ],
+      "expected": "0s",
+      "note": "NaN becomes 0s"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        0
+      ],
+      "expected": "0 B"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        {
+          "$f64": "-0"
+        }
+      ],
+      "expected": "0 B"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        0.5
+      ],
+      "expected": "0.5 B"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        1
+      ],
+      "expected": "1 B"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        1e-7
+      ],
+      "expected": "1e-7 B"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        0.000001
+      ],
+      "expected": "0.000001 B"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        5e-324
+      ],
+      "expected": "5e-324 B"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        100
+      ],
+      "expected": "100 B"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        1023
+      ],
+      "expected": "1023 B"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        1023.5
+      ],
+      "expected": "1023.5 B"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        1023.9
+      ],
+      "expected": "1023.9 B"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        1023.9999999999999
+      ],
+      "expected": "1023.9999999999999 B"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        1024
+      ],
+      "expected": "1.0 KB"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        1024.1
+      ],
+      "expected": "1.0 KB"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        1024.999
+      ],
+      "expected": "1.0 KB"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        1100
+      ],
+      "expected": "1.1 KB"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        1177.6
+      ],
+      "expected": "1.1 KB",
+      "note": "toFixed(1): 1.15 KB uses the binary value"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        1280
+      ],
+      "expected": "1.3 KB",
+      "note": "toFixed(1): 1.25 KB rounds to 1.3"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        1382.4
+      ],
+      "expected": "1.4 KB",
+      "note": "toFixed(1): 1.35 KB rounds to 1.4"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        1484.8
+      ],
+      "expected": "1.4 KB",
+      "note": "toFixed(1): 1.45 KB rounds to 1.4"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        1587.2
+      ],
+      "expected": "1.6 KB",
+      "note": "toFixed(1): 1.55 KB rounds to 1.6"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        1689.6
+      ],
+      "expected": "1.6 KB",
+      "note": "toFixed(1): 1.65 KB rounds to 1.6"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        1792
+      ],
+      "expected": "1.8 KB",
+      "note": "toFixed(1): 1.75 KB rounds to 1.8"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        2048
+      ],
+      "expected": "2.0 KB"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        2304
+      ],
+      "expected": "2.3 KB",
+      "note": "toFixed(1): 2.25 KB rounds to 2.3"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        2611.2
+      ],
+      "expected": "2.5 KB",
+      "note": "toFixed(1): 2.55 KB uses the binary value"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        2713.6
+      ],
+      "expected": "2.6 KB",
+      "note": "toFixed(1): 2.65 KB uses the binary value"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        2816
+      ],
+      "expected": "2.8 KB",
+      "note": "toFixed(1): 2.75 KB rounds to 2.8"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        10240
+      ],
+      "expected": "10.0 KB"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        99999
+      ],
+      "expected": "97.7 KB"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        100000
+      ],
+      "expected": "97.7 KB"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        1000000
+      ],
+      "expected": "976.6 KB"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        1048575
+      ],
+      "expected": "1024.0 KB"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        1048575.9999999999
+      ],
+      "expected": "1024.0 KB",
+      "note": "still below one megabyte; rounds to 1024.0 KB"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        1048576
+      ],
+      "expected": "1.0 MB"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        1048577
+      ],
+      "expected": "1.0 MB"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        1205862.4
+      ],
+      "expected": "1.1 MB",
+      "note": "toFixed(1): 1.15 MB uses the binary value"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        1310720
+      ],
+      "expected": "1.3 MB",
+      "note": "toFixed(1): 1.25 MB rounds to 1.3"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        2673868.8
+      ],
+      "expected": "2.5 MB",
+      "note": "toFixed(1): 2.55 MB uses the binary value"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        1073741823
+      ],
+      "expected": "1024.0 MB"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        1073741824
+      ],
+      "expected": "1024.0 MB"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        104857600
+      ],
+      "expected": "100.0 MB"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        1000000000
+      ],
+      "expected": "953.7 MB"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        1000000000000
+      ],
+      "expected": "953674.3 MB"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        1000000000000000
+      ],
+      "expected": "953674316.4 MB"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        1000000000000000000
+      ],
+      "expected": "953674316406.3 MB"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        100000000000000000000
+      ],
+      "expected": "95367431640625.0 MB"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        1e+21
+      ],
+      "expected": "953674316406250.0 MB",
+      "note": "toFixed(1) on an exact large quotient"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        1e+22
+      ],
+      "expected": "9536743164062500.0 MB"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        1e+100
+      ],
+      "expected": "9.5367431640625e+93 MB",
+      "note": "toFixed(1) on a quotient at or above 1e21 uses exponent spelling"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        1e+300
+      ],
+      "expected": "9.5367431640625e+293 MB",
+      "note": "toFixed(1) on a huge quotient uses exponent spelling"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        1.7976931348623157e+308
+      ],
+      "expected": "1.7144137714980275e+302 MB"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        -1
+      ],
+      "expected": "-1 B"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        -1023
+      ],
+      "expected": "-1023 B"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        -1024
+      ],
+      "expected": "-1024 B"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        -1048576
+      ],
+      "expected": "-1048576 B"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        -1e+300
+      ],
+      "expected": "-1e+300 B"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        {
+          "$f64": "-Infinity"
+        }
+      ],
+      "expected": "-Infinity B",
+      "note": "negative infinity stays in the byte branch"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        {
+          "$f64": "Infinity"
+        }
+      ],
+      "expected": "Infinity MB",
+      "note": "infinity uses the megabyte branch"
+    },
+    {
+      "fn": "formatBytes",
+      "args": [
+        {
+          "$f64": "NaN"
+        }
+      ],
+      "expected": "0 B",
+      "note": "NaN becomes 0 B"
+    }
+  ]
+}

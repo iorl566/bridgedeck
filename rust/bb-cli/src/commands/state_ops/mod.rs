@@ -75,19 +75,23 @@ fn protocol_file(name: &str) -> Option<std::path::PathBuf> {
     let dir = exe.parent()?;
     let candidates = [
         dir.join("..").join("..").join("protocol").join(name),
+        dir.join("..").join("..").join("..").join("protocol").join(name),
+        dir.join("..").join("..").join("..").join("..").join("protocol").join(name),
         dir.join("protocol").join(name),
     ];
     candidates.into_iter().find(|path| path.exists())
 }
 
+/// 单文件发布时协议文件不随 exe 放在磁盘上；`schema` 直接内嵌冻结内容（只在该命令读取，
+/// 不影响其他命令的冷启动路径）。
+const EMBEDDED_METHODS: &str = include_str!("../../../../../protocol/methods.json");
+
 fn schema(args: &Args) -> Result<i32, ArgError> {
-    let path = protocol_file("methods.json").ok_or_else(|| {
-        ArgError::unsupported(
-            "找不到 protocol/methods.json（相对可执行文件向上两级或同级 protocol/）",
-        )
-    })?;
-    let raw = std::fs::read_to_string(&path)
-        .map_err(|error| ArgError::new(format!("读取 {} 失败：{error}", path.display())))?;
+    let raw = match protocol_file("methods.json") {
+        Some(path) => std::fs::read_to_string(&path)
+            .map_err(|error| ArgError::new(format!("读取 {} 失败：{error}", path.display())))?,
+        None => EMBEDDED_METHODS.to_string(),
+    };
     let raw = raw.as_str();
     if args.json {
         let parsed: Value = serde_json::from_str(raw).unwrap_or(Value::Null);

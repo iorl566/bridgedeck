@@ -16,6 +16,8 @@ chrono-tz = "0.10"
 ryu-js = "1.0.4"
 
 [dev-dependencies]
-serde_json = "1"
+# float_roundtrip keeps values such as 999.9999999999999 exact when the test
+# reads cases.json; without it the parser can round them to the next integer.
+serde_json = { version = "1", features = ["float_roundtrip"] }
 
 [workspace]

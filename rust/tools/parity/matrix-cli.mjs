@@ -186,20 +186,6 @@ function makeNormalizer(home) {
   };
 }
 
-function preview(value, normalize, max = 160) {
-  let text;
-  if (typeof value === 'string') text = value;
-  else {
-    try {
-      text = JSON.stringify(value);
-    } catch {
-      text = String(value);
-    }
-  }
-  if (text === undefined) text = String(value);
-  return normalize(text, max);
-}
-
 function fileMeta(target) {
   try {
     const stat = fs.statSync(target);
@@ -494,12 +480,20 @@ async function main() {
       if (!nodeKnown) {
         verdict = 'node-unknown';
         reason = 'node-unknown';
+      } else if (nodeRes.timedOut) {
+        // A probe that exceeded the timeout is not a match, even if the child
+        // happened to exit with JSON while the kill was in flight.
+        verdict = 'mismatch';
+        reason = 'node-timeout';
+      } else if (rustRes.timedOut) {
+        verdict = 'mismatch';
+        reason = 'rust-timeout';
       } else if (nodeRes.spawnError || nodeRes.exit === null) {
         verdict = 'mismatch';
-        reason = nodeRes.timedOut ? 'node-timeout' : 'node-probe-error';
+        reason = 'node-probe-error';
       } else if (rustRes.spawnError || rustRes.exit === null) {
         verdict = 'mismatch';
-        reason = rustRes.timedOut ? 'rust-timeout' : 'rust-probe-error';
+        reason = 'rust-probe-error';
       } else if (rustUnimplemented) {
         verdict = 'missing';
         reason = 'rust-unimplemented';
@@ -588,6 +582,14 @@ async function main() {
 
   const coveragePct = knownRows.length ? round((coveredRows.length / knownRows.length) * 100, 1) : 0;
   const contractCoveragePct = round((coveredRows.length / names.length) * 100, 1);
+  const outcomeCounts = {};
+  for (const row of coveredRows) {
+    const key = row.node.exit === 0 ? 'exit0' : row.node.code || `exit${row.node.exit}`;
+    outcomeCounts[key] = (outcomeCounts[key] || 0) + 1;
+  }
+  const sortedOutcomes = Object.fromEntries(
+    Object.entries(outcomeCounts).sort((a, b) => b[1] - a[1]),
+  );
 
   const report = {
     schema: SCHEMA,
@@ -639,6 +641,7 @@ async function main() {
       nodeUnknown: unknownRows.length,
       coveragePct,
       contractCoveragePct,
+      outcomes: sortedOutcomes,
     },
     baseline: {
       compared: baselineRows.length,
@@ -679,11 +682,12 @@ async function main() {
   if (!noOut) {
     try {
       fs.mkdirSync(path.dirname(outPath), { recursive: true });
-      report.reportPath = rel(outPath);
       fs.writeFileSync(outPath, JSON.stringify(report, null, 2) + '\n', 'utf8');
+      report.reportPath = rel(outPath);
     } catch (error) {
       reportWriteError = String((error && error.message) || error);
       report.reportWriteError = reportWriteError;
+      report.reportPath = null;
     }
   } else {
     report.reportPath = null;
@@ -727,6 +731,10 @@ function writeHuman(report) {
   lines.push(
     `mismatch : ${report.totals.mismatches}; missing ${report.totals.missing}`,
   );
+  const outcomes = Object.entries(report.totals.outcomes || {});
+  if (outcomes.length) {
+    lines.push(`outcomes : ${outcomes.map(([key, count]) => `${key}=${count}`).join(', ')}`);
+  }
   lines.push(
     `baseline : ${report.baseline.matched}/${report.baseline.compared} Node probes match contract nodeExit/nodeCode`,
   );
