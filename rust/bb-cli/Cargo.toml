@@ -8,6 +8,7 @@ description = "bridge CLI: status command, argument parsing, JSON envelope / err
 
 [dependencies]
 bb-client = { version = "0.4.6", path = "../bb-client" }
+fs2 = "0.4"
 serde_json.workspace = true
 
 # 阶段 0 只登记 bin 目标；真实入口在 阶段 1 起实现 status（其余子命令仍明确未实现）。

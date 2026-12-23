@@ -91,6 +91,7 @@ Options:
   --errors=PATH           error-code contract (default ${DEFAULT_ERRORS})
   --node-daemon=PATH      Node daemon entry (default daemon/server.mjs)
   --rust-bin=PATH         Rust multicall binary; launched as "<bin> daemon ..."
+--rust-role=ROLE        Explicit daemon role (e.g. "__daemon" for the single-file bridge.exe)
                           (default RUST_BRIDGE_BIN or rust/target/release/bridge[.exe])
   --rust-daemon=PATH      standalone Rust daemon binary; launched without a
                           role word (default RUST_DAEMON_BIN if set)
@@ -645,6 +646,7 @@ async function main() {
   let rustLauncher;
   let rustPrefix;
   const explicitRustDaemon = argValue('--rust-daemon') || process.env.RUST_DAEMON_BIN || null;
+  const explicitRustRole = argValue('--rust-role');
   if (explicitRustDaemon) {
     rustExe = resolveFromRoot(explicitRustDaemon);
     rustLauncher = 'standalone';
@@ -656,7 +658,11 @@ async function main() {
         path.join('rust', 'target', 'release', process.platform === 'win32' ? 'bridge.exe' : 'bridge'),
     );
     const base = path.basename(rustExe).toLowerCase();
-    if (/^bb-daemon(\.exe)?$/.test(base)) {
+    if (explicitRustRole !== null && explicitRustRole !== '') {
+      // 单文件 `bridge __daemon ...`：显式隐藏角色。
+      rustLauncher = 'multicall';
+      rustPrefix = [explicitRustRole];
+    } else if (/^bb-daemon(\.exe)?$/.test(base)) {
       rustLauncher = 'standalone';
       rustPrefix = [];
     } else {

@@ -16,6 +16,7 @@ name = "bb-cli"
 version = "0.4.6"
 dependencies = [
  "bb-client",
+ "fs2",
  "serde_json",
  "windows-sys",
 ]

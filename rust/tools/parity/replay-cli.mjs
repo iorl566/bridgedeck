@@ -212,6 +212,7 @@ function makeNormalizer(home, rustRoleHome, tmpRoot) {
     out = out.replace(/\bport[ =:]+\d+/gi, 'port=<port>');
     out = out.replace(/\bpid[ =:]+\d+/gi, 'pid=<pid>');
     out = out.replace(/\buptime\s+\d+(?:\.\d+)?\s*(?:ms|s|m|h)?/gi, 'uptime <duration>');
+    out = out.replace(/运行\s+\d+(?:\.\d+)?\s*(?:ms|s|m|h)?/g, '运行 <duration>');
     out = out.replace(/\b\d+(?:\.\d+)?\s*(?:B|KB|MB|GB)\b/g, '<size>');
     out = out.replace(/[A-Za-z]:\\[^\s"'`]+/g, '<abs-path>');
     out = out.replace(/\\\\/g, '/').split(path.sep).join('/');
