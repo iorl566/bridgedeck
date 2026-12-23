@@ -548,7 +548,8 @@ fn ws_hello_auth_challenge_response_roundtrip() {
         &json!({
             "type": "hello",
             "protocol": "2.0",
-            "browserId": "inst_ws01",
+            "instanceId": "a1b2c3d4",
+            "browserId": "browser-ws01",
             "browser": "edge",
             "authChallenge": true,
             "authKeyId": key_id,
@@ -579,7 +580,7 @@ fn ws_hello_auth_challenge_response_roundtrip() {
         bb_daemon::auth::server_proof(&token, &challenge),
         "daemon 侧也应给出双向证明"
     );
-    assert_eq!(ack["instanceId"], "inst_ws01");
+    assert_eq!(ack["instanceId"], "a1b2c3d4");
 }
 
 #[test]

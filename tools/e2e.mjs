@@ -24,6 +24,8 @@ import { compatibilityReport } from '../lib/protocol-features.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const NODE = process.argv[0]; // 当前 node 可执行文件
 const CLI = path.join(ROOT, 'cli', 'bridge.mjs');
+// 迁移验收：BRIDGE_BIN 指向单文件 bridge.exe 时，CLI 走该二进制（daemon 由 CLI 自动拉起）。
+const CLI_BIN = process.env.BRIDGE_BIN || '';
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => {
@@ -330,7 +332,7 @@ function cli(args, { timeoutMs = 90000 } = {}) {
   const declared = timeoutIndex >= 0 ? Number(args[timeoutIndex + 1]) : NaN;
   const watchdogMs = Number.isFinite(declared) && declared > 0 ? Math.max(timeoutMs, declared + 20000) : timeoutMs;
   return new Promise((resolve) => {
-    const child = spawn(NODE, [CLI, ...args], {
+    const child = spawn(CLI_BIN || NODE, CLI_BIN ? args : [CLI, ...args], {
       cwd: ROOT,
       env: { ...process.env, BB_HOME: bbHome, BB_PORT: String(port), BB_NO_PROBE: '1', BB_SESSION_IDLE: process.env.BB_SESSION_IDLE || '3600000' },
       // 上面 BB_SESSION_IDLE 默认 1h：验收套件里个别慢用例（尤其 TS 栈排障阶段）会让主会话空闲 >5min，
@@ -467,7 +469,10 @@ function mcpRpcTimeoutMs(env = process.env) {
 }
 
 function startMcp(env) {
-  const proc = spawn(NODE, [path.join(ROOT, 'mcp', 'server.mjs')], {
+  const mcpCommand = process.env.BRIDGE_MCP_BIN
+    ? { bin: process.env.BRIDGE_MCP_BIN, args: ['mcp'] }
+    : { bin: NODE, args: [path.join(ROOT, 'mcp', 'server.mjs')] };
+  const proc = spawn(mcpCommand.bin, mcpCommand.args, {
     cwd: ROOT,
     env,
     stdio: ['pipe', 'pipe', 'pipe'],

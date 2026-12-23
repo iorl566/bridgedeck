@@ -65,6 +65,20 @@ pub fn main() -> &'static str {
     text_at(DATA.main)
 }
 
+/// 是否存在对应帮助（命令/主题/方法）；供 `help <unknown>` 返回退出码 2。
+pub fn knows_tokens(tokens: &[String]) -> bool {
+    if tokens.len() == 1 && DATA.methods.contains_key(&tokens[0]) {
+        return true;
+    }
+    for end in (1..=tokens.len()).rev() {
+        let key = tokens[..end].join(" ");
+        if DATA.commands.contains_key(&key) || DATA.topics.contains_key(&key) {
+            return true;
+        }
+    }
+    false
+}
+
 /// `bridge help <method>`：按协议方法名查参数帮助；其余 token 走命令/主题帮助。
 pub fn for_help_tokens(tokens: &[String]) -> &'static str {
     if tokens.len() == 1 {

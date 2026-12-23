@@ -18,6 +18,15 @@ fn main() -> ExitCode {
     }
     // Hidden daemon role for daemon auto-start in the single executable.
     if first.as_deref() == Some("__daemon") {
+        // Single-file convention: the daemon shares the CLI's BB_HOME. Older harnesses set
+        // BB_HOME_RS directly; keep it when present, otherwise mirror BB_HOME (the legacy
+        // daemon home variable is honoured before its repo-local default).
+        if std::env::var_os("BB_HOME_RS").is_none() {
+            if let Some(home) = std::env::var_os("BB_HOME") {
+                // SAFETY: set before any thread is spawned; this process only reads it afterwards.
+                unsafe { std::env::set_var("BB_HOME_RS", home) };
+            }
+        }
         let rest: Vec<String> = argv
             .iter()
             .skip(2)

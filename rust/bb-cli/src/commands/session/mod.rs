@@ -574,13 +574,53 @@ fn sync(args: &Args) -> Result<i32, ArgError> {
 
 fn browsers(args: &Args) -> Result<i32, ArgError> {
     Call::with_control(args, "browsers", "browsers")?.send_with(args, |body| {
-        let count = body
+        let browsers = body
             .get("result")
             .and_then(|value| value.get("browsers"))
             .and_then(Value::as_array)
-            .map(|items| items.len())
-            .unwrap_or(0);
-        format!("browsers: {count}")
+            .cloned()
+            .unwrap_or_default();
+        if browsers.is_empty() {
+            return "没有已连接的浏览器；请在 Edge/Chrome 里加载并启用 browser-bridge 扩展"
+                .to_string();
+        }
+        let show_label = browsers
+            .iter()
+            .any(|item| item.get("label").and_then(Value::as_str).is_some_and(|label| !label.is_empty()));
+        let text = |item: &Value, key: &str| {
+            item.get(key)
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string()
+        };
+        let mut rows: Vec<Vec<String>> = Vec::new();
+        for item in &browsers {
+            let connected = item
+                .get("connectedAt")
+                .and_then(Value::as_i64)
+                .map(crate::format::format_time)
+                .unwrap_or_default();
+            let mut row = vec![text(item, "instanceId")];
+            if show_label {
+                row.push(text(item, "label"));
+            }
+            row.push(text(item, "browser"));
+            row.push(text(item, "browserVersion"));
+            row.push(text(item, "extVersion"));
+            row.push(connected);
+            rows.push(row);
+        }
+        if show_label {
+            crate::format::render_table(
+                &["instance", "label", "browser", "version", "ext", "connected"],
+                &rows,
+            )
+        } else {
+            crate::format::render_table(
+                &["instance", "browser", "version", "ext", "connected"],
+                &rows,
+            )
+        }
     })
 }
 

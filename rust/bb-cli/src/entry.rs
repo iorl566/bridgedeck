@@ -94,8 +94,16 @@ pub fn run_with(raw: Vec<OsString>) -> ExitCode {
             .filter(|argument| !argument.starts_with('-'))
             .cloned()
             .collect();
-        print!("{}", help::for_help_tokens(&tokens));
-        return ExitCode::SUCCESS;
+        if tokens.is_empty() || help::knows_tokens(&tokens) {
+            print!("{}", help::for_help_tokens(&tokens));
+            return ExitCode::SUCCESS;
+        }
+        // Node `help <unknown>`：stdout 一行提示，退出码 2（不是参数错误信封）。
+        println!(
+            "没有命令或方法帮助：{}；用 bridge -h 看命令总览，bridge schema 看全部方法",
+            tokens.join(" ")
+        );
+        return ExitCode::from(2);
     }
     if argv
         .iter()

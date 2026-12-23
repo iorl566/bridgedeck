@@ -24,6 +24,11 @@ const REPO = path.resolve(HERE, '..', '..');
 const PKG_VERSION = JSON.parse(fs.readFileSync(path.join(REPO, 'package.json'), 'utf8')).version;
 const SERVER = path.join(REPO, 'daemon', 'server.mjs');
 const CLI = path.join(REPO, 'cli', 'bridge.mjs');
+// 迁移验收：BRIDGE_BIN 指向单文件 bridge.exe 时，CLI/daemon 都走该二进制
+// （daemon 通过隐藏角色 BRIDGE_DAEMON_ROLE，例如 __daemon）。未设置时保持原 Node 路径。
+const CLI_BIN = process.env.BRIDGE_BIN || '';
+const DAEMON_BIN = process.env.BRIDGE_DAEMON_BIN || '';
+const DAEMON_ROLE = process.env.BRIDGE_DAEMON_ROLE || '';
 const MOCK = path.join(HERE, 'mock-extension.mjs');
 const DAEMON_JSON = () => path.join(homeDir, 'daemon.json');
 
@@ -153,9 +158,9 @@ function baseEnv() {
   return { ...process.env, BB_HOME: homeDir, BB_PORT: String(port), BB_NO_PROBE: '1' };
 }
 
-function runNode(args, { timeoutMs = 30_000, env = baseEnv() } = {}) {
+function runProcess(bin, args, { timeoutMs = 30_000, env = baseEnv() } = {}) {
   return new Promise((resolve) => {
-    const child = spawn(NODE, args, { env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(bin, args, { env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
     let stdout = '';
     let stderr = '';
     let timedOut = false;
@@ -176,7 +181,12 @@ function runNode(args, { timeoutMs = 30_000, env = baseEnv() } = {}) {
   });
 }
 
+function runNode(args, options = {}) {
+  return runProcess(NODE, args, options);
+}
+
 function runCli(args, options = {}) {
+  if (CLI_BIN) return runProcess(CLI_BIN, args, options);
   return runNode([CLI, ...args], options);
 }
 
@@ -194,7 +204,10 @@ function singleLineJson(result) {
 }
 
 function startDaemonProcess() {
-  daemonProc = spawn(NODE, [SERVER, '--foreground', '--port', String(port)], {
+  const command = DAEMON_BIN
+    ? { bin: DAEMON_BIN, args: [...(DAEMON_ROLE ? [DAEMON_ROLE] : []), '--foreground', '--port', String(port)] }
+    : { bin: NODE, args: [SERVER, '--foreground', '--port', String(port)] };
+  daemonProc = spawn(command.bin, command.args, {
     env: baseEnv(),
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,

@@ -207,7 +207,69 @@ pub fn call_extension(
 }
 
 fn new_session_id() -> String {
-    format!("s{}", &crate::random::random_token_hex()[..12])
+    // 与 Node `newSessionId` 一致：4 位小写字母。
+    const LETTERS: &[u8] = b"abcdefghijklmnopqrstuvwxyz";
+    let bytes = crate::random::random_token_hex();
+    bytes
+        .bytes()
+        .take(4)
+        .map(|byte| LETTERS[usize::from(byte) % LETTERS.len()] as char)
+        .collect()
+}
+
+/// 选择目标浏览器实例：显式 id/浏览器名/实例名精确匹配；未指定时优先 edge → chrome → 最新连接。
+fn pick_handle(
+    state: &DaemonState,
+    browser_spec: Option<&str>,
+) -> Result<std::sync::Arc<crate::state::ExtensionHandle>, RpcResponse> {
+    let handles = state.extension_handles();
+    if handles.is_empty() {
+        return Err(no_browser());
+    }
+    let connected_at = |handle: &std::sync::Arc<crate::state::ExtensionHandle>| {
+        handle.info.get("connectedAt").and_then(Value::as_u64).unwrap_or(0)
+    };
+    if let Some(spec) = browser_spec.map(str::trim).filter(|value| !value.is_empty()) {
+        for handle in &handles {
+            let info = &handle.info;
+            let matches = ["instanceId", "browser", "name"].iter().any(|key| {
+                info.get(key)
+                    .and_then(Value::as_str)
+                    .is_some_and(|value| value.eq_ignore_ascii_case(spec))
+            });
+            if matches {
+                return Ok(handle.clone());
+            }
+        }
+        return Err(RpcResponse::error(
+            200,
+            "E_NO_BROWSER",
+            &format!("没有匹配的浏览器实例：{spec}"),
+        ));
+    }
+    let mut sorted = handles;
+    sorted.sort_by_key(|handle| connected_at(handle));
+    let pick_last = |pool: Vec<std::sync::Arc<crate::state::ExtensionHandle>>| pool.last().cloned();
+    let edge: Vec<_> = sorted
+        .iter()
+        .filter(|handle| handle.info.get("browser").and_then(Value::as_str) == Some("edge"))
+        .cloned()
+        .collect();
+    if let Some(handle) = pick_last(edge) {
+        return Ok(handle);
+    }
+    let chrome: Vec<_> = sorted
+        .iter()
+        .filter(|handle| handle.info.get("browser").and_then(Value::as_str) == Some("chrome"))
+        .cloned()
+        .collect();
+    if let Some(handle) = pick_last(chrome) {
+        return Ok(handle);
+    }
+    Ok(sorted
+        .last()
+        .cloned()
+        .expect("handles 非空已在前面检查"))
 }
 
 /// `session.start`：daemon 本地编排（选实例 → 扩展 `window.newAgent` / `tab.borrow` → 登记会话）。
@@ -223,8 +285,9 @@ pub fn start_session(state: &DaemonState, params: &Value) -> RpcResponse {
     if share && wanted_tab.is_none() {
         return bad_arg("session.start --share 需要 --tab <tabId>");
     }
-    let Some(handle) = state.extension_handles().first().cloned() else {
-        return no_browser();
+    let handle = match pick_handle(state, params.get("browser").and_then(Value::as_str)) {
+        Ok(handle) => handle,
+        Err(response) => return response,
     };
     let timeout_ms = params
         .get("timeoutMs")
@@ -508,6 +571,19 @@ pub fn forward(state: &DaemonState, method: &str, params: &Value) -> RpcResponse
             Some(handle) => std::sync::Arc::clone(handle),
             None => return no_browser(),
         },
+    };
+
+    // 能力降级（与 Node 一致）：扩展未声明 frames 时，`observe-frames` 退回主文档 `observe`。
+    let method = if method == "observe-frames"
+        && !handle
+            .info
+            .get("capabilities")
+            .and_then(Value::as_array)
+            .is_some_and(|items| items.iter().any(|item| item.as_str() == Some("frames")))
+    {
+        "observe"
+    } else {
+        method
     };
 
     // 2.5) Node daemon 语义：按 session 解析出 tabId 并注入给扩展

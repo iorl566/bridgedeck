@@ -9,7 +9,15 @@ import readline from 'node:readline';
 
 const ROOT = path.resolve(import.meta.dirname, '..', '..');
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'bb-mcp-test-'));
-const server = spawn(process.execPath, [path.join(ROOT, 'mcp', 'server.mjs')], {
+// 迁移验收：BRIDGE_MCP_BIN 指向单文件 bridge.exe 时，MCP 走 `bridge.exe mcp`。
+const MCP_BIN = process.env.BRIDGE_MCP_BIN || '';
+function mcpSpawnSpec() {
+  return MCP_BIN
+    ? { bin: MCP_BIN, args: ['mcp'] }
+    : { bin: process.execPath, args: [path.join(ROOT, 'mcp', 'server.mjs')] };
+}
+const mcpSpec = mcpSpawnSpec();
+const server = spawn(mcpSpec.bin, mcpSpec.args, {
   cwd: ROOT,
   env: { ...process.env, BB_HOME: home, BB_MCP_APPROVAL: 'required' },
 });
@@ -111,7 +119,8 @@ function startFakeDaemon() {
 /** 用同一个 BB_HOME 另起一个 MCP server，读取若干请求后退出（验证重启恢复）。 */
 function runOneShotMcpServer(lines, timeoutMs = 8000) {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [path.join(ROOT, 'mcp', 'server.mjs')], {
+    const spec = mcpSpawnSpec();
+    const child = spawn(spec.bin, spec.args, {
       cwd: ROOT,
       env: { ...process.env, BB_HOME: home },
     });

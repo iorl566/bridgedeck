@@ -386,21 +386,38 @@ fn register_and_ack(
     verified: bool,
     token: Option<&str>,
 ) -> Option<bool> {
+    // 与 Node 一致：hello 可带 8 位 hex instanceId 作为重连提示；否则现场生成 8 位 hex。
     let instance_id = message
-        .get("browserId")
+        .get("instanceId")
         .and_then(Value::as_str)
-        .filter(|value| !value.is_empty())
+        .filter(|value| {
+            value.len() == 8 && value.chars().all(|ch| ch.is_ascii_hexdigit())
+        })
         .map(str::to_string)
-        .unwrap_or_else(|| format!("inst_{}", crate::random::random_token_hex()));
+        .unwrap_or_else(|| crate::random::random_token_hex()[..8].to_string());
     let browser = message
         .get("browser")
         .and_then(Value::as_str)
         .unwrap_or("unknown");
+    let capabilities: Vec<Value> = message
+        .get("capabilities")
+        .and_then(Value::as_array)
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(Value::as_str)
+                .take(32)
+                .map(|item| Value::String(item.to_string()))
+                .collect()
+        })
+        .unwrap_or_default();
     let info = json!({
         "instanceId": instance_id,
         "browser": browser,
-        "version": message.get("browserVersion").cloned().unwrap_or(Value::Null),
-        "extensionVersion": message.get("extVersion").cloned().unwrap_or(Value::Null),
+        "browserVersion": message.get("browserVersion").cloned().unwrap_or(json!("")),
+        "extVersion": message.get("extVersion").cloned().unwrap_or(json!("")),
+        "userAgent": message.get("userAgent").cloned().unwrap_or(json!("")),
+        "capabilities": capabilities,
         "connectedAt": crate::state::now_ms(),
     });
     let writer = match stream.try_clone() {
