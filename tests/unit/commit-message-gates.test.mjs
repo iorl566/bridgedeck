@@ -9,6 +9,9 @@ import { fileURLToPath } from 'node:url';
 import { checkMessage, checkIdentity } from '../../tools/commit-msg-check.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const gitAvailable = (() => {
+  try { execFileSync('git', ['--version'], { stdio: 'ignore' }); return true; } catch { return false; }
+})();
 
 test('提交信息检查：中性提交放行（发布、功能、修复、文档、初始化等）', () => {
   for (const message of [
@@ -62,7 +65,7 @@ test('提交身份检查：AI/第三方工具名被拦截，项目身份放行',
   assert.deepEqual(checkIdentity('iorl566', '90695514+iorl566@users.noreply.github.com'), []);
 });
 
-test('当前仓库全部可达提交与 tag 通过提交信息/身份检查（--all）', () => {
+test('当前仓库全部可达提交与 tag 通过提交信息/身份检查（--all）', { skip: !gitAvailable && '当前环境没有 git' }, () => {
   const out = execFileSync(process.execPath, ['tools/commit-msg-check.mjs', '--all'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
   assert.match(out, /commit-msg-check: OK/, out.slice(0, 300));
 });
