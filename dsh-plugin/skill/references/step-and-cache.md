@@ -15,7 +15,7 @@ bridge plan --session SID --context ID --steps '[{"method":"fill","params":{"ref
 ```
 
 - 简洁写法（选项写在 `--` 之前）：`bridge plan --session SID --context ID -- fill @e3 "x" click @e5`；多行脚本：`bridge plan --session SID --stdin < steps.txt`（每行若干动作，整行 `#` 为注释）。
-- 简洁动作：click / hover / focus / scroll-to / fill / select / press / navigate / evaluate / wait-for-element（`press Enter @e3`、`fill @e3 "值"`）；含空格的值加引号，复杂参数（modifiers/noClear/values…）仍用 `--steps` JSON。
+- 简洁动作：click / hover / focus / scroll-to / fill / select / press / navigate / evaluate / wait-for-element（别名 goto/scroll/eval/wait 亦可）；`press Enter @e3`、`fill @e3 "值"`；含空格的值加引号，复杂参数（modifiers/noClear/values…）仍用 `--steps` JSON。
 - 每步仍是普通动作，受同样校验；某步失败会停止并返回已完成步骤与当时的同步观察（`observation`）。
 - 也接受简写 `{"action":"fill","ref":"@e3","value":"x"}`（参数平铺）与 `{"action":{"method":"fill","params":{...}}}`；新代码用 `method`/`params`。
 - 适合表单字段、筛选条件等相互独立的操作；依赖上一步结果、严格策略或不可逆操作分开调用。

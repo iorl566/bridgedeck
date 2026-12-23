@@ -1,5 +1,5 @@
 {
-  "count": 165,
+  "count": 166,
   "effectTable": {
     "actionable": "passive_read",
     "audit.list": "control_plane",
@@ -84,6 +84,7 @@
     "plan": "control_plane",
     "press": "browser_mutation",
     "read": "passive_read",
+    "record.await": "control_plane",
     "record.list": "control_plane",
     "record.start": "browser_mutation",
     "record.status": "control_plane",
@@ -229,7 +230,7 @@
     "video.stop": "video",
     "video.verify": "video"
   },
-  "idempotentCount": 99,
+  "idempotentCount": 100,
   "idempotentTable": {
     "actionable": true,
     "audit.list": true,
@@ -314,6 +315,7 @@
     "plan": false,
     "press": false,
     "read": true,
+    "record.await": true,
     "record.list": true,
     "record.start": false,
     "record.status": true,
@@ -529,6 +531,7 @@
     "video.verify",
     "video.discard",
     "record.status",
+    "record.await",
     "network.replay",
     "network.waterfall",
     "debug.capabilities",
@@ -2924,6 +2927,24 @@
       }
     },
     {
+      "effect": "control_plane",
+      "feature": null,
+      "floor": null,
+      "idempotent": true,
+      "name": "record.await",
+      "owner": "session",
+      "state": {
+        "effect": "control_plane",
+        "owner": "session",
+        "partial": false,
+        "reconcile": {
+          "method": null,
+          "strategy": "none"
+        },
+        "unknown": false
+      }
+    },
+    {
       "effect": "browser_mutation",
       "feature": "har",
       "floor": "1.9",
@@ -3540,7 +3561,7 @@
   "ownerCounts": {
     "instance": 17,
     "local": 39,
-    "session": 109
+    "session": 110
   },
   "ownerTable": {
     "actionable": "session",
@@ -3626,6 +3647,7 @@
     "plan": "session",
     "press": "session",
     "read": "session",
+    "record.await": "session",
     "record.list": "session",
     "record.start": "session",
     "record.status": "session",

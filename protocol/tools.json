@@ -101,7 +101,8 @@
       "browser_longshot_recover"
     ],
     "navigate": [
-      "browser_navigate"
+      "browser_navigate",
+      "browser_session_start"
     ],
     "navigate-back": [
       "browser_back"
@@ -152,14 +153,14 @@
     "read": [
       "browser_read"
     ],
+    "record.await": [
+      "browser_record_await"
+    ],
     "record.list": [
       "browser_record_list"
     ],
     "record.start": [
       "browser_record_start"
-    ],
-    "record.status": [
-      "browser_record_await"
     ],
     "record.stop": [
       "browser_record_stop"
@@ -659,7 +660,7 @@
     },
     {
       "methods": [
-        "record.status"
+        "record.await"
       ],
       "name": "browser_record_await"
     },
@@ -788,7 +789,8 @@
     },
     {
       "methods": [
-        "session.start"
+        "session.start",
+        "navigate"
       ],
       "name": "browser_session_start"
     },

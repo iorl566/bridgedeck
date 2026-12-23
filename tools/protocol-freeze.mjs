@@ -34,7 +34,7 @@ const EXPECTED_COUNTS = Object.freeze({
   aliases: 27,
   errorCodes: 161,
   features: 15,
-  methods: 165,
+  methods: 166,
   tools: 100,
 });
 

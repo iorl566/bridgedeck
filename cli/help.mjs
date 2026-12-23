@@ -200,6 +200,7 @@ tab / window：
 
 命令主题帮助（含参数表、风险与可直接执行的示例）：
   bridge help <命令>      命令主题：${topicLine}
+  别名：goto→navigate、eval/js→evaluate、scroll→scroll-to、wait→wait-for-element、back/forward→navigate-back/navigate-forward、tab ls/rm/switch→list/close/select
   bridge <命令> --help    等价写法：bridge tab --help
   bridge help <method>    协议方法：由 schema 生成参数说明，例如 bridge help click
 

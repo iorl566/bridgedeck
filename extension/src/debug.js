@@ -146,6 +146,17 @@ function requireTabId(params) {
   return tabId;
 }
 
+/**
+ * debug.current 的 `since` 是请求序列游标（entry.id > since）。
+ * 0/缺省沿用旧行为（最近 MAX_ITEMS 条快照）；只有正整数才走游标续读。
+ */
+function debugSinceCursor(params) {
+  if (!params || params.since === undefined || params.since === null || params.since === '') return 0;
+  const value = Number(params.since);
+  if (!Number.isFinite(value) || value <= 0) return 0;
+  return Math.floor(value);
+}
+
 export async function debugStart(params = {}) {
   const tabId = requireTabId(params);
   let tab = null;
@@ -177,20 +188,36 @@ export async function debugStart(params = {}) {
   return { ok: true, tabId, startedAt };
 }
 
-async function collect(tabId) {
+async function collect(tabId, options = {}) {
+  // options.since 仅由 debug.current 的游标路径传入；debugStop/debugCoverage 等不传，
+  // 继续走旧的“最近 MAX_ITEMS 条”快照语义。
+  const since = Number.isInteger(options.since) && options.since > 0 ? options.since : 0;
   let requests = [];
   let totalRequests = 0;
+  let matchedRequests = 0;
+  let nextSince = 0;
+  let hasMore = false;
   let networkActive = false;
   let networkBodies = false;
   try {
-    const list = networkList({ tabId, limit: MAX_ITEMS });
+    const list = networkList({
+      tabId,
+      limit: MAX_ITEMS,
+      ...(since > 0 ? { afterId: since } : {}),
+    });
     requests = list.entries || [];
     totalRequests = Number.isFinite(Number(list.total)) ? Number(list.total) : requests.length;
+    matchedRequests = Number.isFinite(Number(list.matched)) ? Number(list.matched) : requests.length;
+    nextSince = Number.isFinite(Number(list.next_since)) ? Number(list.next_since) : 0;
+    hasMore = list.hasMore === true;
     networkActive = list.active === true;
     networkBodies = list.bodies === true;
   } catch {
     requests = [];
     totalRequests = 0;
+    matchedRequests = 0;
+    nextSince = 0;
+    hasMore = false;
   }
   let consoleList = [];
   let totalConsole = 0;
@@ -222,6 +249,9 @@ async function collect(tabId) {
   return {
     requests,
     totalRequests,
+    matchedRequests,
+    nextSince,
+    hasMore,
     networkActive,
     networkBodies,
     console: consoleList,
@@ -372,12 +402,18 @@ export async function debugCurrent(params = {}) {
   const session = activeSessions.get(tabId);
   if (!session) return { ok: false, error: '该标签页没有进行中的调试采集' };
   await hydrateDebugEvents(tabId).catch(() => {});
-  const data = await collect(tabId);
+  // C6：since 是请求序列游标（entry.id > since）。0/缺省 = 旧快照（最近 MAX_ITEMS 条）。
+  const since = debugSinceCursor(params);
+  const data = await collect(tabId, since > 0 ? { since } : {});
   const frames = await collectFrames(tabId);
   const screenshots = await collectScreenshots();
   const trace = normalizeTraceInput(params.trace);
-  const coverage = coverageFor(tabId, session, data, { frames, screenshots, trace });
-  const correlation = correlationFor(tabId, session, data, { frames, screenshots, trace });
+  // since>0：requests 只是 id > since 的窗口；coverage/correlation 基于本次窗口计算，
+  // 避免把“游标之前的历史”误报成 buffer 缺口；采集总数由 requests_total 暴露。
+  const scoped = since > 0 ? { ...data, totalRequests: data.matchedRequests } : data;
+  const coverage = coverageFor(tabId, session, scoped, { frames, screenshots, trace });
+  const correlation = correlationFor(tabId, session, scoped, { frames, screenshots, trace });
+  const nextSince = Number.isFinite(Number(data.nextSince)) ? Number(data.nextSince) : 0;
   return {
     ok: true,
     active: true,
@@ -388,6 +424,14 @@ export async function debugCurrent(params = {}) {
     title: session.title,
     startedAt: session.startedAt,
     requests: data.requests,
+    // 下一次 --since 的游标：返回的最后一条 request id；空页回退到 since / 当前 seq。
+    next_since: nextSince,
+    ...(since > 0 ? {
+      since,
+      requests_total: data.totalRequests,
+      matched: data.matchedRequests,
+      hasMore: data.hasMore === true,
+    } : {}),
     console: data.console,
     context: data.context,
     journal: readDebugEvents(tabId),

@@ -48,6 +48,10 @@ const KNOWN_CODES = new Set([
   'E_TARGET_DETACHED',
   'E_OBSCURED',
   'E_TARGET_MISMATCH',
+  // select / fill 目标语义（协议 protocol/errors.json 已登记；此前缺失会把 page-lib 的
+  // E_TARGET_NOT_FILLABLE 降级成 E_INTERNAL，导致 fill-actions 的 select 分支不可达）。
+  'E_TARGET_NOT_FILLABLE',
+  'E_NOT_SELECT',
   'E_CAPTURE_STALE',
   'E_PAGE_ERROR',
   'E_SESSION_BUSY',

@@ -19,6 +19,7 @@ import { createHelpCommand } from './help.mjs';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { COMMAND_SPECS, renderCommandHelp, specFor, validateInvocation } from './lib/command-specs.mjs';
+import { normalizeCommandAliases, normalizeHelpTopic } from './lib/command-aliases.mjs';
 import { decorateJson, errorEnvelope } from './lib/json-contract.mjs';
 import { isControllerInfo } from '../extension/src/lib/controller-info.js';
 import { recoveryHint } from '../lib/error-codes.mjs';
@@ -2099,7 +2100,7 @@ async function runCommand(flags, pos) {
         emitJson(errorEnvelope({ code: 'E_ARG_CONFLICT', message: 'help 只输出人类可读文本，不支持 --json；请直接运行 bridge help' }));
         return 2;
       }
-      if (pos[1]) return cmdHelpTopic(String(pos[1]));
+      if (pos[1]) return cmdHelpTopic(normalizeHelpTopic(pos[1]));
       await printHelp();
       return 0;
     case 'logs':
@@ -2220,7 +2221,11 @@ async function main(argv) {
     }
     return 0;
   }
-  const { flags, pos } = parseArgs(argv);
+  const parsed = parseArgs(argv);
+  const flags = parsed.flags;
+  // 0.7.1 对齐（C7）：命令/子命令别名（goto、eval/js、scroll、wait、back/forward、tab ls/rm/switch），
+  // 在帮助、参数校验与派发之前统一归一，避免别名绕过契约校验。
+  const pos = normalizeCommandAliases(parsed.pos);
   traceStartup('args-parsed');
   jsonMode = flags.json === true;
   compatErrorStyle = flags['error-style'] === 'compat';

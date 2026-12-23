@@ -86,6 +86,7 @@ description: |
 | 语义树 | `bridge observe [--max-tokens N] [--cursor <t>]` |
 | 大页面检索 | `bridge observe --find "关键字" [--context-lines N] --session <id>`（可重复 `--find`；命中带上下文/祖先链；默认 8KiB，`--full` 取消） |
 | 默认输出体积 | 大输出自动限额：read 8KiB / extract 12KiB / get-html 16KiB / evaluate 24KiB / console 与 debug requests 25 条；`--full` 展开、`--out <file>` 落盘、`--json` 取完整 |
+| 命令别名 | goto→navigate、eval/js→evaluate、scroll→scroll-to、wait→wait-for-element、back/forward→navigate-back/forward、tab ls/rm/switch→list/close/select |
 | 读行区间 | `bridge observe --start-line N [--line-count K] --session <id>` |
 | 自检 | `bridge diagnose --session <id>`（只报告 webdriver/扩展 DOM/CDP 痕迹） |
 | 候选动作 | `bridge observe --actions [--max-tokens N] --session <id>`（可先选再执行） |

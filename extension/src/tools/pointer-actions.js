@@ -21,6 +21,8 @@ import {
   guardActionRowAnchor,
   inputEventStamp,
   pointerMoveSummary,
+  recheckActionRowAnchor,
+  scrollAndRecheckRowAnchor,
   trustedClickPoint,
 } from './pointer-primitives.js';
 import { retryTarget, ensureInputFocus } from './action-common.js';
@@ -107,6 +109,9 @@ async function trustedOrFallback(kind, params, fallback) {
       point = null;
     }
     if (point && Number.isFinite(point.x) && Number.isFinite(point.y)) {
+      // F23（0.7.1）：`point` 自身会把目标滚进视口；真正派发指针输入前最后再核一次行身份
+      // （滚动/命中测试期间槽位可能已被回收），失败直接 E_TARGET_MISMATCH，不回退。
+      const pointerRecheck = await recheckActionRowAnchor(tabId, params);
       const lease = acquireInputLease(tabId, 'trusted:' + kind);
       try {
  // 原生输入事务：每个 CDP 指针事件带单调 timestamp；时钟回退时拒绝派发。
@@ -117,6 +122,8 @@ async function trustedOrFallback(kind, params, fallback) {
             try {
               await cdpSend(tabId, 'Page.setWebLifecycleState', { state: 'active' }).catch(() => {});
               await cdpSend(tabId, 'Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => {});
+              // 0.7.1 F16：输入就绪用 isolated world 的 rAF 证明渲染器已提交一帧（页面暂停自己的回调不影响）。
+              await waitForPaint(tabId).catch(() => {});
               const path = kind === 'click'
                 ? [[point.x - 36, point.y - 18], [point.x - 18, point.y - 6], [point.x, point.y]]
                 : [[point.x - 24, point.y - 10], [point.x, point.y]];
@@ -157,15 +164,25 @@ async function trustedOrFallback(kind, params, fallback) {
                   }
                 }
               }
-              return { ok: true, trusted: true, x: point.x, y: point.y, ...committedEffect(), pointer_moves: pointerMoveSummary(movePlan) };
+              return {
+                ok: true,
+                trusted: true,
+                x: point.x,
+                y: point.y,
+                ...(pointerRecheck ? { row_guard_after_scroll: pointerRecheck } : {}),
+                ...committedEffect(),
+                pointer_moves: pointerMoveSummary(movePlan),
+              };
             } finally {
               if (!isTabArmed(tabId)) void cdpSend(tabId, 'Emulation.setFocusEmulationEnabled', { enabled: false }).catch(() => {});
               await release(tabId, 'input').catch(() => {});
             }
           } catch (error) {
- // 已按下但释放失败：结果未知，禁止再回退成第二次点击；输入时钟异常同样不再派发。
+ // 已按下但释放失败：结果未知，禁止再回退成第二次点击；输入时钟异常同样不得再派发；
+ // F23：行身份复核失败也不得回退到页面内合成点击（那会点到被回收后的新行）。
             if (error && error.data && error.data.effect_state === 'unknown') throw error;
             if (error && error.data && error.data.cause === 'clock_regression') throw error;
+            if (error && error.code === 'E_TARGET_MISMATCH') throw error;
  // debugger 不可用：回退到页面内点击
           }
         } finally {
@@ -212,6 +229,8 @@ async function trustedDrag(params, fallback, tx) {
     try {
       await acquire(tabId, 'input');
       await cdpSend(tabId, 'Page.setWebLifecycleState', { state: 'active' }).catch(() => {});
+      // 0.7.1 F16：原生拖拽前同样等渲染器完成两帧，避免隐藏/后台标签页吞掉输入。
+      await waitForPaint(tabId).catch(() => {});
       await cdpSend(tabId, 'Input.dispatchDragEvent', { type: 'dragEnter', x: end.x, y: end.y, data: dragData, modifiers });
       await cdpSend(tabId, 'Input.dispatchDragEvent', { type: 'dragOver', x: end.x, y: end.y, data: dragData, modifiers });
       await cdpSend(tabId, 'Input.dispatchDragEvent', { type: 'drop', x: end.x, y: end.y, data: dragData, modifiers });
@@ -233,6 +252,8 @@ async function trustedDrag(params, fallback, tx) {
     try {
       await cdpSend(tabId, 'Page.setWebLifecycleState', { state: 'active' }).catch(() => {});
       await cdpSend(tabId, 'Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => {});
+      // 0.7.1 F16：拖拽按下前等渲染器提交帧，后台标签页也能收到原生输入。
+      await waitForPaint(tabId).catch(() => {});
       const startStamp = inputEventStamp(tabId, 'drag-move');
       await cdpSend(tabId, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x: start.x, y: start.y, button: 'none', buttons: 0, clickCount: 0, modifiers, timestamp: startStamp.timestamp });
  // 拖拽路径按距离合并（保留首末点与落点），避免 60 步逐条往返。
@@ -306,15 +327,21 @@ export async function click(params = {}) {
   const rowGuard = await guardRowAnchorForAction(params);
   const { tx, degraded, recovered } = await beginJournaledTransaction({ method: 'click', params, phase: 'pointer' });
   try {
-    const result = await retryTarget(params, () => {
+    let rowRecheck = null;
+    const result = await retryTarget(params, async () => {
+      // F23（0.7.1）：动作自身会把目标滚进视口；滚动可能让虚拟列表把该槽位回收成另一条记录。
+      // 派发前（含合成回退）先滚到可视并复核行身份：行已换记录就拒绝，绝不点到新行。
+      rowRecheck = await scrollAndRecheckRowAnchor(params.tabId, params);
       if (params && params.trusted === true && Number.isInteger(params.tabId)) {
         return withForegroundTab(params.tabId, () => withOverlaysHidden(params.tabId, () => trustedOrFallback('click', params, rawClick)), { focus: focusRequested(params) });
       }
       return trustedOrFallback('click', params, rawClick);
     });
     await tx.commit({ details: { via: result && result.via ? result.via : null } });
+    const afterScroll = (result && result.row_guard_after_scroll) || rowRecheck;
     return {
       ...result,
+      ...(afterScroll ? { row_guard_after_scroll: afterScroll } : {}),
       ...tx.fields(),
       ...(degraded ? { journal_degraded: true } : {}),
       ...(recovered.length ? { journal_recovered: recovered } : {}),
@@ -413,6 +440,10 @@ async function clickBackendTrusted(params, tx) {
     }
     const x = Math.round(Number(value.x) * 100) / 100;
     const y = Math.round(Number(value.y) * 100) / 100;
+    // F23（0.7.1）：上面在页面里 scrollIntoView 之后、派发鼠标事件之前复核行身份。
+    const rowRecheck = await recheckActionRowAnchor(tabId, params);
+    // 0.7.1 F16：输入就绪用 isolated world 的 rAF 证明渲染器已提交一帧。
+    await waitForPaint(tabId).catch(() => {});
     const moveStamp = inputEventStamp(tabId, 'click-backend-move');
     await cdpSend(tabId, 'Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, timestamp: moveStamp.timestamp });
     let pressed = false;
@@ -444,7 +475,16 @@ async function clickBackendTrusted(params, tx) {
         }
       }
     }
-    return { ok: true, trusted: true, via: 'cdp-backend', backendNodeId: backendId, x, y, ...committedEffect() };
+    return {
+      ok: true,
+      trusted: true,
+      via: 'cdp-backend',
+      backendNodeId: backendId,
+      x,
+      y,
+      ...(rowRecheck ? { row_guard_after_scroll: rowRecheck } : {}),
+      ...committedEffect(),
+    };
   } finally {
     if (!isTabArmed(tabId)) await cdpSend(tabId, 'Emulation.setFocusEmulationEnabled', { enabled: false }).catch(() => {});
     if (endInput) endInput();
@@ -502,7 +542,10 @@ export async function hover(params = {}) {
   const effective = params && params.trusted === undefined ? { ...params, trusted: true } : params;
   const { tx, degraded, recovered } = await beginJournaledTransaction({ method: 'hover', params: effective, phase: 'pointer' });
   try {
-    const result = await retryTarget(effective, () => {
+    let rowRecheck = null;
+    const result = await retryTarget(effective, async () => {
+      // F23（0.7.1）：hover 同样会把目标滚进视口；滚动后先复核行身份，避免把悬停作用到被回收后的新行。
+      rowRecheck = await scrollAndRecheckRowAnchor(effective.tabId, effective);
       if (effective && effective.trusted === true && Number.isInteger(effective.tabId)) {
         return withForegroundTab(effective.tabId, () => withOverlaysHidden(effective.tabId, () => trustedOrFallback('hover', effective, rawHover)), { focus: focusRequested(effective) });
       }
@@ -511,8 +554,10 @@ export async function hover(params = {}) {
  // 只有 hover 成功后才失效旧观察；失败/超时不失效（页面状态未按预期变化，旧观察仍可能有效）。
     const invalidated = await invalidateHoverObservation(effective).catch(() => false);
     await tx.commit({ details: { via: result && result.via ? result.via : null } });
+    const afterScroll = (result && result.row_guard_after_scroll) || rowRecheck;
     return {
       ...result,
+      ...(afterScroll ? { row_guard_after_scroll: afterScroll } : {}),
       // 旧 observation 令牌已失效（hover 后需重新 cooperate sync 才能拿菜单项/新 ref）；定向动作不受影响。
       observation_stale: true,
       ...(invalidated ? { observation_invalidated: true } : {}),

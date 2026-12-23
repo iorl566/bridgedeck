@@ -1101,6 +1101,7 @@ bridge view [--grep <text>] [--offset N] [--limit N]
 bridge plan --steps '<json array>'
 bridge plan -- fill @e1 "Ada Lovelace" click @e2     # 简洁动作（选项放 -- 前）
 bridge plan --stdin < steps.txt                       # 多行动作脚本 / JSON 数组
+bridge goto <url> | eval <expr> | scroll @e1 | wait "#done"   # 别名：goto/eval/scroll/wait（back/forward、tab ls/rm/switch 同）
 bridge step <method> [参数...]
 
 bridge recipe list | save <name> --file <json> | run <name> [--param k=v ...] | rm <name>

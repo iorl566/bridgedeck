@@ -679,8 +679,8 @@ test('buildTraceV3：autocomplete 写回场景产出 fill(最终值) → click(S
   assert.equal(fill.target.name, 'City', 'fill 目标应是字段名');
   assert.equal(fill.value, 'New York', 'fill 必须带页面写入的最终值');
   assert.equal(fill.redacted, false);
-  // trace-v3 目前只输出 enter/blur；suggestion 在原始事件与 recordStep 上保留，见实现报告。
-  assert.equal(fill.commit, 'blur');
+  // trace 导出保留 suggestion（0.7.1 #21：autocomplete 选值），不再归一成 blur。
+  assert.equal(fill.commit, 'suggestion');
 });
 
 test('buildTraceV3：chip 场景产出 fill(用户输入) → click(选项) → click(Search)', async () => {

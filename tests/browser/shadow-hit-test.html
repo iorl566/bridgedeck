@@ -1,0 +1,24 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>SHADOW_HIT_PENDING</title>
+<style>
+  body { margin: 0; padding: 20px; font-family: system-ui, sans-serif; }
+  #fixture { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; }
+  .cell { position: relative; display: inline-block; width: 170px; height: 44px; }
+  .cover { position: absolute; inset: 0; background: rgba(0, 0, 0, .55); z-index: 5; }
+  #shadow-cover { z-index: 7; }
+</style></head>
+<body>
+<div id="fixture">
+  <button id="plain-btn" class="cell">Plain</button>
+  <x-button id="host-plain" class="cell"><span id="slotted-label">Shadow Label</span></x-button>
+  <x-icon-button id="host-icon" class="cell"><span id="icon-slotted">Icon Button</span></x-icon-button>
+  <x-icon-button id="host-icon-only" class="cell" aria-label="Icon only"></x-icon-button>
+  <x-nested id="host-nested" class="cell"><span id="nested-slotted">Nested</span></x-nested>
+  <x-card id="host-card" class="cell"><x-button id="card-button"><span id="card-label">Card Action</span></x-button></x-card>
+  <span class="cell"><button id="blocked-btn" style="width:100%;height:100%">Blocked</button><span id="cover" class="cover"></span></span>
+  <span class="cell"><button id="blocked-by-component" style="width:100%;height:100%">Covered</button><x-overlay id="overlay-host" style="position:absolute;inset:0;z-index:6"></x-overlay></span>
+  <span class="cell"><x-button id="host-blocked"><span id="blocked-shadow-label">Covered Shadow</span></x-button><span id="shadow-cover" class="cover"></span></span>
+</div>
+<script src="/extension/injected/page-lib.js"></script>
+<script type="module" src="./shadow-hit-test.js"></script>
+</body></html>

@@ -4241,6 +4241,7 @@ export const METHOD_SCHEMA_KEYS = {
     "properties": [
       "session",
       "sessionId",
+      "since",
       "tabId",
       "timeoutMs",
       "trace"

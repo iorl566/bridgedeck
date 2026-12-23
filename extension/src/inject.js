@@ -214,12 +214,43 @@ async function runInjection(tabId, world, func, args, frameId = 0) {
   return first.result;
 }
 
-/** 等页面完成两帧渲染；用于输入前证明可见性已真正提交，而不是只读到 visibilityState。 */
-export async function waitForPaint(tabId, frameId = 0) {
-  const result = await runInjection(tabId, 'ISOLATED', async () => new Promise((resolve) => {
-    const done = () => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)));
-    done();
-  }), [], frameId);
+/** waitForPaint 默认兜底：两帧 rAF 正常几十毫秒内完成；隐藏/冻结页拿不到帧时按此上限放弃。 */
+const WAIT_FOR_PAINT_TIMEOUT_MS = 1200;
+
+/**
+ * 等页面完成两帧渲染；用于输入前证明渲染器已真正提交输入（0.7.1 F16）。
+ * 在扩展 isolated world 里用 rAF：页面暂停自己的 rAF/定时器时仍然能收到帧；
+ * 同时带超时兜底，隐藏/冻结页面拿不到帧时返回 false（调用方退回短等待），不会无限挂起。
+ * 注入函数必须自包含，因此超时默认值写在函数体内。
+ */
+export async function waitForPaint(tabId, frameId = 0, timeoutMs = WAIT_FOR_PAINT_TIMEOUT_MS) {
+  const requested = Number(timeoutMs);
+  const limit = Number.isFinite(requested) && requested > 0 ? Math.floor(requested) : WAIT_FOR_PAINT_TIMEOUT_MS;
+  const result = await runInjection(tabId, 'ISOLATED', async (limitMs) => new Promise((resolve) => {
+    const timeout = Number(limitMs) > 0 ? Number(limitMs) : 1200;
+    let settled = false;
+    let frame = 0;
+    let timer = 0;
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      resolve(value);
+    };
+    timer = setTimeout(() => {
+      if (frame && typeof cancelAnimationFrame === 'function') {
+        try { cancelAnimationFrame(frame); } catch { /* 忽略：帧可能已执行 */ }
+      }
+      finish(false);
+    }, timeout);
+    try {
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => finish(true));
+      });
+    } catch {
+      finish(false);
+    }
+  }), [limit], frameId);
   return result === true;
 }
 

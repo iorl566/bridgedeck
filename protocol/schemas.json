@@ -424,6 +424,10 @@
         "sessionId": {
           "type": "string"
         },
+        "since": {
+          "type": "integer",
+          "minimum": 0
+        },
         "tabId": {
           "type": "integer",
           "minimum": 0
@@ -4617,5 +4621,5 @@
       }
     }
   },
-  "hash": "38b5fa33472d893c30c0c3ff11ee29d5d8be0f56aba8a8884c312e173d63c8b2"
+  "hash": "8d1ad3336c22ac23012aa98e2e4fbedfed4f66052ee316c0136cb3e641522a17"
 }

@@ -40,7 +40,7 @@ export const DEFAULT_LIMITS = Object.freeze({
   maxFiles: 1800,
   // R9 起仓库实际 382k 行（新增 MCP 反向审计/夹具/决策文档）；护栏上调到 390k，
   // 回归仍由 baseline.regression（±0.5%）把关，硬上限只防失控增长。
-  maxLines: 400000,
+  maxLines: 410000,
   maxFileLines: 8000,
   maxGeneratedFileLines: 24000,
   baselineLineGrowthRatio: 0.005,

@@ -11,21 +11,21 @@
       "sha256": "60224838300fa9cfabcb5277b1cdbf10763a2687ea7b94774bfd66be9dcb9c69"
     },
     {
-      "bytes": 88286,
+      "bytes": 88801,
       "path": "protocol/methods.json",
-      "sha256": "e4feb7f8db488787c365457cc2823d37dc2e824a3946ad498772e18af3b9ddb3"
+      "sha256": "95e92bce7a9f0e2e9d0846195971477cd97369c8266dd69af6bc9c0a494dcbd9"
     },
     {
-      "bytes": 17678,
+      "bytes": 17727,
       "path": "protocol/tools.json",
-      "sha256": "28aae85403ef50a99c90d546f7d4001ad070e0d3a1343d6e5fc4dad4b4decbd6"
+      "sha256": "bfbd6579022626723eb3c0f2e4646a4c50ffefe6985e21296b3ebf28419a2447"
     }
   ],
   "counts": {
     "aliases": 27,
     "errorCodes": 161,
     "features": 15,
-    "methods": 165,
+    "methods": 166,
     "tools": 100
   },
   "documentedDrift": [
@@ -34,7 +34,7 @@
       "doc": "docs/RUST-MIGRATION-PLAN.md",
       "id": "drift-01-method-count-172",
       "locator": "L103, L277",
-      "measured": "methods=165（METHOD_COUNT=165，METHOD_NAMES=165，CATALOG_BY_METHOD=165）",
+      "measured": "methods=166（METHOD_COUNT=166，METHOD_NAMES=166，CATALOG_BY_METHOD=166）",
       "remediation": "契约以 lib/method-catalog.mjs 实测 165 为唯一口径；172 疑为含 alias/legacy 的旧口径，不得用于冻结。docs/RUST-MIGRATION-PLAN.md 由 lead 修订，WP0.2 对该文档只读。",
       "verdict": "documented-stale"
     },
@@ -66,7 +66,7 @@
       "verdict": "documented-stale"
     }
   ],
-  "generatedAt": "2026-12-02T03:33:59.723Z",
+  "generatedAt": "2026-12-23T03:41:41.471Z",
   "generator": "tools/protocol-freeze.mjs",
   "minCompatible": "2.0",
   "protocolCurrent": "2.0",
@@ -78,14 +78,14 @@
       "sha256": "7a2bb460651b59466511d80e59a0cc632dbb8e87108700b69dbba75b4a44ae8b"
     },
     {
-      "bytes": 104743,
+      "bytes": 105027,
       "path": "lib/method-catalog.mjs",
-      "sha256": "65c203fccd24ba3e56ae6b5f93d4611e071129b3a8a3f7a9fd596df06e36fdbf"
+      "sha256": "3389cdfa58070bbee95d9775686ec51c7494a1ce7f11eae8866da9d32a95cc6b"
     },
     {
-      "bytes": 4626,
+      "bytes": 4637,
       "path": "mcp/tool-methods.mjs",
-      "sha256": "f83d9366416225042be71132f1743501768558d6377fd68351d8b573788da5d6"
+      "sha256": "f0336b3203e978a6be8e717d207eef421471236c478bd7fa75c5e523facb98f7"
     }
   ]
 }

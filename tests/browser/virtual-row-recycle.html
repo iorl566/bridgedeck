@@ -1,0 +1,28 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>ROW_RECYCLE_PENDING</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 12px; }
+  #vlist { width: 520px; height: 120px; overflow: auto; border: 1px solid #888; }
+  .vrow { height: 36px; display: flex; gap: 8px; align-items: center; }
+  .vrow .txt { width: 180px; overflow: hidden; white-space: nowrap; }
+  #mover { width: 420px; height: 90px; overflow: auto; border: 1px solid #888; margin-top: 12px; }
+  #moved-row { height: 36px; display: flex; gap: 8px; align-items: center; }
+</style></head>
+<body>
+<div id="vlist" aria-rowcount="40" aria-label="订单池化列表">
+  <div class="vrow" role="row" data-slot="0"><span class="txt"></span><input id="vr-input-0" aria-label="订单输入"><select id="vr-select-0" aria-label="订单状态"><option value="open">待处理</option><option value="done">已完成</option></select><button id="vr-btn-0">操作</button></div>
+  <div class="vrow" role="row" data-slot="1"><span class="txt"></span><input id="vr-input-1" aria-label="订单输入"><select id="vr-select-1" aria-label="订单状态"><option value="open">待处理</option><option value="done">已完成</option></select><button id="vr-btn-1">操作</button></div>
+  <div class="vrow" role="row" data-slot="2"><span class="txt"></span><input id="vr-input-2" aria-label="订单输入"><select id="vr-select-2" aria-label="订单状态"><option value="open">待处理</option><option value="done">已完成</option></select><button id="vr-btn-2">操作</button></div>
+  <div class="vrow" role="row" data-slot="3"><span class="txt"></span><input id="vr-input-3" aria-label="订单输入"><select id="vr-select-3" aria-label="订单状态"><option value="open">待处理</option><option value="done">已完成</option></select><button id="vr-btn-3">操作</button></div>
+  <div class="vrow" role="row" data-slot="4"><span class="txt"></span><input id="vr-input-4" aria-label="订单输入"><select id="vr-select-4" aria-label="订单状态"><option value="open">待处理</option><option value="done">已完成</option></select><button id="vr-btn-4">操作</button></div>
+  <div style="height:900px" aria-hidden="true"></div>
+</div>
+
+<div id="mover">
+  <div id="moved-row" role="row" aria-rowindex="30" data-index="30" data-row-key="order-0030" style="transform: translateY(0px)"><span id="moved-text">ORD-0030 客户30 待发货</span><input id="moved-input" aria-label="移动行输入"></div>
+  <div style="height:800px" aria-hidden="true"></div>
+</div>
+
+<script src="/extension/injected/page-lib.js"></script>
+<script type="module" src="./virtual-row-recycle.js"></script>
+</body></html>

@@ -168,6 +168,21 @@ export function pointerMoveSummary(plan) {
 
 const ROW_GUARD_SKIP_CAUSES = new Set(['no-expected-anchor', 'no-anchor-identity']);
 
+/** 读取 params 上携带的期望行锚点（rowAnchor / row_anchor）；非法值一律 null。 */
+function expectedRowAnchorOf(params) {
+  if (!params || typeof params !== 'object') return null;
+  const raw = params.rowAnchor && typeof params.rowAnchor === 'object'
+    ? params.rowAnchor
+    : (params.row_anchor && typeof params.row_anchor === 'object' ? params.row_anchor : null);
+  if (!raw) return null;
+  return normalizeRowAnchor(raw);
+}
+
+/** 期望行锚点是否带可比对的行身份（行号/行键/行文本任一）。 */
+function hasRowAnchorIdentity(facts) {
+  return Boolean(facts) && (facts.rowIndex !== null || facts.rowKey !== null || facts.rowText !== null);
+}
+
 function rowGuardError(comparison, probe, extra = {}) {
   return bridgeError('E_TARGET_MISMATCH', comparison && comparison.message
     ? comparison.message
@@ -187,6 +202,9 @@ function rowGuardError(comparison, probe, extra = {}) {
     ...extra,
   });
 }
+
+/** 动作层事务会把 data.phase 覆盖成事务相位（pointer/key）；滚动后复核用 stage 保留阶段证据。 */
+const POST_SCROLL_STAGE = 'post-scroll';
 
 /**
  * 读取动作前的当前行事实。
@@ -308,6 +326,157 @@ export async function guardActionRowAnchor(tabId, params, deps = {}) {
     current: comparison.evidence ? comparison.evidence.current || null : null,
     dispatched: false,
   };
+}
+
+// ---------------------------------------------------------------------------
+// 动作内滚动后的行身份复核（0.7.1 F23）
+//
+// 动作自己的 scrollIntoView 会让虚拟列表在“决策守卫已通过之后”把同一个槽位
+// 回收成另一条记录（滚动 → 行被重新绑定 → 派发点到/填到新行，却报告成功）。
+// 因此在“滚动到可视后、派发输入前”再读一次当前行事实，只比对行身份
+// （aria-rowindex / data-index / rowKey / rowText），忽略 transform、scrollTop
+// 与 recycled 这些会随普通滚动变化的布局字段：同一条记录滚进视口不算换行，
+// 槽位换成另一条记录才拒绝（E_TARGET_MISMATCH + guard=virtual-row）。
+// ---------------------------------------------------------------------------
+
+function rowIdentityFacts(anchor, { keepRecycled = false } = {}) {
+  const facts = normalizeRowAnchor(anchor);
+  if (!facts) return null;
+  return {
+    ariaRowIndex: facts.ariaRowIndex,
+    dataIndex: facts.dataIndex,
+    rowKey: facts.rowKey,
+    rowText: facts.rowText,
+    recycled: keepRecycled === true ? facts.recycled === true : false,
+    role: facts.role,
+    tag: facts.tag,
+    // 仅用于比对：布局字段清空，避免普通滚动/translate 被误判成回收。
+    transform: 'none',
+    containerScrollTop: null,
+    containerKey: null,
+  };
+}
+
+/**
+ * 只比对“这条槽位还显示同一条记录吗”：忽略 transform/scroll/recycled 等布局漂移。
+ * 返回结构与 compareRowAnchor 一致，附带 layout_ignored=true 以便证据可追溯。
+ */
+export function compareRowIdentity(expectedAnchor, currentAnchor, options = {}) {
+  const expected = rowIdentityFacts(expectedAnchor, { keepRecycled: true });
+  if (!expected) {
+    return {
+      ok: true,
+      stable: null,
+      guard: 'virtual-row',
+      reason: 'no-expected-anchor',
+      skipped: true,
+      checks: [],
+      evidence: { guard: 'virtual-row', skip: 'no-expected-anchor', phase: 'post-scroll' },
+      layout_ignored: true,
+    };
+  }
+  const current = currentAnchor == null ? null : rowIdentityFacts(currentAnchor);
+  const comparison = compareRowAnchor(expected, current, { cause: options.cause });
+  return { ...comparison, layout_ignored: true };
+}
+
+function legacyRowAnchorError(expected, extra = {}) {
+  if (!expected || !hasLegacyRowFacts(expected)) return null;
+  const classification = checkRowAnchor(expected);
+  if (classification.ok === true) return null;
+  return bridgeError('E_TARGET_MISMATCH', classification.message, {
+    guard: 'virtual-row',
+    stable: false,
+    reason: classification.classification.reason,
+    row_index: classification.classification.rowIndex,
+    kind: classification.classification.kind,
+    checks: classification.classification.checks,
+    evidence: classification.evidence,
+    anchor_source: 'legacy-classifier',
+    dispatched: false,
+    replay: false,
+    ...extra,
+  });
+}
+
+/**
+ * 滚动之后、派发输入之前的行身份复核（不滚动）。
+ * 期望 anchor 来自 observe（params.rowAnchor），当前 anchor 由 page-lib row-anchor
+ * （或 MAIN world 回退探针）实时读取；行已换记录时抛 E_TARGET_MISMATCH。
+ * 未携带 rowAnchor / 无可定位目标 / anchor 无身份字段时返回 null（不误伤普通动作）。
+ */
+export async function recheckActionRowAnchor(tabId, params, deps = {}) {
+  const source = params && typeof params === 'object' ? params : {};
+  const rawExpected = source.rowAnchor && typeof source.rowAnchor === 'object'
+    ? source.rowAnchor
+    : (source.row_anchor && typeof source.row_anchor === 'object' ? source.row_anchor : null);
+  if (!rawExpected) return null;
+  if (!source.ref && !source.selector) return null;
+  const legacyError = legacyRowAnchorError(rawExpected, { phase: POST_SCROLL_STAGE, stage: POST_SCROLL_STAGE });
+  if (legacyError) throw legacyError;
+  const expected = normalizeRowAnchor(rawExpected);
+  if (!hasRowAnchorIdentity(expected)) return null;
+  const numericTab = Number(tabId);
+  if (!Number.isInteger(numericTab) || numericTab <= 0) return null;
+  const probe = await readRowAnchorFacts(numericTab, source, deps);
+  let comparison;
+  if (probe.ok === false && ROW_GUARD_SKIP_CAUSES.has(probe.cause)) {
+    comparison = { ok: true, stable: null, guard: 'virtual-row', skipped: true, reason: probe.cause };
+  } else {
+    comparison = compareRowIdentity(expected, probe.anchor, { cause: probe.cause });
+  }
+  if (comparison.ok !== true) {
+    throw rowGuardError(comparison, probe, { phase: POST_SCROLL_STAGE, stage: POST_SCROLL_STAGE, layout_ignored: true });
+  }
+  return {
+    guard: 'virtual-row',
+    phase: POST_SCROLL_STAGE,
+    stage: POST_SCROLL_STAGE,
+    stable: comparison.stable === true,
+    skipped: comparison.skipped === true,
+    reason: comparison.reason,
+    row_index: comparison.rowIndex !== undefined ? comparison.rowIndex : null,
+    kind: comparison.kind || null,
+    anchor_source: probe.via || null,
+    revision: probe.revision == null ? null : probe.revision,
+    probe_cause: probe.cause || null,
+    layout_ignored: true,
+    checks: Array.isArray(comparison.checks) ? comparison.checks : [],
+    expected: comparison.evidence ? comparison.evidence.expected || null : null,
+    current: comparison.evidence ? comparison.evidence.current || null : null,
+    dispatched: false,
+  };
+}
+
+/**
+ * 先把目标滚进视口（与动作自身同一 scrollIntoView 语义），再复核行身份。
+ * 目标暂时解析不到（E_NOT_FOUND / E_STALE_REF / E_BAD_ARG）时返回 null，交给调用方
+ * 原有的解析/重试/错误路径；任一行身份漂移抛 E_TARGET_MISMATCH（fail-closed）。
+ * deps 可注入 scrollTo / execPage / evalInMain，便于单测模拟“滚动后行被回收”。
+ */
+export async function scrollAndRecheckRowAnchor(tabId, params, deps = {}) {
+  const source = params && typeof params === 'object' ? params : {};
+  const expected = expectedRowAnchorOf(source);
+  if (!expected || !hasRowAnchorIdentity(expected)) return null;
+  const target = source.ref ? { ref: source.ref } : (source.selector ? { selector: source.selector } : null);
+  const numericTab = Number(tabId);
+  if (!target || !Number.isInteger(numericTab) || numericTab <= 0) return null;
+  const frameId = Number.isInteger(Number(source.frameId)) ? Number(source.frameId) : 0;
+  if (frameId <= 0) {
+    if (typeof deps.scrollTo === 'function') {
+      await deps.scrollTo(numericTab, target, frameId);
+    } else {
+      const execPageFn = typeof deps.execPage === 'function' ? deps.execPage : execPage;
+      try {
+        await execPageFn(numericTab, 'scroll-to', target, frameId);
+      } catch (error) {
+        const code = error && error.code ? String(error.code) : '';
+        // 目标解析/失效错误交给原有路径；其它滚动失败仍继续做行身份复核（fail-closed）。
+        if (code === 'E_NOT_FOUND' || code === 'E_STALE_REF' || code === 'E_BAD_ARG') return null;
+      }
+    }
+  }
+  return recheckActionRowAnchor(numericTab, source, deps);
 }
 
 // ---------------------------------------------------------------------------

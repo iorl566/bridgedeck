@@ -33,6 +33,7 @@ bridge logs --tail 50
 - `start` 幂等；`stop` 走内部 RPC 并清理 `daemon.json`；`log` / `logs --tail N` 看最近日志。
 - 不要为了单个任务重启共享 daemon，也不要删除 `daemon.json`、`sessions.json` 等运行文件来“恢复”。
 - 先 `session stop` 再停 daemon。daemon 重启后旧 sessionId 可继续用（要求原 tab 还在），否则下一次命令报 `E_NO_TAB`，重新 `session start`。
+- 常驻 daemon 可用 `bridge daemon start --daemon-idle never`（或 `BB_DAEMON_IDLE=never`）禁止空闲退出；默认 10m、`BB_SESSION_IDLE` 仍生效。
 - 远程/容器环境用 `--host`/`--port` 或配对 token。
 
 ## 远程与配对

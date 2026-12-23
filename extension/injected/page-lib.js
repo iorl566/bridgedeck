@@ -1501,10 +1501,40 @@
     };
   }
 
+  // 0.7.1 F22：组合树父节点（slotted 内容经 assignedSlot 进入影子树；影子根回到 host）。
+  function composedParentOf(node) {
+    if (!node) return null;
+    if (node.assignedSlot) return node.assignedSlot;
+    if (node.parentNode) return node.parentNode;
+    if (node.host) return node.host;
+    return null;
+  }
+
+  // 0.7.1 F22：命中点与目标在组合树（含 shadow / slot）上的关系。
+  // hit 沿组合树向上能到目标（或目标 light-DOM 包含 hit）→ descendant：影子树内命中、slotted 内容命中；
+  // 目标沿组合树向上能到 hit（或 hit light-DOM 包含目标）→ ancestor：文档级命中 retarget 到 host；
+  // 其余才是真正遮挡（含同一影子树里压在目标上的兄弟组件）。只比较关系，不做节点重排。
+  function composedHitRelation(el, hit) {
+    if (!hit) return 'none';
+    if (hit === el) return 'self';
+    if (el.contains && el.contains(hit)) return 'descendant';
+    if (hit.contains && hit.contains(el)) return 'ancestor';
+    for (let node = composedParentOf(hit), depth = 0; node && depth < 64; node = composedParentOf(node), depth += 1) {
+      if (node === el) return 'descendant';
+      if (node.nodeType === 1 && el.contains && el.contains(node)) return 'descendant';
+    }
+    for (let node = composedParentOf(el), depth = 0; node && depth < 64; node = composedParentOf(node), depth += 1) {
+      if (node === hit) return 'ancestor';
+    }
+    return 'none';
+  }
+
   /**
    * VOM 命中测试：取元素可见区域中心点做 elementFromPoint。
-   * 返回 self/descendant/ancestor 表示可命中；blocked 表示被其他元素挡住；
-   * pointer-events-none/offscreen/empty/none/unknown 表示不可命中原因。
+   * 返回 self/descendant/ancestor 表示可命中（含 shadow / slotted 组合树归属）；
+   * blocked 表示被其他元素挡住；pointer-events-none/offscreen/empty/none/unknown 表示不可命中原因。
+   * 0.7.1 F22：shadow 内层控件中心被 slotted 文本/元素占据时，hit 是 light DOM 节点，
+   * 必须按组合树（assignedSlot / ShadowRoot.host）判定归属，不能只做 DOM contains。
    */
   function hitTestNode(el, rect, style) {
     if (style.pointerEvents === 'none') return { state: 'pointer-events-none', by: null };
@@ -1538,11 +1568,10 @@
       hit = null;
     }
     if (!hit) return { state: 'none', by: null };
-    if (hit === el) return { state: 'self', by: null };
-    if (el.contains && el.contains(hit)) return { state: 'descendant', by: null };
-    // shadow DOM 会在文档级 elementFromPoint 上 retarget 到 host；host 是祖先不算遮挡
-    if (hit.contains && hit.contains(el)) return { state: 'ancestor', by: null };
-    if (hit.shadowRoot && hit.shadowRoot.contains && hit.shadowRoot.contains(el)) return { state: 'ancestor', by: null };
+    const relation = composedHitRelation(el, hit);
+    if (relation === 'self') return { state: 'self', by: null };
+    if (relation === 'descendant') return { state: 'descendant', by: null };
+    if (relation === 'ancestor') return { state: 'ancestor', by: null };
     return { state: 'blocked', by: nodeBrief(hit), byOwnOverlay: isOwnOverlayNode(hit), byLayer: layerFactsOf(hit) };
   }
 

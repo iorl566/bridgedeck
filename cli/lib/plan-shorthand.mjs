@@ -16,7 +16,7 @@ const ACTIONS = new Map([
   ['navigate', 1],
   ['evaluate', 1],
 ]);
-const ALIASES = new Map([['goto', 'navigate']]);
+const ALIASES = new Map([['goto', 'navigate'], ['scroll', 'scroll-to'], ['eval', 'evaluate'], ['wait', 'wait-for-element']]);
 
 export const PLAN_SHORTHAND_ACTIONS = [...ACTIONS.keys()];
 

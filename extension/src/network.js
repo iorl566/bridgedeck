@@ -423,15 +423,42 @@ export function networkWebSockets(params = {}) {
   return result;
 }
 
+/**
+ * 序列游标参数归一：`afterId` 是网络条目的单调 id（state.seq，publicEntry.id），
+ * 语义为 entry.id > afterId。缺省/非法返回 null（沿用旧的“最近 limit 条”切片）；
+ * 0 是合法游标（从环里仍保留的最旧条目开始），也是无损分页的起点。
+ */
+function afterIdOf(params) {
+  if (!params || params.afterId === undefined || params.afterId === null || params.afterId === '') return null;
+  const value = Number(params.afterId);
+  if (!Number.isFinite(value) || value < 0) return null;
+  return Math.floor(value);
+}
+
 export function networkList(params = {}) {
   const tabId = requireTabId(params);
+  const afterId = afterIdOf(params);
+  const cursor = afterId !== null;
   const state = captures.get(tabId);
-  if (!state) return { entries: [], active: false, bodies: false };
+  if (!state) {
+    return {
+      entries: [],
+      active: false,
+      bodies: false,
+      total: 0,
+      matched: 0,
+      returned: 0,
+      hasMore: false,
+      next_since: cursor ? afterId : 0,
+      ...(cursor ? { afterId } : {}),
+    };
+  }
   const filter = params.filter && typeof params.filter === 'object' ? params.filter : {};
   const since = Number(params.since);
   const limitRaw = Number(params.limit);
   const limit = Math.min(Math.max(Number.isFinite(limitRaw) && limitRaw > 0 ? Math.floor(limitRaw) : 200, 1), MAX_ENTRIES);
-  let entries = state.entries.filter((entry) => {
+  // 现有 `since` 是 startedAt 时间戳过滤（不是序列游标），行为保持不变。
+  let matched = state.entries.filter((entry) => {
     if (Number.isFinite(since) && since > 0 && entry.startedAt < since) return false;
     if (filter.urlContains && !String(entry.url).includes(String(filter.urlContains))) return false;
     if (filter.method && String(entry.method).toUpperCase() !== String(filter.method).toUpperCase()) return false;
@@ -442,12 +469,28 @@ export function networkList(params = {}) {
     if (filter.streaming === true && entry.streaming !== true) return false;
     return true;
   });
-  entries = entries.slice(-limit);
+  // 序列游标（C6）：给 afterId 时返回 id > afterId 的最前 limit 条（升序），
+  // 配合 next_since 可在 MAX_ENTRIES 环内无损续读；不给时保持旧的“最近 limit 条”。
+  if (cursor) matched = matched.filter((entry) => Number(entry.id) > afterId);
+  const page = cursor ? matched.slice(0, limit) : matched.slice(-limit);
+  // next_since：下一次 --since/afterId 的游标 = 返回的最后一条 id；
+  // 空页回退到 afterId（有游标）或当前 state.seq（无游标，无条目时）。
+  // hasMore 严格表示“next_since 之后是否还有未返回的条目”（只有前向游标模式可能为 true）。
+  const nextSince = page.length
+    ? page[page.length - 1].id
+    : (cursor ? afterId : state.seq);
+  const hasMore = cursor ? matched.length > page.length : false;
   return {
-    entries: entries.map((entry) => publicEntry(state, entry)),
+    entries: page.map((entry) => publicEntry(state, entry)),
     active: !state.stopped,
     bodies: state.bodies,
     total: state.entries.length,
+    // matched 是本次查询（过滤 + 游标）命中的条数（不含 limit 截断）；no-after 时可能大于 returned。
+    matched: matched.length,
+    returned: page.length,
+    hasMore,
+    next_since: nextSince,
+    ...(cursor ? { afterId } : {}),
   };
 }
 
