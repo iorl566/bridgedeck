@@ -63,10 +63,7 @@ impl InFlightCall {
 
     /// 尝试取消：只有仍在执行时成功（幂等；重复取消/已完成调用返回 false）。
     pub fn cancel(&self, reason: &str) -> bool {
-        let mut state = self
-            .state
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
+        let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
         let _ = reason;
         if matches!(*state, CallState::Running) {
             *state = CallState::Cancelled;
@@ -78,10 +75,7 @@ impl InFlightCall {
 
     /// 调用线程尝试标记完成：成功返回 true（可回响应）；已取消返回 false（抑制响应）。
     pub fn finish(&self) -> bool {
-        let mut state = self
-            .state
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
+        let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
         if matches!(*state, CallState::Running) {
             *state = CallState::Finished;
             true
@@ -93,10 +87,7 @@ impl InFlightCall {
     /// 当前是否已被取消（仅诊断用）。
     pub fn cancelled(&self) -> bool {
         matches!(
-            *self
-                .state
-                .lock()
-                .unwrap_or_else(|error| error.into_inner()),
+            *self.state.lock().unwrap_or_else(|error| error.into_inner()),
             CallState::Cancelled
         )
     }

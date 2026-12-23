@@ -233,17 +233,13 @@ fn derive_list_page(
                 .map(|rows| rows.len() as u64)
                 .or_else(|| bag.as_u64())
         })
-        .unwrap_or(Some(0))?
-        ;
+        .unwrap_or(Some(0))?;
     let declared = total_key
         .and_then(|key| object.get(key))
         .and_then(Value::as_u64);
     let mut page = Map::new();
     page.insert("returned".to_string(), json!(returned));
-    page.insert(
-        "total".to_string(),
-        json!(declared.unwrap_or(returned)),
-    );
+    page.insert("total".to_string(), json!(declared.unwrap_or(returned)));
     page.insert("totalExact".to_string(), json!(declared.is_some()));
     page.insert(
         "hasMore".to_string(),
@@ -396,7 +392,12 @@ fn derive_page(result: Option<&Value>) -> Option<Value> {
         let returned = object
             .get("rowCount")
             .and_then(Value::as_u64)
-            .or_else(|| object.get("rows").and_then(Value::as_array).map(|rows| rows.len() as u64))
+            .or_else(|| {
+                object
+                    .get("rows")
+                    .and_then(Value::as_array)
+                    .map(|rows| rows.len() as u64)
+            })
             .unwrap_or(0);
         let truncated = object.get("truncated").and_then(Value::as_bool);
         let coverage = object.get("coverage");
@@ -418,10 +419,7 @@ fn derive_page(result: Option<&Value>) -> Option<Value> {
             || cursor.is_some();
         let mut page = Map::new();
         page.insert("returned".to_string(), json!(returned));
-        page.insert(
-            "total".to_string(),
-            json!(declared.unwrap_or(returned)),
-        );
+        page.insert("total".to_string(), json!(declared.unwrap_or(returned)));
         page.insert("totalExact".to_string(), json!(declared.is_some()));
         page.insert("hasMore".to_string(), json!(has_more));
         if let Some(truncated) = truncated {

@@ -109,7 +109,10 @@ fn stop_session_detaches_tab_control_and_falls_back_to_remaining_session() {
     let stopped = stop_session(&state, &json!({"session": session_a}), false);
     assert_eq!(stopped.payload["ok"], true, "{stopped:?}");
     assert_eq!(stopped.payload["result"]["borrowed"], false);
-    assert_eq!(stopped.payload["result"]["handedOff"], serde_json::Value::Null);
+    assert_eq!(
+        stopped.payload["result"]["handedOff"],
+        serde_json::Value::Null
+    );
 
     // 关键断言：stop 必须解绑 tab 控制权（修复前 detach 永不执行）。
     let status = state.controls().status(tab_id, session_b);

@@ -9,7 +9,7 @@
 use std::collections::HashSet;
 
 use crate::budget::{
-    compact_trace, plan_trace_export, plan_to_js, sample_trace_events, PlanOptions, SampleOptions,
+    compact_trace, plan_to_js, plan_trace_export, sample_trace_events, PlanOptions, SampleOptions,
 };
 use crate::js::{js_number, js_string, to_pretty, utf16_slice_value, JsValue};
 use crate::spans::{
@@ -55,10 +55,7 @@ pub fn now_ms() -> f64 {
 /// `Date.prototype.toISOString` of a time value, with JavaScript's TimeClip.
 pub fn iso_from_ms(millis: f64) -> String {
     let millis = millis.trunc() as i64;
-    let (days, in_day) = (
-        millis.div_euclid(86_400_000),
-        millis.rem_euclid(86_400_000),
-    );
+    let (days, in_day) = (millis.div_euclid(86_400_000), millis.rem_euclid(86_400_000));
     let (year, month, day) = civil_from_days(days);
     let year_text = if (0..=9999).contains(&year) {
         format!("{year:04}")
@@ -202,7 +199,9 @@ impl FrameRegistry {
     }
 
     fn index_of(&self, frame_id: i64) -> Option<usize> {
-        self.frames.iter().position(|frame| frame.frame_id == frame_id)
+        self.frames
+            .iter()
+            .position(|frame| frame.frame_id == frame_id)
     }
 
     fn ensure(&mut self, value: Option<&JsValue>) -> Option<usize> {
@@ -231,11 +230,7 @@ impl FrameRegistry {
 }
 
 /// Collect the cross-frame registry from recording frames, events and states.
-fn collect_frames(
-    recording: &JsValue,
-    events: &[JsValue],
-    states: &[JsValue],
-) -> FrameRegistry {
+fn collect_frames(recording: &JsValue, events: &[JsValue], states: &[JsValue]) -> FrameRegistry {
     let mut registry = FrameRegistry::new();
     let source_frames = recording
         .get("frames")
@@ -304,7 +299,10 @@ fn collect_frames(
             if !parent_id.is_finite() || parent_id.fract() != 0.0 {
                 break;
             }
-            let Some(parent) = snapshot.iter().find(|item| item.frame_id == parent_id as i64) else {
+            let Some(parent) = snapshot
+                .iter()
+                .find(|item| item.frame_id == parent_id as i64)
+            else {
                 break;
             };
             if !seen.insert(parent.frame_id) {
@@ -340,7 +338,10 @@ fn build_causal_chains(steps: &[(i64, Vec<i64>)]) -> JsValue {
                 JsValue::array(steps.iter().map(|(id, _)| JsValue::Number(*id as f64))),
             ),
             ("inferred", JsValue::Bool(true)),
-            ("reason", JsValue::String("no-explicit-causality".to_string())),
+            (
+                "reason",
+                JsValue::String("no-explicit-causality".to_string()),
+            ),
         ])]);
     }
     let mut consumed: HashSet<(i64, i64)> = HashSet::new();
@@ -365,10 +366,7 @@ fn build_causal_chains(steps: &[(i64, Vec<i64>)]) -> JsValue {
             }
         }
         merged.push(JsValue::object([
-            (
-                "id",
-                JsValue::String(format!("chain-{}", merged.len() + 1)),
-            ),
+            ("id", JsValue::String(format!("chain-{}", merged.len() + 1))),
             (
                 "steps",
                 JsValue::array(chain.iter().map(|id| JsValue::Number(*id as f64))),
@@ -393,12 +391,7 @@ impl StateBuilder {
         }
     }
 
-    fn add(
-        &mut self,
-        event: &JsValue,
-        recording_url: &JsValue,
-        at: Option<&JsValue>,
-    ) -> String {
+    fn add(&mut self, event: &JsValue, recording_url: &JsValue, at: Option<&JsValue>) -> String {
         self.seq += 1;
         let id = format!("s{}", self.seq);
         let at_value = truthy(event.get("at"))
@@ -456,7 +449,8 @@ pub fn build_trace_v3(recording: &JsValue, options: &BuildOptions) -> JsValue {
         .unwrap_or(&[])
         .iter()
         .filter(|event| {
-            event.truthy() && !matches!(event.get("kind"), Some(JsValue::String(kind)) if kind == "state")
+            event.truthy()
+                && !matches!(event.get("kind"), Some(JsValue::String(kind)) if kind == "state")
         })
         .cloned()
         .collect();
@@ -471,10 +465,16 @@ pub fn build_trace_v3(recording: &JsValue, options: &BuildOptions) -> JsValue {
     {
         Some(text) => {
             let event = JsValue::object([
-                ("url", recording.get("url").cloned().unwrap_or(JsValue::Undefined)),
+                (
+                    "url",
+                    recording.get("url").cloned().unwrap_or(JsValue::Undefined),
+                ),
                 (
                     "title",
-                    recording.get("title").cloned().unwrap_or(JsValue::Undefined),
+                    recording
+                        .get("title")
+                        .cloned()
+                        .unwrap_or(JsValue::Undefined),
                 ),
                 ("observation", text.clone()),
                 (
@@ -493,10 +493,7 @@ pub fn build_trace_v3(recording: &JsValue, options: &BuildOptions) -> JsValue {
             let title = truthy(recording.get("title")).map(js_string);
             let mut state = JsValue::object([
                 ("id", JsValue::String(id.clone())),
-                (
-                    "at",
-                    JsValue::String(iso(recording.get("startedAt"))),
-                ),
+                ("at", JsValue::String(iso(recording.get("startedAt")))),
                 (
                     "url",
                     JsValue::String(
@@ -535,10 +532,7 @@ pub fn build_trace_v3(recording: &JsValue, options: &BuildOptions) -> JsValue {
         let mut step = JsValue::object([
             ("op", JsValue::String(op.to_string())),
             ("id", JsValue::Number(step_id as f64)),
-            (
-                "at",
-                JsValue::String(iso(event.get("ts"))),
-            ),
+            ("at", JsValue::String(iso(event.get("ts")))),
             ("state", JsValue::String(before)),
             (
                 "result",
@@ -559,10 +553,10 @@ pub fn build_trace_v3(recording: &JsValue, options: &BuildOptions) -> JsValue {
             "click" | "hover" | "select" => {
                 step.insert("target", target);
                 if op == "select" {
-                    let value = truthy(event.get("value")).map(js_string).unwrap_or_default();
-                    let mut selection = JsValue::object([
-                        ("value", JsValue::String(value)),
-                    ]);
+                    let value = truthy(event.get("value"))
+                        .map(js_string)
+                        .unwrap_or_default();
+                    let mut selection = JsValue::object([("value", JsValue::String(value))]);
                     if let Some(label) = event.get("label") {
                         if !matches!(label, JsValue::Undefined) {
                             selection.insert("label", JsValue::String(js_string(label)));
@@ -606,9 +600,9 @@ pub fn build_trace_v3(recording: &JsValue, options: &BuildOptions) -> JsValue {
                         ["alt", "ctrl", "meta", "shift"]
                             .iter()
                             .filter(|name| {
-                                items.iter().any(|item| {
-                                    matches!(item, JsValue::String(text) if text == *name)
-                                })
+                                items.iter().any(
+                                    |item| matches!(item, JsValue::String(text) if text == *name),
+                                )
                             })
                             .map(|name| JsValue::String((*name).to_string()))
                             .collect()
@@ -711,7 +705,10 @@ pub fn build_trace_v3(recording: &JsValue, options: &BuildOptions) -> JsValue {
         ]);
         let final_id = states.add(&event, &recording_url, None);
         if let Some(last) = steps.last_mut() {
-            last.insert("result", JsValue::object([("state", JsValue::String(final_id))]));
+            last.insert(
+                "result",
+                JsValue::object([("state", JsValue::String(final_id))]),
+            );
         }
     }
 
@@ -751,23 +748,20 @@ pub fn build_trace_v3(recording: &JsValue, options: &BuildOptions) -> JsValue {
         ),
         ("recorded_at", JsValue::String(recorded_at)),
         ("stopped_by", JsValue::String(stop_kind.to_string())),
-        (
-            "entry",
-            {
-                let mut entry = JsValue::object([(
-                    "start_url",
-                    JsValue::String(
-                        truthy(recording.get("url"))
-                            .map(js_string)
-                            .unwrap_or_default(),
-                    ),
-                )]);
-                if !frames.frames.is_empty() {
-                    entry.insert("frames", frames_js.clone());
-                }
-                entry
-            },
-        ),
+        ("entry", {
+            let mut entry = JsValue::object([(
+                "start_url",
+                JsValue::String(
+                    truthy(recording.get("url"))
+                        .map(js_string)
+                        .unwrap_or_default(),
+                ),
+            )]);
+            if !frames.frames.is_empty() {
+                entry.insert("frames", frames_js.clone());
+            }
+            entry
+        }),
         (
             "recorder",
             JsValue::object([
@@ -910,7 +904,11 @@ pub fn step_screenshot_count(trace: &JsValue) -> usize {
 
 /// `redactValues`: replace recorded form values with `[filled]`.
 pub fn redact_trace_values(trace: &mut JsValue) {
-    let Some(steps) = trace.get("steps").and_then(JsValue::as_array).map(<[JsValue]>::to_vec) else {
+    let Some(steps) = trace
+        .get("steps")
+        .and_then(JsValue::as_array)
+        .map(<[JsValue]>::to_vec)
+    else {
         return;
     };
     let mut redacted: Vec<JsValue> = Vec::with_capacity(steps.len());
@@ -1013,7 +1011,9 @@ mod tests {
         let trace = build_trace_v3(&recording(), &BuildOptions::default());
         assert_eq!(trace.get("version").and_then(JsValue::as_f64), Some(3.0));
         assert_eq!(
-            trace.path(&["entry", "start_url"]).and_then(JsValue::as_str),
+            trace
+                .path(&["entry", "start_url"])
+                .and_then(JsValue::as_str),
             Some("https://example.test/")
         );
         let steps = trace.get("steps").and_then(JsValue::as_array).unwrap();
@@ -1021,16 +1021,26 @@ mod tests {
         assert_eq!(steps[0].get("op").and_then(JsValue::as_str), Some("click"));
         assert_eq!(steps[0].get("state").and_then(JsValue::as_str), Some("s1"));
         assert_eq!(
-            steps[0].path(&["result", "state"]).and_then(JsValue::as_str),
+            steps[0]
+                .path(&["result", "state"])
+                .and_then(JsValue::as_str),
             Some("s2")
         );
         assert_eq!(steps[1].get("op").and_then(JsValue::as_str), Some("fill"));
-        assert_eq!(steps[1].get("commit").and_then(JsValue::as_str), Some("blur"));
+        assert_eq!(
+            steps[1].get("commit").and_then(JsValue::as_str),
+            Some("blur")
+        );
         let states = trace.get("states").and_then(JsValue::as_array).unwrap();
         assert_eq!(states.len(), 4);
         assert_eq!(
-            steps[1].path(&["result", "state"]).and_then(JsValue::as_str),
-            states.last().and_then(|state| state.get("id")).and_then(JsValue::as_str)
+            steps[1]
+                .path(&["result", "state"])
+                .and_then(JsValue::as_str),
+            states
+                .last()
+                .and_then(|state| state.get("id"))
+                .and_then(JsValue::as_str)
         );
         // Root key order: version, purpose, started_at, ...
         let keys: Vec<&str> = trace
@@ -1075,11 +1085,17 @@ mod tests {
         let escape = &steps[0];
         assert_eq!(escape.get("key").and_then(JsValue::as_str), Some("Escape"));
         assert_eq!(
-            escape.get("modifiers").and_then(JsValue::as_array).map(|items| items.len()),
+            escape
+                .get("modifiers")
+                .and_then(JsValue::as_array)
+                .map(|items| items.len()),
             Some(2)
         );
         assert_eq!(
-            escape.get("modifiers").and_then(JsValue::as_array).map(|items| items[0].as_str()),
+            escape
+                .get("modifiers")
+                .and_then(JsValue::as_array)
+                .map(|items| items[0].as_str()),
             Some(Some("ctrl"))
         );
         assert!(escape.get("expects_navigation").is_none());
@@ -1124,10 +1140,7 @@ mod tests {
         let chains = build_causal_chains(&[(1, vec![]), (2, vec![1]), (3, vec![2])]);
         let list = chains.as_array().unwrap();
         assert_eq!(list.len(), 1);
-        assert_eq!(
-            list[0].get("id").and_then(JsValue::as_str),
-            Some("chain-1")
-        );
+        assert_eq!(list[0].get("id").and_then(JsValue::as_str), Some("chain-1"));
         assert_eq!(
             list[0]
                 .get("steps")
@@ -1138,7 +1151,10 @@ mod tests {
         let inferred = build_causal_chains(&[(1, vec![]), (2, vec![])]);
         let list = inferred.as_array().unwrap();
         assert_eq!(list.len(), 1);
-        assert_eq!(list[0].get("inferred").and_then(JsValue::as_bool), Some(true));
+        assert_eq!(
+            list[0].get("inferred").and_then(JsValue::as_bool),
+            Some(true)
+        );
         assert_eq!(
             list[0].get("reason").and_then(JsValue::as_str),
             Some("no-explicit-causality")

@@ -309,7 +309,12 @@ impl DaemonState {
     }
 
     /// 更新会话记录里的 url/title（navigate 结果回写；与 Node `route.session.url` 同语义）。
-    pub fn update_session_url_title(&self, session_id: &str, url: Option<&str>, title: Option<&str>) {
+    pub fn update_session_url_title(
+        &self,
+        session_id: &str,
+        url: Option<&str>,
+        title: Option<&str>,
+    ) {
         let mut records = self
             .session_records
             .lock()

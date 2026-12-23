@@ -187,12 +187,9 @@ fn run_helper(
         } else {
             Stdio::piped()
         });
-    command.output().map_err(|error| {
-        format!(
-            "无法启动远程助手 {}：{error}",
-            helper.program.display()
-        )
-    })
+    command
+        .output()
+        .map_err(|error| format!("无法启动远程助手 {}：{error}", helper.program.display()))
 }
 
 /// 发起一次远程 RPC（由远程助手执行 TLS）；失败返回与 RPC 同形的错误信封。
@@ -280,8 +277,7 @@ pub fn helper_verify_ed25519(
     let Some(helper) = helper() else {
         return Err(missing_helper_message());
     };
-    let dir = bb_client::discovery::resolve_home()
-        .join("update-cache");
+    let dir = bb_client::discovery::resolve_home().join("update-cache");
     std::fs::create_dir_all(&dir).map_err(|error| format!("创建缓存目录失败：{error}"))?;
     let stamp = format!(
         "{}-{}",
@@ -381,7 +377,11 @@ mod tests {
             "bb-remote"
         };
         std::fs::write(dir.join(name), b"stub").expect("sibling");
-        let exe = dir.join(if cfg!(windows) { "bb-cli.exe" } else { "bb-cli" });
+        let exe = dir.join(if cfg!(windows) {
+            "bb-cli.exe"
+        } else {
+            "bb-cli"
+        });
         let helper = helper_from_exe(&exe).expect("sibling helper");
         assert_eq!(helper.program, dir.join(name));
         assert!(helper.prefix.is_empty());

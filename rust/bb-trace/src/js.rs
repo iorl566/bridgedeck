@@ -117,7 +117,10 @@ impl JsValue {
     /// Property lookup; `None` when not an object or the key is absent.
     pub fn get(&self, key: &str) -> Option<&JsValue> {
         match self {
-            JsValue::Object(entries) => entries.iter().find(|(name, _)| name == key).map(|(_, value)| value),
+            JsValue::Object(entries) => entries
+                .iter()
+                .find(|(name, _)| name == key)
+                .map(|(_, value)| value),
             _ => None,
         }
     }
@@ -418,7 +421,11 @@ pub fn finite_number(value: Option<&JsValue>) -> Option<f64> {
 /// `Math.floor(Number(value) || fallback)` style helper.
 pub fn floor_or(value: Option<&JsValue>, fallback: f64) -> f64 {
     let number = js_number(value.unwrap_or(&JsValue::Undefined));
-    let chosen = if number.is_nan() || number == 0.0 { fallback } else { number };
+    let chosen = if number.is_nan() || number == 0.0 {
+        fallback
+    } else {
+        number
+    };
     chosen.floor()
 }
 
@@ -638,8 +645,9 @@ pub fn write_json_units(units: &[u16], out: &mut String) {
             0xD800..=0xDBFF => {
                 if let Some(&low) = units.get(index + 1) {
                     if (0xDC00..=0xDFFF).contains(&low) {
-                        let code =
-                            0x10000 + ((u32::from(unit) - 0xD800) << 10) + (u32::from(low) - 0xDC00);
+                        let code = 0x10000
+                            + ((u32::from(unit) - 0xD800) << 10)
+                            + (u32::from(low) - 0xDC00);
                         out.push(char::from_u32(code).unwrap_or('\u{FFFD}'));
                         index += 2;
                         continue;
@@ -785,7 +793,10 @@ mod tests {
     fn undefined_is_omitted_from_objects_and_null_in_arrays() {
         let value = JsValue::object([
             ("a", JsValue::Undefined),
-            ("b", JsValue::array([JsValue::Undefined, JsValue::Number(1.0)])),
+            (
+                "b",
+                JsValue::array([JsValue::Undefined, JsValue::Number(1.0)]),
+            ),
         ]);
         assert_eq!(to_compact(&value), r#"{"b":[null,1]}"#);
         assert_eq!(to_pretty(&value), "{\n  \"b\": [\n    null,\n    1\n  ]\n}");
@@ -842,7 +853,10 @@ mod tests {
             "1,,x"
         );
         assert_eq!(js_string(&JsValue::Number(1.5)), "1.5");
-        assert_eq!(js_string(&JsValue::object::<[(&str, JsValue); 0], &str>([])), "[object Object]");
+        assert_eq!(
+            js_string(&JsValue::object::<[(&str, JsValue); 0], &str>([])),
+            "[object Object]"
+        );
     }
 
     #[test]

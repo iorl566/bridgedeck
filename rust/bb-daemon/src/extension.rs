@@ -95,7 +95,9 @@ pub fn run(state: &DaemonState, stream: &mut TcpStream) {
                 state,
                 &format!(
                     "frame opcode={:?} fin={} len={}",
-                    frame.opcode, frame.fin, frame.payload.len()
+                    frame.opcode,
+                    frame.fin,
+                    frame.payload.len()
                 ),
             );
             if matches!(frame.opcode, OpCode::Text | OpCode::Continuation) {
@@ -244,11 +246,12 @@ fn handle_text(
         trace_ws(
             state,
             &format!(
-            "call-res len={} id={} ok={}",
-            payload.len(),
-            message.get("id").cloned().unwrap_or(Value::Null),
-            message.get("ok").cloned().unwrap_or(Value::Null)
-        ));
+                "call-res len={} id={} ok={}",
+                payload.len(),
+                message.get("id").cloned().unwrap_or(Value::Null),
+                message.get("ok").cloned().unwrap_or(Value::Null)
+            ),
+        );
     }
     match message.get("type").and_then(Value::as_str)? {
         "hello" => {
@@ -484,9 +487,7 @@ fn register_and_ack(
     let instance_id = message
         .get("instanceId")
         .and_then(Value::as_str)
-        .filter(|value| {
-            value.len() == 8 && value.chars().all(|ch| ch.is_ascii_hexdigit())
-        })
+        .filter(|value| value.len() == 8 && value.chars().all(|ch| ch.is_ascii_hexdigit()))
         .map(str::to_string)
         .unwrap_or_else(|| crate::random::random_token_hex()[..8].to_string());
     let browser = message

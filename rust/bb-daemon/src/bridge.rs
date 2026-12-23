@@ -262,9 +262,16 @@ fn pick_handle(
         return Err(no_browser());
     }
     let connected_at = |handle: &std::sync::Arc<crate::state::ExtensionHandle>| {
-        handle.info.get("connectedAt").and_then(Value::as_u64).unwrap_or(0)
+        handle
+            .info
+            .get("connectedAt")
+            .and_then(Value::as_u64)
+            .unwrap_or(0)
     };
-    if let Some(spec) = browser_spec.map(str::trim).filter(|value| !value.is_empty()) {
+    if let Some(spec) = browser_spec
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    {
         for handle in &handles {
             let info = &handle.info;
             let matches = ["instanceId", "browser", "name"].iter().any(|key| {
@@ -301,10 +308,7 @@ fn pick_handle(
     if let Some(handle) = pick_last(chrome) {
         return Ok(handle);
     }
-    Ok(sorted
-        .last()
-        .cloned()
-        .expect("handles 非空已在前面检查"))
+    Ok(sorted.last().cloned().expect("handles 非空已在前面检查"))
 }
 
 /// `session.start`：daemon 本地编排（选实例 → 扩展 `window.newAgent` / `tab.borrow` → 登记会话）。
@@ -325,17 +329,14 @@ pub fn start_session(state: &DaemonState, params: &Value) -> RpcResponse {
                             &format!("该 requestId 已被取消，不能再次启动：{token}"),
                         );
                     }
-                    if let Some(existing) = entry
-                        .pointer("/result/sessionId")
-                        .and_then(Value::as_str)
+                    if let Some(existing) =
+                        entry.pointer("/result/sessionId").and_then(Value::as_str)
                     {
                         if let Some(mut record) = state.session_record(existing) {
                             if let Some(object) = record.as_object_mut() {
                                 object.insert("reused".to_string(), Value::Bool(true));
-                                object.insert(
-                                    "requestId".to_string(),
-                                    Value::String(token.clone()),
-                                );
+                                object
+                                    .insert("requestId".to_string(), Value::String(token.clone()));
                             }
                             return RpcResponse::ok(record);
                         }
@@ -628,11 +629,14 @@ pub fn stop_session(state: &DaemonState, params: &Value, force_all: bool) -> Rpc
                     .into_iter()
                     .filter(|item| item.get("tabId").and_then(Value::as_u64) == Some(tab_id))
                     .collect();
-                if let Some(promoted) = remaining.into_iter().find(|item| {
-                    item.get("shared").and_then(Value::as_bool) == Some(true)
-                }) {
-                    if let Some(promoted_id) =
-                        promoted.get("sessionId").and_then(Value::as_str).map(str::to_string)
+                if let Some(promoted) = remaining
+                    .into_iter()
+                    .find(|item| item.get("shared").and_then(Value::as_bool) == Some(true))
+                {
+                    if let Some(promoted_id) = promoted
+                        .get("sessionId")
+                        .and_then(Value::as_str)
+                        .map(str::to_string)
                     {
                         let mut promoted_record = promoted.clone();
                         if let Some(object) = promoted_record.as_object_mut() {
@@ -695,9 +699,11 @@ pub fn rebind_session(state: &DaemonState, params: &Value) -> RpcResponse {
         .get("tab")
         .or_else(|| params.get("tabId"))
         .and_then(|value| {
-            value
-                .as_u64()
-                .or_else(|| value.as_str().and_then(|text| text.trim().parse::<u64>().ok()))
+            value.as_u64().or_else(|| {
+                value
+                    .as_str()
+                    .and_then(|text| text.trim().parse::<u64>().ok())
+            })
         })
     else {
         return RpcResponse::error(200, "E_BAD_ARG", "session.rebind 需要 --tab <tabId>");
@@ -888,9 +894,10 @@ pub fn forward(state: &DaemonState, method: &str, params: &Value) -> RpcResponse
     // 2.5) Node daemon 语义：仅会话归属方法按 session 解析出 tabId 并注入给扩展
     // （扩展不做会话管理；CLI 传 --session 时由 daemon 补 tabId）。
     let mut forward_params = params.clone();
-    if let (Some(session_id), Some(object)) =
-        (session.filter(|_| meta.owner == "session"), forward_params.as_object_mut())
-    {
+    if let (Some(session_id), Some(object)) = (
+        session.filter(|_| meta.owner == "session"),
+        forward_params.as_object_mut(),
+    ) {
         if !object.contains_key("session") && !object.contains_key("sessionId") {
             object.insert("session".to_string(), Value::String(session_id.to_string()));
         }
@@ -918,11 +925,7 @@ pub fn forward(state: &DaemonState, method: &str, params: &Value) -> RpcResponse
                 .inject_paths(&mut forward_params, session_id)
             {
                 return match error.data() {
-                    Some(data) => crate::rpc::error_with_data(
-                        error.code(),
-                        error.message(),
-                        data,
-                    ),
+                    Some(data) => crate::rpc::error_with_data(error.code(), error.message(), data),
                     None => RpcResponse::error(200, error.code(), error.message()),
                 };
             }
@@ -941,17 +944,19 @@ pub fn forward(state: &DaemonState, method: &str, params: &Value) -> RpcResponse
             | "session.stop_all"
     );
     if is_mutating(method) && !control_admin && method != "session.start" {
-        if let (Some(session_id), Some(tab_id)) = (
-            session,
-            forward_params.get("tabId").and_then(Value::as_u64),
-        ) {
+        if let (Some(session_id), Some(tab_id)) =
+            (session, forward_params.get("tabId").and_then(Value::as_u64))
+        {
             let status = state.controls().status(tab_id, session_id);
             let mode = status
                 .get("mode")
                 .and_then(Value::as_str)
                 .unwrap_or("open")
                 .to_string();
-            let holder = status.get("holder").and_then(Value::as_str).map(str::to_string);
+            let holder = status
+                .get("holder")
+                .and_then(Value::as_str)
+                .map(str::to_string);
             if mode == "exclusive" && holder.as_deref() != Some(session_id) {
                 if holder.is_some() {
                     let epoch = status.get("epoch").and_then(Value::as_u64).unwrap_or(0);
@@ -1223,10 +1228,9 @@ pub fn forward(state: &DaemonState, method: &str, params: &Value) -> RpcResponse
                 let mut result = message.get("result").cloned().unwrap_or(Value::Null);
                 // 下载成功：把浏览器落盘文件导入 staging，供 CLI `--out` 分块读取（transfer.read）。
                 if method == "download" {
-                    if let (Some(session_id), Some(filename)) = (
-                        session,
-                        result.get("filename").and_then(Value::as_str),
-                    ) {
+                    if let (Some(session_id), Some(filename)) =
+                        (session, result.get("filename").and_then(Value::as_str))
+                    {
                         if let Some(staged) = state
                             .transfer()
                             .stage_download(std::path::Path::new(filename), session_id)

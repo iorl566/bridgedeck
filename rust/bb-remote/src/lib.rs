@@ -426,7 +426,8 @@ fn decode_chunked(body: &[u8]) -> Option<Vec<u8>> {
     loop {
         let line_end = rest.windows(2).position(|window| window == b"\r\n")?;
         let size_line = String::from_utf8_lossy(&rest[..line_end]);
-        let size = usize::from_str_radix(size_line.split(';').next().unwrap_or("").trim(), 16).ok()?;
+        let size =
+            usize::from_str_radix(size_line.split(';').next().unwrap_or("").trim(), 16).ok()?;
         let after = &rest[line_end + 2..];
         if size == 0 {
             break;
@@ -707,10 +708,7 @@ mod tests {
         assert_eq!(run_cli(&[]), 2);
         assert_eq!(run_cli(&["fetch".to_string()]), 2);
         assert_eq!(
-            run_cli(&[
-                "ed25519-verify".to_string(),
-                "only-one".to_string()
-            ]),
+            run_cli(&["ed25519-verify".to_string(), "only-one".to_string()]),
             2
         );
     }
@@ -720,13 +718,15 @@ mod tests {
         // Chunked body split across chunks (including a split between the two JSON lines).
         let head = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n";
         let body = b"5\r\n{\"a\":\r\n7\r\n\"value\"\r\n1\r\n}\r\n0\r\n\r\n";
-        let (parsed_head, parsed_body) = split_http(&[head.as_bytes(), body].concat()).expect("http");
+        let (parsed_head, parsed_body) =
+            split_http(&[head.as_bytes(), body].concat()).expect("http");
         assert_eq!(
             String::from_utf8(decode_body(&parsed_head, &parsed_body)).expect("utf8"),
             "{\"a\":\"value\"}"
         );
         let fixed_head = "HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\n";
-        let (parsed_head, parsed_body) = split_http(&[fixed_head.as_bytes(), b"{}"].concat()).expect("http");
+        let (parsed_head, parsed_body) =
+            split_http(&[fixed_head.as_bytes(), b"{}"].concat()).expect("http");
         assert_eq!(
             String::from_utf8(decode_body(&parsed_head, &parsed_body)).expect("utf8"),
             "{}"

@@ -115,6 +115,7 @@ mod imp {
             lpSecurityDescriptor: ptr::null_mut(),
             bInheritHandle: if inheritable { 1 } else { 0 },
         };
+        // SAFETY: `name` is a NUL-terminated UTF-16 buffer; CreateFileW only reads it.
         let handle = unsafe {
             CreateFileW(
                 name.as_ptr(),
@@ -156,6 +157,7 @@ mod imp {
 
         // 属性列表：只允许 NUL 句柄被继承。
         let mut size = 0usize;
+        // SAFETY: a null list pointer asks Win32 only for the required buffer size.
         unsafe {
             InitializeProcThreadAttributeList(ptr::null_mut(), 1, 0, &mut size);
         }
@@ -164,6 +166,7 @@ mod imp {
         }
         let mut buffer = vec![0u8; size];
         let list = buffer.as_mut_ptr() as *mut _;
+        // SAFETY: `buffer` holds at least `size` bytes reported by the sizing call; `list` points into it.
         if unsafe { InitializeProcThreadAttributeList(list, 1, 0, &mut size) } == 0 {
             return Err(format!(
                 "初始化句柄继承列表失败：{}",
@@ -172,6 +175,7 @@ mod imp {
         }
         let attribute_guard = AttributeGuard(list);
         let mut handles: [HANDLE; 1] = [nul];
+        // SAFETY: `list` was initialized above; `handles` lives on this stack frame and is copied by the call.
         if unsafe {
             UpdateProcThreadAttribute(
                 list,
@@ -190,6 +194,7 @@ mod imp {
             ));
         }
 
+        // SAFETY: STARTUPINFOEXW is a plain-old-data Win32 struct; zeroed is a valid initial state.
         let mut startup: STARTUPINFOEXW = unsafe { std::mem::zeroed() };
         startup.StartupInfo.cb = std::mem::size_of::<STARTUPINFOEXW>() as u32;
         startup.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
@@ -198,7 +203,9 @@ mod imp {
         startup.StartupInfo.hStdError = nul;
         startup.lpAttributeList = list;
 
+        // SAFETY: PROCESS_INFORMATION is plain-old-data; zeroed is valid before CreateProcessW fills it.
         let mut process_info: PROCESS_INFORMATION = unsafe { std::mem::zeroed() };
+        // SAFETY: command/application pointers are valid NUL-terminated UTF-16; startup/process_info are initialized.
         let created = unsafe {
             CreateProcessW(
                 ptr::null(),
@@ -220,6 +227,7 @@ mod imp {
             ));
         }
         let pid = process_info.dwProcessId;
+        // SAFETY: both handles came from the successful CreateProcessW above and are closed exactly once.
         unsafe {
             CloseHandle(process_info.hThread);
             CloseHandle(process_info.hProcess);
@@ -232,6 +240,7 @@ mod imp {
     struct HandleGuard(HANDLE);
     impl Drop for HandleGuard {
         fn drop(&mut self) {
+            // SAFETY: the guard owns this valid open handle; CloseHandle tolerates a null handle.
             unsafe {
                 CloseHandle(self.0);
             }
@@ -241,6 +250,7 @@ mod imp {
     struct AttributeGuard(*mut std::ffi::c_void);
     impl Drop for AttributeGuard {
         fn drop(&mut self) {
+            // SAFETY: the list was initialized by InitializeProcThreadAttributeList and is deleted once.
             unsafe {
                 DeleteProcThreadAttributeList(self.0 as *mut _);
             }

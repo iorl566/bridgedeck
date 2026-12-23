@@ -36,13 +36,7 @@ impl Risk {
 
     fn info(self) -> (&'static str, bool, bool, bool, &'static str) {
         match self {
-            Risk::ReadOnly => (
-                "只读",
-                false,
-                false,
-                true,
-                "只读取状态，可安全重复执行。",
-            ),
+            Risk::ReadOnly => ("只读", false, false, true, "只读取状态，可安全重复执行。"),
             Risk::LocalWrite => (
                 "本地写入",
                 false,
@@ -57,13 +51,7 @@ impl Risk {
                 true,
                 "改变 daemon 的会话/控制权状态，不直接改页面；可用 session control 复核。",
             ),
-            Risk::HumanGate => (
-                "人工闸门",
-                true,
-                true,
-                false,
-                "需要人工确认后才继续。",
-            ),
+            Risk::HumanGate => ("人工闸门", true, true, false, "需要人工确认后才继续。"),
             Risk::BrowserMutation => (
                 "浏览器状态变更",
                 true,
@@ -179,10 +167,7 @@ pub fn dry_run_result(plan: &DryPlan) -> JsValue {
                 ("method", JsValue::String(method.clone())),
                 ("params", params.clone()),
                 ("description", JsValue::String(description.clone())),
-                (
-                    "target",
-                    target.clone().unwrap_or(JsValue::Null),
-                ),
+                ("target", target.clone().unwrap_or(JsValue::Null)),
                 ("risk", JsValue::String(risk.name().to_string())),
                 ("request", step_request(method, params)),
             ]),
@@ -200,10 +185,7 @@ pub fn dry_run_result(plan: &DryPlan) -> JsValue {
                     JsValue::array(paths.iter().cloned().map(JsValue::String)),
                 ),
                 ("description", JsValue::String(description.clone())),
-                (
-                    "target",
-                    target.clone().unwrap_or(JsValue::Null),
-                ),
+                ("target", target.clone().unwrap_or(JsValue::Null)),
                 ("risk", JsValue::String(risk.name().to_string())),
             ]),
         })
@@ -246,7 +228,15 @@ fn target_text(target: Option<&JsValue>) -> Option<String> {
         return Some(text.clone());
     }
     let mut bits: Vec<String> = Vec::new();
-    for key in ["kind", "sessionId", "tabId", "windowId", "url", "name", "file"] {
+    for key in [
+        "kind",
+        "sessionId",
+        "tabId",
+        "windowId",
+        "url",
+        "name",
+        "file",
+    ] {
         if let Some(value) = target.get(key) {
             if !value.is_nullish() {
                 let rendered = crate::js::js_string(value);
@@ -277,7 +267,10 @@ pub fn render_dry_run(plan: &DryPlan) -> Vec<String> {
         }
     }
     lines.push(command);
-    lines.push(format!("风险：{risk}（{label}：{advice}）", risk = risk.name()));
+    lines.push(format!(
+        "风险：{risk}（{label}：{advice}）",
+        risk = risk.name()
+    ));
     if mutates_browser {
         lines.push("注意：这是 browser_mutation 类命令，真正执行会改变浏览器状态。".to_string());
     }
@@ -423,17 +416,31 @@ mod tests {
             ..DryPlan::default()
         };
         let result = dry_run_result(&plan);
-        assert_eq!(result.get("risk").and_then(JsValue::as_str), Some("local_write"));
         assert_eq!(
-            result.get("requests").and_then(JsValue::as_array).map(|items| items.len()),
+            result.get("risk").and_then(JsValue::as_str),
+            Some("local_write")
+        );
+        assert_eq!(
+            result
+                .get("requests")
+                .and_then(JsValue::as_array)
+                .map(|items| items.len()),
             Some(0)
         );
         let steps = result.get("steps").and_then(JsValue::as_array).unwrap();
         assert_eq!(steps.len(), 2);
-        assert_eq!(steps[0].get("kind").and_then(JsValue::as_str), Some("local"));
+        assert_eq!(
+            steps[0].get("kind").and_then(JsValue::as_str),
+            Some("local")
+        );
         let lines = render_dry_run(&plan);
-        assert_eq!(lines[0], "dry-run：只做参数/目标/风险预检，不调用 daemon、不改浏览器");
-        assert!(lines.iter().any(|line| line.contains("路径：D:\\work\\viewer.html")));
+        assert_eq!(
+            lines[0],
+            "dry-run：只做参数/目标/风险预检，不调用 daemon、不改浏览器"
+        );
+        assert!(lines
+            .iter()
+            .any(|line| line.contains("路径：D:\\work\\viewer.html")));
         assert_eq!(lines.last().unwrap(), "确认无误后去掉 --dry-run 执行。");
     }
 

@@ -137,7 +137,8 @@ impl<'a> Server<'a> {
         runtime: Runtime,
     ) -> Self {
         let state = State::new(&runtime);
-        let ledger = ApprovalLedger::new(runtime.approval_audit_enabled, crate::ledger::MAX_ENTRIES);
+        let ledger =
+            ApprovalLedger::new(runtime.approval_audit_enabled, crate::ledger::MAX_ENTRIES);
         Self {
             contract,
             transport,
@@ -359,7 +360,8 @@ impl<'a> Server<'a> {
         if !finished {
             return Outcome::silent();
         }
-        let result = transport_result.and_then(|payload| self.apply_local_effect(plan.effect, payload));
+        let result =
+            transport_result.and_then(|payload| self.apply_local_effect(plan.effect, payload));
         match result {
             Ok(payload) => {
                 let elapsed = elapsed_ms(started);
@@ -440,7 +442,6 @@ impl<'a> Server<'a> {
         }
         (Some(recorded), notifications)
     }
-
 }
 
 /// 往 `tools/call` 结果的 `_meta` 里写一个字段。

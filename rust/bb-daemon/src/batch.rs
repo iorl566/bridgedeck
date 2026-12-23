@@ -229,7 +229,13 @@ impl BatchStore {
             .sum()
     }
 
-    fn quota_snapshot_of(&self, inner: &Inner, live: usize, instances: Vec<Value>, limit: usize) -> Value {
+    fn quota_snapshot_of(
+        &self,
+        inner: &Inner,
+        live: usize,
+        instances: Vec<Value>,
+        limit: usize,
+    ) -> Value {
         let reserved = Self::outstanding(inner);
         let used = live as u64 + reserved;
         let available = inner.policy.max_sessions.saturating_sub(used);
@@ -425,7 +431,11 @@ impl BatchStore {
         // 幂等：同 batchId 已存在 → 直接返回已有记录。
         if let Some(batch_id) = spec.batch_id.as_deref() {
             let inner = self.lock();
-            if let Some(existing) = inner.batches.iter().find(|item| item["batchId"] == batch_id) {
+            if let Some(existing) = inner
+                .batches
+                .iter()
+                .find(|item| item["batchId"] == batch_id)
+            {
                 let mut view = existing.clone();
                 view["reused"] = Value::Bool(true);
                 view["note"] = json!(if existing["state"] == "running" {
@@ -437,7 +447,10 @@ impl BatchStore {
             }
         }
         let at = now_ms();
-        let batch_id = spec.batch_id.clone().unwrap_or_else(|| format!("b{}-{}", at, state.pid()));
+        let batch_id = spec
+            .batch_id
+            .clone()
+            .unwrap_or_else(|| format!("b{}-{}", at, state.pid()));
         let desired = spec.desired();
         let mut record = build_record(&spec, &batch_id, &policy, at);
         let live = Self::live_sessions(state);
@@ -506,7 +519,11 @@ impl BatchStore {
             inner.counters.quota_denied += 1;
             inner.counters.completed += 1;
             let finalized = finalize_reservation(&mut inner, &batch_id, "completed");
-            if let Some(existing) = inner.batches.iter_mut().find(|item| item["batchId"] == batch_id) {
+            if let Some(existing) = inner
+                .batches
+                .iter_mut()
+                .find(|item| item["batchId"] == batch_id)
+            {
                 existing["state"] = json!("completed");
                 existing["finishedAt"] = json!(now_ms());
                 existing["durationMs"] = json!(now_ms() - at);
@@ -535,7 +552,11 @@ impl BatchStore {
         record["durationMs"] = json!((now_ms() - at).max(0));
         recompute_summary(&mut record);
         record["outcome"] = json!(classify_outcome(&record));
-        if let Some(existing) = inner.batches.iter_mut().find(|item| item["batchId"] == batch_id) {
+        if let Some(existing) = inner
+            .batches
+            .iter_mut()
+            .find(|item| item["batchId"] == batch_id)
+        {
             *existing = record.clone();
         }
         Ok(record)
@@ -571,7 +592,11 @@ impl BatchStore {
                 .cmp(&left["createdAt"].as_i64().unwrap_or(0))
         });
         let max = if limit == 0 { 20 } else { limit };
-        let batches: Vec<Value> = all.iter().take(max).map(|item| summary_view(item)).collect();
+        let batches: Vec<Value> = all
+            .iter()
+            .take(max)
+            .map(|item| summary_view(item))
+            .collect();
         let state_of = |name: &str| {
             all.iter()
                 .filter(|item| item["state"].as_str() == Some(name))
@@ -579,7 +604,11 @@ impl BatchStore {
         };
         let sum = |key: &str| -> i64 {
             all.iter()
-                .map(|item| item.pointer(&format!("/summary/{key}")).and_then(Value::as_i64).unwrap_or(0))
+                .map(|item| {
+                    item.pointer(&format!("/summary/{key}"))
+                        .and_then(Value::as_i64)
+                        .unwrap_or(0)
+                })
                 .sum()
         };
         json!({
@@ -606,10 +635,17 @@ impl BatchStore {
     /// `batch.cancel`。
     pub fn cancel(&self, batch_id: &str) -> Value {
         let mut inner = self.lock();
-        let Some(index) = inner.batches.iter().position(|item| item["batchId"] == batch_id) else {
+        let Some(index) = inner
+            .batches
+            .iter()
+            .position(|item| item["batchId"] == batch_id)
+        else {
             return json!({"ok": false, "code": "E_NOT_FOUND", "batchId": batch_id, "message": "没有这个批次"});
         };
-        let state = inner.batches[index]["state"].as_str().unwrap_or("").to_string();
+        let state = inner.batches[index]["state"]
+            .as_str()
+            .unwrap_or("")
+            .to_string();
         if state != "running" && state != "planning" {
             let outcome = inner.batches[index]["outcome"].clone();
             let state = inner.batches[index]["state"].clone();
@@ -629,7 +665,12 @@ impl BatchStore {
         recompute_summary(record);
         let cancelled_items = record["items"]
             .as_array()
-            .map(|items| items.iter().filter(|item| item["state"] == "cancelled").count())
+            .map(|items| {
+                items
+                    .iter()
+                    .filter(|item| item["state"] == "cancelled")
+                    .count()
+            })
             .unwrap_or(0);
         json!({
             "ok": true, "cancelled": true, "batchId": batch_id,
@@ -660,7 +701,11 @@ impl BatchStore {
             inner
                 .batches
                 .iter()
-                .map(|item| item.pointer(&format!("/summary/{key}")).and_then(Value::as_i64).unwrap_or(0))
+                .map(|item| {
+                    item.pointer(&format!("/summary/{key}"))
+                        .and_then(Value::as_i64)
+                        .unwrap_or(0)
+                })
                 .sum()
         };
         let at = now_ms();
@@ -920,7 +965,9 @@ fn normalize_spec(params: &Value, policy: &QuotaPolicy) -> Result<BatchSpec, Bat
         Some(value) => value.to_string().trim().to_ascii_lowercase(),
     };
     if !matches!(on_error.as_str(), "continue" | "abort" | "rollback") {
-        return Err(BatchError::bad_arg("batch.onError 需要 continue|abort|rollback"));
+        return Err(BatchError::bad_arg(
+            "batch.onError 需要 continue|abort|rollback",
+        ));
     }
     let concurrency = match object.get("concurrency") {
         None | Some(Value::Null) => policy.max_concurrent_starts,
@@ -945,13 +992,9 @@ fn normalize_spec(params: &Value, policy: &QuotaPolicy) -> Result<BatchSpec, Bat
     let max = match object.get("max") {
         None | Some(Value::Null) => None,
         Some(value) => Some(
-            to_int(value, 1, policy.max_per_batch as i64)
-                .ok_or_else(|| {
-                    BatchError::bad_arg(format!(
-                        "batch.max 需要 1..{} 的整数",
-                        policy.max_per_batch
-                    ))
-                })? as u64,
+            to_int(value, 1, policy.max_per_batch as i64).ok_or_else(|| {
+                BatchError::bad_arg(format!("batch.max 需要 1..{} 的整数", policy.max_per_batch))
+            })? as u64,
         ),
     };
     let priority = match object.get("priority") {
@@ -1266,30 +1309,28 @@ fn run_batch(
         }
         let cancelled_now = record["cancelled"] == true;
         if abort || cancelled_now {
-            if let Some(item) = record["items"]
-                .as_array_mut()
-                .and_then(|items| {
-                    items
-                        .iter_mut()
-                        .find(|item| item["index"].as_u64() == Some(item_index as u64))
-                })
-            {
+            if let Some(item) = record["items"].as_array_mut().and_then(|items| {
+                items
+                    .iter_mut()
+                    .find(|item| item["index"].as_u64() == Some(item_index as u64))
+            }) {
                 if item["state"] == "pending" {
-                    item["state"] = json!(if cancelled_now { "cancelled" } else { "skipped" });
+                    item["state"] = json!(if cancelled_now {
+                        "cancelled"
+                    } else {
+                        "skipped"
+                    });
                     item["error"] = json!({"code": "E_CANCELLED", "message": if cancelled_now { "批次已取消".to_string() } else { format!("批次按 onError={} 停止调度", spec.on_error) }});
                 }
             }
             continue;
         }
         let started = now_ms();
-        if let Some(item) = record["items"]
-            .as_array_mut()
-            .and_then(|items| {
-                items
-                    .iter_mut()
-                    .find(|item| item["index"].as_u64() == Some(item_index as u64))
-            })
-        {
+        if let Some(item) = record["items"].as_array_mut().and_then(|items| {
+            items
+                .iter_mut()
+                .find(|item| item["index"].as_u64() == Some(item_index as u64))
+        }) {
             item["state"] = json!("starting");
             item["startedAt"] = json!(started);
             item["attempts"] = json!(1);
@@ -1386,14 +1427,11 @@ fn run_batch(
             }
             record["quota"]["released"] =
                 json!(record["quota"]["released"].as_u64().unwrap_or(0) + 1);
-            if let Some(row) = record["items"]
-                .as_array_mut()
-                .and_then(|items| {
-                    items
-                        .iter_mut()
-                        .find(|item| item["index"].as_u64() == Some(item_index as u64))
-                })
-            {
+            if let Some(row) = record["items"].as_array_mut().and_then(|items| {
+                items
+                    .iter_mut()
+                    .find(|item| item["index"].as_u64() == Some(item_index as u64))
+            }) {
                 row["state"] = json!("failed");
                 row["sessionId"] = Value::Null;
                 row["navigated"] = Value::Bool(false);
@@ -1405,7 +1443,8 @@ fn run_batch(
             saw_failure = true;
             if spec.on_error == "abort" || spec.on_error == "rollback" {
                 abort = true;
-                record["abortReason"] = json!({"index": item_index, "code": code, "policy": spec.on_error});
+                record["abortReason"] =
+                    json!({"index": item_index, "code": code, "policy": spec.on_error});
             }
         } else {
             let session = session_id.unwrap_or_default();
@@ -1427,14 +1466,11 @@ fn run_batch(
             }
             record["quota"]["committed"] =
                 json!(record["quota"]["committed"].as_u64().unwrap_or(0) + 1);
-            if let Some(row) = record["items"]
-                .as_array_mut()
-                .and_then(|items| {
-                    items
-                        .iter_mut()
-                        .find(|item| item["index"].as_u64() == Some(item_index as u64))
-                })
-            {
+            if let Some(row) = record["items"].as_array_mut().and_then(|items| {
+                items
+                    .iter_mut()
+                    .find(|item| item["index"].as_u64() == Some(item_index as u64))
+            }) {
                 row["state"] = json!("succeeded");
                 row["sessionId"] = json!(session);
                 row["navigated"] = json!(navigated);
@@ -1447,7 +1483,11 @@ fn run_batch(
         record["outcome"] = json!(classify_outcome(record));
         // 中途同步进 store，`batch.status` 可看到运行中进度。
         let mut inner = store.lock();
-        if let Some(existing) = inner.batches.iter_mut().find(|item| item["batchId"] == batch_id) {
+        if let Some(existing) = inner
+            .batches
+            .iter_mut()
+            .find(|item| item["batchId"] == batch_id)
+        {
             *existing = record.clone();
         }
     }
@@ -1479,9 +1519,12 @@ fn run_batch(
                     .iter()
                     .filter(|item| item["state"] == "succeeded")
                     .filter_map(|item| {
-                        item["sessionId"]
-                            .as_str()
-                            .map(|session| (item["index"].as_u64().unwrap_or(0) as usize, session.to_string()))
+                        item["sessionId"].as_str().map(|session| {
+                            (
+                                item["index"].as_u64().unwrap_or(0) as usize,
+                                session.to_string(),
+                            )
+                        })
                     })
                     .collect()
             })
@@ -1493,14 +1536,11 @@ fn run_batch(
             let response = crate::bridge::stop_session(state, &json!({"session": session}), false);
             if response.payload.get("ok").and_then(Value::as_bool) == Some(true) {
                 stopped += 1;
-                if let Some(row) = record["items"]
-                    .as_array_mut()
-                    .and_then(|items| {
-                        items
-                            .iter_mut()
-                            .find(|item| item["index"].as_u64() == Some(*index as u64))
-                    })
-                {
+                if let Some(row) = record["items"].as_array_mut().and_then(|items| {
+                    items
+                        .iter_mut()
+                        .find(|item| item["index"].as_u64() == Some(*index as u64))
+                }) {
                     row["state"] = json!("rolled-back");
                     row["cleanup"] = json!("rolled-back");
                 }

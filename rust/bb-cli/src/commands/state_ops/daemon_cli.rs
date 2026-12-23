@@ -41,7 +41,14 @@ fn format_duration_ms(ms: f64) -> String {
     }
     let minutes = (value / 60_000.0).floor() as i64;
     let seconds = ((value % 60_000.0) / 1000.0).round() as i64;
-    format!("{minutes}m{}", if seconds > 0 { format!("{seconds}s") } else { String::new() })
+    format!(
+        "{minutes}m{}",
+        if seconds > 0 {
+            format!("{seconds}s")
+        } else {
+            String::new()
+        }
+    )
 }
 
 fn text(value: Option<&Value>) -> String {
@@ -60,14 +67,14 @@ fn number(value: Option<&Value>) -> f64 {
 }
 
 fn array<'a>(value: Option<&'a Value>) -> &'a [Value] {
-    value.and_then(Value::as_array).map(Vec::as_slice).unwrap_or(&[])
+    value
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or(&[])
 }
 
 fn state_label(entry: &Value) -> String {
-    let state = entry
-        .get("state")
-        .and_then(Value::as_str)
-        .unwrap_or("?");
+    let state = entry.get("state").and_then(Value::as_str).unwrap_or("?");
     let lock = if entry.get("replayBlocked").and_then(Value::as_bool) == Some(true) {
         " [blocked]"
     } else {
@@ -79,7 +86,10 @@ fn state_label(entry: &Value) -> String {
 fn render_ledger_restore(restore: &Value) -> Vec<String> {
     let mut lines: Vec<String> = Vec::new();
     if restore.get("exists").and_then(Value::as_bool) != Some(true) {
-        lines.push("恢复对账：没有历史快照（daemon 正常停止或 bridge daemon ledger snapshot 后生成）".to_string());
+        lines.push(
+            "恢复对账：没有历史快照（daemon 正常停止或 bridge daemon ledger snapshot 后生成）"
+                .to_string(),
+        );
         return lines;
     }
     if restore.get("ok").and_then(Value::as_bool) == Some(false) {
@@ -112,7 +122,10 @@ fn render_ledger_restore(restore: &Value) -> Vec<String> {
     let current = restore.get("current");
     lines.push(format!(
         "恢复对账：快照 {}（{} 前，digest {}）",
-        restore.get("snapshotAt").and_then(Value::as_str).unwrap_or("?"),
+        restore
+            .get("snapshotAt")
+            .and_then(Value::as_str)
+            .unwrap_or("?"),
         format_duration_ms(number(restore.get("ageMs"))),
         if restore.get("digestOk").and_then(Value::as_bool) == Some(true) {
             "ok"
@@ -134,7 +147,10 @@ fn render_ledger_restore(restore: &Value) -> Vec<String> {
             number(counts.get("stillBlocked")) as i64
         ));
         if number(counts.get("becameUnknown")) > 0.0 {
-            lines.push("  警告：新增未知意图不会被自动解锁，需显式 bridge daemon ledger reconcile".to_string());
+            lines.push(
+                "  警告：新增未知意图不会被自动解锁，需显式 bridge daemon ledger reconcile"
+                    .to_string(),
+            );
         }
     } else if number(restore.get("blocked")) > 0.0 {
         lines.push(format!(
@@ -199,8 +215,16 @@ fn render_ledger_status(result: &Value) -> String {
             .iter()
             .map(|entry| {
                 vec![
-                    entry.get("id").and_then(Value::as_str).unwrap_or("-").to_string(),
-                    entry.get("method").and_then(Value::as_str).unwrap_or("-").to_string(),
+                    entry
+                        .get("id")
+                        .and_then(Value::as_str)
+                        .unwrap_or("-")
+                        .to_string(),
+                    entry
+                        .get("method")
+                        .and_then(Value::as_str)
+                        .unwrap_or("-")
+                        .to_string(),
                     entry
                         .get("tabId")
                         .and_then(Value::as_u64)
@@ -325,7 +349,10 @@ fn render_ledger_status(result: &Value) -> String {
     if let Some(snapshot) = result.get("snapshot").filter(|value| value.is_object()) {
         lines.push(format!(
             "快照 digest：{}，pending {}",
-            snapshot.get("digest").and_then(Value::as_str).unwrap_or("-"),
+            snapshot
+                .get("digest")
+                .and_then(Value::as_str)
+                .unwrap_or("-"),
             number(snapshot.pointer("/counts/pending")) as i64
         ));
     }
@@ -335,13 +362,22 @@ fn render_ledger_status(result: &Value) -> String {
                 "对账快照已写入：{}（{}，digest {}）",
                 persisted.get("path").and_then(Value::as_str).unwrap_or("?"),
                 format_bytes(number(persisted.get("bytes")) as u64),
-                persisted.get("digest").and_then(Value::as_str).unwrap_or("-")
+                persisted
+                    .get("digest")
+                    .and_then(Value::as_str)
+                    .unwrap_or("-")
             ));
         } else {
             lines.push(format!(
                 "对账快照写入失败：{} {}",
-                persisted.get("error").and_then(Value::as_str).unwrap_or("?"),
-                persisted.get("message").and_then(Value::as_str).unwrap_or("")
+                persisted
+                    .get("error")
+                    .and_then(Value::as_str)
+                    .unwrap_or("?"),
+                persisted
+                    .get("message")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
             ));
         }
     }
@@ -361,7 +397,10 @@ fn render_ledger_snapshot(result: &Value) -> String {
         "账本快照 schema={} at={} digest={}",
         snapshot.get("schema").and_then(Value::as_u64).unwrap_or(0),
         snapshot.get("at").and_then(Value::as_str).unwrap_or("?"),
-        snapshot.get("digest").and_then(Value::as_str).unwrap_or("-")
+        snapshot
+            .get("digest")
+            .and_then(Value::as_str)
+            .unwrap_or("-")
     ));
     lines.push(format!(
         "  pending {}（unknown {}，stale {}，active {}），replayBlocked {}，tabs {}，总条目 {}",
@@ -401,7 +440,9 @@ fn render_ledger_snapshot(result: &Value) -> String {
             })
             .collect();
         lines.push(render_table(
-            &["tab", "pending", "unknown", "stale", "active", "blocked", "oldest"],
+            &[
+                "tab", "pending", "unknown", "stale", "active", "blocked", "oldest",
+            ],
             &rows,
         ));
     }
@@ -416,8 +457,14 @@ fn render_ledger_snapshot(result: &Value) -> String {
         } else {
             lines.push(format!(
                 "对账快照写入失败：{} {}",
-                persisted.get("error").and_then(Value::as_str).unwrap_or("?"),
-                persisted.get("message").and_then(Value::as_str).unwrap_or("")
+                persisted
+                    .get("error")
+                    .and_then(Value::as_str)
+                    .unwrap_or("?"),
+                persisted
+                    .get("message")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
             ));
         }
     }
@@ -439,7 +486,10 @@ fn render_ledger_reconcile(report: &Value) -> String {
                 .unwrap_or("unknown")
         );
     }
-    let requested = report.get("requested").cloned().unwrap_or_else(|| json!({}));
+    let requested = report
+        .get("requested")
+        .cloned()
+        .unwrap_or_else(|| json!({}));
     let mut lines: Vec<String> = Vec::new();
     let scope = if requested.get("all").and_then(Value::as_bool) == Some(true) {
         "全部 tab".to_string()
@@ -455,7 +505,10 @@ fn render_ledger_reconcile(report: &Value) -> String {
     };
     lines.push(format!(
         "批量和解：{scope}，结论 {}{}{}{}",
-        requested.get("outcome").and_then(Value::as_str).unwrap_or("reconciled"),
+        requested
+            .get("outcome")
+            .and_then(Value::as_str)
+            .unwrap_or("reconciled"),
         if requested.get("explicit").and_then(Value::as_bool) == Some(true) {
             "（显式）"
         } else {
@@ -544,7 +597,11 @@ fn render_transfer_status(view: &Value) -> String {
     lines.push(format!(
         "传输配额：并发 {}/{}（{}%），字节 {}/{}（{}%）",
         number(counts.get("active")) as i64,
-        quota.get("maxConcurrent").and_then(Value::as_u64).map(|value| value.to_string()).unwrap_or_else(|| "?".to_string()),
+        quota
+            .get("maxConcurrent")
+            .and_then(Value::as_u64)
+            .map(|value| value.to_string())
+            .unwrap_or_else(|| "?".to_string()),
         number(quota.get("slotsPercent")) as i64,
         format_bytes(number(bytes.get("reserved")) as u64),
         format_bytes(number(quota.get("maxTotalBytes")) as u64),
@@ -552,7 +609,11 @@ fn render_transfer_status(view: &Value) -> String {
     ));
     lines.push(format!(
         "  单会话上限 {} 个 / {}，空闲回收 {}，已完成保留 {}",
-        quota.get("maxPerSession").and_then(Value::as_u64).map(|value| value.to_string()).unwrap_or_else(|| "?".to_string()),
+        quota
+            .get("maxPerSession")
+            .and_then(Value::as_u64)
+            .map(|value| value.to_string())
+            .unwrap_or_else(|| "?".to_string()),
         format_bytes(number(quota.get("maxSessionBytes")) as u64),
         format_duration_ms(number(quota.get("idleTtlMs"))),
         format_duration_ms(number(quota.get("finishedTtlMs")))
@@ -565,12 +626,18 @@ fn render_transfer_status(view: &Value) -> String {
         number(counts.get("finished")) as i64,
         format_bytes(number(bytes.get("received")) as u64),
         if number(counters.get("quotaRejected")) > 0.0 {
-            format!("，配额拒绝 {}", number(counters.get("quotaRejected")) as i64)
+            format!(
+                "，配额拒绝 {}",
+                number(counters.get("quotaRejected")) as i64
+            )
         } else {
             String::new()
         },
         if number(counters.get("checksumFailed")) > 0.0 {
-            format!("，校验失败 {}", number(counters.get("checksumFailed")) as i64)
+            format!(
+                "，校验失败 {}",
+                number(counters.get("checksumFailed")) as i64
+            )
         } else {
             String::new()
         },
@@ -589,14 +656,20 @@ fn render_transfer_status(view: &Value) -> String {
             .take(10)
             .map(|item| {
                 vec![
-                    item.get("sessionId").and_then(Value::as_str).unwrap_or("").to_string(),
+                    item.get("sessionId")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .to_string(),
                     number(item.get("active")).to_string(),
                     format_bytes(number(item.get("reservedBytes")) as u64),
                     format_bytes(number(item.get("receivedBytes")) as u64),
                 ]
             })
             .collect();
-        lines.push(render_table(&["session", "active", "reserved", "received"], &rows));
+        lines.push(render_table(
+            &["session", "active", "reserved", "received"],
+            &rows,
+        ));
     }
     let transfers = array(view.get("transfers"));
     lines.push(String::new());
@@ -608,10 +681,19 @@ fn render_transfer_status(view: &Value) -> String {
         .iter()
         .map(|item| {
             vec![
-                item.get("transferId").and_then(Value::as_str).unwrap_or("").to_string(),
-                item.get("sessionId").and_then(Value::as_str).unwrap_or("-").to_string(),
+                item.get("transferId")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_string(),
+                item.get("sessionId")
+                    .and_then(Value::as_str)
+                    .unwrap_or("-")
+                    .to_string(),
                 truncate_text(item.get("name").and_then(Value::as_str).unwrap_or("-"), 24),
-                item.get("direction").and_then(Value::as_str).unwrap_or("upload").to_string(),
+                item.get("direction")
+                    .and_then(Value::as_str)
+                    .unwrap_or("upload")
+                    .to_string(),
                 format!("{}%", number(item.get("percent"))),
                 format!(
                     "{}/{}",
@@ -632,7 +714,16 @@ fn render_transfer_status(view: &Value) -> String {
         })
         .collect();
     lines.push(render_table(
-        &["transferId", "session", "name", "direction", "progress", "bytes", "idle", "state"],
+        &[
+            "transferId",
+            "session",
+            "name",
+            "direction",
+            "progress",
+            "bytes",
+            "idle",
+            "state",
+        ],
         &rows,
     ));
     if view.get("truncated").and_then(Value::as_bool) == Some(true) {
@@ -649,16 +740,35 @@ fn render_queue_status(view: &Value) -> String {
     let fairness = view.get("fairness").cloned().unwrap_or_else(|| json!({}));
     lines.push(format!(
         "命令队列：容量 {}，上限 全局执行 {} / 会话执行 {} / 会话排队 {}",
-        view.get("capacity").and_then(Value::as_u64).map(|value| value.to_string()).unwrap_or_else(|| "?".to_string()),
-        limits.get("maxInflight").and_then(Value::as_u64).map(|value| value.to_string()).unwrap_or_else(|| "?".to_string()),
-        limits.get("maxInflightPerSession").and_then(Value::as_u64).map(|value| value.to_string()).unwrap_or_else(|| "?".to_string()),
-        limits.get("maxPendingPerSession").and_then(Value::as_u64).map(|value| value.to_string()).unwrap_or_else(|| "?".to_string())
+        view.get("capacity")
+            .and_then(Value::as_u64)
+            .map(|value| value.to_string())
+            .unwrap_or_else(|| "?".to_string()),
+        limits
+            .get("maxInflight")
+            .and_then(Value::as_u64)
+            .map(|value| value.to_string())
+            .unwrap_or_else(|| "?".to_string()),
+        limits
+            .get("maxInflightPerSession")
+            .and_then(Value::as_u64)
+            .map(|value| value.to_string())
+            .unwrap_or_else(|| "?".to_string()),
+        limits
+            .get("maxPendingPerSession")
+            .and_then(Value::as_u64)
+            .map(|value| value.to_string())
+            .unwrap_or_else(|| "?".to_string())
     ));
     lines.push(format!(
         "  排队 {}，执行中 {}/{}（峰值 {}），累计 {}（完成 {}，失败 {}，拒绝 {}）",
         number(totals.get("pending")) as i64,
         number(inflight.get("current")) as i64,
-        inflight.get("limit").and_then(Value::as_u64).map(|value| value.to_string()).unwrap_or_else(|| "?".to_string()),
+        inflight
+            .get("limit")
+            .and_then(Value::as_u64)
+            .map(|value| value.to_string())
+            .unwrap_or_else(|| "?".to_string()),
         number(inflight.get("peak")) as i64,
         number(totals.get("dispatch")) as i64,
         number(totals.get("completed")) as i64,
@@ -667,7 +777,10 @@ fn render_queue_status(view: &Value) -> String {
     ));
     lines.push(format!(
         "  公平性：{}，Jain {}，最长连续 {}，最长排队 {}",
-        fairness.get("strategy").and_then(Value::as_str).unwrap_or("?"),
+        fairness
+            .get("strategy")
+            .and_then(Value::as_str)
+            .unwrap_or("?"),
         fairness
             .get("jainIndex")
             .and_then(Value::as_f64)
@@ -701,7 +814,10 @@ fn render_queue_status(view: &Value) -> String {
                 let wait = item.get("wait");
                 let tab_wait = item.get("tabWait");
                 vec![
-                    item.get("sessionId").and_then(Value::as_str).unwrap_or("").to_string(),
+                    item.get("sessionId")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .to_string(),
                     number(item.get("pending")).to_string(),
                     number(item.get("inflight")).to_string(),
                     format!(
@@ -709,7 +825,10 @@ fn render_queue_status(view: &Value) -> String {
                         number(wait.and_then(|value| value.get("p50Ms"))) as i64,
                         number(wait.and_then(|value| value.get("p95Ms"))) as i64
                     ),
-                    format!("{}ms", number(tab_wait.and_then(|value| value.get("p95Ms"))) as i64),
+                    format!(
+                        "{}ms",
+                        number(tab_wait.and_then(|value| value.get("p95Ms"))) as i64
+                    ),
                     number(item.get("completed")).to_string(),
                     format!("{}%", number(item.get("completedSharePercent"))),
                     number(item.get("rejected")).to_string(),
@@ -717,7 +836,16 @@ fn render_queue_status(view: &Value) -> String {
             })
             .collect();
         lines.push(render_table(
-            &["session", "pending", "inflight", "wait p50/p95", "tabWait p95", "completed", "share", "rejected"],
+            &[
+                "session",
+                "pending",
+                "inflight",
+                "wait p50/p95",
+                "tabWait p95",
+                "completed",
+                "share",
+                "rejected",
+            ],
             &rows,
         ));
     }
@@ -730,8 +858,14 @@ fn render_queue_status(view: &Value) -> String {
             .take(10)
             .map(|tab| {
                 vec![
-                    tab.get("tabKey").and_then(Value::as_str).unwrap_or("").to_string(),
-                    tab.get("holder").and_then(Value::as_str).unwrap_or("-").to_string(),
+                    tab.get("tabKey")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .to_string(),
+                    tab.get("holder")
+                        .and_then(Value::as_str)
+                        .unwrap_or("-")
+                        .to_string(),
                     number(tab.get("queued")).to_string(),
                     number(tab.get("served")).to_string(),
                     number(tab.get("maxConsecutive")).to_string(),
@@ -744,7 +878,15 @@ fn render_queue_status(view: &Value) -> String {
             })
             .collect();
         lines.push(render_table(
-            &["tab", "holder", "queued", "served", "maxSeq", "longestWait", "fairness"],
+            &[
+                "tab",
+                "holder",
+                "queued",
+                "served",
+                "maxSeq",
+                "longestWait",
+                "fairness",
+            ],
             &rows,
         ));
     }
@@ -822,12 +964,7 @@ fn emit_failure(args: &Args, body: &Value) {
     }
 }
 
-fn rpc_or_exit(
-    args: &Args,
-    method: &str,
-    params: &Value,
-    timeout: u64,
-) -> Result<Value, i32> {
+fn rpc_or_exit(args: &Args, method: &str, params: &Value, timeout: u64) -> Result<Value, i32> {
     match crate::rpc::call(method, params, timeout) {
         Ok(body) => {
             if body.get("ok").and_then(Value::as_bool) == Some(true) {
@@ -896,7 +1033,10 @@ pub fn ledger(args: &Args) -> Result<i32, ArgError> {
                 Err(code) => return Ok(code),
             };
             if !emit_json(args, &body) {
-                print_if(args, render_ledger_status(body.get("result").unwrap_or(&Value::Null)));
+                print_if(
+                    args,
+                    render_ledger_status(body.get("result").unwrap_or(&Value::Null)),
+                );
             }
             Ok(0)
         }
@@ -917,7 +1057,8 @@ pub fn ledger(args: &Args) -> Result<i32, ArgError> {
                     .pointer("/result/snapshot")
                     .cloned()
                     .unwrap_or_else(|| body.get("result").cloned().unwrap_or(Value::Null));
-                let text = serde_json::to_string_pretty(&payload).unwrap_or_else(|_| "null".to_string());
+                let text =
+                    serde_json::to_string_pretty(&payload).unwrap_or_else(|_| "null".to_string());
                 let result = (|| -> std::io::Result<()> {
                     if let Some(parent) = target.parent() {
                         if !parent.as_os_str().is_empty() {
@@ -947,7 +1088,10 @@ pub fn ledger(args: &Args) -> Result<i32, ArgError> {
                 }
             }
             if !emit_json(args, &body) {
-                print_if(args, render_ledger_snapshot(body.get("result").unwrap_or(&Value::Null)));
+                print_if(
+                    args,
+                    render_ledger_snapshot(body.get("result").unwrap_or(&Value::Null)),
+                );
                 if let Some((path, bytes)) = &local {
                     print_if(args, format!("本地副本：{path}（{bytes} 字节）"));
                 }
@@ -961,7 +1105,10 @@ pub fn ledger(args: &Args) -> Result<i32, ArgError> {
                 Err(code) => return Ok(code),
             };
             if !emit_json(args, &body) {
-                print_if(args, render_ledger_snapshot(body.get("result").unwrap_or(&Value::Null)));
+                print_if(
+                    args,
+                    render_ledger_snapshot(body.get("result").unwrap_or(&Value::Null)),
+                );
             }
             Ok(0)
         }
@@ -981,11 +1128,15 @@ pub fn ledger(args: &Args) -> Result<i32, ArgError> {
             } else {
                 let raw = tab_raw.unwrap_or_default();
                 let trimmed = raw.trim();
-                let tab_id: u64 = trimmed.parse().ok().filter(|_| {
-                    !trimmed.is_empty() && trimmed.chars().all(|ch| ch.is_ascii_digit())
-                }).ok_or_else(|| {
-                    ArgError::new(format!("tabId 必须是 >= 0 的整数，收到 \"{trimmed}\""))
-                })?;
+                let tab_id: u64 = trimmed
+                    .parse()
+                    .ok()
+                    .filter(|_| {
+                        !trimmed.is_empty() && trimmed.chars().all(|ch| ch.is_ascii_digit())
+                    })
+                    .ok_or_else(|| {
+                        ArgError::new(format!("tabId 必须是 >= 0 的整数，收到 \"{trimmed}\""))
+                    })?;
                 params.insert("tabId".to_string(), json!(tab_id));
             }
             let outcome = ledger_outcome(args)?;
@@ -1000,13 +1151,18 @@ pub fn ledger(args: &Args) -> Result<i32, ArgError> {
                 Err(code) => return Ok(code),
             };
             if !emit_json(args, &body) {
-                print_if(args, render_ledger_reconcile(body.get("result").unwrap_or(&Value::Null)));
+                print_if(
+                    args,
+                    render_ledger_reconcile(body.get("result").unwrap_or(&Value::Null)),
+                );
             }
-            Ok(if body.pointer("/result/ok").and_then(Value::as_bool) == Some(false) {
-                1
-            } else {
-                0
-            })
+            Ok(
+                if body.pointer("/result/ok").and_then(Value::as_bool) == Some(false) {
+                    1
+                } else {
+                    0
+                },
+            )
         }
         _ => Err(ArgError::new(LEDGER_USAGE)),
     }
@@ -1024,9 +1180,7 @@ pub fn transfer(args: &Args) -> Result<i32, ArgError> {
     if !emit_json(args, &body) {
         print_if(
             args,
-            render_transfer_status(
-                body.pointer("/result/transfers").unwrap_or(&Value::Null),
-            ),
+            render_transfer_status(body.pointer("/result/transfers").unwrap_or(&Value::Null)),
         );
     }
     Ok(0)
@@ -1088,7 +1242,11 @@ pub fn render_status_views(result: &Value) -> String {
         let body = match *view {
             "ledger" => format!(
                 "pending {}，WAL {}/{}，fsync {}",
-                value.pointer("/pending").and_then(Value::as_array).map(Vec::len).unwrap_or(0),
+                value
+                    .pointer("/pending")
+                    .and_then(Value::as_array)
+                    .map(Vec::len)
+                    .unwrap_or(0),
                 number(value.pointer("/wal/parsed")) as i64,
                 number(value.pointer("/wal/lines")) as i64,
                 if value.pointer("/durability/fsync").and_then(Value::as_bool) == Some(true) {
@@ -1195,13 +1353,18 @@ pub fn doctor(args: &Args) -> Result<i32, ArgError> {
         Ok(body) => body,
         Err(code) => return Ok(code),
     };
-    let report = body.pointer("/result/doctor").cloned().unwrap_or_else(|| json!({}));
+    let report = body
+        .pointer("/result/doctor")
+        .cloned()
+        .unwrap_or_else(|| json!({}));
     if !emit_json(args, &body) {
         print_if(args, render_doctor_report(&report));
     }
-    Ok(if report.get("status").and_then(Value::as_str) == Some("fail") {
-        1
-    } else {
-        0
-    })
+    Ok(
+        if report.get("status").and_then(Value::as_str) == Some("fail") {
+            1
+        } else {
+            0
+        },
+    )
 }

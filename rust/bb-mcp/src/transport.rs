@@ -148,7 +148,9 @@ fn parse_rpc_response(raw: &[u8]) -> Result<Value, Failure> {
         .unwrap_or(false);
     let body = if chunked {
         decode_chunked(body_raw)?
-    } else if let Some(length) = header("content-length").and_then(|value| value.parse::<usize>().ok()) {
+    } else if let Some(length) =
+        header("content-length").and_then(|value| value.parse::<usize>().ok())
+    {
         body_raw[..body_raw.len().min(length)].to_vec()
     } else {
         body_raw.to_vec()
@@ -160,8 +162,7 @@ fn parse_rpc_response(raw: &[u8]) -> Result<Value, Failure> {
         ));
     }
     let text = String::from_utf8_lossy(&body);
-    serde_json::from_str(&text)
-        .map_err(|_| Failure::new("E_DAEMON", "daemon 响应不是 JSON"))
+    serde_json::from_str(&text).map_err(|_| Failure::new("E_DAEMON", "daemon 响应不是 JSON"))
 }
 
 /// 解 `Transfer-Encoding: chunked`（`<hex>[;ext]\r\n<data>\r\n...0\r\n`）。
@@ -173,9 +174,8 @@ fn decode_chunked(mut data: &[u8]) -> Result<Vec<u8>, Failure> {
         };
         let line = String::from_utf8_lossy(&data[..line_end]).to_string();
         let size_text = line.split(';').next().unwrap_or("").trim();
-        let size = usize::from_str_radix(size_text, 16).map_err(|_| {
-            Failure::new("E_DAEMON", format!("chunked 响应长度非法：{size_text}"))
-        })?;
+        let size = usize::from_str_radix(size_text, 16)
+            .map_err(|_| Failure::new("E_DAEMON", format!("chunked 响应长度非法：{size_text}")))?;
         data = &data[line_end + 2..];
         if size == 0 {
             break;
@@ -204,9 +204,7 @@ fn read_daemon_info(home: &Path) -> Result<bb_client::DaemonInfo, Failure> {
     let path = discovery::daemon_json_path(home);
     let text = std::fs::read(&path)
         .map_err(|_| daemon_failure(&path))
-        .and_then(|bytes| {
-            String::from_utf8(bytes).map_err(|_| daemon_failure(&path))
-        })
+        .and_then(|bytes| String::from_utf8(bytes).map_err(|_| daemon_failure(&path)))
         .and_then(|text| serde_json::from_str::<Value>(&text).map_err(|_| daemon_failure(&path)))?;
     let mut root = text;
     let Some(object) = root.as_object_mut() else {

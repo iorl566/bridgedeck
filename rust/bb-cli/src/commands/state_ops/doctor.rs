@@ -40,7 +40,11 @@ fn node_version() -> String {
             candidates.push(dir.join(if cfg!(windows) { "node.exe" } else { "node" }));
         }
     }
-    candidates.push(PathBuf::from(if cfg!(windows) { "node.exe" } else { "node" }));
+    candidates.push(PathBuf::from(if cfg!(windows) {
+        "node.exe"
+    } else {
+        "node"
+    }));
     for candidate in candidates {
         if let Ok(output) = std::process::Command::new(&candidate)
             .arg("--version")
@@ -69,7 +73,11 @@ fn repo_root() -> Option<PathBuf> {
             current = dir.parent().map(Path::to_path_buf);
         }
     }
-    candidates.push(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join(".."));
+    candidates.push(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join(".."),
+    );
     candidates
         .into_iter()
         .find(|dir| dir.join("package.json").is_file() && dir.join("extension").is_dir())
@@ -181,7 +189,11 @@ pub(crate) fn run(args: &Args, home: &Path) -> Result<i32, ArgError> {
     if let Ok(available) = fs2::available_space(home) {
         add(
             &mut checks,
-            if available > 50 * 1024 * 1024 { "ok" } else { "warn" },
+            if available > 50 * 1024 * 1024 {
+                "ok"
+            } else {
+                "warn"
+            },
             "disk",
             format!("BB_HOME 可用 {}", format_bytes(available)),
         );
@@ -192,11 +204,22 @@ pub(crate) fn run(args: &Args, home: &Path) -> Result<i32, ArgError> {
         let package_version = std::fs::read_to_string(root.join("package.json"))
             .ok()
             .and_then(|text| serde_json::from_str::<Value>(&text).ok())
-            .and_then(|value| value.get("version").and_then(Value::as_str).map(str::to_string));
-        let manifest_version = std::fs::read_to_string(root.join("extension").join("manifest.json"))
-            .ok()
-            .and_then(|text| serde_json::from_str::<Value>(&text).ok())
-            .and_then(|value| value.get("version").and_then(Value::as_str).map(str::to_string));
+            .and_then(|value| {
+                value
+                    .get("version")
+                    .and_then(Value::as_str)
+                    .map(str::to_string)
+            });
+        let manifest_version =
+            std::fs::read_to_string(root.join("extension").join("manifest.json"))
+                .ok()
+                .and_then(|text| serde_json::from_str::<Value>(&text).ok())
+                .and_then(|value| {
+                    value
+                        .get("version")
+                        .and_then(Value::as_str)
+                        .map(str::to_string)
+                });
         match (package_version, manifest_version) {
             (Some(package), Some(extension)) => {
                 let same = package == extension;
@@ -222,7 +245,12 @@ pub(crate) fn run(args: &Args, home: &Path) -> Result<i32, ArgError> {
             ),
         }
     } else {
-        add(&mut checks, "warn", "install", "读取 package/manifest 失败：未找到仓库/扩展目录");
+        add(
+            &mut checks,
+            "warn",
+            "install",
+            "读取 package/manifest 失败：未找到仓库/扩展目录",
+        );
     }
 
     // 3b) 安装布局：单文件 / 旧多文件 / 旧便携布局，以及迁移提示。
@@ -233,7 +261,12 @@ pub(crate) fn run(args: &Args, home: &Path) -> Result<i32, ArgError> {
 
     // 4) TLS 证书状态（只提示）。
     if home.join("tls").join("cert.pfx").exists() {
-        add(&mut checks, "ok", "tls", "cert.pfx 存在（BB_TLS=1 可用 WSS）");
+        add(
+            &mut checks,
+            "ok",
+            "tls",
+            "cert.pfx 存在（BB_TLS=1 可用 WSS）",
+        );
     } else {
         add(
             &mut checks,
@@ -248,12 +281,25 @@ pub(crate) fn run(args: &Args, home: &Path) -> Result<i32, ArgError> {
     if tail.is_empty() {
         add(&mut checks, "ok", "log-errors", "无日志（尚未写入）");
     } else {
-        let recent: Vec<&String> = tail.iter().rev().take(200).collect::<Vec<_>>().into_iter().rev().collect();
-        let bad: Vec<&&String> = recent.iter().filter(|line| looks_like_error(line)).collect();
+        let recent: Vec<&String> = tail
+            .iter()
+            .rev()
+            .take(200)
+            .collect::<Vec<_>>()
+            .into_iter()
+            .rev()
+            .collect();
+        let bad: Vec<&&String> = recent
+            .iter()
+            .filter(|line| looks_like_error(line))
+            .collect();
         if bad.is_empty() {
             add(&mut checks, "ok", "log-errors", "最近 200 行无错误");
         } else {
-            let last = bad.last().map(|line| line.chars().take(120).collect::<String>()).unwrap_or_default();
+            let last = bad
+                .last()
+                .map(|line| line.chars().take(120).collect::<String>())
+                .unwrap_or_default();
             add(
                 &mut checks,
                 "warn",
@@ -302,9 +348,19 @@ pub(crate) fn run(args: &Args, home: &Path) -> Result<i32, ArgError> {
         }
         browsers_count = health.get("browsers").and_then(Value::as_u64).unwrap_or(0);
         if browsers_count > 0 {
-            add(&mut checks, "ok", "browsers", format!("{browsers_count} 个已连接"));
+            add(
+                &mut checks,
+                "ok",
+                "browsers",
+                format!("{browsers_count} 个已连接"),
+            );
         } else {
-            add(&mut checks, "warn", "browsers", "0 个已连接（在浏览器里启用扩展）");
+            add(
+                &mut checks,
+                "warn",
+                "browsers",
+                "0 个已连接（在浏览器里启用扩展）",
+            );
         }
         let sessions = health.get("sessions").and_then(Value::as_u64).unwrap_or(0);
         add(&mut checks, "ok", "sessions", format!("{sessions} 个活动"));
@@ -322,7 +378,12 @@ pub(crate) fn run(args: &Args, home: &Path) -> Result<i32, ArgError> {
         }
     } else {
         hard_ok = false;
-        add(&mut checks, "fail", "daemon", "未运行（运行 bridge daemon start）");
+        add(
+            &mut checks,
+            "fail",
+            "daemon",
+            "未运行（运行 bridge daemon start）",
+        );
     }
 
     // 7) 扩展安装与 UI 自检。
@@ -359,7 +420,9 @@ pub(crate) fn run(args: &Args, home: &Path) -> Result<i32, ArgError> {
             Ok(body) => {
                 hard_ok = false;
                 let text = serde_json::to_string(
-                    body.get("result").or_else(|| body.get("error")).unwrap_or(&Value::Null),
+                    body.get("result")
+                        .or_else(|| body.get("error"))
+                        .unwrap_or(&Value::Null),
                 )
                 .unwrap_or_default();
                 add(
@@ -396,12 +459,23 @@ pub(crate) fn run(args: &Args, home: &Path) -> Result<i32, ArgError> {
                 versions.sort();
                 versions.dedup();
                 let cli_version = env!("CARGO_PKG_VERSION");
-                let mismatched: Vec<&String> =
-                    versions.iter().filter(|version| version.as_str() != cli_version).collect();
+                let mismatched: Vec<&String> = versions
+                    .iter()
+                    .filter(|version| version.as_str() != cli_version)
+                    .collect();
                 if versions.is_empty() {
-                    add(&mut checks, "ok", "version-skew", "无已连接扩展，跳过版本比对");
+                    add(
+                        &mut checks,
+                        "ok",
+                        "version-skew",
+                        "无已连接扩展，跳过版本比对",
+                    );
                 } else if !mismatched.is_empty() {
-                    let joined = mismatched.iter().map(|value| value.as_str()).collect::<Vec<_>>().join("/");
+                    let joined = mismatched
+                        .iter()
+                        .map(|value| value.as_str())
+                        .collect::<Vec<_>>()
+                        .join("/");
                     add(
                         &mut checks,
                         "warn",
@@ -417,7 +491,12 @@ pub(crate) fn run(args: &Args, home: &Path) -> Result<i32, ArgError> {
                     );
                 }
             }
-            Err(_) => add(&mut checks, "warn", "version-skew", "读取扩展版本失败（daemon 未响应？）"),
+            Err(_) => add(
+                &mut checks,
+                "warn",
+                "version-skew",
+                "读取扩展版本失败（daemon 未响应？）",
+            ),
         }
     }
 
@@ -523,7 +602,12 @@ pub(crate) fn run(args: &Args, home: &Path) -> Result<i32, ArgError> {
             };
             let detail = area_rows
                 .iter()
-                .map(|item| item.get("detail").and_then(Value::as_str).unwrap_or("").to_string())
+                .map(|item| {
+                    item.get("detail")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .to_string()
+                })
                 .collect::<Vec<_>>()
                 .join("；");
             add(&mut checks, status, name, detail);

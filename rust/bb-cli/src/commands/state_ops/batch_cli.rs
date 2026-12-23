@@ -26,7 +26,8 @@ const ON_ERROR: [&str; 3] = ["continue", "abort", "rollback"];
 const SCHEMA_DATA: &str = include_str!("batch-schemas.json");
 
 fn schema_data() -> Value {
-    serde_json::from_str(SCHEMA_DATA).unwrap_or_else(|_| json!({"list": [], "table": [], "schemas": {}}))
+    serde_json::from_str(SCHEMA_DATA)
+        .unwrap_or_else(|_| json!({"list": [], "table": [], "schemas": {}}))
 }
 
 fn positive_int(args: &Args, name: &str, min: i64, max: i64) -> Result<Option<i64>, ArgError> {
@@ -35,15 +36,11 @@ fn positive_int(args: &Args, name: &str, min: i64, max: i64) -> Result<Option<i6
     };
     let text = raw.trim();
     if text.is_empty() || !text.chars().all(|ch| ch.is_ascii_digit()) {
-        return Err(ArgError::new(format!(
-            "--{name} 需要整数，收到 \"{text}\""
-        )));
+        return Err(ArgError::new(format!("--{name} 需要整数，收到 \"{text}\"")));
     }
     let value_large = text.parse::<i64>().unwrap_or(i64::MAX);
     if value_large < min || value_large > max {
-        return Err(ArgError::new(format!(
-            "--{name} 需要在 {min}..{max} 之间"
-        )));
+        return Err(ArgError::new(format!("--{name} 需要在 {min}..{max} 之间")));
     }
     Ok(Some(value_large))
 }
@@ -93,7 +90,11 @@ fn parse_items_flag(raw: &str) -> Result<Vec<Value>, ArgError> {
     }
 }
 
-fn merge_spec_document(document: &Value, items: &mut Vec<Value>, params: &mut serde_json::Map<String, Value>) -> Result<(), ArgError> {
+fn merge_spec_document(
+    document: &Value,
+    items: &mut Vec<Value>,
+    params: &mut serde_json::Map<String, Value>,
+) -> Result<(), ArgError> {
     if let Some(array) = document.as_array() {
         for (index, item) in array.iter().enumerate() {
             items.push(normalize_item(item, index)?);
@@ -277,7 +278,12 @@ fn batch_items_table(items: &[Value], limit: usize) -> String {
 }
 
 fn render_batch_report(report: &Value, items_limit: usize) -> String {
-    if report.get("batchId").and_then(Value::as_str).unwrap_or("").is_empty() {
+    if report
+        .get("batchId")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .is_empty()
+    {
         return "（空批次报告）".to_string();
     }
     let summary = report.get("summary").cloned().unwrap_or_else(|| json!({}));
@@ -320,7 +326,11 @@ fn render_batch_report(report: &Value, items_limit: usize) -> String {
             format!(
                 "onError={}，并发 {}，重试上限 {}",
                 report.get("onError").and_then(Value::as_str).unwrap_or("?"),
-                report.get("concurrency").and_then(Value::as_u64).map(|value| value.to_string()).unwrap_or_else(|| "?".to_string()),
+                report
+                    .get("concurrency")
+                    .and_then(Value::as_u64)
+                    .map(|value| value.to_string())
+                    .unwrap_or_else(|| "?".to_string()),
                 num(report.get("retries")) as i64
             ),
         ),
@@ -348,7 +358,11 @@ fn render_batch_report(report: &Value, items_limit: usize) -> String {
             ),
         ),
     ]));
-    let warnings = report.get("warnings").and_then(Value::as_array).cloned().unwrap_or_default();
+    let warnings = report
+        .get("warnings")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
     if !warnings.is_empty() {
         lines.push(String::new());
         lines.push("警告：".to_string());
@@ -356,7 +370,10 @@ fn render_batch_report(report: &Value, items_limit: usize) -> String {
             lines.push(format!("  - {}", s(Some(&warning))));
         }
     }
-    if let Some(rollback) = report.get("rollback").filter(|value| value.get("requested") == Some(&Value::Bool(true))) {
+    if let Some(rollback) = report
+        .get("rollback")
+        .filter(|value| value.get("requested") == Some(&Value::Bool(true)))
+    {
         let errors = rollback
             .get("errors")
             .and_then(Value::as_array)
@@ -374,10 +391,18 @@ fn render_batch_report(report: &Value, items_limit: usize) -> String {
             num(rollback.get("attempted")) as i64,
             num(rollback.get("stopped")) as i64,
             num(rollback.get("failed")) as i64,
-            if errors.is_empty() { String::new() } else { format!("（{errors}）") }
+            if errors.is_empty() {
+                String::new()
+            } else {
+                format!("（{errors}）")
+            }
         ));
     }
-    let items = report.get("items").and_then(Value::as_array).cloned().unwrap_or_default();
+    let items = report
+        .get("items")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
     lines.push(String::new());
     lines.push("条目：".to_string());
     lines.push(batch_items_table(&items, items_limit));
@@ -437,7 +462,10 @@ fn render_batch_plan(plan: &Value, items_limit: usize) -> String {
             format!(
                 "onError={}，并发 {}，重试上限 {}",
                 spec.get("onError").and_then(Value::as_str).unwrap_or("?"),
-                spec.get("concurrency").and_then(Value::as_u64).map(|value| value.to_string()).unwrap_or_else(|| "?".to_string()),
+                spec.get("concurrency")
+                    .and_then(Value::as_u64)
+                    .map(|value| value.to_string())
+                    .unwrap_or_else(|| "?".to_string()),
                 num(spec.get("retries")) as i64
             ),
         ),
@@ -450,7 +478,11 @@ fn render_batch_plan(plan: &Value, items_limit: usize) -> String {
             ),
         ),
     ]));
-    let warnings = plan.get("warnings").and_then(Value::as_array).cloned().unwrap_or_default();
+    let warnings = plan
+        .get("warnings")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
     if !warnings.is_empty() {
         lines.push(String::new());
         lines.push("警告：".to_string());
@@ -458,7 +490,11 @@ fn render_batch_plan(plan: &Value, items_limit: usize) -> String {
             lines.push(format!("  - {}", s(Some(&warning))));
         }
     }
-    let items = plan.get("items").and_then(Value::as_array).cloned().unwrap_or_default();
+    let items = plan
+        .get("items")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
     let rows: Vec<Vec<String>> = items
         .iter()
         .map(|item| {
@@ -503,7 +539,11 @@ fn list_time(value: Option<&Value>) -> String {
 }
 
 fn render_batch_list(list: &Value, limit: usize) -> String {
-    let batches = list.get("batches").and_then(Value::as_array).cloned().unwrap_or_default();
+    let batches = list
+        .get("batches")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
     let totals = list.get("totals").cloned().unwrap_or_else(|| json!({}));
     let mut lines: Vec<String> = Vec::new();
     lines.push(format!(
@@ -607,7 +647,11 @@ fn render_quota(snapshot: &Value) -> String {
             format_millis(num(policy.get("reservationTtlMs"))),
         ),
     ]));
-    let instances = snapshot.get("instances").and_then(Value::as_array).cloned().unwrap_or_default();
+    let instances = snapshot
+        .get("instances")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
     if !instances.is_empty() {
         lines.push(String::new());
         lines.push("按实例：".to_string());
@@ -622,7 +666,11 @@ fn render_quota(snapshot: &Value) -> String {
             0,
         ));
     }
-    let batches = snapshot.get("batches").and_then(Value::as_array).cloned().unwrap_or_default();
+    let batches = snapshot
+        .get("batches")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
     lines.push(String::new());
     if batches.is_empty() {
         lines.push("（没有配额预约）".to_string());
@@ -764,17 +812,31 @@ pub fn run(args: &Args) -> Result<i32, ArgError> {
                 Err(code) => return Ok(code),
             };
             if args.flags.enabled("strict") {
-                if let Some(code) = strict_check(args, "bb.session-batch-plan/1", body.get("result").unwrap_or(&Value::Null)) {
+                if let Some(code) = strict_check(
+                    args,
+                    "bb.session-batch-plan/1",
+                    body.get("result").unwrap_or(&Value::Null),
+                ) {
                     return Ok(code);
                 }
             }
             if args.json {
                 emit(args, &body);
             } else {
-                print(args, render_batch_plan(body.get("result").unwrap_or(&Value::Null), 50));
-                let on_error = params.get("onError").and_then(Value::as_str).unwrap_or("continue");
+                print(
+                    args,
+                    render_batch_plan(body.get("result").unwrap_or(&Value::Null), 50),
+                );
+                let on_error = params
+                    .get("onError")
+                    .and_then(Value::as_str)
+                    .unwrap_or("continue");
                 if on_error == "rollback" || on_error == "abort" {
-                    print(args, "（dry-run 不修改 daemon；实际启动请去掉 --dry-run 或使用 batch start）".to_string());
+                    print(
+                        args,
+                        "（dry-run 不修改 daemon；实际启动请去掉 --dry-run 或使用 batch start）"
+                            .to_string(),
+                    );
                 }
             }
             Ok(0)
@@ -788,7 +850,8 @@ pub fn run(args: &Args) -> Result<i32, ArgError> {
             let result = body.get("result").cloned().unwrap_or_else(|| json!({}));
             if args.flags.enabled("strict") {
                 let schema = if result.get("dryRun").and_then(Value::as_bool) == Some(true)
-                    || result.get("kind").and_then(Value::as_str) == Some("bridge/session-batch-plan")
+                    || result.get("kind").and_then(Value::as_str)
+                        == Some("bridge/session-batch-plan")
                 {
                     "bb.session-batch-plan/1"
                 } else {
@@ -833,12 +896,15 @@ pub fn run(args: &Args) -> Result<i32, ArgError> {
                 }
             };
             if !args.json && code != 0 {
-                eprintln!("（{}；明细见 result.items）", match code {
-                    3 => "部分成功",
-                    4 => "配额拒绝",
-                    5 => "取消或回滚",
-                    _ => "批处理失败",
-                });
+                eprintln!(
+                    "（{}；明细见 result.items）",
+                    match code {
+                        3 => "部分成功",
+                        4 => "配额拒绝",
+                        5 => "取消或回滚",
+                        _ => "批处理失败",
+                    }
+                );
             }
             Ok(code)
         }
@@ -852,19 +918,27 @@ pub fn run(args: &Args) -> Result<i32, ArgError> {
             if batch_id.is_empty() {
                 return list(args, timeout);
             }
-            let body = match rpc_or_exit(args, "batch.status", &json!({"batchId": batch_id}), timeout) {
-                Ok(body) => body,
-                Err(code) => return Ok(code),
-            };
+            let body =
+                match rpc_or_exit(args, "batch.status", &json!({"batchId": batch_id}), timeout) {
+                    Ok(body) => body,
+                    Err(code) => return Ok(code),
+                };
             if args.flags.enabled("strict") {
-                if let Some(code) = strict_check(args, "bb.session-batch/1", body.get("result").unwrap_or(&Value::Null)) {
+                if let Some(code) = strict_check(
+                    args,
+                    "bb.session-batch/1",
+                    body.get("result").unwrap_or(&Value::Null),
+                ) {
                     return Ok(code);
                 }
             }
             if args.json {
                 emit(args, &body);
             } else {
-                print(args, render_batch_report(body.get("result").unwrap_or(&Value::Null), 50));
+                print(
+                    args,
+                    render_batch_report(body.get("result").unwrap_or(&Value::Null), 50),
+                );
             }
             Ok(0)
         }
@@ -879,10 +953,11 @@ pub fn run(args: &Args) -> Result<i32, ArgError> {
             if batch_id.is_empty() {
                 return Err(ArgError::new(format!("{USAGE}（cancel 需要 batchId）")));
             }
-            let body = match rpc_or_exit(args, "batch.cancel", &json!({"batchId": batch_id}), timeout) {
-                Ok(body) => body,
-                Err(code) => return Ok(code),
-            };
+            let body =
+                match rpc_or_exit(args, "batch.cancel", &json!({"batchId": batch_id}), timeout) {
+                    Ok(body) => body,
+                    Err(code) => return Ok(code),
+                };
             let result = body.get("result").cloned().unwrap_or_else(|| json!({}));
             if args.json {
                 emit(args, &body);
@@ -917,14 +992,21 @@ pub fn run(args: &Args) -> Result<i32, ArgError> {
                 Err(code) => return Ok(code),
             };
             if args.flags.enabled("strict") {
-                if let Some(code) = strict_check(args, "bb.session-quota/1", body.get("result").unwrap_or(&Value::Null)) {
+                if let Some(code) = strict_check(
+                    args,
+                    "bb.session-quota/1",
+                    body.get("result").unwrap_or(&Value::Null),
+                ) {
                     return Ok(code);
                 }
             }
             if args.json {
                 emit(args, &body);
             } else {
-                print(args, render_quota(body.get("result").unwrap_or(&Value::Null)));
+                print(
+                    args,
+                    render_quota(body.get("result").unwrap_or(&Value::Null)),
+                );
             }
             Ok(0)
         }
@@ -932,11 +1014,15 @@ pub fn run(args: &Args) -> Result<i32, ArgError> {
             let data = schema_data();
             let schema_id = args.command_args().get(2).cloned().unwrap_or_default();
             if !schema_id.is_empty() {
-                let Some(entry) = data.pointer(&format!("/schemas/{schema_id}")).cloned().or_else(|| {
-                    data.get("schemas")
-                        .and_then(|schemas| schemas.get(&schema_id))
-                        .cloned()
-                }) else {
+                let Some(entry) = data
+                    .pointer(&format!("/schemas/{schema_id}"))
+                    .cloned()
+                    .or_else(|| {
+                        data.get("schemas")
+                            .and_then(|schemas| schemas.get(&schema_id))
+                            .cloned()
+                    })
+                else {
                     let ids = data
                         .get("list")
                         .and_then(Value::as_array)
@@ -963,7 +1049,8 @@ pub fn run(args: &Args) -> Result<i32, ArgError> {
                 } else {
                     println!(
                         "{}",
-                        serde_json::to_string_pretty(&result).unwrap_or_else(|_| "null".to_string())
+                        serde_json::to_string_pretty(&result)
+                            .unwrap_or_else(|_| "null".to_string())
                     );
                 }
                 return Ok(0);
@@ -977,12 +1064,13 @@ pub fn run(args: &Args) -> Result<i32, ArgError> {
                 output::emit_page_success("daemon", &body);
             } else {
                 println!("登记的 JSON schema（cli/lib/json-schema.mjs）：");
-                for row in data.get("table").and_then(Value::as_array).cloned().unwrap_or_default() {
-                    println!(
-                        "  {:<26}  {}",
-                        s(row.get("id")),
-                        s(row.get("title"))
-                    );
+                for row in data
+                    .get("table")
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default()
+                {
+                    println!("  {:<26}  {}", s(row.get("id")), s(row.get("title")));
                     if let Some(required) = row.get("required").and_then(Value::as_str) {
                         if !required.is_empty() {
                             println!("    required: {required}");
@@ -992,7 +1080,9 @@ pub fn run(args: &Args) -> Result<i32, ArgError> {
             }
             Ok(0)
         }
-        other => Err(ArgError::new(format!("未知 batch 子命令：{other}\n{USAGE}"))),
+        other => Err(ArgError::new(format!(
+            "未知 batch 子命令：{other}\n{USAGE}"
+        ))),
     }
 }
 
@@ -1013,9 +1103,7 @@ fn list(args: &Args, timeout: u64) -> Result<i32, ArgError> {
     let mut params = serde_json::Map::new();
     params.insert(
         "state".to_string(),
-        state
-            .map(Value::String)
-            .unwrap_or(Value::Null),
+        state.map(Value::String).unwrap_or(Value::Null),
     );
     params.insert("limit".to_string(), json!(limit));
     let body = match rpc_or_exit(args, "batch.list", &Value::Object(params), timeout) {

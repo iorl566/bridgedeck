@@ -49,7 +49,16 @@ pub fn requested(params: &Value) -> bool {
 }
 
 /// 解析视图请求：`{views, unknown, doctor, limit, sessionsLimit, strategy}`。
-fn parse(params: &Value) -> (Vec<String>, Vec<String>, bool, Option<u64>, Option<u64>, Option<String>) {
+fn parse(
+    params: &Value,
+) -> (
+    Vec<String>,
+    Vec<String>,
+    bool,
+    Option<u64>,
+    Option<u64>,
+    Option<String>,
+) {
     let mut views: Vec<String> = Vec::new();
     let mut unknown: Vec<String> = Vec::new();
     let mut push = |raw: &str| {
@@ -166,15 +175,10 @@ pub fn build_status(state: &DaemonState, params: &Value) -> Value {
             }
             "doctor" => result["doctor"] = crate::doctor_report::run(state),
             "leases" => {
-                result["leases"] = crate::lease_ops::leases_view(
-                    state,
-                    limit.unwrap_or(20) as usize,
-                    true,
-                )
+                result["leases"] =
+                    crate::lease_ops::leases_view(state, limit.unwrap_or(20) as usize, true)
             }
-            "boundary" => {
-                result["boundary"] = boundary_view(limit.unwrap_or(20) as usize, state)
-            }
+            "boundary" => result["boundary"] = boundary_view(limit.unwrap_or(20) as usize, state),
             "batch" => {
                 result["batch"] = state.batch().snapshot(state, limit.unwrap_or(10) as usize)
             }

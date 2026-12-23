@@ -16,7 +16,14 @@ fn format_duration(ms: i64) -> String {
     let minutes = total / 60;
     let seconds = total % 60;
     if minutes < 60 {
-        return format!("{minutes}m{}", if seconds > 0 { format!("{seconds}s") } else { String::new() });
+        return format!(
+            "{minutes}m{}",
+            if seconds > 0 {
+                format!("{seconds}s")
+            } else {
+                String::new()
+            }
+        );
     }
     let hours = minutes / 60;
     format!("{hours}h{}m", minutes % 60)
@@ -51,7 +58,9 @@ fn summarize(checks: &[Value]) -> Value {
         let area = check["area"].as_str().unwrap_or("other");
         let areas = summary["areas"].as_object_mut();
         if let Some(areas) = areas {
-            let entry = areas.entry(area.to_string()).or_insert_with(|| json!({"ok": 0, "warn": 0, "fail": 0}));
+            let entry = areas
+                .entry(area.to_string())
+                .or_insert_with(|| json!({"ok": 0, "warn": 0, "fail": 0}));
             entry[key] = json!(entry[key].as_u64().unwrap_or(0) + 1);
         }
     }
@@ -94,22 +103,50 @@ pub fn run(state: &DaemonState) -> Value {
             format!(
                 "WAL 健康（appends {}，fsync {}）",
                 durability["appends"].as_u64().unwrap_or(0),
-                if durability["fsync"] == true { "on" } else { "off" }
+                if durability["fsync"] == true {
+                    "on"
+                } else {
+                    "off"
+                }
             )
         } else {
             problems.join("；")
         };
-        checks.push(make_check("ledger", "ledger.durability", status, detail, json!({"wal": wal, "durability": durability})));
+        checks.push(make_check(
+            "ledger",
+            "ledger.durability",
+            status,
+            detail,
+            json!({"wal": wal, "durability": durability}),
+        ));
     }
 
     // 2) ledger.pending
     {
-        let pending = ledger_status["pending"].as_array().cloned().unwrap_or_default();
-        let unknown = pending.iter().filter(|entry| entry["state"] == "unknown").count();
-        let stale = pending.iter().filter(|entry| entry["state"] == "stale").count();
-        let blocked = pending.iter().filter(|entry| entry["replayBlocked"] == true).count();
+        let pending = ledger_status["pending"]
+            .as_array()
+            .cloned()
+            .unwrap_or_default();
+        let unknown = pending
+            .iter()
+            .filter(|entry| entry["state"] == "unknown")
+            .count();
+        let stale = pending
+            .iter()
+            .filter(|entry| entry["state"] == "stale")
+            .count();
+        let blocked = pending
+            .iter()
+            .filter(|entry| entry["replayBlocked"] == true)
+            .count();
         if pending.is_empty() {
-            checks.push(make_check("ledger", "ledger.pending", "ok", "没有待确认的变异意图".to_string(), json!({"pending": 0})));
+            checks.push(make_check(
+                "ledger",
+                "ledger.pending",
+                "ok",
+                "没有待确认的变异意图".to_string(),
+                json!({"pending": 0}),
+            ));
         } else {
             let mut tabs: Vec<u64> = pending
                 .iter()
@@ -120,7 +157,10 @@ pub fn run(state: &DaemonState) -> Value {
             let tab_text = if tabs.is_empty() {
                 "无".to_string()
             } else {
-                tabs.iter().map(u64::to_string).collect::<Vec<_>>().join(",")
+                tabs.iter()
+                    .map(u64::to_string)
+                    .collect::<Vec<_>>()
+                    .join(",")
             };
             checks.push(make_check(
                 "ledger",
@@ -148,7 +188,10 @@ pub fn run(state: &DaemonState) -> Value {
                 "ledger",
                 "ledger.snapshot",
                 "warn",
-                format!("对账快照不可用：{}", restored["reason"].as_str().unwrap_or("invalid")),
+                format!(
+                    "对账快照不可用：{}",
+                    restored["reason"].as_str().unwrap_or("invalid")
+                ),
                 restored,
             ));
         } else {
@@ -156,7 +199,10 @@ pub fn run(state: &DaemonState) -> Value {
             let became_unknown = drift["becameUnknown"].as_u64().unwrap_or(0);
             let blocked = restored["blocked"].as_u64().unwrap_or(0);
             let (status, detail) = if became_unknown > 0 {
-                ("warn", format!("快照后新增未知意图 {became_unknown} 条（仍阻断 {blocked} 条）"))
+                (
+                    "warn",
+                    format!("快照后新增未知意图 {became_unknown} 条（仍阻断 {blocked} 条）"),
+                )
             } else {
                 (
                     "ok",
@@ -164,11 +210,21 @@ pub fn run(state: &DaemonState) -> Value {
                         "快照 {} 一致（仍阻断 {} 条，digest {}）",
                         restored["snapshotAt"].as_str().unwrap_or("?"),
                         blocked,
-                        if restored["digestOk"] == true { "ok" } else { "mismatch" }
+                        if restored["digestOk"] == true {
+                            "ok"
+                        } else {
+                            "mismatch"
+                        }
                     ),
                 )
             };
-            checks.push(make_check("ledger", "ledger.snapshot", status, detail, restored));
+            checks.push(make_check(
+                "ledger",
+                "ledger.snapshot",
+                status,
+                detail,
+                restored,
+            ));
         }
     }
 
@@ -195,16 +251,29 @@ pub fn run(state: &DaemonState) -> Value {
             snapshot["bytes"]["reserved"].as_u64().unwrap_or(0),
             quota["maxTotalBytes"].as_u64().unwrap_or(0),
             usage_percent,
-            if rejected > 0 { format!("，已拒绝 {rejected} 次") } else { String::new() }
+            if rejected > 0 {
+                format!("，已拒绝 {rejected} 次")
+            } else {
+                String::new()
+            }
         );
         checks.push(make_check("transfer", "transfer.quota", status, detail, json!({"quota": quota, "counts": snapshot["counts"], "bytes": snapshot["bytes"], "rejected": rejected})));
 
         let idle_ttl = quota["idleTtlMs"].as_u64().unwrap_or(0);
         let unfinished: Vec<&Value> = snapshot["transfers"]
             .as_array()
-            .map(|items| items.iter().filter(|item| item["finished"] != true).collect())
+            .map(|items| {
+                items
+                    .iter()
+                    .filter(|item| item["finished"] != true)
+                    .collect()
+            })
             .unwrap_or_default();
-        let threshold = if idle_ttl > 0 { idle_ttl / 2 } else { 5 * 60 * 1000 };
+        let threshold = if idle_ttl > 0 {
+            idle_ttl / 2
+        } else {
+            5 * 60 * 1000
+        };
         let stuck: Vec<&&Value> = unfinished
             .iter()
             .filter(|item| item["idleMs"].as_u64().unwrap_or(0) >= threshold)
@@ -214,7 +283,10 @@ pub fn run(state: &DaemonState) -> Value {
                 "transfer",
                 "transfer.stuck",
                 "ok",
-                format!("进行中 {} 个，无长期空闲传输（清理 0 次）", unfinished.len()),
+                format!(
+                    "进行中 {} 个，无长期空闲传输（清理 0 次）",
+                    unfinished.len()
+                ),
                 json!({"unfinished": unfinished.len(), "stuck": 0}),
             ));
         } else {
@@ -222,7 +294,11 @@ pub fn run(state: &DaemonState) -> Value {
                 "transfer",
                 "transfer.stuck",
                 "warn",
-                format!("{} 个传输空闲超过 {}s（可能客户端已断开，sweep 会回收）", stuck.len(), threshold / 1000),
+                format!(
+                    "{} 个传输空闲超过 {}s（可能客户端已断开，sweep 会回收）",
+                    stuck.len(),
+                    threshold / 1000
+                ),
                 json!({"stuck": stuck.len()}),
             ));
         }
@@ -241,7 +317,8 @@ pub fn run(state: &DaemonState) -> Value {
         } else {
             0.0
         };
-        let saturation = if totals["rejected"].as_u64().unwrap_or(0) > 0 || inflight_percent >= 90.0 {
+        let saturation = if totals["rejected"].as_u64().unwrap_or(0) > 0 || inflight_percent >= 90.0
+        {
             "warn"
         } else {
             "ok"
@@ -254,7 +331,13 @@ pub fn run(state: &DaemonState) -> Value {
             totals["peakInflight"].as_u64().unwrap_or(0),
             totals["rejected"].as_u64().unwrap_or(0),
         );
-        checks.push(make_check("queue", "queue.saturation", saturation, detail, json!({"totals": totals, "inflight": inflight})));
+        checks.push(make_check(
+            "queue",
+            "queue.saturation",
+            saturation,
+            detail,
+            json!({"totals": totals, "inflight": inflight}),
+        ));
         let fairness = &diagnostics["fairness"];
         let jain = match fairness["jainIndex"].as_f64() {
             Some(value) => format!("{value:.2}"),
@@ -288,7 +371,12 @@ pub fn run(state: &DaemonState) -> Value {
         let sessions = state.session_records().len();
         let unknown = ledger_status["pending"]
             .as_array()
-            .map(|items| items.iter().filter(|entry| entry["state"] == "unknown").count())
+            .map(|items| {
+                items
+                    .iter()
+                    .filter(|entry| entry["state"] == "unknown")
+                    .count()
+            })
             .unwrap_or(0);
         let mut tabs: Vec<u64> = state
             .session_records()
@@ -301,7 +389,10 @@ pub fn run(state: &DaemonState) -> Value {
             "recovery",
             "recovery.sessions",
             "ok",
-            format!("启动恢复：会话 {sessions}，账本 pending→unknown {unknown}，租约 {}", tabs.len()),
+            format!(
+                "启动恢复：会话 {sessions}，账本 pending→unknown {unknown}，租约 {}",
+                tabs.len()
+            ),
             json!({"sessions": sessions, "ledger": {"unknown": unknown}, "leases": tabs.len()}),
         ));
     }

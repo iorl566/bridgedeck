@@ -6,9 +6,7 @@
 
 use crate::budget::{plan_span_export, DEFAULT_MAX_EVENTS};
 use crate::js::{js_number, js_round, js_string, round_to, JsValue};
-use crate::spans::{
-    build_span_tree, query_spans, summarize_spans, QueryOptions, SpanOptions,
-};
+use crate::spans::{build_span_tree, query_spans, summarize_spans, QueryOptions, SpanOptions};
 
 /// Options for [`summarize_trace`].
 #[derive(Clone, Debug)]
@@ -35,10 +33,7 @@ impl Default for SummaryOptions {
 }
 
 fn array_of<'a>(value: &'a JsValue, key: &str) -> &'a [JsValue] {
-    value
-        .get(key)
-        .and_then(JsValue::as_array)
-        .unwrap_or(&[])
+    value.get(key).and_then(JsValue::as_array).unwrap_or(&[])
 }
 
 fn event_category(event: &JsValue) -> String {
@@ -60,7 +55,11 @@ fn top_of(map: &[(String, f64)], top: f64) -> Vec<JsValue> {
     let mut list = map.to_vec();
     list.sort_by(|left, right| right.1.total_cmp(&left.1));
     let limit = {
-        let chosen = if top.is_nan() || top == 0.0 { 20.0 } else { top };
+        let chosen = if top.is_nan() || top == 0.0 {
+            20.0
+        } else {
+            top
+        };
         chosen.max(1.0) as usize
     };
     list.into_iter()
@@ -139,7 +138,11 @@ pub fn summarize_trace(trace: &JsValue, options: &SummaryOptions) -> JsValue {
     }
     long_tasks.sort_by(|left, right| right.0.total_cmp(&left.0));
     let long_task_limit = {
-        let chosen = if top.is_nan() || top == 0.0 { 20.0 } else { top };
+        let chosen = if top.is_nan() || top == 0.0 {
+            20.0
+        } else {
+            top
+        };
         chosen.max(1.0) as usize
     };
     let span = match (min_ts, max_ts) {
@@ -164,7 +167,10 @@ pub fn summarize_trace(trace: &JsValue, options: &SummaryOptions) -> JsValue {
     ]);
     if !events.is_empty() && options.spans {
         let tree = build_span_tree(
-            &events.iter().map(|event| (*event).clone()).collect::<Vec<_>>(),
+            &events
+                .iter()
+                .map(|event| (*event).clone())
+                .collect::<Vec<_>>(),
             &SpanOptions {
                 min_duration_ms: 0.0,
                 max_spans: Some(8000.0),
@@ -172,7 +178,11 @@ pub fn summarize_trace(trace: &JsValue, options: &SummaryOptions) -> JsValue {
         );
         let span_summary = summarize_spans(&tree, Some(top), None);
         let key_limit = {
-            let chosen = if top.is_nan() || top == 0.0 { 20.0 } else { top };
+            let chosen = if top.is_nan() || top == 0.0 {
+                20.0
+            } else {
+                top
+            };
             chosen.max(1.0).min(100.0)
         };
         let key_path = query_spans(
@@ -306,7 +316,11 @@ pub fn diff_trace_summary(base: &JsValue, head: &JsValue, top: Option<f64>) -> J
     changes.sort_by(|left, right| right.0.total_cmp(&left.0));
     let limit = {
         let chosen = top.filter(|value| value.is_finite()).unwrap_or(10.0);
-        if chosen.is_nan() || chosen == 0.0 { 10.0 } else { chosen }
+        if chosen.is_nan() || chosen == 0.0 {
+            10.0
+        } else {
+            chosen
+        }
     };
     let top_changes: Vec<JsValue> = changes
         .into_iter()
@@ -383,8 +397,14 @@ pub fn diff_trace_summary(base: &JsValue, head: &JsValue, top: Option<f64>) -> J
         diff.insert(
             "spanCount",
             JsValue::object([
-                ("base", JsValue::Number(number_or_zero(base_spans.get("spans")))),
-                ("head", JsValue::Number(number_or_zero(head_spans.get("spans")))),
+                (
+                    "base",
+                    JsValue::Number(number_or_zero(base_spans.get("spans"))),
+                ),
+                (
+                    "head",
+                    JsValue::Number(number_or_zero(head_spans.get("spans"))),
+                ),
             ]),
         );
     }
@@ -398,7 +418,10 @@ pub fn diff_trace_summary(base: &JsValue, head: &JsValue, top: Option<f64>) -> J
             JsValue::object([
                 ("total", JsValue::Number(number_or_zero(value.get("total")))),
                 ("keep", JsValue::Number(number_or_zero(value.get("keep")))),
-                ("dropped", JsValue::Number(number_or_zero(value.get("dropped")))),
+                (
+                    "dropped",
+                    JsValue::Number(number_or_zero(value.get("dropped"))),
+                ),
                 (
                     "strategy",
                     match value.get("strategy") {
@@ -465,11 +488,17 @@ mod tests {
         }));
         let summary = summarize_trace(&trace, &SummaryOptions::default());
         assert_eq!(summary.get("events").and_then(JsValue::as_f64), Some(2.0));
-        assert_eq!(summary.get("durationMs").and_then(JsValue::as_f64), Some(10.0));
+        assert_eq!(
+            summary.get("durationMs").and_then(JsValue::as_f64),
+            Some(10.0)
+        );
         let spans = summary.get("spanSummary").unwrap();
         assert_eq!(spans.get("spans").and_then(JsValue::as_f64), Some(2.0));
         assert_eq!(spans.get("roots").and_then(JsValue::as_f64), Some(2.0));
         let sampling = summary.get("sampling").unwrap();
-        assert_eq!(sampling.get("exceeds").and_then(JsValue::as_bool), Some(false));
+        assert_eq!(
+            sampling.get("exceeds").and_then(JsValue::as_bool),
+            Some(false)
+        );
     }
 }

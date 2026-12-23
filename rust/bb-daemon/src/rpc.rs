@@ -219,7 +219,9 @@ fn dispatch(state: &DaemonState, method: &str, params: &Value) -> RpcResponse {
             let batch_id = params.get("batchId").and_then(Value::as_str).unwrap_or("");
             match state.batch().status(batch_id) {
                 Some(value) => RpcResponse::ok(value),
-                None => RpcResponse::error(200, "E_NOT_FOUND", &format!("没有这个批次：{batch_id}")),
+                None => {
+                    RpcResponse::error(200, "E_NOT_FOUND", &format!("没有这个批次：{batch_id}"))
+                }
             }
         }
         "batch.list" => {
@@ -234,9 +236,17 @@ fn dispatch(state: &DaemonState, method: &str, params: &Value) -> RpcResponse {
         "batch.quota" => RpcResponse::ok(state.batch().quota(state, limit_of(params, 50))),
         "lease.report" => {
             let strategy = params.get("strategy").and_then(Value::as_str);
-            let limit = params.get("limit").and_then(Value::as_u64).map(|value| value as usize);
+            let limit = params
+                .get("limit")
+                .and_then(Value::as_u64)
+                .map(|value| value as usize);
             let include_clean = params.get("includeClean").and_then(Value::as_bool) == Some(true);
-            RpcResponse::ok(crate::lease_ops::report(state, strategy, limit, include_clean))
+            RpcResponse::ok(crate::lease_ops::report(
+                state,
+                strategy,
+                limit,
+                include_clean,
+            ))
         }
         "lease.arbitrate" => RpcResponse::ok(crate::lease_ops::arbitrate(state, params)),
         "daemon.stop" => {

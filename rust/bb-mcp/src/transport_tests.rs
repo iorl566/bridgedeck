@@ -83,17 +83,12 @@ fn capability_errors_keep_their_own_code() {
 
 #[test]
 fn lenient_daemon_json_accepts_port_and_token_only() {
-    let home = std::env::temp_dir().join(format!(
-        "bb-mcp-transport-lenient-{}",
-        std::process::id()
-    ));
+    let home =
+        std::env::temp_dir().join(format!("bb-mcp-transport-lenient-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&home);
     std::fs::create_dir_all(&home).expect("temp home");
-    std::fs::write(
-        home.join("daemon.json"),
-        r#"{"port":45678,"token":"abc"}"#,
-    )
-    .expect("write daemon.json");
+    std::fs::write(home.join("daemon.json"), r#"{"port":45678,"token":"abc"}"#)
+        .expect("write daemon.json");
     let info = read_daemon_info(&home).expect("port/token 足够");
     assert_eq!(info.port, 45678);
     assert_eq!(info.token(), "abc");

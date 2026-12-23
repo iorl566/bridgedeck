@@ -15,8 +15,8 @@ struct HelpData {
 }
 
 static DATA: LazyLock<HelpData> = LazyLock::new(|| {
-    let root: serde_json::Value =
-        serde_json::from_str(HELP_JSON).unwrap_or_else(|error| panic!("help-data.json 损坏：{error}"));
+    let root: serde_json::Value = serde_json::from_str(HELP_JSON)
+        .unwrap_or_else(|error| panic!("help-data.json 损坏：{error}"));
     let texts = root
         .get("texts")
         .and_then(serde_json::Value::as_array)

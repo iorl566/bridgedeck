@@ -75,8 +75,17 @@ fn protocol_file(name: &str) -> Option<std::path::PathBuf> {
     let dir = exe.parent()?;
     let candidates = [
         dir.join("..").join("..").join("protocol").join(name),
-        dir.join("..").join("..").join("..").join("protocol").join(name),
-        dir.join("..").join("..").join("..").join("..").join("protocol").join(name),
+        dir.join("..")
+            .join("..")
+            .join("..")
+            .join("protocol")
+            .join(name),
+        dir.join("..")
+            .join("..")
+            .join("..")
+            .join("..")
+            .join("protocol")
+            .join(name),
         dir.join("protocol").join(name),
     ];
     candidates.into_iter().find(|path| path.exists())
@@ -116,7 +125,10 @@ fn schema(args: &Args) -> Result<i32, ArgError> {
     } else {
         for row in rows {
             let text = |key: &str| row.get(key).and_then(Value::as_str).unwrap_or("");
-            let mutating = row.get("mutating").and_then(Value::as_bool).unwrap_or(false);
+            let mutating = row
+                .get("mutating")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
             println!(
                 "{}\t{}\t{}\t{}",
                 text("method"),
@@ -286,29 +298,32 @@ fn audit(args: &Args) -> Result<i32, ArgError> {
                 .to_string();
             vec![
                 crate::format::format_time(ts),
-                row.get("method").and_then(Value::as_str).unwrap_or("").to_string(),
+                row.get("method")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_string(),
                 if ok { "ok".to_string() } else { failure },
                 row.get("durationMs")
                     .and_then(Value::as_f64)
                     .map(|value| (value as i64).to_string())
                     .unwrap_or_default(),
-                row.get("sessionId").and_then(Value::as_str).unwrap_or("").to_string(),
-                crate::format::truncate_text(row.get("url").and_then(Value::as_str).unwrap_or(""), 44),
+                row.get("sessionId")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_string(),
+                crate::format::truncate_text(
+                    row.get("url").and_then(Value::as_str).unwrap_or(""),
+                    44,
+                ),
             ]
         })
         .collect();
     println!(
         "{}",
-        crate::format::render_table(
-            &["time", "method", "ok", "ms", "session", "url"],
-            &rows
-        )
+        crate::format::render_table(&["time", "method", "ok", "ms", "session", "url"], &rows)
     );
     println!();
-    println!(
-        "共 {total} 条（offset {offset}，显示 {} 条）",
-        rows.len()
-    );
+    println!("共 {total} 条（offset {offset}，显示 {} 条）", rows.len());
     Ok(0)
 }
 
@@ -503,10 +518,7 @@ fn daemon_status(args: &Args) -> Result<i32, ArgError> {
         .and_then(|info| bb_client::http::get_health(info.port, 3_000).ok());
     let Some(health) = health else {
         if args.json {
-            output::emit_page_success(
-                "daemon",
-                &json!({"ok": true, "result": {"running": false}}),
-            );
+            output::emit_page_success("daemon", &json!({"ok": true, "result": {"running": false}}));
         } else if !args.quiet {
             println!("daemon 未运行");
         }
@@ -552,7 +564,10 @@ fn daemon_start(args: &Args, restart: bool) -> Result<i32, ArgError> {
         ) || {
             let mut chars = trimmed.chars().peekable();
             let mut digits = false;
-            while chars.peek().is_some_and(|ch| ch.is_ascii_digit() || *ch == '.') {
+            while chars
+                .peek()
+                .is_some_and(|ch| ch.is_ascii_digit() || *ch == '.')
+            {
                 digits = true;
                 chars.next();
             }
@@ -563,9 +578,7 @@ fn daemon_start(args: &Args, restart: bool) -> Result<i32, ArgError> {
                 )
         };
         if !valid {
-            return Err(ArgError::new(
-                "--daemon-idle 需要 never 或时长（如 10m）",
-            ));
+            return Err(ArgError::new("--daemon-idle 需要 never 或时长（如 10m）"));
         }
         std::env::set_var("BB_DAEMON_IDLE", trimmed);
     }
@@ -589,9 +602,9 @@ fn daemon_start(args: &Args, restart: bool) -> Result<i32, ArgError> {
             command.arg("--port").arg(port);
         }
         command.env("BB_HOME_RS", &home);
-        let status = command
-            .status()
-            .map_err(|error| ArgError::unsupported(format!("daemon --foreground 启动失败：{error}")))?;
+        let status = command.status().map_err(|error| {
+            ArgError::unsupported(format!("daemon --foreground 启动失败：{error}"))
+        })?;
         return Ok(status.code().unwrap_or(1));
     }
     let mut stopped = false;
@@ -743,13 +756,22 @@ fn settings(args: &Args) -> Result<i32, ArgError> {
         patch.insert("instanceLabel".to_string(), json!(value));
     }
     if let Some(value) = args.flags.text("allow-help") {
-        patch.insert("allowHelp".to_string(), json!(parse_on_off(value, "allow-help")?));
+        patch.insert(
+            "allowHelp".to_string(),
+            json!(parse_on_off(value, "allow-help")?),
+        );
     }
     if let Some(value) = args.flags.text("page-guard") {
-        patch.insert("pageGuard".to_string(), json!(parse_on_off(value, "page-guard")?));
+        patch.insert(
+            "pageGuard".to_string(),
+            json!(parse_on_off(value, "page-guard")?),
+        );
     }
     if let Some(value) = args.flags.text("control-hint") {
-        patch.insert("controlHint".to_string(), json!(parse_on_off(value, "control-hint")?));
+        patch.insert(
+            "controlHint".to_string(),
+            json!(parse_on_off(value, "control-hint")?),
+        );
     }
     if let Some(value) = args.flags.text("daemon-url") {
         patch.insert("daemonUrl".to_string(), json!(value));
@@ -794,7 +816,11 @@ fn ledger_record_text(entry: &Value) -> String {
 }
 
 fn ledger(args: &Args) -> Result<i32, ArgError> {
-    let sub = args.command_args().first().map(String::as_str).unwrap_or("status");
+    let sub = args
+        .command_args()
+        .first()
+        .map(String::as_str)
+        .unwrap_or("status");
     match sub {
         "status" => {
             let limit = args
@@ -970,9 +996,8 @@ fn webmcp(args: &Args) -> Result<i32, ArgError> {
         let mut call = Call::with_control(args, "webmcp", "webmcp.call")?
             .insert("name", Value::String(name.to_string()));
         if let Some(raw) = args.flags.text("input") {
-            let input: Value = serde_json::from_str(raw).map_err(|error| {
-                ArgError::new(format!("--input 不是合法 JSON：{error}"))
-            })?;
+            let input: Value = serde_json::from_str(raw)
+                .map_err(|error| ArgError::new(format!("--input 不是合法 JSON：{error}")))?;
             call = call.insert("input", input);
         }
         call.send_with(args, |body| body.to_string())

@@ -152,15 +152,21 @@ pub fn detect_layout(dest: &Path) -> Layout {
 /// 旧便携布局里的兼容/运行时文件；只有确认存在 Node 布局标记时才清理这些名字，
 /// 避免误删单文件安装目录里同名的无关数据。
 fn node_payload_present(dest: &Path) -> bool {
-    ["cli/bridge.mjs", "daemon/server.mjs", "mcp/server.mjs", "bin/node.exe", "bin/node"]
-        .iter()
-        .any(|rel| {
-            let mut path = dest.to_path_buf();
-            for part in rel.split('/') {
-                path.push(part);
-            }
-            path.exists()
-        })
+    [
+        "cli/bridge.mjs",
+        "daemon/server.mjs",
+        "mcp/server.mjs",
+        "bin/node.exe",
+        "bin/node",
+    ]
+    .iter()
+    .any(|rel| {
+        let mut path = dest.to_path_buf();
+        for part in rel.split('/') {
+            path.push(part);
+        }
+        path.exists()
+    })
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -232,7 +238,8 @@ fn cleanup_items(dest: &Path) -> Vec<CleanupItem> {
 
 fn launcher_content(rel: &str) -> String {
     if rel.ends_with(".cmd") || rel.ends_with(".bat") {
-        "@echo off\r\nsetlocal\r\n\"%~dp0..\\bridge.exe\" %*\r\nexit /b %ERRORLEVEL%\r\n".to_string()
+        "@echo off\r\nsetlocal\r\n\"%~dp0..\\bridge.exe\" %*\r\nexit /b %ERRORLEVEL%\r\n"
+            .to_string()
     } else {
         "#!/bin/sh\nexec \"$(dirname \"$0\")/../bridge\" \"$@\"\n".to_string()
     }
@@ -409,11 +416,7 @@ fn install_inner(args: &Args, stage_version: Option<String>) -> Result<i32, ArgE
     if args.flags.enabled("dry-run") {
         if package == Layout::Empty {
             let _ = std::fs::remove_dir_all(&temp);
-            return Ok(fail(
-                args,
-                "E_UPDATE",
-                "更新包里没有可安装的可执行文件",
-            ));
+            return Ok(fail(args, "E_UPDATE", "更新包里没有可安装的可执行文件"));
         }
         if package == Layout::LegacyNode {
             let _ = std::fs::remove_dir_all(&temp);
@@ -447,9 +450,13 @@ fn install_inner(args: &Args, stage_version: Option<String>) -> Result<i32, ArgE
         return Ok(emit_install_plan(args, plan));
     }
     let outcome = match package {
-        Layout::Single => {
-            run_single_install(args, &new_root.join(managed_name(SINGLE_STEM)), Some(&new_root), &dest, version.clone())
-        }
+        Layout::Single => run_single_install(
+            args,
+            &new_root.join(managed_name(SINGLE_STEM)),
+            Some(&new_root),
+            &dest,
+            version.clone(),
+        ),
         Layout::LegacyRust => {
             let dest_layout = detect_layout(&dest);
             if dest_layout == Layout::Single {
@@ -461,7 +468,8 @@ fn install_inner(args: &Args, stage_version: Option<String>) -> Result<i32, ArgE
             }
         }
         Layout::LegacyNode => Err(
-            "更新包是旧便携布局（cli/bridge.mjs）；单文件 CLI 只安装包含 bridge.exe 的更新包".to_string(),
+            "更新包是旧便携布局（cli/bridge.mjs）；单文件 CLI 只安装包含 bridge.exe 的更新包"
+                .to_string(),
         ),
         Layout::Empty => Err("更新包里没有可安装的可执行文件".to_string()),
     };
@@ -530,10 +538,7 @@ fn safe_basename(name: &str) -> bool {
     if name.contains('/') || name.contains('\\') || name.contains(':') {
         return false;
     }
-    Path::new(name)
-        .file_name()
-        .and_then(|value| value.to_str())
-        == Some(name)
+    Path::new(name).file_name().and_then(|value| value.to_str()) == Some(name)
 }
 
 /// 词法越界检查：`candidate` 必须位于 `base` 内（与 Node `assertInside` 一致）。
@@ -847,7 +852,10 @@ pub fn rollback_staging(args: &Args) -> Result<i32, ArgError> {
             Ok(path) => path,
             Err(message) => return Ok(fail(args, "E_RELEASE_INVALID", &message)),
         };
-        let existed = item.get("existed").and_then(Value::as_bool).unwrap_or(false);
+        let existed = item
+            .get("existed")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
         if existed {
             let backup_file = match item
                 .get("backup")
@@ -1265,7 +1273,10 @@ struct SingleOutcome {
 
 impl SingleOutcome {
     fn version_json(&self) -> Value {
-        self.version.clone().map(Value::String).unwrap_or(Value::Null)
+        self.version
+            .clone()
+            .map(Value::String)
+            .unwrap_or(Value::Null)
     }
 
     fn install_result(&self) -> Value {
@@ -1581,8 +1592,7 @@ fn run_single_install(
                     move_into_backup(&target, &backup)
                         .map_err(|failure| format!("备份旧 {dir} 失败：{failure}"))?;
                 }
-                copy_path(&source, &target)
-                    .map_err(|error| format!("更新 {dir} 失败：{error}"))?;
+                copy_path(&source, &target).map_err(|error| format!("更新 {dir} 失败：{error}"))?;
                 log.record(dir, existed);
                 entries.push(json!({"rel": dir, "existed": existed}));
                 actions.push(json!({
@@ -1712,7 +1722,11 @@ fn install_legacy(
     let entries = match backup_and_swap(new_root, dest, &backup_dir, version.clone()) {
         Ok(entries) => entries,
         Err(error) => {
-            let _ = update_state::fail(record, &format!("替换文件失败：{error}"), json!({"state": "unchanged"}));
+            let _ = update_state::fail(
+                record,
+                &format!("替换文件失败：{error}"),
+                json!({"state": "unchanged"}),
+            );
             return Err(format!("替换文件失败：{error}"));
         }
     };
@@ -2038,9 +2052,8 @@ fn backup_and_swap(
         let source = new_root.join(&name);
         let existed = target.is_file();
         if existed {
-            move_into_backup(&target, &backup_dir.join(&name)).map_err(|failure| {
-                std::io::Error::other(format!("备份 {name} 失败：{failure}"))
-            })?;
+            move_into_backup(&target, &backup_dir.join(&name))
+                .map_err(|failure| std::io::Error::other(format!("备份 {name} 失败：{failure}")))?;
         }
         if source.is_file() {
             std::fs::copy(&source, &target)?;
@@ -2539,8 +2552,11 @@ mod tests {
         std::fs::write(dest.join(managed_name("bb-mcp")), b"old-mcp").expect("mcp");
         std::fs::write(dest.join(managed_name("bb-remote")), b"old-remote").expect("remote");
         std::fs::create_dir_all(dest.join("extension")).expect("ext");
-        std::fs::write(dest.join("extension").join("manifest.json"), b"{\"version\":\"9.9.9\"}")
-            .expect("manifest");
+        std::fs::write(
+            dest.join("extension").join("manifest.json"),
+            b"{\"version\":\"9.9.9\"}",
+        )
+        .expect("manifest");
         let args = args_for(&["update", "install", "--no-restart"]);
         let outcome = with_temp_home("migrate-rust", || {
             run_single_install(
@@ -2559,10 +2575,7 @@ mod tests {
             b"new-bridge"
         );
         for stem in LEGACY_RUST {
-            assert!(
-                !dest.join(managed_name(stem)).exists(),
-                "{stem} 应已清理"
-            );
+            assert!(!dest.join(managed_name(stem)).exists(), "{stem} 应已清理");
         }
         assert!(dest.join("extension").join("manifest.json").exists());
         assert!(dest.join(INSTALL_MANIFEST).is_file());
@@ -2611,16 +2624,32 @@ mod tests {
         assert_eq!(outcome.previous_version.as_deref(), Some("0.4.6"));
         assert!(!dest.join("cli").exists(), "cli 兼容目录应清理");
         assert!(!dest.join("daemon").exists(), "daemon 目录应清理");
-        assert!(!dest.join("package.json").exists(), "旧 package.json 应备份清理");
-        assert!(!dest.join("bin").join("node.exe").exists(), "node 运行时应清理");
-        assert!(dest.join("bin").join("bridge.cmd").is_file(), "启动器应保留并重写");
-        let launcher = std::fs::read_to_string(dest.join("bin").join("bridge.cmd")).expect("launcher");
+        assert!(
+            !dest.join("package.json").exists(),
+            "旧 package.json 应备份清理"
+        );
+        assert!(
+            !dest.join("bin").join("node.exe").exists(),
+            "node 运行时应清理"
+        );
+        assert!(
+            dest.join("bin").join("bridge.cmd").is_file(),
+            "启动器应保留并重写"
+        );
+        let launcher =
+            std::fs::read_to_string(dest.join("bin").join("bridge.cmd")).expect("launcher");
         assert!(launcher.contains("bridge.exe"), "{launcher}");
-        assert!(dest.join("extension").join("manifest.json").exists(), "extension 数据保留");
+        assert!(
+            dest.join("extension").join("manifest.json").exists(),
+            "extension 数据保留"
+        );
         assert!(dest.join(managed_name(SINGLE_STEM)).is_file());
 
         restore_from(&outcome.backup_dir).expect("rollback");
-        assert!(dest.join("cli").join("bridge.mjs").is_file(), "回滚应恢复旧布局");
+        assert!(
+            dest.join("cli").join("bridge.mjs").is_file(),
+            "回滚应恢复旧布局"
+        );
         assert!(dest.join("daemon").join("server.mjs").is_file());
         assert_eq!(
             std::fs::read_to_string(dest.join("package.json")).expect("pkg"),

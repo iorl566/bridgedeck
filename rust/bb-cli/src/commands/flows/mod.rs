@@ -58,7 +58,10 @@ fn plan(args: &Args) -> Result<i32, ArgError> {
             .ok()
             .and_then(|value| value.as_array().cloned())
             .ok_or_else(|| {
-                ArgError::with_code("E_ARG_TYPE", "--steps 需要 JSON 数组（例如 '[{\"method\":\"click\",...}]'）")
+                ArgError::with_code(
+                    "E_ARG_TYPE",
+                    "--steps 需要 JSON 数组（例如 '[{\"method\":\"click\",...}]'）",
+                )
             })?
     } else if let Some(file) = args.flags.text("steps-file") {
         let text = std::fs::read_to_string(file)
@@ -90,7 +93,11 @@ fn plan(args: &Args) -> Result<i32, ArgError> {
 fn plan_post_hooks(args: &Args, body: &mut Value) -> String {
     let result = body.get("result").cloned().unwrap_or(Value::Null);
     let failed = result.get("failedAt").is_some_and(|value| !value.is_null());
-    if let Some(selector) = args.flags.text("until-visible").filter(|value| !value.trim().is_empty()) {
+    if let Some(selector) = args
+        .flags
+        .text("until-visible")
+        .filter(|value| !value.trim().is_empty())
+    {
         if !failed {
             let waited = wait_until_visible(args, selector.trim());
             if let Some(object) = body.get_mut("result").and_then(Value::as_object_mut) {
@@ -119,9 +126,15 @@ fn plan_post_hooks(args: &Args, body: &mut Value) -> String {
                 let saved = std::fs::write(&target, text).is_ok();
                 if let Some(object) = body.get_mut("result").and_then(Value::as_object_mut) {
                     if saved {
-                        object.insert("savedTo".to_string(), Value::String(target.display().to_string()));
+                        object.insert(
+                            "savedTo".to_string(),
+                            Value::String(target.display().to_string()),
+                        );
                     } else {
-                        object.insert("saveError".to_string(), json!({"code": "E_OBSERVE_FAILED", "message": "观察写入失败"}));
+                        object.insert(
+                            "saveError".to_string(),
+                            json!({"code": "E_OBSERVE_FAILED", "message": "观察写入失败"}),
+                        );
                     }
                 }
             }
@@ -178,15 +191,19 @@ fn step(args: &Args) -> Result<i32, ArgError> {
         .map(str::to_string)
         .or_else(|| args.command_args().first().cloned())
         .ok_or_else(|| {
-            ArgError::with_code("E_ARG_MISSING", "step 需要 <method> 或 --action")
-                .with_hint("用法：bridge step <method> [参数] | bridge step --action <method> --params <json>")
+            ArgError::with_code("E_ARG_MISSING", "step 需要 <method> 或 --action").with_hint(
+                "用法：bridge step <method> [参数] | bridge step --action <method> --params <json>",
+            )
         })?;
     let mut action_params = serde_json::Map::new();
     if let Some(raw) = args.flags.text("params") {
         let parsed: Value = serde_json::from_str(raw)
             .map_err(|_| ArgError::with_code("E_ARG_TYPE", "--params 不是合法 JSON"))?;
         let Some(object) = parsed.as_object() else {
-            return Err(ArgError::with_code("E_ARG_TYPE", "--params 必须是 JSON 对象"));
+            return Err(ArgError::with_code(
+                "E_ARG_TYPE",
+                "--params 必须是 JSON 对象",
+            ));
         };
         action_params.extend(object.clone());
     }
@@ -240,10 +257,7 @@ fn view(args: &Args) -> Result<i32, ArgError> {
             .text("session")
             .filter(|value| !value.is_empty())
             .ok_or_else(|| {
-                ArgError::with_code(
-                    "E_NO_SESSION",
-                    "没有匹配的会话；先 bridge session start",
-                )
+                ArgError::with_code("E_NO_SESSION", "没有匹配的会话；先 bridge session start")
             })?;
         let safe: String = session
             .chars()
@@ -263,10 +277,7 @@ fn view(args: &Args) -> Result<i32, ArgError> {
             .and_then(|text| serde_json::from_str(&text).ok())
             .filter(|value: &Value| value.get("observation").and_then(Value::as_str).is_some())
             .ok_or_else(|| {
-                ArgError::with_code(
-                    "E_NO_SESSION",
-                    "没有匹配的会话；先 bridge session start",
-                )
+                ArgError::with_code("E_NO_SESSION", "没有匹配的会话；先 bridge session start")
             })?;
         let observation = cached
             .get("observation")
@@ -413,7 +424,8 @@ fn view(args: &Args) -> Result<i32, ArgError> {
 
 const TRACE_START_USAGE: &str = "bridge trace start [--session <id>] [--dry-run]";
 const TRACE_STATUS_USAGE: &str = "bridge trace status [--session <id>] [--dry-run]";
-const TRACE_STOP_USAGE: &str = "bridge trace stop [--out <trace.json>] [--session <id>] [--dry-run]";
+const TRACE_STOP_USAGE: &str =
+    "bridge trace stop [--out <trace.json>] [--session <id>] [--dry-run]";
 const TRACE_SUMMARY_USAGE: &str = "bridge trace summary <trace.json> [--limit 20] [--dry-run]";
 const TRACE_DIFF_USAGE: &str = "bridge trace diff <base.json> <head.json> [--limit 10] [--dry-run]";
 const TRACE_VIEW_USAGE: &str = "bridge trace view <trace.json> [--debug <archive.json>] [--out <viewer.html>] [--limit N] [--max-bytes N] [--max-chars N] [--dry-run]";
@@ -474,10 +486,7 @@ fn trace_session_params(args: &Args) -> serde_json::Map<String, Value> {
     if let Some(session) = args.flags.text("session") {
         params.insert("session".to_string(), Value::String(session.to_string()));
     } else if let Some(scope) = args.flags.text("session-scope") {
-        params.insert(
-            "sessionScope".to_string(),
-            Value::String(scope.to_string()),
-        );
+        params.insert("sessionScope".to_string(), Value::String(scope.to_string()));
     } else if let Ok(session) = std::env::var("BB_SESSION") {
         if !session.trim().is_empty() {
             params.insert(
@@ -501,10 +510,7 @@ fn trace_session_js(args: &Args) -> bb_trace::JsValue {
     if let Some(session) = args.flags.text("session") {
         object.insert("session", bb_trace::JsValue::String(session.to_string()));
     } else if let Some(scope) = args.flags.text("session-scope") {
-        object.insert(
-            "sessionScope",
-            bb_trace::JsValue::String(scope.to_string()),
-        );
+        object.insert("sessionScope", bb_trace::JsValue::String(scope.to_string()));
     } else if let Ok(session) = std::env::var("BB_SESSION") {
         if !session.trim().is_empty() {
             object.insert(
@@ -549,9 +555,7 @@ fn trace_allowed_list(sub: &str) -> String {
         "stop" => names.extend(["out", "session", "session-scope"]),
         "summary" => names.extend(["file", "limit", "session", "session-scope"]),
         "diff" => names.extend(["limit", "session", "session-scope"]),
-        "view" => names.extend([
-            "debug", "file", "limit", "max-bytes", "max-chars", "out",
-        ]),
+        "view" => names.extend(["debug", "file", "limit", "max-bytes", "max-chars", "out"]),
         _ => {}
     }
     names.sort_unstable();
@@ -583,7 +587,13 @@ fn trace_check_allowed(args: &Args, sub: &str, usage: &str) -> Option<i32> {
     None
 }
 
-fn trace_check_int(args: &Args, name: &str, min: Option<i64>, max: Option<i64>, usage: &str) -> Option<bb_trace::cli::OwnedFailure> {
+fn trace_check_int(
+    args: &Args,
+    name: &str,
+    min: Option<i64>,
+    max: Option<i64>,
+    usage: &str,
+) -> Option<bb_trace::cli::OwnedFailure> {
     let text = args.flags.text(name)?;
     let body = text.strip_prefix('-').unwrap_or(text);
     let integer = !body.is_empty() && body.bytes().all(|byte| byte.is_ascii_digit());
@@ -705,19 +715,12 @@ fn trace_extra_positional(
 }
 
 fn trace_file_missing(which: &str, usage: &str) -> bb_trace::cli::OwnedFailure {
-    bb_trace::cli::OwnedFailure::new(
-        "E_ARG_MISSING",
-        format!("trace {which} 需要 <trace.json>"),
-    )
-    .hint(format!("例如 bridge trace {which} trace.json。"))
-    .usage(usage)
+    bb_trace::cli::OwnedFailure::new("E_ARG_MISSING", format!("trace {which} 需要 <trace.json>"))
+        .hint(format!("例如 bridge trace {which} trace.json。"))
+        .usage(usage)
 }
 
-fn trace_emit_dry_run(
-    args: &Args,
-    sub: &str,
-    plan: &bb_trace::dryrun::DryPlan,
-) {
+fn trace_emit_dry_run(args: &Args, sub: &str, plan: &bb_trace::dryrun::DryPlan) {
     if args.json {
         println!(
             "{}",
@@ -787,7 +790,9 @@ fn trace(args: &Args) -> Result<i32, ArgError> {
             "E_BAD_SUBCOMMAND",
             format!("bridge trace 没有子命令 \"{other}\""),
         )
-        .with_hint("可用子命令：start|status|stop|diff|summary|view。用 bridge help trace 查看用法。")
+        .with_hint(
+            "可用子命令：start|status|stop|diff|summary|view。用 bridge help trace 查看用法。",
+        )
         .with_usage("bridge trace <子命令>")),
     }
 }
@@ -846,7 +851,12 @@ fn trace_start(args: &Args) -> Result<i32, ArgError> {
         if args.json {
             println!(
                 "{}",
-                bb_trace::cli::daemon_failure_envelope("trace", Some("start"), &body_js, TRACE_START_USAGE)
+                bb_trace::cli::daemon_failure_envelope(
+                    "trace",
+                    Some("start"),
+                    &body_js,
+                    TRACE_START_USAGE
+                )
             );
         } else {
             eprint!("{}", bb_trace::cli::daemon_failure_text(&body_js));
@@ -921,7 +931,12 @@ fn trace_status(args: &Args) -> Result<i32, ArgError> {
         if args.json {
             println!(
                 "{}",
-                bb_trace::cli::daemon_failure_envelope("trace", Some("status"), &body_js, TRACE_STATUS_USAGE)
+                bb_trace::cli::daemon_failure_envelope(
+                    "trace",
+                    Some("status"),
+                    &body_js,
+                    TRACE_STATUS_USAGE
+                )
             );
         } else {
             eprint!("{}", bb_trace::cli::daemon_failure_text(&body_js));
@@ -954,7 +969,9 @@ fn trace_status(args: &Args) -> Result<i32, ArgError> {
             "tracing: {}（events={events}）",
             if tracing { "on" } else { "off" }
         );
-        for line in bb_trace::diagnostic::format_trace_status_lines(&result_js, bb_trace::v3::now_ms()) {
+        for line in
+            bb_trace::diagnostic::format_trace_status_lines(&result_js, bb_trace::v3::now_ms())
+        {
             println!("{line}");
         }
     }
@@ -1044,7 +1061,12 @@ fn trace_stop(args: &Args) -> Result<i32, ArgError> {
         if args.json {
             println!(
                 "{}",
-                bb_trace::cli::daemon_failure_envelope("trace", Some("stop"), &body_js, TRACE_STOP_USAGE)
+                bb_trace::cli::daemon_failure_envelope(
+                    "trace",
+                    Some("stop"),
+                    &body_js,
+                    TRACE_STOP_USAGE
+                )
             );
         } else {
             eprint!("{}", bb_trace::cli::daemon_failure_text(&body_js));
@@ -1128,11 +1150,9 @@ fn trace_diff(args: &Args) -> Result<i32, ArgError> {
     if let Some(code) = trace_check_allowed(args, "diff", TRACE_DIFF_USAGE) {
         return Ok(code);
     }
-    if let Some(failure) = trace_positional_failure(
-        args,
-        &["<base.json>", "<head.json>"],
-        TRACE_DIFF_USAGE,
-    ) {
+    if let Some(failure) =
+        trace_positional_failure(args, &["<base.json>", "<head.json>"], TRACE_DIFF_USAGE)
+    {
         return Ok(trace_arg_failure(args, "trace", None, &failure, None));
     }
     if let Some(failure) = trace_check_int(args, "limit", Some(1), Some(1000), TRACE_DIFF_USAGE) {
@@ -1149,9 +1169,7 @@ fn trace_diff(args: &Args) -> Result<i32, ArgError> {
     let base_path = bb_trace::record::resolve_path(&cwd, &base_arg);
     let head_path = bb_trace::record::resolve_path(&cwd, &head_arg);
     if args.flags.enabled("dry-run") {
-        let mut notes = vec![
-            "diff 是纯本地计算：不触达 daemon，也不修改任何文件。".to_string(),
-        ];
+        let mut notes = vec!["diff 是纯本地计算：不触达 daemon，也不修改任何文件。".to_string()];
         notes.extend(trace_dry_notes(args));
         let plan = bb_trace::dryrun::DryPlan {
             command: "trace".to_string(),
@@ -1247,16 +1265,13 @@ fn trace_summary(args: &Args) -> Result<i32, ArgError> {
     if let Some(failure) = trace_extra_positional(args, 1, TRACE_SUMMARY_USAGE) {
         return Ok(trace_arg_failure(args, "trace", None, &failure, None));
     }
-    let positional = args
-        .command_args()
-        .get(1)
-        .map(String::as_str)
-        .unwrap_or("");
+    let positional = args.command_args().get(1).map(String::as_str).unwrap_or("");
     if positional.is_empty() && !args.flags.is_set("file") {
         let failure = trace_file_missing("summary", TRACE_SUMMARY_USAGE);
         return Ok(trace_arg_failure(args, "trace", None, &failure, None));
     }
-    if let Some(failure) = trace_check_int(args, "limit", Some(1), Some(1000), TRACE_SUMMARY_USAGE) {
+    if let Some(failure) = trace_check_int(args, "limit", Some(1), Some(1000), TRACE_SUMMARY_USAGE)
+    {
         return Ok(trace_arg_failure(args, "trace", None, &failure, None));
     }
     for name in ["session", "session-scope"] {
@@ -1297,7 +1312,8 @@ fn trace_summary(args: &Args) -> Result<i32, ArgError> {
         return Ok(0);
     }
     if file_arg.is_empty() {
-        let failure = bb_trace::cli::OwnedFailure::new("E_ARG_USAGE", "trace summary 需要 <trace.json>");
+        let failure =
+            bb_trace::cli::OwnedFailure::new("E_ARG_USAGE", "trace summary 需要 <trace.json>");
         return Ok(trace_arg_failure(
             args,
             "trace",
@@ -1364,11 +1380,7 @@ fn trace_view(args: &Args) -> Result<i32, ArgError> {
     if let Some(failure) = trace_extra_positional(args, 1, TRACE_VIEW_USAGE) {
         return Ok(trace_arg_failure(args, "trace", None, &failure, None));
     }
-    let positional = args
-        .command_args()
-        .get(1)
-        .map(String::as_str)
-        .unwrap_or("");
+    let positional = args.command_args().get(1).map(String::as_str).unwrap_or("");
     if positional.is_empty() && !args.flags.is_set("file") {
         let failure = trace_file_missing("view", TRACE_VIEW_USAGE);
         return Ok(trace_arg_failure(args, "trace", None, &failure, None));
@@ -1414,9 +1426,9 @@ fn trace_view(args: &Args) -> Result<i32, ArgError> {
             }
             let out_text = match out_arg.as_deref() {
                 Some(text) if !text.is_empty() => bb_trace::record::resolve_path(&cwd, text),
-                _ => std::path::PathBuf::from(default_view_output(
-                    &file_path.display().to_string(),
-                )),
+                _ => {
+                    std::path::PathBuf::from(default_view_output(&file_path.display().to_string()))
+                }
             };
             let out_string = out_text.display().to_string();
             steps.push(bb_trace::dryrun::DryStep::Local {
@@ -1430,9 +1442,7 @@ fn trace_view(args: &Args) -> Result<i32, ArgError> {
                 risk: bb_trace::dryrun::Risk::LocalWrite,
             });
         }
-        let mut notes = vec![
-            "view 不触达 daemon：trace 文件在本地渲染成单文件 HTML。".to_string(),
-        ];
+        let mut notes = vec!["view 不触达 daemon：trace 文件在本地渲染成单文件 HTML。".to_string()];
         notes.extend(trace_dry_notes(args));
         let plan = bb_trace::dryrun::DryPlan {
             command: "trace".to_string(),
@@ -1460,7 +1470,8 @@ fn trace_view(args: &Args) -> Result<i32, ArgError> {
         }
     }
     if file_arg.is_empty() {
-        let failure = bb_trace::cli::OwnedFailure::new("E_ARG_USAGE", "trace view 需要 <trace.json>");
+        let failure =
+            bb_trace::cli::OwnedFailure::new("E_ARG_USAGE", "trace view 需要 <trace.json>");
         return Ok(trace_arg_failure(
             args,
             "trace",
@@ -1564,9 +1575,7 @@ fn trace_view(args: &Args) -> Result<i32, ArgError> {
                 let status = match request.get("status") {
                     None => bb_trace::JsValue::Null,
                     Some(value) if value.is_nullish() => bb_trace::JsValue::Null,
-                    Some(value) => {
-                        bb_trace::JsValue::Number(bb_trace::js_number(value))
-                    }
+                    Some(value) => bb_trace::JsValue::Number(bb_trace::js_number(value)),
                 };
                 bb_trace::JsValue::object([
                     ("at", at),
@@ -1627,7 +1636,8 @@ fn trace_view(args: &Args) -> Result<i32, ArgError> {
         eprintln!("意外错误：{error}");
         return Ok(1);
     }
-    let result = bb_trace::viewer::trace_view_result(&source_text, &out_text, &html, &trace, &stats);
+    let result =
+        bb_trace::viewer::trace_view_result(&source_text, &out_text, &html, &trace, &stats);
     if args.json {
         println!(
             "{}",
@@ -1781,13 +1791,7 @@ fn replay_bridge_failure(args: &Args, code: &str, message: &str) -> i32 {
     if args.json {
         println!(
             "{}",
-            bb_trace::cli::bridge_failure_envelope_opt(
-                "replay",
-                None,
-                code,
-                message,
-                REPLAY_USAGE
-            )
+            bb_trace::cli::bridge_failure_envelope_opt("replay", None, code, message, REPLAY_USAGE)
         );
     }
     if !args.json {
@@ -1809,17 +1813,15 @@ fn replay_check_duration(
                 "E_ARG_TYPE",
                 format!("`--{name}` 时间格式非法：{}", error.message),
             )
-            .hint(format!("用 500ms / 20s / 2m / 1h / 30d 这类写法。\n  用法：{usage}"))
+            .hint(format!(
+                "用 500ms / 20s / 2m / 1h / 30d 这类写法。\n  用法：{usage}"
+            ))
             .usage(usage),
         ),
     }
 }
 
-fn replay_check_json(
-    args: &Args,
-    name: &str,
-    usage: &str,
-) -> Option<bb_trace::cli::OwnedFailure> {
+fn replay_check_json(args: &Args, name: &str, usage: &str) -> Option<bb_trace::cli::OwnedFailure> {
     let text = args.flags.text(name)?;
     match serde_json::from_str::<Value>(text) {
         Ok(_) => None,
@@ -1838,19 +1840,13 @@ fn replay_check_json(
 /// control flags). Errors are in-command `ArgError`s (code `E_ARG_USAGE`).
 fn replay_control(args: &Args) -> Result<bb_trace::JsValue, bb_trace::cli::OwnedFailure> {
     let mut object = bb_trace::JsValue::object(Vec::<(String, bb_trace::JsValue)>::new());
-    object.insert(
-        "session",
-        bb_trace::JsValue::Undefined,
-    );
+    object.insert("session", bb_trace::JsValue::Undefined);
     object.remove("session");
     // withSession
     if let Some(session) = args.flags.text("session") {
         object.insert("session", bb_trace::JsValue::String(session.to_string()));
     } else if let Some(scope) = args.flags.text("session-scope") {
-        object.insert(
-            "sessionScope",
-            bb_trace::JsValue::String(scope.to_string()),
-        );
+        object.insert("sessionScope", bb_trace::JsValue::String(scope.to_string()));
     } else if let Ok(session) = std::env::var("BB_SESSION") {
         if !session.trim().is_empty() {
             object.insert(
@@ -1983,10 +1979,16 @@ fn replay_plan_table(rows: &[Vec<String>]) -> String {
     };
     let mut lines: Vec<String> = Vec::new();
     lines.push(render_row(
-        &headers.iter().map(|item| item.to_string()).collect::<Vec<_>>(),
+        &headers
+            .iter()
+            .map(|item| item.to_string())
+            .collect::<Vec<_>>(),
     ));
     lines.push(render_row(
-        &widths.iter().map(|width| "-".repeat(*width)).collect::<Vec<_>>(),
+        &widths
+            .iter()
+            .map(|width| "-".repeat(*width))
+            .collect::<Vec<_>>(),
     ));
     for row in rows {
         lines.push(render_row(row));
@@ -2014,18 +2016,15 @@ fn replay(args: &Args) -> Result<i32, ArgError> {
     }
     let received: Vec<&String> = args.command_args().iter().collect();
     if received.is_empty() {
-        let hint = format!(
-            "按用法补上位置参数；bridge help replay 有示例。\n  用法：{REPLAY_USAGE}"
-        );
+        let hint =
+            format!("按用法补上位置参数；bridge help replay 有示例。\n  用法：{REPLAY_USAGE}");
         let failure = bb_trace::cli::OwnedFailure::new("E_ARG_MISSING", "缺少参数 <trace.json>")
             .hint(hint)
             .usage(REPLAY_USAGE);
         return Ok(trace_arg_failure(args, "replay", None, &failure, None));
     }
     if received.len() > 1 {
-        let hint = format!(
-            "该子命令最多接受 1 个位置参数。\n  用法：{REPLAY_USAGE}"
-        );
+        let hint = format!("该子命令最多接受 1 个位置参数。\n  用法：{REPLAY_USAGE}");
         let failure = bb_trace::cli::OwnedFailure::new(
             "E_ARG_UNEXPECTED",
             format!(
@@ -2041,7 +2040,14 @@ fn replay(args: &Args) -> Result<i32, ArgError> {
         .usage(REPLAY_USAGE);
         return Ok(trace_arg_failure(args, "replay", None, &failure, None));
     }
-    for name in ["session", "session-scope", "until-visible", "tab-id", "context", "observation"] {
+    for name in [
+        "session",
+        "session-scope",
+        "until-visible",
+        "tab-id",
+        "context",
+        "observation",
+    ] {
         if let Some(failure) = trace_check_string(args, name, REPLAY_USAGE) {
             return Ok(trace_arg_failure(args, "replay", None, &failure, None));
         }
@@ -2135,10 +2141,8 @@ fn replay(args: &Args) -> Result<i32, ArgError> {
         }
     };
     // plan params: `{steps}` first, then the control fields.
-    let mut params = bb_trace::JsValue::object([(
-        "steps",
-        bb_trace::replay::steps_value(&normalized),
-    )]);
+    let mut params =
+        bb_trace::JsValue::object([("steps", bb_trace::replay::steps_value(&normalized))]);
     if let Some(entries) = control.as_object() {
         for (key, value) in entries {
             params.insert(key.clone(), value.clone());
@@ -2174,7 +2178,11 @@ fn replay(args: &Args) -> Result<i32, ArgError> {
         .cloned()
         .unwrap_or_else(|| bb_trace::JsValue::Object(Vec::new()));
     // --until-visible: wait for the selector after a plan that did not fail.
-    if let Some(selector) = args.flags.text("until-visible").filter(|text| !text.is_empty()) {
+    if let Some(selector) = args
+        .flags
+        .text("until-visible")
+        .filter(|text| !text.is_empty())
+    {
         let failed = result_js
             .get("failedAt")
             .is_some_and(|value| !value.is_nullish());
@@ -2238,9 +2246,7 @@ fn replay(args: &Args) -> Result<i32, ArgError> {
                 until.insert("satisfied", bb_trace::JsValue::Bool(false));
                 until.insert(
                     "error",
-                    bb_trace::JsValue::from_json(
-                        wait_body.get("error").unwrap_or(&Value::Null),
-                    ),
+                    bb_trace::JsValue::from_json(wait_body.get("error").unwrap_or(&Value::Null)),
                 );
             }
             result_js.insert("untilVisible", until);
@@ -2279,9 +2285,7 @@ fn replay(args: &Args) -> Result<i32, ArgError> {
                         ),
                         (
                             "message",
-                            bb_trace::JsValue::String(
-                                "plan 后的同步观察不可用".to_string(),
-                            ),
+                            bb_trace::JsValue::String("plan 后的同步观察不可用".to_string()),
                         ),
                     ]),
                 );
@@ -2322,7 +2326,11 @@ fn replay(args: &Args) -> Result<i32, ArgError> {
                     step.get("method")
                         .map(bb_trace::js_string)
                         .unwrap_or_default(),
-                    if ok { "ok".to_string() } else { "fail".to_string() },
+                    if ok {
+                        "ok".to_string()
+                    } else {
+                        "fail".to_string()
+                    },
                     error_code,
                 ]
             })
@@ -2337,10 +2345,7 @@ fn replay(args: &Args) -> Result<i32, ArgError> {
             Some(value) => format!("，第 {} 步失败", bb_trace::js_string(value)),
             None => String::new(),
         };
-        println!(
-            "完成 {completed}/{}{failed_suffix}",
-            normalized.steps.len()
-        );
+        println!("完成 {completed}/{}{failed_suffix}", normalized.steps.len());
         if let Some(observation) = result_js.get("observation").filter(|value| value.truthy()) {
             println!(
                 "观察：变化 {} 行，refs {}",
@@ -2372,7 +2377,11 @@ fn replay(args: &Args) -> Result<i32, ArgError> {
     // JSON output returns 0 even when a step failed (the plan envelope carries
     // failedAt); only the human-readable path reports the failure in the exit
     // code.
-    Ok(if !args.json && failed_at.is_some() { 1 } else { 0 })
+    Ok(if !args.json && failed_at.is_some() {
+        1
+    } else {
+        0
+    })
 }
 
 /// `recipe`：存储/审批/回放/草拟与 dry-run 预检都在 `commands::recipe`；

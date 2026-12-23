@@ -32,22 +32,22 @@ fn positive_int(args: &Args, name: &str, min: i64, max: i64) -> Result<Option<i6
     };
     let text = raw.trim();
     if text.is_empty() || !text.chars().all(|ch| ch.is_ascii_digit()) {
-        return Err(ArgError::new(format!(
-            "--{name} 需要整数，收到 \"{text}\""
-        )));
+        return Err(ArgError::new(format!("--{name} 需要整数，收到 \"{text}\"")));
     }
     let value = text.parse::<i64>().unwrap_or(i64::MAX);
     if value < min || value > max {
-        return Err(ArgError::new(format!(
-            "--{name} 需要在 {min}..{max} 之间"
-        )));
+        return Err(ArgError::new(format!("--{name} 需要在 {min}..{max} 之间")));
     }
     Ok(Some(value))
 }
 
 fn lease_params(args: &Args) -> Result<serde_json::Map<String, Value>, ArgError> {
     let mut params = serde_json::Map::new();
-    if let Some(raw) = args.flags.text("strategy").or_else(|| args.flags.text("policy")) {
+    if let Some(raw) = args
+        .flags
+        .text("strategy")
+        .or_else(|| args.flags.text("policy"))
+    {
         let value = raw.trim().to_ascii_lowercase();
         if !STRATEGIES.contains(&value.as_str()) {
             return Err(ArgError::new(format!(
@@ -105,7 +105,12 @@ fn rpc_or_exit(args: &Args, method: &str, params: &Value, timeout: u64) -> Resul
     }
 }
 
-fn render_arbitration_plan(plan: &Value, verdict_limit: usize, applied: Option<&Value>, residual: Option<&Value>) -> String {
+fn render_arbitration_plan(
+    plan: &Value,
+    verdict_limit: usize,
+    applied: Option<&Value>,
+    residual: Option<&Value>,
+) -> String {
     if !plan.is_object() {
         return "（空裁决计划）".to_string();
     }
@@ -139,7 +144,10 @@ fn render_arbitration_plan(plan: &Value, verdict_limit: usize, applied: Option<&
             "策略",
             format!(
                 "strategy={}，preempt={}，force={}",
-                policy.get("strategy").and_then(Value::as_str).unwrap_or("?"),
+                policy
+                    .get("strategy")
+                    .and_then(Value::as_str)
+                    .unwrap_or("?"),
                 policy.get("preempt").and_then(Value::as_bool) == Some(true),
                 policy.get("allowForce").and_then(Value::as_bool) == Some(true)
             ),
@@ -165,10 +173,18 @@ fn render_arbitration_plan(plan: &Value, verdict_limit: usize, applied: Option<&
         ),
         (
             "动作分布",
-            if by_action.is_empty() { "无".to_string() } else { by_action },
+            if by_action.is_empty() {
+                "无".to_string()
+            } else {
+                by_action
+            },
         ),
     ]));
-    let verdicts = plan.get("verdicts").and_then(Value::as_array).cloned().unwrap_or_default();
+    let verdicts = plan
+        .get("verdicts")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
     lines.push(String::new());
     lines.push("裁决：".to_string());
     if verdicts.is_empty() {
@@ -254,7 +270,11 @@ fn render_arbitration_plan(plan: &Value, verdict_limit: usize, applied: Option<&
             verdict_limit,
         ));
     }
-    let steps = plan.get("steps").and_then(Value::as_array).cloned().unwrap_or_default();
+    let steps = plan
+        .get("steps")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
     if !steps.is_empty() {
         lines.push(String::new());
         lines.push("步骤：".to_string());
@@ -327,7 +347,14 @@ fn render_arbitration_plan(plan: &Value, verdict_limit: usize, applied: Option<&
                 .map(|value| format!("（不支持 {value}）"))
                 .unwrap_or_default()
         ));
-        for item in applied.get("failed").and_then(Value::as_array).cloned().unwrap_or_default().iter().take(10) {
+        for item in applied
+            .get("failed")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default()
+            .iter()
+            .take(10)
+        {
             lines.push(format!(
                 "  [失败] {} tab={}  {} {}",
                 s(item.get("op")),
@@ -336,7 +363,14 @@ fn render_arbitration_plan(plan: &Value, verdict_limit: usize, applied: Option<&
                 s(item.get("message"))
             ));
         }
-        for item in applied.get("applied").and_then(Value::as_array).cloned().unwrap_or_default().iter().take(10) {
+        for item in applied
+            .get("applied")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default()
+            .iter()
+            .take(10)
+        {
             let reason = item
                 .get("reason")
                 .and_then(Value::as_str)
@@ -416,7 +450,12 @@ pub fn run(args: &Args) -> Result<i32, ArgError> {
         "report" | "conflicts" => {
             let params = lease_params(args)?;
             let timeout = args.timeout_ms()?.max(10_000);
-            let body = match rpc_or_exit(args, "lease.report", &Value::Object(params.clone()), timeout) {
+            let body = match rpc_or_exit(
+                args,
+                "lease.report",
+                &Value::Object(params.clone()),
+                timeout,
+            ) {
                 Ok(body) => body,
                 Err(code) => return Ok(code),
             };
@@ -472,7 +511,12 @@ pub fn run(args: &Args) -> Result<i32, ArgError> {
                 params.insert("dryRun".to_string(), Value::Bool(true));
             }
             let timeout = args.timeout_ms()?.max(15_000);
-            let body = match rpc_or_exit(args, "lease.arbitrate", &Value::Object(params.clone()), timeout) {
+            let body = match rpc_or_exit(
+                args,
+                "lease.arbitrate",
+                &Value::Object(params.clone()),
+                timeout,
+            ) {
                 Ok(body) => body,
                 Err(code) => return Ok(code),
             };
@@ -488,9 +532,15 @@ pub fn run(args: &Args) -> Result<i32, ArgError> {
             } else {
                 let applied = result.get("applied").filter(|value| value.is_object());
                 let residual = result.get("residual").filter(|value| value.is_object());
-                print(args, render_arbitration_plan(&result, limit, applied, residual));
+                print(
+                    args,
+                    render_arbitration_plan(&result, limit, applied, residual),
+                );
                 if !apply {
-                    print(args, "\n（dry-run：没有执行任何步骤；确认后加 --apply --yes）".to_string());
+                    print(
+                        args,
+                        "\n（dry-run：没有执行任何步骤；确认后加 --apply --yes）".to_string(),
+                    );
                 }
             }
             let failed = if apply {
@@ -528,7 +578,8 @@ pub fn run(args: &Args) -> Result<i32, ArgError> {
                 } else {
                     println!(
                         "{}",
-                        serde_json::to_string_pretty(&described).unwrap_or_else(|_| "null".to_string())
+                        serde_json::to_string_pretty(&described)
+                            .unwrap_or_else(|_| "null".to_string())
                     );
                 }
                 return Ok(0);
@@ -539,7 +590,12 @@ pub fn run(args: &Args) -> Result<i32, ArgError> {
                 output::emit_page_success("daemon", &body);
             } else {
                 println!("登记的 JSON schema（cli/lib/json-schema.mjs）：");
-                for row in listing.get("table").and_then(Value::as_array).cloned().unwrap_or_default() {
+                for row in listing
+                    .get("table")
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default()
+                {
                     println!("  {:<26}  {}", s(row.get("id")), s(row.get("title")));
                     if let Some(required) = row.get("required").and_then(Value::as_str) {
                         if !required.is_empty() {
@@ -550,6 +606,8 @@ pub fn run(args: &Args) -> Result<i32, ArgError> {
             }
             Ok(0)
         }
-        other => Err(ArgError::new(format!("未知 lease 子命令：{other}\n{USAGE}"))),
+        other => Err(ArgError::new(format!(
+            "未知 lease 子命令：{other}\n{USAGE}"
+        ))),
     }
 }

@@ -236,7 +236,9 @@ fn query_string_of(url: &str) -> Vec<JsValue> {
 }
 
 fn ends_with_any(lower: &str, extensions: &[&str]) -> bool {
-    extensions.iter().any(|extension| lower.ends_with(extension))
+    extensions
+        .iter()
+        .any(|extension| lower.ends_with(extension))
 }
 
 /// `inferResourceType(entry)`.
@@ -260,7 +262,11 @@ pub fn infer_resource_type(entry: &JsValue) -> String {
         .and_then(|value| value.get("content"))
         .and_then(|value| value.get("mimeType"))
         .filter(|value| value.truthy())
-        .or_else(|| response.and_then(|value| value.get("mimeType")).filter(|value| value.truthy()))
+        .or_else(|| {
+            response
+                .and_then(|value| value.get("mimeType"))
+                .filter(|value| value.truthy())
+        })
         .or_else(|| entry.get("responseMimeType").filter(|value| value.truthy()))
         .map(js_string)
         .unwrap_or_default();
@@ -303,18 +309,11 @@ pub fn infer_resource_type(entry: &JsValue) -> String {
         .map(js_string)
         .unwrap_or_default();
     let lower_url = url.to_ascii_lowercase();
-    let path = lower_url
-        .split(['?', '#'])
-        .next()
-        .unwrap_or("")
-        .to_string();
+    let path = lower_url.split(['?', '#']).next().unwrap_or("").to_string();
     if ends_with_any(&path, &[".css"]) {
         return "Stylesheet".to_string();
     }
-    if ends_with_any(
-        &path,
-        &[".js", ".mjs", ".jsx", ".ts", ".tsx"],
-    ) {
+    if ends_with_any(&path, &[".js", ".mjs", ".jsx", ".ts", ".tsx"]) {
         return "Script".to_string();
     }
     if ends_with_any(
@@ -386,7 +385,9 @@ fn normalize_timings(
     finished_at: Option<f64>,
 ) -> JsValue {
     let empty = JsValue::object(Vec::<(String, JsValue)>::new());
-    let timings = input.filter(|value| is_object(Some(value))).unwrap_or(&empty);
+    let timings = input
+        .filter(|value| is_object(Some(value)))
+        .unwrap_or(&empty);
     let read = |key: &str| -> Option<f64> {
         if timings.get(key).is_some() {
             has_number(timings.get(key))
@@ -557,9 +558,15 @@ fn normalize_post_data(post_data: Option<&JsValue>) -> JsValue {
     }
 }
 
-fn normalize_content(content: Option<&JsValue>, body_text: Option<&JsValue>, base64: bool) -> JsValue {
+fn normalize_content(
+    content: Option<&JsValue>,
+    body_text: Option<&JsValue>,
+    base64: bool,
+) -> JsValue {
     let empty = JsValue::object(Vec::<(String, JsValue)>::new());
-    let source = content.filter(|value| is_object(Some(value))).unwrap_or(&empty);
+    let source = content
+        .filter(|value| is_object(Some(value)))
+        .unwrap_or(&empty);
     let size = finite(source.get("size")).unwrap_or(0.0);
     let text = match body_text {
         Some(JsValue::String(text)) => text.clone(),
@@ -579,7 +586,10 @@ fn normalize_content(content: Option<&JsValue>, body_text: Option<&JsValue>, bas
         ("size", JsValue::Number(size)),
         (
             "mimeType",
-            s(string_or(source.get("mimeType"), &string_or(source.get("mime"), ""))),
+            s(string_or(
+                source.get("mimeType"),
+                &string_or(source.get("mime"), ""),
+            )),
         ),
     ]);
     if !text.is_empty() {
@@ -605,8 +615,7 @@ fn normalize_ws_messages(messages: &[JsValue], max_payload: f64, now: f64) -> Ve
         if !is_object(Some(item)) {
             continue;
         }
-        let raw_type = text_or(item.get("type"), "")
-            .to_ascii_lowercase();
+        let raw_type = text_or(item.get("type"), "").to_ascii_lowercase();
         let raw_type = if raw_type.is_empty() {
             text_or(item.get("direction"), "").to_ascii_lowercase()
         } else {
@@ -697,7 +706,11 @@ fn iso_time(value: Option<&JsValue>, fallback: Option<f64>) -> JsValue {
 
 /// `normalizeHarEntry(raw, index, {maxPayload, now})`.
 pub fn normalize_har_entry(raw: &JsValue, _index: usize, max_payload: f64, now: f64) -> JsValue {
-    let detail = if raw.is_object() { raw } else { &JsValue::Undefined };
+    let detail = if raw.is_object() {
+        raw
+    } else {
+        &JsValue::Undefined
+    };
     let entry = detail
         .get("entry")
         .filter(|value| is_object(Some(value)))
@@ -718,11 +731,10 @@ pub fn normalize_har_entry(raw: &JsValue, _index: usize, max_payload: f64, now: 
     let duration_ms = finite(entry.get("durationMs"))
         .or_else(|| finite(entry.get("time")))
         .or_else(|| finite(entry.get("timings").and_then(|value| value.get("totalMs"))));
-    let finished_at = finite(entry.get("finishedAt"))
-        .or_else(|| match (started_at, duration_ms) {
-            (Some(started), Some(duration)) => Some(started + duration),
-            _ => None,
-        });
+    let finished_at = finite(entry.get("finishedAt")).or_else(|| match (started_at, duration_ms) {
+        (Some(started), Some(duration)) => Some(started + duration),
+        _ => None,
+    });
     // `detail.requestHeaders !== undefined ? detail.requestHeaders
     //    : request.headers !== undefined ? request.headers : entry.requestHeaders`
     let request_headers = to_headers_array(if detail.get("requestHeaders").is_some() {
@@ -761,9 +773,15 @@ pub fn normalize_har_entry(raw: &JsValue, _index: usize, max_payload: f64, now: 
                 .and_then(|value| value.get("encoding")),
             Some(JsValue::String(encoding)) if encoding == "base64"
         );
-    let timings_source = if detail.get("timings").is_some_and(|value| is_object(Some(value))) {
+    let timings_source = if detail
+        .get("timings")
+        .is_some_and(|value| is_object(Some(value)))
+    {
         detail.get("timings")
-    } else if entry.get("timings").is_some_and(|value| is_object(Some(value))) {
+    } else if entry
+        .get("timings")
+        .is_some_and(|value| is_object(Some(value)))
+    {
         entry.get("timings")
     } else {
         None
@@ -780,11 +798,9 @@ pub fn normalize_har_entry(raw: &JsValue, _index: usize, max_payload: f64, now: 
         .unwrap_or(transfer_size);
     let request_bytes = finite(request.get("bodySize"))
         .or_else(|| finite(entry.get("requestBytes")))
-        .unwrap_or_else(|| {
-            match post_data.get("text") {
-                Some(JsValue::String(text)) if !text.is_empty() => utf8_len(text) as f64,
-                _ => 0.0,
-            }
+        .unwrap_or_else(|| match post_data.get("text") {
+            Some(JsValue::String(text)) if !text.is_empty() => utf8_len(text) as f64,
+            _ => 0.0,
         });
     let resource_type = infer_resource_type(&{
         let mut merged = entry.clone();
@@ -804,7 +820,10 @@ pub fn normalize_har_entry(raw: &JsValue, _index: usize, max_payload: f64, now: 
         Some(value) if !value.is_nullish() => Some(value.clone()),
         _ => match entry.get("frameId") {
             Some(value) if !value.is_nullish() => Some(value.clone()),
-            _ => frame.as_ref().and_then(|value| value.get("frameId")).cloned(),
+            _ => frame
+                .as_ref()
+                .and_then(|value| value.get("frameId"))
+                .cloned(),
         },
     };
     let ws_source: Vec<JsValue> = if detail.get("webSocketMessages").is_some() {
@@ -814,10 +833,20 @@ pub fn normalize_har_entry(raw: &JsValue, _index: usize, max_payload: f64, now: 
         .and_then(|value| value.get("frames"))
         .is_some_and(|value| value.is_array())
     {
-        crate::commands::debug::util::array_of(detail.get("webSocket").and_then(|value| value.get("frames")))
-    } else if entry.get("_webSocketMessages").is_some_and(|value| value.is_array()) {
+        crate::commands::debug::util::array_of(
+            detail
+                .get("webSocket")
+                .and_then(|value| value.get("frames")),
+        )
+    } else if entry
+        .get("_webSocketMessages")
+        .is_some_and(|value| value.is_array())
+    {
         crate::commands::debug::util::array_of(entry.get("_webSocketMessages"))
-    } else if entry.get("webSocketMessages").is_some_and(|value| value.is_array()) {
+    } else if entry
+        .get("webSocketMessages")
+        .is_some_and(|value| value.is_array())
+    {
         crate::commands::debug::util::array_of(entry.get("webSocketMessages"))
     } else {
         Vec::new()
@@ -833,8 +862,11 @@ pub fn normalize_har_entry(raw: &JsValue, _index: usize, max_payload: f64, now: 
         })
         .cloned();
 
-    let request_method = string_or(request.get("method"), &string_or(entry.get("method"), "GET"))
-        .to_ascii_uppercase();
+    let request_method = string_or(
+        request.get("method"),
+        &string_or(entry.get("method"), "GET"),
+    )
+    .to_ascii_uppercase();
     let request_url = string_or(request.get("url"), &string_or(entry.get("url"), ""));
     let request_cookies = match request.get("cookies") {
         Some(JsValue::Array(items)) => items.clone(),
@@ -853,10 +885,7 @@ pub fn normalize_har_entry(raw: &JsValue, _index: usize, max_payload: f64, now: 
         ),
         ("cookies", JsValue::Array(request_cookies)),
         ("headers", JsValue::Array(request_headers)),
-        (
-            "queryString",
-            JsValue::Array(query_string_of(&request_url)),
-        ),
+        ("queryString", JsValue::Array(query_string_of(&request_url))),
         (
             "headersSize",
             JsValue::Number(finite_or(request.get("headersSize"), -1.0)),
@@ -893,10 +922,7 @@ pub fn normalize_har_entry(raw: &JsValue, _index: usize, max_payload: f64, now: 
         ("cookies", JsValue::Array(response_cookies)),
         ("headers", JsValue::Array(response_headers)),
         ("content", content),
-        (
-            "redirectURL",
-            s(string_or(response.get("redirectURL"), "")),
-        ),
+        ("redirectURL", s(string_or(response.get("redirectURL"), ""))),
         (
             "headersSize",
             JsValue::Number(finite_or(response.get("headersSize"), -1.0)),
@@ -923,7 +949,10 @@ pub fn normalize_har_entry(raw: &JsValue, _index: usize, max_payload: f64, now: 
                 Some(now),
             ),
         ),
-        ("time", JsValue::Number(round(duration_ms.unwrap_or(0.0), 3))),
+        (
+            "time",
+            JsValue::Number(round(duration_ms.unwrap_or(0.0), 3)),
+        ),
         ("request", request_out),
         ("response", response_out),
         ("cache", cache),
@@ -950,7 +979,11 @@ pub fn normalize_har_entry(raw: &JsValue, _index: usize, max_payload: f64, now: 
             "_framePath",
             match entry.get("_framePath").filter(|value| value.truthy()) {
                 Some(value) => value.clone(),
-                None => match frame.as_ref().and_then(|value| value.get("path")).filter(|value| value.truthy()) {
+                None => match frame
+                    .as_ref()
+                    .and_then(|value| value.get("path"))
+                    .filter(|value| value.truthy())
+                {
                     Some(value) => value.clone(),
                     None => JsValue::Null,
                 },
@@ -1020,7 +1053,10 @@ pub fn normalize_har_entry(raw: &JsValue, _index: usize, max_payload: f64, now: 
                 ("url", s(string_or(web_socket.get("url"), ""))),
                 (
                     "closed",
-                    JsValue::Bool(matches!(web_socket.get("closed"), Some(JsValue::Bool(true)))),
+                    JsValue::Bool(matches!(
+                        web_socket.get("closed"),
+                        Some(JsValue::Bool(true))
+                    )),
                 ),
                 (
                     "error",
@@ -1054,7 +1090,8 @@ pub fn normalize_har(har: &JsValue, now: f64, max_payload: f64) -> JsValue {
         .filter(|value| is_object(Some(value)))
         .cloned()
         .unwrap_or_else(|| JsValue::object(Vec::<(String, JsValue)>::new()));
-    let entries: Vec<JsValue> = if let Some(items) = log.get("entries").and_then(JsValue::as_array) {
+    let entries: Vec<JsValue> = if let Some(items) = log.get("entries").and_then(JsValue::as_array)
+    {
         items.to_vec()
     } else if let Some(items) = har.as_array() {
         items.to_vec()
@@ -1086,7 +1123,10 @@ pub fn normalize_har(har: &JsValue, now: f64, max_payload: f64) -> JsValue {
                 ),
                 (
                     "pageTimings",
-                    match page.get("pageTimings").filter(|value| is_object(Some(value))) {
+                    match page
+                        .get("pageTimings")
+                        .filter(|value| is_object(Some(value)))
+                    {
                         Some(value) => value.clone(),
                         None => JsValue::object(Vec::<(String, JsValue)>::new()),
                     },
@@ -1095,14 +1135,8 @@ pub fn normalize_har(har: &JsValue, now: f64, max_payload: f64) -> JsValue {
         })
         .collect();
     let creator = log.get("creator");
-    let creator_name = string_or(
-        creator.and_then(|value| value.get("name")),
-        "BridgeDeck",
-    );
-    let creator_version = string_or(
-        creator.and_then(|value| value.get("version")),
-        "0.3.1",
-    );
+    let creator_name = string_or(creator.and_then(|value| value.get("name")), "BridgeDeck");
+    let creator_version = string_or(creator.and_then(|value| value.get("version")), "0.3.1");
     object(vec![(
         "log",
         object(vec![
@@ -1176,17 +1210,23 @@ pub fn correlate_har_entries(entries: &[JsValue], time_window_ms: f64) -> JsValu
     }
     let mut buckets: Vec<(String, Vec<Group>)> = Vec::new();
     let mut group_seq = 0usize;
-    let mut assignments: std::collections::HashMap<usize, JsValue> = std::collections::HashMap::new();
+    let mut assignments: std::collections::HashMap<usize, JsValue> =
+        std::collections::HashMap::new();
     for item in sorted {
         let key = key_of(&item.entry);
         // Drop the entry copy from the sort item; the group only needs the
         // position and start time for the neighbour/elapsed calculations.
-        let bucket_index = buckets.iter().position(|(bucket_key, _)| *bucket_key == key);
+        let bucket_index = buckets
+            .iter()
+            .position(|(bucket_key, _)| *bucket_key == key);
         let mut use_existing = false;
         if let Some(bucket_index) = bucket_index {
             let groups = &buckets[bucket_index].1;
             if let Some(last) = groups.last() {
-                if let (Some(current), Some(previous)) = (item.started, last.items.last().and_then(|entry| entry.started)) {
+                if let (Some(current), Some(previous)) = (
+                    item.started,
+                    last.items.last().and_then(|entry| entry.started),
+                ) {
                     let delta = current - previous;
                     use_existing = delta >= 0.0 && delta <= window;
                 }
@@ -1209,10 +1249,7 @@ pub fn correlate_har_entries(entries: &[JsValue], time_window_ms: f64) -> JsValu
             (Some(current), Some(previous)) => JsValue::Number(current - previous),
             _ => JsValue::Null,
         };
-        let matched_by = if item
-            .entry
-            .get("_requestId")
-            .is_some_and(JsValue::truthy)
+        let matched_by = if item.entry.get("_requestId").is_some_and(JsValue::truthy)
             || item
                 .entry
                 .get("request")
@@ -1253,7 +1290,10 @@ pub fn correlate_har_entries(entries: &[JsValue], time_window_ms: f64) -> JsValu
             entry: item.entry,
             started: item.started,
         };
-        if let Some((_, groups)) = buckets.iter_mut().find(|(bucket_key, _)| *bucket_key == group_key) {
+        if let Some((_, groups)) = buckets
+            .iter_mut()
+            .find(|(bucket_key, _)| *bucket_key == group_key)
+        {
             if use_existing {
                 groups
                     .last_mut()
@@ -1342,7 +1382,13 @@ fn har_byte_total(har: &JsValue) -> f64 {
         .iter()
         .map(|entry| {
             finite(entry.get("_transferSize"))
-                .or_else(|| finite(entry.get("response").and_then(|value| value.get("_transferSize"))))
+                .or_else(|| {
+                    finite(
+                        entry
+                            .get("response")
+                            .and_then(|value| value.get("_transferSize")),
+                    )
+                })
                 .unwrap_or(0.0)
         })
         .sum()
@@ -1355,8 +1401,7 @@ pub fn import_har(har: &JsValue, id: &str, session: &str, now: f64) -> JsValue {
         normalized.get("log").and_then(|value| value.get("entries")),
     );
     let correlation = correlate_har_entries(&normalized_entries, DEFAULT_TIME_WINDOW_MS);
-    let correlated_entries =
-        crate::commands::debug::util::array_of(correlation.get("entries"));
+    let correlated_entries = crate::commands::debug::util::array_of(correlation.get("entries"));
     let pages = crate::commands::debug::util::array_of(
         normalized.get("log").and_then(|value| value.get("pages")),
     );
@@ -1378,17 +1423,25 @@ pub fn import_har(har: &JsValue, id: &str, session: &str, now: f64) -> JsValue {
             let socket = socket_of(entry);
             let request_headers = headers_to_object(request.get("headers"));
             let response_headers = headers_to_object(response.get("headers"));
-            let status = response.get("status").filter(|value| !value.is_nullish()).map(|value| js_number(value));
+            let status = response
+                .get("status")
+                .filter(|value| !value.is_nullish())
+                .map(|value| js_number(value));
             let started_at = parse_time(entry.get("_startedAt"))
                 .or_else(|| parse_time(entry.get("startedDateTime")));
             let duration_ms = match entry.get("timings").and_then(|value| value.get("totalMs")) {
-                Some(value) if finite(Some(value)).is_some() => Some(js_round(finite(Some(value)).unwrap())),
+                Some(value) if finite(Some(value)).is_some() => {
+                    Some(js_round(finite(Some(value)).unwrap()))
+                }
                 _ => match finite(entry.get("time")) {
                     Some(value) => Some(js_round(value)),
                     None => None,
                 },
             };
-            let request_id = entry.get("_requestId").filter(|value| value.truthy()).cloned();
+            let request_id = entry
+                .get("_requestId")
+                .filter(|value| value.truthy())
+                .cloned();
             let generated = request_id.is_none();
             let request_id_out = match &request_id {
                 Some(value) => value.clone(),
@@ -1459,7 +1512,9 @@ pub fn import_har(har: &JsValue, id: &str, session: &str, now: f64) -> JsValue {
                 ("commandId", JsValue::Null),
                 (
                     "error",
-                    entry_error.map(|value| s(js_string(value))).unwrap_or(JsValue::Null),
+                    entry_error
+                        .map(|value| s(js_string(value)))
+                        .unwrap_or(JsValue::Null),
                 ),
                 (
                     "requestBytes",
@@ -1521,10 +1576,7 @@ pub fn import_har(har: &JsValue, id: &str, session: &str, now: f64) -> JsValue {
                         .cloned()
                         .unwrap_or(JsValue::Null),
                 ),
-                (
-                    "webSocket",
-                    socket.unwrap_or(JsValue::Null),
-                ),
+                ("webSocket", socket.unwrap_or(JsValue::Null)),
                 ("webSocketMessages", JsValue::Array(ws_messages)),
                 (
                     "correlation",
@@ -1553,17 +1605,14 @@ pub fn import_har(har: &JsValue, id: &str, session: &str, now: f64) -> JsValue {
         })
         .sum();
     let validation = validate_har_deep(
-        &object(vec![(
-            "log",
-            {
-                let mut log = normalized
-                    .get("log")
-                    .cloned()
-                    .unwrap_or_else(|| JsValue::object(Vec::<(String, JsValue)>::new()));
-                log.insert("entries", JsValue::Array(correlated_entries.clone()));
-                log
-            },
-        )]),
+        &object(vec![("log", {
+            let mut log = normalized
+                .get("log")
+                .cloned()
+                .unwrap_or_else(|| JsValue::object(Vec::<(String, JsValue)>::new()));
+            log.insert("entries", JsValue::Array(correlated_entries.clone()));
+            log
+        })]),
         None,
     );
     let validation_ok = validation
@@ -1652,15 +1701,9 @@ pub fn import_har(har: &JsValue, id: &str, session: &str, now: f64) -> JsValue {
                     ]),
                 ),
                 ("slowRequests", JsValue::Number(slow_count as f64)),
-                (
-                    "streamingRequests",
-                    JsValue::Number(streaming_count as f64),
-                ),
+                ("streamingRequests", JsValue::Number(streaming_count as f64)),
                 ("validationErrors", JsValue::Number(validation_errors)),
-                (
-                    "validationWarnings",
-                    JsValue::Number(validation_warnings),
-                ),
+                ("validationWarnings", JsValue::Number(validation_warnings)),
             ]),
         ),
         (
@@ -1669,7 +1712,13 @@ pub fn import_har(har: &JsValue, id: &str, session: &str, now: f64) -> JsValue {
                 ("normalized", JsValue::Bool(true)),
                 (
                     "pages",
-                    JsValue::Number(normalized_log.get("pages").and_then(JsValue::as_array).map(|items| items.len()).unwrap_or(0) as f64),
+                    JsValue::Number(
+                        normalized_log
+                            .get("pages")
+                            .and_then(JsValue::as_array)
+                            .map(|items| items.len())
+                            .unwrap_or(0) as f64,
+                    ),
                 ),
                 ("creator", creator),
                 ("correlationGroups", JsValue::Array(correlation_groups)),
@@ -1703,17 +1752,17 @@ fn socket_of(entry: &JsValue) -> Option<JsValue> {
     }
     let frames = crate::commands::debug::util::array_of(entry.get("_webSocketMessages"));
     Some(object(vec![
-        (
-            "id",
-            connection.get("id").cloned().unwrap_or(JsValue::Null),
-        ),
+        ("id", connection.get("id").cloned().unwrap_or(JsValue::Null)),
         (
             "url",
             connection.get("url").cloned().unwrap_or_else(|| s("")),
         ),
         (
             "closed",
-            JsValue::Bool(matches!(connection.get("closed"), Some(JsValue::Bool(true)))),
+            JsValue::Bool(matches!(
+                connection.get("closed"),
+                Some(JsValue::Bool(true))
+            )),
         ),
         (
             "error",
@@ -1775,7 +1824,12 @@ fn base_validate(har: &JsValue) -> Vec<Issue> {
         });
     };
     let Some(log) = har.get("log").filter(|value| is_object(Some(value))) else {
-        add(&mut issues, "log", "missing-log", "缺少 log 对象".to_string());
+        add(
+            &mut issues,
+            "log",
+            "missing-log",
+            "缺少 log 对象".to_string(),
+        );
         return issues;
     };
     if text_or(log.get("version"), "") != HAR_VERSION {
@@ -1783,7 +1837,10 @@ fn base_validate(har: &JsValue) -> Vec<Issue> {
             &mut issues,
             "log.version",
             "bad-version",
-            format!("version 必须是 1.2，实际 {}", text_or(log.get("version"), "")),
+            format!(
+                "version 必须是 1.2，实际 {}",
+                text_or(log.get("version"), "")
+            ),
         );
     }
     let Some(entries) = log.get("entries").and_then(JsValue::as_array) else {
@@ -1798,7 +1855,12 @@ fn base_validate(har: &JsValue) -> Vec<Issue> {
     for (index, entry) in entries.iter().enumerate() {
         let path = format!("log.entries[{index}]");
         if !is_object(Some(entry)) {
-            add(&mut issues, &path, "bad-entry", "entry 不是对象".to_string());
+            add(
+                &mut issues,
+                &path,
+                "bad-entry",
+                "entry 不是对象".to_string(),
+            );
             continue;
         }
         let started = entry
@@ -1843,7 +1905,10 @@ fn base_validate(har: &JsValue) -> Vec<Issue> {
             Some(response) if is_object(Some(response)) => {
                 if let Some(status) = response.get("status").filter(|value| !value.is_nullish()) {
                     let number = js_number(status);
-                    if !number.is_finite() || number.fract() != 0.0 || !(0.0..=999.0).contains(&number) {
+                    if !number.is_finite()
+                        || number.fract() != 0.0
+                        || !(0.0..=999.0).contains(&number)
+                    {
                         add(
                             &mut issues,
                             &format!("{path}.response.status"),
@@ -2185,7 +2250,8 @@ pub fn validate_har_deep(har: &JsValue, max_issues: Option<f64>) -> JsValue {
                         );
                     }
                 }
-                if let Some(encoding) = content.get("encoding").filter(|value| !value.is_nullish()) {
+                if let Some(encoding) = content.get("encoding").filter(|value| !value.is_nullish())
+                {
                     if text_or(Some(encoding), "") != "base64" {
                         push_issue(
                             &mut issues,
@@ -2201,10 +2267,13 @@ pub fn validate_har_deep(har: &JsValue, max_issues: Option<f64>) -> JsValue {
                 if text_or(content.get("encoding"), "") == "base64" {
                     if let Some(JsValue::String(text)) = content.get("text") {
                         if !text.is_empty() {
-                            let compact: String = text.chars().filter(|c| !c.is_whitespace()).collect();
+                            let compact: String =
+                                text.chars().filter(|c| !c.is_whitespace()).collect();
                             let head: String = compact.chars().take(64).collect();
                             if compact.contains('%')
-                                && !head.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '/' | '='))
+                                && !head.chars().all(|c| {
+                                    c.is_ascii_alphanumeric() || matches!(c, '+' | '/' | '=')
+                                })
                             {
                                 push_issue(
                                     &mut issues,
@@ -2252,7 +2321,9 @@ pub fn validate_har_deep(har: &JsValue, max_issues: Option<f64>) -> JsValue {
         }
         let timings = entry.get("timings").filter(|value| is_object(Some(value)));
         if let Some(timings) = timings {
-            for key in ["blocked", "dns", "connect", "ssl", "send", "wait", "receive"] {
+            for key in [
+                "blocked", "dns", "connect", "ssl", "send", "wait", "receive",
+            ] {
                 let Some(value) = timings.get(key).filter(|value| !value.is_nullish()) else {
                     continue;
                 };
@@ -2334,7 +2405,9 @@ pub fn validate_har_deep(har: &JsValue, max_issues: Option<f64>) -> JsValue {
                 }
             }
         }
-        if let (Some(declared), Some(started)) = (parse_time(entry.get("startedDateTime")), started_at) {
+        if let (Some(declared), Some(started)) =
+            (parse_time(entry.get("startedDateTime")), started_at)
+        {
             if (declared - started).abs() > 1000.0 {
                 push_issue(
                     &mut issues,
@@ -2356,9 +2429,8 @@ pub fn validate_har_deep(har: &JsValue, max_issues: Option<f64>) -> JsValue {
             .map(js_string);
         if let Some(request_id) = request_id {
             if !request_id.is_empty() {
-                if let Some((_, positions)) = request_ids
-                    .iter_mut()
-                    .find(|(id, _)| *id == request_id)
+                if let Some((_, positions)) =
+                    request_ids.iter_mut().find(|(id, _)| *id == request_id)
                 {
                     positions.push(index);
                 } else {
@@ -2378,11 +2450,8 @@ pub fn validate_har_deep(har: &JsValue, max_issues: Option<f64>) -> JsValue {
                     },
                 );
             } else {
-                for (message_index, message) in messages
-                    .as_array()
-                    .unwrap_or(&[])
-                    .iter()
-                    .enumerate()
+                for (message_index, message) in
+                    messages.as_array().unwrap_or(&[]).iter().enumerate()
                 {
                     let message_path = format!("{path}._webSocketMessages[{message_index}]");
                     if !is_object(Some(message)) {
@@ -2420,7 +2489,8 @@ pub fn validate_har_deep(har: &JsValue, max_issues: Option<f64>) -> JsValue {
                             },
                         );
                     }
-                    if let Some(opcode) = message.get("opcode").filter(|value| !value.is_nullish()) {
+                    if let Some(opcode) = message.get("opcode").filter(|value| !value.is_nullish())
+                    {
                         let number = js_number(opcode);
                         if !number.is_finite() || number.fract() != 0.0 {
                             push_issue(
@@ -2528,9 +2598,9 @@ fn is_absolute_url(url: &str) -> bool {
             .chars()
             .next()
             .is_some_and(|character| character.is_ascii_alphabetic())
-        && scheme
-            .chars()
-            .all(|character| character.is_ascii_alphanumeric() || matches!(character, '+' | '-' | '.'))
+        && scheme.chars().all(|character| {
+            character.is_ascii_alphanumeric() || matches!(character, '+' | '-' | '.')
+        })
 }
 
 /// `explainHarIssues(validation, {limit})`.
@@ -2610,7 +2680,9 @@ pub fn build_har(details: &[JsValue], options: &HarOptions) -> JsValue {
         .clone()
         .unwrap_or_else(|| "0.3.1".to_string());
     let include_bodies = options.include_bodies.unwrap_or(true);
-    let max_payload = options.max_web_socket_payload.unwrap_or(DEFAULT_WS_PAYLOAD_LIMIT);
+    let max_payload = options
+        .max_web_socket_payload
+        .unwrap_or(DEFAULT_WS_PAYLOAD_LIMIT);
     let now = options.now.unwrap_or_else(super::util::now_ms);
     let mut entries: Vec<JsValue> = Vec::new();
     let mut first_at: Option<f64> = None;
@@ -2631,7 +2703,10 @@ pub fn build_har(details: &[JsValue], options: &HarOptions) -> JsValue {
         });
         let post_data_source = if detail.get("postData").is_some() {
             detail.get("postData").cloned()
-        } else if entry.get("postData").is_some_and(|value| is_object(Some(value))) {
+        } else if entry
+            .get("postData")
+            .is_some_and(|value| is_object(Some(value)))
+        {
             entry.get("postData").cloned()
         } else {
             None
@@ -2706,7 +2781,10 @@ pub fn build_har(details: &[JsValue], options: &HarOptions) -> JsValue {
                 .cloned()
                 .unwrap_or(JsValue::Null),
         };
-        let transfer_size = match entry.get("transferSize").filter(|value| !value.is_nullish()) {
+        let transfer_size = match entry
+            .get("transferSize")
+            .filter(|value| !value.is_nullish())
+        {
             Some(value) => value.clone(),
             None => JsValue::Number(response_bytes_raw),
         };
@@ -2717,10 +2795,7 @@ pub fn build_har(details: &[JsValue], options: &HarOptions) -> JsValue {
             _ => num_or_zero(entry.get("requestBytes")),
         };
         let mut request = object(vec![
-            (
-                "method",
-                s(string_or(entry.get("method"), "GET")),
-            ),
+            ("method", s(string_or(entry.get("method"), "GET"))),
             ("url", s(string_or(entry.get("url"), ""))),
             (
                 "httpVersion",
@@ -2785,15 +2860,15 @@ pub fn build_har(details: &[JsValue], options: &HarOptions) -> JsValue {
             ),
             ("headers", JsValue::Array(response_headers)),
             ("content", content),
-            (
-                "redirectURL",
-                s(string_or(entry.get("redirectURL"), "")),
-            ),
+            ("redirectURL", s(string_or(entry.get("redirectURL"), ""))),
             ("bodySize", JsValue::Number(response_bytes_raw)),
             ("_transferSize", JsValue::Number(response_bytes_raw)),
         ]);
         let cache = if matches!(entry.get("fromCache"), Some(JsValue::Bool(true))) {
-            object(vec![("beforeRequest", JsValue::Null), ("afterRequest", JsValue::Null)])
+            object(vec![
+                ("beforeRequest", JsValue::Null),
+                ("afterRequest", JsValue::Null),
+            ])
         } else {
             JsValue::object(Vec::<(String, JsValue)>::new())
         };
@@ -2855,11 +2930,22 @@ pub fn build_har(details: &[JsValue], options: &HarOptions) -> JsValue {
         if let Some(frame) = detail.get("frame").filter(|value| is_object(Some(value))) {
             raw_pairs.push(("frame".to_string(), frame.clone()));
         }
-        if let Some(web_socket) = detail.get("webSocket").filter(|value| is_object(Some(value))) {
+        if let Some(web_socket) = detail
+            .get("webSocket")
+            .filter(|value| is_object(Some(value)))
+        {
             raw_pairs.push(("webSocket".to_string(), web_socket.clone()));
         }
-        let ws_messages = if detail.get("webSocketMessages").is_some_and(|value| value.is_array()) {
-            Some(detail.get("webSocketMessages").cloned().unwrap_or(JsValue::Null))
+        let ws_messages = if detail
+            .get("webSocketMessages")
+            .is_some_and(|value| value.is_array())
+        {
+            Some(
+                detail
+                    .get("webSocketMessages")
+                    .cloned()
+                    .unwrap_or(JsValue::Null),
+            )
         } else {
             detail
                 .get("webSocket")
@@ -2931,7 +3017,10 @@ pub fn build_har(details: &[JsValue], options: &HarOptions) -> JsValue {
                         page_title.to_string()
                     }),
                 ),
-                ("pageTimings", JsValue::object(Vec::<(String, JsValue)>::new())),
+                (
+                    "pageTimings",
+                    JsValue::object(Vec::<(String, JsValue)>::new()),
+                ),
             ])]),
         ));
     }
@@ -2942,7 +3031,10 @@ pub fn build_har(details: &[JsValue], options: &HarOptions) -> JsValue {
         let mut validation_out = object(vec![
             (
                 "ok",
-                validation.get("ok").cloned().unwrap_or(JsValue::Bool(false)),
+                validation
+                    .get("ok")
+                    .cloned()
+                    .unwrap_or(JsValue::Bool(false)),
             ),
             (
                 "counts",
@@ -3012,7 +3104,9 @@ pub fn parse_har_replay_entries(har: &JsValue) -> Vec<JsValue> {
             ("url".to_string(), s(url)),
             ("headers".to_string(), header_object),
         ];
-        if let Some(JsValue::String(text)) = request.get("postData").and_then(|value| value.get("text")) {
+        if let Some(JsValue::String(text)) =
+            request.get("postData").and_then(|value| value.get("text"))
+        {
             pairs.push(("body".to_string(), s(text.clone())));
         }
         pairs.push((
@@ -3043,10 +3137,7 @@ fn wrap_replay_entry(index: usize, entry: JsValue) -> JsValue {
             "order".to_string(),
             entry.get("order").cloned().unwrap_or(JsValue::Null),
         ),
-        (
-            "replayId".to_string(),
-            s(format!("replay-{index}")),
-        ),
+        ("replayId".to_string(), s(format!("replay-{index}"))),
         ("idempotent".to_string(), JsValue::Bool(true)),
     ];
     for (key, value) in js_entries(&entry) {
@@ -3059,7 +3150,11 @@ fn wrap_replay_entry(index: usize, entry: JsValue) -> JsValue {
 }
 
 /// `findHarReplayEntry(entries, {index, urlContains})`.
-pub fn find_har_replay_entry(entries: &[JsValue], index: Option<f64>, url_contains: &str) -> Option<JsValue> {
+pub fn find_har_replay_entry(
+    entries: &[JsValue],
+    index: Option<f64>,
+    url_contains: &str,
+) -> Option<JsValue> {
     if let Some(index) = index.filter(|value| value.is_finite()) {
         if let Some(found) = entries
             .iter()
@@ -3078,4 +3173,3 @@ pub fn find_har_replay_entry(entries: &[JsValue], index: Option<f64>, url_contai
     }
     entries.first().cloned()
 }
-

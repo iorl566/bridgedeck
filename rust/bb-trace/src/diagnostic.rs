@@ -51,7 +51,12 @@ pub fn phase_label(phase: &str) -> String {
     .to_string()
 }
 
-fn finding(code: &str, severity: &str, label: impl Into<String>, detail: Option<String>) -> JsValue {
+fn finding(
+    code: &str,
+    severity: &str,
+    label: impl Into<String>,
+    detail: Option<String>,
+) -> JsValue {
     let mut item = JsValue::object([
         ("code", JsValue::String(code.to_string())),
         ("severity", JsValue::String(severity.to_string())),
@@ -94,12 +99,8 @@ pub fn verdict_of(findings: &[JsValue]) -> JsValue {
     }
     let mut best = list[0];
     for item in &list[1..] {
-        let item_rank = severity_rank(
-            item.get("severity").and_then(JsValue::as_str).unwrap_or(""),
-        );
-        let best_rank = severity_rank(
-            best.get("severity").and_then(JsValue::as_str).unwrap_or(""),
-        );
+        let item_rank = severity_rank(item.get("severity").and_then(JsValue::as_str).unwrap_or(""));
+        let best_rank = severity_rank(best.get("severity").and_then(JsValue::as_str).unwrap_or(""));
         if item_rank > best_rank {
             best = item;
         }
@@ -107,18 +108,21 @@ pub fn verdict_of(findings: &[JsValue]) -> JsValue {
     JsValue::object([
         (
             "code",
-            best.get("code").cloned().unwrap_or(JsValue::String("ok".to_string())),
+            best.get("code")
+                .cloned()
+                .unwrap_or(JsValue::String("ok".to_string())),
         ),
         (
             "severity",
-            best
-                .get("severity")
+            best.get("severity")
                 .cloned()
                 .unwrap_or(JsValue::String(SEVERITY_OK.to_string())),
         ),
         (
             "label",
-            best.get("label").cloned().unwrap_or(JsValue::String("无异常".to_string())),
+            best.get("label")
+                .cloned()
+                .unwrap_or(JsValue::String("无异常".to_string())),
         ),
     ])
 }
@@ -139,9 +143,7 @@ fn trace_category_rows(categories: Option<&JsValue>) -> Vec<JsValue> {
             ]))
         })
         .collect();
-    rows.sort_by(|left, right| {
-        count(right.get("count")).total_cmp(&count(left.get("count")))
-    });
+    rows.sort_by(|left, right| count(right.get("count")).total_cmp(&count(left.get("count"))));
     rows
 }
 
@@ -161,9 +163,7 @@ fn trace_name_rows(names: Option<&JsValue>) -> Vec<JsValue> {
             ]))
         })
         .collect();
-    rows.sort_by(|left, right| {
-        count(right.get("count")).total_cmp(&count(left.get("count")))
-    });
+    rows.sort_by(|left, right| count(right.get("count")).total_cmp(&count(left.get("count"))));
     rows
 }
 
@@ -172,7 +172,11 @@ fn trace_name_rows(names: Option<&JsValue>) -> Vec<JsValue> {
 /// tests stay deterministic.
 pub fn summarize_trace_status(result: &JsValue, now: f64) -> JsValue {
     let empty = JsValue::Object(Vec::new());
-    let source = if is_object(Some(result)) { result } else { &empty };
+    let source = if is_object(Some(result)) {
+        result
+    } else {
+        &empty
+    };
     let tracing = source.get("tracing").and_then(JsValue::as_bool) == Some(true);
     let started_at = match source.get("startedAt") {
         None => JsValue::Null,
@@ -236,7 +240,11 @@ pub fn summarize_trace_status(result: &JsValue, now: f64) -> JsValue {
 /// `trace stop` summary: the extension's summary plus conclusions.
 pub fn summarize_trace_stop(result: &JsValue) -> JsValue {
     let empty = JsValue::Object(Vec::new());
-    let source = if is_object(Some(result)) { result } else { &empty };
+    let source = if is_object(Some(result)) {
+        result
+    } else {
+        &empty
+    };
     let summary = match source.get("summary") {
         Some(value) if value.is_object() => value.clone(),
         _ => JsValue::Object(Vec::new()),
@@ -346,7 +354,11 @@ pub fn summarize_trace_stop(result: &JsValue) -> JsValue {
 /// `trace summary` report: conclusions on top of `summarizeTrace`'s fields.
 pub fn summarize_trace_report(summary: &JsValue) -> JsValue {
     let empty = JsValue::Object(Vec::new());
-    let source = if is_object(Some(summary)) { summary } else { &empty };
+    let source = if is_object(Some(summary)) {
+        summary
+    } else {
+        &empty
+    };
     let events = count(source.get("events"));
     let duration_ms = count(source.get("durationMs"));
     let long_tasks = list_of(source.get("longTasks"));
@@ -389,9 +401,7 @@ pub fn summarize_trace_report(summary: &JsValue) -> JsValue {
             let phase = key.clone().unwrap_or_else(|| "?".to_string());
             let label = phase_label(key.as_deref().unwrap_or(""));
             let self_ms = {
-                let number = js_number(
-                    item.get("selfMs").unwrap_or(&JsValue::Undefined),
-                );
+                let number = js_number(item.get("selfMs").unwrap_or(&JsValue::Undefined));
                 if number.is_finite() {
                     number
                 } else {
@@ -487,10 +497,7 @@ pub fn summarize_trace_report(summary: &JsValue) -> JsValue {
                 None => JsValue::Null,
                 Some(path) => JsValue::object([
                     ("totalMs", JsValue::Number(round_to(critical_path_ms, 2))),
-                    (
-                        "spanCount",
-                        JsValue::Number(count(path.get("spanCount"))),
-                    ),
+                    ("spanCount", JsValue::Number(count(path.get("spanCount")))),
                     (
                         "metric",
                         match path.get("metric") {
@@ -512,7 +519,10 @@ pub fn summarize_trace_report(summary: &JsValue) -> JsValue {
             JsValue::object([
                 ("total", JsValue::Number(count(spans.get("spans")))),
                 ("roots", JsValue::Number(count(spans.get("roots")))),
-                ("unfinished", JsValue::Number(count(spans.get("unfinished")))),
+                (
+                    "unfinished",
+                    JsValue::Number(count(spans.get("unfinished"))),
+                ),
                 (
                     "truncated",
                     JsValue::Bool(spans.get("truncated").and_then(JsValue::as_bool) == Some(true)),
@@ -521,9 +531,8 @@ pub fn summarize_trace_report(summary: &JsValue) -> JsValue {
                 (
                     "selfTotalMs",
                     JsValue::Number({
-                        let number = js_number(
-                            spans.get("selfTotalMs").unwrap_or(&JsValue::Undefined),
-                        );
+                        let number =
+                            js_number(spans.get("selfTotalMs").unwrap_or(&JsValue::Undefined));
                         if number.is_finite() {
                             number
                         } else {
@@ -531,13 +540,16 @@ pub fn summarize_trace_report(summary: &JsValue) -> JsValue {
                         }
                     }),
                 ),
-                ("processCount", JsValue::Number(count(spans.get("processCount")))),
-                ("threadCount", JsValue::Number(count(spans.get("threadCount")))),
-                ("topPhases", JsValue::Array(top_phases)),
                 (
-                    "frames",
-                    JsValue::array(frames.iter().take(5).cloned()),
+                    "processCount",
+                    JsValue::Number(count(spans.get("processCount"))),
                 ),
+                (
+                    "threadCount",
+                    JsValue::Number(count(spans.get("threadCount"))),
+                ),
+                ("topPhases", JsValue::Array(top_phases)),
+                ("frames", JsValue::array(frames.iter().take(5).cloned())),
                 ("criticalPath", critical_report),
             ])
         }
@@ -624,7 +636,10 @@ pub fn summarize_trace_diff(diff: &JsValue) -> JsValue {
         findings.push(finding(
             "more-long-tasks",
             SEVERITY_WARN,
-            format!("长任务增加 {} 个", format_number(count(long_tasks.get("delta")))),
+            format!(
+                "长任务增加 {} 个",
+                format_number(count(long_tasks.get("delta")))
+            ),
             None,
         ));
     }
@@ -660,9 +675,7 @@ pub fn summarize_trace_diff(diff: &JsValue) -> JsValue {
     }
     let next_steps = vec![
         JsValue::String("bridge trace view <head.json>：在查看器里定位新增的慢 span".to_string()),
-        JsValue::String(
-            "bridge trace summary <head.json>：看关键路径与 frame 分布".to_string(),
-        ),
+        JsValue::String("bridge trace summary <head.json>：看关键路径与 frame 分布".to_string()),
     ];
     JsValue::object([
         (
@@ -670,7 +683,14 @@ pub fn summarize_trace_diff(diff: &JsValue) -> JsValue {
             JsValue::object([
                 ("base", JsValue::Number(count(events.get("base")))),
                 ("head", JsValue::Number(count(events.get("head")))),
-                ("delta", JsValue::Number(if events_delta.is_finite() { events_delta } else { 0.0 })),
+                (
+                    "delta",
+                    JsValue::Number(if events_delta.is_finite() {
+                        events_delta
+                    } else {
+                        0.0
+                    }),
+                ),
             ]),
         ),
         (
@@ -716,10 +736,7 @@ fn push_findings(lines: &mut Vec<String>, findings: &[JsValue], limit: usize) {
     }
     lines.push("  发现：".to_string());
     for finding in findings.iter().take(limit) {
-        let severity = finding
-            .get("severity")
-            .map(js_string)
-            .unwrap_or_default();
+        let severity = finding.get("severity").map(js_string).unwrap_or_default();
         let label = finding.get("label").map(js_string).unwrap_or_default();
         let detail = finding
             .get("detail")
@@ -888,10 +905,7 @@ pub fn format_trace_summary_lines(summary: &JsValue) -> Vec<String> {
             ));
         }
         if let Some(path) = spans.get("criticalPath").filter(|value| value.is_object()) {
-            let share = path
-                .get("share")
-                .and_then(JsValue::as_f64)
-                .unwrap_or(0.0);
+            let share = path.get("share").and_then(JsValue::as_f64).unwrap_or(0.0);
             lines.push(format!(
                 "  关键路径：{}ms（{} spans，占比 {}%）",
                 path.get("totalMs").map(js_string).unwrap_or_default(),
@@ -900,14 +914,14 @@ pub fn format_trace_summary_lines(summary: &JsValue) -> Vec<String> {
             ));
         }
     }
-    if let Some(long_task_count) = report
-        .get("longTaskCount")
-        .filter(|value| value.truthy())
-    {
+    if let Some(long_task_count) = report.get("longTaskCount").filter(|value| value.truthy()) {
         lines.push(format!(
             "  长任务：{} 个，最长 {}ms",
             js_string(long_task_count),
-            report.get("longestTaskMs").map(js_string).unwrap_or_default()
+            report
+                .get("longestTaskMs")
+                .map(js_string)
+                .unwrap_or_default()
         ));
     }
     let findings = report
@@ -961,7 +975,10 @@ pub fn trace_summary_output_text(summary: &JsValue) -> Vec<String> {
         "events={} duration={}ms longTasks={}",
         summary.get("events").map(js_string).unwrap_or_default(),
         summary.get("durationMs").map(js_string).unwrap_or_default(),
-        summary.get("longTaskCount").map(js_string).unwrap_or_default()
+        summary
+            .get("longTaskCount")
+            .map(js_string)
+            .unwrap_or_default()
     ));
     let top_names = summary
         .get("topNames")
@@ -1106,8 +1123,14 @@ mod tests {
             "tracing": true, "tabId": 8, "events": 0, "startedAt": 1000, "categories": 5
         }));
         let summary = summarize_trace_status(&result, 1500.0);
-        assert_eq!(summary.get("elapsedMs").and_then(JsValue::as_f64), Some(500.0));
-        assert_eq!(summary.get("categories").and_then(JsValue::as_str), Some("5"));
+        assert_eq!(
+            summary.get("elapsedMs").and_then(JsValue::as_f64),
+            Some(500.0)
+        );
+        assert_eq!(
+            summary.get("categories").and_then(JsValue::as_str),
+            Some("5")
+        );
         let findings = summary.get("findings").and_then(JsValue::as_array).unwrap();
         assert_eq!(findings.len(), 1);
         assert_eq!(
@@ -1141,7 +1164,11 @@ mod tests {
             .collect();
         assert_eq!(codes, vec!["event-skew", "trace-empty-payload"]);
         let lines = format_trace_stop_lines(&result);
-        assert!(lines.iter().any(|line| line == "  事件 4 / 录制 200ms / 跨度 300ms"));
-        assert!(lines.iter().any(|line| line == "  类别：devtools.timeline×3 blink×1"));
+        assert!(lines
+            .iter()
+            .any(|line| line == "  事件 4 / 录制 200ms / 跨度 300ms"));
+        assert!(lines
+            .iter()
+            .any(|line| line == "  类别：devtools.timeline×3 blink×1"));
     }
 }

@@ -11,35 +11,68 @@ pub const SCHEMA_ID: &str = "bb.cli/1";
 /// hint.
 pub fn recovery_for(code: &str) -> (&'static str, &'static str) {
     match code {
-        "E_PROTOCOL_AUDIT" => ("no", "协议审计自检失败：按 proof obligations / 兼容矩阵 / 迁移计划报告修复不变量后再试"),
+        "E_PROTOCOL_AUDIT" => (
+            "no",
+            "协议审计自检失败：按 proof obligations / 兼容矩阵 / 迁移计划报告修复不变量后再试",
+        ),
         "E_BAD_ARG" => ("no", "检查参数组合"),
         "E_NOT_FOUND" => ("after-action", "重新 observe 确认目标是否还在"),
         "E_NOT_ACTIONABLE" => ("after-action", "目标不可操作：先等它可见/启用，或换目标"),
         "E_STALE_REF" => ("after-action", "ref 已失效：重新 observe"),
         "E_OBSERVATION_STALE" => ("after-action", "观测过期：重新 observe"),
         "E_OBSERVATION_CHANGED" => ("after-action", "页面已变化：重新 observe 后重试"),
-        "E_CONTEXT_STALE" => ("after-action", "上下文已失效：重新 cooperate sync 取新 context"),
-        "E_TARGET_DETACHED" => ("after-action", "目标节点已被移除：重新 observe/cooperate sync 后用新 ref"),
-        "E_COOPERATION_STALE" => ("after-action", "协作 authority 无法对齐：刷新页面或重开会话后重新 cooperate sync"),
-        "E_CONTROL_CONTEXT_INVALID" => ("after-action", "重新 cooperate sync 取新的 context_id（上下文换代后旧 id 失效）"),
-        "E_UNSUPPORTED_FEATURE" => ("no", "升级扩展到支持的协议版本/feature，或去掉该 feature 参数降级执行"),
-        "E_TOKEN_EXPIRED" => ("after-action", "passthrough 租约已过期：重新申请一次 passthrough 再试"),
+        "E_CONTEXT_STALE" => (
+            "after-action",
+            "上下文已失效：重新 cooperate sync 取新 context",
+        ),
+        "E_TARGET_DETACHED" => (
+            "after-action",
+            "目标节点已被移除：重新 observe/cooperate sync 后用新 ref",
+        ),
+        "E_COOPERATION_STALE" => (
+            "after-action",
+            "协作 authority 无法对齐：刷新页面或重开会话后重新 cooperate sync",
+        ),
+        "E_CONTROL_CONTEXT_INVALID" => (
+            "after-action",
+            "重新 cooperate sync 取新的 context_id（上下文换代后旧 id 失效）",
+        ),
+        "E_UNSUPPORTED_FEATURE" => (
+            "no",
+            "升级扩展到支持的协议版本/feature，或去掉该 feature 参数降级执行",
+        ),
+        "E_TOKEN_EXPIRED" => (
+            "after-action",
+            "passthrough 租约已过期：重新申请一次 passthrough 再试",
+        ),
         "E_TOKEN_USED" => ("after-action", "租约只能消费一次：重新申请 passthrough"),
         "E_TOKEN_UNKNOWN" => ("after-action", "租约不存在或已被清理：重新申请 passthrough"),
         "E_TOKEN_GRANTEE" => ("no", "租约绑定到其它 tab：用签发它的 tab 消费"),
-        "E_CAPTURE_LIMIT" => ("after-action", "抑制引用过多：检查是否有未释放的 withOverlaysHidden"),
+        "E_CAPTURE_LIMIT" => (
+            "after-action",
+            "抑制引用过多：检查是否有未释放的 withOverlaysHidden",
+        ),
         "E_CAPTURE_STALE" => ("after-action", "capture 已失效：重新截图"),
         "E_OCCLUDED" => ("after-action", "先关浮层/弹窗，或用 --force"),
         "E_OBSCURED" => ("after-action", "落点被遮挡：重新截图取坐标"),
         "E_TARGET_MISMATCH" => ("after-action", "坐标落在别的元素上：重新 observe/截图"),
-        "E_NO_SESSION" => ("after-action", "先 bridge session start（或 bridge open <url>）"),
+        "E_NO_SESSION" => (
+            "after-action",
+            "先 bridge session start（或 bridge open <url>）",
+        ),
         "E_NO_TAB" => ("after-action", "tab 已被关闭：重新开一个会话/标签页"),
         "E_SESSION_PAUSED" => ("after-action", "人工接管中：session resume 后重试"),
-        "E_LEDGER_PENDING" => ("after-action", "先 ledger resolve <id> --outcome done|abandoned"),
+        "E_LEDGER_PENDING" => (
+            "after-action",
+            "先 ledger resolve <id> --outcome done|abandoned",
+        ),
         "E_SESSION_BUSY" => ("transient", "同一会话有进行中的操作，稍等再用"),
         "E_INPUT_BUSY" => ("transient", "输入通道忙，稍后重试"),
         "E_TIMEOUT" => ("after-action", "加 --timeout，或先确认页面是否卡住"),
-        "E_RECIPE_LOCKED" => ("transient", "另一个 recipe 回放正在进行：等它结束（或删掉 <name>.lock）后重试"),
+        "E_RECIPE_LOCKED" => (
+            "transient",
+            "另一个 recipe 回放正在进行：等它结束（或删掉 <name>.lock）后重试",
+        ),
         "E_EXPECT_FAILED" => ("no", "断言不符：核对页面实际内容再决定"),
         "E_NAV_FAIL" => ("transient", "导航失败，确认 URL 可达后重试"),
         "E_DISCONNECTED" => ("transient", "连接断开，稍后重试"),
@@ -49,16 +82,31 @@ pub fn recovery_for(code: &str) -> (&'static str, &'static str) {
         "E_PAIR_REQUIRED" => ("after-action", "先完成本机配对（bridge pair）"),
         "E_PAIR_REJECTED" => ("no", "token 绑定的是另一个浏览器：在目标浏览器重新配对"),
         "E_FORBIDDEN" => ("no", "被策略禁止，换做法或征求用户同意"),
-        "E_READ_ONLY" => ("no", "只读会话不能点击/输入；需要变更时新建 control scope 会话"),
+        "E_READ_ONLY" => (
+            "no",
+            "只读会话不能点击/输入；需要变更时新建 control scope 会话",
+        ),
         "E_UNSUPPORTED_CAPABILITY" => ("no", "当前版本不支持，换能力"),
         "E_UNSUPPORTED_REMOTE" => ("no", "远程连接不支持，改用本机"),
         "E_RATE_LIMITED" => ("transient", "被限流，退避后重试"),
         "E_QUEUE_FULL" => ("transient", "队列满，稍后重试"),
         "E_BORROW_DENIED" => ("no", "用户拒绝借用，别绕过"),
-        "E_BORROW_CONFLICT" => ("after-action", "该标签页已被锁定：等当前借用结束或会话停止后再试"),
-        "E_CONTROL_NOT_HELD" => ("after-action", "共享 tab 的写控制权不在本会话：等租约到期，或让持有者 session handoff 给你"),
-        "E_CONTROL_BUSY" => ("after-action", "控制权被他人持有：等租约到期（session control 看剩余时间）或请持有者 handoff"),
-        "E_CONTROL_STALE" => ("after-action", "控制权已换代：重新 session control 读 epoch 后再操作"),
+        "E_BORROW_CONFLICT" => (
+            "after-action",
+            "该标签页已被锁定：等当前借用结束或会话停止后再试",
+        ),
+        "E_CONTROL_NOT_HELD" => (
+            "after-action",
+            "共享 tab 的写控制权不在本会话：等租约到期，或让持有者 session handoff 给你",
+        ),
+        "E_CONTROL_BUSY" => (
+            "after-action",
+            "控制权被他人持有：等租约到期（session control 看剩余时间）或请持有者 handoff",
+        ),
+        "E_CONTROL_STALE" => (
+            "after-action",
+            "控制权已换代：重新 session control 读 epoch 后再操作",
+        ),
         "E_HELP_DISABLED" => ("no", "人工协助不可用，自行处理或询问用户"),
         "E_TOO_LARGE" => ("no", "结果过大，缩小范围（--max-rows / --max-tokens）"),
         "E_RESULT_TOO_LARGE" => ("no", "结果过大，缩小范围"),
@@ -178,10 +226,7 @@ pub fn arg_failure_envelope(
         .or_else(|| context_usage.filter(|text| !text.is_empty()));
     let mut fields: Vec<(String, String)> = vec![
         ("code".to_string(), crate::js::quote_string(info.code)),
-        (
-            "message".to_string(),
-            crate::js::quote_string(info.message),
-        ),
+        ("message".to_string(), crate::js::quote_string(info.message)),
     ];
     if let Some(hint) = hint {
         fields.push(("hint".to_string(), crate::js::quote_string(hint)));
@@ -253,10 +298,7 @@ pub fn bridge_failure_envelope_opt(
     let mut fields: Vec<(String, String)> = vec![
         ("code".to_string(), crate::js::quote_string(code)),
         ("bbCode".to_string(), crate::js::quote_string(code)),
-        (
-            "message".to_string(),
-            crate::js::quote_string(message),
-        ),
+        ("message".to_string(), crate::js::quote_string(message)),
     ];
     if !hint.is_empty() {
         fields.push(("hint".to_string(), crate::js::quote_string(hint)));
@@ -310,11 +352,7 @@ pub fn success_envelope(command: &str, subcommand: Option<&str>, result: &JsValu
 
 /// Success envelope for an RPC body (`ok`/`result` and any extra top-level
 /// fields preserved, then schema/command/subcommand).
-pub fn passthrough_envelope(
-    command: &str,
-    subcommand: Option<&str>,
-    body: &JsValue,
-) -> String {
+pub fn passthrough_envelope(command: &str, subcommand: Option<&str>, body: &JsValue) -> String {
     let has_ok = body.get("ok").is_some();
     if !has_ok {
         return to_compact(body);

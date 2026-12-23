@@ -422,10 +422,16 @@ pub(super) fn configure_for_skill(harness: &str) -> Value {
                 row["harness"] = json!(harness);
                 row
             }
-            None => json!({"kind": "mcp", "harness": harness, "status": "unsupported", "path": Value::Null}),
+            None => {
+                json!({"kind": "mcp", "harness": harness, "status": "unsupported", "path": Value::Null})
+            }
         },
         "cursor" | "claude" | "claude-code" => {
-            let client = if harness == "claude-code" { "claude" } else { harness };
+            let client = if harness == "claude-code" {
+                "claude"
+            } else {
+                harness
+            };
             match json_config_path(client, None) {
                 Some(path) => {
                     let keys = json_key_path(client);
@@ -433,10 +439,14 @@ pub(super) fn configure_for_skill(harness: &str) -> Value {
                     row["harness"] = json!(harness);
                     row
                 }
-                None => json!({"kind": "mcp", "harness": harness, "status": "unsupported", "path": Value::Null}),
+                None => {
+                    json!({"kind": "mcp", "harness": harness, "status": "unsupported", "path": Value::Null})
+                }
             }
         }
-        _ => json!({"kind": "mcp", "harness": harness, "status": "unsupported", "path": Value::Null}),
+        _ => {
+            json!({"kind": "mcp", "harness": harness, "status": "unsupported", "path": Value::Null})
+        }
     }
 }
 
@@ -543,13 +553,7 @@ fn skipped(client: &str, path: &Path, reason: &str) -> Value {
     })
 }
 
-fn write_text(
-    path: &Path,
-    client: &str,
-    text: &str,
-    status: &str,
-    dry_run: bool,
-) -> Value {
+fn write_text(path: &Path, client: &str, text: &str, status: &str, dry_run: bool) -> Value {
     let mut row = json!({
         "kind": "mcp", "client": client, "status": status,
         "path": path.display().to_string(),
@@ -719,7 +723,10 @@ fn install_toml(client: &str, path: &Path, command: &McpCommand, dry_run: bool) 
     );
     if let Some(index) = text.find(marker) {
         let after = &text[index + marker.len()..];
-        let end = after.find("\n[").map(|offset| index + marker.len() + offset).unwrap_or(text.len());
+        let end = after
+            .find("\n[")
+            .map(|offset| index + marker.len() + offset)
+            .unwrap_or(text.len());
         let section = &text[index..end];
         let command_line = section
             .lines()
@@ -738,9 +745,9 @@ fn install_toml(client: &str, path: &Path, command: &McpCommand, dry_run: bool) 
             return json!({"kind": "mcp", "client": client, "status": "already",
                 "path": path.display().to_string()});
         }
-        let product = existing_command
-            .as_deref()
-            .is_some_and(|existing| is_product_command(existing, existing_args.as_deref().unwrap_or(&[])));
+        let product = existing_command.as_deref().is_some_and(|existing| {
+            is_product_command(existing, existing_args.as_deref().unwrap_or(&[]))
+        });
         if !product {
             return json!({"kind": "mcp", "client": client, "status": "conflict",
                 "path": path.display().to_string(),
@@ -834,7 +841,15 @@ fn yaml_block(indent: &str, command: &McpCommand) -> Vec<String> {
         format!("{indent}browser-bridge:"),
         format!("{indent}  transport: stdio"),
         format!("{indent}  command: {}", yaml_quote(command.binary())),
-        format!("{indent}  args: [{}]", command.args.iter().map(|arg| yaml_quote(arg)).collect::<Vec<_>>().join(", ")),
+        format!(
+            "{indent}  args: [{}]",
+            command
+                .args
+                .iter()
+                .map(|arg| yaml_quote(arg))
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
     ];
     lines.push(String::new());
     lines
@@ -907,7 +922,10 @@ fn install_yaml(
         } else {
             format!("{text}\n\n")
         };
-        let next = format!("{prefix}{top_key}:\n{}", yaml_block("  ", command).join("\n"));
+        let next = format!(
+            "{prefix}{top_key}:\n{}",
+            yaml_block("  ", command).join("\n")
+        );
         return write_text(path, client, &next, "installed", dry_run);
     };
     // 找到 top_key 子块范围。
@@ -937,7 +955,10 @@ fn install_yaml(
                 break;
             }
         }
-        let block: Vec<String> = lines[start..block_end].iter().map(|line| line.to_string()).collect();
+        let block: Vec<String> = lines[start..block_end]
+            .iter()
+            .map(|line| line.to_string())
+            .collect();
         let (existing_command, existing_args) = yaml_parts(&block);
         let same = existing_command.as_deref() == Some(command.binary())
             && existing_args.as_deref() == Some(command.args.as_slice());
@@ -945,15 +966,16 @@ fn install_yaml(
             return json!({"kind": "mcp", "client": client, "status": "already",
                 "path": path.display().to_string()});
         }
-        let product = existing_command
-            .as_deref()
-            .is_some_and(|existing| is_product_command(existing, existing_args.as_deref().unwrap_or(&[])));
+        let product = existing_command.as_deref().is_some_and(|existing| {
+            is_product_command(existing, existing_args.as_deref().unwrap_or(&[]))
+        });
         if !product {
             return json!({"kind": "mcp", "client": client, "status": "conflict",
                 "path": path.display().to_string(),
                 "reason": "browser-bridge 已存在但 command 不同"});
         }
-        let mut next_lines: Vec<String> = lines[..start].iter().map(|line| line.to_string()).collect();
+        let mut next_lines: Vec<String> =
+            lines[..start].iter().map(|line| line.to_string()).collect();
         next_lines.extend(yaml_block(indent, command));
         next_lines.extend(lines[block_end..].iter().map(|line| line.to_string()));
         let next = next_lines.join("\n");
@@ -1029,13 +1051,20 @@ fn install_dsh(path: &Path, command: &McpCommand, dry_run: bool) -> Value {
                 break;
             }
         }
-        let block: Vec<String> = lines[at + 1..end].iter().map(|line| line.to_string()).collect();
+        let block: Vec<String> = lines[at + 1..end]
+            .iter()
+            .map(|line| line.to_string())
+            .collect();
         let (existing_command, existing_args) = yaml_parts(&block);
-        let Some(command_index) = (at + 1..end).find(|index| lines[*index].trim_start().starts_with("command:")) else {
+        let Some(command_index) =
+            (at + 1..end).find(|index| lines[*index].trim_start().starts_with("command:"))
+        else {
             return json!({"kind": "mcp", "client": "dsh", "status": "conflict",
                 "path": path.display().to_string(), "reason": "browser-bridge row has no command"});
         };
-        let Some(args_index) = (at + 1..end).find(|index| lines[*index].trim_start().starts_with("args:")) else {
+        let Some(args_index) =
+            (at + 1..end).find(|index| lines[*index].trim_start().starts_with("args:"))
+        else {
             return json!({"kind": "mcp", "client": "dsh", "status": "conflict",
                 "path": path.display().to_string(), "reason": "browser-bridge row has no args"});
         };
@@ -1045,17 +1074,21 @@ fn install_dsh(path: &Path, command: &McpCommand, dry_run: bool) -> Value {
             return json!({"kind": "mcp", "client": "dsh", "status": "already",
                 "path": path.display().to_string()});
         }
-        let product = existing_command
-            .as_deref()
-            .is_some_and(|existing| is_product_command(existing, existing_args.as_deref().unwrap_or(&[])));
+        let product = existing_command.as_deref().is_some_and(|existing| {
+            is_product_command(existing, existing_args.as_deref().unwrap_or(&[]))
+        });
         if !product {
             return json!({"kind": "mcp", "client": "dsh", "status": "conflict",
                 "path": path.display().to_string(),
                 "reason": "已有 browser-bridge patch 但 command 不同"});
         }
         // 改写 command/args；args 的旧列表行一并移除。
-        let command_indent = &lines[command_index][..lines[command_index].len() - lines[command_index].trim_start().len()].to_string();
-        let args_indent = &lines[args_index][..lines[args_index].len() - lines[args_index].trim_start().len()].to_string();
+        let command_indent = &lines[command_index]
+            [..lines[command_index].len() - lines[command_index].trim_start().len()]
+            .to_string();
+        let args_indent = &lines[args_index]
+            [..lines[args_index].len() - lines[args_index].trim_start().len()]
+            .to_string();
         let mut next_lines: Vec<String> = lines.iter().map(|line| line.to_string()).collect();
         next_lines[command_index] =
             format!("{command_indent}command: {}", yaml_quote(command.binary()));
@@ -1130,9 +1163,17 @@ mod tests {
         assert_eq!(bridge.args, vec!["mcp".to_string()]);
 
         let dir = temp_dir("cmd");
-        let name = if cfg!(windows) { "bb-mcp.exe" } else { "bb-mcp" };
+        let name = if cfg!(windows) {
+            "bb-mcp.exe"
+        } else {
+            "bb-mcp"
+        };
         std::fs::write(dir.join(name), b"stub").expect("sibling");
-        let old = McpCommand::for_exe(&dir.join(if cfg!(windows) { "bb-cli.exe" } else { "bb-cli" }));
+        let old = McpCommand::for_exe(&dir.join(if cfg!(windows) {
+            "bb-cli.exe"
+        } else {
+            "bb-cli"
+        }));
         assert_eq!(old.command, dir.join(name).display().to_string());
         assert!(old.args.is_empty());
         let _ = std::fs::remove_dir_all(&dir);
@@ -1203,7 +1244,10 @@ mod tests {
         assert_eq!(vscode["args"], json!(["mcp"]));
         let opencode = server_entry("opencode", &command);
         assert_eq!(opencode["type"], "local");
-        assert_eq!(opencode["command"], json!(["C:/BridgeDeck/bridge.exe", "mcp"]));
+        assert_eq!(
+            opencode["command"],
+            json!(["C:/BridgeDeck/bridge.exe", "mcp"])
+        );
         let copilot = server_entry("copilot", &command);
         assert_eq!(copilot["args"], json!(["mcp"]));
         assert_eq!(copilot["tools"], json!(["*"]));
@@ -1215,9 +1259,17 @@ mod tests {
         let path = dir.join("claude.json");
         let command = bridge_command();
         let entry = server_entry("claude", &command);
-        let row = install_json("claude", &path, &entry, vec!["mcpServers".to_string()], true);
+        let row = install_json(
+            "claude",
+            &path,
+            &entry,
+            vec!["mcpServers".to_string()],
+            true,
+        );
         assert_eq!(row["status"], "installed", "{row}");
-        assert!(row["preview"].as_str().is_some_and(|text| text.contains("bridge.exe")));
+        assert!(row["preview"]
+            .as_str()
+            .is_some_and(|text| text.contains("bridge.exe")));
         assert!(!path.exists(), "dry-run 不应写文件");
         let _ = std::fs::remove_dir_all(&dir);
     }

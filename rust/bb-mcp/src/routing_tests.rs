@@ -77,7 +77,10 @@ fn forward_maps_snake_case_and_drops_envelope() {
     assert!(params.get("tab_id").is_none());
     assert!(params.get("bogus").is_none());
     // 未知方法没有 schema → 空参数。
-    assert_eq!(forward_protocol_args("no.such.method", &json!({"a": 1})), json!({}));
+    assert_eq!(
+        forward_protocol_args("no.such.method", &json!({"a": 1})),
+        json!({})
+    );
 }
 
 #[test]
@@ -119,10 +122,17 @@ fn emulate_rejects_bad_inputs_instead_of_ignoring() {
     assert_eq!(error.code, "E_ARG_MISSING");
     let error = build_emulate_params(&json!({"width": 390, "height": 844, "dpr": -1})).unwrap_err();
     assert_eq!(error.code, "E_ARG_RANGE");
-    let error = build_emulate_params(&json!({"width": 390, "height": 844, "reset": true})).unwrap_err();
+    let error =
+        build_emulate_params(&json!({"width": 390, "height": 844, "reset": true})).unwrap_err();
     assert_eq!(error.code, "E_ARG_UNEXPECTED");
-    assert_eq!(build_emulate_params(&json!({})).unwrap_err().code, "E_ARG_MISSING");
-    assert_eq!(build_emulate_params(&json!({"reset": true})).unwrap()["reset"], true);
+    assert_eq!(
+        build_emulate_params(&json!({})).unwrap_err().code,
+        "E_ARG_MISSING"
+    );
+    assert_eq!(
+        build_emulate_params(&json!({"reset": true})).unwrap()["reset"],
+        true
+    );
 }
 
 #[test]
@@ -135,7 +145,10 @@ fn operation_id_falls_back_to_protocol_id() {
     assert_eq!(operation_id(&args, &params).unwrap(), "from-protocol");
     let args = json!({});
     let params = forward_protocol_args("operation.await", &args);
-    assert_eq!(operation_id(&args, &params).unwrap_err().code, "E_ARG_MISSING");
+    assert_eq!(
+        operation_id(&args, &params).unwrap_err().code,
+        "E_ARG_MISSING"
+    );
 }
 
 #[test]
@@ -143,11 +156,17 @@ fn budgets_are_clamped_like_the_reference() {
     assert_eq!(request_help_budget(&json!({})), 180_000);
     assert_eq!(request_help_budget(&json!({"timeoutMs": 5000})), 5_000);
     assert_eq!(request_help_budget(&json!({"timeoutMs": 1})), 5_000);
-    assert_eq!(request_help_budget(&json!({"timeoutMs": 9_999_999})), 600_000);
+    assert_eq!(
+        request_help_budget(&json!({"timeoutMs": 9_999_999})),
+        600_000
+    );
     assert_eq!(operation_wait_budget(&json!({})), 10_000);
     assert_eq!(operation_wait_budget(&json!({"timeoutMs": 5000})), 5_000);
     assert_eq!(operation_wait_budget(&json!({"timeoutMs": 10})), 1_000);
-    assert_eq!(operation_wait_budget(&json!({"timeoutMs": 9_999_999})), 300_000);
+    assert_eq!(
+        operation_wait_budget(&json!({"timeoutMs": 9_999_999})),
+        300_000
+    );
 }
 
 #[test]
@@ -155,7 +174,9 @@ fn session_is_injected_once_and_global_queries_skip_it() {
     let transport = RecordingTransport::new();
     let srv = server(&transport);
     let observe = contract().tool("browser_observe").unwrap();
-    let route = srv.resolve_route(observe, &json!({})).expect("observe route");
+    let route = srv
+        .resolve_route(observe, &json!({}))
+        .expect("observe route");
     assert_eq!(route.method, "observe");
     assert_eq!(route.params["session"], "s-route");
     let calls = transport.calls();
@@ -163,7 +184,9 @@ fn session_is_injected_once_and_global_queries_skip_it() {
     assert_eq!(calls[0].0, "session.start");
 
     // 第二次复用已建立的默认会话，不再 session.start。
-    let route = srv.resolve_route(observe, &json!({})).expect("observe route again");
+    let route = srv
+        .resolve_route(observe, &json!({}))
+        .expect("observe route again");
     assert_eq!(route.params["session"], "s-route");
     assert_eq!(transport.calls().len(), 1);
 
@@ -189,7 +212,10 @@ fn global_queries_do_not_create_sessions() {
         let route = srv.resolve_route(tool, &json!({})).expect("global route");
         assert_eq!(route.method, method);
     }
-    assert!(transport.calls().is_empty(), "全局查询不应触发 session.start");
+    assert!(
+        transport.calls().is_empty(),
+        "全局查询不应触发 session.start"
+    );
 }
 
 #[test]
@@ -225,7 +251,10 @@ fn extended_tools_translate_arguments_and_session() {
 
     let await_op = contract().tool("browser_assist_operation_await").unwrap();
     let route = srv
-        .resolve_route(await_op, &json!({"operation_id": "op-42", "timeout_ms": 5000}))
+        .resolve_route(
+            await_op,
+            &json!({"operation_id": "op-42", "timeout_ms": 5000}),
+        )
         .expect("operation await");
     assert_eq!(route.method, "operation.await");
     assert_eq!(route.params["id"], "op-42");
@@ -260,7 +289,9 @@ fn tab_tools_map_ids_without_session() {
     let transport = RecordingTransport::new();
     let srv = server(&transport);
     let close = contract().tool("browser_tab_close").unwrap();
-    let route = srv.resolve_route(close, &json!({"tab_id": 5})).expect("tab close");
+    let route = srv
+        .resolve_route(close, &json!({"tab_id": 5}))
+        .expect("tab close");
     assert_eq!(route.method, "tab.close");
     assert_eq!(route.params, json!({"tabId": 5}));
     let borrow = contract().tool("browser_tab_borrow").unwrap();
@@ -279,7 +310,9 @@ fn tab_tools_map_ids_without_session() {
     assert_eq!(route.method, "session.request_prepare");
     assert_eq!(route.params["requestId"], "token");
     // 未给 request_id 时生成可恢复 token（`<expiry>:<id>`）。
-    let route = srv.resolve_route(prepare, &json!({})).expect("generated token");
+    let route = srv
+        .resolve_route(prepare, &json!({}))
+        .expect("generated token");
     let generated = route.params["requestId"].as_str().unwrap();
     assert!(generated.contains(':'), "{generated}");
 }
@@ -317,6 +350,14 @@ fn scope_resolution_matches_reference_rules() {
     assert_eq!(resolve_session_by_scope(&sessions, "beta").unwrap(), "s2");
     assert_eq!(resolve_session_by_scope(&sessions, "p").unwrap(), "s2");
     assert_eq!(resolve_session_by_scope(&sessions, "s3").unwrap(), "s3");
-    assert_eq!(resolve_session_by_scope(&sessions, "nope").unwrap_err().code, "E_NO_SESSION");
-    assert_eq!(resolve_session_by_scope(&sessions, " ").unwrap_err().code, "E_BAD_ARG");
+    assert_eq!(
+        resolve_session_by_scope(&sessions, "nope")
+            .unwrap_err()
+            .code,
+        "E_NO_SESSION"
+    );
+    assert_eq!(
+        resolve_session_by_scope(&sessions, " ").unwrap_err().code,
+        "E_BAD_ARG"
+    );
 }

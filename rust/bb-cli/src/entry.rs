@@ -67,7 +67,9 @@ pub fn run_with(raw: Vec<OsString>) -> ExitCode {
         .first()
         .is_some_and(|argument| version_words.contains(&argument.as_str()))
         && argv.iter().all(|argument| {
-            version_words.contains(&argument.as_str()) || argument == "--json" || argument == "--quiet"
+            version_words.contains(&argument.as_str())
+                || argument == "--json"
+                || argument == "--quiet"
         })
     {
         if argv.iter().any(|argument| argument == "--json") {
@@ -157,11 +159,11 @@ pub fn run_with(raw: Vec<OsString>) -> ExitCode {
         && parsed.command_args().first().map(String::as_str) == Some("set");
     if !settings_set {
         if let Err(error) = crate::remote::configure(&parsed) {
-        if parsed.json {
-            output::emit_arg_failure(parsed.command(), &error);
-        }
-        output::print_arg_error(&error);
-        return ExitCode::from(2);
+            if parsed.json {
+                output::emit_arg_failure(parsed.command(), &error);
+            }
+            output::print_arg_error(&error);
+            return ExitCode::from(2);
         }
     }
 
@@ -195,9 +197,7 @@ pub fn run_with(raw: Vec<OsString>) -> ExitCode {
             if let Some(result) = commands::dispatch(&parsed) {
                 return exit_code(finish(&parsed, other, result));
             }
-            let error = ArgError::new(format!(
-                "未知命令：{other}（运行 bridge -h 查看用法）"
-            ));
+            let error = ArgError::new(format!("未知命令：{other}（运行 bridge -h 查看用法）"));
             if parsed.json {
                 output::emit_arg_failure(None, &error);
             }

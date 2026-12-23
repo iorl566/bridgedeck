@@ -26,8 +26,10 @@ use crate::output;
 
 const VIDEO_USAGE: &str = "bridge video 需要子命令：start|stop|status|save|verify|durability|list|prune|discard|recover|info|merge|split|trim";
 const RECORD_USAGE: &str = "bridge record 需要子命令：start|stop|status|await|list|export";
-const RECORD_USAGE_HINT: &str = "用法：bridge record <子命令>；用 bridge help record 查看每个子命令的参数。";
-const RECORD_SUBCOMMANDS_HINT: &str = "可用子命令：start|stop|status|await|list|export。用 bridge help record 查看用法。";
+const RECORD_USAGE_HINT: &str =
+    "用法：bridge record <子命令>；用 bridge help record 查看每个子命令的参数。";
+const RECORD_SUBCOMMANDS_HINT: &str =
+    "可用子命令：start|stop|status|await|list|export。用 bridge help record 查看用法。";
 const RECORD_EXPORT_USAGE: &str =
     "bridge record export [<id>] [--out <dir>] [--screenshot] [--session <id>] [--dry-run]";
 
@@ -182,7 +184,9 @@ fn screenshot(args: &Args) -> Result<i32, ArgError> {
     if let Some(scope) = args.flags.text("scope") {
         let scope = scope.trim();
         if !["viewport", "document", "follow", "current"].contains(&scope) {
-            return Err(ArgError::new("--scope 只能是 viewport|document|follow|current"));
+            return Err(ArgError::new(
+                "--scope 只能是 viewport|document|follow|current",
+            ));
         }
         params.insert("scope".to_string(), Value::String(scope.to_string()));
         match scope {
@@ -308,11 +312,7 @@ fn screenshot(args: &Args) -> Result<i32, ArgError> {
             params.insert(key.to_string(), Value::Bool(true));
         }
     }
-    let body = match crate::rpc::call(
-        "screenshot",
-        &Value::Object(params),
-        args.timeout_ms()?,
-    ) {
+    let body = match crate::rpc::call("screenshot", &Value::Object(params), args.timeout_ms()?) {
         Ok(body) => body,
         Err(error) => {
             if args.json {
@@ -583,10 +583,7 @@ fn screenshot(args: &Args) -> Result<i32, ArgError> {
         }
     }
     if args.json {
-        output::emit_page_success(
-            "screenshot",
-            &json!({"ok": true, "result": saved}),
-        );
+        output::emit_page_success("screenshot", &json!({"ok": true, "result": saved}));
     } else if !args.quiet {
         println!(
             "已保存：{}（{}x{}，{} 字节）",
@@ -641,8 +638,13 @@ fn pdf(args: &Args) -> Result<i32, ArgError> {
         let bytes = if let Some(encoded) = result.get("base64").and_then(Value::as_str) {
             crate::dataurl::decode_base64(encoded).unwrap_or_default()
         } else if let Some(data_url) = result.get("dataUrl").and_then(Value::as_str) {
-            crate::dataurl::decode_base64(data_url.split_once(',').map(|(_, tail)| tail).unwrap_or(data_url))
-                .unwrap_or_default()
+            crate::dataurl::decode_base64(
+                data_url
+                    .split_once(',')
+                    .map(|(_, tail)| tail)
+                    .unwrap_or(data_url),
+            )
+            .unwrap_or_default()
         } else {
             Vec::new()
         };
@@ -664,7 +666,10 @@ fn pdf(args: &Args) -> Result<i32, ArgError> {
         if let Some(object) = body.get_mut("result").and_then(Value::as_object_mut) {
             object.remove("base64");
             object.remove("dataUrl");
-            object.insert("path".to_string(), Value::String(target.display().to_string()));
+            object.insert(
+                "path".to_string(),
+                Value::String(target.display().to_string()),
+            );
             object.insert("bytes".to_string(), Value::from(bytes.len() as u64));
         }
         format!("已导出 PDF：{}（{} 字节）", target.display(), bytes.len())
@@ -695,8 +700,9 @@ fn longshot(args: &Args) -> Result<i32, ArgError> {
 fn video(args: &Args) -> Result<i32, ArgError> {
     let Some(sub) = args.command_args().first().map(String::as_str) else {
         return Err(
-            ArgError::with_code("E_BAD_SUBCOMMAND", VIDEO_USAGE)
-                .with_hint("用法：bridge video <子命令>；用 bridge help video 查看每个子命令的参数。"),
+            ArgError::with_code("E_BAD_SUBCOMMAND", VIDEO_USAGE).with_hint(
+                "用法：bridge video <子命令>；用 bridge help video 查看每个子命令的参数。",
+            ),
         );
     };
     // 本地媒体处理 + 所有子命令的 --dry-run 预检在 video_local；其余 RPC 子命令保持原代理路径。
@@ -719,31 +725,32 @@ fn video(args: &Args) -> Result<i32, ArgError> {
             if let Some(session) = &session {
                 active_params.insert("session".to_string(), session.clone());
             }
-            let active = match crate::rpc::call("video.status", &Value::Object(active_params), timeout) {
-                Ok(body) if body.get("ok").and_then(Value::as_bool) == Some(true) => {
-                    body.get("result").cloned().unwrap_or_else(|| json!({}))
-                }
-                Ok(body) => {
-                    if args.json {
-                        output::emit_daemon_failure("video", &body);
-                    } else {
-                        output::print_daemon_failure(&body);
+            let active =
+                match crate::rpc::call("video.status", &Value::Object(active_params), timeout) {
+                    Ok(body) if body.get("ok").and_then(Value::as_bool) == Some(true) => {
+                        body.get("result").cloned().unwrap_or_else(|| json!({}))
                     }
-                    let code = body
-                        .pointer("/error/code")
-                        .and_then(Value::as_str)
-                        .unwrap_or("E_INTERNAL");
-                    return Ok(output::exit_code_for_error(code));
-                }
-                Err(error) => {
-                    if args.json {
-                        output::emit_client_failure("video", &error);
-                    } else {
-                        eprintln!("错误 E_DAEMON: {error}");
+                    Ok(body) => {
+                        if args.json {
+                            output::emit_daemon_failure("video", &body);
+                        } else {
+                            output::print_daemon_failure(&body);
+                        }
+                        let code = body
+                            .pointer("/error/code")
+                            .and_then(Value::as_str)
+                            .unwrap_or("E_INTERNAL");
+                        return Ok(output::exit_code_for_error(code));
                     }
-                    return Ok(1);
-                }
-            };
+                    Err(error) => {
+                        if args.json {
+                            output::emit_client_failure("video", &error);
+                        } else {
+                            eprintln!("错误 E_DAEMON: {error}");
+                        }
+                        return Ok(1);
+                    }
+                };
             let recording_id = active
                 .get("recordingId")
                 .and_then(Value::as_str)
@@ -758,26 +765,24 @@ fn video(args: &Args) -> Result<i32, ArgError> {
                 if args.json {
                     output::emit_page_success("video", &json!({"ok": true, "result": result}));
                 } else {
-                    println!(
-                        "录制中：{}",
-                        recording_id.as_deref().unwrap_or("")
-                    );
+                    println!("录制中：{}", recording_id.as_deref().unwrap_or(""));
                 }
                 return Ok(0);
             }
             let mut found = None;
             for attempt in 0..6 {
-                let listed = match crate::rpc::call("video.list", &Value::Object(params.clone()), timeout) {
-                    Ok(body) => body,
-                    Err(error) => {
-                        if args.json {
-                            output::emit_client_failure("video", &error);
-                        } else {
-                            eprintln!("错误 E_DAEMON: {error}");
+                let listed =
+                    match crate::rpc::call("video.list", &Value::Object(params.clone()), timeout) {
+                        Ok(body) => body,
+                        Err(error) => {
+                            if args.json {
+                                output::emit_client_failure("video", &error);
+                            } else {
+                                eprintln!("错误 E_DAEMON: {error}");
+                            }
+                            return Ok(1);
                         }
-                        return Ok(1);
-                    }
-                };
+                    };
                 if listed.get("ok").and_then(Value::as_bool) != Some(true) {
                     if args.json {
                         output::emit_daemon_failure("video", &listed);
@@ -791,9 +796,9 @@ fn video(args: &Args) -> Result<i32, ArgError> {
                     .and_then(Value::as_array)
                     .cloned()
                     .unwrap_or_default();
-                found = recordings.into_iter().find(|item| {
-                    id.is_none() || item.get("id").and_then(Value::as_str) == id
-                });
+                found = recordings
+                    .into_iter()
+                    .find(|item| id.is_none() || item.get("id").and_then(Value::as_str) == id);
                 if found.is_some() || attempt == 5 {
                     break;
                 }
@@ -849,13 +854,10 @@ fn video(args: &Args) -> Result<i32, ArgError> {
             .and_then(Value::as_array)
             .cloned()
             .unwrap_or_default();
-        let Some(record) = recordings
-            .into_iter()
-            .find(|item| match id {
-                Some(id) => item.get("id").and_then(Value::as_str) == Some(id),
-                None => true,
-            })
-        else {
+        let Some(record) = recordings.into_iter().find(|item| match id {
+            Some(id) => item.get("id").and_then(Value::as_str) == Some(id),
+            None => true,
+        }) else {
             let message = match id {
                 Some(id) => format!("没有该录制：{id}"),
                 None => "没有录制".to_string(),
@@ -885,9 +887,18 @@ fn video(args: &Args) -> Result<i32, ArgError> {
         } else {
             println!(
                 "durability={} policy={} fsync={}",
-                result.get("durability").and_then(Value::as_str).unwrap_or("unknown"),
-                result.get("durability_policy").and_then(Value::as_str).unwrap_or(""),
-                result.get("fsync_supported").and_then(Value::as_bool).unwrap_or(false)
+                result
+                    .get("durability")
+                    .and_then(Value::as_str)
+                    .unwrap_or("unknown"),
+                result
+                    .get("durability_policy")
+                    .and_then(Value::as_str)
+                    .unwrap_or(""),
+                result
+                    .get("fsync_supported")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false)
             );
         }
         return Ok(0);
@@ -917,7 +928,10 @@ fn video(args: &Args) -> Result<i32, ArgError> {
         .int_flag(args, "max-duration-ms", "maxDurationMs")?
         .duration_flag(args, "ttl", "ttlMs", 0)?
         .bool_flag(args, "force-frames", "forceFrames");
-    if matches!(sub, "discard" | "verify" | "fetch" | "status" | "durability") {
+    if matches!(
+        sub,
+        "discard" | "verify" | "fetch" | "status" | "durability"
+    ) {
         if let Some(id) = args.command_args().get(1) {
             call = call.insert("recording", Value::String(id.clone()));
         }
@@ -1074,10 +1088,7 @@ fn record_session_params(args: &Args) -> Map<String, Value> {
     if let Some(session) = args.flags.text("session") {
         params.insert("session".to_string(), Value::String(session.to_string()));
     } else if let Some(scope) = args.flags.text("session-scope") {
-        params.insert(
-            "sessionScope".to_string(),
-            Value::String(scope.to_string()),
-        );
+        params.insert("sessionScope".to_string(), Value::String(scope.to_string()));
     } else if let Ok(session) = std::env::var("BB_SESSION") {
         if !session.trim().is_empty() {
             params.insert(
@@ -1101,10 +1112,7 @@ fn record_session_js(args: &Args) -> bb_trace::JsValue {
     if let Some(session) = args.flags.text("session") {
         object.insert("session", bb_trace::JsValue::String(session.to_string()));
     } else if let Some(scope) = args.flags.text("session-scope") {
-        object.insert(
-            "sessionScope",
-            bb_trace::JsValue::String(scope.to_string()),
-        );
+        object.insert("sessionScope", bb_trace::JsValue::String(scope.to_string()));
     } else if let Ok(session) = std::env::var("BB_SESSION") {
         if !session.trim().is_empty() {
             object.insert(
@@ -1123,7 +1131,12 @@ fn record_session_js(args: &Args) -> bb_trace::JsValue {
     object
 }
 
-fn emit_dry_run(args: &Args, command: &str, subcommand: Option<&str>, plan: &bb_trace::dryrun::DryPlan) {
+fn emit_dry_run(
+    args: &Args,
+    command: &str,
+    subcommand: Option<&str>,
+    plan: &bb_trace::dryrun::DryPlan,
+) {
     if args.json {
         println!(
             "{}",
@@ -1149,11 +1162,7 @@ fn record_export_dry_run(args: &Args, cwd: &std::path::Path) -> i32 {
         .unwrap_or("trace");
     let out_dir = bb_trace::record::resolve_path(cwd, out_text);
     let out_dir_text = out_dir.display().to_string();
-    let id = args
-        .command_args()
-        .get(1)
-        .map(String::as_str)
-        .unwrap_or("");
+    let id = args.command_args().get(1).map(String::as_str).unwrap_or("");
     let session = record_session_js(args);
     let mut steps: Vec<DryStep> = vec![DryStep::Rpc {
         method: "record.list".to_string(),
@@ -1231,9 +1240,7 @@ fn record_export(args: &Args) -> Result<i32, ArgError> {
     }
     let received: Vec<&String> = args.command_args().iter().skip(1).collect();
     if received.len() > 1 {
-        let hint = format!(
-            "该子命令最多接受 1 个位置参数。\n  用法：{RECORD_EXPORT_USAGE}"
-        );
+        let hint = format!("该子命令最多接受 1 个位置参数。\n  用法：{RECORD_EXPORT_USAGE}");
         let failure = bb_trace::cli::OwnedFailure::new(
             "E_ARG_UNEXPECTED",
             format!(
@@ -1252,12 +1259,10 @@ fn record_export(args: &Args) -> Result<i32, ArgError> {
     for name in ["session", "session-scope"] {
         if args.flags.text(name) == Some("") {
             let hint = format!("按用法给一个具体值。\n  用法：{RECORD_EXPORT_USAGE}");
-            let failure = bb_trace::cli::OwnedFailure::new(
-                "E_ARG_TYPE",
-                format!("`--{name}` 需要非空值"),
-            )
-            .hint(hint)
-            .usage(RECORD_EXPORT_USAGE);
+            let failure =
+                bb_trace::cli::OwnedFailure::new("E_ARG_TYPE", format!("`--{name}` 需要非空值"))
+                    .hint(hint)
+                    .usage(RECORD_EXPORT_USAGE);
             return Ok(record_arg_failure(args, None, &failure, None));
         }
     }
@@ -1320,7 +1325,12 @@ fn record_export(args: &Args) -> Result<i32, ArgError> {
         if args.json {
             println!(
                 "{}",
-                bb_trace::cli::daemon_failure_envelope("record", Some("export"), &body_js, RECORD_EXPORT_USAGE)
+                bb_trace::cli::daemon_failure_envelope(
+                    "record",
+                    Some("export"),
+                    &body_js,
+                    RECORD_EXPORT_USAGE
+                )
             );
         } else {
             eprint!("{}", bb_trace::cli::daemon_failure_text(&body_js));
@@ -1333,11 +1343,7 @@ fn record_export(args: &Args) -> Result<i32, ArgError> {
         .and_then(Value::as_array)
         .cloned()
         .unwrap_or_default();
-    let wanted = args
-        .command_args()
-        .get(1)
-        .map(String::as_str)
-        .unwrap_or("");
+    let wanted = args.command_args().get(1).map(String::as_str).unwrap_or("");
     let recording = if wanted.is_empty() {
         recordings.first()
     } else {
@@ -1363,7 +1369,8 @@ fn record_export(args: &Args) -> Result<i32, ArgError> {
     };
     let recording_id = recording.get("id").and_then(Value::as_str);
     let recording_js = bb_trace::JsValue::from_json(recording);
-    let mut trace = bb_trace::v3::build_trace_v3(&recording_js, &bb_trace::v3::BuildOptions::default());
+    let mut trace =
+        bb_trace::v3::build_trace_v3(&recording_js, &bb_trace::v3::BuildOptions::default());
     let mut screenshots = 0usize;
     if args.flags.enabled("screenshot") {
         // Optional enhancement: a failed screenshot does not block the export.
@@ -1393,10 +1400,7 @@ fn record_export(args: &Args) -> Result<i32, ArgError> {
                                 bb_trace::v3::now_ms(),
                             )),
                         ),
-                        (
-                            "label",
-                            bb_trace::JsValue::String("导出时页面".to_string()),
-                        ),
+                        ("label", bb_trace::JsValue::String("导出时页面".to_string())),
                         ("width", dimension("width")),
                         ("height", dimension("height")),
                         ("dataUrl", bb_trace::JsValue::String(data_url.to_string())),

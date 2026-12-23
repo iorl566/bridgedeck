@@ -509,11 +509,7 @@ fn explicit_key(args: &Args) -> Result<Option<String>, String> {
 ///
 /// `allow_builtin_ed25519` 为真时（`check` / `verify`）没有 `--key` 也会用内置产品公钥；
 /// `stage` / `fetch` 只在显式提供密钥时才校验，避免把非产品密钥签的清单误判为无效。
-pub(crate) fn signature_info(
-    manifest: &Value,
-    args: &Args,
-    allow_builtin_ed25519: bool,
-) -> Value {
+pub(crate) fn signature_info(manifest: &Value, args: &Args, allow_builtin_ed25519: bool) -> Value {
     let Some(signature) = manifest.get("signature") else {
         return json!({
             "present": false,
@@ -564,7 +560,8 @@ pub(crate) fn signature_info(
                 key.as_bytes(),
                 canonical_release(manifest).as_bytes(),
             );
-            let passed = constant_time_eq(expected.as_bytes(), value.to_ascii_lowercase().as_bytes());
+            let passed =
+                constant_time_eq(expected.as_bytes(), value.to_ascii_lowercase().as_bytes());
             json!({
                 "present": true,
                 "alg": alg,
@@ -753,10 +750,7 @@ fn manifest_check(args: &Args, verify_mode: bool) -> Result<i32, ArgError> {
     let Some(manifest) = read.manifest.clone() else {
         let result = missing_manifest_result(&read);
         if args.json {
-            output::emit_page_success(
-                "update",
-                &json!({"ok": !verify_mode, "result": result}),
-            );
+            output::emit_page_success("update", &json!({"ok": !verify_mode, "result": result}));
         } else if !args.quiet {
             println!(
                 "{}",
@@ -847,10 +841,18 @@ fn stage_dir(args: &Args) -> Result<i32, ArgError> {
         }
     }));
     if !verified {
-        return Ok(fail(args, "E_RELEASE_INVALID", "发布清单校验失败，拒绝 staging"));
+        return Ok(fail(
+            args,
+            "E_RELEASE_INVALID",
+            "发布清单校验失败，拒绝 staging",
+        ));
     }
     if signature["valid"].as_bool() == Some(false) {
-        return Ok(fail(args, "E_RELEASE_INVALID", "发布清单签名无效，拒绝 staging"));
+        return Ok(fail(
+            args,
+            "E_RELEASE_INVALID",
+            "发布清单签名无效，拒绝 staging",
+        ));
     }
 
     let version = manifest
@@ -860,8 +862,7 @@ fn stage_dir(args: &Args) -> Result<i32, ArgError> {
         .to_string();
     let target = dir.join(format!("v{version}"));
     let overwrite = args.flags.enabled("overwrite") || args.flags.enabled("force");
-    let non_empty = target
-        .is_dir()
+    let non_empty = target.is_dir()
         && std::fs::read_dir(&target)
             .map(|mut entries| entries.next().is_some())
             .unwrap_or(false);
@@ -1011,7 +1012,11 @@ fn stage_legacy(args: &Args) -> Result<i32, ArgError> {
     }
     let signature = signature_info(&manifest, args, false);
     if signature["valid"].as_bool() == Some(false) {
-        return Ok(fail(args, "E_RELEASE_INVALID", "发布清单签名无效，拒绝 staging"));
+        return Ok(fail(
+            args,
+            "E_RELEASE_INVALID",
+            "发布清单签名无效，拒绝 staging",
+        ));
     }
     let cache = home().join("update-cache");
     let _ = std::fs::create_dir_all(&cache);
@@ -1199,9 +1204,18 @@ mod tests {
 
     #[test]
     fn check_alias_routes_to_local_manifest() {
-        assert_eq!(resolve_subcommand(&parse(&["update", "check", "--json"])), "check");
-        assert_eq!(resolve_subcommand(&parse(&["update", "--check", "--json"])), "check");
-        assert_eq!(resolve_subcommand(&parse(&["update", "latest", "--check"])), "latest");
+        assert_eq!(
+            resolve_subcommand(&parse(&["update", "check", "--json"])),
+            "check"
+        );
+        assert_eq!(
+            resolve_subcommand(&parse(&["update", "--check", "--json"])),
+            "check"
+        );
+        assert_eq!(
+            resolve_subcommand(&parse(&["update", "latest", "--check"])),
+            "latest"
+        );
         assert_eq!(resolve_subcommand(&parse(&["update", "--json"])), "");
         assert_eq!(
             resolve_subcommand(&parse(&["update", "--source", "x.json"])),

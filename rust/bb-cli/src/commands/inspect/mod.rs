@@ -98,7 +98,10 @@ fn observe(args: &Args, visual_only: bool) -> Result<i32, ArgError> {
         }
         call = call.insert("vomWeights", Value::Object(map));
     }
-    if args.flags.text("find").is_some() || args.flags.text("start-line").is_some() || args.flags.enabled("full") {
+    if args.flags.text("find").is_some()
+        || args.flags.text("start-line").is_some()
+        || args.flags.enabled("full")
+    {
         call = call.insert("force", Value::Bool(true));
     }
     if visual_only {
@@ -218,7 +221,10 @@ fn observe(args: &Args, visual_only: bool) -> Result<i32, ArgError> {
             }
         }
         if let Some(object) = result.as_object_mut() {
-            object.insert("observation".to_string(), Value::String(observation.clone()));
+            object.insert(
+                "observation".to_string(),
+                Value::String(observation.clone()),
+            );
             if let Some(search) = &search {
                 object.insert("search".to_string(), search.clone());
             }
@@ -237,21 +243,19 @@ fn observe(args: &Args, visual_only: bool) -> Result<i32, ArgError> {
         }
         // 观察缓存（供 `bridge view` 本地分页/检索）：按会话写入 BB_HOME/observations。
         if let Some(session) = args.flags.text("session").filter(|value| !value.is_empty()) {
-            let at = result
-                .get("at")
-                .and_then(Value::as_u64)
-                .unwrap_or_else(|| {
-                    std::time::SystemTime::now()
-                        .duration_since(std::time::UNIX_EPOCH)
-                        .map(|duration| duration.as_millis() as u64)
-                        .unwrap_or(0)
-                });
+            let at = result.get("at").and_then(Value::as_u64).unwrap_or_else(|| {
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|duration| duration.as_millis() as u64)
+                    .unwrap_or(0)
+            });
             let directory = bb_client::discovery::resolve_home().join("observations");
             if std::fs::create_dir_all(&directory).is_ok() {
                 let safe: String = session
                     .chars()
                     .map(|character| {
-                        if character.is_ascii_alphanumeric() || character == '-' || character == '_' {
+                        if character.is_ascii_alphanumeric() || character == '-' || character == '_'
+                        {
                             character
                         } else {
                             '_'
@@ -266,10 +270,7 @@ fn observe(args: &Args, visual_only: bool) -> Result<i32, ArgError> {
                     "refs": refs,
                     "observation": full_observation,
                 });
-                let _ = std::fs::write(
-                    directory.join(format!("{safe}.json")),
-                    payload.to_string(),
-                );
+                let _ = std::fs::write(directory.join(format!("{safe}.json")), payload.to_string());
             }
         }
         let mut lines = Vec::new();
@@ -356,15 +357,14 @@ fn evaluate(args: &Args) -> Result<i32, ArgError> {
             }
         }
     }
-    call
-        .send_with(args, |body| {
-            let value = body.get("result").and_then(|result| result.get("value"));
-            match value {
-                Some(Value::String(text)) => text.clone(),
-                Some(other) => other.to_string(),
-                None => "null".to_string(),
-            }
-        })
+    call.send_with(args, |body| {
+        let value = body.get("result").and_then(|result| result.get("value"));
+        match value {
+            Some(Value::String(text)) => text.clone(),
+            Some(other) => other.to_string(),
+            None => "null".to_string(),
+        }
+    })
 }
 
 fn console(args: &Args) -> Result<i32, ArgError> {
@@ -432,10 +432,7 @@ fn csv_escape(raw: &str, csv_safe: bool) -> String {
     {
         text.insert(0, '\'');
     }
-    if text
-        .chars()
-        .any(|ch| matches!(ch, '"' | ',' | '\n' | '\r'))
-    {
+    if text.chars().any(|ch| matches!(ch, '"' | ',' | '\n' | '\r')) {
         format!("\"{}\"", text.replace('"', "\"\""))
     } else {
         text
@@ -554,12 +551,12 @@ fn extract(args: &Args) -> Result<i32, ArgError> {
             }
             return message;
         }
-        let rows = result
-            .get("rowCount")
-            .and_then(Value::as_u64)
-            .unwrap_or(0);
+        let rows = result.get("rowCount").and_then(Value::as_u64).unwrap_or(0);
         if let Some(object) = body.get_mut("result").and_then(Value::as_object_mut) {
-            object.insert("path".to_string(), Value::String(target.display().to_string()));
+            object.insert(
+                "path".to_string(),
+                Value::String(target.display().to_string()),
+            );
             object.insert("format".to_string(), Value::String("csv".to_string()));
         }
         format!("已导出 CSV：{}（{rows} 行）", target.display())

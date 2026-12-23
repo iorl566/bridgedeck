@@ -254,7 +254,10 @@ impl CommandStats {
         let mut inner = self.lock();
         let now = crate::state::now_ms().max(0) as u64;
         inner.rejected += 1;
-        *inner.reject_by_reason.entry(reason.to_string()).or_insert(0) += 1;
+        *inner
+            .reject_by_reason
+            .entry(reason.to_string())
+            .or_insert(0) += 1;
         *inner.reject_by_code.entry(code.to_string()).or_insert(0) += 1;
         if let Some(session) = session {
             let stat = inner.sessions.entry(session.to_string()).or_default();
@@ -274,7 +277,11 @@ impl CommandStats {
         limits: &QueueLimits,
     ) -> Value {
         let inner = self.lock();
-        let max_sessions = if limit_sessions == 0 { 50 } else { limit_sessions };
+        let max_sessions = if limit_sessions == 0 {
+            50
+        } else {
+            limit_sessions
+        };
         let max_tabs = if tab_limit == 0 { 20 } else { tab_limit };
         let mut sessions: Vec<(&String, &SessionStat)> = inner.sessions.iter().collect();
         sessions.sort_by(|(left_id, left), (right_id, right)| {
@@ -319,8 +326,18 @@ impl CommandStats {
                 })
             })
             .collect();
-        let mut tabs: Vec<(String, &TabStat)> = inner.tabs.iter().map(|(key, tab)| (key.clone(), tab)).collect();
-        tabs.sort_by(|left, right| right.1.served.cmp(&left.1.served).then_with(|| left.0.cmp(&right.0)));
+        let mut tabs: Vec<(String, &TabStat)> = inner
+            .tabs
+            .iter()
+            .map(|(key, tab)| (key.clone(), tab))
+            .collect();
+        tabs.sort_by(|left, right| {
+            right
+                .1
+                .served
+                .cmp(&left.1.served)
+                .then_with(|| left.0.cmp(&right.0))
+        });
         let tabs_view: Vec<Value> = tabs
             .iter()
             .take(max_tabs)
@@ -340,7 +357,11 @@ impl CommandStats {
                 })
             })
             .collect();
-        let max_consecutive = tabs.iter().map(|(_, tab)| tab.max_consecutive).max().unwrap_or(0);
+        let max_consecutive = tabs
+            .iter()
+            .map(|(_, tab)| tab.max_consecutive)
+            .max()
+            .unwrap_or(0);
         let pending = 0_u64;
         json!({
             "at": crate::state::now_ms(),

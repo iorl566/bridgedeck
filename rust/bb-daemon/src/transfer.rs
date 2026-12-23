@@ -288,7 +288,10 @@ impl TransferStore {
             .and_then(Value::as_array)
             .cloned()
             .unwrap_or_default();
-        let entries = self.entries.lock().unwrap_or_else(|error| error.into_inner());
+        let entries = self
+            .entries
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
         let mut resolved: Vec<(usize, String)> = Vec::new();
         for (index, file) in files.iter().enumerate() {
             let Some(transfer_id) = file.get("transferId").and_then(Value::as_str) else {
@@ -299,7 +302,9 @@ impl TransferStore {
                 return Err(TransferError::State("transfer 不属于当前会话".to_string()));
             }
             if !entry.finished {
-                return Err(TransferError::Incomplete("transfer 尚未 finish".to_string()));
+                return Err(TransferError::Incomplete(
+                    "transfer 尚未 finish".to_string(),
+                ));
             }
             resolved.push((index, entry.path.display().to_string()));
         }
@@ -786,14 +791,16 @@ impl TransferStore {
         let finished = views.iter().filter(|item| item["finished"] == true).count() as u64;
         let sessions: Vec<Value> = by_session
             .iter()
-            .map(|(session_id, (session_active, session_reserved, session_received))| {
-                json!({
-                    "sessionId": session_id,
-                    "active": session_active,
-                    "reservedBytes": session_reserved,
-                    "receivedBytes": session_received,
-                })
-            })
+            .map(
+                |(session_id, (session_active, session_reserved, session_received))| {
+                    json!({
+                        "sessionId": session_id,
+                        "active": session_active,
+                        "reservedBytes": session_reserved,
+                        "receivedBytes": session_received,
+                    })
+                },
+            )
             .collect();
         let usage_percent = if policy.max_total_bytes > 0 {
             ((reserved_bytes as f64 / policy.max_total_bytes as f64) * 1000.0).round() / 10.0

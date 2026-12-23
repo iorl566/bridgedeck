@@ -6,7 +6,7 @@
 //! 这里逐字比对 `code` / `message` / `hint` / `usage`、失败信封的 `command`
 //! 以及人类输出是否出现 `用法：` 行。
 
-use crate::arg_contract::{self, SessionEnv, validate_with_env};
+use crate::arg_contract::{self, validate_with_env, SessionEnv};
 use crate::args::{self, ArgError, Args};
 
 const CASES_JSON: &str = include_str!("../tests/arg-contract-cases.json");
@@ -35,7 +35,10 @@ fn string_list(value: &serde_json::Value, key: &str) -> Vec<String> {
 }
 
 fn optional_string(value: &serde_json::Value, key: &str) -> Option<String> {
-    value.get(key).and_then(serde_json::Value::as_str).map(str::to_string)
+    value
+        .get(key)
+        .and_then(serde_json::Value::as_str)
+        .map(str::to_string)
 }
 
 fn describe(error: &ArgError) -> String {
@@ -67,7 +70,10 @@ fn recorded_matrix_matches_node() {
         let parsed = match args::parse(&argv) {
             Ok(parsed) => parsed,
             Err(error) => {
-                mismatches.push(format!("{name}: 解析层失败（预期契约层）：{}", describe(&error)));
+                mismatches.push(format!(
+                    "{name}: 解析层失败（预期契约层）：{}",
+                    describe(&error)
+                ));
                 continue;
             }
         };
@@ -152,25 +158,56 @@ fn human_stderr_matches_node() {
         let error = expect_error(&argv_refs, &SessionEnv::default());
         let actual = render_human(&error);
         if actual != expected {
-            mismatches.push(format!("{name}:\n--- Node ---\n{expected}--- Rust ---\n{actual}"));
+            mismatches.push(format!(
+                "{name}:\n--- Node ---\n{expected}--- Rust ---\n{actual}"
+            ));
         }
     }
-    assert!(mismatches.is_empty(), "人类输出不一致：\n{}", mismatches.join("\n"));
+    assert!(
+        mismatches.is_empty(),
+        "人类输出不一致：\n{}",
+        mismatches.join("\n")
+    );
 }
 
 #[test]
 fn valid_invocations_are_not_rejected() {
     let valid: &[&[&str]] = &[
         &["session", "start"],
-        &["session", "start", "--tab", "12", "--share", "--control", "exclusive"],
+        &[
+            "session",
+            "start",
+            "--tab",
+            "12",
+            "--share",
+            "--control",
+            "exclusive",
+        ],
         &["session", "start", "--focus"],
-        &["session", "start", "--agent-name", "Ada", "--project", "p1", "--controller-color", "#3b82f6"],
+        &[
+            "session",
+            "start",
+            "--agent-name",
+            "Ada",
+            "--project",
+            "p1",
+            "--controller-color",
+            "#3b82f6",
+        ],
         &["session", "stop", "abcd"],
         &["session", "stop", "--all", "--keep"],
         &["session", "list"],
         &["session", "rebind", "abcd", "--tab", "12", "--release-old"],
         &["session", "control", "abcd", "--mode", "open"],
-        &["session", "claim-control", "abcd", "--lease", "60s", "--expect-epoch", "0"],
+        &[
+            "session",
+            "claim-control",
+            "abcd",
+            "--lease",
+            "60s",
+            "--expect-epoch",
+            "0",
+        ],
         &["session", "release-control", "abcd"],
         &["session", "handoff", "abcd", "--to", "c3d4"],
         &["session", "handoff", "abcd", "c3d4"],
@@ -196,7 +233,13 @@ fn valid_invocations_are_not_rejected() {
         &["tab", "switch", "123"],
         &["plan", "--steps", "[{\"method\":\"click\"}]"],
         &["plan", "--steps", "[{\"action\":\"click\"}]"],
-        &["plan", "--steps-file", "plan.json", "--wait-timeout-ms", "3000"],
+        &[
+            "plan",
+            "--steps-file",
+            "plan.json",
+            "--wait-timeout-ms",
+            "3000",
+        ],
         &["plan", "--stdin"],
         &["plan", "--", "fill", "@e1", "Ada"],
         &["plan", "step", "click"],
@@ -214,38 +257,110 @@ fn valid_invocations_are_not_rejected() {
         &["recipe", "run", "x", "--param", "city=上海"],
         &["open"],
         &["open", "https://example.com/"],
-        &["open", "https://example.com/", "--observe", "--max-tokens", "100"],
-        &["open", "https://example.com/", "--wait-for", "就绪", "--timeout-ms", "1000"],
+        &[
+            "open",
+            "https://example.com/",
+            "--observe",
+            "--max-tokens",
+            "100",
+        ],
+        &[
+            "open",
+            "https://example.com/",
+            "--wait-for",
+            "就绪",
+            "--timeout-ms",
+            "1000",
+        ],
         &["open", "file:///C:/x/y.html"],
         &["extract"],
         &["extract", "--selector", "table"],
         &["extract", "--format", "csv", "--out", "people.csv"],
         &["extract", "discover", "--max-targets", "16"],
-        &["extract", "table", "--target", "1", "--format", "csv", "--out", "x.csv"],
+        &[
+            "extract", "table", "--target", "1", "--format", "csv", "--out", "x.csv",
+        ],
         &["extract", "table", "--selector", "#people"],
-        &["extract", "list", "--selector", "#items", "--item-selector", "li", "--fields-json", "[{\"name\":\"text\"}]"],
+        &[
+            "extract",
+            "list",
+            "--selector",
+            "#items",
+            "--item-selector",
+            "li",
+            "--fields-json",
+            "[{\"name\":\"text\"}]",
+        ],
         &["wait-for-element", "#submit"],
-        &["wait-for-element", "--ref", "@e2", "--state", "visible", "--timeout", "20s"],
-        &["wait-for-navigation", "--wait-until", "networkidle", "--timeout", "45s"],
+        &[
+            "wait-for-element",
+            "--ref",
+            "@e2",
+            "--state",
+            "visible",
+            "--timeout",
+            "20s",
+        ],
+        &[
+            "wait-for-navigation",
+            "--wait-until",
+            "networkidle",
+            "--timeout",
+            "45s",
+        ],
         &["video", "start", "--duration", "10s"],
         &["video", "save", "rec", "--out", "demo.webm"],
         &["video", "merge", "a.webm", "b.webm", "--out", "m.webm"],
-        &["video", "split", "f.webm", "--out-dir", "parts", "--parts", "2"],
-        &["video", "trim", "f.webm", "--out", "clip.webm", "--start", "0s", "--end", "5s"],
+        &[
+            "video",
+            "split",
+            "f.webm",
+            "--out-dir",
+            "parts",
+            "--parts",
+            "2",
+        ],
+        &[
+            "video",
+            "trim",
+            "f.webm",
+            "--out",
+            "clip.webm",
+            "--start",
+            "0s",
+            "--end",
+            "5s",
+        ],
         &["video", "prune", "--ttl", "0"],
         &["video", "info", "demo.webm"],
         &["longshot", "recover", "ls-1", "--out", "shot.png"],
         &["record", "start", "--include-agent", "--blocking"],
-        &["record", "start", "--url", "https://example.com/", "--trace-version", "3"],
+        &[
+            "record",
+            "start",
+            "--url",
+            "https://example.com/",
+            "--trace-version",
+            "3",
+        ],
         &["record", "export", "--out", "trace"],
         &["trace", "start"],
         &["trace", "summary", "trace.json"],
         &["trace", "summary", "--file", "trace.json", "--limit", "20"],
         &["trace", "view", "trace.json", "--out", "viewer.html"],
         &["trace", "diff", "a.json", "b.json"],
-        &["debug", "requests", "--status", "200", "--kind", "business", "--limit", "20"],
-        &["debug", "request", "5", "--part", "headers", "--offset", "0"],
-        &["debug", "rule_add", "--rule", "{\"urlPattern\":\"*/api/*\",\"action\":\"block\"}"],
+        &[
+            "debug", "requests", "--status", "200", "--kind", "business", "--limit", "20",
+        ],
+        &[
+            "debug", "request", "5", "--part", "headers", "--offset", "0",
+        ],
+        &[
+            "debug",
+            "rule_add",
+            "--rule",
+            "{\"urlPattern\":\"*/api/*\",\"action\":\"block\"}",
+        ],
         &["debug", "rule_add", "--rule-file", "rule.json"],
         &["debug", "query", "--file", "a.json"],
         &["debug", "query", "--dir", "out"],
@@ -266,7 +381,11 @@ fn valid_invocations_are_not_rejected() {
             Err(error) => problems.push(format!("{argv:?} -> {}", describe(&error))),
         }
     }
-    assert!(problems.is_empty(), "合法调用被误拒：\n{}", problems.join("\n"));
+    assert!(
+        problems.is_empty(),
+        "合法调用被误拒：\n{}",
+        problems.join("\n")
+    );
 }
 
 #[test]
@@ -297,7 +416,11 @@ fn aliases_are_checked_against_the_normalized_command() {
     );
     let error = expect_error(&["wait"], &SessionEnv::default());
     assert_eq!(error.code, "E_ARG_MISSING");
-    assert!(error.usage.as_deref().unwrap_or_default().starts_with("bridge wait-for-element"));
+    assert!(error
+        .usage
+        .as_deref()
+        .unwrap_or_default()
+        .starts_with("bridge wait-for-element"));
 
     // tab ls/rm/switch 归一后按 list/close/select 校验。
     let error = expect_error(&["tab", "rm", "abc"], &SessionEnv::default());
@@ -366,7 +489,11 @@ fn human_error_omits_usage_line_when_hint_carries_it() {
     let error = expect_error(&["session", "prepare"], &SessionEnv::default());
     assert_eq!(error.code, "E_ARG_MISSING");
     assert!(error.usage.is_some());
-    assert!(error.hint.as_deref().unwrap_or_default().starts_with("用法："));
+    assert!(error
+        .hint
+        .as_deref()
+        .unwrap_or_default()
+        .starts_with("用法："));
     let human = arg_contract::human_error(&error);
     assert!(human.usage.is_none());
     assert!(!render_human(&error).contains("\n  用法："));
@@ -378,7 +505,10 @@ fn human_error_omits_usage_line_when_hint_carries_it() {
     assert!(render_human(&error).contains("\n  用法："));
 
     // key-value 分支没有 hint/usage（Node 侧 extra 传参形态如此）。
-    let error = expect_error(&["recipe", "run", "x", "--param", "city"], &SessionEnv::default());
+    let error = expect_error(
+        &["recipe", "run", "x", "--param", "city"],
+        &SessionEnv::default(),
+    );
     assert_eq!(error.code, "E_ARG_TYPE");
     assert!(error.hint.is_none());
     assert!(error.usage.is_none());
@@ -425,8 +555,8 @@ fn every_declared_custom_check_has_an_implementation() {
         "archives-dir",
         "debug-query",
     ];
-    let raw: serde_json::Value =
-        serde_json::from_str(include_str!("arg-contract-data.json")).expect("arg-contract-data.json 损坏");
+    let raw: serde_json::Value = serde_json::from_str(include_str!("arg-contract-data.json"))
+        .expect("arg-contract-data.json 损坏");
     let mut unknown = Vec::new();
     let mut seen = 0usize;
     for (command, spec) in raw["commands"].as_object().expect("commands 缺失") {
@@ -441,7 +571,11 @@ fn every_declared_custom_check_has_an_implementation() {
         }
     }
     assert!(seen > 0, "数据里没有任何自定义检查");
-    assert!(unknown.is_empty(), "未实现的自定义检查：{}", unknown.join(", "));
+    assert!(
+        unknown.is_empty(),
+        "未实现的自定义检查：{}",
+        unknown.join(", ")
+    );
 }
 
 #[test]
@@ -451,16 +585,31 @@ fn plan_steps_shape_is_checked_before_dispatch() {
         (&["plan", "--steps", "{}"][..], "--steps 需要非空数组"),
         (&["plan", "--steps", "[{}]"][..], "第 1 步缺少 method"),
         (&["plan", "--steps", "[[]]"][..], "第 1 步不是对象"),
-        (&["plan", "--steps", "[{\"method\":\"click\"},{\"method\":\"\"}]"][..], "第 2 步缺少 method"),
+        (
+            &[
+                "plan",
+                "--steps",
+                "[{\"method\":\"click\"},{\"method\":\"\"}]",
+            ][..],
+            "第 2 步缺少 method",
+        ),
     ] {
         let error = expect_error(argv, &SessionEnv::default());
         assert_eq!(error.code, "E_ARG_TYPE", "{argv:?}");
         assert_eq!(error.message, expected, "{argv:?}");
-        assert_eq!(error.usage.as_deref(), Some("bridge plan --steps <json>"), "{argv:?}");
+        assert_eq!(
+            error.usage.as_deref(),
+            Some("bridge plan --steps <json>"),
+            "{argv:?}"
+        );
     }
     // 非数组/空数组的 hint 是示例；元素级错误是每一步的形状说明。
     let error = expect_error(&["plan", "--steps", "[]"], &SessionEnv::default());
-    assert!(error.hint.as_deref().unwrap_or_default().starts_with("示例：--steps "));
+    assert!(error
+        .hint
+        .as_deref()
+        .unwrap_or_default()
+        .starts_with("示例：--steps "));
     let error = expect_error(&["plan", "--steps", "[{}]"], &SessionEnv::default());
     assert_eq!(
         error.hint.as_deref(),

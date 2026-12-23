@@ -107,8 +107,14 @@ fn download(args: &Args) -> Result<i32, ArgError> {
     }
     let mut body = body;
     let mut result = body.get("result").cloned().unwrap_or_else(|| json!({}));
-    let filename = result.get("filename").and_then(Value::as_str).map(str::to_string);
-    let transfer_id = result.get("transferId").and_then(Value::as_str).map(str::to_string);
+    let filename = result
+        .get("filename")
+        .and_then(Value::as_str)
+        .map(str::to_string);
+    let transfer_id = result
+        .get("transferId")
+        .and_then(Value::as_str)
+        .map(str::to_string);
     let mut release_transfer = transfer_id.is_some();
     if let Some(out) = args.flags.text("out") {
         let target = {
@@ -123,13 +129,13 @@ fn download(args: &Args) -> Result<i32, ArgError> {
             let overwrite = args.flags.enabled("overwrite");
             if target.exists() && !overwrite {
                 if let Some(id) = &transfer_id {
-                    let _ = crate::rpc::call(
-                        "transfer.release",
-                        &json!({"transferId": id}),
-                        10_000,
-                    );
+                    let _ =
+                        crate::rpc::call("transfer.release", &json!({"transferId": id}), 10_000);
                 }
-                let message = format!("目标文件已存在：{}（加 --overwrite 覆盖）", target.display());
+                let message = format!(
+                    "目标文件已存在：{}（加 --overwrite 覆盖）",
+                    target.display()
+                );
                 if args.json {
                     crate::output::emit_daemon_failure(
                         "download",
@@ -141,7 +147,8 @@ fn download(args: &Args) -> Result<i32, ArgError> {
                 return Ok(1);
             }
             let bytes = if let Some(id) = &transfer_id {
-                transfer_read(id).map_err(|message| ArgError::with_code("E_DOWNLOAD_FAILED", message))?
+                transfer_read(id)
+                    .map_err(|message| ArgError::with_code("E_DOWNLOAD_FAILED", message))?
             } else {
                 std::fs::read(filename).map_err(|error| {
                     ArgError::with_code(
@@ -193,17 +200,16 @@ fn download(args: &Args) -> Result<i32, ArgError> {
                 }
             }
             if let Some(object) = result.as_object_mut() {
-                object.insert("path".to_string(), Value::String(target.display().to_string()));
+                object.insert(
+                    "path".to_string(),
+                    Value::String(target.display().to_string()),
+                );
             }
         }
     }
     if let Some(id) = &transfer_id {
         if release_transfer {
-            let _ = crate::rpc::call(
-                "transfer.release",
-                &json!({"transferId": id}),
-                10_000,
-            );
+            let _ = crate::rpc::call("transfer.release", &json!({"transferId": id}), 10_000);
             if let Some(object) = result.as_object_mut() {
                 object.insert("transferReleased".to_string(), Value::Bool(true));
             }
@@ -329,10 +335,7 @@ fn rpc_ok(method: &str, params: Value, timeout_ms: u64) -> Result<Value, ArgErro
             } else {
                 "E_TRANSFER_STATE"
             };
-            Err(ArgError::with_code(
-                stable,
-                format!("{code}：{message}"),
-            ))
+            Err(ArgError::with_code(stable, format!("{code}：{message}")))
         }
         Err(error) => Err(ArgError::with_code(
             "E_TRANSFER_STATE",
@@ -377,8 +380,9 @@ fn stage_upload(args: &Args, name: &str, bytes: &[u8]) -> Result<String, ArgErro
             let next = written
                 .get("nextOffset")
                 .and_then(Value::as_u64)
-                .ok_or_else(|| ArgError::with_code("E_TRANSFER_OFFSET", "transfer.chunk 未返回 nextOffset"))?
-                as usize;
+                .ok_or_else(|| {
+                    ArgError::with_code("E_TRANSFER_OFFSET", "transfer.chunk 未返回 nextOffset")
+                })? as usize;
             if next != offset + chunk.len() {
                 return Err(ArgError::with_code(
                     "E_TRANSFER_OFFSET",
@@ -441,21 +445,71 @@ fn emulate(args: &Args) -> Result<i32, ArgError> {
     let device = args.flags.text("device");
     let preset: Option<(u64, u64, f64, bool, &str)> = match device {
         None => None,
-        Some("iphone-14") => Some((390, 844, 3.0, true, "Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15")),
-        Some("iphone-14-pro-max") => Some((430, 932, 3.0, true, "Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15")),
-        Some("iphone-se") => Some((375, 667, 2.0, true, "Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X) AppleWebKit/605.1.15")),
-        Some("pixel-7") => Some((412, 915, 2.625, true, "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36")),
-        Some("galaxy-s23") => Some((360, 780, 3.0, true, "Mozilla/5.0 (Linux; Android 13; SM-S911B) AppleWebKit/537.36")),
-        Some("ipad-mini") => Some((768, 1024, 2.0, true, "Mozilla/5.0 (iPad; CPU OS 16_0 like Mac OS X) AppleWebKit/605.1.15")),
-        Some("galaxy-tab-s8") => Some((800, 1280, 2.0, true, "Mozilla/5.0 (Linux; Android 13; SM-X700) AppleWebKit/537.36")),
+        Some("iphone-14") => Some((
+            390,
+            844,
+            3.0,
+            true,
+            "Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15",
+        )),
+        Some("iphone-14-pro-max") => Some((
+            430,
+            932,
+            3.0,
+            true,
+            "Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X) AppleWebKit/605.1.15",
+        )),
+        Some("iphone-se") => Some((
+            375,
+            667,
+            2.0,
+            true,
+            "Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X) AppleWebKit/605.1.15",
+        )),
+        Some("pixel-7") => Some((
+            412,
+            915,
+            2.625,
+            true,
+            "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36",
+        )),
+        Some("galaxy-s23") => Some((
+            360,
+            780,
+            3.0,
+            true,
+            "Mozilla/5.0 (Linux; Android 13; SM-S911B) AppleWebKit/537.36",
+        )),
+        Some("ipad-mini") => Some((
+            768,
+            1024,
+            2.0,
+            true,
+            "Mozilla/5.0 (iPad; CPU OS 16_0 like Mac OS X) AppleWebKit/605.1.15",
+        )),
+        Some("galaxy-tab-s8") => Some((
+            800,
+            1280,
+            2.0,
+            true,
+            "Mozilla/5.0 (Linux; Android 13; SM-X700) AppleWebKit/537.36",
+        )),
         Some(other) => return Err(ArgError::new(format!("未知 --device：{other}"))),
     };
     let width = match args.flags.text("width") {
-        Some(raw) => Some(raw.trim().parse::<u64>().map_err(|_| ArgError::new("--width 需要 ≥1 的整数"))?),
+        Some(raw) => Some(
+            raw.trim()
+                .parse::<u64>()
+                .map_err(|_| ArgError::new("--width 需要 ≥1 的整数"))?,
+        ),
         None => preset.map(|item| item.0),
     };
     let height = match args.flags.text("height") {
-        Some(raw) => Some(raw.trim().parse::<u64>().map_err(|_| ArgError::new("--height 需要 ≥1 的整数"))?),
+        Some(raw) => Some(
+            raw.trim()
+                .parse::<u64>()
+                .map_err(|_| ArgError::new("--height 需要 ≥1 的整数"))?,
+        ),
         None => preset.map(|item| item.1),
     };
     if width.is_some() != height.is_some() {
@@ -467,7 +521,11 @@ fn emulate(args: &Args) -> Result<i32, ArgError> {
         viewport.insert("width".to_string(), json!(width));
         viewport.insert("height".to_string(), json!(height));
         let dpr = if let Some(raw) = args.flags.text("dpr") {
-            Some(raw.trim().parse::<f64>().map_err(|_| ArgError::new("--dpr 需要正数"))?)
+            Some(
+                raw.trim()
+                    .parse::<f64>()
+                    .map_err(|_| ArgError::new("--dpr 需要正数"))?,
+            )
         } else {
             preset.map(|item| item.2)
         };
@@ -606,8 +664,8 @@ fn request_help(args: &Args) -> Result<i32, ArgError> {
         call = call.insert("title", Value::String(title.to_string()));
     }
     if let Some(raw) = args.flags.text("until") {
-        let criteria: Value = serde_json::from_str(raw)
-            .map_err(|_| ArgError::new("--until 需要 JSON 数组"))?;
+        let criteria: Value =
+            serde_json::from_str(raw).map_err(|_| ArgError::new("--until 需要 JSON 数组"))?;
         let Some(items) = criteria.as_array() else {
             return Err(ArgError::new("--until 需要 JSON 数组"));
         };
@@ -626,14 +684,9 @@ fn request_help(args: &Args) -> Result<i32, ArgError> {
                 .unwrap_or("");
             match kind {
                 "selector_exists" | "selector_visible" => {
-                    let selector = object
-                        .get("selector")
-                        .and_then(Value::as_str)
-                        .unwrap_or("");
+                    let selector = object.get("selector").and_then(Value::as_str).unwrap_or("");
                     if selector.is_empty() {
-                        return Err(ArgError::new(format!(
-                            "--until 的 {kind} 需要 selector"
-                        )));
+                        return Err(ArgError::new(format!("--until 的 {kind} 需要 selector")));
                     }
                     normalized.push(json!({"kind": kind, "selector": selector}));
                 }

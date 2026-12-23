@@ -41,13 +41,7 @@ fn risk_info(risk: &str) -> (&'static str, bool, bool, bool, &'static str) {
     }
 }
 
-fn rpc_step(
-    method: &str,
-    params: Value,
-    description: &str,
-    target: Value,
-    risk: &str,
-) -> Value {
+fn rpc_step(method: &str, params: Value, description: &str, target: Value, risk: &str) -> Value {
     let request = json!({
         "protocol": "bridge-rpc/1",
         "transport": "POST /rpc",
@@ -140,7 +134,9 @@ fn tab_subcommand(args: &Args) -> Option<Value> {
                     json!({"kind": "tab", "tabId": id}),
                     "browser_mutation",
                 )],
-                vec![format!("关闭 tab {id} 之后无法从浏览器恢复（历史记录里也找不到已关闭的 Agent tab）。")],
+                vec![format!(
+                    "关闭 tab {id} 之后无法从浏览器恢复（历史记录里也找不到已关闭的 Agent tab）。"
+                )],
                 vec![],
                 vec![session_note()],
             ))
@@ -168,11 +164,7 @@ fn tab_subcommand(args: &Args) -> Option<Value> {
             ))
         }
         "new" => {
-            let url = args
-                .command_args()
-                .get(1)
-                .cloned()
-                .unwrap_or_default();
+            let url = args.command_args().get(1).cloned().unwrap_or_default();
             let mut params = serde_json::Map::new();
             params.insert("focus".to_string(), json!(args.flags.enabled("focus")));
             if !url.is_empty() {
@@ -249,7 +241,10 @@ fn session_subcommand(args: &Args) -> Option<Value> {
                 .cloned()
                 .or_else(|| args.flags.text("session").map(str::to_string))
                 .unwrap_or_default();
-            let tab = args.flags.text("tab").and_then(|value| value.parse::<u64>().ok())?;
+            let tab = args
+                .flags
+                .text("tab")
+                .and_then(|value| value.parse::<u64>().ok())?;
             Some(plan_value(
                 "session",
                 json!("rebind"),
@@ -527,7 +522,10 @@ fn render_human(args: &Args, plan: &Value) -> String {
                         } else {
                             parts.push(format!(
                                 "{key}={}",
-                                value.as_str().map(str::to_string).unwrap_or_else(|| value.to_string())
+                                value
+                                    .as_str()
+                                    .map(str::to_string)
+                                    .unwrap_or_else(|| value.to_string())
                             ));
                         }
                     }
@@ -743,7 +741,10 @@ fn recipe_plan(args: &Args) -> Option<Result<i32, ArgError>> {
                     "risk": "human_gate",
                 })],
                 vec![],
-                vec!["approve 由人类执行（--confirm-human），agent 不应自己审批自己生成的 recipe。".to_string()],
+                vec![
+                    "approve 由人类执行（--confirm-human），agent 不应自己审批自己生成的 recipe。"
+                        .to_string(),
+                ],
                 vec![format!("目标：{}", path.display())],
             );
             emit_plan(args, "recipe", &plan);
@@ -818,7 +819,9 @@ fn recipe_plan(args: &Args) -> Option<Result<i32, ArgError>> {
 }
 
 fn emit_plan(args: &Args, command: &str, plan: &Value) {
-    let subcommand = plan["subcommand"].as_str().filter(|value| !value.is_empty());
+    let subcommand = plan["subcommand"]
+        .as_str()
+        .filter(|value| !value.is_empty());
     if args.json {
         let mut envelope = serde_json::Map::new();
         envelope.insert("ok".to_string(), json!(true));
@@ -855,7 +858,9 @@ pub fn maybe(args: &Args) -> Option<Result<i32, ArgError>> {
         "navigate" => navigate_plan(args),
         _ => None,
     }?;
-    let subcommand = plan["subcommand"].as_str().filter(|value| !value.is_empty());
+    let subcommand = plan["subcommand"]
+        .as_str()
+        .filter(|value| !value.is_empty());
     if args.json {
         let mut envelope = serde_json::Map::new();
         envelope.insert("ok".to_string(), json!(true));

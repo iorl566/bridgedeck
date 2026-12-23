@@ -105,7 +105,11 @@ pub fn run(args: &Args) -> Result<i32, ArgError> {
 }
 
 fn execute(options: &Options, timeout_ms: u64, args: &Args) -> i32 {
-    let method = if options.shadow { "shadow.read" } else { COMMAND };
+    let method = if options.shadow {
+        "shadow.read"
+    } else {
+        COMMAND
+    };
     let params = Value::Object(options.params.clone());
     let body = match rpc::call(method, &params, timeout_ms) {
         Ok(body) => body,

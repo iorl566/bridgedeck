@@ -13,10 +13,18 @@ pub struct Col {
 
 impl Col {
     pub fn left(header: &'static str, max_width: usize) -> Self {
-        Self { header, right: false, max_width }
+        Self {
+            header,
+            right: false,
+            max_width,
+        }
     }
     pub fn right(header: &'static str) -> Self {
-        Self { header, right: true, max_width: 0 }
+        Self {
+            header,
+            right: true,
+            max_width: 0,
+        }
     }
 }
 
@@ -43,7 +51,11 @@ pub fn render(rows: &[Vec<String>], cols: &[Col], empty: &str, max_rows: usize) 
     if rows.is_empty() {
         return empty.to_string();
     }
-    let limit = if max_rows > 0 { max_rows.min(rows.len()) } else { rows.len() };
+    let limit = if max_rows > 0 {
+        max_rows.min(rows.len())
+    } else {
+        rows.len()
+    };
     let cells: Vec<Vec<String>> = rows
         .iter()
         .map(|row| {
@@ -57,11 +69,9 @@ pub fn render(rows: &[Vec<String>], cols: &[Col], empty: &str, max_rows: usize) 
         .iter()
         .enumerate()
         .map(|(index, col)| {
-            cells
-                .iter()
-                .fold(text_width(col.header), |width, row| {
-                    width.max(text_width(row.get(index).map(String::as_str).unwrap_or("")))
-                })
+            cells.iter().fold(text_width(col.header), |width, row| {
+                width.max(text_width(row.get(index).map(String::as_str).unwrap_or("")))
+            })
         })
         .collect();
     let render_cells = |row: &[String]| -> String {
@@ -93,12 +103,7 @@ pub fn render(rows: &[Vec<String>], cols: &[Col], empty: &str, max_rows: usize) 
 pub fn key_values(pairs: &[(&str, String)]) -> String {
     pairs
         .iter()
-        .map(|(label, value)| {
-            format!(
-                "  {label}：{}",
-                if value.is_empty() { "—" } else { value }
-            )
-        })
+        .map(|(label, value)| format!("  {label}：{}", if value.is_empty() { "—" } else { value }))
         .collect::<Vec<_>>()
         .join("\n")
 }
@@ -114,7 +119,14 @@ pub fn format_millis(ms: f64) -> String {
     }
     let minutes = (value / 60_000.0).floor() as i64;
     let seconds = ((value % 60_000.0) / 1000.0).round() as i64;
-    format!("{minutes}m{}", if seconds > 0 { format!("{seconds}s") } else { String::new() })
+    format!(
+        "{minutes}m{}",
+        if seconds > 0 {
+            format!("{seconds}s")
+        } else {
+            String::new()
+        }
+    )
 }
 
 /// 百分比文本（0.1234 → 12.3%）。

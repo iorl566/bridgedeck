@@ -32,11 +32,7 @@ fn positional(args: &Args, index: usize) -> String {
         return "debug".to_string();
     }
     if index == 1 {
-        return args
-            .command_args()
-            .first()
-            .cloned()
-            .unwrap_or_default();
+        return args.command_args().first().cloned().unwrap_or_default();
     }
     args.command_args()
         .get(index - 1)
@@ -132,8 +128,7 @@ impl PlanBuilder {
     }
 
     fn build(mut self, args: &Args) -> DryPlan {
-        let has_session_flag =
-            args.flags.is_set("session") || args.flags.is_set("session-scope");
+        let has_session_flag = args.flags.is_set("session") || args.flags.is_set("session-scope");
         let (env_session, env_scope) = env_sessions();
         self.notes.extend(dry_run_notes(
             None,
@@ -158,9 +153,7 @@ pub fn plan(args: &Args, sub: &str) -> Option<DryPlan> {
     let session = session_params(args);
     let id = positional(args, 2);
     let output = absolute(&text_of(args, "output").unwrap_or_default());
-    let file = absolute(
-        &text_of(args, "file").unwrap_or_else(|| positional(args, 2)),
-    );
+    let file = absolute(&text_of(args, "file").unwrap_or_else(|| positional(args, 2)));
     let dir = absolute(&text_of(args, "dir").unwrap_or_default());
     let output_target = || {
         if output.is_empty() {
@@ -283,7 +276,9 @@ pub fn plan(args: &Args, sub: &str) -> Option<DryPlan> {
                 Risk::LocalWrite,
             )),
         "har" => {
-            let limit = int_of(args, "limit").filter(|value| *value != 0.0).unwrap_or(100.0);
+            let limit = int_of(args, "limit")
+                .filter(|value| *value != 0.0)
+                .unwrap_or(100.0);
             PlanBuilder::new(sub)
                 .step(rpc(
                     "debug.current",
@@ -314,7 +309,10 @@ pub fn plan(args: &Args, sub: &str) -> Option<DryPlan> {
         "request" => PlanBuilder::new(sub)
             .step(rpc(
                 "debug.request",
-                with_session(vec![("id", JsValue::Number(js_number(&JsValue::String(id.clone()))))]),
+                with_session(vec![(
+                    "id",
+                    JsValue::Number(js_number(&JsValue::String(id.clone()))),
+                )]),
                 "按 id 取单条请求详情",
                 Some(target("request", "id", s(id.clone()))),
                 Risk::ReadOnly,
@@ -439,7 +437,14 @@ pub fn plan(args: &Args, sub: &str) -> Option<DryPlan> {
                 ("id", s(id.clone())),
                 ("pinned", JsValue::Bool(sub == "pin")),
             ]),
-            &format!("{} {id}", if sub == "pin" { "钉住" } else { "取消钉住" }),
+            &format!(
+                "{} {id}",
+                if sub == "pin" {
+                    "钉住"
+                } else {
+                    "取消钉住"
+                }
+            ),
             Some(target("request", "id", s(id.clone()))),
             Risk::BrowserMutation,
         )),
@@ -490,12 +495,17 @@ pub fn plan(args: &Args, sub: &str) -> Option<DryPlan> {
                     "规则内容取自 {rule_file}，dry-run 不读取文件；真实执行会先校验 JSON。"
                 ))
             } else {
-                builder.warning("规则会立即对当前标签页生效（fulfill/block/modify），先确认 urlPattern 范围。")
+                builder.warning(
+                    "规则会立即对当前标签页生效（fulfill/block/modify），先确认 urlPattern 范围。",
+                )
             }
         }
         "rule_enable" | "rule_disable" | "rule_remove" => PlanBuilder::new(sub).step(rpc(
             &format!("debug.{sub}"),
-            with_session(vec![("id", JsValue::Number(js_number(&JsValue::String(id.clone()))))]),
+            with_session(vec![(
+                "id",
+                JsValue::Number(js_number(&JsValue::String(id.clone()))),
+            )]),
             &format!("{sub} 规则 {id}"),
             Some(target("rule", "id", s(id.clone()))),
             Risk::BrowserMutation,
@@ -697,9 +707,7 @@ pub fn plan(args: &Args, sub: &str) -> Option<DryPlan> {
                 "operations.list",
                 with_session(vec![(
                     "limit",
-                    JsValue::Number(
-                        int_of(args, "limit").unwrap_or(100.0),
-                    ),
+                    JsValue::Number(int_of(args, "limit").unwrap_or(100.0)),
                 )]),
                 "读取操作审计（journal 的 operation 事件）",
                 None,

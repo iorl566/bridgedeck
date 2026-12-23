@@ -1,4 +1,4 @@
-﻿//! Span tree reconstruction from CDP trace events.
+//! Span tree reconstruction from CDP trace events.
 //!
 //! Supports complete events (`X`), nested begin/end (`B`/`E`), instants (`I`),
 //! async start/step/end (`S`/`T`/`F`), nestable async begin/end (`b`/`e`) and
@@ -9,9 +9,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::js::{
-    format_number, js_number, js_string, round_to, JsValue,
-};
+use crate::js::{format_number, js_number, js_string, round_to, JsValue};
 
 const US_PER_MS: f64 = 1000.0;
 const DEFAULT_MAX_SPANS: f64 = 20000.0;
@@ -114,7 +112,10 @@ impl Span {
             ("depth", JsValue::Number(self.depth as f64)),
             (
                 "frame",
-                self.frame.as_ref().map(FrameRef::to_js).unwrap_or(JsValue::Null),
+                self.frame
+                    .as_ref()
+                    .map(FrameRef::to_js)
+                    .unwrap_or(JsValue::Null),
             ),
             ("url", JsValue::String(self.url.clone())),
             ("thread", opt_string(self.thread.as_deref())),
@@ -225,7 +226,10 @@ fn phase_of(event: &JsValue) -> String {
 }
 
 fn metadata_of(event: &JsValue) -> Option<Metadata> {
-    let phase = event.get("ph").map(js_string).unwrap_or_else(|| "undefined".to_string());
+    let phase = event
+        .get("ph")
+        .map(js_string)
+        .unwrap_or_else(|| "undefined".to_string());
     if phase != "M" {
         return None;
     }
@@ -234,7 +238,10 @@ fn metadata_of(event: &JsValue) -> Option<Metadata> {
         Some(value) if value.is_object() => value,
         _ => return None,
     };
-    let arg_name = args.get("name").filter(|value| value.truthy()).map(js_string);
+    let arg_name = args
+        .get("name")
+        .filter(|value| value.truthy())
+        .map(js_string);
     let Some(arg_name) = arg_name else {
         return None;
     };
@@ -364,16 +371,17 @@ pub fn build_span_tree(events: &[JsValue], options: &SpanOptions) -> SpanTree {
     let mut min_ts: Option<f64> = None;
     let mut max_ts: Option<f64> = None;
 
-    let thread_name = |threads: &[(String, String)], pid: Option<f64>, tid: Option<f64>| -> Option<String> {
-        if tid.is_none() {
-            return None;
-        }
-        let key = key_of_thread(pid, tid);
-        threads
-            .iter()
-            .find(|(name, _)| *name == key)
-            .map(|(_, value)| value.clone())
-    };
+    let thread_name =
+        |threads: &[(String, String)], pid: Option<f64>, tid: Option<f64>| -> Option<String> {
+            if tid.is_none() {
+                return None;
+            }
+            let key = key_of_thread(pid, tid);
+            threads
+                .iter()
+                .find(|(name, _)| *name == key)
+                .map(|(_, value)| value.clone())
+        };
     let process_name = |processes: &[(String, String)], pid: Option<f64>| -> Option<String> {
         let pid = pid?;
         let key = format_number(pid);
@@ -424,7 +432,10 @@ pub fn build_span_tree(events: &[JsValue], options: &SpanOptions) -> SpanTree {
             parent_id: None,
             children: Vec::new(),
             depth: 0,
-            url: frame.as_ref().map(|item| item.url.clone()).unwrap_or_default(),
+            url: frame
+                .as_ref()
+                .map(|item| item.url.clone())
+                .unwrap_or_default(),
             frame,
             thread: thread_name(threads, pid, tid),
             process: process_name(processes, pid),
@@ -870,10 +881,7 @@ fn array_index_key(key: &str) -> Option<u32> {
 /// `publicSpan`: the compact span shape used by lists, critical paths and
 /// query results (`phase` instead of `ph`, `children` as a count).
 pub fn public_span(span: &Span, tree: &SpanTree) -> JsValue {
-    let parent = span
-        .parent_id
-        .as_ref()
-        .and_then(|id| tree.by_id.get(id));
+    let parent = span.parent_id.as_ref().and_then(|id| tree.by_id.get(id));
     JsValue::object([
         ("id", JsValue::String(span.id.clone())),
         ("name", JsValue::String(span.name.clone())),
@@ -899,7 +907,10 @@ pub fn public_span(span: &Span, tree: &SpanTree) -> JsValue {
         ("children", JsValue::Number(span.children.len() as f64)),
         (
             "frame",
-            span.frame.as_ref().map(FrameRef::to_js).unwrap_or(JsValue::Null),
+            span.frame
+                .as_ref()
+                .map(FrameRef::to_js)
+                .unwrap_or(JsValue::Null),
         ),
         ("url", JsValue::String(span.url.clone())),
         ("thread", opt_string(span.thread.as_deref())),
@@ -951,7 +962,11 @@ pub struct QueryOptions {
 pub fn query_spans(tree: &SpanTree, options: &QueryOptions) -> JsValue {
     let limit = {
         let raw = options.limit.unwrap_or(0.0);
-        let chosen = if raw.is_nan() || raw == 0.0 { 200.0 } else { raw };
+        let chosen = if raw.is_nan() || raw == 0.0 {
+            200.0
+        } else {
+            raw
+        };
         chosen.clamp(1.0, 5000.0)
     };
     let offset = {
@@ -1215,7 +1230,11 @@ pub fn critical_path(tree: &SpanTree, metric: Option<&str>) -> JsValue {
         let Some(span) = tree.by_id.get(id) else {
             continue;
         };
-        let Some(frame_id) = span.frame.as_ref().and_then(|frame| frame.frame_id.as_deref()) else {
+        let Some(frame_id) = span
+            .frame
+            .as_ref()
+            .and_then(|frame| frame.frame_id.as_deref())
+        else {
             continue;
         };
         if frame_id.is_empty() || !seen_frames.insert(frame_id.to_string()) {
@@ -1232,22 +1251,14 @@ pub fn critical_path(tree: &SpanTree, metric: Option<&str>) -> JsValue {
     ])
 }
 
-fn record_entry(
-    map: &mut Vec<(String, (usize, f64, f64))>,
-    key: &str,
-    dur_ms: f64,
-    self_ms: f64,
-) {
+fn record_entry(map: &mut Vec<(String, (usize, f64, f64))>, key: &str, dur_ms: f64, self_ms: f64) {
     match map.iter_mut().find(|(name, _)| name == key) {
         Some((_, record)) => {
             record.0 += 1;
             record.1 = round_ms(record.1 + dur_ms);
             record.2 = round_ms(record.2 + self_ms);
         }
-        None => map.push((
-            key.to_string(),
-            (1, round_ms(dur_ms), round_ms(self_ms)),
-        )),
+        None => map.push((key.to_string(), (1, round_ms(dur_ms), round_ms(self_ms)))),
     }
 }
 
@@ -1256,9 +1267,9 @@ fn top_records(map: Vec<(String, (usize, f64, f64))>, top: usize) -> Vec<JsValue
     list.sort_by(|left, right| {
         right
             .1
-            .2
-            .total_cmp(&left.1.2)
-            .then_with(|| right.1.0.cmp(&left.1.0))
+             .2
+            .total_cmp(&left.1 .2)
+            .then_with(|| right.1 .0.cmp(&left.1 .0))
     });
     list.into_iter()
         .take(top)
@@ -1277,7 +1288,11 @@ fn top_records(map: Vec<(String, (usize, f64, f64))>, top: usize) -> Vec<JsValue
 pub fn summarize_spans(tree: &SpanTree, top: Option<f64>, metric: Option<&str>) -> JsValue {
     let top = {
         let raw = top.unwrap_or(10.0);
-        let chosen = if raw.is_nan() || raw == 0.0 { 10.0 } else { raw };
+        let chosen = if raw.is_nan() || raw == 0.0 {
+            10.0
+        } else {
+            raw
+        };
         chosen.clamp(1.0, 100.0) as usize
     };
     let mut by_name: Vec<(String, (usize, f64, f64))> = Vec::new();
@@ -1333,23 +1348,14 @@ pub fn summarize_spans(tree: &SpanTree, top: Option<f64>, metric: Option<&str>) 
                 .iter()
                 .map(|span| {
                     JsValue::object([
-                        (
-                            "name",
-                            span.get("name").cloned().unwrap_or(JsValue::Null),
-                        ),
+                        ("name", span.get("name").cloned().unwrap_or(JsValue::Null)),
                         ("cat", span.get("cat").cloned().unwrap_or(JsValue::Null)),
-                        (
-                            "durMs",
-                            span.get("durMs").cloned().unwrap_or(JsValue::Null),
-                        ),
+                        ("durMs", span.get("durMs").cloned().unwrap_or(JsValue::Null)),
                         (
                             "selfMs",
                             span.get("selfMs").cloned().unwrap_or(JsValue::Null),
                         ),
-                        (
-                            "frame",
-                            span.get("frame").cloned().unwrap_or(JsValue::Null),
-                        ),
+                        ("frame", span.get("frame").cloned().unwrap_or(JsValue::Null)),
                     ])
                 })
                 .collect()
@@ -1365,10 +1371,7 @@ pub fn summarize_spans(tree: &SpanTree, top: Option<f64>, metric: Option<&str>) 
         ("dropped", JsValue::Number(tree.dropped as f64)),
         ("selfTotalMs", JsValue::Number(round_ms(self_total))),
         ("byName", JsValue::Array(top_records(by_name, top))),
-        (
-            "byCategory",
-            JsValue::Array(top_records(by_category, top)),
-        ),
+        ("byCategory", JsValue::Array(top_records(by_category, top))),
         ("byPhase", JsValue::Array(top_records(by_phase, top))),
         ("byFrame", JsValue::Array(top_records(by_frame, top))),
         ("topSpans", JsValue::Array(top_spans)),
@@ -1381,7 +1384,9 @@ pub fn summarize_spans(tree: &SpanTree, top: Option<f64>, metric: Option<&str>) 
                 ),
                 (
                     "spanCount",
-                    path.get("spanCount").cloned().unwrap_or(JsValue::Number(0.0)),
+                    path.get("spanCount")
+                        .cloned()
+                        .unwrap_or(JsValue::Number(0.0)),
                 ),
                 (
                     "metric",
@@ -1389,7 +1394,9 @@ pub fn summarize_spans(tree: &SpanTree, top: Option<f64>, metric: Option<&str>) 
                 ),
                 (
                     "framePath",
-                    path.get("framePath").cloned().unwrap_or(JsValue::Array(Vec::new())),
+                    path.get("framePath")
+                        .cloned()
+                        .unwrap_or(JsValue::Array(Vec::new())),
                 ),
                 ("path", JsValue::Array(path_spans)),
             ]),
@@ -1473,11 +1480,11 @@ mod tests {
         assert_eq!(tree.spans[0].process.as_deref(), Some("Renderer"));
         assert_eq!(tree.spans[0].thread.as_deref(), Some("Main"));
         assert_eq!(tree.spans[0].async_group.as_deref(), Some("blink:a1:"));
-        assert_eq!(tree.processes, vec![("7".to_string(), "Renderer".to_string())]);
         assert_eq!(
-            tree.threads,
-            vec![("7:2".to_string(), "Main".to_string())]
+            tree.processes,
+            vec![("7".to_string(), "Renderer".to_string())]
         );
+        assert_eq!(tree.threads, vec![("7:2".to_string(), "Main".to_string())]);
     }
 
     #[test]
@@ -1495,6 +1502,9 @@ mod tests {
         assert_eq!(summary.get("spans").and_then(JsValue::as_f64), Some(2.0));
         assert_eq!(summary.get("roots").and_then(JsValue::as_f64), Some(2.0));
         let critical = summary.get("criticalPath").unwrap();
-        assert_eq!(critical.get("totalMs").and_then(JsValue::as_f64), Some(30.0));
+        assert_eq!(
+            critical.get("totalMs").and_then(JsValue::as_f64),
+            Some(30.0)
+        );
     }
 }

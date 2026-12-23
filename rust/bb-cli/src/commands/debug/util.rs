@@ -12,7 +12,9 @@ use std::net::{SocketAddr, TcpStream};
 use std::path::{Component, Path, PathBuf};
 use std::time::Duration;
 
-use bb_trace::js::{format_number, js_number, js_round, js_string, quote_string, to_compact, JsValue};
+use bb_trace::js::{
+    format_number, js_number, js_round, js_string, quote_string, to_compact, JsValue,
+};
 
 use crate::args::ArgError;
 
@@ -158,7 +160,11 @@ pub fn format_bytes(bytes: f64) -> String {
 
 /// Node `formatBytesShort`: B / KiB / MiB.
 pub fn format_bytes_short(bytes: f64) -> String {
-    let n = if bytes.is_finite() { bytes.max(0.0) } else { 0.0 };
+    let n = if bytes.is_finite() {
+        bytes.max(0.0)
+    } else {
+        0.0
+    };
     if n < 1024.0 {
         format!("{} B", format_number(n))
     } else if n < 1024.0 * 1024.0 {
@@ -201,20 +207,21 @@ pub fn path_of_url(raw: &str) -> String {
             .chars()
             .next()
             .is_some_and(|character| character.is_ascii_alphabetic())
-        || !scheme
-            .chars()
-            .all(|character| character.is_ascii_alphanumeric() || matches!(character, '+' | '-' | '.'))
+        || !scheme.chars().all(|character| {
+            character.is_ascii_alphanumeric() || matches!(character, '+' | '-' | '.')
+        })
     {
         return raw.to_string();
     }
     let scheme = scheme.to_ascii_lowercase();
-    let special = matches!(scheme.as_str(), "http" | "https" | "ws" | "wss" | "ftp" | "file");
+    let special = matches!(
+        scheme.as_str(),
+        "http" | "https" | "ws" | "wss" | "ftp" | "file"
+    );
     let after = &source[colon + 1..];
     let (authority, rest) = match after.strip_prefix("//") {
         Some(rest) => {
-            let end = rest
-                .find(['/', '?', '#'])
-                .unwrap_or(rest.len());
+            let end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
             (&rest[..end], &rest[end..])
         }
         None => ("", after),
@@ -340,7 +347,11 @@ fn parse_iso_ms(text: &str) -> Option<f64> {
     let year: i64 = text.get(0..4)?.parse().ok()?;
     let month: i64 = text.get(5..7)?.parse().ok()?;
     let day: i64 = text.get(8..10)?.parse().ok()?;
-    if bytes[4] != b'-' || bytes[7] != b'-' || !(1..=12).contains(&month) || !(1..=31).contains(&day) {
+    if bytes[4] != b'-'
+        || bytes[7] != b'-'
+        || !(1..=12).contains(&month)
+        || !(1..=31).contains(&day)
+    {
         return None;
     }
     let mut seconds = 0.0f64;
@@ -387,8 +398,8 @@ fn parse_iso_ms(text: &str) -> Option<f64> {
         }
     }
     let days = days_from_civil(year, month, day);
-    let millis_total =
-        days as f64 * 86_400_000.0 + seconds * 1000.0 + millis * 1000.0 - offset_minutes as f64 * 60_000.0;
+    let millis_total = days as f64 * 86_400_000.0 + seconds * 1000.0 + millis * 1000.0
+        - offset_minutes as f64 * 60_000.0;
     Some(millis_total)
 }
 
@@ -481,10 +492,7 @@ pub fn write_file_atomic(path: &Path, content: &str) -> std::io::Result<()> {
         .duration_since(std::time::UNIX_EPOCH)
         .map(|duration| duration.as_nanos())
         .unwrap_or(0);
-    let temp = path.with_file_name(format!(
-        "{file_name}.tmp-{}-{nanos:x}",
-        std::process::id()
-    ));
+    let temp = path.with_file_name(format!("{file_name}.tmp-{}-{nanos:x}", std::process::id()));
     let result = (|| -> std::io::Result<()> {
         std::fs::write(&temp, content)?;
         std::fs::rename(&temp, path)
@@ -597,7 +605,11 @@ enum RawOutcome {
 /// key order survives into compact/pretty output. Everything else (remote TLS
 /// target, auto-start, protocol negotiation, 401, non-JSON) goes through
 /// `crate::rpc::call`, which owns those behaviours.
-pub fn call_rpc(method: &str, params: &JsValue, timeout_ms: u64) -> Result<JsValue, bb_client::ClientError> {
+pub fn call_rpc(
+    method: &str,
+    params: &JsValue,
+    timeout_ms: u64,
+) -> Result<JsValue, bb_client::ClientError> {
     if crate::remote::target().is_none() {
         let home = bb_client::discovery::resolve_home();
         if let Ok(info) = bb_client::discovery::read_daemon_info(&home) {
@@ -654,7 +666,11 @@ fn raw_post(
     let _ = stream.set_nodelay(true);
     let _ = stream.set_read_timeout(Some(timeout));
     let _ = stream.set_write_timeout(Some(timeout));
-    if stream.write_all(&request).and_then(|()| stream.flush()).is_err() {
+    if stream
+        .write_all(&request)
+        .and_then(|()| stream.flush())
+        .is_err()
+    {
         return RawOutcome::Unavailable;
     }
     let response = match read_response(&mut stream, timeout_ms) {
@@ -679,8 +695,14 @@ struct RawResponse {
     body: String,
 }
 
-fn read_response(stream: &mut TcpStream, timeout_ms: u64) -> Result<RawResponse, bb_client::ClientError> {
-    let port = stream.peer_addr().map(|address| address.port()).unwrap_or(0);
+fn read_response(
+    stream: &mut TcpStream,
+    timeout_ms: u64,
+) -> Result<RawResponse, bb_client::ClientError> {
+    let port = stream
+        .peer_addr()
+        .map(|address| address.port())
+        .unwrap_or(0);
     let transport = |error: std::io::Error| -> bb_client::ClientError {
         if matches!(
             error.kind(),
@@ -740,11 +762,14 @@ fn read_response(stream: &mut TcpStream, timeout_ms: u64) -> Result<RawResponse,
                 });
             }
             if name == "content-length" {
-                content_length = Some(value.parse::<usize>().map_err(|_| {
-                    bb_client::ClientError::Protocol {
-                        detail: format!("Content-Length 不是合法整数：{value}"),
-                    }
-                })?);
+                content_length =
+                    Some(
+                        value
+                            .parse::<usize>()
+                            .map_err(|_| bb_client::ClientError::Protocol {
+                                detail: format!("Content-Length 不是合法整数：{value}"),
+                            })?,
+                    );
             }
         }
     }
@@ -814,8 +839,14 @@ mod tests {
 
     #[test]
     fn parse_time_reads_iso_and_seconds() {
-        assert_eq!(parse_time_text("2023-11-14T22:13:20.000Z"), Some(1_700_000_000_000.0));
-        assert_eq!(parse_time_text("2023-11-14T22:13:20Z"), Some(1_700_000_000_000.0));
+        assert_eq!(
+            parse_time_text("2023-11-14T22:13:20.000Z"),
+            Some(1_700_000_000_000.0)
+        );
+        assert_eq!(
+            parse_time_text("2023-11-14T22:13:20Z"),
+            Some(1_700_000_000_000.0)
+        );
         assert_eq!(parse_time_text("1700000000"), Some(1_700_000_000_000.0));
         assert_eq!(parse_time_text("1700000000000"), Some(1_700_000_000_000.0));
         assert_eq!(parse_time_text("not a date"), None);

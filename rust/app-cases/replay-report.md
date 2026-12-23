@@ -1,6 +1,6 @@
 # App replay
 
-Build: `'D:\浏览器桥\.tmp\e2e-bin-54\bridge.exe'`
+Build: `'D:\浏览器桥\rust\app\target\release\bridge.exe'`
 
 Passed: 200/200
 

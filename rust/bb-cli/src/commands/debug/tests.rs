@@ -49,17 +49,11 @@ fn coverage_fixture() -> JsValue {
                         ),
                     ]),
                 ),
-                (
-                    "score",
-                    object(vec![("overall", number(0.82))]),
-                ),
+                ("score", object(vec![("overall", number(0.82))])),
                 (
                     "counts",
                     object(vec![
-                        (
-                            "requests",
-                            object(vec![("observed", number(3.0))]),
-                        ),
+                        ("requests", object(vec![("observed", number(3.0))])),
                         ("console", object(vec![("observed", number(2.0))])),
                     ]),
                 ),
@@ -91,7 +85,10 @@ fn coverage_fixture() -> JsValue {
 #[test]
 fn coverage_summary_classifies_gaps() {
     let summary = super::diagnostic::summarize_debug_coverage(&coverage_fixture());
-    assert_eq!(to_compact(&summary), r#"{"complete":false,"gaps":2,"categories":{"not-subscribed":1,"incomplete":1},"categoryLabels":[{"category":"not-subscribed","label":"未订阅（采集阶段没开）","count":1},{"category":"incomplete","label":"未完成（请求仍 pending 等）","count":1}],"score":{"overall":0.82},"phases":{"total":2,"observed":["session"],"subscribed":["session"]},"counts":{"requests":3,"console":2,"pinned":0},"bufferTruncated":false}"#);
+    assert_eq!(
+        to_compact(&summary),
+        r#"{"complete":false,"gaps":2,"categories":{"not-subscribed":1,"incomplete":1},"categoryLabels":[{"category":"not-subscribed","label":"未订阅（采集阶段没开）","count":1},{"category":"incomplete","label":"未完成（请求仍 pending 等）","count":1}],"score":{"overall":0.82},"phases":{"total":2,"observed":["session"],"subscribed":["session"]},"counts":{"requests":3,"console":2,"pinned":0},"bufferTruncated":false}"#
+    );
     let lines = super::diagnostic::format_debug_coverage_lines(&coverage_fixture());
     assert!(lines[0].contains("覆盖摘要：complete=false（缺口 2 条）"));
     assert!(lines.iter().any(|line| line.contains("缺口分类：")));
@@ -103,9 +100,18 @@ fn status_summary_reports_journal_and_correlation() {
     let snapshot = object(vec![
         ("active", JsValue::Bool(true)),
         ("url", string("https://example.test/")),
-        ("requests", JsValue::Array(vec![object(vec![("id", number(1.0))])])),
-        ("console", JsValue::Array(vec![object(vec![("text", string("boom"))])])),
-        ("journal", JsValue::Array(vec![object(vec![("type", string("start"))])])),
+        (
+            "requests",
+            JsValue::Array(vec![object(vec![("id", number(1.0))])]),
+        ),
+        (
+            "console",
+            JsValue::Array(vec![object(vec![("text", string("boom"))])]),
+        ),
+        (
+            "journal",
+            JsValue::Array(vec![object(vec![("type", string("start"))])]),
+        ),
         (
             "journalSummary",
             object(vec![
@@ -122,19 +128,35 @@ fn status_summary_reports_journal_and_correlation() {
                 ("unlinked", number(1.0)),
             ]),
         ),
-        ("coverage", coverage_fixture().get("coverage").cloned().unwrap()),
+        (
+            "coverage",
+            coverage_fixture().get("coverage").cloned().unwrap(),
+        ),
         ("gaps", coverage_fixture().get("gaps").cloned().unwrap()),
         ("complete", JsValue::Bool(false)),
     ]);
     let summary = super::diagnostic::summarize_debug_status(&snapshot);
     assert_eq!(to_compact(summary.get("active").unwrap()), "true");
-    assert_eq!(to_compact(summary.get("journal").unwrap().get("total").unwrap()), "1");
-    assert_eq!(to_compact(summary.get("coverage").unwrap().get("gaps").unwrap()), "2");
-    assert_eq!(to_compact(summary.get("correlation").unwrap().get("requests").unwrap()), "3");
+    assert_eq!(
+        to_compact(summary.get("journal").unwrap().get("total").unwrap()),
+        "1"
+    );
+    assert_eq!(
+        to_compact(summary.get("coverage").unwrap().get("gaps").unwrap()),
+        "2"
+    );
+    assert_eq!(
+        to_compact(summary.get("correlation").unwrap().get("requests").unwrap()),
+        "3"
+    );
     let lines = super::diagnostic::format_debug_status_lines(&snapshot);
     assert!(lines[0].starts_with("采集摘要："));
-    assert!(lines.iter().any(|line| line.contains("journal：1 条（debug=1")));
-    assert!(lines.iter().any(|line| line.contains("覆盖：complete=false")));
+    assert!(lines
+        .iter()
+        .any(|line| line.contains("journal：1 条（debug=1")));
+    assert!(lines
+        .iter()
+        .any(|line| line.contains("覆盖：complete=false")));
 }
 
 #[test]
@@ -217,10 +239,16 @@ fn analysis_and_duplicates_match_debug_analysis() {
                 ]),
             ]),
         ),
-        ("console", JsValue::Array(vec![object(vec![("level", string("error"))])])),
+        (
+            "console",
+            JsValue::Array(vec![object(vec![("level", string("error"))])]),
+        ),
     ]);
     let analysis = analyze_debug_capture(&snapshot, 500.0, 10.0);
-    assert_eq!(to_compact(analysis.get("status").unwrap()), r#"{"200":1,"500":1,"pending":1}"#);
+    assert_eq!(
+        to_compact(analysis.get("status").unwrap()),
+        r#"{"200":1,"500":1,"pending":1}"#
+    );
     assert_eq!(
         analysis
             .get("errors")
@@ -229,9 +257,15 @@ fn analysis_and_duplicates_match_debug_analysis() {
             .unwrap_or(0),
         1
     );
-    assert_eq!(to_compact(analysis.get("duplicates").unwrap()), r#"[{"url":"https://example.test/api/cart","count":2}]"#);
+    assert_eq!(
+        to_compact(analysis.get("duplicates").unwrap()),
+        r#"[{"url":"https://example.test/api/cart","count":2}]"#
+    );
     let summary = super::diagnostic::summarize_debug_analyze(&analysis);
-    assert_eq!(to_compact(summary.get("verdict").unwrap().get("code").unwrap()), r#""http-errors""#);
+    assert_eq!(
+        to_compact(summary.get("verdict").unwrap().get("code").unwrap()),
+        r#""http-errors""#
+    );
     assert_eq!(to_compact(summary.get("errors").unwrap()), "1");
 
     let filters = QueryFilters {
@@ -269,8 +303,20 @@ fn journal_merges_operations_and_caps_limit() {
                 ]),
             ]),
         ),
-        ("console", JsValue::Array(vec![object(vec![("at", number(150.0)), ("text", string("hi"))])])),
-        ("journal", JsValue::Array(vec![object(vec![("type", string("start")), ("at", number(90.0))])])),
+        (
+            "console",
+            JsValue::Array(vec![object(vec![
+                ("at", number(150.0)),
+                ("text", string("hi")),
+            ])]),
+        ),
+        (
+            "journal",
+            JsValue::Array(vec![object(vec![
+                ("type", string("start")),
+                ("at", number(90.0)),
+            ])]),
+        ),
     ]);
     let operations = vec![object(vec![
         ("id", string("op-1")),
@@ -299,7 +345,10 @@ fn journal_merges_operations_and_caps_limit() {
 #[test]
 fn archive_budget_trims_and_records_gaps() {
     let snapshot = object(vec![
-        ("context", object(vec![("url", string("https://example.test/"))])),
+        (
+            "context",
+            object(vec![("url", string("https://example.test/"))]),
+        ),
         (
             "requests",
             JsValue::Array(vec![
@@ -317,7 +366,10 @@ fn archive_budget_trims_and_records_gaps() {
                 ]),
             ]),
         ),
-        ("console", JsValue::Array(vec![object(vec![("text", string("hi"))])])),
+        (
+            "console",
+            JsValue::Array(vec![object(vec![("text", string("hi"))])]),
+        ),
     ]);
     let archive = build_debug_archive(
         &snapshot,
@@ -334,13 +386,22 @@ fn archive_budget_trims_and_records_gaps() {
         to_compact(archive.get("createdAt").unwrap()),
         r#""2023-11-14T22:13:20.000Z""#
     );
-    assert_eq!(to_compact(archive.get("summary").unwrap().get("requests").unwrap()), "1");
+    assert_eq!(
+        to_compact(archive.get("summary").unwrap().get("requests").unwrap()),
+        "1"
+    );
     let gaps = archive.get("gaps").unwrap().as_array().unwrap();
     assert_eq!(gaps.len(), 1);
-    assert_eq!(to_compact(gaps[0].get("reason").unwrap()), r#""max-requests""#);
+    assert_eq!(
+        to_compact(gaps[0].get("reason").unwrap()),
+        r#""max-requests""#
+    );
     let coverage = archive.get("coverage").unwrap();
     assert_eq!(to_compact(coverage.get("complete").unwrap()), "false");
-    assert_eq!(to_compact(coverage.get("dropped").unwrap().get("requests").unwrap()), "1");
+    assert_eq!(
+        to_compact(coverage.get("dropped").unwrap().get("requests").unwrap()),
+        "1"
+    );
 
     let budgeted = apply_archive_budget(&archive, Some(2.0), Some(2.0), Some(1024.0 * 1024.0));
     assert_eq!(
@@ -393,10 +454,7 @@ fn build_har_from_debug_request_details_validates_clean() {
     ]);
     let detail = object(vec![
         ("entry", entry),
-        (
-            "requestHeaders",
-            object(vec![("accept", string("*/*"))]),
-        ),
+        ("requestHeaders", object(vec![("accept", string("*/*"))])),
         (
             "responseHeaders",
             object(vec![("content-type", string("application/json"))]),
@@ -440,17 +498,31 @@ fn build_har_from_debug_request_details_validates_clean() {
         .cloned()
         .expect("validation");
     assert_eq!(to_compact(validation.get("ok").unwrap()), "true");
-    assert_eq!(to_compact(validation.get("counts").unwrap()), r#"{"errors":0,"warnings":0,"infos":0}"#);
+    assert_eq!(
+        to_compact(validation.get("counts").unwrap()),
+        r#"{"errors":0,"warnings":0,"infos":0}"#
+    );
     let entries = har
         .get("log")
         .and_then(|value| value.get("entries"))
         .and_then(JsValue::as_array)
         .unwrap();
     assert_eq!(entries.len(), 1);
-    assert_eq!(to_compact(entries[0].get("startedDateTime").unwrap()), r#""2023-11-14T22:13:20.000Z""#);
+    assert_eq!(
+        to_compact(entries[0].get("startedDateTime").unwrap()),
+        r#""2023-11-14T22:13:20.000Z""#
+    );
     assert_eq!(to_compact(entries[0].get("time").unwrap()), "42");
     assert_eq!(
-        to_compact(entries[0].get("response").unwrap().get("content").unwrap().get("text").unwrap()),
+        to_compact(
+            entries[0]
+                .get("response")
+                .unwrap()
+                .get("content")
+                .unwrap()
+                .get("text")
+                .unwrap()
+        ),
         r#""{\"ok\":true}""#
     );
     let archive = super::har::import_har(&har, "har-test", "s1", 1_700_000_000_200.0);
@@ -459,7 +531,10 @@ fn build_har_from_debug_request_details_validates_clean() {
     assert_eq!(to_compact(requests[0].get("id").unwrap()), "1");
     assert_eq!(to_compact(requests[0].get("method").unwrap()), r#""GET""#);
     assert_eq!(to_compact(requests[0].get("status").unwrap()), "200");
-    assert_eq!(to_compact(requests[0].get("responseBody").unwrap()), r#""{\"ok\":true}""#);
+    assert_eq!(
+        to_compact(requests[0].get("responseBody").unwrap()),
+        r#""{\"ok\":true}""#
+    );
     let analysis = analyze_debug_capture(&archive, 500.0, 10.0);
     assert_eq!(
         to_compact(analysis.get("counts").unwrap().get("requests").unwrap()),
@@ -479,5 +554,8 @@ fn path_of_url_matches_origin_plus_pathname() {
 fn reports_request_path_keeps_referenced_escape_sequences() {
     // Trivial compile-time anchor for `text_or`-style helpers used above.
     let value = object(vec![("url", string("https://a.test/x"))]);
-    assert_eq!(super::util::text_or(value.get("url"), ""), "https://a.test/x");
+    assert_eq!(
+        super::util::text_or(value.get("url"), ""),
+        "https://a.test/x"
+    );
 }

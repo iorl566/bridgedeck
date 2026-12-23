@@ -50,7 +50,8 @@ fn entry_counts(entries: &[Value]) -> Value {
 }
 
 fn pending_tab_summaries(pending: &[Value]) -> Vec<Value> {
-    let mut by_tab: std::collections::BTreeMap<u64, Vec<&Value>> = std::collections::BTreeMap::new();
+    let mut by_tab: std::collections::BTreeMap<u64, Vec<&Value>> =
+        std::collections::BTreeMap::new();
     let mut no_tab: Vec<&Value> = Vec::new();
     for entry in pending {
         match entry.get("tabId").and_then(Value::as_u64) {
@@ -83,13 +84,23 @@ fn tab_summary(tab_id: u64, entries: &[&Value]) -> Value {
     };
     let mut sessions: Vec<String> = entries
         .iter()
-        .filter_map(|entry| entry.get("sessionId").and_then(Value::as_str).map(str::to_string))
+        .filter_map(|entry| {
+            entry
+                .get("sessionId")
+                .and_then(Value::as_str)
+                .map(str::to_string)
+        })
         .collect();
     sessions.sort();
     sessions.dedup();
     let mut methods: Vec<String> = entries
         .iter()
-        .filter_map(|entry| entry.get("method").and_then(Value::as_str).map(str::to_string))
+        .filter_map(|entry| {
+            entry
+                .get("method")
+                .and_then(Value::as_str)
+                .map(str::to_string)
+        })
         .collect();
     methods.sort();
     methods.dedup();
@@ -379,9 +390,9 @@ pub fn status(state: &DaemonState, params: &Value) -> Value {
         .filter(|value| *value > 0)
         .unwrap_or(20) as usize;
     let mut result = state.intent_wal().node_status(limit);
-    let wants = ["snapshot", "compare", "persist", "recovery"].iter().any(|key| {
-        params.get(*key).and_then(Value::as_bool) == Some(true)
-    });
+    let wants = ["snapshot", "compare", "persist", "recovery"]
+        .iter()
+        .any(|key| params.get(*key).and_then(Value::as_bool) == Some(true));
     if !wants {
         return result;
     }
@@ -697,7 +708,9 @@ fn manual_plan(
                 "method": target["classification"]["method"],
                 "tabId": target["classification"]["tabId"],
             })),
-            Err((code, message)) => failed.push(json!({"id": id, "ok": false, "code": code, "message": message})),
+            Err((code, message)) => {
+                failed.push(json!({"id": id, "ok": false, "code": code, "message": message}))
+            }
         }
     }
     let plan_counts = plan["counts"].clone();
@@ -735,7 +748,13 @@ pub fn resolve(state: &DaemonState, params: &Value) -> Result<Value, ResolveErro
     if let Some(Value::Array(items)) = params.get("ids") {
         let ids: Vec<String> = items
             .iter()
-            .filter_map(|value| value.as_str().map(str::trim).filter(|text| !text.is_empty()).map(str::to_string))
+            .filter_map(|value| {
+                value
+                    .as_str()
+                    .map(str::trim)
+                    .filter(|text| !text.is_empty())
+                    .map(str::to_string)
+            })
             .collect();
         return manual_plan(state, &ids, outcome, by, dry_run);
     }
@@ -757,7 +776,9 @@ pub fn resolve(state: &DaemonState, params: &Value) -> Result<Value, ResolveErro
         let all = params.get("all").and_then(Value::as_bool) == Some(true);
         let tab_id = params.get("tabId").and_then(Value::as_u64);
         if !all && tab_id.is_none() {
-            return Err(ResolveError::bad_arg("ledger reconcile 需要 tabId 或 all=true"));
+            return Err(ResolveError::bad_arg(
+                "ledger reconcile 需要 tabId 或 all=true",
+            ));
         }
         return Ok(state.intent_wal().reconcile_entries(
             tab_id,

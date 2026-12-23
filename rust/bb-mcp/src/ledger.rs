@@ -320,7 +320,10 @@ fn nonce_for(seq: u64, at_ms: u64) -> String {
     static COUNTER: AtomicU64 = AtomicU64::new(0);
     let counter = COUNTER.fetch_add(1, Ordering::Relaxed);
     let seed = format!("{}:{}:{}:{}", std::process::id(), seq, at_ms, counter);
-    sha256::hex_digest(seed.as_bytes()).chars().take(32).collect()
+    sha256::hex_digest(seed.as_bytes())
+        .chars()
+        .take(32)
+        .collect()
 }
 
 #[cfg(test)]
@@ -378,7 +381,11 @@ mod tests {
         let mut ledger = ApprovalLedger::new(true, 2);
         for index in 0..4 {
             ledger
-                .append(input(&format!("tool-{index}"), "approved", "approved-confirmed"))
+                .append(input(
+                    &format!("tool-{index}"),
+                    "approved",
+                    "approved-confirmed",
+                ))
                 .expect("entry");
         }
         assert_eq!(ledger.size(), 2);
@@ -390,7 +397,9 @@ mod tests {
     #[test]
     fn disabled_ledger_records_nothing() {
         let mut ledger = ApprovalLedger::new(false, 8);
-        assert!(ledger.append(input("browser_evaluate", "denied", "denied-enforced")).is_none());
+        assert!(ledger
+            .append(input("browser_evaluate", "denied", "denied-enforced"))
+            .is_none());
         assert_eq!(ledger.size(), 0);
         assert_eq!(ledger.meta()["enabled"], false);
     }
@@ -407,7 +416,10 @@ mod tests {
             params_digest(&json!({})),
             params_digest(&json!({"arguments": null}))
         );
-        assert_ne!(digest, params_digest(&json!({"arguments": {"expression": "2 + 2"}})));
+        assert_ne!(
+            digest,
+            params_digest(&json!({"arguments": {"expression": "2 + 2"}}))
+        );
     }
 
     #[test]

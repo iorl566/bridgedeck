@@ -10,8 +10,8 @@
 //! too large, replaced by a minimal summary page; both downgrades are noted.
 
 use crate::js::{
-    byte_length, format_number, js_number, js_round, js_string, to_compact, utf16_len,
-    utf16_slice, JsValue,
+    byte_length, format_number, js_number, js_round, js_string, to_compact, utf16_len, utf16_slice,
+    JsValue,
 };
 use crate::spans::{build_span_tree, query_spans, summarize_spans, QueryOptions, SpanOptions};
 use crate::v3::iso_from_ms;
@@ -216,10 +216,7 @@ fn number_or(value: Option<&JsValue>, fallback: f64) -> f64 {
 }
 
 fn array_of<'a>(value: &'a JsValue, key: &str) -> &'a [JsValue] {
-    value
-        .get(key)
-        .and_then(JsValue::as_array)
-        .unwrap_or(&[])
+    value.get(key).and_then(JsValue::as_array).unwrap_or(&[])
 }
 
 fn is_data_image(value: Option<&JsValue>) -> bool {
@@ -444,7 +441,10 @@ fn press_key_label(step: &JsValue) -> String {
 
 fn target_label(step: &JsValue) -> String {
     let empty = JsValue::Object(Vec::new());
-    let target = step.get("target").filter(|value| value.truthy()).unwrap_or(&empty);
+    let target = step
+        .get("target")
+        .filter(|value| value.truthy())
+        .unwrap_or(&empty);
     let fallback = if step.get("op").and_then(JsValue::as_str) == Some("press")
         && !press_key_label(step).is_empty()
     {
@@ -462,7 +462,10 @@ fn target_label(step: &JsValue) -> String {
 
 fn target_detail(step: &JsValue) -> String {
     let empty = JsValue::Object(Vec::new());
-    let target = step.get("target").filter(|value| value.truthy()).unwrap_or(&empty);
+    let target = step
+        .get("target")
+        .filter(|value| value.truthy())
+        .unwrap_or(&empty);
     let mut parts: Vec<String> = Vec::new();
     for key in ["ref", "role", "ctx"] {
         if let Some(value) = field_truthy(target, key) {
@@ -632,9 +635,8 @@ fn plan_viewer_budget(
         (causal.rendered.min(limits.causal_chains) as f64 / limits.causal_page_size as f64).ceil()
             as usize,
     );
-    let network_pages = 1.max(
-        (network.rendered as f64 / limits.network_page_size as f64).ceil() as usize,
-    );
+    let network_pages =
+        1.max((network.rendered as f64 / limits.network_page_size as f64).ceil() as usize);
     let truncated = [&steps, &network, &screenshots, &spans, &causal]
         .iter()
         .any(|item| item.omitted > 0);
@@ -666,7 +668,11 @@ fn state_by_id(states: &[JsValue]) -> Vec<(String, JsValue)> {
     map
 }
 
-fn state_block(id: Option<&JsValue>, states: &[(String, JsValue)], limits: &ViewerLimits) -> String {
+fn state_block(
+    id: Option<&JsValue>,
+    states: &[(String, JsValue)],
+    limits: &ViewerLimits,
+) -> String {
     let Some(JsValue::String(id)) = id else {
         return String::new();
     };
@@ -687,7 +693,10 @@ fn state_block(id: Option<&JsValue>, states: &[(String, JsValue)], limits: &View
         .map(|value| {
             format!(
                 " · {}",
-                text(&truncate_text(&safe_string(Some(value), ""), limits.label_chars))
+                text(&truncate_text(
+                    &safe_string(Some(value), ""),
+                    limits.label_chars
+                ))
             )
         })
         .unwrap_or_default();
@@ -725,10 +734,16 @@ fn selection_text(step: &JsValue, limits: &ViewerLimits) -> Option<String> {
             } else {
                 None
             };
-            text(&truncate_text(&safe_string(chosen, ""), limits.step_value_chars))
+            text(&truncate_text(
+                &safe_string(chosen, ""),
+                limits.step_value_chars,
+            ))
         })
         .collect();
-    Some(format!("<div class=\"value\">选择：{}</div>", items.join("、")))
+    Some(format!(
+        "<div class=\"value\">选择：{}</div>",
+        items.join("、")
+    ))
 }
 
 fn step_value(step: &JsValue, limits: &ViewerLimits) -> String {
@@ -738,12 +753,12 @@ fn step_value(step: &JsValue, limits: &ViewerLimits) -> String {
     if step.get("op").and_then(JsValue::as_str) == Some("press") {
         let label = press_key_label(step);
         if !label.is_empty() {
-            let navigation = if step.get("expects_navigation").and_then(JsValue::as_bool) == Some(true)
-            {
-                " <span class=\"badge\">可能触发导航</span>"
-            } else {
-                ""
-            };
+            let navigation =
+                if step.get("expects_navigation").and_then(JsValue::as_bool) == Some(true) {
+                    " <span class=\"badge\">可能触发导航</span>"
+                } else {
+                    ""
+                };
             return format!(
                 "<div class=\"value\">按键：<code>{}</code>{navigation}</div>",
                 text(&truncate_text(&label, limits.step_value_chars))
@@ -802,7 +817,10 @@ fn step_requests<'a>(step: &JsValue, context: &StepContext<'a>) -> Vec<&'a JsVal
 }
 
 fn cause_badges(step: &JsValue) -> String {
-    let causes = step.get("causedBy").and_then(JsValue::as_array).unwrap_or(&[]);
+    let causes = step
+        .get("causedBy")
+        .and_then(JsValue::as_array)
+        .unwrap_or(&[]);
     causes
         .iter()
         .take(8)
@@ -880,11 +898,7 @@ fn render_step(
                     Some(value) if !value.is_nullish() => js_string(value),
                     _ => "—".to_string(),
                 };
-                format!(
-                    "{} {}",
-                    safe_string(item.get("method"), ""),
-                    status
-                )
+                format!("{} {}", safe_string(item.get("method"), ""), status)
             })
             .collect();
         format!(
@@ -1220,8 +1234,9 @@ fn build_span_view_rows(spans: &[JsValue]) -> SpanView {
             continue;
         }
         visited.push(id);
-        let fallback_depth =
-            number_or(span.get("depth"), 0.0).floor().clamp(0.0, MAX_INDENT_DEPTH as f64) as i64;
+        let fallback_depth = number_or(span.get("depth"), 0.0)
+            .floor()
+            .clamp(0.0, MAX_INDENT_DEPTH as f64) as i64;
         rows.push(SpanViewRow {
             span: (*span).clone(),
             depth: fallback_depth,
@@ -1295,9 +1310,7 @@ fn render_span_tree_rows(span_view: &SpanView, budget: &ViewerBudget) -> String 
             )
         })
         .collect();
-    let span_pages = 1.max(
-        (rows.len() as f64 / limits.span_page_size as f64).ceil() as usize,
-    );
+    let span_pages = 1.max((rows.len() as f64 / limits.span_page_size as f64).ceil() as usize);
     let omitted = if budget.spans.omitted > 0 {
         format!(
             "<p class=\"guard\">span 共 {} 条，已渲染前 {} 条（分页只覆盖已渲染部分）。</p>",
@@ -1332,7 +1345,10 @@ fn render_critical_path(summary: Option<&JsValue>, budget: &ViewerBudget) -> Str
         .iter()
         .take(limits.span_rows)
         .map(|item| {
-            let share = share_percent(item.get("selfMs"), critical.and_then(|value| value.get("totalMs")));
+            let share = share_percent(
+                item.get("selfMs"),
+                critical.and_then(|value| value.get("totalMs")),
+            );
             let frame = match item.get("frame").and_then(|frame| frame.get("frameId")) {
                 Some(value) if !value.is_nullish() => safe_string(Some(value), ""),
                 _ => String::new(),
@@ -1503,7 +1519,8 @@ fn render_frames(trace: &JsValue, span_context: Option<&SpanContext>) -> String 
                 };
                 let record = &mut aggregate[position];
                 record.1 += 1.0;
-                record.2 = js_round((record.2 + number_or(span.get("selfMs"), 0.0)) * 100.0) / 100.0;
+                record.2 =
+                    js_round((record.2 + number_or(span.get("selfMs"), 0.0)) * 100.0) / 100.0;
             }
             by_frame = aggregate
                 .into_iter()
@@ -1646,7 +1663,10 @@ fn chain_links(ids: &[JsValue]) -> String {
             )
         })
         .collect();
-    format!("<span class=\"chain-links\">跳转：{}</span>", links.join(" "))
+    format!(
+        "<span class=\"chain-links\">跳转：{}</span>",
+        links.join(" ")
+    )
 }
 
 fn render_causal_chains(trace: &JsValue, budget: &ViewerBudget) -> String {
@@ -1838,7 +1858,11 @@ fn render_network(trace: &JsValue, budget: &ViewerBudget) -> String {
 
 fn render_screenshots(trace: &JsValue, budget: &ViewerBudget) -> String {
     let all = valid_screenshots(trace);
-    let items: Vec<&JsValue> = all.iter().take(budget.limits.screenshots).copied().collect();
+    let items: Vec<&JsValue> = all
+        .iter()
+        .take(budget.limits.screenshots)
+        .copied()
+        .collect();
     if items.is_empty() {
         return String::new();
     }
@@ -1952,10 +1976,7 @@ fn render_document(trace: &JsValue, options: &ViewerOptions) -> RenderedDocument
         .and_then(|value| parse_iso_ms(&js_string(value)));
     let mut meta: Vec<(String, String)> = Vec::new();
     meta.push(("起始 URL".to_string(), start_url.clone()));
-    meta.push((
-        "开始".to_string(),
-        safe_string(trace.get("started_at"), ""),
-    ));
+    meta.push(("开始".to_string(), safe_string(trace.get("started_at"), "")));
     meta.push((
         "结束".to_string(),
         safe_string(trace.get("recorded_at"), ""),
@@ -2059,24 +2080,15 @@ fn render_minimal(trace: &JsValue, budget: &ViewerBudget, max_html_bytes: usize)
     );
     let rows: Vec<(String, String)> = vec![
         ("步骤".to_string(), budget.steps.total.to_string()),
-        ("状态".to_string(), array_of(trace, "states").len().to_string()),
         (
-            "网络请求".to_string(),
-            budget.network.total.to_string(),
+            "状态".to_string(),
+            array_of(trace, "states").len().to_string(),
         ),
-        (
-            "截图".to_string(),
-            budget.screenshots.total.to_string(),
-        ),
+        ("网络请求".to_string(), budget.network.total.to_string()),
+        ("截图".to_string(), budget.screenshots.total.to_string()),
         ("span".to_string(), budget.spans.total.to_string()),
-        (
-            "因果链".to_string(),
-            budget.causal_chains.total.to_string(),
-        ),
-        (
-            "HTML 字节上限".to_string(),
-            max_html_bytes.to_string(),
-        ),
+        ("因果链".to_string(), budget.causal_chains.total.to_string()),
+        ("HTML 字节上限".to_string(), max_html_bytes.to_string()),
     ];
     let rows_html: String = rows
         .iter()
@@ -2102,7 +2114,10 @@ fn render_minimal(trace: &JsValue, budget: &ViewerBudget, max_html_bytes: usize)
 ///
 /// Returns `Err` when the input is not an object (the JavaScript renderer
 /// throws `trace 必须是对象`).
-pub fn render_trace_report(trace: &JsValue, options: &ViewerOptions) -> Result<(String, JsValue), String> {
+pub fn render_trace_report(
+    trace: &JsValue,
+    options: &ViewerOptions,
+) -> Result<(String, JsValue), String> {
     if !trace.is_object() {
         return Err("trace 必须是对象".to_string());
     }
@@ -2204,7 +2219,10 @@ pub fn render_trace_report(trace: &JsValue, options: &ViewerOptions) -> Result<(
         ("networkPages", JsValue::Number(budget.network_pages as f64)),
         ("causalChains", budget_of_js(&budget.causal_chains)),
         ("causalPages", JsValue::Number(budget.causal_pages as f64)),
-        ("frames", JsValue::Number(array_of(trace, "frames").len() as f64)),
+        (
+            "frames",
+            JsValue::Number(array_of(trace, "frames").len() as f64),
+        ),
         ("criticalPath", critical_path),
         ("truncated", JsValue::Bool(budget.truncated)),
         (
@@ -2322,15 +2340,15 @@ pub fn trace_view_output_text(result: &JsValue) -> Vec<String> {
             ));
         }
         if viewer.get("degraded").and_then(JsValue::as_bool) == Some(true) {
-            lines.push(format!(
-                "注意：HTML 超过字节上限，已降级渲染（{}）",
-                notes
-            ));
+            lines.push(format!("注意：HTML 超过字节上限，已降级渲染（{}）", notes));
         }
         if viewer.get("fallback").and_then(JsValue::as_bool) == Some(true) {
             lines.push(format!(
                 "注意：已降级为最小摘要页（HTML 字节上限 {}）",
-                viewer.get("maxHtmlBytes").map(js_string).unwrap_or_default()
+                viewer
+                    .get("maxHtmlBytes")
+                    .map(js_string)
+                    .unwrap_or_default()
             ));
         }
     }

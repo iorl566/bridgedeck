@@ -55,10 +55,7 @@ impl NormalizedReplay {
                     JsValue::object([
                         ("index", JsValue::Number(item.index as f64)),
                         ("reason", JsValue::String(item.reason.clone())),
-                        (
-                            "kind",
-                            item.kind.clone().unwrap_or(JsValue::Null),
-                        ),
+                        ("kind", item.kind.clone().unwrap_or(JsValue::Null)),
                     ])
                 })),
             ),
@@ -118,7 +115,10 @@ fn trace_step_to_replay(step: &JsValue) -> Result<(String, JsValue), String> {
             return Err(if op == "switch_tab" {
                 "切换标签页步骤无法按 trace 回放（缺少 tab 标识）".to_string()
             } else {
-                format!("不支持的 Trace 步骤：{}", if op.is_empty() { "(空)" } else { &op })
+                format!(
+                    "不支持的 Trace 步骤：{}",
+                    if op.is_empty() { "(空)" } else { &op }
+                )
             })
         }
     };
@@ -165,9 +165,8 @@ fn trace_step_to_replay(step: &JsValue) -> Result<(String, JsValue), String> {
                     .filter(|value| !matches!(value, JsValue::Undefined))
                     .cloned()
             });
-        let value = selection_value.unwrap_or_else(|| {
-            step.get("value").cloned().unwrap_or(JsValue::Undefined)
-        });
+        let value = selection_value
+            .unwrap_or_else(|| step.get("value").cloned().unwrap_or(JsValue::Undefined));
         if matches!(value, JsValue::Undefined | JsValue::Null) {
             return Err("select 步骤缺少 value".to_string());
         }
@@ -214,10 +213,7 @@ pub fn normalize_trace_steps(input: &JsValue) -> Result<NormalizedReplay, String
             _ => String::new(),
         };
         if method.is_empty() {
-            let kind = step
-                .get("kind")
-                .filter(|value| value.truthy())
-                .cloned();
+            let kind = step.get("kind").filter(|value| value.truthy()).cloned();
             normalized.skipped.push(SkippedStep {
                 index,
                 reason: "缺少 method".to_string(),
@@ -297,13 +293,12 @@ pub fn summarize_replay_plan(normalized: &NormalizedReplay, source: Option<&str>
     JsValue::object([
         (
             "source",
-            source.map(|text| JsValue::String(text.to_string())).unwrap_or(JsValue::Null),
+            source
+                .map(|text| JsValue::String(text.to_string()))
+                .unwrap_or(JsValue::Null),
         ),
         ("totalSteps", JsValue::Number(normalized.steps.len() as f64)),
-        (
-            "skipped",
-            JsValue::Number(normalized.skipped.len() as f64),
-        ),
+        ("skipped", JsValue::Number(normalized.skipped.len() as f64)),
         (
             "skippedReasons",
             JsValue::array(normalized.skipped.iter().take(20).map(|item| {
@@ -361,15 +356,25 @@ mod tests {
             ]
         }));
         let normalized = normalize_trace_steps(&input).unwrap();
-        let methods: Vec<&str> = normalized.steps.iter().map(|step| step.method.as_str()).collect();
+        let methods: Vec<&str> = normalized
+            .steps
+            .iter()
+            .map(|step| step.method.as_str())
+            .collect();
         assert_eq!(methods, vec!["click", "click", "fill", "press", "select"]);
         assert_eq!(normalized.skipped.len(), 2);
         assert_eq!(
-            normalized.steps[0].params.get("ref").and_then(JsValue::as_str),
+            normalized.steps[0]
+                .params
+                .get("ref")
+                .and_then(JsValue::as_str),
             Some("@e3")
         );
         assert_eq!(
-            normalized.steps[1].params.get("text").and_then(JsValue::as_str),
+            normalized.steps[1]
+                .params
+                .get("text")
+                .and_then(JsValue::as_str),
             Some("Only Text")
         );
         assert_eq!(
@@ -396,8 +401,14 @@ mod tests {
         }));
         let normalized = normalize_trace_steps(&input).unwrap();
         let summary = summarize_replay_plan(&normalized, Some("/tmp/trace.json"));
-        assert_eq!(summary.get("totalSteps").and_then(JsValue::as_f64), Some(1.0));
-        let warnings = summary.get("staleRefWarning").and_then(JsValue::as_array).unwrap();
+        assert_eq!(
+            summary.get("totalSteps").and_then(JsValue::as_f64),
+            Some(1.0)
+        );
+        let warnings = summary
+            .get("staleRefWarning")
+            .and_then(JsValue::as_array)
+            .unwrap();
         assert_eq!(warnings.len(), 1);
         assert!(warnings[0].as_str().unwrap().contains("@e1"));
     }

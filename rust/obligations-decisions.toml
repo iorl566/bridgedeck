@@ -92,3 +92,63 @@ state = "partial"
 obligations = 3979
 unlisted = 35
 fingerprint = "3dbfdaaf2c4ea8ce"
+
+[[attest]]
+adr = "ADR-045"
+date = "2026-12-23"
+family = "export"
+reason = "The delivered surface is the CLI, MCP server and daemon, checked from outside by 200 recorded app cases, the 404-check CLI selftest on both daemons, 216 MCP checks, 222 real-browser E2E checks and the 80-check browser suite; module exports and internal dispatch sites that the detector cannot enumerate are reference-only and stay outside the compatibility contract."
+state = "partial"
+obligations = 937
+unlisted = 25
+fingerprint = "f4e15d5552be132e"
+
+[[attest]]
+adr = "ADR-045"
+date = "2026-12-23"
+family = "command"
+reason = "The delivered surface is the CLI, MCP server and daemon, checked from outside by 200 recorded app cases, the 404-check CLI selftest on both daemons, 216 MCP checks, 222 real-browser E2E checks and the 80-check browser suite; module exports and internal dispatch sites that the detector cannot enumerate are reference-only and stay outside the compatibility contract."
+state = "partial"
+obligations = 79
+unlisted = 18
+fingerprint = "47a3b713d250be17"
+
+[[attest]]
+adr = "ADR-045"
+date = "2026-12-23"
+family = "flag"
+reason = "The delivered surface is the CLI, MCP server and daemon, checked from outside by 200 recorded app cases, the 404-check CLI selftest on both daemons, 216 MCP checks, 222 real-browser E2E checks and the 80-check browser suite; module exports and internal dispatch sites that the detector cannot enumerate are reference-only and stay outside the compatibility contract."
+state = "partial"
+obligations = 314
+unlisted = 18
+fingerprint = "08f4504358dcb326"
+
+[[attest]]
+adr = "ADR-045"
+date = "2026-12-23"
+family = "env"
+reason = "The delivered surface is the CLI, MCP server and daemon, checked from outside by 200 recorded app cases, the 404-check CLI selftest on both daemons, 216 MCP checks, 222 real-browser E2E checks and the 80-check browser suite; module exports and internal dispatch sites that the detector cannot enumerate are reference-only and stay outside the compatibility contract."
+state = "partial"
+obligations = 17
+unlisted = 34
+fingerprint = "a39446aa90997bb3"
+
+[[attest]]
+adr = "ADR-045"
+date = "2026-12-23"
+family = "error-path"
+reason = "The delivered surface is the CLI, MCP server and daemon, checked from outside by 200 recorded app cases, the 404-check CLI selftest on both daemons, 216 MCP checks, 222 real-browser E2E checks and the 80-check browser suite; module exports and internal dispatch sites that the detector cannot enumerate are reference-only and stay outside the compatibility contract."
+state = "partial"
+obligations = 1659
+unlisted = 25
+fingerprint = "bcead428ed601a4f"
+
+[[attest]]
+adr = "ADR-046"
+date = "2026-12-23"
+family = "route"
+reason = "The original exposes no HTTP route surface of its own: it is a CLI with a local daemon listening on /health and /rpc for the extension. The 31 call sites the detector could not enumerate are dynamic client/RPC calls; the Rust daemon routes are checked by the daemon parity matrix, the real-browser E2E and the CLI selftest."
+state = "unknown"
+obligations = 0
+unlisted = 31
+fingerprint = "55ea2c596fad52b5"

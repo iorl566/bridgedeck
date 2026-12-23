@@ -23,7 +23,9 @@ fn normalize_strategy(raw: Option<&str>) -> (String, Vec<Value>) {
         Some(value) if STRATEGIES.contains(&value.as_str()) => (value, Vec::new()),
         Some(value) => (
             "fifo".to_string(),
-            vec![json!({"key": "strategy", "from": value, "to": "fifo", "reason": "unknown-strategy"})],
+            vec![
+                json!({"key": "strategy", "from": value, "to": "fifo", "reason": "unknown-strategy"}),
+            ],
         ),
     }
 }
@@ -135,7 +137,12 @@ pub fn leases_view(state: &DaemonState, limit: usize, include_evidence: bool) ->
     })
 }
 
-fn arbitration_plan(state: &DaemonState, strategy: Option<&str>, limit: Option<usize>, include_clean: bool) -> Value {
+fn arbitration_plan(
+    state: &DaemonState,
+    strategy: Option<&str>,
+    limit: Option<usize>,
+    include_clean: bool,
+) -> Value {
     let (strategy, clamped) = normalize_strategy(strategy);
     let rows = session_tab_rows(state);
     let at = crate::state::now_ms();
@@ -183,7 +190,12 @@ fn arbitration_plan(state: &DaemonState, strategy: Option<&str>, limit: Option<u
 }
 
 /// `lease.report` / `status views=arbitration`（只读计划）。
-pub fn report(state: &DaemonState, strategy: Option<&str>, limit: Option<usize>, include_clean: bool) -> Value {
+pub fn report(
+    state: &DaemonState,
+    strategy: Option<&str>,
+    limit: Option<usize>,
+    include_clean: bool,
+) -> Value {
     arbitration_plan(state, strategy, limit, include_clean)
 }
 

@@ -4,15 +4,18 @@
 
 use bb_trace::js::{format_number, js_number, js_string, JsValue};
 
-use super::util::{
-    array_of, count, count_of, js_entries, list_of, map_object, object, s, text_or,
-};
+use super::util::{array_of, count, count_of, js_entries, list_of, map_object, object, s, text_or};
 
 const SEVERITY_OK: &str = "ok";
 const SEVERITY_NOTICE: &str = "notice";
 const SEVERITY_WARN: &str = "warn";
 
-fn finding(code: &str, severity: &str, label: impl Into<String>, detail: Option<String>) -> JsValue {
+fn finding(
+    code: &str,
+    severity: &str,
+    label: impl Into<String>,
+    detail: Option<String>,
+) -> JsValue {
     let mut item = object(vec![
         ("code", s(code)),
         ("severity", s(severity)),
@@ -60,20 +63,14 @@ pub fn verdict_of(findings: &[JsValue]) -> JsValue {
         }
     }
     object(vec![
-        (
-            "code",
-            best.get("code").cloned().unwrap_or_else(|| s("ok")),
-        ),
+        ("code", best.get("code").cloned().unwrap_or_else(|| s("ok"))),
         (
             "severity",
             best.get("severity")
                 .cloned()
                 .unwrap_or_else(|| s(SEVERITY_OK)),
         ),
-        (
-            "label",
-            best.get("label").cloned().unwrap_or_else(|| s("")),
-        ),
+        ("label", best.get("label").cloned().unwrap_or_else(|| s(""))),
     ])
 }
 
@@ -84,8 +81,13 @@ pub fn verdict_of(findings: &[JsValue]) -> JsValue {
 /// `classifyGapReason(reason)`.
 pub fn classify_gap_reason(reason: &str) -> &'static str {
     match reason {
-        "not-subscribed" | "bodies-not-enabled" | "console-not-hooked" | "frames-not-observed"
-        | "tracing-not-started" | "screenshots-not-observed" | "websockets-not-observed"
+        "not-subscribed"
+        | "bodies-not-enabled"
+        | "console-not-hooked"
+        | "frames-not-observed"
+        | "tracing-not-started"
+        | "screenshots-not-observed"
+        | "websockets-not-observed"
         | "journal-not-attached" => "not-subscribed",
         "limit" | "buffer-limit" | "max-requests" | "max-console" | "max-bytes" | "truncated" => {
             "limit"
@@ -120,10 +122,7 @@ fn gap_counts_by_category(gaps: &[JsValue]) -> JsValue {
         let category = match gap.get("category").filter(|value| value.truthy()) {
             Some(value) => js_string(value),
             None => {
-                let reason = gap
-                    .get("reason")
-                    .map(js_string)
-                    .unwrap_or_default();
+                let reason = gap.get("reason").map(js_string).unwrap_or_default();
                 classify_gap_reason(&reason).to_string()
             }
         };
@@ -161,7 +160,10 @@ pub fn summarize_debug_coverage(result: &JsValue) -> JsValue {
         .filter(|value| value.is_object())
         .cloned()
         .unwrap_or_else(|| JsValue::object(Vec::<(String, JsValue)>::new()));
-    let phase_keys: Vec<String> = js_entries(&phases).into_iter().map(|(key, _)| key).collect();
+    let phase_keys: Vec<String> = js_entries(&phases)
+        .into_iter()
+        .map(|(key, _)| key)
+        .collect();
     let observed: Vec<String> = phase_keys
         .iter()
         .filter(|key| {
@@ -200,7 +202,11 @@ pub fn summarize_debug_coverage(result: &JsValue) -> JsValue {
         .get("requests")
         .is_some_and(JsValue::is_object)
     {
-        count(coverage_counts.get("requests").and_then(|value| value.get("observed")))
+        count(
+            coverage_counts
+                .get("requests")
+                .and_then(|value| value.get("observed")),
+        )
     } else {
         0.0
     };
@@ -208,7 +214,11 @@ pub fn summarize_debug_coverage(result: &JsValue) -> JsValue {
         .get("console")
         .is_some_and(JsValue::is_object)
     {
-        count(coverage_counts.get("console").and_then(|value| value.get("observed")))
+        count(
+            coverage_counts
+                .get("console")
+                .and_then(|value| value.get("observed")),
+        )
     } else {
         0.0
     };
@@ -274,7 +284,10 @@ pub fn summarize_debug_coverage(result: &JsValue) -> JsValue {
         ),
         (
             "bufferTruncated",
-            JsValue::Bool(matches!(source.get("bufferTruncated"), Some(JsValue::Bool(true)))),
+            JsValue::Bool(matches!(
+                source.get("bufferTruncated"),
+                Some(JsValue::Bool(true))
+            )),
         ),
     ])
 }
@@ -297,7 +310,10 @@ pub fn summarize_debug_journal(journal: &JsValue) -> JsValue {
         Some(explicit) => object(vec![
             ("total", JsValue::Number(count(explicit.get("total")))),
             ("debug", JsValue::Number(count(explicit.get("debug")))),
-            ("operation", JsValue::Number(count(explicit.get("operation")))),
+            (
+                "operation",
+                JsValue::Number(count(explicit.get("operation"))),
+            ),
             ("request", JsValue::Number(count(explicit.get("request")))),
             ("console", JsValue::Number(count(explicit.get("console")))),
         ]),
@@ -353,7 +369,10 @@ pub fn summarize_debug_journal(journal: &JsValue) -> JsValue {
         _ => JsValue::Null,
     };
     object(vec![
-        ("total", counts.get("total").cloned().unwrap_or(JsValue::Null)),
+        (
+            "total",
+            counts.get("total").cloned().unwrap_or(JsValue::Null),
+        ),
         ("counts", counts),
         (
             "truncated",
@@ -361,10 +380,7 @@ pub fn summarize_debug_journal(journal: &JsValue) -> JsValue {
         ),
         ("evictions", JsValue::Number(evictions)),
         ("spanMs", span_ms),
-        (
-            "from",
-            from.map(JsValue::Number).unwrap_or(JsValue::Null),
-        ),
+        ("from", from.map(JsValue::Number).unwrap_or(JsValue::Null)),
         ("to", to.map(JsValue::Number).unwrap_or(JsValue::Null)),
         ("bytes", bytes),
         ("seq", seq),
@@ -388,11 +404,18 @@ pub fn summarize_debug_correlation(correlation: &JsValue) -> JsValue {
         .filter(|value| value.is_object())
         .cloned()
         .unwrap_or_else(|| JsValue::object(Vec::<(String, JsValue)>::new()));
-    let slowest: Vec<JsValue> = list_of(source.get("slowest")).iter().take(3).cloned().collect();
+    let slowest: Vec<JsValue> = list_of(source.get("slowest"))
+        .iter()
+        .take(3)
+        .cloned()
+        .collect();
     object(vec![
         (
             "timeAligned",
-            JsValue::Bool(matches!(source.get("timeAligned"), Some(JsValue::Bool(true)))),
+            JsValue::Bool(matches!(
+                source.get("timeAligned"),
+                Some(JsValue::Bool(true))
+            )),
         ),
         ("requests", JsValue::Number(count(source.get("requests")))),
         ("linked", JsValue::Number(count(source.get("linked")))),
@@ -432,10 +455,7 @@ pub fn summarize_debug_journal_export(journal_export: &JsValue) -> JsValue {
     };
     object(vec![
         ("events", JsValue::Number(count(source.get("events")))),
-        (
-            "requests",
-            JsValue::Number(count(source.get("requests"))),
-        ),
+        ("requests", JsValue::Number(count(source.get("requests")))),
         ("gaps", JsValue::Number(count(source.get("gaps")))),
         (
             "bytes",
@@ -499,12 +519,10 @@ pub fn summarize_debug_stop(result: &JsValue) -> JsValue {
         &JsValue::Undefined
     };
     let coverage = summarize_debug_coverage(source);
-    let correlation = summarize_debug_correlation(
-        source.get("correlation").unwrap_or(&JsValue::Undefined),
-    );
-    let journal_export = summarize_debug_journal_export(
-        source.get("journalExport").unwrap_or(&JsValue::Undefined),
-    );
+    let correlation =
+        summarize_debug_correlation(source.get("correlation").unwrap_or(&JsValue::Undefined));
+    let journal_export =
+        summarize_debug_journal_export(source.get("journalExport").unwrap_or(&JsValue::Undefined));
     let record = source
         .get("record")
         .filter(|value| value.is_object())
@@ -613,9 +631,8 @@ pub fn summarize_debug_status(result: &JsValue) -> JsValue {
     let coverage = summarize_debug_coverage(source);
     let requests = array_of(source.get("requests"));
     let console_entries = array_of(source.get("console"));
-    let correlation = summarize_debug_correlation(
-        source.get("correlation").unwrap_or(&JsValue::Undefined),
-    );
+    let correlation =
+        summarize_debug_correlation(source.get("correlation").unwrap_or(&JsValue::Undefined));
     let journal_source = source
         .get("journalSummary")
         .filter(|value| value.truthy())
@@ -775,11 +792,7 @@ pub fn summarize_debug_analyze(analysis: &JsValue) -> JsValue {
             format!(
                 "重复 URL {} 组（最高 ×{}）",
                 duplicates.len(),
-                js_string(
-                    duplicates[0]
-                        .get("count")
-                        .unwrap_or(&JsValue::Undefined)
-                )
+                js_string(duplicates[0].get("count").unwrap_or(&JsValue::Undefined))
             ),
             None,
         ));
@@ -891,22 +904,23 @@ pub fn summarize_debug_evidence(evidence: &JsValue) -> JsValue {
         findings.push(finding(
             "operations-unlinked",
             SEVERITY_NOTICE,
-            format!(
-                "{} 个操作中 {} 个没关联到请求",
-                operations.len(),
-                unlinked
-            ),
+            format!("{} 个操作中 {} 个没关联到请求", operations.len(), unlinked),
             None,
         ));
     }
-    let has_integrity = ["requestsSha256", "consoleSha256", "performanceSha256", "operationsSha256"]
-        .iter()
-        .all(|key| {
-            integrity
-                .get(key)
-                .and_then(JsValue::as_str)
-                .is_some_and(|text| text.len() == 64)
-        });
+    let has_integrity = [
+        "requestsSha256",
+        "consoleSha256",
+        "performanceSha256",
+        "operationsSha256",
+    ]
+    .iter()
+    .all(|key| {
+        integrity
+            .get(key)
+            .and_then(JsValue::as_str)
+            .is_some_and(|text| text.len() == 64)
+    });
     if !has_integrity {
         findings.push(finding(
             "integrity-missing",
@@ -985,7 +999,10 @@ pub fn summarize_debug_archive(archive: &JsValue) -> JsValue {
         .filter(|value| value.is_object())
         .cloned()
         .unwrap_or_else(|| JsValue::object(Vec::<(String, JsValue)>::new()));
-    let budget = coverage.get("budget").filter(|value| value.is_object()).cloned();
+    let budget = coverage
+        .get("budget")
+        .filter(|value| value.is_object())
+        .cloned();
     let kept = coverage
         .get("kept")
         .filter(|value| value.is_object())
@@ -1065,16 +1082,16 @@ pub fn summarize_debug_archive(archive: &JsValue) -> JsValue {
         ("bytes", JsValue::Number(count(summary.get("bytes")))),
         (
             "complete",
-            JsValue::Bool(matches!(coverage.get("complete"), Some(JsValue::Bool(true)))),
+            JsValue::Bool(matches!(
+                coverage.get("complete"),
+                Some(JsValue::Bool(true))
+            )),
         ),
         ("budget", budget.unwrap_or(JsValue::Null)),
         (
             "kept",
             object(vec![
-                (
-                    "requests",
-                    JsValue::Number(count(kept.get("requests"))),
-                ),
+                ("requests", JsValue::Number(count(kept.get("requests")))),
                 ("console", JsValue::Number(count(kept.get("console")))),
             ]),
         ),
@@ -1202,7 +1219,9 @@ pub fn summarize_debug_archives(entries: &[JsValue], stats: &JsValue) -> JsValue
         entries.len() as f64
     };
     let next_steps: Vec<JsValue> = if entries.is_empty() {
-        vec![s("bridge debug archive --output <dir>/debug.json：先生成一份归档")]
+        vec![s(
+            "bridge debug archive --output <dir>/debug.json：先生成一份归档",
+        )]
     } else {
         vec![
             s("bridge debug query --dir <dir> --filter <子串>：跨归档检索请求"),
@@ -1265,7 +1284,8 @@ pub fn summarize_performance_insights(insights: &[JsValue]) -> JsValue {
         .collect();
     let mut next_steps: Vec<String> = Vec::new();
     if codes.iter().any(|code| code == "LONG_TASK") {
-        next_steps.push("bridge trace start → 复现 → trace stop：看长任务落在哪个 span".to_string());
+        next_steps
+            .push("bridge trace start → 复现 → trace stop：看长任务落在哪个 span".to_string());
     }
     if codes
         .iter()
@@ -1357,7 +1377,11 @@ pub fn summarize_debug_requests(
     let failed: f64 = by_status
         .iter()
         .filter(|(key, _)| {
-            key == &"0".to_string() || key.parse::<f64>().map(|value| value >= 400.0).unwrap_or(false)
+            key == &"0".to_string()
+                || key
+                    .parse::<f64>()
+                    .map(|value| value >= 400.0)
+                    .unwrap_or(false)
         })
         .map(|(_, value)| count(Some(value)))
         .sum();
@@ -1482,7 +1506,10 @@ pub fn format_debug_stop_lines(result: &JsValue) -> Vec<String> {
     )];
     let journal = summary.get("journal").cloned().unwrap_or(JsValue::Null);
     let correlation = summary.get("correlation").cloned().unwrap_or(JsValue::Null);
-    let journal_export = summary.get("journalExport").cloned().unwrap_or(JsValue::Null);
+    let journal_export = summary
+        .get("journalExport")
+        .cloned()
+        .unwrap_or(JsValue::Null);
     lines.push(format!(
         "  记录：请求 {} / 控制台 {} / journal {}{} / 关联 {}/{}",
         js_string(summary.get("requests").unwrap_or(&JsValue::Null)),
@@ -1815,4 +1842,3 @@ pub fn format_debug_performance_lines(insights: &[JsValue]) -> Vec<String> {
     push_next_steps(&mut lines, &steps, 3);
     lines
 }
-

@@ -258,7 +258,10 @@ fn fail_client(args: &Args, sub: &str, error: &bb_client::ClientError) -> i32 {
             )
         );
     } else {
-        eprint!("{}", envelope::bridge_failure_text(error.code(), &error.to_string()));
+        eprint!(
+            "{}",
+            envelope::bridge_failure_text(error.code(), &error.to_string())
+        );
     }
     1
 }
@@ -839,14 +842,20 @@ fn cmd_requests(args: &Args) -> Result<i32, ArgError> {
     summary.insert("truncated", JsValue::Bool(has_more));
     let next_since = debug_requests_next_since(&result);
     let mut cursor: Vec<(String, JsValue)> = vec![
-        ("total".to_string(), JsValue::Number(all_requests.len() as f64)),
+        (
+            "total".to_string(),
+            JsValue::Number(all_requests.len() as f64),
+        ),
         ("matched".to_string(), JsValue::Number(matched.len() as f64)),
         ("offset".to_string(), JsValue::Number(start as f64)),
         (
             "limit".to_string(),
             page_limit.map(JsValue::Number).unwrap_or(JsValue::Null),
         ),
-        ("returned".to_string(), JsValue::Number(entries.len() as f64)),
+        (
+            "returned".to_string(),
+            JsValue::Number(entries.len() as f64),
+        ),
         ("hasMore".to_string(), JsValue::Bool(has_more)),
         ("next_offset".to_string(), next_offset),
         (
@@ -886,7 +895,9 @@ fn cmd_requests(args: &Args) -> Result<i32, ArgError> {
     if let Some(target) = out_target {
         let human = build_requests_human(&entries, &summary, &cursor_lines, &empty_message);
         let content = format!("{human}\n");
-        if let Err(error) = common::write_out_noclobber(&target, &content, args.flags.enabled("overwrite")) {
+        if let Err(error) =
+            common::write_out_noclobber(&target, &content, args.flags.enabled("overwrite"))
+        {
             return Ok(fail_arg(args, sub, error));
         }
         let written = target.display().to_string();
@@ -931,7 +942,11 @@ fn cmd_requests(args: &Args) -> Result<i32, ArgError> {
         return Ok(0);
     }
     let human = build_requests_human(&entries, &summary, &cursor_lines, &empty_message);
-    let budget = if args.flags.enabled("full") { 0 } else { 16 * 1024 };
+    let budget = if args.flags.enabled("full") {
+        0
+    } else {
+        16 * 1024
+    };
     let text = cap_human_text(
         &human,
         budget,
@@ -987,7 +1002,11 @@ fn cmd_request(args: &Args) -> Result<i32, ArgError> {
         if pointer.is_some() || args.flags.is_set("max-chars") || offset > 0 {
             let mut result = result_of(&body);
             for key in ["responseBody", "requestBody"] {
-                let Some(value) = result.get(key).filter(|value| !matches!(value, JsValue::Undefined)).cloned() else {
+                let Some(value) = result
+                    .get(key)
+                    .filter(|value| !matches!(value, JsValue::Undefined))
+                    .cloned()
+                else {
                     continue;
                 };
                 let text = match &value {
@@ -1017,12 +1036,26 @@ fn cmd_request(args: &Args) -> Result<i32, ArgError> {
     let result = result_of(&body);
     let part = args.flags.text("part").unwrap_or("all");
     if part == "metadata" {
-        print_text(args, &to_pretty(&result.get("entry").cloned().unwrap_or_else(|| JsValue::object(Vec::<(String, JsValue)>::new()))));
+        print_text(
+            args,
+            &to_pretty(
+                &result
+                    .get("entry")
+                    .cloned()
+                    .unwrap_or_else(|| JsValue::object(Vec::<(String, JsValue)>::new())),
+            ),
+        );
         return Ok(0);
     }
     if part == "headers" || part == "all" {
-        let request_headers: Vec<JsValue> = array_of(result.get("requestHeaders")).into_iter().take(30).collect();
-        let response_headers: Vec<JsValue> = array_of(result.get("responseHeaders")).into_iter().take(30).collect();
+        let request_headers: Vec<JsValue> = array_of(result.get("requestHeaders"))
+            .into_iter()
+            .take(30)
+            .collect();
+        let response_headers: Vec<JsValue> = array_of(result.get("responseHeaders"))
+            .into_iter()
+            .take(30)
+            .collect();
         print_text(
             args,
             &format!("请求头：{}", to_compact(&JsValue::Array(request_headers))),
@@ -1042,7 +1075,10 @@ fn cmd_request(args: &Args) -> Result<i32, ArgError> {
         );
     }
     if part == "response" || part == "all" {
-        if let Some(value) = result.get("responseBody").filter(|value| !matches!(value, JsValue::Undefined)) {
+        if let Some(value) = result
+            .get("responseBody")
+            .filter(|value| !matches!(value, JsValue::Undefined))
+        {
             let text = match value {
                 JsValue::String(text) => text.clone(),
                 JsValue::Undefined | JsValue::Null => String::new(),
@@ -1061,7 +1097,10 @@ fn cmd_request(args: &Args) -> Result<i32, ArgError> {
         }
     }
     if part == "request" || part == "all" {
-        if let Some(value) = result.get("requestBody").filter(|value| !matches!(value, JsValue::Undefined)) {
+        if let Some(value) = result
+            .get("requestBody")
+            .filter(|value| !matches!(value, JsValue::Undefined))
+        {
             let text = match value {
                 JsValue::String(text) => text.clone(),
                 JsValue::Undefined | JsValue::Null => String::new(),
@@ -1131,13 +1170,12 @@ fn cmd_pages(args: &Args) -> Result<i32, ArgError> {
         Ok(body) => body,
         Err(code) => return Ok(code),
     };
-    let context = result_of(&body).get("context").cloned().unwrap_or(JsValue::Null);
+    let context = result_of(&body)
+        .get("context")
+        .cloned()
+        .unwrap_or(JsValue::Null);
     if args.json {
-        emit_success(
-            args,
-            sub,
-            &object(vec![("context", context.clone())]),
-        );
+        emit_success(args, sub, &object(vec![("context", context.clone())]));
         return Ok(0);
     }
     print_text(args, &to_pretty(&context));
@@ -1147,12 +1185,21 @@ fn cmd_pages(args: &Args) -> Result<i32, ArgError> {
 fn cmd_performance(args: &Args) -> Result<i32, ArgError> {
     let sub = "performance";
     let timeout = timeout_ms!(args, sub);
-    let body = match call_checked(args, sub, "debug.performance", &session_params(args), timeout) {
+    let body = match call_checked(
+        args,
+        sub,
+        "debug.performance",
+        &session_params(args),
+        timeout,
+    ) {
         Ok(body) => body,
         Err(code) => return Ok(code),
     };
     let result = result_of(&body);
-    let metrics = result.get("metrics").cloned().unwrap_or_else(|| JsValue::object(Vec::<(String, JsValue)>::new()));
+    let metrics = result
+        .get("metrics")
+        .cloned()
+        .unwrap_or_else(|| JsValue::object(Vec::<(String, JsValue)>::new()));
     let insights = if args.flags.enabled("insight") {
         Some(local::analyze_performance(&metrics))
     } else {
@@ -1182,7 +1229,10 @@ fn cmd_performance(args: &Args) -> Result<i32, ArgError> {
     ));
     lines.push(format!(
         "DOMContentLoaded: {}",
-        match metrics.get("domContentLoaded").filter(|value| !value.is_nullish()) {
+        match metrics
+            .get("domContentLoaded")
+            .filter(|value| !value.is_nullish())
+        {
             Some(value) => format!("{}ms", js_string(value)),
             None => "—".to_string(),
         }
@@ -1325,7 +1375,11 @@ fn cmd_aggregate(args: &Args) -> Result<i32, ArgError> {
             group.statuses.push((status, JsValue::Number(1.0)));
         }
     }
-    groups.sort_by(|a, b| b.max.partial_cmp(&a.max).unwrap_or(std::cmp::Ordering::Equal));
+    groups.sort_by(|a, b| {
+        b.max
+            .partial_cmp(&a.max)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
     let rows: Vec<JsValue> = groups
         .iter()
         .map(|group| {
@@ -1359,7 +1413,10 @@ fn cmd_aggregate(args: &Args) -> Result<i32, ArgError> {
         .map(|group| {
             vec![
                 format_number(group.count),
-                format!("{}ms", format_number(bb_trace::js::js_round(group.total / group.count))),
+                format!(
+                    "{}ms",
+                    format_number(bb_trace::js::js_round(group.total / group.count))
+                ),
                 format!("{}ms", format_number(group.max)),
                 format_number(group.slow),
                 to_compact(&map_object(group.statuses.clone())),
@@ -1412,18 +1469,27 @@ fn cmd_duplicates(args: &Args) -> Result<i32, ArgError> {
             let right = js_number(b.get("startedAt").unwrap_or(&JsValue::Undefined));
             let left = if left.is_finite() { left } else { 0.0 };
             let right = if right.is_finite() { right } else { 0.0 };
-            left.partial_cmp(&right).unwrap_or(std::cmp::Ordering::Equal)
+            left.partial_cmp(&right)
+                .unwrap_or(std::cmp::Ordering::Equal)
         });
         let mut cluster: Vec<JsValue> = Vec::new();
         for entry in list {
             let started = js_number(entry.get("startedAt").unwrap_or(&JsValue::Undefined));
             let started = if started.is_finite() { started } else { 0.0 };
             if let Some(previous) = cluster.last() {
-                let prev_started = js_number(previous.get("startedAt").unwrap_or(&JsValue::Undefined));
-                let prev_started = if prev_started.is_finite() { prev_started } else { 0.0 };
+                let prev_started =
+                    js_number(previous.get("startedAt").unwrap_or(&JsValue::Undefined));
+                let prev_started = if prev_started.is_finite() {
+                    prev_started
+                } else {
+                    0.0
+                };
                 if started - prev_started > window_ms {
                     if cluster.len() >= 2 {
-                        let first = cluster[0].get("startedAt").cloned().unwrap_or(JsValue::Null);
+                        let first = cluster[0]
+                            .get("startedAt")
+                            .cloned()
+                            .unwrap_or(JsValue::Null);
                         let first_ms = cluster[0]
                             .get("startedAt")
                             .map(|value| js_number(value))
@@ -1441,7 +1507,10 @@ fn cmd_duplicates(args: &Args) -> Result<i32, ArgError> {
             cluster.push(entry);
         }
         if cluster.len() >= 2 {
-            let first = cluster[0].get("startedAt").cloned().unwrap_or(JsValue::Null);
+            let first = cluster[0]
+                .get("startedAt")
+                .cloned()
+                .unwrap_or(JsValue::Null);
             let first_ms = cluster[0]
                 .get("startedAt")
                 .map(|value| js_number(value))
@@ -1551,7 +1620,13 @@ fn cmd_coverage(args: &Args) -> Result<i32, ArgError> {
 fn cmd_capabilities(args: &Args) -> Result<i32, ArgError> {
     let sub = "capabilities";
     let timeout = timeout_ms!(args, sub);
-    let body = match call_checked(args, sub, "debug.capabilities", &session_params(args), timeout) {
+    let body = match call_checked(
+        args,
+        sub,
+        "debug.capabilities",
+        &session_params(args),
+        timeout,
+    ) {
         Ok(body) => body,
         Err(code) => return Ok(code),
     };
@@ -1679,10 +1754,7 @@ fn cmd_rule_add(args: &Args) -> Result<i32, ArgError> {
         return Ok(0);
     }
     let rules = array_of(result_of(&body).get("rules"));
-    print_text(
-        args,
-        &format!("已添加规则，当前 {} 条：", rules.len()),
-    );
+    print_text(args, &format!("已添加规则，当前 {} 条：", rules.len()));
     for item in &rules {
         print_text(
             args,
@@ -1726,10 +1798,7 @@ fn cmd_rule_list(args: &Args) -> Result<i32, ArgError> {
         .collect();
     print_text(
         args,
-        &crate::format::render_table(
-            &["action", "status", "hits", "urlPattern"],
-            &rows,
-        ),
+        &crate::format::render_table(&["action", "status", "hits", "urlPattern"], &rows),
     );
     Ok(0)
 }
@@ -1774,7 +1843,13 @@ fn cmd_rule_toggle(args: &Args, sub: &str) -> Result<i32, ArgError> {
 fn cmd_rule_clear(args: &Args) -> Result<i32, ArgError> {
     let sub = "rule_clear";
     let timeout = timeout_ms!(args, sub);
-    let body = match call_checked(args, sub, "debug.rule_clear", &session_params(args), timeout) {
+    let body = match call_checked(
+        args,
+        sub,
+        "debug.rule_clear",
+        &session_params(args),
+        timeout,
+    ) {
         Ok(body) => body,
         Err(code) => return Ok(code),
     };
@@ -1784,10 +1859,7 @@ fn cmd_rule_clear(args: &Args) -> Result<i32, ArgError> {
     }
     print_text(
         args,
-        &format!(
-            "已清理 {} 条规则",
-            js_text(result_of(&body).get("cleared"))
-        ),
+        &format!("已清理 {} 条规则", js_text(result_of(&body).get("cleared"))),
     );
     Ok(0)
 }
@@ -1799,7 +1871,13 @@ fn cmd_rule_export(args: &Args) -> Result<i32, ArgError> {
         Ok(target) => target,
         Err(error) => return Ok(fail_arg(args, sub, error)),
     };
-    let body = match call_checked(args, sub, "debug.rule_export", &session_params(args), timeout) {
+    let body = match call_checked(
+        args,
+        sub,
+        "debug.rule_export",
+        &session_params(args),
+        timeout,
+    ) {
         Ok(body) => body,
         Err(code) => return Ok(code),
     };
@@ -1955,9 +2033,11 @@ fn cmd_operations(args: &Args) -> Result<i32, ArgError> {
         Err(code) => return Ok(code),
     };
     let requests = match call_rpc("debug.current", &session_params(args), timeout) {
-        Ok(capture) if capture.get("ok").and_then(JsValue::as_bool) == Some(true) => {
-            array_of(capture.get("result").and_then(|value| value.get("requests")))
-        }
+        Ok(capture) if capture.get("ok").and_then(JsValue::as_bool) == Some(true) => array_of(
+            capture
+                .get("result")
+                .and_then(|value| value.get("requests")),
+        ),
         _ => Vec::new(),
     };
     let mut result = result_of(&body);
@@ -2033,7 +2113,10 @@ fn cmd_operations(args: &Args) -> Result<i32, ArgError> {
     );
     if requests.is_empty() {
         print_text(args, "");
-        print_text(args, "(当前没有调试采集，req 列恒为 0；先 bridge debug start)");
+        print_text(
+            args,
+            "(当前没有调试采集，req 列恒为 0；先 bridge debug start)",
+        );
     }
     Ok(0)
 }
@@ -2056,14 +2139,19 @@ fn cmd_operation(args: &Args) -> Result<i32, ArgError> {
         Err(code) => return Ok(code),
     };
     let result = result_of(&body);
-    let entry = result.get("entry").cloned().unwrap_or_else(|| JsValue::object(Vec::<(String, JsValue)>::new()));
+    let entry = result
+        .get("entry")
+        .cloned()
+        .unwrap_or_else(|| JsValue::object(Vec::<(String, JsValue)>::new()));
     let with_requests = args.flags.enabled("with-requests");
     let mut matched: Vec<JsValue> = Vec::new();
     if with_requests {
         let requests = match call_rpc("debug.current", &session_params(args), timeout) {
-            Ok(capture) if capture.get("ok").and_then(JsValue::as_bool) == Some(true) => {
-                array_of(capture.get("result").and_then(|value| value.get("requests")))
-            }
+            Ok(capture) if capture.get("ok").and_then(JsValue::as_bool) == Some(true) => array_of(
+                capture
+                    .get("result")
+                    .and_then(|value| value.get("requests")),
+            ),
             _ => Vec::new(),
         };
         let ts = js_number(entry.get("ts").unwrap_or(&JsValue::Undefined));
@@ -2129,10 +2217,11 @@ fn cmd_journal(args: &Args) -> Result<i32, ArgError> {
     let timeout = timeout_ms!(args, sub);
     let limit = int_flag!(args, sub, "limit", 1).unwrap_or(100);
     let merged = args.flags.enabled("merged");
-    let snapshot_body = match call_checked(args, sub, "debug.current", &session_params(args), timeout) {
-        Ok(body) => body,
-        Err(code) => return Ok(code),
-    };
+    let snapshot_body =
+        match call_checked(args, sub, "debug.current", &session_params(args), timeout) {
+            Ok(body) => body,
+            Err(code) => return Ok(code),
+        };
     let snapshot = result_of(&snapshot_body);
     let ops_params = with_session(args, object(vec![("limit", JsValue::Number(limit as f64))]));
     let ops_body = match call_checked(args, sub, "operations.list", &ops_params, timeout) {
@@ -2297,10 +2386,11 @@ fn cmd_har(args: &Args) -> Result<i32, ArgError> {
         Ok(target) => target,
         Err(error) => return Ok(fail_arg(args, sub, error)),
     };
-    let snapshot_body = match call_checked(args, sub, "debug.current", &session_params(args), timeout) {
-        Ok(body) => body,
-        Err(code) => return Ok(code),
-    };
+    let snapshot_body =
+        match call_checked(args, sub, "debug.current", &session_params(args), timeout) {
+            Ok(body) => body,
+            Err(code) => return Ok(code),
+        };
     let snapshot = result_of(&snapshot_body);
     let limit = match args.flags.text("limit") {
         Some(raw) => {
@@ -2377,7 +2467,13 @@ fn cmd_har_import(args: &Args) -> Result<i32, ArgError> {
         .or_else(|| args.flags.text("file").map(str::to_string))
     {
         Some(file) if !file.is_empty() => file,
-        _ => return Ok(fail_arg(args, sub, ArgError::new("debug har-import 需要 <har.json>"))),
+        _ => {
+            return Ok(fail_arg(
+                args,
+                sub,
+                ArgError::new("debug har-import 需要 <har.json>"),
+            ))
+        }
     };
     let output = args.flags.text("output").unwrap_or("");
     let target = match assert_usable_out(output, "--output") {
@@ -2414,7 +2510,11 @@ fn cmd_har_import(args: &Args) -> Result<i32, ArgError> {
         eprintln!("意外错误：{error}");
         return Ok(1);
     }
-    let requests = count(archive.get("summary").and_then(|value| value.get("requests")));
+    let requests = count(
+        archive
+            .get("summary")
+            .and_then(|value| value.get("requests")),
+    );
     let id = text_or(archive.get("id"), "");
     if args.json {
         emit_success(
@@ -2455,7 +2555,11 @@ fn cmd_ws(args: &Args) -> Result<i32, ArgError> {
         Err(code) => return Ok(code),
     };
     let result = result_of(&body);
-    let sockets = array_of(result.get("websockets").and_then(|value| value.get("sockets")));
+    let sockets = array_of(
+        result
+            .get("websockets")
+            .and_then(|value| value.get("sockets")),
+    );
     let total_raw = result
         .get("websockets")
         .and_then(|value| value.get("total"))
@@ -2493,10 +2597,7 @@ fn cmd_ws(args: &Args) -> Result<i32, ArgError> {
         print_text(args, "(没有 WebSocket 帧)");
         return Ok(0);
     }
-    print_text(
-        args,
-        &format!("WebSocket {} 个：", format_number(total)),
-    );
+    print_text(args, &format!("WebSocket {} 个：", format_number(total)));
     let frame_limit = match args.flags.text("limit") {
         Some(raw) => {
             let value = js_number(&JsValue::String(raw.to_string()));
@@ -2603,14 +2704,20 @@ fn cmd_archive(args: &Args) -> Result<i32, ArgError> {
         eprintln!("意外错误：{error}");
         return Ok(1);
     }
-    let dir = target.parent().map(|path| path.to_path_buf()).unwrap_or_default();
+    let dir = target
+        .parent()
+        .map(|path| path.to_path_buf())
+        .unwrap_or_default();
     if let Err(error) = local::update_archive_index(&dir, &archive, now_ms()) {
         eprintln!("意外错误：{error}");
         return Ok(1);
     }
     let archive_summary = archive.get("summary").cloned().unwrap_or(JsValue::Null);
     let coverage = archive.get("coverage").cloned().unwrap_or(JsValue::Null);
-    let gaps = archive.get("gaps").cloned().unwrap_or(JsValue::Array(Vec::new()));
+    let gaps = archive
+        .get("gaps")
+        .cloned()
+        .unwrap_or(JsValue::Array(Vec::new()));
     if args.json {
         emit_success(
             args,
@@ -2620,15 +2727,24 @@ fn cmd_archive(args: &Args) -> Result<i32, ArgError> {
                 ("id", archive.get("id").cloned().unwrap_or(JsValue::Null)),
                 (
                     "requests",
-                    archive_summary.get("requests").cloned().unwrap_or(JsValue::Null),
+                    archive_summary
+                        .get("requests")
+                        .cloned()
+                        .unwrap_or(JsValue::Null),
                 ),
                 (
                     "console",
-                    archive_summary.get("console").cloned().unwrap_or(JsValue::Null),
+                    archive_summary
+                        .get("console")
+                        .cloned()
+                        .unwrap_or(JsValue::Null),
                 ),
                 (
                     "bytes",
-                    archive_summary.get("bytes").cloned().unwrap_or(JsValue::Null),
+                    archive_summary
+                        .get("bytes")
+                        .cloned()
+                        .unwrap_or(JsValue::Null),
                 ),
                 ("coverage", coverage),
                 ("gaps", gaps),
@@ -2648,7 +2764,9 @@ fn cmd_archive(args: &Args) -> Result<i32, ArgError> {
             format_bytes(bytes)
         ),
     );
-    let complete = coverage.get("complete").is_some_and(|value| matches!(value, JsValue::Bool(true)));
+    let complete = coverage
+        .get("complete")
+        .is_some_and(|value| matches!(value, JsValue::Bool(true)));
     if !complete {
         let gaps_text = array_of(Some(&gaps))
             .iter()
@@ -2797,7 +2915,15 @@ fn cmd_archives(args: &Args) -> Result<i32, ArgError> {
     print_text(
         args,
         &crate::format::render_table(
-            &["id", "requests", "console", "bytes", "complete", "createdAt", "url"],
+            &[
+                "id",
+                "requests",
+                "console",
+                "bytes",
+                "complete",
+                "createdAt",
+                "url",
+            ],
             &rows,
         ),
     );
@@ -2911,11 +3037,7 @@ fn cmd_query(args: &Args) -> Result<i32, ArgError> {
         }
         print_text(
             args,
-            &format!(
-                "命中 {} 条（目录 {}）",
-                all.len(),
-                dir.display()
-            ),
+            &format!("命中 {} 条（目录 {}）", all.len(), dir.display()),
         );
         for entry in all.iter().take(50) {
             let status = match entry.get("status") {
@@ -3162,10 +3284,7 @@ fn cmd_analyze(args: &Args) -> Result<i32, ArgError> {
     if !array_of(analysis.get("duplicates")).is_empty() {
         print_text(
             args,
-            &format!(
-                "重复 URL：{}",
-                array_of(analysis.get("duplicates")).len()
-            ),
+            &format!("重复 URL：{}", array_of(analysis.get("duplicates")).len()),
         );
     }
     for line in diagnostic::format_debug_analyze_lines(&analysis) {
@@ -3290,8 +3409,16 @@ fn cmd_replay(args: &Args) -> Result<i32, ArgError> {
             args,
             &format!(
                 "HTTP {}（{}ms）",
-                result.get("status").filter(|value| value.truthy()).map(js_string).unwrap_or_else(|| "?".to_string()),
-                result.get("durationMs").filter(|value| value.truthy()).map(js_string).unwrap_or_else(|| "0".to_string())
+                result
+                    .get("status")
+                    .filter(|value| value.truthy())
+                    .map(js_string)
+                    .unwrap_or_else(|| "?".to_string()),
+                result
+                    .get("durationMs")
+                    .filter(|value| value.truthy())
+                    .map(js_string)
+                    .unwrap_or_else(|| "0".to_string())
             ),
         );
         return Ok(0);
@@ -3328,10 +3455,7 @@ fn cmd_replay(args: &Args) -> Result<i32, ArgError> {
                 .unwrap_or_else(|| "0".to_string())
         ),
     );
-    print_text(
-        args,
-        &truncate_text(&text_or(result.get("body"), ""), 2000),
-    );
+    print_text(args, &truncate_text(&text_or(result.get("body"), ""), 2000));
     Ok(0)
 }
 
@@ -3469,7 +3593,10 @@ pub fn network_replay_har(args: &Args) -> Result<i32, ArgError> {
                             .unwrap_or(JsValue::Undefined)
                     };
                     results.push(object(vec![
-                        ("index", item.get("index").cloned().unwrap_or(JsValue::Number(0.0))),
+                        (
+                            "index",
+                            item.get("index").cloned().unwrap_or(JsValue::Number(0.0)),
+                        ),
                         ("ok", JsValue::Bool(ok)),
                         ("status", status),
                         ("error", error),
@@ -3488,7 +3615,10 @@ pub fn network_replay_har(args: &Args) -> Result<i32, ArgError> {
                             ))
                         );
                     } else {
-                        eprint!("{}", envelope::bridge_failure_text(error.code(), &error.to_string()));
+                        eprint!(
+                            "{}",
+                            envelope::bridge_failure_text(error.code(), &error.to_string())
+                        );
                     }
                     return Ok(1);
                 }
@@ -3547,7 +3677,10 @@ pub fn network_replay_har(args: &Args) -> Result<i32, ArgError> {
                     ))
                 );
             } else {
-                eprint!("{}", envelope::bridge_failure_text(error.code(), &error.to_string()));
+                eprint!(
+                    "{}",
+                    envelope::bridge_failure_text(error.code(), &error.to_string())
+                );
             }
             return Ok(1);
         }
@@ -3556,7 +3689,9 @@ pub fn network_replay_har(args: &Args) -> Result<i32, ArgError> {
         if args.json {
             println!(
                 "{}",
-                network_envelope(envelope::daemon_failure_envelope("network", None, &body, ""))
+                network_envelope(envelope::daemon_failure_envelope(
+                    "network", None, &body, ""
+                ))
             );
         } else {
             eprint!("{}", envelope::daemon_failure_text(&body));
@@ -3583,10 +3718,7 @@ pub fn network_replay_har(args: &Args) -> Result<i32, ArgError> {
                 .unwrap_or_else(|| "0".to_string())
         ),
     );
-    print_text(
-        args,
-        &truncate_text(&text_or(result.get("body"), ""), 4000),
-    );
+    print_text(args, &truncate_text(&text_or(result.get("body"), ""), 4000));
     Ok(0)
 }
 

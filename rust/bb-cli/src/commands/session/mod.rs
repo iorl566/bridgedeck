@@ -159,10 +159,8 @@ fn session(args: &Args) -> Result<i32, ArgError> {
                         let controller = item.get("controller").and_then(Value::as_object);
                         let agent = match controller {
                             Some(controller) => {
-                                let name = controller
-                                    .get("name")
-                                    .and_then(Value::as_str)
-                                    .unwrap_or("");
+                                let name =
+                                    controller.get("name").and_then(Value::as_str).unwrap_or("");
                                 let project = controller
                                     .get("project")
                                     .and_then(Value::as_str)
@@ -186,7 +184,9 @@ fn session(args: &Args) -> Result<i32, ArgError> {
                             text(item, "sessionId"),
                             text(item, "instanceId"),
                             item.get("tabId").map(Value::to_string).unwrap_or_default(),
-                            item.get("windowId").map(Value::to_string).unwrap_or_default(),
+                            item.get("windowId")
+                                .map(Value::to_string)
+                                .unwrap_or_default(),
                             agent,
                             crate::format::truncate_text(&text(item, "url"), 48),
                             crate::format::truncate_text(&text(item, "title"), 32),
@@ -229,7 +229,9 @@ fn session(args: &Args) -> Result<i32, ArgError> {
                             if let Some(object) = step.as_object_mut() {
                                 object.remove("value");
                                 object.remove("inputValue");
-                                if let Some(target) = object.get_mut("target").and_then(Value::as_object_mut) {
+                                if let Some(target) =
+                                    object.get_mut("target").and_then(Value::as_object_mut)
+                                {
                                     target.remove("value");
                                 }
                             }
@@ -254,7 +256,9 @@ fn session(args: &Args) -> Result<i32, ArgError> {
                                     "{}{}{}",
                                     step.get("origin").and_then(Value::as_str).unwrap_or(""),
                                     step.get("path").and_then(Value::as_str).unwrap_or(""),
-                                    if step.get("dropped_query").and_then(Value::as_bool) == Some(true) {
+                                    if step.get("dropped_query").and_then(Value::as_bool)
+                                        == Some(true)
+                                    {
                                         "?…"
                                     } else {
                                         ""
@@ -485,7 +489,8 @@ fn tab(args: &Args) -> Result<i32, ArgError> {
                 "borrow" => "tab.borrow",
                 _ => "tab.return",
             };
-            let mut call = Call::with_control(args, "tab", method)?.insert("tabId", Value::from(id));
+            let mut call =
+                Call::with_control(args, "tab", method)?.insert("tabId", Value::from(id));
             match sub {
                 "move" => {
                     let raw = args
@@ -522,7 +527,10 @@ fn tab(args: &Args) -> Result<i32, ArgError> {
                 .ok_or_else(|| ArgError::new("tab alias 需要 <alias>"))?;
             let clear = args.flags.enabled("clear");
             let mut call = Call::with_control(args, "tab", "tab.alias")?
-                .insert("action", Value::String(if clear { "clear" } else { "set" }.to_string()))
+                .insert(
+                    "action",
+                    Value::String(if clear { "clear" } else { "set" }.to_string()),
+                )
                 .insert("alias", Value::String(alias.to_string()));
             if !clear {
                 call = call.insert("tabId", Value::from(tab_id()?));
@@ -813,9 +821,11 @@ fn browsers(args: &Args) -> Result<i32, ArgError> {
             return "没有已连接的浏览器；请在 Edge/Chrome 里加载并启用 browser-bridge 扩展"
                 .to_string();
         }
-        let show_label = browsers
-            .iter()
-            .any(|item| item.get("label").and_then(Value::as_str).is_some_and(|label| !label.is_empty()));
+        let show_label = browsers.iter().any(|item| {
+            item.get("label")
+                .and_then(Value::as_str)
+                .is_some_and(|label| !label.is_empty())
+        });
         let text = |item: &Value, key: &str| {
             item.get(key)
                 .and_then(Value::as_str)
@@ -841,7 +851,14 @@ fn browsers(args: &Args) -> Result<i32, ArgError> {
         }
         if show_label {
             crate::format::render_table(
-                &["instance", "label", "browser", "version", "ext", "connected"],
+                &[
+                    "instance",
+                    "label",
+                    "browser",
+                    "version",
+                    "ext",
+                    "connected",
+                ],
                 &rows,
             )
         } else {
@@ -973,7 +990,10 @@ fn cooperate(args: &Args) -> Result<i32, ArgError> {
         .bool_flag(args, "auto", "auto");
     if sub == "hold" {
         let release = args.flags.enabled("release")
-            || args.flags.text("release").is_some_and(|value| value != "false");
+            || args
+                .flags
+                .text("release")
+                .is_some_and(|value| value != "false");
         call = call.insert("held", Value::Bool(!release));
     }
     if args.flags.text("timeout-ms").is_none() {
@@ -1154,10 +1174,18 @@ fn agent(args: &Args) -> Result<i32, ArgError> {
         }
         format!(
             "agent brief · {}\n  url   {}\n  refs  {}{}\n\n{}\n\n下一步：{}",
-            if title.is_empty() { "(无标题)" } else { &title },
+            if title.is_empty() {
+                "(无标题)"
+            } else {
+                &title
+            },
             url,
             refs,
-            if truncated { "（观察已截断）" } else { "" },
+            if truncated {
+                "（观察已截断）"
+            } else {
+                ""
+            },
             text,
             brief
                 .get("next")

@@ -224,7 +224,10 @@ fn ledger_request_response(state: &DaemonState, params: &Value) -> RpcResponse {
                         Err(error) => resolve_error_response(error),
                     };
                 }
-                return match state.intent_wal().resolve_outcome(&operation_id, outcome, by) {
+                return match state
+                    .intent_wal()
+                    .resolve_outcome(&operation_id, outcome, by)
+                {
                     Ok(entry) => {
                         let legacy = state.intent_wal().status();
                         let mut payload = json!({
@@ -480,7 +483,10 @@ pub fn dispatch(state: &DaemonState, method: &str, params: &Value) -> Option<Rpc
         "session.pause" => pause_response(
             state,
             params,
-            params.get("paused").and_then(Value::as_bool).unwrap_or(true),
+            params
+                .get("paused")
+                .and_then(Value::as_bool)
+                .unwrap_or(true),
         ),
         "session.resume" => pause_response(state, params, false),
         "session.stop" | "session.rebind" | "view" => no_session(),

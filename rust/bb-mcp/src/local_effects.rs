@@ -322,11 +322,10 @@ fn brief_plan(server: &Server<'_>, args: &Value) -> Result<LocalPlan, Failure> {
         &json!({"maxTokens": 1200, "probeHover": false, "session": session}),
         60_000,
     )?;
-    let dialog = match server.transport.call(
-        "dialog.status",
-        &json!({"session": session}),
-        5_000,
-    ) {
+    let dialog = match server
+        .transport
+        .call("dialog.status", &json!({"session": session}), 5_000)
+    {
         Ok(status) => Some(json!({
             "pending": status.get("pending").and_then(Value::as_bool) == Some(true),
             "armed": status.get("armed").and_then(Value::as_bool) == Some(true),
@@ -510,10 +509,7 @@ impl Server<'_> {
             "browser_upload" => Some((|| {
                 let session = self.ensure_session(args)?;
                 let (files, paths) = upload_files(args)?;
-                let target = args
-                    .get("target")
-                    .map(js_string_of)
-                    .unwrap_or_default();
+                let target = args.get("target").map(js_string_of).unwrap_or_default();
                 let mut params = Map::new();
                 if target.starts_with("@e") {
                     params.insert("ref".to_string(), json!(target));
@@ -685,7 +681,10 @@ impl Server<'_> {
                     return Err(arg_error("download 需要 target 或 url"));
                 }
                 let out = prepare_out(args)?;
-                if let Some(dir) = args.get("browser_relative_dir").filter(|value| !value.is_null()) {
+                if let Some(dir) = args
+                    .get("browser_relative_dir")
+                    .filter(|value| !value.is_null())
+                {
                     params.insert("browserRelativeDir".to_string(), json!(js_string_of(dir)));
                 }
                 if let Some(max_bytes) = args.get("max_byte_size").and_then(js_number) {
@@ -712,8 +711,9 @@ impl Server<'_> {
                         format!("读取 HAR 失败：{}（{error}）", path.display()),
                     )
                 })?;
-                let har: Value = serde_json::from_str(&text)
-                    .map_err(|error| Failure::new("E_INTERNAL", format!("HAR 不是 JSON：{error}")))?;
+                let har: Value = serde_json::from_str(&text).map_err(|error| {
+                    Failure::new("E_INTERNAL", format!("HAR 不是 JSON：{error}"))
+                })?;
                 let entries = parse_har_entries(&har);
                 if entries.is_empty() {
                     return Err(Failure::new("E_INTERNAL", "HAR 没有可重放请求"));
@@ -865,10 +865,7 @@ impl Server<'_> {
                 }))
             }
             LocalEffect::ScreenshotOut { out, tile_size } => {
-                let data_url = payload
-                    .get("dataUrl")
-                    .and_then(Value::as_str)
-                    .unwrap_or("");
+                let data_url = payload.get("dataUrl").and_then(Value::as_str).unwrap_or("");
                 let written = write_base64(&out, data_url, "screenshot")?;
                 let resolved_tile = payload
                     .get("tile_size")
@@ -908,10 +905,7 @@ impl Server<'_> {
                 Ok(Value::Object(result))
             }
             LocalEffect::LongshotOut(out) => {
-                let data_url = payload
-                    .get("dataUrl")
-                    .and_then(Value::as_str)
-                    .unwrap_or("");
+                let data_url = payload.get("dataUrl").and_then(Value::as_str).unwrap_or("");
                 let written = write_base64(&out, data_url, "longshot.recover")?;
                 let mut result = Map::new();
                 result.insert("ok".to_string(), json!(true));
@@ -936,10 +930,7 @@ impl Server<'_> {
                 Ok(Value::Object(result))
             }
             LocalEffect::PdfOut(out) => {
-                let encoded = payload
-                    .get("base64")
-                    .and_then(Value::as_str)
-                    .unwrap_or("");
+                let encoded = payload.get("base64").and_then(Value::as_str).unwrap_or("");
                 let written = write_base64(&out, encoded, "pdf")?;
                 Ok(json!({
                     "ok": true,
@@ -965,10 +956,7 @@ impl Server<'_> {
                             )
                         })?;
                         if let Some(bag) = rest.as_object_mut() {
-                            bag.insert(
-                                "path".to_string(),
-                                json!(output.to_string_lossy()),
-                            );
+                            bag.insert("path".to_string(), json!(output.to_string_lossy()));
                             bag.insert("bytes".to_string(), json!(text.len()));
                         }
                     }
@@ -1066,7 +1054,12 @@ impl Server<'_> {
             }
             match chunk.get("nextOffset").and_then(Value::as_u64) {
                 Some(next) if next > offset => offset = next,
-                _ => return Err(Failure::new("E_TRANSFER_STATE", "transfer.read 没有推进 offset")),
+                _ => {
+                    return Err(Failure::new(
+                        "E_TRANSFER_STATE",
+                        "transfer.read 没有推进 offset",
+                    ))
+                }
             }
         }
         Ok(data)

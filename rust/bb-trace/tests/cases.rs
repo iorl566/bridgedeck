@@ -23,16 +23,20 @@ use bb_trace::v3::{build_trace_v3, trace_json, BuildOptions};
 use bb_trace::viewer::{render_trace_report, LimitOverrides, ViewerOptions};
 
 fn cases_dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests").join("cases")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("tests")
+        .join("cases")
 }
 
 fn read_text(relative: &str) -> String {
     let path = cases_dir().join(relative);
-    fs::read_to_string(&path).unwrap_or_else(|error| panic!("cannot read {}: {error}", path.display()))
+    fs::read_to_string(&path)
+        .unwrap_or_else(|error| panic!("cannot read {}: {error}", path.display()))
 }
 
 fn read_json(relative: &str) -> JsValue {
-    parse_json(&read_text(relative)).unwrap_or_else(|error| panic!("cannot parse {relative}: {error}"))
+    parse_json(&read_text(relative))
+        .unwrap_or_else(|error| panic!("cannot parse {relative}: {error}"))
 }
 
 fn manifest() -> serde_json::Value {
@@ -46,7 +50,10 @@ fn as_f64(value: &serde_json::Value) -> Option<f64> {
 
 fn build_options(options: &serde_json::Value) -> BuildOptions {
     BuildOptions {
-        cli: options.get("cli").and_then(|value| value.as_str()).map(str::to_string),
+        cli: options
+            .get("cli")
+            .and_then(|value| value.as_str())
+            .map(str::to_string),
         max_trace_events: options.get("maxTraceEvents").and_then(as_f64),
         max_span_nodes: options.get("maxSpanNodes").and_then(as_f64),
         max_export_spans: options.get("maxExportSpans").and_then(as_f64),
@@ -251,11 +258,23 @@ fn view_degraded_and_fallback_are_reported() {
         render_trace_report(&trace, &options).expect("render").1
     };
     let degraded = stats_for("large-degraded");
-    assert_eq!(degraded.get("degraded").and_then(JsValue::as_bool), Some(true));
-    assert_eq!(degraded.get("fallback").and_then(JsValue::as_bool), Some(false));
+    assert_eq!(
+        degraded.get("degraded").and_then(JsValue::as_bool),
+        Some(true)
+    );
+    assert_eq!(
+        degraded.get("fallback").and_then(JsValue::as_bool),
+        Some(false)
+    );
     let fallback = stats_for("large-fallback");
-    assert_eq!(fallback.get("fallback").and_then(JsValue::as_bool), Some(true));
-    assert_eq!(fallback.get("degraded").and_then(JsValue::as_bool), Some(true));
+    assert_eq!(
+        fallback.get("fallback").and_then(JsValue::as_bool),
+        Some(true)
+    );
+    assert_eq!(
+        fallback.get("degraded").and_then(JsValue::as_bool),
+        Some(true)
+    );
     let notes = fallback.get("notes").and_then(JsValue::as_array).unwrap();
     assert_eq!(notes.len(), 2);
 }
@@ -319,10 +338,14 @@ fn record_export_writes_trace_and_state_files() {
     let states = bb_trace::v3::state_files(&trace);
     assert_eq!(states.len(), 5);
     for (id, body) in &states {
-        let on_disk = fs::read_to_string(out.join("states").join(format!("{id}.txt"))).expect("state file");
+        let on_disk =
+            fs::read_to_string(out.join("states").join(format!("{id}.txt"))).expect("state file");
         assert_eq!(&on_disk, body, "state {id}");
     }
-    assert_eq!(fs::read_to_string(out.join("states").join("s1.txt")).unwrap(), "");
+    assert_eq!(
+        fs::read_to_string(out.join("states").join("s1.txt")).unwrap(),
+        ""
+    );
     assert_eq!(
         fs::read_to_string(out.join("states").join("s2.txt")).unwrap(),
         "button \"Go\" [@e1]"
@@ -356,7 +379,10 @@ fn record_export_writes_trace_and_state_files() {
     );
     assert_eq!(result.get("events").and_then(JsValue::as_f64), Some(9.0));
     assert_eq!(result.get("states").and_then(JsValue::as_f64), Some(5.0));
-    assert_eq!(result.get("stepScreenshots").and_then(JsValue::as_f64), Some(0.0));
+    assert_eq!(
+        result.get("stepScreenshots").and_then(JsValue::as_f64),
+        Some(0.0)
+    );
     let _ = fs::remove_dir_all(&out);
 }
 
@@ -367,12 +393,12 @@ fn redaction_and_export_screenshot_land_in_expected_places() {
     bb_trace::v3::redact_trace_values(&mut trace);
     let steps = trace.get("steps").and_then(JsValue::as_array).unwrap();
     let fill = &steps[2];
-    assert_eq!(fill.get("value").and_then(JsValue::as_str), Some("[filled]"));
+    assert_eq!(
+        fill.get("value").and_then(JsValue::as_str),
+        Some("[filled]")
+    );
     let screenshot = JsValue::object([
-        (
-            "id",
-            JsValue::String("shot-1".to_string()),
-        ),
+        ("id", JsValue::String("shot-1".to_string())),
         (
             "at",
             JsValue::String("2023-11-14T22:13:20.000Z".to_string()),
@@ -412,9 +438,15 @@ fn recording_without_observations_has_single_empty_initial_state() {
     assert_eq!(state.get("id").and_then(JsValue::as_str), Some("s1"));
     assert_eq!(state.get("body").and_then(JsValue::as_str), Some(""));
     assert_eq!(
-        trace.get("steps").and_then(JsValue::as_array).map(|items| items.len()),
+        trace
+            .get("steps")
+            .and_then(JsValue::as_array)
+            .map(|items| items.len()),
         Some(0)
     );
-    let chains = trace.get("causalChains").and_then(JsValue::as_array).unwrap();
+    let chains = trace
+        .get("causalChains")
+        .and_then(JsValue::as_array)
+        .unwrap();
     assert!(chains.is_empty());
 }

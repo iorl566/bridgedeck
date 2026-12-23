@@ -369,7 +369,10 @@ pub fn normalize_outcome(outcome: &str) -> Option<&'static str> {
 
 /// 显式二选一（confirmed / not-applied / applied / none）。
 pub fn is_explicit_outcome(outcome: &str) -> bool {
-    matches!(normalize_outcome(outcome), Some("confirmed" | "not-applied" | "applied" | "none"))
+    matches!(
+        normalize_outcome(outcome),
+        Some("confirmed" | "not-applied" | "applied" | "none")
+    )
 }
 
 fn empty_wal_stats() -> Value {
@@ -563,15 +566,15 @@ impl IntentWal {
         let Some(normalized) = normalized else {
             return Err((
                 "E_BAD_ARG".to_string(),
-                format!("未知的 resolve 结论：{outcome}（允许：{}）", RESOLVE_OUTCOMES.join("|")),
+                format!(
+                    "未知的 resolve 结论：{outcome}（允许：{}）",
+                    RESOLVE_OUTCOMES.join("|")
+                ),
             ));
         };
         let (intents, terminals) = self.replay();
         let Some(intent) = intents.get(id) else {
-            return Err((
-                "E_NOT_FOUND".to_string(),
-                format!("没有这个账本记录：{id}"),
-            ));
+            return Err(("E_NOT_FOUND".to_string(), format!("没有这个账本记录：{id}")));
         };
         let boot = intent
             .get("boot")
@@ -592,7 +595,8 @@ impl IntentWal {
                     .get("outcome")
                     .and_then(Value::as_str)
                     .unwrap_or("abandoned");
-                let same = normalize_outcome(previous).map(|value| value == normalized) == Some(true)
+                let same = normalize_outcome(previous).map(|value| value == normalized)
+                    == Some(true)
                     || previous == outcome;
                 if same {
                     let mut entry = self.entry_view(id, intent, Some(existing));
@@ -615,12 +619,7 @@ impl IntentWal {
             "by": by,
             "at": crate::state::now_ms(),
         }))
-        .map_err(|error| {
-            (
-                "E_LEDGER_IO".to_string(),
-                format!("写 WAL 失败：{error}"),
-            )
-        })?;
+        .map_err(|error| ("E_LEDGER_IO".to_string(), format!("写 WAL 失败：{error}")))?;
         let (intents, terminals) = self.replay();
         let intent = intents.get(id).cloned().unwrap_or(Value::Null);
         Ok(self.entry_view(id, &intent, terminals.get(id)))
@@ -645,9 +644,7 @@ impl IntentWal {
         let explicit = is_explicit_outcome(normalized);
         let scoped: Vec<Value> = pending
             .into_iter()
-            .filter(|entry| {
-                all || entry.get("tabId").and_then(Value::as_u64) == tab_id
-            })
+            .filter(|entry| all || entry.get("tabId").and_then(Value::as_u64) == tab_id)
             .collect();
         let mut eligible: Vec<Value> = Vec::new();
         let mut protected: Vec<Value> = Vec::new();

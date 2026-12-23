@@ -62,6 +62,7 @@ fn bytes_to_string(ptr: *const c_char, len: usize) -> String {
     if ptr.is_null() {
         return String::new();
     }
+    // SAFETY: ptr/len come from the QuickJS C API (or a static buffer) and are only read within this call.
     let bytes = unsafe { std::slice::from_raw_parts(ptr as *const u8, len) };
     String::from_utf8_lossy(bytes).into_owned()
 }
@@ -70,6 +71,7 @@ fn take_c_string(ptr: *mut c_char) -> Option<String> {
     if ptr.is_null() {
         return None;
     }
+    // SAFETY: ptr is a non-null NUL-terminated C string from the QuickJS API, valid for this call.
     Some(
         unsafe { CStr::from_ptr(ptr) }
             .to_string_lossy()
@@ -215,6 +217,7 @@ pub(crate) fn eval(
     let mut source = Vec::with_capacity(program.len() + 1);
     source.extend_from_slice(program.as_bytes());
     source.push(0);
+    // SAFETY: source is a NUL-terminated UTF-8 buffer alive across the call; result is initialized by bb_eval.
     unsafe {
         bb_eval(
             source.as_ptr().cast::<c_char>(),
@@ -236,6 +239,7 @@ pub(crate) fn eval(
     } else {
         None
     };
+    // SAFETY: result was produced by bb_eval above and is freed exactly once here.
     unsafe { bb_free_eval(&mut result) };
 
     EngineResult {

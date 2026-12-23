@@ -262,13 +262,15 @@ fn inferred_version(input: &Value) -> u64 {
     if let Some(version) = input.get("version").and_then(Value::as_u64) {
         return version;
     }
-    let declares_v2 = ["params", "policy", "safety"].iter().any(|key| match input.get(*key) {
-        None | Some(Value::Null) => false,
-        Some(Value::Bool(false)) => false,
-        Some(Value::String(text)) => !text.is_empty(),
-        Some(Value::Number(number)) => number.as_f64() != Some(0.0),
-        Some(_) => true,
-    });
+    let declares_v2 = ["params", "policy", "safety"]
+        .iter()
+        .any(|key| match input.get(*key) {
+            None | Some(Value::Null) => false,
+            Some(Value::Bool(false)) => false,
+            Some(Value::String(text)) => !text.is_empty(),
+            Some(Value::Number(number)) => number.as_f64() != Some(0.0),
+            Some(_) => true,
+        });
     if declares_v2 {
         2
     } else {
@@ -384,11 +386,9 @@ fn approve(args: &Args, dir: &Path) -> Result<i32, ArgError> {
     recipe["approved"] = json!(true);
     recipe["approvedAt"] = json!(now_ms());
     recipe["approver"] = json!(approver);
-    recipe["approverHost"] = json!(
-        std::env::var("COMPUTERNAME")
-            .or_else(|_| std::env::var("HOSTNAME"))
-            .unwrap_or_default()
-    );
+    recipe["approverHost"] = json!(std::env::var("COMPUTERNAME")
+        .or_else(|_| std::env::var("HOSTNAME"))
+        .unwrap_or_default());
     recipe["stepsHash"] = json!(steps_hash(&steps));
     recipe["contentHash"] = json!(recipe_content_hash(&recipe));
     recipe["expiresAt"] = json!(now_ms() + RECIPE_TTL_MS);
@@ -659,9 +659,7 @@ fn substitute_params(
                 let Some(value) = params.get(key) else {
                     return Err(ArgError::with_code(
                         "E_BAD_ARG",
-                        format!(
-                            "recipe 缺少参数 {{{{{key}}}}}（用 --param {key}=值 传入）"
-                        ),
+                        format!("recipe 缺少参数 {{{{{key}}}}}（用 --param {key}=值 传入）"),
                     ));
                 };
                 output.push_str(value);
@@ -1670,8 +1668,16 @@ fn validate_steps(steps: &[Value]) -> (Vec<String>, Vec<String>) {
         for key in object.keys() {
             if !matches!(
                 key.as_str(),
-                "method" | "params" | "expect" | "note" | "when" | "onError" | "retries" | "sync"
-                    | "type" | "reason"
+                "method"
+                    | "params"
+                    | "expect"
+                    | "note"
+                    | "when"
+                    | "onError"
+                    | "retries"
+                    | "sync"
+                    | "type"
+                    | "reason"
             ) {
                 warnings.push(format!("#{} 有未知字段：{key}", index + 1));
             }

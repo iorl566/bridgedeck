@@ -188,6 +188,7 @@ mod windows_local {
 
     #[allow(non_snake_case)]
     #[link(name = "kernel32")]
+    // SAFETY: kernel32 FFI declarations; signatures mirror the Win32 time-zone conversion API.
     unsafe extern "system" {
         fn SystemTimeToTzSpecificLocalTime(
             time_zone_information: *const u8,

@@ -32,7 +32,10 @@ impl MockTransport {
     }
 
     fn calls(&self) -> Vec<(String, Value, u64)> {
-        self.calls.lock().unwrap_or_else(|error| error.into_inner()).clone()
+        self.calls
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .clone()
     }
 }
 
@@ -379,7 +382,11 @@ fn cancel_notification_stops_call_and_forwards_to_daemon() {
     let methods: Vec<&str> = calls.iter().map(|(method, _, _)| method.as_str()).collect();
     assert_eq!(methods, vec!["inflight.list", "command.cancel"]);
     assert_eq!(calls[0].1, json!({}));
-    assert_eq!(calls[1].1, json!({"id": "cmd-1"}), "只取消匹配方法的在途命令");
+    assert_eq!(
+        calls[1].1,
+        json!({"id": "cmd-1"}),
+        "只取消匹配方法的在途命令"
+    );
     // 幂等：重复取消不重复转发、不重复发通知。
     assert!(srv
         .cancel_request(&json!({"requestId": 9002, "reason": "again"}))

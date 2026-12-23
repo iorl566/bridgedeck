@@ -75,10 +75,7 @@ impl Server<'_> {
                 .get_mut("browser-bridge/progress")
                 .and_then(Value::as_object_mut)
             {
-                progress.insert(
-                    "enabled".to_string(),
-                    json!(self.runtime.progress_enabled),
-                );
+                progress.insert("enabled".to_string(), json!(self.runtime.progress_enabled));
                 progress.insert(
                     "maxNotifications".to_string(),
                     json!(self.runtime.progress_max_notifications),

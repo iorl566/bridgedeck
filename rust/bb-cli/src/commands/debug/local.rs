@@ -5,8 +5,8 @@
 use bb_trace::js::{format_number, js_number, js_string, JsValue};
 
 use super::util::{
-    array_of, is_object, map_object, now_ms, object, parse_time, round, s, text_or,
-    text_or_empty, truncate_text, truthy,
+    array_of, is_object, map_object, now_ms, object, parse_time, round, s, text_or, text_or_empty,
+    truncate_text, truthy,
 };
 
 // ---------------------------------------------------------------------------
@@ -298,7 +298,8 @@ pub fn analyze_debug_capture(snapshot: &JsValue, slow_ms: f64, top: f64) -> JsVa
         if duration >= slow_ms {
             slow.push(request.clone());
         }
-        let is_zero_status = matches!(request.get("status"), Some(JsValue::Number(value)) if *value == 0.0);
+        let is_zero_status =
+            matches!(request.get("status"), Some(JsValue::Number(value)) if *value == 0.0);
         if is_zero_status || truthy(request.get("error")) {
             errors.push(request.clone());
         }
@@ -410,10 +411,7 @@ pub fn analyze_performance(metrics: &JsValue) -> Vec<JsValue> {
         findings.push(perf_finding(
             "warn",
             "TTFB",
-            format!(
-                "TTFB {}ms，服务端/网络响应偏慢",
-                format_number(round(ttfb))
-            ),
+            format!("TTFB {}ms，服务端/网络响应偏慢", format_number(round(ttfb))),
         ));
     }
     if dcl > 2000.0 {
@@ -437,10 +435,7 @@ pub fn analyze_performance(metrics: &JsValue) -> Vec<JsValue> {
         findings.push(perf_finding(
             "warn",
             "LCP",
-            format!(
-                "LCP {}ms，最大内容绘制偏慢",
-                format_number(round(lcp))
-            ),
+            format!("LCP {}ms，最大内容绘制偏慢", format_number(round(lcp))),
         ));
     }
     if cls > 0.1 {
@@ -563,12 +558,12 @@ pub fn build_debug_journal(snapshot: &JsValue, operations: &[JsValue], limit: f6
     }
     for event in array_of(snapshot.get("journal")) {
         let mut pairs: Vec<(String, JsValue)> = vec![
-            ("at".to_string(), JsValue::Number(number_or_zero(event.get("at")))),
-            ("type".to_string(), s("debug")),
             (
-                "action".to_string(),
-                s(text_or(event.get("type"), "event")),
+                "at".to_string(),
+                JsValue::Number(number_or_zero(event.get("at"))),
             ),
+            ("type".to_string(), s("debug")),
+            ("action".to_string(), s(text_or(event.get("type"), "event"))),
         ];
         if let Some(id) = event.get("id").filter(|value| !value.is_nullish()) {
             pairs.push(("id".to_string(), s(js_string(id))));
@@ -590,7 +585,8 @@ pub fn build_debug_journal(snapshot: &JsValue, operations: &[JsValue], limit: f6
     events.sort_by(|a, b| {
         let left = number_or_zero(a.get("at"));
         let right = number_or_zero(b.get("at"));
-        left.partial_cmp(&right).unwrap_or(std::cmp::Ordering::Equal)
+        left.partial_cmp(&right)
+            .unwrap_or(std::cmp::Ordering::Equal)
     });
     let max = (if limit.is_finite() && limit != 0.0 {
         limit
@@ -661,10 +657,7 @@ pub fn format_journal_event(event: &JsValue) -> String {
             text_or(event.get("text"), "")
         ),
         "debug" => {
-            let mut text = format!(
-                "{time} debug {}",
-                text_or(event.get("action"), "event")
-            );
+            let mut text = format!("{time} debug {}", text_or(event.get("action"), "event"));
             if truthy(event.get("id")) {
                 text.push_str(&format!(" id={}", text_or(event.get("id"), "")));
             }
@@ -681,7 +674,11 @@ pub fn format_journal_event(event: &JsValue) -> String {
             let mut text = format!(
                 "{time} operation {} {}",
                 text_or(event.get("method"), ""),
-                if truthy(event.get("ok")) { "ok" } else { "fail" }
+                if truthy(event.get("ok")) {
+                    "ok"
+                } else {
+                    "fail"
+                }
             );
             if truthy(event.get("commandId")) {
                 text.push(' ');
@@ -710,7 +707,9 @@ pub fn build_debug_evidence(
 ) -> JsValue {
     let requests = array_of(snapshot.get("requests"));
     let console_entries = array_of(snapshot.get("console"));
-    let context = snapshot.get("context").filter(|value| is_object(Some(value)));
+    let context = snapshot
+        .get("context")
+        .filter(|value| is_object(Some(value)));
     let url = context
         .and_then(|value| value.get("url"))
         .map(|value| text_or(Some(value), ""))
@@ -734,9 +733,7 @@ pub fn build_debug_evidence(
             let linked: Vec<JsValue> = match &command_id {
                 Some(command_id) => requests
                     .iter()
-                    .filter(|request| {
-                        text_or(request.get("commandId"), "") == command_id.as_str()
-                    })
+                    .filter(|request| text_or(request.get("commandId"), "") == command_id.as_str())
                     .cloned()
                     .collect(),
                 None => Vec::new(),
@@ -782,10 +779,7 @@ pub fn build_debug_evidence(
         ("version", JsValue::Number(1.0)),
         ("generatedAt", s(bb_trace::v3::iso_from_ms(generated_at))),
         ("session", s(session)),
-        (
-            "page",
-            object(vec![("url", s(url)), ("title", s(title))]),
-        ),
+        ("page", object(vec![("url", s(url)), ("title", s(title))])),
         (
             "counts",
             object(vec![
@@ -801,10 +795,7 @@ pub fn build_debug_evidence(
         (
             "integrity",
             object(vec![
-                (
-                    "requestsSha256",
-                    s(sha256_json(&JsValue::Array(requests))),
-                ),
+                ("requestsSha256", s(sha256_json(&JsValue::Array(requests)))),
                 (
                     "consoleSha256",
                     s(sha256_json(&JsValue::Array(console_entries))),
@@ -842,7 +833,12 @@ struct KeepResult {
     limited_by_bytes: bool,
 }
 
-fn keep_within_budget(items: &[JsValue], max_count: f64, max_bytes: f64, used_bytes: f64) -> KeepResult {
+fn keep_within_budget(
+    items: &[JsValue],
+    max_count: f64,
+    max_bytes: f64,
+    used_bytes: f64,
+) -> KeepResult {
     let mut kept: Vec<JsValue> = Vec::new();
     let mut bytes = 0.0f64;
     let mut limited_by_bytes = false;
@@ -869,7 +865,12 @@ fn keep_within_budget(items: &[JsValue], max_count: f64, max_bytes: f64, used_by
 }
 
 /// `applyArchiveBudget(archive, options)`.
-pub fn apply_archive_budget(archive: &JsValue, max_requests: Option<f64>, max_console: Option<f64>, max_bytes: Option<f64>) -> JsValue {
+pub fn apply_archive_budget(
+    archive: &JsValue,
+    max_requests: Option<f64>,
+    max_console: Option<f64>,
+    max_bytes: Option<f64>,
+) -> JsValue {
     let pick = |value: Option<f64>, fallback: f64| -> f64 {
         match value {
             Some(number) if number > 0.0 => number,
@@ -882,7 +883,10 @@ pub fn apply_archive_budget(archive: &JsValue, max_requests: Option<f64>, max_co
     let requests = array_of(archive.get("requests"));
     let console_entries = array_of(archive.get("console"));
     let context = object(vec![
-        ("page", archive.get("page").cloned().unwrap_or(JsValue::Undefined)),
+        (
+            "page",
+            archive.get("page").cloned().unwrap_or(JsValue::Undefined),
+        ),
         (
             "performance",
             archive
@@ -982,7 +986,10 @@ pub fn apply_archive_budget(archive: &JsValue, max_requests: Option<f64>, max_co
 
 fn normalize_archive_request(request: &JsValue) -> JsValue {
     object(vec![
-        ("id", request.get("id").cloned().unwrap_or(JsValue::Undefined)),
+        (
+            "id",
+            request.get("id").cloned().unwrap_or(JsValue::Undefined),
+        ),
         ("method", s(text_or(request.get("method"), ""))),
         ("url", s(text_or(request.get("url"), ""))),
         (
@@ -1238,7 +1245,9 @@ impl ArchiveIndex {
             .filter(|archive| {
                 include_expired
                     || match archive.get("expiresAt").filter(|value| value.truthy()) {
-                        Some(expires) => parse_time(Some(expires)).map(|at| at > now).unwrap_or(false),
+                        Some(expires) => parse_time(Some(expires))
+                            .map(|at| at > now)
+                            .unwrap_or(false),
                         None => true,
                     }
             })
@@ -1271,22 +1280,32 @@ impl ArchiveIndex {
         let live = self
             .entries
             .iter()
-            .filter(|archive| match archive.get("expiresAt").filter(|value| value.truthy()) {
-                Some(expires) => parse_time(Some(expires)).map(|at| at > now).unwrap_or(false),
-                None => true,
-            })
+            .filter(
+                |archive| match archive.get("expiresAt").filter(|value| value.truthy()) {
+                    Some(expires) => parse_time(Some(expires))
+                        .map(|at| at > now)
+                        .unwrap_or(false),
+                    None => true,
+                },
+            )
             .count();
         let requests: f64 = self
             .entries
             .iter()
             .map(|archive| {
-                number_or_zero(archive.get("summary").and_then(|value| value.get("requests")))
+                number_or_zero(
+                    archive
+                        .get("summary")
+                        .and_then(|value| value.get("requests")),
+                )
             })
             .sum();
         let bytes: f64 = self
             .entries
             .iter()
-            .map(|archive| number_or_zero(archive.get("summary").and_then(|value| value.get("bytes"))))
+            .map(|archive| {
+                number_or_zero(archive.get("summary").and_then(|value| value.get("bytes")))
+            })
             .sum();
         object(vec![
             ("total", JsValue::Number(self.entries.len() as f64)),
@@ -1317,7 +1336,11 @@ pub fn read_archive_index(dir: &std::path::Path) -> Vec<JsValue> {
 }
 
 /// `updateArchiveIndex(dir, archive, {now, maxEntries})`.
-pub fn update_archive_index(dir: &std::path::Path, archive: &JsValue, now: f64) -> Result<(), String> {
+pub fn update_archive_index(
+    dir: &std::path::Path,
+    archive: &JsValue,
+    now: f64,
+) -> Result<(), String> {
     let mut entries: Vec<JsValue> = read_archive_index(dir)
         .into_iter()
         .filter(|entry| {
@@ -1370,5 +1393,3 @@ pub fn request_row(entry: &JsValue) -> Vec<String> {
         truncate_text(&text_or(entry.get("url"), ""), 64),
     ]
 }
-
-

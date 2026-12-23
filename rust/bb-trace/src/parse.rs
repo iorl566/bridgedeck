@@ -285,13 +285,17 @@ mod tests {
     fn preserves_key_order_and_formats_numbers() {
         // Parsing keeps insertion order; writing applies JavaScript property
         // order (integer-index keys first).
-        let value = parse_json(r#"{"b":1,"2":2.5,"a":[true,null,-0],"nested":{"z":"x","1":"y"}}"#).unwrap();
+        let value =
+            parse_json(r#"{"b":1,"2":2.5,"a":[true,null,-0],"nested":{"z":"x","1":"y"}}"#).unwrap();
         assert_eq!(
             to_compact(&value),
             r#"{"2":2.5,"b":1,"a":[true,null,0],"nested":{"1":"y","z":"x"}}"#
         );
         let value = parse_json("{\n  \"purpose\": \"a\",\n  \"states\": []\n}\n").unwrap();
-        assert_eq!(to_pretty(&value), "{\n  \"purpose\": \"a\",\n  \"states\": []\n}");
+        assert_eq!(
+            to_pretty(&value),
+            "{\n  \"purpose\": \"a\",\n  \"states\": []\n}"
+        );
     }
 
     #[test]

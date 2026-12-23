@@ -25,7 +25,7 @@ use std::sync::LazyLock;
 
 use serde_json::Value;
 
-use crate::args::{ArgError, Args, FlagMap, FlagValue, parse_duration_ms};
+use crate::args::{parse_duration_ms, ArgError, Args, FlagMap, FlagValue};
 
 /// 错误码（与 Node `ArgError` / `ContractError` 同名）。
 pub const E_ARG_MISSING: &str = "E_ARG_MISSING";
@@ -200,7 +200,9 @@ fn string_map(value: Option<&Value>) -> BTreeMap<String, String> {
         .map(|object| {
             object
                 .iter()
-                .filter_map(|(key, value)| value.as_str().map(|text| (key.clone(), text.to_string())))
+                .filter_map(|(key, value)| {
+                    value.as_str().map(|text| (key.clone(), text.to_string()))
+                })
                 .collect()
         })
         .unwrap_or_default()
@@ -546,7 +548,11 @@ fn strip_angle(label: &str) -> &str {
 // 1. 未知 flag
 // ---------------------------------------------------------------------------
 
-fn assert_allowed_flags(flags: &FlagMap, allowed: &BTreeSet<String>, ctx: &Ctx<'_>) -> Result<(), ArgError> {
+fn assert_allowed_flags(
+    flags: &FlagMap,
+    allowed: &BTreeSet<String>,
+    ctx: &Ctx<'_>,
+) -> Result<(), ArgError> {
     let unknown: Vec<&str> = flags
         .names()
         .filter(|name| !allowed.contains(*name))
@@ -576,7 +582,11 @@ fn assert_allowed_flags(flags: &FlagMap, allowed: &BTreeSet<String>, ctx: &Ctx<'
 // 2. 位置参数数量
 // ---------------------------------------------------------------------------
 
-fn assert_positionals(args: &[String], definition: &Positionals, ctx: &Ctx<'_>) -> Result<(), ArgError> {
+fn assert_positionals(
+    args: &[String],
+    definition: &Positionals,
+    ctx: &Ctx<'_>,
+) -> Result<(), ArgError> {
     if args.len() < definition.min {
         let missing = definition
             .labels
@@ -585,10 +595,10 @@ fn assert_positionals(args: &[String], definition: &Positionals, ctx: &Ctx<'_>) 
             .unwrap_or_default();
         let hint = format!(
             "{}{}",
-            definition
-                .hint
-                .clone()
-                .unwrap_or_else(|| format!("按用法补上位置参数；bridge help {} 有示例。", ctx.command)),
+            definition.hint.clone().unwrap_or_else(|| format!(
+                "按用法补上位置参数；bridge help {} 有示例。",
+                ctx.command
+            )),
             usage_suffix(ctx.usage)
         );
         return Err(arg_error(
@@ -647,7 +657,9 @@ fn check_positional(value: &str, kind: &str, label: &str, ctx: &Ctx<'_>) -> Resu
                 return Err(arg_error(
                     E_ARG_TYPE,
                     format!("{label} 需要整数 tabId，收到 \"{value}\""),
-                    Some(format!("tabId 取自 bridge tab list；别名请先 tab alias。{suffix}")),
+                    Some(format!(
+                        "tabId 取自 bridge tab list；别名请先 tab alias。{suffix}"
+                    )),
                     Some(ctx.usage.to_string()),
                 ));
             }
@@ -767,7 +779,11 @@ fn check_positional(value: &str, kind: &str, label: &str, ctx: &Ctx<'_>) -> Resu
 // 4. flag 取值类型
 // ---------------------------------------------------------------------------
 
-fn validate_flag_values(flags: &FlagMap, definitions: &[FlagDef], ctx: &Ctx<'_>) -> Result<(), ArgError> {
+fn validate_flag_values(
+    flags: &FlagMap,
+    definitions: &[FlagDef],
+    ctx: &Ctx<'_>,
+) -> Result<(), ArgError> {
     for definition in definitions {
         if !is_set(flags, &definition.name) {
             continue;
@@ -778,11 +794,21 @@ fn validate_flag_values(flags: &FlagMap, definitions: &[FlagDef], ctx: &Ctx<'_>)
     Ok(())
 }
 
-fn check_value(name: &str, text: &str, definition: &FlagDef, ctx: &Ctx<'_>) -> Result<(), ArgError> {
+fn check_value(
+    name: &str,
+    text: &str,
+    definition: &FlagDef,
+    ctx: &Ctx<'_>,
+) -> Result<(), ArgError> {
     let suffix = usage_suffix(ctx.usage);
     let usage = Some(ctx.usage.to_string());
     let fail_type = |message: String, hint: String| -> ArgError {
-        arg_error(E_ARG_TYPE, message, Some(format!("{hint}{suffix}")), usage.clone())
+        arg_error(
+            E_ARG_TYPE,
+            message,
+            Some(format!("{hint}{suffix}")),
+            usage.clone(),
+        )
     };
     match definition.kind.as_str() {
         "bool" => Ok(()),
@@ -941,10 +967,7 @@ fn check_value(name: &str, text: &str, definition: &FlagDef, ctx: &Ctx<'_>) -> R
                     .collect();
                 return Err(arg_error(
                     E_ARG_TYPE,
-                    format!(
-                        "`--{name}` 需要 {} URL，收到 \"{text}\"",
-                        names.join("/")
-                    ),
+                    format!("`--{name}` 需要 {} URL，收到 \"{text}\"", names.join("/")),
                     Some(format!("例如 --{name} https://example.com/。{suffix}")),
                     usage,
                 ));
@@ -1080,7 +1103,11 @@ fn assert_requires(flags: &FlagMap, rules: &[RequireRule], ctx: &Ctx<'_>) -> Res
     Ok(())
 }
 
-fn assert_exclusive(flags: &FlagMap, groups: &[ExclusiveRule], ctx: &Ctx<'_>) -> Result<(), ArgError> {
+fn assert_exclusive(
+    flags: &FlagMap,
+    groups: &[ExclusiveRule],
+    ctx: &Ctx<'_>,
+) -> Result<(), ArgError> {
     for group in groups {
         let present: Vec<&str> = group
             .flags
@@ -1445,7 +1472,9 @@ fn session_stop_check(flags: &FlagMap, pos: &[String], ctx: &Ctx<'_>) -> Result<
             E_ARG_MISSING,
             "缺少 sessionId（或使用 --all 停止全部）",
             Some("给出 sessionId，或用 --all 停止全部会话。".to_string()),
-            Some("bridge session stop <sessionId> [--keep] | bridge session stop --all".to_string()),
+            Some(
+                "bridge session stop <sessionId> [--keep] | bridge session stop --all".to_string(),
+            ),
         ));
     }
     Ok(())
@@ -1472,7 +1501,10 @@ fn session_handoff_check(flags: &FlagMap, pos: &[String], ctx: &Ctx<'_>) -> Resu
                 return Err(arg_error(
                     E_ARG_CONFLICT,
                     "handoff 的来源与目标会话相同",
-                    Some("--to 必须是同一 tab 上的另一个会话（bridge session list 可查）。".to_string()),
+                    Some(
+                        "--to 必须是同一 tab 上的另一个会话（bridge session list 可查）。"
+                            .to_string(),
+                    ),
                     Some(ctx.usage.to_string()),
                 ));
             }
@@ -1511,7 +1543,8 @@ fn require_target_source(
             E_ARG_CONFLICT,
             format!("位置参数目标与 {joined} 不能同时给"),
             Some(
-                "二选一：位置参数 <ref|selector> 或 --ref/--selector/--text/--stable-ref。".to_string(),
+                "二选一：位置参数 <ref|selector> 或 --ref/--selector/--text/--stable-ref。"
+                    .to_string(),
             ),
             Some(ctx.usage.to_string()),
         ));
@@ -1600,7 +1633,10 @@ fn plan_steps_check(flags: &FlagMap, _ctx: &Ctx<'_>) -> Result<(), ArgError> {
         return Err(arg_error(
             E_ARG_TYPE,
             "--steps 需要非空数组",
-            Some("示例：--steps '[{\"method\":\"click\",\"params\":{\"selector\":\"#a\"}}]'。".to_string()),
+            Some(
+                "示例：--steps '[{\"method\":\"click\",\"params\":{\"selector\":\"#a\"}}]'。"
+                    .to_string(),
+            ),
             Some(usage.to_string()),
         ));
     };
@@ -1608,7 +1644,10 @@ fn plan_steps_check(flags: &FlagMap, _ctx: &Ctx<'_>) -> Result<(), ArgError> {
         return Err(arg_error(
             E_ARG_TYPE,
             "--steps 需要非空数组",
-            Some("示例：--steps '[{\"method\":\"click\",\"params\":{\"selector\":\"#a\"}}]'。".to_string()),
+            Some(
+                "示例：--steps '[{\"method\":\"click\",\"params\":{\"selector\":\"#a\"}}]'。"
+                    .to_string(),
+            ),
             Some(usage.to_string()),
         ));
     }
@@ -1738,7 +1777,9 @@ fn open_checks(flags: &FlagMap, pos: &[String], ctx: &Ctx<'_>) -> Result<(), Arg
         return Err(arg_error(
             E_ARG_REQUIRES,
             "--wait-for/--wait-not 需要 URL（open 会先导航再轮询）",
-            Some("补上 URL，例如 bridge open https://example.com/ --wait-for \"就绪\"。".to_string()),
+            Some(
+                "补上 URL，例如 bridge open https://example.com/ --wait-for \"就绪\"。".to_string(),
+            ),
             Some(ctx.usage.to_string()),
         ));
     }
@@ -1771,7 +1812,9 @@ fn extract_default_check(flags: &FlagMap, ctx: &Ctx<'_>) -> Result<(), ArgError>
         return Err(arg_error(
             E_ARG_REQUIRES,
             "--format csv 需要 --out <path>",
-            Some("例如 bridge extract --selector table --format csv --out people.csv。".to_string()),
+            Some(
+                "例如 bridge extract --selector table --format csv --out people.csv。".to_string(),
+            ),
             Some(ctx.usage.to_string()),
         ));
     }
@@ -1779,7 +1822,10 @@ fn extract_default_check(flags: &FlagMap, ctx: &Ctx<'_>) -> Result<(), ArgError>
         return Err(arg_error(
             E_ARG_CONFLICT,
             "--out 只在 --format csv 下使用（JSON 输出走 stdout）",
-            Some("JSON 导出直接重定向：bridge extract --json > out.json；或加 --format csv。".to_string()),
+            Some(
+                "JSON 导出直接重定向：bridge extract --json > out.json；或加 --format csv。"
+                    .to_string(),
+            ),
             Some(ctx.usage.to_string()),
         ));
     }
@@ -1807,7 +1853,9 @@ fn extract_table_check(flags: &FlagMap, pos: &[String], ctx: &Ctx<'_>) -> Result
         return Err(arg_error(
             E_ARG_REQUIRES,
             "--format csv 需要 --out <path>",
-            Some("例如 bridge extract table --target 1 --format csv --out people.csv。".to_string()),
+            Some(
+                "例如 bridge extract table --target 1 --format csv --out people.csv。".to_string(),
+            ),
             Some(ctx.usage.to_string()),
         ));
     }
@@ -1839,10 +1887,8 @@ fn extract_list_check(flags: &FlagMap, ctx: &Ctx<'_>) -> Result<(), ArgError> {
                 ));
             }
         };
-        let array = parsed.is_array()
-            || parsed
-                .get("fields")
-                .is_some_and(|fields| fields.is_array());
+        let array =
+            parsed.is_array() || parsed.get("fields").is_some_and(|fields| fields.is_array());
         if !array {
             return Err(arg_error(
                 E_ARG_TYPE,
@@ -1995,9 +2041,7 @@ fn v8_json_error(text: &str) -> String {
             match chars.next() {
                 None => return "Unexpected end of JSON input".to_string(),
                 Some(actual) if actual != expected => {
-                    return format!(
-                        "Unexpected token '{actual}', \"{text}\" is not valid JSON"
-                    );
+                    return format!("Unexpected token '{actual}', \"{text}\" is not valid JSON");
                 }
                 Some(_) => {}
             }
@@ -2041,7 +2085,11 @@ fn v8_json_error(text: &str) -> String {
 }
 
 fn trailing_json_error(text: &str, position: usize) -> String {
-    let before = &text[..text.char_indices().nth(position).map(|(index, _)| index).unwrap_or(text.len())];
+    let before = &text[..text
+        .char_indices()
+        .nth(position)
+        .map(|(index, _)| index)
+        .unwrap_or(text.len())];
     let line = before.matches('\n').count() + 1;
     let column = position - before.rfind('\n').map(|index| index + 1).unwrap_or(0) + 1;
     format!(
@@ -2071,7 +2119,10 @@ fn url_allowed(text: &str, schemes: &[String]) -> bool {
         return false;
     }
     let scheme = format!("{}:", scheme.to_ascii_lowercase());
-    if !schemes.iter().any(|allowed| allowed.eq_ignore_ascii_case(&scheme)) {
+    if !schemes
+        .iter()
+        .any(|allowed| allowed.eq_ignore_ascii_case(&scheme))
+    {
         return false;
     }
     let rest = &cleaned[colon + 1..];

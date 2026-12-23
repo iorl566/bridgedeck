@@ -1,4 +1,4 @@
-﻿//! Budgets for traces: structure-safe event sampling, span export selection
+//! Budgets for traces: structure-safe event sampling, span export selection
 //! and byte-budget compaction.
 //!
 //! Every decision is explicit: sampling/truncation/degradation record
@@ -35,10 +35,7 @@ pub const DEFAULT_MAX_EXPORT_BYTES: f64 = 4.0 * 1024.0 * 1024.0;
 pub const SAMPLING_STRATEGIES: [&str; 4] = ["duration-priority", "head-tail", "uniform", "none"];
 
 fn array_field<'a>(value: &'a JsValue, key: &str) -> &'a [JsValue] {
-    value
-        .get(key)
-        .and_then(JsValue::as_array)
-        .unwrap_or(&[])
+    value.get(key).and_then(JsValue::as_array).unwrap_or(&[])
 }
 
 fn array_clone(value: &JsValue, key: &str) -> Vec<JsValue> {
@@ -344,9 +341,9 @@ fn choose_units(
         let mut picked: HashSet<usize> = HashSet::new();
         let mut used = 0.0f64;
         let take = |unit: &TraceUnit,
-                        chosen: &mut Vec<TraceUnit>,
-                        picked: &mut HashSet<usize>,
-                        used: &mut f64|
+                    chosen: &mut Vec<TraceUnit>,
+                    picked: &mut HashSet<usize>,
+                    used: &mut f64|
          -> bool {
             if picked.contains(&unit.start_index) {
                 return false;
@@ -522,7 +519,9 @@ pub fn sample_trace_events(events: &[JsValue], options: &SampleOptions) -> Sampl
         .clone()
         .filter(|text| !text.is_empty())
         .unwrap_or_else(|| "bb-trace".to_string());
-    let max_events = options.max_events.filter(|number| number.is_finite())
+    let max_events = options
+        .max_events
+        .filter(|number| number.is_finite())
         .unwrap_or(DEFAULT_MAX_EVENTS)
         .floor();
     let total = list.len();
@@ -672,17 +671,15 @@ fn select_spans(
     }
     let mut selected: HashSet<String> = HashSet::new();
     let mut selection_order: Vec<String> = Vec::new();
-    let add = |id: &str,
-                   selected: &mut HashSet<String>,
-                   selection_order: &mut Vec<String>|
-     -> bool {
-        if selected.contains(id) || !by_id.contains_key(id) {
-            return false;
-        }
-        selected.insert(id.to_string());
-        selection_order.push(id.to_string());
-        true
-    };
+    let add =
+        |id: &str, selected: &mut HashSet<String>, selection_order: &mut Vec<String>| -> bool {
+            if selected.contains(id) || !by_id.contains_key(id) {
+                return false;
+            }
+            selected.insert(id.to_string());
+            selection_order.push(id.to_string());
+            true
+        };
     let mut critical_selected: Vec<String> = Vec::new();
     for id in critical_ids {
         if add(id, &mut selected, &mut selection_order) {
@@ -769,7 +766,10 @@ fn select_spans(
         ));
     }
     if closure_incomplete {
-        notes.push("父链闭包触达上限，部分 span 的祖先未全部保留（见 spanExport.closureIncomplete）。".to_string());
+        notes.push(
+            "父链闭包触达上限，部分 span 的祖先未全部保留（见 spanExport.closureIncomplete）。"
+                .to_string(),
+        );
     }
     Selection {
         strategy: "priority-tree",
@@ -785,7 +785,8 @@ fn select_spans(
 
 /// `planSpanExport`: what an export would keep, without materializing spans.
 pub fn plan_span_export(tree: &SpanTree, max_spans: Option<f64>) -> JsValue {
-    let max_spans = max_spans.filter(|number| number.is_finite())
+    let max_spans = max_spans
+        .filter(|number| number.is_finite())
         .unwrap_or(DEFAULT_MAX_SPANS)
         .max(1.0)
         .floor();
@@ -831,7 +832,10 @@ pub fn plan_span_export(tree: &SpanTree, max_spans: Option<f64>) -> JsValue {
             "criticalPathSpans",
             JsValue::Number(selection.critical_path.len() as f64),
         ),
-        ("closureAdded", JsValue::Number(selection.closure_added as f64)),
+        (
+            "closureAdded",
+            JsValue::Number(selection.closure_added as f64),
+        ),
         ("maxSpans", JsValue::Number(max_spans)),
         (
             "notes",
@@ -892,18 +896,21 @@ fn select_spans_from_array(spans: &[JsValue], max_spans: f64) -> (Vec<JsValue>, 
             continue;
         };
         output.push(JsValue::object([
-            (
-                "id",
-                span.get("id").cloned().unwrap_or(JsValue::Undefined),
-            ),
+            ("id", span.get("id").cloned().unwrap_or(JsValue::Undefined)),
             (
                 "name",
                 span.get("name").cloned().unwrap_or(JsValue::Undefined),
             ),
-            ("cat", span.get("cat").cloned().unwrap_or(JsValue::Undefined)),
+            (
+                "cat",
+                span.get("cat").cloned().unwrap_or(JsValue::Undefined),
+            ),
             ("tsMs", span.get("tsMs").cloned().unwrap_or(JsValue::Null)),
             ("durMs", span.get("durMs").cloned().unwrap_or(JsValue::Null)),
-            ("selfMs", span.get("selfMs").cloned().unwrap_or(JsValue::Null)),
+            (
+                "selfMs",
+                span.get("selfMs").cloned().unwrap_or(JsValue::Null),
+            ),
             ("depth", span.get("depth").cloned().unwrap_or(JsValue::Null)),
             (
                 "parentId",
@@ -911,7 +918,10 @@ fn select_spans_from_array(spans: &[JsValue], max_spans: f64) -> (Vec<JsValue>, 
             ),
             ("children", JsValue::Number(0.0)),
             ("frame", span.get("frame").cloned().unwrap_or(JsValue::Null)),
-            ("url", span.get("url").cloned().unwrap_or(JsValue::Undefined)),
+            (
+                "url",
+                span.get("url").cloned().unwrap_or(JsValue::Undefined),
+            ),
             (
                 "thread",
                 span.get("thread").cloned().unwrap_or(JsValue::Null),
@@ -1031,9 +1041,7 @@ fn resolve_plan_options(options: &PlanOptions) -> ExportPlan {
 
 /// `screenshotDataOf`: the `data:image/...` payload of a screenshot entry.
 fn screenshot_data_of(item: &JsValue) -> String {
-    let matches = |text: &str| {
-        text.len() >= 11 && text[..11].eq_ignore_ascii_case("data:image/")
-    };
+    let matches = |text: &str| text.len() >= 11 && text[..11].eq_ignore_ascii_case("data:image/");
     match item {
         JsValue::String(text) => {
             if matches(text) {
@@ -1112,10 +1120,7 @@ pub fn plan_trace_export(trace: &JsValue, options: &PlanOptions) -> ExportPlan {
         .count();
     if long_states > 0 {
         actions.push(JsValue::object([
-            (
-                "kind",
-                JsValue::String("truncate-state-bodies".to_string()),
-            ),
+            ("kind", JsValue::String("truncate-state-bodies".to_string())),
             (
                 "reason",
                 JsValue::String("state-body-over-budget".to_string()),
@@ -1166,7 +1171,11 @@ pub fn plan_trace_export(trace: &JsValue, options: &PlanOptions) -> ExportPlan {
                 Some("sample-events") | Some("truncate-spans")
             )
         });
-        level = if changes_structure { "sampled" } else { "compact" };
+        level = if changes_structure {
+            "sampled"
+        } else {
+            "compact"
+        };
     }
     let mut notes: Vec<String> = actions
         .iter()
@@ -1191,7 +1200,9 @@ pub fn plan_trace_export(trace: &JsValue, options: &PlanOptions) -> ExportPlan {
             0,
             format!(
                 "估算体积 {}B 超过上限 {}B，必须降级。",
-                estimated.map(format_number).unwrap_or_else(|| "null".to_string()),
+                estimated
+                    .map(format_number)
+                    .unwrap_or_else(|| "null".to_string()),
                 format_number(plan.max_bytes)
             ),
         );
@@ -1323,19 +1334,26 @@ fn compact_once(trace: &JsValue, options: &PlanOptions) -> (JsValue, ExportPlan)
                             .get("steps")
                             .and_then(JsValue::as_array)
                             .map(|items| items.len())
-                            .unwrap_or(0) - kept_len) as f64,
+                            .unwrap_or(0)
+                            - kept_len) as f64,
                     ),
                 ),
                 ("strategy", JsValue::String("head-tail".to_string())),
             ]),
         );
     }
-    if let Some(states) = out.get("states").and_then(JsValue::as_array).map(<[JsValue]>::to_vec) {
+    if let Some(states) = out
+        .get("states")
+        .and_then(JsValue::as_array)
+        .map(<[JsValue]>::to_vec)
+    {
         let mut truncated_states = 0usize;
         let mapped: Vec<JsValue> = states
             .iter()
             .map(|state| {
-                let Some(body) = state.get("body").filter(|value| js_utf16_len(value).is_some())
+                let Some(body) = state
+                    .get("body")
+                    .filter(|value| js_utf16_len(value).is_some())
                 else {
                     return state.clone();
                 };
@@ -1363,7 +1381,11 @@ fn compact_once(trace: &JsValue, options: &PlanOptions) -> (JsValue, ExportPlan)
             );
         }
     }
-    if let Some(screenshots) = out.get("screenshots").and_then(JsValue::as_array).map(<[JsValue]>::to_vec) {
+    if let Some(screenshots) = out
+        .get("screenshots")
+        .and_then(JsValue::as_array)
+        .map(<[JsValue]>::to_vec)
+    {
         let kept: Vec<JsValue> = screenshots
             .iter()
             .filter(|item| {
@@ -1397,7 +1419,11 @@ fn compact_once(trace: &JsValue, options: &PlanOptions) -> (JsValue, ExportPlan)
                 Some("sample-events") | Some("truncate-spans")
             )
         });
-        level = if changes_structure { "sampled" } else { "compact" };
+        level = if changes_structure {
+            "sampled"
+        } else {
+            "compact"
+        };
     }
     if estimated.is_some_and(|bytes| bytes > plan.max_bytes) {
         level = "minimal";
@@ -1440,7 +1466,11 @@ pub fn compact_trace(trace: &JsValue, options: &PlanOptions) -> (JsValue, JsValu
         let mut minimal = out.clone();
         minimal.remove("spans");
         minimal.remove("traceEvents");
-        if let Some(steps) = minimal.get("steps").and_then(JsValue::as_array).map(<[JsValue]>::to_vec) {
+        if let Some(steps) = minimal
+            .get("steps")
+            .and_then(JsValue::as_array)
+            .map(<[JsValue]>::to_vec)
+        {
             if steps.len() > 50 {
                 let head = 25usize;
                 let tail = 25usize;
@@ -1466,12 +1496,18 @@ pub fn compact_trace(trace: &JsValue, options: &PlanOptions) -> (JsValue, JsValu
                 minimal.insert("stepsTruncated", truncated);
             }
         }
-        if let Some(states) = minimal.get("states").and_then(JsValue::as_array).map(<[JsValue]>::to_vec) {
+        if let Some(states) = minimal
+            .get("states")
+            .and_then(JsValue::as_array)
+            .map(<[JsValue]>::to_vec)
+        {
             let mapped: Vec<JsValue> = states
                 .iter()
                 .take(50)
                 .map(|state| {
-                    let Some(body) = state.get("body").filter(|value| js_utf16_len(value).is_some())
+                    let Some(body) = state
+                        .get("body")
+                        .filter(|value| js_utf16_len(value).is_some())
                     else {
                         return state.clone();
                     };
@@ -1560,7 +1596,9 @@ mod tests {
     fn sampling_keeps_within_budget_and_reports() {
         let mut list = Vec::new();
         for index in 0..10 {
-            list.push(serde_json::json!({"ph": "X", "name": "e", "ts": index * 100, "dur": index * 10}));
+            list.push(
+                serde_json::json!({"ph": "X", "name": "e", "ts": index * 100, "dur": index * 10}),
+            );
         }
         let events = JsValue::from_json(&serde_json::Value::Array(list));
         let sampling = sample_trace_events(
@@ -1576,7 +1614,10 @@ mod tests {
         let summary = sampling.summary();
         assert_eq!(summary.get("kept").and_then(JsValue::as_f64), Some(5.0));
         assert_eq!(
-            summary.path(&["units", "byKind"]).and_then(|value| value.get("complete")).and_then(JsValue::as_f64),
+            summary
+                .path(&["units", "byKind"])
+                .and_then(|value| value.get("complete"))
+                .and_then(JsValue::as_f64),
             Some(5.0)
         );
     }
@@ -1617,10 +1658,7 @@ mod tests {
             truncate_state_body(&JsValue::String("ab😀cd".to_string()), 3);
         assert!(truncated);
         assert_eq!(original, 6);
-        assert_eq!(
-            to_compact(&body),
-            "\"ab\\ud83d…（已截断，共 6 字符）\""
-        );
+        assert_eq!(to_compact(&body), "\"ab\\ud83d…（已截断，共 6 字符）\"");
         assert_eq!(js_string(&body), "ab\u{FFFD}…（已截断，共 6 字符）");
     }
 }

@@ -87,7 +87,9 @@ fn plan_for<'a>(
     let plan = server
         .plan_local_tool(tool, args)
         .unwrap_or_else(|| panic!("{tool_name} 应走本地计划"))
-        .unwrap_or_else(|failure| panic!("{tool_name} 计划失败：{} {}", failure.code, failure.message));
+        .unwrap_or_else(|failure| {
+            panic!("{tool_name} 计划失败：{} {}", failure.code, failure.message)
+        });
     let _ = transport;
     plan
 }
@@ -106,10 +108,7 @@ fn upload_reads_files_and_maps_target() {
         &json!({"target": "#hidden-file", "files": [file.to_string_lossy()]}),
     );
     let LocalPlan { kind, effect } = plan;
-    let LocalPlanKind::Rpc {
-        method, params, ..
-    } = kind
-    else {
+    let LocalPlanKind::Rpc { method, params, .. } = kind else {
         panic!("upload 应走 RPC");
     };
     assert_eq!(method, "upload");
@@ -153,7 +152,10 @@ fn upload_ref_target_uses_ref_and_missing_file_fails() {
     assert!(transport.calls().is_empty());
 
     let failure = srv
-        .plan_local_tool(tool, &json!({"target": "#x", "files": [dir.join("nope.txt").to_string_lossy()]}))
+        .plan_local_tool(
+            tool,
+            &json!({"target": "#x", "files": [dir.join("nope.txt").to_string_lossy()]}),
+        )
         .unwrap()
         .unwrap_err();
     assert_eq!(failure.code, "E_BAD_ARG");
@@ -180,10 +182,7 @@ fn screenshot_plan_and_out_effect() {
         }),
     );
     let LocalPlan { kind, effect } = plan;
-    let LocalPlanKind::Rpc {
-        method, params, ..
-    } = kind
-    else {
+    let LocalPlanKind::Rpc { method, params, .. } = kind else {
         panic!("screenshot 应走 RPC");
     };
     assert_eq!(method, "screenshot");
@@ -201,10 +200,15 @@ fn screenshot_plan_and_out_effect() {
         "tiles": 2,
         "complete": true
     });
-    let result = srv.apply_local_effect(effect, payload).expect("screenshot out");
+    let result = srv
+        .apply_local_effect(effect, payload)
+        .expect("screenshot out");
     assert_eq!(std::fs::read(&out).expect("shot file"), bytes);
     assert_eq!(result["ok"], true);
-    assert_eq!(result["tile_size"], 512, "daemon 未给 tile_size 时用请求值兜底");
+    assert_eq!(
+        result["tile_size"], 512,
+        "daemon 未给 tile_size 时用请求值兜底"
+    );
     assert_eq!(result["bytes"], bytes.len());
     assert_eq!(result["path"], out.to_string_lossy().as_ref());
     let _ = std::fs::remove_dir_all(&dir);
@@ -229,10 +233,7 @@ fn pdf_plan_maps_pages_and_out_effect() {
         }),
     );
     let LocalPlan { kind, effect } = plan;
-    let LocalPlanKind::Rpc {
-        method, params, ..
-    } = kind
-    else {
+    let LocalPlanKind::Rpc { method, params, .. } = kind else {
         panic!("pdf 应走 RPC");
     };
     assert_eq!(method, "pdf");
@@ -265,10 +266,7 @@ fn download_plan_reads_transfer_and_releases_staging() {
         &json!({"target": "#dl", "out": out.to_string_lossy(), "session": "s-explicit"}),
     );
     let LocalPlan { kind, effect } = plan;
-    let LocalPlanKind::Rpc {
-        method, params, ..
-    } = kind
-    else {
+    let LocalPlanKind::Rpc { method, params, .. } = kind else {
         panic!("download 应走 RPC");
     };
     assert_eq!(method, "download");
@@ -313,7 +311,10 @@ fn download_requires_target_or_url_and_refuses_existing_out() {
     assert_eq!(failure.code, "E_BAD_ARG");
     assert!(failure.message.contains("target 或 url"));
     let failure = srv
-        .plan_local_tool(tool, &json!({"target": "#dl", "out": out.to_string_lossy()}))
+        .plan_local_tool(
+            tool,
+            &json!({"target": "#dl", "out": out.to_string_lossy()}),
+        )
         .unwrap()
         .unwrap_err();
     assert_eq!(failure.code, "E_EXISTS");
@@ -334,10 +335,7 @@ fn trace_stop_strips_trace_and_writes_output() {
         &json!({"session": "s-explicit", "output": out.to_string_lossy()}),
     );
     let LocalPlan { kind, effect } = plan;
-    let LocalPlanKind::Rpc {
-        method, params, ..
-    } = kind
-    else {
+    let LocalPlanKind::Rpc { method, params, .. } = kind else {
         panic!("trace.stop 应走 RPC");
     };
     assert_eq!(method, "trace.stop");
@@ -423,10 +421,7 @@ fn network_replay_har_reads_file_and_builds_request() {
     );
     let LocalPlan { kind, effect } = plan;
     assert!(matches!(effect, LocalEffect::None));
-    let LocalPlanKind::Rpc {
-        method, params, ..
-    } = kind
-    else {
+    let LocalPlanKind::Rpc { method, params, .. } = kind else {
         panic!("network.replay 应走 RPC");
     };
     assert_eq!(method, "network.replay");
@@ -434,7 +429,10 @@ fn network_replay_har_reads_file_and_builds_request() {
     assert_eq!(params["session"], "s-explicit");
     assert_eq!(params["request"]["url"], "https://example.test/api/ping");
     assert_eq!(params["request"]["method"], "POST");
-    assert_eq!(params["request"]["headers"]["content-type"], "application/json");
+    assert_eq!(
+        params["request"]["headers"]["content-type"],
+        "application/json"
+    );
     assert_eq!(params["request"]["headers"]["x-test"], "1");
     assert_eq!(params["request"]["body"], "{\"a\":1}");
     let _ = std::fs::remove_dir_all(&dir);
@@ -453,10 +451,7 @@ fn longshot_recover_plan_and_effect() {
         &json!({"longshot_id": "ls-1", "out": out.to_string_lossy(), "session": "s-explicit"}),
     );
     let LocalPlan { kind, effect } = plan;
-    let LocalPlanKind::Rpc {
-        method, params, ..
-    } = kind
-    else {
+    let LocalPlanKind::Rpc { method, params, .. } = kind else {
         panic!("longshot.recover 应走 RPC");
     };
     assert_eq!(method, "longshot.recover");
@@ -550,7 +545,15 @@ fn cli_backed_tools_build_cli_arguments() {
     };
     assert_eq!(
         args,
-        vec!["video", "split", "in.mp4", "--out-dir", "parts", "--parts", "2"]
+        vec![
+            "video",
+            "split",
+            "in.mp4",
+            "--out-dir",
+            "parts",
+            "--parts",
+            "2"
+        ]
     );
 
     let plan = plan_for(

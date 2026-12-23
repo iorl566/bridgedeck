@@ -329,7 +329,9 @@ fn build_emulate_params(args: &Value) -> Result<Value, Failure> {
             Some(value) => js_string_of(value),
         }
     } else {
-        preset.map(|preset| preset.ua.to_string()).unwrap_or_default()
+        preset
+            .map(|preset| preset.ua.to_string())
+            .unwrap_or_default()
     };
     if !ua.is_empty() {
         params.insert("userAgent".to_string(), json!(ua));
@@ -535,7 +537,11 @@ impl Server<'_> {
     /// 把一个工具调用解析成 RPC 路由（含会话注入与本地参数换算）。
     ///
     /// 返回 `Err(E_UNSUPPORTED_CAPABILITY)` 表示该工具没有可执行的协议方法（本地 CLI 工具）。
-    pub(crate) fn resolve_route(&self, tool: &crate::tools::Tool, args: &Value) -> Result<Route, Failure> {
+    pub(crate) fn resolve_route(
+        &self,
+        tool: &crate::tools::Tool,
+        args: &Value,
+    ) -> Result<Route, Failure> {
         let name = tool.name.as_str();
         let methods: Vec<String> = tool.methods.clone();
         let tier_timeout = tool.timeout_ms();
@@ -640,14 +646,8 @@ impl Server<'_> {
             "browser_session_request_status"
             | "browser_session_request_claim"
             | "browser_session_request_cancel" => {
-                let method = format!(
-                    "session.{}",
-                    name.trim_start_matches("browser_session_")
-                );
-                let request_id = args
-                    .get("request_id")
-                    .map(js_string_of)
-                    .unwrap_or_default();
+                let method = format!("session.{}", name.trim_start_matches("browser_session_"));
+                let request_id = args.get("request_id").map(js_string_of).unwrap_or_default();
                 return Ok(Route {
                     method,
                     params: json!({"requestId": request_id}),
@@ -667,9 +667,9 @@ impl Server<'_> {
                     .and_then(js_number)
                     .map(|value| value.round() as i64);
                 let timeout_ms = match budget {
-                    Some(value) if value > 0 => {
-                        (value as u64).max(90_000).max((value as u64).saturating_add(10_000))
-                    }
+                    Some(value) if value > 0 => (value as u64)
+                        .max(90_000)
+                        .max((value as u64).saturating_add(10_000)),
                     _ => 90_000,
                 };
                 return Ok(Route {
@@ -868,9 +868,7 @@ impl Server<'_> {
         }
         Err(Failure::new(
             "E_UNSUPPORTED_CAPABILITY",
-            format!(
-                "工具 {name} 没有协议方法映射（本地工具）；bb-mcp 尚未实现本地执行"
-            ),
+            format!("工具 {name} 没有协议方法映射（本地工具）；bb-mcp 尚未实现本地执行"),
         ))
     }
 }
@@ -919,7 +917,10 @@ fn resolve_session_by_scope(sessions: &[Value], scope: &str) -> Result<String, F
     let describe = |session: &Value| -> String {
         let controller = session.get("controller").and_then(Value::as_object);
         let labels: Vec<String> = [
-            session.get("scope").and_then(Value::as_str).map(str::to_string),
+            session
+                .get("scope")
+                .and_then(Value::as_str)
+                .map(str::to_string),
             controller
                 .and_then(|bag| bag.get("name"))
                 .and_then(Value::as_str)
@@ -944,11 +945,7 @@ fn resolve_session_by_scope(sessions: &[Value], scope: &str) -> Result<String, F
         }
     };
     if matched.is_empty() {
-        let available = sessions
-            .iter()
-            .map(describe)
-            .collect::<Vec<_>>()
-            .join(", ");
+        let available = sessions.iter().map(describe).collect::<Vec<_>>().join(", ");
         return Err(Failure::new(
             "E_NO_SESSION",
             format!(
@@ -965,7 +962,11 @@ fn resolve_session_by_scope(sessions: &[Value], scope: &str) -> Result<String, F
         "E_NO_SESSION",
         format!(
             "scope \"{wanted}\" 匹配多个会话（{}）；请用 --session 指定",
-            matched.iter().map(|item| describe(item)).collect::<Vec<_>>().join(", ")
+            matched
+                .iter()
+                .map(|item| describe(item))
+                .collect::<Vec<_>>()
+                .join(", ")
         ),
     ))
 }

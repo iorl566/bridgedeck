@@ -143,10 +143,7 @@ pub fn check_file_out(cwd: &Path, out: Option<&str>) -> Result<PathBuf, OutError
     let parent = parent_of(&target);
     if !std::fs::metadata(&parent).is_ok_and(|metadata| metadata.is_dir()) {
         return Err(OutError {
-            message: format!(
-                "--out 的父目录不存在或不是目录：{}",
-                parent.display()
-            ),
+            message: format!("--out 的父目录不存在或不是目录：{}", parent.display()),
             hint: FILE_HINT,
             usage: FILE_USAGE,
         });
@@ -200,10 +197,22 @@ pub fn write_file_atomic(file: &Path, content: &str) -> std::io::Result<()> {
 pub fn export_text(result: &JsValue) -> String {
     format!(
         "已导出录制：{}（Trace v{}：{} 步，{} 个状态）",
-        result.get("tracePath").map(crate::js::js_string).unwrap_or_default(),
-        result.get("traceVersion").map(crate::js::js_string).unwrap_or_default(),
-        result.get("steps").map(crate::js::js_string).unwrap_or_default(),
-        result.get("states").map(crate::js::js_string).unwrap_or_default()
+        result
+            .get("tracePath")
+            .map(crate::js::js_string)
+            .unwrap_or_default(),
+        result
+            .get("traceVersion")
+            .map(crate::js::js_string)
+            .unwrap_or_default(),
+        result
+            .get("steps")
+            .map(crate::js::js_string)
+            .unwrap_or_default(),
+        result
+            .get("states")
+            .map(crate::js::js_string)
+            .unwrap_or_default()
     )
 }
 
@@ -232,10 +241,7 @@ mod tests {
             resolve_path(cwd, "trace/../out"),
             PathBuf::from("D:\\work\\out")
         );
-        assert_eq!(
-            resolve_path(cwd, "D:/x/./y"),
-            PathBuf::from("D:\\x\\y")
-        );
+        assert_eq!(resolve_path(cwd, "D:/x/./y"), PathBuf::from("D:\\x\\y"));
     }
 
     #[test]
@@ -247,12 +253,17 @@ mod tests {
         std::fs::write(&file, "x").unwrap();
         let text = file.to_string_lossy().to_string();
         let error = check_trace_out(&dir, Some(&text)).unwrap_err();
-        assert_eq!(error.message, format!("--out 指向已存在的文件，需要目录路径：{text}"));
+        assert_eq!(
+            error.message,
+            format!("--out 指向已存在的文件，需要目录路径：{text}")
+        );
         assert_eq!(error.usage, "--out <dir>");
         let missing = dir.join("nope").join("deep");
         let text = missing.to_string_lossy().to_string();
         let error = check_trace_out(&dir, Some(&text)).unwrap_err();
-        assert!(error.message.starts_with("--out 的父目录不存在或不是目录："));
+        assert!(error
+            .message
+            .starts_with("--out 的父目录不存在或不是目录："));
         assert_eq!(error.usage, "--out <path>");
         assert!(check_trace_out(&dir, Some(&dir.to_string_lossy())).is_ok());
         let _ = std::fs::remove_dir_all(&dir);
@@ -265,7 +276,10 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let text = dir.to_string_lossy().to_string();
         let error = check_file_out(&dir, Some(&text)).unwrap_err();
-        assert_eq!(error.message, format!("--out 指向目录，需要文件路径：{text}"));
+        assert_eq!(
+            error.message,
+            format!("--out 指向目录，需要文件路径：{text}")
+        );
         assert_eq!(error.usage, "--out <path>");
         let error = check_file_out(&dir, Some("")).unwrap_err();
         assert_eq!(error.message, "--out 需要非空路径");
