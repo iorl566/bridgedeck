@@ -212,7 +212,7 @@
       }
     }
     if (el.isContentEditable) {
-      // 0.7 对齐：不再直接改 textContent（Draft.js 等自管模型编辑器会与 DOM 脱节）。
+      // 0.7 对齐：不再直接改 textContent（自管模型编辑器会与 DOM 脱节）。
       // 空值：选区 + execCommand('delete')；非空：选中全部（--no-clear 折叠到末尾）+ execCommand('insertText')，
       // 让编辑器收到 beforeinput/input（insertText / deleteContentBackward），像用户选中后输入一样。
       if (el.parentElement && el.parentElement.isContentEditable === true) {
@@ -258,7 +258,7 @@
     if (!('value' in el)) {
       pageError('E_BAD_ARG', '目标元素不支持 fill（既不是输入控件也不是 contenteditable）');
     }
-    // 用原生 setter 绕过 React/Vue 的 value 劫持
+    // 用原生 setter 绕过前端框架的 value 劫持
     const proto =
       el instanceof HTMLTextAreaElement
         ? HTMLTextAreaElement.prototype

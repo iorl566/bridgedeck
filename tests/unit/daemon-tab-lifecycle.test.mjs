@@ -1,4 +1,4 @@
-// tests/unit/daemon-tab-lifecycle.test.mjs —— 真实 daemon 的标签生命周期回归（A#11a / A#11b，BSK 0.7）。
+// tests/unit/daemon-tab-lifecycle.test.mjs —— 真实 daemon 的标签生命周期回归（A#11a / A#11b，0.7 基线）。
 //
 // 真 spawn `daemon/server.mjs`，假扩展经 WS 发 tab-replaced / tab-removed 事件，断言：
 // - tab-replaced：session.tabId / runLog 步骤 / IntentLedger UNKNOWN 冻结 / 队列派发目标都迁到新 tab；

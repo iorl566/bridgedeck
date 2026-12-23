@@ -16,15 +16,15 @@
 // :29 TARGET_CONTROL_PROTOCOL="1.8"；:36-43 ControlPolicy{auto,strict,target}；
 // :45-71 ActionMetadata.context_id/observation_id（sync 返回、strict 单次消费）；
 // :1 “A context is explicit caller evidence, never inferred by the daemon.”
-// .../crates/参考 CLI/src/cli/cooperate.rs
+// .../crates/兼容目标 CLI/src/cli/cooperate.rs
 // :52-54 --policy 仅 sync/enable；:86-92 --policy 只允许 sync/enable、缺省 auto；
 // :114-116 target 显式请求；:180-201 verify_policy 回执规则（auto 接受 target|strict，
 // target 只接受 target；reply 带 context_id 但未回执 → E_UNSUPPORTED_FEATURE）。
-// .../crates/参考协议/src/compatibility.rs
+// .../crates/兼容目标协议/src/compatibility.rs
 // :139-145/:198-216 Feature::TargetControl 仅在 control_policy=target（daemon）/
 // target|auto（extension）时要求 1.8 门；:96-104 BorrowConfirmationTimeout 由
 // confirmation_timeout_ms 触发（1.2 门）。
-// .../crates/参考 CLI/src/cli/tab.rs:114-126,217-235
+// .../crates/兼容目标 CLI/src/cli/tab.rs:114-126,217-235
 // --timeout “Maximum time to wait for user confirmation (default 60s)”，
 // IPC 超时 = confirmation_timeout_ms + CANCEL_CLEANUP_TIMEOUT。
 // .../apps/extension/src/cooperation/controller.ts
@@ -33,9 +33,9 @@
 // :1542-1555 context_id 必须属于本会话本 tab（否则 control_context_invalid）；
 // :2120-2135 target 动作要求 context_id 匹配 + 未消费 observation；
 // :1863/:1896 strict 观察/上下文在动作后被消费（单次）。
-// `参考 CLI cooperate --help`（实测）：--context “Control context returned by cooperate
+// `兼容目标 CLI cooperate --help`（实测）：--context “Control context returned by cooperate
 // sync. Required for shared-tab actions”；--policy [auto, strict, target]。
-// `参考 CLI tab borrow --help`（实测）：--timeout 默认 60s；--no-confirm 已废弃
+// `兼容目标 CLI tab borrow --help`（实测）：--timeout 默认 60s；--no-confirm 已废弃
 // “The extension decides whether confirmation is required”。
 //
 // 约定：

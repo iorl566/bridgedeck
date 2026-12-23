@@ -54,7 +54,7 @@ jobs:
             exit 1
           fi
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-          node tools/release-brand-scan.mjs
+          node tools/release-brand-scan.mjs --dist
 
       - name: Dispatch and wait (extension/cli/plugin)
         env:

@@ -47,7 +47,7 @@ export const PARAM_ALIASES = Object.freeze({
 export const LOCAL_ARG_KINDS = Object.freeze({
   path: '本地文件路径（输入或输出），由工具自己读写，不进入协议 RPC 参数',
   cli: '转发给本地 CLI 子命令的参数（MCP 工具内部 spawn CLI，不经过 daemon RPC）',
-  target: 'Playwright 风格的便捷目标写法，工具内部转成协议 ref/selector/stableRef',
+  target: '链式风格的便捷目标写法，工具内部转成协议 ref/selector/stableRef',
   alias: '别名/派生参数，工具内部换算成另一个协议参数（如 duration → durationMs）',
   dispatch: '动作分发参数：工具按取值调用不同的协议方法，见 actions 声明',
   extra: '协议 schema 未声明的扩展字段，按 daemon 向后兼容的额外参数转发',

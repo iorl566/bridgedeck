@@ -1,6 +1,6 @@
 // sdk/index.mjs —— BrowserBridge Node SDK
 //
-// 定位：给 Node/TypeScript 调用方一个 Playwright 风格的薄封装，直接走 daemon 的
+// 定位：给 Node/TypeScript 调用方一个链式风格的薄封装，直接走 daemon 的
 // HTTP /rpc（不经过 CLI 进程），保留错误码、session 与观测/截图能力。
 //
 // 用法：
@@ -365,7 +365,7 @@ export function startDaemon({ home = defaultHome(), timeoutMs = START_TIMEOUT_MS
   })();
 }
 
-/** Playwright 风格的目标参数：'@e1' → ref，其他字符串 → selector。 */
+/** 链式风格的目标参数：'@e1' → ref，其他字符串 → selector。 */
 export function targetParams(target) {
   if (!target) throw new BridgeRpcError('E_BAD_ARG', '缺少 target（@ref 或 CSS selector）');
   if (typeof target === 'object') {
@@ -378,7 +378,7 @@ export function targetParams(target) {
 }
 
 /**
- * 一个浏览器会话（≈ Playwright 的 Page）。所有方法自动带 session。
+ * 一个浏览器会话（≈ 浏览器自动化工具的 Page）。所有方法自动带 session。
  */
 export class Page {
   /** @param {BrowserBridge} bridge @param {{sessionId:string, tabId?:number, windowId?:number, instanceId?:string}} info */
@@ -481,7 +481,7 @@ export class Page {
 }
 
 /**
- * daemon 连接（≈ Playwright 的 Browser）。默认自动拉起 daemon。
+ * daemon 连接（≈ 浏览器自动化工具的 Browser）。默认自动拉起 daemon。
  */
 export class BrowserBridge {
   /**

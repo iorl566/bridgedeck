@@ -30,7 +30,7 @@ jobs:
           node-version: '24'
 
       - name: Release brand scan
-        run: node tools/release-brand-scan.mjs
+        run: node tools/release-brand-scan.mjs --dist
 
       - name: Build extension zip
         run: node tools/build-extension.mjs

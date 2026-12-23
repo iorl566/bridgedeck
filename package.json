@@ -18,6 +18,7 @@
     "startup": "node tools/startup.mjs",
     "e2e": "node tools/e2e.mjs",
     "repo:check": "node tools/repo-clean.mjs --check",
+    "hygiene:check": "node tools/repo-clean.mjs --check && node tools/product-name-check.mjs",
     "test:unit": "node --test tests/unit/*.test.mjs",
     "test:browser": "node --test --test-concurrency=1 tests/browser/*.test.mjs",
     "audit:unused": "node tools/unused-extension-modules.mjs",
@@ -53,6 +54,7 @@
     "bench:vom": "node tools/vom-bench.mjs --check",
     "audit:schema": "node tools/schema-audit.mjs --check",
     "brand:scan": "node tools/release-brand-scan.mjs",
+    "name:check": "node tools/product-name-check.mjs",
     "pack:o200k": "node tools/pack-o200k.mjs",
     "check:o200k": "node tools/pack-o200k.mjs --check"
   },

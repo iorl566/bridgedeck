@@ -1,4 +1,4 @@
-# Reference implementation and study material are excluded from source archives
+# 对照材料与本地工作区不进入源码归档
 # 让 `tools/gen-protocol.mjs --check` 在 CI 里误报 stale。
 extension/src/generated/protocol.js text eol=lf
 cli/embedded-skill.mjs text eol=lf
@@ -9,10 +9,9 @@ sdk/index.mjs text eol=lf
 sdk/index.d.ts text eol=lf
 sdk/python/browser_bridge.py text eol=lf
 
-# Reference implementation and study material are excluded from source archives
+# 对照材料与本地工作区不进入源码归档
 /ref export-ignore
 /reference export-ignore
-/docs/bsk-study export-ignore
 
 # 统一文本换行：避免 Windows 检出 CRLF 导致生成物/门禁逐字节比较在 CI 误报
 * text=auto eol=lf

@@ -93,16 +93,30 @@
   }
 
   /** VOM：表单控件的输入状态（比单纯的 filled/empty 更贴近 AX）。 */
-  /** 富文本空态：忽略 ProseMirror 占位 widget/separator 与纯尾随 br。 */
+  /** 富文本空态：忽略占位 widget / 无源占位图（separator）与纯尾随 br。 */
+  function editorPlaceholderNode(node) {
+    if (!node || node.nodeType !== 1) return false;
+    const tag = String(node.nodeName || '').toUpperCase();
+    if (tag === 'IMG') return !node.getAttribute('src') && !node.getAttribute('alt');
+    if (node.getAttribute && node.getAttribute('contenteditable') === 'false') {
+      return String(node.textContent || '').trim() === '' && !node.querySelector('img[src]');
+    }
+    return false;
+  }
+
   function editableNormalizedText(el) {
     if (!el) return '';
     let clone;
     try { clone = el.cloneNode(true); } catch { return normalizeText(el.textContent || ''); }
-    clone.querySelectorAll && clone.querySelectorAll('.ProseMirror-widget[contenteditable="false"], img.ProseMirror-separator').forEach((node) => node.remove());
+    if (clone.querySelectorAll) {
+      Array.from(clone.querySelectorAll('[contenteditable="false"], img')).forEach((node) => {
+        if (editorPlaceholderNode(node)) node.remove();
+      });
+    }
     if (clone.querySelectorAll) {
       const text = normalizeText(clone.textContent || '');
       if (!text) {
-        const images = Array.from(clone.querySelectorAll('img')).filter((img) => !img.classList.contains('ProseMirror-separator'));
+        const images = Array.from(clone.querySelectorAll('img'));
         if (images.length) return '[image]';
         const brCount = clone.querySelectorAll('br').length;
         return brCount > 1 ? '[breaks]' : '';

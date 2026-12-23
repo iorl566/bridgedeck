@@ -1,4 +1,4 @@
-// tests/unit/record-await.test.mjs —— A8：wire 方法 `record.await`（对齐 BSK tool.record_await）的契约与语义。
+// tests/unit/record-await.test.mjs —— A8：wire 方法 `record.await`（对齐基线 tool.record_await）的契约与语义。
 //
 // 本文件锁定四层事实：
 //   1) schema / method-catalog：方法存在、参数面（timeoutMs + recording）、owner/effect/五维/可证明性；

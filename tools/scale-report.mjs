@@ -48,7 +48,7 @@ export const DEFAULT_LIMITS = Object.freeze({
   minParityPct: 25,
 });
 
-/** 统计时跳过的目录（与旧版完全一致，外加构建产物与参考实现）。 */
+/** 统计时跳过的目录（与旧版完全一致，外加构建产物与基线）。 */
 export const SKIP_DIRS = Object.freeze(['node_modules', '.git', 'dist', 'ref', 'reference', '.ref', '.tmp-bench', '.tmp', '0.4']);
 /** 生成物目录：单文件上限更宽（表随方法数/状态数增长，不是手写膨胀）。 */
 export const GENERATED_DIRS = Object.freeze(['extension/src/generated/']);
@@ -257,7 +257,7 @@ export function evaluateScale({ summary, records = null, limits = null, baseline
 
   const parityPct = merged.referenceLines > 0 ? round((lines / merged.referenceLines) * 100, 1) : 0;
   const targetPct = merged.targetLines > 0 ? round((lines / merged.targetLines) * 100, 1) : 0;
-  push('reference.parity', parityPct >= Number(merged.minParityPct), '参考实现对标 ' + parityPct + '%（下限 ' + merged.minParityPct + '%；参考 ' + formatNumber(merged.referenceLines) + ' 行）');
+  push('reference.parity', parityPct >= Number(merged.minParityPct), '基线体量对标 ' + parityPct + '%（下限 ' + merged.minParityPct + '%；基线 ' + formatNumber(merged.referenceLines) + ' 行）');
 
   return {
     ok: violations.length === 0,
@@ -273,7 +273,7 @@ export function formatReport(result) {
   const lines = [];
   const summary = result.summary || { files: 0, lines: 0, groups: {}, largest: [] };
   lines.push('BridgeDeck 规模：' + formatNumber(summary.files) + ' 文件 / ' + formatNumber(summary.lines) + ' 行');
-  lines.push('  参考实现对标：' + result.parity.parityPct + '%（参考 ' + formatNumber(result.parity.referenceLines) + ' 行）'
+  lines.push('  基线体量对标：' + result.parity.parityPct + '%（基线 ' + formatNumber(result.parity.referenceLines) + ' 行）'
     + '；scale target ' + formatNumber(result.parity.targetLines) + ' 行（' + result.parity.targetPct + '%）');
   lines.push('  分组：');
   for (const [group, count] of Object.entries(summary.groups || {})) {

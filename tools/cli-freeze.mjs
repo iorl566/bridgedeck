@@ -1,14 +1,13 @@
-// tools/cli-freeze.mjs —— CLI 命令面契约冻结（Phase 1 补齐命令面的单一源）。
+// tools/cli-freeze.mjs —— CLI 命令面契约冻结（命令注册表的单一源快照）。
 //
-// 背景：BSK 0.6.0 有 **56 个命令**，而 bridge-rs 只实现了 3 个（status/read/click）。
-// 差距的根不是"包体小"，而是**命令面没实现**。要系统性补齐，先把命令面冻结成机器可读契约，
-// 而不是照着 `cli/main.mjs` 手抄。
+// 目的：把命令面（topic/sub 的 flag/positional/risk/usage）冻结成机器可读契约，
+// 供帮助/文档/测试/发布校验使用，而不是照着 `cli/main.mjs` 手抄。
 //
 // 单一源：`cli/lib/command-specs.mjs`（Node CLI 自己的命令注册表：16 个 topic + 全部 sub 的
 // flag/positional/risk/usage）。冻结后用于：
-//   1. `crates/bb-cli` 生成解析/分派表（不手写 56 份参数表）；
-//   2. `tools/migration/diff-cli-matrix.mjs` 逐命令比对 Node vs Rust；
-//   3. 文档/帮助文本单一来源。
+//   1. 帮助/文档文本单一来源；
+//   2. 发布前命令面漂移校验（`--check`）；
+//   3. 契约快照与 `protocol/cli-commands.json`、`protocol/cli-flags.json` 对齐。
 //
 // 用法：
 //   node tools/cli-freeze.mjs            # 生成 protocol/cli-commands.json

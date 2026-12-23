@@ -17,7 +17,7 @@ __pycache__/
 # 临时分析文件
 .tmp-*
 .tmp/
-# 架构路线（TS/React/WXT）本地产物
+# 旧架构本地产物
 apps/extension/.wxt/
 apps/extension/.output/
 apps/extension/coverage/
@@ -61,9 +61,9 @@ crates/bb-*/target/
 # 门禁步骤日志（gate.mjs 失败证据落盘）
 reports/gate/*.log
 
-# 参考对比包（本地比对用，不入库；体积大且可再下载）
-/bsk-*.zip
-/bsk-*.tar.gz
+# 对照包（本地比对用，不入库；体积大且可再下载；放 .ref/ 下即可忽略）
+/compare-*.zip
+/compare-*.tar.gz
 
 # ============================================================
 # 仓库卫生（对齐 0.6 基线仓库根：只留产品与用户文档）
@@ -71,10 +71,13 @@ reports/gate/*.log
 # ============================================================
 
 # 过程材料：门禁/性能实测、内部分析、阶段报告、UI 改造截图
+# 本地过程材料统一放 docs/analysis/（其下全部忽略）；其余模式用于兜底。
 reports/
 docs/analysis/
 docs/assets/overlay-ui/
-docs/BSK-*.md
+docs/*-ALIGNMENT*.md
+docs/*-PARITY*.md
+docs/*-AUDIT*.md
 docs/MIGRATION*.md
 docs/PHASE[0-9]*-*.md
 docs/RUST-MIGRATION*.md
@@ -88,8 +91,13 @@ docs/MCP-SURFACE.md
 docs/REAL-SITE-REGRESSION.md
 docs/R[0-9]*-REPORT.md
 docs/OVERLAY-UI-REDESIGN.md
-docs/0.4.5-REMAINING-GAPS.md
+docs/*REMAINING-GAPS*.md
 docs/DECISIONS*.md
+docs/R[0-9]*-DECISIONS.md
+docs/*-VS-*.md
+docs/*COMPARISON*.md
+docs/*-STUDY*.md
+protocol/*0.6/
 repo-clean-commands.txt
 
 # 迁移镜像：Node-only 产品（0.4.5）不再使用，本地保留作对照

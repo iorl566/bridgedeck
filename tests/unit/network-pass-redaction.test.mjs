@@ -1,5 +1,5 @@
-// tests/unit/network-pass-redaction.test.mjs —— F19（对齐 BSK 0.7.1 Fixed #19）：
-// 调试网络证据不能漏掉登录表单的 pass 字段（Drupal/Facebook 只写 pass），
+// tests/unit/network-pass-redaction.test.mjs —— F19（对齐 0.7.1 基线 #19）：
+// 调试网络证据不能漏掉登录表单的 pass 字段（部分站点只写 pass），
 // 同时覆盖 current_pass、userPass、db-pass、pass1/password1/new_password2、
 // pass_confirmation 等组合/确认写法；passport、bypass、pass_through 等普通词保留。
 import test from 'node:test';

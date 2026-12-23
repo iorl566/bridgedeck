@@ -1,4 +1,4 @@
-// tests/unit/tab-replace-migration.test.mjs —— 标签生命周期事件（A#11a / A#11b，BSK 0.7 对齐）。
+// tests/unit/tab-replace-migration.test.mjs —— 标签生命周期事件（A#11a / A#11b，0.7 基线对齐）。
 //
 // 直接驱动 daemon/extension-events.js 的 handler（ctx 注入真实 IntentLedger / SessionRunLog /
 // SessionLeases / TabControl / TabReservations），不启动 daemon 进程，覆盖：

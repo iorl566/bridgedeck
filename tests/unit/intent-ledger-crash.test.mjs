@@ -271,7 +271,7 @@ test('文件存储：begin/checkpoint 产生真实 fsync 计数与 snapshot', ()
 test('WAL 写入失败 fail-closed：begin 回滚并拒绝派发，durability.degraded 留证据', () => {
   const storage = createMemoryLedgerStorage({ failAppendAfter: 0 });
   const ledger = new IntentLedger({ storage });
-  // BSK 0.7 对齐：预写失败时不能带着未落账的意图派发动作；begin 抛 E_LEDGER_WAL_IO 并回滚内存条目。
+  // 0.7 基线对齐：预写失败时不能带着未落账的意图派发动作；begin 抛 E_LEDGER_WAL_IO 并回滚内存条目。
   assert.throws(
     () => ledger.begin('click', { ref: '@e1' }, { tabId: 13, sessionId: 's13' }),
     (error) => {

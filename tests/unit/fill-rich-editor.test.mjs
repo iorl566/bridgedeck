@@ -1,4 +1,4 @@
-// B#17 Draft.js 富文本 fill 与 B#20 编辑宿主：value-aware 规划、空值删除、选区替换、页面库命令接线。
+// B#17 自管模型编辑器富文本 fill 与 B#20 编辑宿主：value-aware 规划、空值删除、选区替换、页面库命令接线。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

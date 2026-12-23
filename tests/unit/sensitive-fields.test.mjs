@@ -1,4 +1,4 @@
-// F17（BSK 0.7.1 Fixed #17）：显示密码后的文本输入仍按密码脱敏。
+// F17（0.7.1 对齐 #17）：显示密码后的文本输入仍按密码脱敏。
 // 覆盖三层同口径实现：扩展侧 ESM helper、page-lib 的 10-state-util 分块、record-capture 内容脚本；
 // 以及 DOMSnapshot facts 的 value 遮蔽。纯 Node，不启动浏览器。
 import test from 'node:test';
@@ -195,7 +195,7 @@ test('与 F19 evidence 的 isPasswordFieldName 在共享字段名上一致（pas
   for (const name of shared) {
     assert.equal(sensitiveFieldName(name, ''), isPasswordFieldName(name), 'name=' + name);
   }
-  // F17 按 BSK #17 的“name/id 含 password 子串”：passwordless / mypassword 也当密码字段。
+  // F17 按基线 #17 的“name/id 含 password 子串”：passwordless / mypassword 也当密码字段。
   assert.equal(sensitiveFieldName('passwordless', ''), true);
   assert.equal(sensitiveFieldName('mypassword', ''), true);
 });

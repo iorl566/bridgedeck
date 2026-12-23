@@ -4,7 +4,7 @@
 <div id="fixture">
   <div id="draft" contenteditable="true"><p>hello</p></div>
   <div id="empty" contenteditable="true"></div>
-  <div id="prose" class="ProseMirror" contenteditable="true"><p><span class="ProseMirror-widget" contenteditable="false"></span><img class="ProseMirror-separator"><br></p></div>
+  <div id="prose" class="editor-host" contenteditable="true"><p><span class="placeholder-widget" contenteditable="false"></span><img class="placeholder-separator"><br></p></div>
   <input id="native" value="old">
   <textarea id="ta"></textarea>
 </div>
@@ -61,7 +61,7 @@
   check('empty-insert-verify', !!emptyVerify && emptyVerify.result.matches === true, JSON.stringify(emptyVerify));
   check('empty-insert-input', before.includes('insertText'), JSON.stringify(before));
 
-  // 5) ProseMirror 占位空段落：hadValue=false + caret 可接受（落在占位段落内）
+  // 5) 占位空段落：hadValue=false + caret 可接受（落在占位段落内）
   focus = await call('fill-focus', { selector: '#prose' });
   const prosePrep = focus && focus.result;
   check('prose-focus', !!prosePrep && prosePrep.hadValue === false && prosePrep.caretAccepted === true, JSON.stringify(focus));

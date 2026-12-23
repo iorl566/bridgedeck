@@ -1,6 +1,6 @@
 # 动作可操作性（actionability）
 
-对标 Playwright/Selenium 的动作前检查：在真正点击/填表前，先确认目标**可见、可用、可编辑、能接住指针事件**。
+同类自动化工具常见的动作前检查：在真正点击/填表前，先确认目标**可见、可用、可编辑、能接住指针事件**。
 检查在页面内完成（`extension/injected/page-lib.js`），不额外增加 daemon/扩展 RPC。
 
 ## 什么动作会检查
@@ -8,7 +8,7 @@
 | 方法 | 检查项 |
 | --- | --- |
 | `click` | 连接、可见、启用、命中测试（遮挡/pointer-events/视口） |
-| `hover` | 同上；禁用元素仍可 hover（与 Playwright 一致） |
+| `hover` | 同上；禁用元素仍可 hover（与常见工具一致） |
 | `fill` | 上述 + 只读（`readOnly` / `aria-readonly`） |
 | `press` | 显式给 `ref`/`selector` 时检查连接、可见、启用、命中测试 |
 | `select` | 连接、可见、启用、命中测试 + 自动滚入视口 |
@@ -62,7 +62,7 @@ CDP 派发的鼠标/键盘事件在页面里同样是 `isTrusted=true`。现在�
 - 显式 `--wait-timeout > 0` 且目标是 CSS selector 时，`E_NOT_FOUND` / `E_STALE_REF` 会在超时内重试（约 50ms 间隔），适配 SPA 重渲染、懒加载、列表替换。
 - 未显式给 `--wait-timeout` 时保持快速失败：目标不存在立即返回 `E_NOT_FOUND`，避免拼错 selector 还等 5s。
 - `ref` 目标不重试——ref 失效应重新 `observe`，盲目重试旧引用没有意义。
-- **动作中被替换**：selector 目标在等待/聚焦期间 detach（例如 React 重新渲染替换节点），且同一 selector 已能解析到新节点时，自动重跑一次动作；如果 selector 已不存在则直接失败，不重复等待。
+- **动作中被替换**：selector 目标在等待/聚焦期间 detach（例如前端框架重新渲染替换节点），且同一 selector 已能解析到新节点时，自动重跑一次动作；如果 selector 已不存在则直接失败，不重复等待。
 - 覆盖 `click / fill / press / select / hover`；`drag` 等复合动作仍单次执行。
 
 ## 点击后等待导航
@@ -79,5 +79,5 @@ CDP 派发的鼠标/键盘事件在页面里同样是 `isTrusted=true`。现在�
 
 ## 尚未实现
 
-- **动作失败重试**：Playwright 在动作中途被拦截时会重试；目前只做动作前等待，不做动作后重试。
+- **动作失败重试**：同类工具在动作中途被拦截时会重试；目前只做动作前等待，不做动作后重试。
 - 结构化错误 `data`（reason/target/rect）：目前原因在 message 里，便于模型阅读。

@@ -1,4 +1,4 @@
-// 真实内联浮层的 DOM 组件测试（无 React 副本）。
+// 真实内联浮层的 DOM 组件测试（无前端框架副本）。
 // 直接调用 extension/src/overlay-ui.js 里随扩展发布的渲染函数，
 // 在真实浏览器 DOM 里验证焦点、键盘、计时、深色 token 和按钮行为。
 import {

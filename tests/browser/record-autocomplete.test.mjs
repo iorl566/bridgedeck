@@ -1,4 +1,4 @@
-// tests/browser/record-autocomplete.test.mjs —— F21（BSK 0.7.1 Fixed #21）真实浏览器夹具。
+// tests/browser/record-autocomplete.test.mjs —— F21（0.7.1 对齐 #21）真实浏览器夹具。
 // 真实加载 content/record-capture.js，用真实 DOM 事件覆盖 autocomplete/combobox 选值场景。
 import test from 'node:test';
 import assert from 'node:assert/strict';

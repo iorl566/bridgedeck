@@ -1,7 +1,7 @@
 // tests/unit/release-scale-gate.test.mjs —— 规模门禁（tools/scale-report.mjs）。
 //
 // 覆盖：扫描口径（目录/扩展名过滤）、分组汇总、绝对上限（文件/行/单文件/生成物宽限）、
-// 基线容差、参考实现对标百分比、阈值可配置（inline JSON / 环境变量），以及真实 CLI 的
+// 基线容差、基线体量对标百分比、阈值可配置（inline JSON / 环境变量），以及真实 CLI 的
 // “只报告 exit 0 / --check 超限 exit 1”。
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -42,8 +42,8 @@ function summaryOf(files, lines, largest = []) {
   return { files, lines, groups: { other: lines }, largest };
 }
 
-test('参考实现对标常量与默认阈值自洽', () => {
-  assert.equal(REFERENCE_LINES, 316463, '参考实现代码行基线');
+test('基线体量对标常量与默认阈值自洽', () => {
+  assert.equal(REFERENCE_LINES, 316463, '基线代码行');
   assert.ok(SCALE_TARGET_LINES > 0);
   assert.ok(DEFAULT_LIMITS.maxFiles > 900, '默认文件上限不应低于当前仓库规模');
   assert.ok(DEFAULT_LIMITS.maxLines > 155552, '默认行数上限不应低于当前仓库规模');
@@ -194,7 +194,7 @@ test('formatReport：报告含对标百分比/分组/上限状态；check/报告
   const evaluated = evaluateScale({ summary: summaryOf(10, 1000, [{ file: 'lib/a.mjs', lines: 100, generated: false }]), limits: { ...DEFAULT_LIMITS, minParityPct: 1 }, baseline: { files: 10, lines: 1000 }, referenceLines: 10000 });
   const report = formatReport({ summary: summaryOf(10, 1000, [{ file: 'lib/a.mjs', lines: 100, generated: false }]), parity: evaluated.parity, checks: evaluated.checks, violations: evaluated.violations, ok: evaluated.ok, checkMode: false });
   assert.match(report, /BridgeDeck 规模/);
-  assert.match(report, /参考实现对标/);
+  assert.match(report, /基线体量对标/);
   assert.match(report, /SCALE REPORT/);
   const gate = formatReport({ summary: summaryOf(10, 1000, []), parity: evaluated.parity, checks: evaluated.checks, violations: [], ok: true, checkMode: true });
   assert.match(gate, /SCALE GATE PASS/);
@@ -228,7 +228,7 @@ test('真实 CLI：默认只报告 exit 0；--update-baseline 后 --check 通过
     assert.ok(result.summary.lines > 100000, '真实仓库行数应 > 100000');
     assert.equal(result.checkMode, false);
     assert.ok(result.parity.referenceLines >= 300000);
-    // 对标百分比是相对参考实现的体量比：>100% 表示已超过对照体量，仍属合理区间
+    // 对标百分比是相对基线的体量比：>100% 表示已超过对照体量，仍属合理区间
     // （上限留出裕量，避免把“超过对标”误判为坏数据；下限防止真实行数读空）。
     assert.ok(result.parity.parityPct > 20 && result.parity.parityPct < 150, '对标百分比应在合理区间：' + result.parity.parityPct);
     assert.ok(result.summary.groups.extension > 10000);

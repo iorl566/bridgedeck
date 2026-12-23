@@ -1,6 +1,6 @@
 # 仓库结构（GitHub 只放产品与用户文档）
 
-> 目标：仓库根与 0.6 基线一样干净——打开只看到产品目录、测试、工具链和用户文档；过程材料、迁移镜像、实测产物留在本地磁盘，不入库。
+> 目标：仓库根干净——打开只看到产品目录、测试、工具链和用户文档；过程材料、迁移镜像、实测产物留在本地磁盘，不入库；仓库文本不出现参考/对照实现名称与第三方产品名称。
 
 ## 根目录
 
@@ -26,36 +26,42 @@ AGENT_INSTALL.md / install*.{sh,ps1} / uninstall*.{sh,ps1} / LICENSE / README.md
 
 ## 明确不入库（保留本地磁盘）
 
-`node tools/repo-clean.mjs --list` 可随时列出仍被 Git 跟踪的条目。规则见 `.gitignore` 末尾「仓库卫生」段：
+`node tools/repo-clean.mjs --list` 可随时列出仍被 Git 跟踪的条目。规则见 `.gitignore` 末尾「仓库卫生」段与 `tools/repo-clean.mjs`：
 
 | 类别 | 路径 | 原因 |
 | --- | --- | --- |
 | 实测产物 | `reports/` | 门禁/性能/soak 的机器可读结果，可本地重跑 |
-| 内部材料 | `docs/analysis/`、阶段/迁移/soak/性能类报告等 | 完整清单见 `.gitignore` 的「仓库卫生」段；均为过程记录，不是用户文档 |
-| 迁移镜像 | `apps/`、`crates/`、`packages/`、`Cargo.*`、`pnpm-lock.yaml`、`rust-*.toml`、`.cargo/`、`ci/rust/`、`tools/migration/`、`rust-ci.yml` | 0.4 基线的 TS/Rust 遗留栈；0.4.5 产品为 Node-only |
-| 设计过程图 | `docs/assets/overlay-ui/`、`docs/OVERLAY-UI-REDESIGN.md` | 改造过程材料 |
+| 内部材料 | `docs/analysis/`（以及阶段/迁移/soak/性能/对齐/决策类报告） | 过程记录，不是用户文档；统一放 `docs/analysis/`（其下全部忽略） |
+| 协议快照 | `protocol/*0.6/` | 内部迁移快照/元数据，不随产品发布 |
+| 迁移镜像 | `apps/`、`crates/`、`packages/`、`Cargo.*`、`pnpm-lock.yaml`、`rust-*.toml`、`.cargo/`、`ci/rust/`、`tools/migration/`、`rust-ci.yml`、旧 Rust 打包工具 | 0.4 基线的遗留栈；0.4.5 产品为 Node-only |
+| 设计过程图/未引用图 | `docs/assets/` 中未被 README/安装页/文档引用的图片 | 过程材料；`docs/assets` 只保留实际引用的 4 个文件（见 `repo-clean` 的 `DOC_ASSET_ALLOWLIST`） |
 | 临时产物 | `.tmp*`、`*.log`、`ref/`、`.ref/`、`target/`、`.toolchains/`、`dist/`、`node_modules/`（`vendor/quickjs/node_modules/@jitl` 例外，属运行时） | 本地临时/依赖 |
+
+## 校验（CI 与本地一致）
+
+```bash
+node tools/repo-clean.mjs --check      # 有应移除文件即失败
+node tools/repo-clean.mjs --simulate   # 模拟清理后剩余命中（应为 0）
+node tools/product-name-check.mjs      # 全部跟踪文本文件：参考/对照实现名称 + 第三方产品名称
+node tools/check-vendor-leak.mjs       # 全部跟踪文本文件：参考/对照实现名称
+node tools/release-brand-scan.mjs      # 跟踪文本；加 --dist 时额外扫描 dist 下已构建发布包
+npm run repo:check
+```
+
+`product-name-check` / `check-vendor-leak` / `release-brand-scan` 共用 `tools/lib/brand-tokens.mjs`（base64 词表）与 `tools/lib/brand-scan.mjs`；扫描范围为 git 跟踪的文本文件（跳过 `vendor/` 运行时；第三方产品名组跳过 `translation/` 多语言词条）。命名类门禁已接入 `.github/workflows/quality.yml`。
 
 ## 一次性清理（Git 已跟踪的旧文件）
 
-Git 的 `.gitignore` 不会自动取消已跟踪文件。仓库里由旧提交带入的过程材料/迁移镜像共 **624 个**，需要执行一次 `git rm --cached`（保留磁盘文件）：
+Git 的 `.gitignore` 不会自动取消已跟踪文件。仓库里由旧提交带入的过程材料/迁移镜像/未引用资产共 **624+ 个**，需要执行一次 `git rm --cached`（保留磁盘文件）：
 
 ```bash
 # 在装有 git 的机器上、仓库根执行
 git rm -r --cached --quiet -- <按 repo-clean-commands.txt 复制>
-git add .gitignore tools/repo-clean.mjs docs/repo-layout.md package.json README.md
+git add -A
 git commit -m "chore: 仓库卫生：过程材料与迁移镜像不入库"
 git push
 ```
 
 `node tools/repo-clean.mjs --apply` 在有 git 时会直接执行上面的移除；没有 git 时会生成 `repo-clean-commands.txt`（已 gitignore）。
 
-## 校验
-
-```bash
-node tools/repo-clean.mjs --check     # 有应移除文件即失败
-node tools/repo-clean.mjs --simulate  # 模拟清理后剩余命中（应为 0）
-npm run repo:check                    # 同上，接入本地门禁
-```
-
-清理完成后：跟踪文件约 **1,900**（清理前 2,479，移除 624），根目录只剩产品目录与用户文档，形态与 0.6 基线一致。
+清理完成后：跟踪文件 **1962**，根目录只剩产品目录与用户文档；内部过程材料统一放本地 `docs/analysis/`。

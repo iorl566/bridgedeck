@@ -70,7 +70,7 @@ function stepEvidence(steps, vias) {
  * - 空值 + 本就有值：只清空、不 insert（富文本走 editor-delete，原生走 native-clear）；
  * - 空值 + 本就为空：什么都不做（不再对空编辑器做无意义清空）；
  * - 富文本非空覆盖：先用选区整段选中（editor-select），交给 insertText 替换，
- *   不再用 Ctrl+A（Draft.js 等自管模型编辑器要靠 beforeinput 收到替换）；
+ *   不再用 Ctrl+A 清空（自管模型编辑器要靠 beforeinput 收到替换）；
  * - 富文本追加（--no-clear）：focus→insert，caret 由 fill-focus 放到末尾；
  * 不传 `value` 时保持 0.6 既有语义（旧调用方/夹具不受影响）。
  */
@@ -200,7 +200,7 @@ export function planFillSteps(facts = {}) {
           step_evidence: stepEvidence(['focus', 'insert'], ['element-focus', 'cdp-insertText']),
         };
       }
-      // 非空替换：不删节点、不 Ctrl+A，整段选中后 insertText 覆盖（Draft.js 等编辑器收到 beforeinput）。
+      // 非空替换：不删节点、不用 Ctrl+A，整段选中后 insertText 覆盖（自管模型编辑器靠 beforeinput 收到替换）。
       return {
         strategy: 'fast',
         steps: ['focus', 'clear', 'insert'],

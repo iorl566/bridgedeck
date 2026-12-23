@@ -1,7 +1,7 @@
 """BrowserBridge Python SDK
 
 与 Node SDK 对齐的薄封装：直接调用本地 daemon 的 HTTP /rpc，保留协议错误码与
-session 语义。API 形状尽量接近 Playwright 的 ``browser.new_page()`` / ``page.*``。
+session 语义。API 形状尽量接近浏览器自动化工具的 ``browser.new_page()`` / ``page.*``。
 
 用法::
 
@@ -3146,7 +3146,7 @@ def target_params(target: Union[str, Dict[str, Any]]) -> Dict[str, str]:
 
 
 class Page:
-    """一个浏览器会话（≈ Playwright 的 Page）。所有方法自动带 session。"""
+    """一个浏览器会话（≈ 浏览器自动化工具的 Page）。所有方法自动带 session。"""
 
     def __init__(self, bridge: "BrowserBridge", info: Dict[str, Any]):
         self.bridge = bridge
@@ -3249,7 +3249,7 @@ class Page:
 
 
 class BrowserBridge:
-    """daemon 连接（≈ Playwright 的 Browser）。"""
+    """daemon 连接（≈ 浏览器自动化工具的 Browser）。"""
 
     def __init__(
         self,

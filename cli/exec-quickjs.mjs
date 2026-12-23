@@ -2,7 +2,7 @@
 //
 // 契约（与 vm 沙箱不同，必须写在这里避免踩坑）：
 // - QuickJS 侧 page/locator 是**同步** API：host 调用是 asyncified 的，会在 WASM 栈上
-//    挂起/恢复并同步返回结果，所以脚本里**不要写 await**（需要 await/Playwright 风格用默认 vm）。
+//    挂起/恢复并同步返回结果，所以脚本里**不要写 await**（需要 await/同类工具风格用默认 vm）。
 // - host 回调内部可以 await 真正的异步 RPC；这是 asyncify 的标准用法。
 // - 之前“QuickJS locator 触发 WASM 断言”的根因是旧的“async 用户脚本 + 手写
 //    getPromiseState/executePendingJobs 轮询”驱动方式：该 vendored 0.32.0 asyncify 构建在

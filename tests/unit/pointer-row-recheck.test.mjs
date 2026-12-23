@@ -1,4 +1,4 @@
-// F23（BSK 0.7.1）：虚拟列表滚动后二次校验。
+// F23（0.7.1 基线）：虚拟列表滚动后二次校验。
 // 覆盖三层：
 // 1) 纯函数 compareRowIdentity：同一条记录滚进视口（transform/scrollTop/recycled 变化）不算换行；
 //    槽位换成另一条记录（rowKey/rowText/index 变化）必须拒绝；

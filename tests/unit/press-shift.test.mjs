@@ -1,5 +1,5 @@
 // B#21 press Shift+a / Shift+1 / Shift+;：输出 Shift 后字符且保持同一物理键；
-// 组合键解析、修饰键合并、回包 key/code/modifiers 与合成 press 同口径（BSK 0.7）。
+// 组合键解析、修饰键合并、回包 key/code/modifiers 与合成 press 同口径（0.7 基线）。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

@@ -1,12 +1,12 @@
-// tests/browser/record-autocomplete.fixtures.js —— F21（BSK 0.7.1 Fixed #21）录制场景表。
+// tests/browser/record-autocomplete.fixtures.js —— F21（0.7.1 对齐 #21）录制场景表。
 //
 // 同一份场景同时供：
 // - tests/unit/record-autocomplete.test.mjs（纯 Node 假 DOM / 事件 stub，覆盖 content 与注入式 recorder）
 // - tests/browser/record-autocomplete.js（真实 Chromium DOM 夹具，覆盖 content recorder）
-// 场景对齐 BSK `record-capture.browser.test.ts` 的 “autocomplete option recording in Chrome”。
+// 场景覆盖 autocomplete 选项录制（Chrome）。
 //
 // 约定：`expected` 是录制出的原始步骤（fill 带 commit；click 带目标名）顺序；trace-v3 目前会把
-// 非 enter 的 commit 归一成 blur（lib/trace-v3.mjs 不在本任务 ownership，见实现报告）。
+// trace 导出保留 fill 的 commit（blur / enter / suggestion）。
 
 /** 城市输入框 + role=listbox 选项列表 + Search 按钮。 */
 const cityList = (attrs) =>
@@ -425,7 +425,7 @@ export function recordedSteps(events) {
 
 /**
  * 期望步骤 → trace-v3 步骤：只比较 op + 值/目标名。
- * trace-v3 当前把 commit 归一成 enter/blur（lib/trace-v3.mjs 不在本次 ownership，见实现报告），
+ * trace-v3 保留 fill 的 commit（blur / enter / suggestion），
  * 因此 commit 由原始事件/recordStep 的断言锁定，trace 侧不锁 commit，避免 lead 后续放开 suggestion 时误报。
  */
 export function traceStepsFromExpected(expected) {

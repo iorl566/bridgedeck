@@ -67,7 +67,7 @@ DSH 不需要命令文件：插件会通过 skills 服务注册内嵌技能，�
 | 你想完成的事 | BridgeDeck 如何帮忙 |
 | --- | --- |
 | **用已有账号，做网站任务** | 复用浏览器登录态，读取文档、搜索内部网站，完成需要登录的网页流程。 |
-| **一句指令，落实到操作** | VOM/AX 引用、点击、填写、选择、拖拽、滚轮、上传下载、可信输入；截取可见区域或整页。[能力矩阵](docs/FUNCTION-MATRIX.md) |
+| **一句指令，落实到操作** | VOM/AX 引用、点击、填写、选择、拖拽、滚轮、上传下载、可信输入；截取可见区域或整页。 |
 | **Agent 操作，你来掌控** | 共享控制、人工输入检测、暂停/交回、借用标签页确认；任务在独立窗口里可见运行。[接管浮层](#浏览器控制与隐私) |
 | **网页表格，导出即用** | 表格/列表提取为 JSON/CSV，保留列名、页面/iframe 来源、合并单元格与覆盖范围。[结构化提取](docs/architecture.md) |
 | **操作出错，找到线索** | 关联操作、请求、响应正文、控制台与页面变化，检查性能与疑似重复请求，用规则或重放验证。[网站调试](docs/website-debugging.md) |
@@ -161,9 +161,6 @@ node tools/build-extension.mjs          # -> dist/BridgeDeck-extension-<version>
 node tools/verify-extension-package.mjs # 解压 + 加载/引用校验
 ```
 
-`apps/extension`（TypeScript/WXT 架构轨道）另有自己的构建产物，用于架构验证与 E2E 对照，
-**不作为发布包**。
-
 ## 第一个任务
 
 装好并显示"已连接"后，对 Agent 说：
@@ -234,7 +231,7 @@ BridgeDeck 没有必须使用的云服务，也不收集产品遥测。扩展不
 - **网站调试**：`bridge debug start` → `debug requests` → `debug archive --output debug.json`。[网站调试](docs/website-debugging.md)
 - **Trace 可视化**：`bridge record export --out trace` → `bridge trace view trace/trace.json`。[Trace Viewer](docs/trace-viewer.md)
 - **MCP / 插件**：`node mcp/server.mjs`、`dsh-plugin/`。[MCP](docs/mcp.md)
-- **Node/Python SDK**：`import { connect } from 'browser-bridge/sdk'` / `from browser_bridge import connect`，Playwright 风格的 `newPage()` / `page.click()`。[SDK](docs/sdk.md)
+- **Node/Python SDK**：`import { connect } from 'browser-bridge/sdk'` / `from browser_bridge import connect`，链式风格的 `newPage()` / `page.click()`。[SDK](docs/sdk.md)
 
 ## 命令索引
 
@@ -338,7 +335,7 @@ extension/      MV3 扩展（src/ 为逐模块镜像）
 lib/            共享库
 mcp/            MCP server
 protocol/       协议清单与冻结产物
-sdk/            Node SDK（Playwright 风格薄封装）
+sdk/            Node SDK（链式薄封装）
 dsh-plugin/     DSH 宿主插件
 skill/          内嵌 Agent 技能
 translation/    多语言文案

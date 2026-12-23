@@ -1,7 +1,7 @@
-// tests/browser/record-autocomplete.js —— F21（BSK 0.7.1 Fixed #21）真实 Chromium DOM 夹具。
+// tests/browser/record-autocomplete.js —— F21（0.7.1 对齐 #21）真实 Chromium DOM 夹具。
 //
 // 真实加载 extension/content/record-capture.js，用真实 DOM 事件（focusin/click/mousedown/
-// keydown/change/focusout）重放 BSK 的 autocomplete/combobox 场景；录制事件再交给
+// keydown/change/focusout）重放基线的 autocomplete/combobox 场景；录制事件再交给
 // lib/trace-v3.mjs（record export 的消费方）验证 fill/click 步骤顺序与值。
 import {
   RECORD_AUTOCOMPLETE_SCENARIOS,

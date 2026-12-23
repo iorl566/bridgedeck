@@ -1,4 +1,4 @@
-// F17（BSK 0.7.1 Fixed #17）真实 DOM 夹具：页面点“显示密码”切到 type=text 后，
+// F17（0.7.1 对齐 #17）真实 DOM 夹具：页面点“显示密码”切到 type=text 后，
 // observe nodes.value / read / extract 仍输出 ********；name/id 启发式与敏感 autocomplete 命中，
 // passport/bypass/email 不误伤。依赖已构建的 extension/injected/page-lib.js（先运行 node tools/build-page-lib.mjs）。
 import test from 'node:test';

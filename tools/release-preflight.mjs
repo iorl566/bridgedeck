@@ -567,6 +567,8 @@ export function runExternalGates({ root = ROOT } = {}) {
     gates.push(runChild(name, args));
   };
   add('vendor-leak', [path.join(root, 'tools', 'check-vendor-leak.mjs')]);
+  add('product-name', [path.join(root, 'tools', 'product-name-check.mjs')]);
+  add('repo-clean', [path.join(root, 'tools', 'repo-clean.mjs'), '--check']);
   add('source-guard', [path.join(root, 'tools', 'source-guard.mjs')]);
   for (const file of ['architecture-guards.test.mjs', 'performance-budgets.test.mjs', 'fault-injection.test.mjs', 'method-catalog.test.mjs']) {
     add('quality:' + file, ['--test', path.join(root, 'tests', 'unit', file)]);
@@ -631,7 +633,7 @@ export function formatPreflight(result) {
 /** 主流程（返回退出码，便于测试调用）。 */
 export async function main(argv = [], io = {}) {
   {
-    const brand = spawnSync(process.execPath, [BRAND_SCAN], { cwd: ROOT, encoding: 'utf8' });
+    const brand = spawnSync(process.execPath, [BRAND_SCAN, '--dist'], { cwd: ROOT, encoding: 'utf8' });
     if (brand.status !== 0) {
       console.error((brand.stdout || '') + (brand.stderr || ''));
       console.error('BLOCKER: 发布范围存在品牌字眼');

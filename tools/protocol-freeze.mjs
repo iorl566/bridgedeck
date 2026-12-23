@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// tools/protocol-freeze.mjs —— Phase 0 / WP0.2 契约冻结生成器与漂移门禁。
+// tools/protocol-freeze.mjs —— 协议契约冻结生成器与漂移门禁。
 //
 // 依赖方向（单向，不得反向）：
 //   lib/method-catalog.mjs / mcp/tool-methods.mjs / lib/error-codes.mjs
@@ -291,49 +291,8 @@ const featuresPayload = {
 // ---------------------------------------------------------------------------
 // 4. 文档漂移登记：文档说法 vs 本次实测值（实测值全部来自单一源，不手写）
 // ---------------------------------------------------------------------------
-const driftEntries = [
-  {
-    id: 'drift-01-method-count-172',
-    doc: 'docs/RUST-MIGRATION-PLAN.md',
-    locator: 'L103, L277',
-    claim: '172 方法（原文：“冻结 protocol/ schema 与 172 方法/95 工具映射”）',
-    measured: `methods=${methodNames.length}（METHOD_COUNT=${methodCount}，METHOD_NAMES=${catalog.METHOD_NAMES.length}，CATALOG_BY_METHOD=${Object.keys(catalog.CATALOG_BY_METHOD).length}）`,
-    verdict: 'documented-stale',
-    remediation:
-      '契约以 lib/method-catalog.mjs 实测 165 为唯一口径；172 疑为含 alias/legacy 的旧口径，不得用于冻结。docs/RUST-MIGRATION-PLAN.md 由 lead 修订，WP0.2 对该文档只读。',
-  },
-  {
-    id: 'drift-02-wire-version-1.9',
-    doc: 'docs/BSK-0.6-ALIGNMENT.md',
-    locator: 'L28',
-    claim:
-      '“BridgeDeck 当前 wire version 为 1.9”（并据此认为直接 bump 到 2.0 是破坏性变更）',
-    measured: `PROTOCOL_CURRENT=${catalog.PROTOCOL_CURRENT}，MIN_COMPATIBLE_PROTOCOL=${catalog.MIN_COMPATIBLE_PROTOCOL}，PROTOCOL_BASELINE=${catalog.PROTOCOL_BASELINE}`,
-    verdict: 'documented-stale',
-    remediation:
-      '兼容矩阵按 2.0 重算；1.9 只是兼容基线（PROTOCOL_BASELINE），不是当前 wire version。BSK-0.6-ALIGNMENT §协议 2.0 的“未 bump”结论作废，文档由 lead 修订。',
-  },
-  {
-    id: 'drift-03-error-codes-158',
-    doc: 'crates/bridge-cli/README.md',
-    locator: 'L14, L77, L106, L107',
-    claim: '158 码 + 48 条恢复建议',
-    measured: `ERROR_CODE_LIST=${errorCodeList.length}，ERROR_CODE_ALIASES=${aliasNames.length}，ERROR_RECOVERY=${recoveryCount}`,
-    verdict: 'documented-stale',
-    remediation:
-      'crates/bridge-cli/src/generated/error_codes.rs 为旧快照，需按本契约重新生成；README 应改为 161 码 + 27 alias + 51 条恢复建议。该 crate 在 Phase 0 只读，本 WP 只登记漂移、不修改。',
-  },
-  {
-    id: 'drift-04-feature-floors-9',
-    doc: 'crates/bridge-cli/README.md',
-    locator: 'L78, L106, L108',
-    claim: '9 feature floor（原文：“9 floors”“9 个 feature floor”）',
-    measured: `FEATURE_NAMES=${featureNames.length}，FEATURE_FLOORS=${Object.keys(featureFloors || {}).length}，METHOD_FEATURE_FLOOR=${Object.keys(methodFeatureFloor || {}).length}`,
-    verdict: 'documented-stale',
-    remediation:
-      'feature floor 以 FEATURE_NAMES/FEATURE_FLOORS 实测 15 为准（其中 6 个为 0.5.0 兼容对齐门）；README 的 9 floors 需更新。',
-  },
-];
+// 历史内部文档漂移登记已随内部文档移出仓库；契约以单一源实测为唯一口径，不再登记外部文档。
+const driftEntries = [];
 driftEntries.sort((a, b) => compareStrings(a.id, b.id));
 
 // ---------------------------------------------------------------------------

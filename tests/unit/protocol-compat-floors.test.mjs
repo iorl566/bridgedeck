@@ -2,7 +2,7 @@
 //
 // 证明三件事（都是机械可复核的）：
 //   1) 6 个门在单一目录里存在，floor=1.9，且带 基线侧原始 floor/operation 证据；
-//   2) 触发面与 参考实现的 FeatureWhen 同形（Present/True/Equals/ControlPolicy/Always）；
+//   2) 触发面与对照基线的 FeatureWhen 同形（Present/True/Equals/ControlPolicy/Always）；
 //   3) 协议闸门在三处一致：1.8 legacy 拒绝（E_PROTOCOL_UNSUPPORTED，data.feature 精确）、
 //      1.9 基线 / 2.0 当前放行、降级声明与生成物/文档都来自同一份目录。
 import test from 'node:test';

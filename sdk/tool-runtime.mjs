@@ -1,6 +1,6 @@
 // sdk/tool-runtime.mjs —— 把 MCP 的 92 个工具真正接到 Node SDK 的连接上。
 //
-// 目标（W4-A 第 4 项）：SDK 不再只有 Playwright 风格的高频动作，而是完整覆盖 MCP 工具面：
+// 目标（W4-A 第 4 项）：SDK 不再只有链式风格的高频动作，而是完整覆盖 MCP 工具面：
 //   const bb = await connect();
 //   const spec = bb.toolSpec('browser_observe');
 //   const observation = await bb.callTool('browser_observe', { max_tokens: 800 });

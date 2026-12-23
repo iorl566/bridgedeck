@@ -1,4 +1,4 @@
-// ProseMirror 空编辑器：占位 widget/separator/单个尾随 br 归一化为空；段落内 caret 接受（site S7 / global A11）。
+// 占位空编辑器：占位 widget/占位图/单个尾随 br 归一化为空；段落内 caret 接受（site S7 / global A11）。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -11,10 +11,10 @@ function pickBlock(blockName, returnExpression) {
   return new Function(block[1] + '\nreturn ' + returnExpression + ';')();
 }
 
-const { editorEmptyFacts } = pickBlock('prosemirror-empty', '{ editorEmptyFacts }');
-const { caretAcceptedFacts } = pickBlock('prosemirror-caret', '{ caretAcceptedFacts }');
+const { editorEmptyFacts } = pickBlock('editor-empty', '{ editorEmptyFacts }');
+const { caretAcceptedFacts } = pickBlock('editor-caret', '{ caretAcceptedFacts }');
 
-test('富文本空态：占位 widget/separator 归一化为空，容忍单个尾随 br', () => {
+test('富文本空态：占位 widget/占位图 归一化为空，容忍单个尾随 br', () => {
   const decorated = editorEmptyFacts({ text: '', images: 0, breaks: 1, decorated: true });
   assert.deepEqual(decorated, { empty: true, decorated: true, reason: 'editor-empty-decorated' });
   assert.equal(editorEmptyFacts({ text: '', images: 0, breaks: 1 }).empty, true);
@@ -32,7 +32,7 @@ test('非空文本 / 真实图片 / 多个 br 仍拒绝为空', () => {
   assert.equal(editorEmptyFacts({ text: '', images: 0, breaks: 1, decorated: true }).empty, true);
 });
 
-test('段落内 ProseMirror 归一化 caret 接受', () => {
+test('段落内占位段落归一化 caret 接受', () => {
   const textNode = { nodeType: 3 };
   const paragraph = { nodeType: 1, firstChild: textNode, contains: (node) => node === textNode };
   const editor = { nodeType: 1, firstChild: paragraph, contains: (node) => node === editor || node === paragraph || node === textNode };
@@ -43,9 +43,9 @@ test('段落内 ProseMirror 归一化 caret 接受', () => {
   );
   // 空段落本身作为 anchorNode（collapse 到段落末尾）也可接受。
   assert.equal(caretAcceptedFacts(decoratedEmpty, { isCollapsed: true, anchorNode: paragraph }, editor).accepted, true);
-  // caret 落在编辑器根（占位段落之外）不是 ProseMirror 能接受的落点。
+  // caret 落在编辑器根（占位段落之外）不是占位段落能接受的落点。
   assert.equal(caretAcceptedFacts(decoratedEmpty, { isCollapsed: true, anchorNode: editor }, editor).reason, 'caret-outside-paragraph');
-  // 非 ProseMirror 空编辑器只要求 caret 在编辑器内。
+  // 非占位段落空编辑器只要求 caret 在编辑器内。
   const plainEmpty = editorEmptyFacts({ text: '', images: 0, breaks: 0, decorated: false });
   assert.equal(caretAcceptedFacts(plainEmpty, { isCollapsed: true, anchorNode: editor }, editor).accepted, true);
 });
@@ -76,7 +76,9 @@ test('fill-focus 的清空决策与 fill-verify 读回共用同一空态归一�
   const verify = source.slice(source.indexOf('function fillVerify'), source.indexOf('function assertRowAnchor'));
   assert.match(verify, /const emptyState = el \? fillEmptyStateOf\(el\) : null/);
   assert.match(verify, /editorEmpty: emptyState\.empty === true/);
-  // 归一化选择器与 30-resolve 的 editableNormalizedText 保持一致。
-  assert.match(source, /\.ProseMirror-widget\[contenteditable="false"\]/);
-  assert.match(source, /img\.ProseMirror-separator/);
+  // 归一化与 30-resolve 的 editableNormalizedText 共用同一套占位判定，不依赖具体编辑器类名。
+  assert.match(source, /function editorPlaceholderNode\(/);
+  assert.match(source, /querySelectorAll\('\[contenteditable="false"\], img'\)/);
+  assert.match(source, /function decoratedEditorParagraphOf\(/);
+  assert.doesNotMatch(source, new RegExp(['Prose', 'Mirror'].join('')));
 });

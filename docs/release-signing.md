@@ -31,7 +31,7 @@ node tools/verify-extension-package.mjs
 node tools/build-cli-bundle.mjs
 node tools/build-setup-exe.mjs
 tar.exe -a -cf dist/BridgeDeck-dsh-plugin-0.3.1.zip dsh-plugin
-node tools/release-brand-scan.mjs
+node tools/release-brand-scan.mjs --dist
 node tools/release.mjs --sign-ed25519 <私钥 PEM> [--public-key <生产公钥>]
 node tools/release-preflight.mjs
 node tools/release.mjs --check --public-key dist/release-public.pem
@@ -39,7 +39,7 @@ node tools/release.mjs --check --public-key dist/release-public.pem
 
 要求：
 
-- `release-brand-scan` **必须 PASS**（源码 + 已构建压缩包均无对标品牌字眼）；
+- `release-brand-scan --dist` **必须 PASS**（源码 + 已构建压缩包均无参考/第三方品牌字眼）；
 - `release-preflight` **必须 PASS**（版本四方一致、制品字节/哈希、SHA256SUMS、签名、体积上限、协议/错误码/生成物一致）；
 - `release.json` 的 `signature.keyId` 必须等于客户端内置生产 keyId；
 - 发布前不得再改版本号或重新打包，否则哈希/签名失效。

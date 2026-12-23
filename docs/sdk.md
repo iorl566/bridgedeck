@@ -1,12 +1,12 @@
 # Node / Python SDK
 
 SDK 是 daemon 的薄封装：直接走本地 `/rpc`，不经过 CLI 进程，保留协议错误码与 session 语义。
-Node 与 Python 两套 API 形状一致，都对齐 Playwright 的 `browser.newPage()` / `page.*`。
+Node 与 Python 两套 API 形状一致，都对齐常见浏览器自动化工具的 `browser.newPage()` / `page.*`。
 
 ## Node
 
 `browser-bridge/sdk` 是 daemon 的 Node/TypeScript 薄封装：直接走本地 `/rpc`，不经过 CLI 进程，
-保留协议错误码与 session 语义。API 形状对齐 Playwright 的 `browser.newPage()` / `page.*`。
+保留协议错误码与 session 语义。API 形状对齐常见浏览器自动化工具的 `browser.newPage()` / `page.*`。
 
 ## 快速开始
 

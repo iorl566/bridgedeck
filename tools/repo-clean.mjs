@@ -1,4 +1,4 @@
-// tools/repo-clean.mjs —— GitHub 仓库卫生检查（对齐 0.6 基线仓库根形态：只留产品与用户文档）。
+// tools/repo-clean.mjs —— GitHub 仓库卫生检查（仓库根只留产品与用户文档）。
 // 用法：
 //   node tools/repo-clean.mjs             # 摘要
 //   node tools/repo-clean.mjs --check     # 有应移除的文件即失败（可接 CI）
@@ -38,7 +38,9 @@ export function readGitIndex(root = ROOT) {
 }
 
 const DOC_INTERNAL = [
-  /^docs\/BSK-.*\.md$/,
+  /^docs\/.*-ALIGNMENT.*\.md$/,
+  /^docs\/.*-PARITY.*\.md$/,
+  /^docs\/.*-AUDIT.*\.md$/,
   /^docs\/MIGRATION.*\.md$/,
   /^docs\/PHASE\d.*\.md$/,
   /^docs\/RUST-MIGRATION.*\.md$/,
@@ -52,9 +54,21 @@ const DOC_INTERNAL = [
   /^docs\/REAL-SITE-REGRESSION\.md$/,
   /^docs\/R\d+-REPORT\.md$/,
   /^docs\/OVERLAY-UI-REDESIGN\.md$/,
-  /^docs\/0\.4\.5-REMAINING-GAPS\.md$/,
+  /^docs\/.*REMAINING-GAPS.*\.md$/,
   /^docs\/DECISIONS.*\.md$/,
+  /^docs\/R\d+-DECISIONS\.md$/,
+  /^docs\/.*-VS-.*\.md$/i,
+  /^docs\/.*COMPARISON.*\.md$/i,
+  /^docs\/.*-STUDY.*\.md$/i,
 ];
+
+// docs/assets 只保留 README / 安装页 / 文档实际引用的图；过程截图与第三方站点截图不入库。
+const DOC_ASSET_ALLOWLIST = new Set([
+  'docs/assets/readme-banner.png',
+  'docs/assets/demo.gif',
+  'docs/assets/bridge-icon.png',
+  'docs/assets/trace-viewer.png',
+]);
 
 /** 仓库卫生规则：命中的被跟踪路径应当从 Git 移除（保留磁盘文件）。分两档，便于分步清理。 */
 export const JUNK_RULES = [
@@ -63,6 +77,8 @@ export const JUNK_RULES = [
   { id: 'analysis', tier: 'internal', test: (p) => /^docs\/analysis\//.test(p), why: '内部分析材料' },
   { id: 'design-assets', tier: 'internal', test: (p) => /^docs\/assets\/overlay-ui\//.test(p), why: 'UI 改造过程截图' },
   { id: 'doc-internal', tier: 'internal', test: (p) => DOC_INTERNAL.some((re) => re.test(p)), why: '阶段/迁移/对比报告' },
+  { id: 'protocol-snapshot', tier: 'internal', test: (p) => /^protocol\/[^/]*0\.6\//.test(p), why: '内部协议快照/迁移元数据' },
+  { id: 'doc-assets', tier: 'internal', test: (p) => /^docs\/assets\//.test(p) && !DOC_ASSET_ALLOWLIST.has(p), why: '未引用/过程截图（只保留实际引用的图）' },
   // —— 迁移镜像与 Rust/TS 遗留栈（Tier 2）——
   { id: 'legacy-apps', tier: 'legacy', test: (p) => /^apps\//.test(p), why: '0.4 基线 TS 扩展遗留栈' },
   { id: 'legacy-crates', tier: 'legacy', test: (p) => /^crates\//.test(p), why: '0.4 基线 Rust 遗留栈' },
@@ -71,9 +87,10 @@ export const JUNK_RULES = [
   { id: 'legacy-pnpm', tier: 'legacy', test: (p) => /^pnpm-lock\.yaml$/.test(p), why: 'TS 工作区锁文件' },
   { id: 'legacy-ci', tier: 'legacy', test: (p) => /^ci\/rust\//.test(p) || /^\.github\/workflows\/rust-ci\.yml$/.test(p), why: 'Rust CI' },
   { id: 'legacy-migration', tier: 'legacy', test: (p) => /^tools\/migration\//.test(p), why: '迁移审计工具（本地保留）' },
+  { id: 'legacy-rust-pkg', tier: 'legacy', test: (p) => /^tools\/package-rust\.(mjs|ps1)$/.test(p), why: '旧 Rust 单 exe 打包工具（Node-only 产品不再使用）' },
   // —— 通用临时产物 ——
   { id: 'root-tmp', tier: 'internal', test: (p) => /^\.tmp[-.]/.test(p), why: '根目录临时脚本/日志/输出' },
-  { id: 'archive', tier: 'internal', test: (p) => /^bsk-.*\.(zip|tar\.gz)$/i.test(p), why: '本地对比/安装包（可重新下载）' },
+  { id: 'archive', tier: 'internal', test: (p) => /^(compare|ref)-.*\.(zip|tar\.gz)$/i.test(p), why: '本地对比/安装包（可重新下载）' },
   { id: 'any-log', tier: 'internal', test: (p) => /\.log$/i.test(p), why: '运行日志' },
   { id: 'ref', tier: 'internal', test: (p) => /^(\.ref|ref)\//.test(p), why: '参考源码/逆向产物' },
   { id: 'phase-backups', tier: 'internal', test: (p) => /^\.tmp\/|^\.tmp$/i.test(p), why: '阶段回退快照' },

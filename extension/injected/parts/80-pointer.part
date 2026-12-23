@@ -33,7 +33,7 @@
     return grid;
   }
 
-  // ---- 双表合并：Element Plus / Element UI / antd 固定表头把一张表渲染成“表头表 + 表体表” ----
+  // ---- 双表合并：固定表头把一张表渲染成“表头表 + 表体表”（常见 UI 组件库做法） ----
   // 对齐 0.7 基线 extract/collector.ts 的 pairSplitBody / splitBodyOf / splitTableOf：
   // 表头表（所有行都在 THEAD）后面只隔着空/隐藏包装的下一张表是表体表（无 thead/caption、首行无 TH），
   // 且表头按 colSpan/rowSpan 排版后列数对齐（允许表体多一个空的滚动条 gutter 列）时，读作一张表。

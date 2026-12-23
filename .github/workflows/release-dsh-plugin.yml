@@ -24,7 +24,7 @@ jobs:
           ref: ${{ inputs.tag }}
 
       - name: Release brand scan
-        run: node tools/release-brand-scan.mjs
+        run: node tools/release-brand-scan.mjs --dist
 
       - name: Package plugin
         shell: bash

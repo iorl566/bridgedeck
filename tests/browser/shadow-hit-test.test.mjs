@@ -1,4 +1,4 @@
-// F22（BSK 0.7.1 #22）真实 headless 夹具：web-component 控件（shadow / slotted）不被误判遮挡，
+// F22（0.7.1 对齐 #22）真实 headless 夹具：web-component 控件（shadow / slotted）不被误判遮挡，
 // 真实覆盖层仍 blocked；VOM 影子树内层 button 的 ref 可 hit-test/actionable/hover/click。
 // 依赖已构建的 extension/injected/page-lib.js（先运行 npm run build:page-lib）。
 import test from 'node:test';

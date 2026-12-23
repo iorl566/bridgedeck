@@ -1,4 +1,4 @@
-// F16（BSK 0.7.1 #16）：后台输入就绪检查用 isolated world 的 rAF。
+// F16（0.7.1 对齐 #16）：后台输入就绪检查用 isolated world 的 rAF。
 // 覆盖：
 // 1) ensureInputFocus 后台路径的调用顺序：active 生命周期 → 焦点仿真 → 两帧 rAF 就绪；
 // 2) waitForPaint 注入/超时失败时的回退（不无限挂起、不阻断动作）；

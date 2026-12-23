@@ -1,6 +1,6 @@
-// tools/mcp-freeze.mjs —— MCP 工具面契约冻结（Phase 2 单一源）。
+// tools/mcp-freeze.mjs —— MCP 工具面契约冻结（工具映射单一源）。
 //
-// 目的：把 95 个 MCP 工具的「对外契约」——名称、顺序、描述、inputSchema、映射的协议方法、
+// 目的：把全部 MCP 工具的「对外契约」——名称、顺序、描述、inputSchema、映射的协议方法、
 // 审批分级——从 Node 侧单一源抽取成**稳定 JSON**，供：
 //   1. `crates/bb-mcp` 直接嵌入（include_str!），保证 Rust 侧不手写任何工具表；
 //   2. `tools/migration/diff-mcp.mjs` 与 Node 实测 `tools/list` 对账；

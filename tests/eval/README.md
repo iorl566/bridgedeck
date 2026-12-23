@@ -12,7 +12,7 @@
 | e2e | `cases/core.json`（127 条）+ `cases/e2e-metadata.json` | `e2e-real` | 真实 Edge E2E 的 `PASS/FAIL <id>.` 行（`tools/eval-from-e2e.mjs`） |
 
 默认报告器实际执行 offline + dom：**70 条可复现 case**
-（期望 passed=58 / failed=7 / unverified=5）。E2E 层由 lead 统一跑真实浏览器，
+（期望 passed=58 / failed=7 / unverified=5）。E2E 层（`tools/e2e.mjs`）跑真实浏览器，
 其中 127 条 case 的 capability/oracle level/证据规则由 `e2e-metadata.json` 单源声明。
 
 ## 2. 每条 case 的必需元数据

@@ -1,5 +1,5 @@
-// F22（BSK 0.7.1 #22）真实 Chromium DOM 夹具：
-// click/hover/drag 不能把 web-component 控件（shadow / slotted，如 Shoelace sl-button）误判遮挡；
+// F22（0.7.1 对齐 #22）真实 Chromium DOM 夹具：
+// click/hover/drag 不能把 web-component 控件（shadow / slotted，如 Web Component 自定义按钮）误判遮挡；
 // 同时真实覆盖层仍必须 blocked。
 //
 // 关键场景：VOM walk 会进入 open shadow root，给组件内层 <button> 发 @eN ref；它的中心常被

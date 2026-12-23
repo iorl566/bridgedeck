@@ -132,7 +132,7 @@ function fakeCtx() {
 test('M6 直接入口：schema 必填项与协议 schema 同源', () => {
   const byName = new Map(TOOLS.map((tool) => [tool.name, tool]));
   assert.deepEqual(byName.get('browser_press').inputSchema.required, ['key']);
-  // select 支持 value 或 values（BSK select.values），required 不再单列 value
+  // select 支持 value 或 values（基线 select.values），required 不再单列 value
   assert.equal(byName.get('browser_select').inputSchema.required, undefined);
   const drag = byName.get('browser_drag');
   for (const prop of ['source', 'target', 'delta', 'mode', 'hold_ms', 'capture', 'image_x', 'steps', 'modifiers']) {

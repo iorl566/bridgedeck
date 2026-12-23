@@ -1,6 +1,6 @@
 // sdk/mcp-client.mjs —— Node SDK 的 MCP 客户端（与 Python SDK 的 McpToolClient 对齐）。
 //
-// 定位：sdk/index.mjs 走的是「直连 daemon HTTP /rpc」的 Playwright 风格薄封装；
+// 定位：sdk/index.mjs 走的是「直连 daemon HTTP /rpc」的链式风格薄封装；
 // 本模块走的是「和模型完全相同的那条路」：spawn `node mcp/server.mjs`，用
 // newline-delimited JSON-RPC 2.0 调 MCP。两边共享同一份工具目录/策略/分页/错误映射，
 // 因此适合做 SDK 契约测试与“SDK 行为 = MCP 行为”的对账。

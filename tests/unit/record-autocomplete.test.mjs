@@ -1,7 +1,7 @@
-// tests/unit/record-autocomplete.test.mjs —— F21（BSK 0.7.1 Fixed #21）录制 autocomplete/combobox 选值。
+// tests/unit/record-autocomplete.test.mjs —— F21（0.7.1 对齐 #21）录制 autocomplete/combobox 选值。
 //
 // 不启动浏览器：用一个极简假 DOM/事件总线加载真实的 content/record-capture.js（以及从
-// extension/src/ops.js 切出的注入式 recorderFunc），按 BSK 的 8 个场景 + 边界场景驱动
+// extension/src/ops.js 切出的注入式 recorderFunc），按基线的 8 个场景 + 边界场景驱动
 // 真实录制代码，再走 buildRecordStep / buildTraceV3 / record-merge 校验产出的 fill/click 步骤。
 import test from 'node:test';
 import assert from 'node:assert/strict';

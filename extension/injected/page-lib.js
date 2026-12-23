@@ -2194,16 +2194,30 @@
   }
 
   /** VOM：表单控件的输入状态（比单纯的 filled/empty 更贴近 AX）。 */
-  /** 富文本空态：忽略 ProseMirror 占位 widget/separator 与纯尾随 br。 */
+  /** 富文本空态：忽略占位 widget / 无源占位图（separator）与纯尾随 br。 */
+  function editorPlaceholderNode(node) {
+    if (!node || node.nodeType !== 1) return false;
+    const tag = String(node.nodeName || '').toUpperCase();
+    if (tag === 'IMG') return !node.getAttribute('src') && !node.getAttribute('alt');
+    if (node.getAttribute && node.getAttribute('contenteditable') === 'false') {
+      return String(node.textContent || '').trim() === '' && !node.querySelector('img[src]');
+    }
+    return false;
+  }
+
   function editableNormalizedText(el) {
     if (!el) return '';
     let clone;
     try { clone = el.cloneNode(true); } catch { return normalizeText(el.textContent || ''); }
-    clone.querySelectorAll && clone.querySelectorAll('.ProseMirror-widget[contenteditable="false"], img.ProseMirror-separator').forEach((node) => node.remove());
+    if (clone.querySelectorAll) {
+      Array.from(clone.querySelectorAll('[contenteditable="false"], img')).forEach((node) => {
+        if (editorPlaceholderNode(node)) node.remove();
+      });
+    }
     if (clone.querySelectorAll) {
       const text = normalizeText(clone.textContent || '');
       if (!text) {
-        const images = Array.from(clone.querySelectorAll('img')).filter((img) => !img.classList.contains('ProseMirror-separator'));
+        const images = Array.from(clone.querySelectorAll('img'));
         if (images.length) return '[image]';
         const brCount = clone.querySelectorAll('br').length;
         return brCount > 1 ? '[breaks]' : '';
@@ -3175,7 +3189,7 @@
       }
     }
     if (el.isContentEditable) {
-      // 0.7 对齐：不再直接改 textContent（Draft.js 等自管模型编辑器会与 DOM 脱节）。
+      // 0.7 对齐：不再直接改 textContent（自管模型编辑器会与 DOM 脱节）。
       // 空值：选区 + execCommand('delete')；非空：选中全部（--no-clear 折叠到末尾）+ execCommand('insertText')，
       // 让编辑器收到 beforeinput/input（insertText / deleteContentBackward），像用户选中后输入一样。
       if (el.parentElement && el.parentElement.isContentEditable === true) {
@@ -3221,7 +3235,7 @@
     if (!('value' in el)) {
       pageError('E_BAD_ARG', '目标元素不支持 fill（既不是输入控件也不是 contenteditable）');
     }
-    // 用原生 setter 绕过 React/Vue 的 value 劫持
+    // 用原生 setter 绕过前端框架的 value 劫持
     const proto =
       el instanceof HTMLTextAreaElement
         ? HTMLTextAreaElement.prototype
@@ -3398,12 +3412,12 @@
     return false;
   }
 
-  // ---------- 富文本空态 / ProseMirror 占位装饰 / caret 接受 ----------
-  // 与 30-resolve.part 的 editableNormalizedText 同一口径：占位 widget 与 separator 不是内容，
+  // ---------- 富文本空态 / 占位装饰 / caret 接受 ----------
+  // 与 30-resolve.part 的 editableNormalizedText 同一口径：占位 widget 与无源占位图不是内容，
   // 单个尾随 br 也容忍；但非空文本、真实图片、多个 br 仍按“有值”处理。
   // fill 的清空决策（fill-focus 的 hadValue）与读回（fill-verify）都用这一份空态。
 
-  // <prosemirror-empty>
+  // <editor-empty>
   /**
    * 纯事实空态判定（可单测；口径对齐 0.6 基线 FILL_EMPTY_DECORATED_PARAGRAPH_FUNCTION）：
    * text 是归一化文本，images 是真实图片数（不含 separator），breaks 是 br 总数。
@@ -3419,11 +3433,11 @@
     if (breaks > 1) return { empty: false, decorated: false, reason: 'editor-multiple-breaks' };
     return { empty: true, decorated, reason: decorated ? 'editor-empty-decorated' : 'editor-empty' };
   }
-  // </prosemirror-empty>
+  // </editor-empty>
 
-  /** ProseMirror 空段落的占位装饰白名单：只允许空文本 / 单个 br / 占位 widget / 无 src 的 separator。 */
+  /** 空富文本段落的占位装饰白名单：只允许空文本 / 单个 br / 空占位 widget / 无 src/alt 的占位图。 */
   function decoratedEditorParagraphOf(el) {
-    if (!el || typeof el.matches !== 'function' || !el.matches('.ProseMirror')) return false;
+    if (!el || typeof el.matches !== 'function') return false;
     if (el.childNodes.length !== 1) return false;
     const paragraph = el.firstChild;
     if (!paragraph || paragraph.nodeType !== 1 || String(paragraph.nodeName).toUpperCase() !== 'P') return false;
@@ -3438,16 +3452,16 @@
       if (String(child.nodeName).toUpperCase() === 'BR') {
         breaks += 1;
         if (breaks > 1) return false;
-      } else if (child.matches('.ProseMirror-widget[contenteditable="false"]')) {
+      } else if (child.getAttribute && child.getAttribute('contenteditable') === 'false' && String(child.textContent || '').trim() === '') {
         hasWidget = true;
-      } else if (!(child.matches('img.ProseMirror-separator') && !child.hasAttribute('src') && !child.alt)) {
+      } else if (!(String(child.nodeName).toUpperCase() === 'IMG' && !child.getAttribute('src') && !child.getAttribute('alt'))) {
         return false;
       }
     }
     return hasWidget;
   }
 
-  /** 富文本结构事实：归一化文本 / 真实图片数 / br 数 / 是否 ProseMirror 占位空段落。 */
+  /** 富文本结构事实：归一化文本 / 真实图片数 / br 数 / 是否占位空段落。 */
   function editorStructureOf(el) {
     const normalized = editableNormalizedText(el);
     const sentinel = normalized === '[image]' || normalized === '[breaks]';
@@ -3456,7 +3470,7 @@
     let decorated = false;
     try {
       images = Array.from(el.querySelectorAll('img'))
-        .filter((img) => !(img.classList && img.classList.contains('ProseMirror-separator'))).length;
+        .filter((img) => !(!img.getAttribute('src') && !img.getAttribute('alt'))).length;
       breaks = el.querySelectorAll('br').length;
       decorated = decoratedEditorParagraphOf(el);
     } catch {
@@ -3467,7 +3481,7 @@
     return { text: sentinel ? '' : normalized, images, breaks, decorated };
   }
 
-  /** 控件统一空态：input/textarea 看 value，富文本走归一化文本 + ProseMirror 白名单。 */
+  /** 控件统一空态：input/textarea 看 value，富文本走归一化文本 + 占位装饰白名单。 */
   function fillEmptyStateOf(el) {
     if (!el) return { empty: true, decorated: false, reason: 'editor-empty', text: '' };
     if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
@@ -3479,10 +3493,10 @@
     return { ...editorEmptyFacts(structure), text: structure.text, images: structure.images, breaks: structure.breaks };
   }
 
-  // <prosemirror-caret>
+  // <editor-caret>
   /**
    * 纯事实 caret 接受判定（可单测）：
-   * 空编辑器的 ProseMirror 归一化 caret（anchorNode 落在该段落内）可接受；
+   * 空编辑器的占位段落归一化 caret（anchorNode 落在该段落内）可接受；
    * 非空文本、真实图片、多个 br 或 caret 不在编辑器/段落内仍拒绝。
    */
   function caretAcceptedFacts(emptyState, selection, editor) {
@@ -3504,10 +3518,10 @@
     }
     return { accepted: true, reason: 'caret-accepted' };
   }
-  // </prosemirror-caret>
+  // </editor-caret>
 
   /**
-   * fill 的 caret 接受（DOM 外壳）：空编辑器的 ProseMirror 归一化 caret（anchorNode 落在该段落内）可接受。
+   * fill 的 caret 接受（DOM 外壳）：空编辑器的占位段落归一化 caret（anchorNode 落在该段落内）可接受。
    */
   function fillCaretStateOf(el, emptyState) {
     const state = emptyState || fillEmptyStateOf(el);
@@ -3531,7 +3545,7 @@
     return { ...base, accepted: verdict.accepted, collapsed: selection.isCollapsed === true, reason: verdict.reason };
   }
 
-  /** 空富文本编辑器：把 caret 放到占位段落内（ProseMirror 能接受的落点）；非空编辑器不动。 */
+  /** 空富文本编辑器：把 caret 放到占位段落内（编辑器能接受的落点）；非空编辑器不动。 */
   function placeEditorCaret(el, emptyState) {
     const state = emptyState || fillEmptyStateOf(el);
     if (!state.empty || el.isContentEditable !== true) return false;
@@ -3563,7 +3577,7 @@
     const type = String(el.type || '').toLowerCase();
     const isCe = el.isContentEditable === true;
     if (tag !== 'input' && tag !== 'textarea' && !isCe) pageError('E_TARGET_NOT_FILLABLE', '目标不可填写');
-    // 0.7 对齐：contenteditable 只接受编辑宿主（editor root）；内部段落/span（如 Draft.js 段落）不是 fill 目标。
+    // 0.7 对齐：contenteditable 只接受编辑宿主（editor root）；内部段落/span（如富文本编辑器内部段落）不是 fill 目标。
     if (isCe && el.parentElement && el.parentElement.isContentEditable === true) {
       pageError('E_TARGET_NOT_FILLABLE', '目标不是编辑宿主：请填写可编辑区域的根节点（editor root），而不是内部段落或 span');
     }
@@ -3605,7 +3619,7 @@
     if (!hadFocus || idleBody) {
       try { el.focus({ preventScroll: false }); } catch { /* 忽略 */ }
     }
-    // 只有焦点真的落在目标上才放 caret：ProseMirror 空占位段落需要段落内落点。
+    // 只有焦点真的落在目标上才放 caret：空占位段落需要段落内落点。
     if (isElementFocused(el)) {
       placeEditorCaret(el, emptyState);
       // --no-clear 追加（0.7 Step1）：原生控件把 caret 放到 value 末尾；非空富文本把选区折叠到编辑器末尾。
@@ -3652,7 +3666,7 @@
     const el = resolveElement(args);
     const expected = normalizeFillExpected(el, typeof args.expected === 'string' ? args.expected : '');
     const sensitive = el ? sensitiveField(el) : false;
-    // 与 fill-focus 的清空决策同一份空态：ProseMirror 占位段落按空处理，避免读回 '[image]'/空白差异。
+    // 与 fill-focus 的清空决策同一份空态：占位段落按空处理，避免读回 '[image]'/空白差异。
     const emptyState = el ? fillEmptyStateOf(el) : null;
     const readText = el
       ? (el.isContentEditable ? editableNormalizedText(el) : normalizeText(el.textContent || ''))
@@ -3677,7 +3691,7 @@
 
   /**
    * 0.7 富文本替换：选中编辑器全部内容并校验“选区覆盖全部内容、起止都在编辑器内”。
-   * 只改选区、不改 DOM；扩展在 insertText 前调用，确保 Draft.js 等自管模型编辑器把新值当作替换。
+   * 只改选区、不改 DOM；扩展在 insertText 前调用，确保自管模型编辑器把新值当作替换。
    */
   function fillSelectContents(args) {
     const el = resolveElement(args);
@@ -3728,7 +3742,7 @@
   /**
    * 0.7 富文本空值清空：选区整段选中 + execCommand('delete')。
    * 让自管模型编辑器收到 beforeinput/input（deleteContentBackward）；不直接删 DOM 节点。
-   * 等两拍微任务再读回（对齐 0.7 FILL_CLEAR_FUNCTION 后 revalidate 的时机，给 React/Draft 重渲染留一拍）。
+   * 等两拍微任务再读回（对齐 0.7 FILL_CLEAR_FUNCTION 后 revalidate 的时机，给前端框架或自管模型编辑器重渲染留一拍）。
    */
   async function fillClearEditor(args) {
     const el = resolveElement(args);
@@ -3768,7 +3782,7 @@
   }
 
   /**
-   * 0.7 原生输入框空值清空：原生 value setter（绕过 React/Vue 的 value 劫持）+ input 事件。
+   * 0.7 原生输入框空值清空：原生 value setter（绕过前端框架的 value 劫持）+ input 事件。
    * 只派发 input（change 由既有流程/读回负责，避免多派一次）。
    */
   function fillClearNative(args) {
@@ -4557,7 +4571,7 @@
     return grid;
   }
 
-  // ---- 双表合并：Element Plus / Element UI / antd 固定表头把一张表渲染成“表头表 + 表体表” ----
+  // ---- 双表合并：固定表头把一张表渲染成“表头表 + 表体表”（常见 UI 组件库做法） ----
   // 对齐 0.7 基线 extract/collector.ts 的 pairSplitBody / splitBodyOf / splitTableOf：
   // 表头表（所有行都在 THEAD）后面只隔着空/隐藏包装的下一张表是表体表（无 thead/caption、首行无 TH），
   // 且表头按 colSpan/rowSpan 排版后列数对齐（允许表体多一个空的滚动条 gutter 列）时，读作一张表。

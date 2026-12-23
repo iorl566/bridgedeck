@@ -1,4 +1,4 @@
-// F14（BSK 0.7.1 Fixed #14）图标字形/图标控件名：VOM 展示名剥离 PUA 图标字体字形；
+// F14（0.7.1 对齐 #14）图标字形/图标控件名：VOM 展示名剥离 PUA 图标字体字形；
 // 图标-only 控件回落 title/alt；独立可点击的图标控件仍保留 button 语义；纯图标文本行丢弃。
 // 纯 Node：从 injected/parts 分块切出 roleOf / accessibleName 实现在假 DOM 上跑；
 // 真实 DOM 版本在 tests/browser/vom-icon-glyph.html（由 page-lib 构建后运行）。

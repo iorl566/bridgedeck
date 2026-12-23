@@ -28,7 +28,7 @@ jobs:
           fetch-depth: 0
 
       - name: Release brand scan
-        run: node tools/release-brand-scan.mjs
+        run: node tools/release-brand-scan.mjs --dist
 
       - name: Resolve version
         id: version

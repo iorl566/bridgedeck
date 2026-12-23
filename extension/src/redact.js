@@ -1,7 +1,7 @@
 // src/redact.js —— 网络/调试证据脱敏（独立实现）
 //
-// F19（对齐 0.7.1 基线）：登录表单的密码字段名不只 password/passwd/pwd。Drupal、
-// Facebook 等登录表单只写 pass，账户/重置/注册表单还会出现 current_pass、userPass、
+// F19（对齐 0.7.1 基线）：登录表单的密码字段名不只 password/passwd/pwd。部分站点
+// 登录/注册表单只写 pass，账户/重置/注册表单还会出现 current_pass、userPass、
 // db-pass、pass1、new_password2、pass_confirmation 等组合写法。这里按“字段名分段”
 // 精确判定，既覆盖这些写法，也避免把 passport、bypass、pass_through、passes 这类
 // 只含 pass 的普通词误判为密码而把证据整段抹掉。

@@ -1,4 +1,4 @@
-// tests/unit/mock-cors.test.mjs —— BSK 0.7 #18：debug mock 跨域 CORS / preflight。
+// tests/unit/mock-cors.test.mjs —— 0.7 基线 #18：debug mock 跨域 CORS / preflight。
 //
 // 两部分：
 //   1) 纯函数（network-rule-eval.js）：mock/预检响应头、预检识别、Fetch 路径的方法/资源类型过滤；

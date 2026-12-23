@@ -34,7 +34,7 @@ jobs:
         run: node tools/build-extension.mjs
 
       - name: Release brand scan
-        run: node tools/release-brand-scan.mjs
+        run: node tools/release-brand-scan.mjs --dist
 
       - name: Verify extension package
         run: node tools/verify-extension-package.mjs

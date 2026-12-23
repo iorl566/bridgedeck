@@ -314,7 +314,7 @@ async function trustedFillFast(params, tx) {
     throw bridgeError('E_NOT_ACTIONABLE', '目标被遮挡（occluded），可用 --force 强制填写');
   }
   const isContentEditable = prep.tag !== 'input' && prep.tag !== 'textarea';
- // 空富文本编辑器：caret 没落到编辑器（含 ProseMirror 占位段落）内时不要 insertText，回退 trusted 路径。
+ // 空富文本编辑器：caret 没落到编辑器（含占位段落）内时不要 insertText，回退 trusted 路径。
  // 非空替换由 fill-select-contents 校验收选区覆盖全部内容，不依赖空态 caret。
   if (isContentEditable && prep.hadValue !== true && prep.caretAccepted === false) return null;
 

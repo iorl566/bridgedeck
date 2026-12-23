@@ -1,4 +1,4 @@
-// 真实 Chromium DOM 夹具：extract 双表合并（Element Plus / Element UI / antd 固定表头）。
+// 真实 Chromium DOM 夹具：extract 双表合并（表头表+表体表 / 分组表头 / 每行 gutter）。
 // 只调用页面库 __BB_PAGE__.handle('extract', …)，不启动扩展；断言计数写进 <title>。
 /* eslint-disable no-undef */
 (function () {
@@ -52,27 +52,27 @@
     return rows.map(function (row) { return '<tr>' + row.map(cell).join('') + '</tr>'; }).join('');
   }
 
-  var elementPlusRows = [
+  var splitRows = [
     ['2016-05-03', 'Tom', 'No. 189, Grove St'],
     ['2016-05-02', 'Jerry', 'No. 190, Grove St'],
   ];
 
-  // Element Plus el-table：表头表（thead-only）+ 表体表（tbody-only），中间隔着可见的空包装。
-  function elementPlusTable(rows) {
-    return '<div class="el-table">'
-      + '  <div class="el-table__inner-wrapper">'
+  // 拆分双表：表头表（thead-only）+ 表体表（tbody-only），中间隔着可见的空包装。
+  function splitTable(rows) {
+    return '<div class="ui-table">'
+      + '  <div class="ui-table__inner-wrapper">'
       + '    <div class="hidden-columns" style="visibility: hidden; position: absolute"><div></div><div></div><div></div></div>'
-      + '    <div class="el-table__header-wrapper"><table class="el-table__header" border="0" cellpadding="0" cellspacing="0"><thead><tr>'
+      + '    <div class="ui-table__header-wrapper"><table class="ui-table__header" border="0" cellpadding="0" cellspacing="0"><thead><tr>'
       + ['Date', 'Name', 'Address'].map(function (name) {
-        return '<th class="el-table__cell is-leaf" colspan="1" rowspan="1"><div class="cell">' + name + '</div></th>';
+        return '<th class="ui-table__cell is-leaf" colspan="1" rowspan="1"><div class="cell">' + name + '</div></th>';
       }).join('')
       + '</tr></thead></table></div>'
-      + '    <div class="el-table__body-wrapper"><div class="el-scrollbar"><div class="el-scrollbar__wrap"><div class="el-scrollbar__view" style="display: inline-block"><table class="el-table__body" border="0" cellpadding="0" cellspacing="0" style="table-layout: fixed"><tbody tabindex="-1">'
-      + bodyRows(rows, function (value) { return '<td class="el-table__cell" rowspan="1" colspan="1"><div class="cell">' + value + '</div></td>'; })
-      + '</tbody></table></div></div><div class="el-scrollbar__bar is-horizontal" style="display: none"><div class="el-scrollbar__thumb"></div></div><div class="el-scrollbar__bar is-vertical" style="display: none"><div class="el-scrollbar__thumb"></div></div></div></div>'
-      + '    <div class="el-table__border-left-patch"></div>'
+      + '    <div class="ui-table__body-wrapper"><div class="ui-scrollbar"><div class="ui-scrollbar__wrap"><div class="ui-scrollbar__view" style="display: inline-block"><table class="ui-table__body" border="0" cellpadding="0" cellspacing="0" style="table-layout: fixed"><tbody tabindex="-1">'
+      + bodyRows(rows, function (value) { return '<td class="ui-table__cell" rowspan="1" colspan="1"><div class="cell">' + value + '</div></td>'; })
+      + '</tbody></table></div></div><div class="ui-scrollbar__bar is-horizontal" style="display: none"><div class="ui-scrollbar__thumb"></div></div><div class="ui-scrollbar__bar is-vertical" style="display: none"><div class="ui-scrollbar__thumb"></div></div></div></div>'
+      + '    <div class="ui-table__border-left-patch"></div>'
       + '  </div>'
-      + '  <div class="el-table__column-resize-proxy" style="display: none"></div>'
+      + '  <div class="ui-table__column-resize-proxy" style="display: none"></div>'
       + '</div>';
   }
 
@@ -81,28 +81,28 @@
     ['Jim Green', 'Hyde Park', 'London'],
   ];
 
-  // antd with scroll.y：表头多一个 rowspan 的空 gutter 单元格（滚动条占位）。
-  var antdTable = '<div class="ant-table-wrapper"><div class="ant-spin-nested-loading"><div class="ant-spin-container"><div class="ant-table ant-table-fixed-header"><div class="ant-table-container">'
-    + '  <div class="ant-table-header ant-table-hide-scrollbar" style="overflow: hidden"><table style="table-layout: fixed"><thead class="ant-table-thead">'
-    + '    <tr><th class="ant-table-cell" scope="col" rowspan="2">Name</th><th class="ant-table-cell" scope="colgroup" colspan="2">Address</th><th class="ant-table-cell ant-table-cell-scrollbar" rowspan="2"></th></tr>'
-    + '    <tr><th class="ant-table-cell" scope="col">Street</th><th class="ant-table-cell" scope="col">City</th></tr>'
+  // 分组表头 + scroll.y：表头多一个 rowspan 的空 gutter 单元格（滚动条占位）。
+  var gutterTable = '<div class="ui-gutter-table-wrapper"><div class="ui-gutter-spin-nested-loading"><div class="ui-gutter-spin-container"><div class="ui-gutter-table ui-gutter-table-fixed-header"><div class="ui-gutter-table-container">'
+    + '  <div class="ui-gutter-table-header ui-gutter-table-hide-scrollbar" style="overflow: hidden"><table style="table-layout: fixed"><thead class="ui-gutter-table-thead">'
+    + '    <tr><th class="ui-gutter-table-cell" scope="col" rowspan="2">Name</th><th class="ui-gutter-table-cell" scope="colgroup" colspan="2">Address</th><th class="ui-gutter-table-cell ui-gutter-table-cell-scrollbar" rowspan="2"></th></tr>'
+    + '    <tr><th class="ui-gutter-table-cell" scope="col">Street</th><th class="ui-gutter-table-cell" scope="col">City</th></tr>'
     + '  </thead></table></div>'
-    + '  <div class="ant-table-body" style="overflow-y: scroll; max-height: 240px"><table style="table-layout: fixed"><tbody class="ant-table-tbody">'
-    + bodyRows(groupedRows, function (value) { return '<td class="ant-table-cell">' + value + '</td>'; })
+    + '  <div class="ui-gutter-table-body" style="overflow-y: scroll; max-height: 240px"><table style="table-layout: fixed"><tbody class="ui-gutter-table-tbody">'
+    + bodyRows(groupedRows, function (value) { return '<td class="ui-gutter-table-cell">' + value + '</td>'; })
     + '</tbody></table></div>'
     + '</div></div></div></div></div>';
 
-  // Element UI 2.x：每个表头行末尾都有空 gutter 单元格。
-  var elementUiTable = '<div class="el-table el-table--group">'
+  // 每行 gutter：每个表头行末尾都有空 gutter 单元格。
+  var groupedTable = '<div class="ui-table ui-table--group">'
     + '  <div class="hidden-columns"><div></div><div></div><div></div></div>'
-    + '  <div class="el-table__header-wrapper"><table cellspacing="0" cellpadding="0" border="0" class="el-table__header"><thead class="is-group has-gutter">'
-    + '    <tr><th colspan="1" rowspan="2" class="is-leaf"><div class="cell">Name</div></th><th colspan="2" rowspan="1"><div class="cell">Address</div></th><th class="el-table__cell gutter"></th></tr>'
-    + '    <tr><th colspan="1" rowspan="1" class="is-leaf"><div class="cell">Street</div></th><th colspan="1" rowspan="1" class="is-leaf"><div class="cell">City</div></th><th class="el-table__cell gutter"></th></tr>'
+    + '  <div class="ui-table__header-wrapper"><table cellspacing="0" cellpadding="0" border="0" class="ui-table__header"><thead class="is-group has-gutter">'
+    + '    <tr><th colspan="1" rowspan="2" class="is-leaf"><div class="cell">Name</div></th><th colspan="2" rowspan="1"><div class="cell">Address</div></th><th class="ui-table__cell gutter"></th></tr>'
+    + '    <tr><th colspan="1" rowspan="1" class="is-leaf"><div class="cell">Street</div></th><th colspan="1" rowspan="1" class="is-leaf"><div class="cell">City</div></th><th class="ui-table__cell gutter"></th></tr>'
     + '  </thead></table></div>'
-    + '  <div class="el-table__body-wrapper is-scrolling-none" style="height: 200px; overflow-y: auto"><table cellspacing="0" cellpadding="0" border="0" class="el-table__body"><tbody>'
+    + '  <div class="ui-table__body-wrapper is-scrolling-none" style="height: 200px; overflow-y: auto"><table cellspacing="0" cellpadding="0" border="0" class="ui-table__body"><tbody>'
     + bodyRows(groupedRows, function (value) { return '<td rowspan="1" colspan="1"><div class="cell">' + value + '</div></td>'; })
     + '</tbody></table></div>'
-    + '  <div class="el-table__column-resize-proxy" style="display: none"></div>'
+    + '  <div class="ui-table__column-resize-proxy" style="display: none"></div>'
     + '</div>';
 
   // 不该被合并的独立表：中间有可见文本 / 表头比表体宽 / 表头表自带表体 / 只有表体。
@@ -115,62 +115,62 @@
   var plainTable = '<table id="plain"><thead><tr><th>A</th><th>B</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr><tr><td>3</td><td>4</td></tr></tbody></table>';
 
   async function run() {
-    // ---------- 1) Element Plus：discover 只列 1 个 target，列名/预览来自表头表，行来自表体表
-    load(elementPlusTable(elementPlusRows));
-    var discovered = okResult(await call({ discover: true }), 'elementPlus discover');
-    check('elementPlus discover 只有一个 target', discovered.targets.length === 1, JSON.stringify(discovered.targets));
-    var epTarget = discovered.targets[0];
-    check('elementPlus target kind=table', epTarget.kind === 'table');
-    check('elementPlus target rows=2', epTarget.rows === 2, epTarget.rows);
-    check('elementPlus target columns=3', epTarget.columns === 3, epTarget.columns);
-    check('elementPlus preview.columns', JSON.stringify(epTarget.preview.columns) === JSON.stringify(['Date', 'Name', 'Address']), JSON.stringify(epTarget.preview.columns));
-    check('elementPlus preview.sample', JSON.stringify(epTarget.preview.sample) === JSON.stringify(['2016-05-03', 'Tom', 'No. 189, Grove St']), JSON.stringify(epTarget.preview.sample));
+    // ---------- 1) 拆分双表：discover 只列 1 个 target，列名/预览来自表头表，行来自表体表
+    load(splitTable(splitRows));
+    var discovered = okResult(await call({ discover: true }), 'split discover');
+    check('split discover 只有一个 target', discovered.targets.length === 1, JSON.stringify(discovered.targets));
+    var splitTarget = discovered.targets[0];
+    check('split target kind=table', splitTarget.kind === 'table');
+    check('split target rows=2', splitTarget.rows === 2, splitTarget.rows);
+    check('split target columns=3', splitTarget.columns === 3, splitTarget.columns);
+    check('split preview.columns', JSON.stringify(splitTarget.preview.columns) === JSON.stringify(['Date', 'Name', 'Address']), JSON.stringify(splitTarget.preview.columns));
+    check('split preview.sample', JSON.stringify(splitTarget.preview.sample) === JSON.stringify(['2016-05-03', 'Tom', 'No. 189, Grove St']), JSON.stringify(splitTarget.preview.sample));
 
-    // target / 无 selector / .el-table / .el-table__body 四条入口都应读成一张表
-    var epOutcomes = [];
-    epOutcomes.push({ name: 'target', result: okResult(await call({ target: epTarget.id }), 'elementPlus target') });
-    epOutcomes.push({ name: '无 selector', result: okResult(await call({}), 'elementPlus default') });
-    epOutcomes.push({ name: '.el-table', result: okResult(await call({ selector: '.el-table' }), 'elementPlus .el-table') });
-    epOutcomes.push({ name: 'body', result: okResult(await call({ selector: 'body' }), 'elementPlus body container') });
-    epOutcomes.push({ name: 'body-table', result: okResult(await call({ selector: '.el-table__body' }), 'elementPlus body') });
-    epOutcomes.forEach(function (outcome) {
+    // target / 无 selector / .ui-table / .ui-table__body 四条入口都应读成一张表
+    var splitOutcomes = [];
+    splitOutcomes.push({ name: 'target', result: okResult(await call({ target: splitTarget.id }), 'split target') });
+    splitOutcomes.push({ name: '无 selector', result: okResult(await call({}), 'split default') });
+    splitOutcomes.push({ name: '.ui-table', result: okResult(await call({ selector: '.ui-table' }), 'split .ui-table') });
+    splitOutcomes.push({ name: 'body', result: okResult(await call({ selector: 'body' }), 'split body container') });
+    splitOutcomes.push({ name: 'body-table', result: okResult(await call({ selector: '.ui-table__body' }), 'split body') });
+    splitOutcomes.forEach(function (outcome) {
       var result = outcome.result;
-      check('elementPlus ' + outcome.name + ' 列名', JSON.stringify(labelsOf(result)) === JSON.stringify(['Date', 'Name', 'Address']), JSON.stringify(labelsOf(result)));
-      check('elementPlus ' + outcome.name + ' 行', JSON.stringify(valuesOf(result)) === JSON.stringify(elementPlusRows), JSON.stringify(valuesOf(result)));
-      check('elementPlus ' + outcome.name + ' 行数', result.rowCount === 2 && result.totalRows === 2, JSON.stringify({ rowCount: result.rowCount, totalRows: result.totalRows }));
-      check('elementPlus ' + outcome.name + ' 无 warning', Array.isArray(result.warnings) && result.warnings.length === 0, JSON.stringify(result.warnings));
-      check('elementPlus ' + outcome.name + ' complete', result.complete === true);
+      check('split ' + outcome.name + ' 列名', JSON.stringify(labelsOf(result)) === JSON.stringify(['Date', 'Name', 'Address']), JSON.stringify(labelsOf(result)));
+      check('split ' + outcome.name + ' 行', JSON.stringify(valuesOf(result)) === JSON.stringify(splitRows), JSON.stringify(valuesOf(result)));
+      check('split ' + outcome.name + ' 行数', result.rowCount === 2 && result.totalRows === 2, JSON.stringify({ rowCount: result.rowCount, totalRows: result.totalRows }));
+      check('split ' + outcome.name + ' 无 warning', Array.isArray(result.warnings) && result.warnings.length === 0, JSON.stringify(result.warnings));
+      check('split ' + outcome.name + ' complete', result.complete === true);
     });
 
     // 非表包装（空 div）→ extract_structure_invalid，不再静默返回空列表
-    expectError(await call({ selector: '.el-table__border-left-patch' }), 'E_PAGE_ERROR', 'extract_structure_invalid', 'border-left-patch');
+    expectError(await call({ selector: '.ui-table__border-left-patch' }), 'E_PAGE_ERROR', 'extract_structure_invalid', 'border-left-patch');
 
     // 只有表头表（无表体行）仍是合法空表
-    load(elementPlusTable([]));
-    var emptyHeader = okResult(await call({ selector: '.el-table__header' }), 'empty header');
+    load(splitTable([]));
+    var emptyHeader = okResult(await call({ selector: '.ui-table__header' }), 'empty header');
     check('空表头表列名', JSON.stringify(labelsOf(emptyHeader)) === JSON.stringify(['Date', 'Name', 'Address']), JSON.stringify(labelsOf(emptyHeader)));
     check('空表头表 0 行', emptyHeader.rows.length === 0 && emptyHeader.rowCount === 0);
 
-    // ---------- 2) antd：分组表头 + 滚动条 gutter
-    load(antdTable);
-    discovered = okResult(await call({ discover: true }), 'antd discover');
-    check('antd discover 只有一个 target', discovered.targets.length === 1, JSON.stringify(discovered.targets));
-    check('antd target columns=3（gutter 不算列）', discovered.targets[0].columns === 3, discovered.targets[0].columns);
-    check('antd preview.columns', JSON.stringify(discovered.targets[0].preview.columns) === JSON.stringify(['Name', 'Address / Street', 'Address / City']), JSON.stringify(discovered.targets[0].preview.columns));
-    var antdResult = okResult(await call({ selector: '.ant-table' }), 'antd extract');
-    check('antd 列名', JSON.stringify(labelsOf(antdResult)) === JSON.stringify(['Name', 'Address / Street', 'Address / City']), JSON.stringify(labelsOf(antdResult)));
-    check('antd 行', JSON.stringify(valuesOf(antdResult)) === JSON.stringify(groupedRows), JSON.stringify(valuesOf(antdResult)));
-    check('antd 无 warning', antdResult.warnings.length === 0, JSON.stringify(antdResult.warnings));
-    check('antd 默认入口同结果', JSON.stringify(valuesOf(okResult(await call({}), 'antd default'))) === JSON.stringify(groupedRows));
+    // ---------- 2) 分组表头 + 滚动条 gutter
+    load(gutterTable);
+    discovered = okResult(await call({ discover: true }), 'gutter discover');
+    check('gutter discover 只有一个 target', discovered.targets.length === 1, JSON.stringify(discovered.targets));
+    check('gutter target columns=3（gutter 不算列）', discovered.targets[0].columns === 3, discovered.targets[0].columns);
+    check('gutter preview.columns', JSON.stringify(discovered.targets[0].preview.columns) === JSON.stringify(['Name', 'Address / Street', 'Address / City']), JSON.stringify(discovered.targets[0].preview.columns));
+    var gutterResult = okResult(await call({ selector: '.ui-gutter-table' }), 'gutter extract');
+    check('gutter 列名', JSON.stringify(labelsOf(gutterResult)) === JSON.stringify(['Name', 'Address / Street', 'Address / City']), JSON.stringify(labelsOf(gutterResult)));
+    check('gutter 行', JSON.stringify(valuesOf(gutterResult)) === JSON.stringify(groupedRows), JSON.stringify(valuesOf(gutterResult)));
+    check('gutter 无 warning', gutterResult.warnings.length === 0, JSON.stringify(gutterResult.warnings));
+    check('gutter 默认入口同结果', JSON.stringify(valuesOf(okResult(await call({}), 'gutter default'))) === JSON.stringify(groupedRows));
 
-    // ---------- 3) Element UI：每行末尾空 gutter
-    load(elementUiTable);
-    discovered = okResult(await call({ discover: true }), 'elui discover');
-    check('elui discover 只有一个 target', discovered.targets.length === 1, JSON.stringify(discovered.targets));
-    check('elui preview.columns', JSON.stringify(discovered.targets[0].preview.columns) === JSON.stringify(['Name', 'Address / Street', 'Address / City']), JSON.stringify(discovered.targets[0].preview.columns));
-    var eluiResult = okResult(await call({ selector: '.el-table' }), 'elui extract');
-    check('elui 列名', JSON.stringify(labelsOf(eluiResult)) === JSON.stringify(['Name', 'Address / Street', 'Address / City']), JSON.stringify(labelsOf(eluiResult)));
-    check('elui 行', JSON.stringify(valuesOf(eluiResult)) === JSON.stringify(groupedRows), JSON.stringify(valuesOf(eluiResult)));
+    // ---------- 3) 每行末尾空 gutter
+    load(groupedTable);
+    discovered = okResult(await call({ discover: true }), 'grouped discover');
+    check('grouped discover 只有一个 target', discovered.targets.length === 1, JSON.stringify(discovered.targets));
+    check('grouped preview.columns', JSON.stringify(discovered.targets[0].preview.columns) === JSON.stringify(['Name', 'Address / Street', 'Address / City']), JSON.stringify(discovered.targets[0].preview.columns));
+    var groupedResult = okResult(await call({ selector: '.ui-table' }), 'grouped extract');
+    check('grouped 列名', JSON.stringify(labelsOf(groupedResult)) === JSON.stringify(['Name', 'Address / Street', 'Address / City']), JSON.stringify(labelsOf(groupedResult)));
+    check('grouped 行', JSON.stringify(valuesOf(groupedResult)) === JSON.stringify(groupedRows), JSON.stringify(valuesOf(groupedResult)));
 
     // ---------- 4) 不相关表保持分开
     load(unrelatedTables);
