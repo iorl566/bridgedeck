@@ -1,0 +1,96 @@
+{
+  "events": {
+    "base": 13,
+    "head": 23,
+    "delta": 10
+  },
+  "durationMs": {
+    "base": 210,
+    "head": 160,
+    "delta": -50
+  },
+  "longTaskCount": {
+    "base": 6,
+    "head": 4,
+    "delta": -2
+  },
+  "topChanges": [
+    {
+      "key": "AsyncFetch",
+      "base": 0,
+      "head": 3,
+      "delta": 3
+    },
+    {
+      "key": "BeginHost",
+      "base": 0,
+      "head": 2,
+      "delta": 2
+    }
+  ],
+  "criticalPath": {
+    "base": 220,
+    "head": 120,
+    "delta": -100,
+    "baseSpans": 1,
+    "headSpans": 1
+  },
+  "spanCount": {
+    "base": 13,
+    "head": 15
+  },
+  "spanExport": {
+    "base": {
+      "total": 13,
+      "keep": 13,
+      "dropped": 0,
+      "strategy": "none"
+    },
+    "head": {
+      "total": 15,
+      "keep": 15,
+      "dropped": 0,
+      "strategy": "none"
+    },
+    "deltaKept": 2,
+    "deltaDropped": 0
+  },
+  "diagnostics": {
+    "events": {
+      "base": 13,
+      "head": 23,
+      "delta": 10
+    },
+    "durationMs": {
+      "base": 210,
+      "head": 160,
+      "delta": -50
+    },
+    "longTaskCount": {
+      "base": 6,
+      "head": 4,
+      "delta": -2
+    },
+    "findings": [
+      {
+        "code": "duration-improvement",
+        "severity": "ok",
+        "label": "时长减少 24%（-50ms）"
+      },
+      {
+        "code": "span-growth",
+        "severity": "notice",
+        "label": "span 数 13 → 15（新增异步/嵌套工作）"
+      }
+    ],
+    "verdict": {
+      "code": "span-growth",
+      "severity": "notice",
+      "label": "span 数 13 → 15（新增异步/嵌套工作）"
+    },
+    "nextSteps": [
+      "bridge trace view <head.json>：在查看器里定位新增的慢 span",
+      "bridge trace summary <head.json>：看关键路径与 frame 分布"
+    ]
+  }
+}

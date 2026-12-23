@@ -65,6 +65,20 @@ fn record_unknown_subcommand_matches_node() {
 }
 
 #[test]
+fn record_export_flag_table_matches_spec() {
+    for name in ["out", "screenshot", "session", "session-scope", "json", "dry-run", "timeout"] {
+        assert!(record_export_allowed(name), "{name} should be allowed");
+    }
+    for name in ["limit", "file", "debug", "replay-file"] {
+        assert!(!record_export_allowed(name), "{name} should be rejected");
+    }
+    assert_eq!(
+        RECORD_EXPORT_ALLOWED_LIST,
+        "--dry-run --help --json --out --port --quiet --screenshot --session --session-scope --timeout --verbose"
+    );
+}
+
+#[test]
 fn record_await_text_matches_node_branches() {
     let body = serde_json::json!({"ok": true, "result": {"timedOut": true, "waitedMs": 30000}});
     assert_eq!(

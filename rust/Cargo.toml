@@ -7,6 +7,7 @@ members = [
   "bb-daemon",
   "bb-mcp",
   "bb-remote",
+  "bb-trace",
   "bridge",
 ]
 exclude = ["app", "target"]

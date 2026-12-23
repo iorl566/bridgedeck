@@ -1,0 +1,193 @@
+{
+  "events": 23,
+  "durationMs": 160,
+  "topCategories": [
+    {
+      "key": "toplevel",
+      "count": 7
+    }
+  ],
+  "topNames": [
+    {
+      "key": "Paint",
+      "count": 4
+    }
+  ],
+  "longTasks": [
+    {
+      "name": "Task",
+      "category": "toplevel",
+      "durationMs": 120,
+      "at": 1000000,
+      "url": "https://example.test/frame"
+    }
+  ],
+  "longTaskCount": 4,
+  "spanSummary": {
+    "spans": 15,
+    "roots": 14,
+    "unfinished": 0,
+    "truncated": false,
+    "dropped": 1,
+    "selfTotalMs": 397.51,
+    "byPhase": [
+      {
+        "key": "X",
+        "count": 10,
+        "totalMs": 379.51,
+        "selfMs": 379.51
+      }
+    ],
+    "byCategory": [
+      {
+        "key": "toplevel",
+        "count": 4,
+        "totalMs": 134,
+        "selfMs": 130
+      }
+    ],
+    "byName": [
+      {
+        "key": "Task",
+        "count": 1,
+        "totalMs": 120,
+        "selfMs": 120
+      }
+    ],
+    "frames": [
+      {
+        "key": "2",
+        "count": 2,
+        "totalMs": 190,
+        "selfMs": 190
+      }
+    ],
+    "criticalPath": {
+      "totalMs": 120,
+      "spanCount": 1,
+      "metric": "self",
+      "framePath": [
+        "2"
+      ],
+      "path": [
+        {
+          "name": "Task",
+          "cat": "toplevel",
+          "durMs": 120,
+          "selfMs": 120,
+          "frame": {
+            "frameId": "2",
+            "url": "https://example.test/frame"
+          }
+        }
+      ]
+    },
+    "topSpans": [
+      {
+        "id": "s1",
+        "name": "Task",
+        "cat": "toplevel",
+        "phase": "X",
+        "tsMs": 1000,
+        "durMs": 120,
+        "selfMs": 120,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": {
+          "frameId": "2",
+          "url": "https://example.test/frame"
+        },
+        "url": "https://example.test/frame",
+        "thread": "CrRendererMain",
+        "process": "Renderer",
+        "unfinished": false
+      }
+    ],
+    "processCount": 1,
+    "threadCount": 1
+  },
+  "spanExport": {
+    "version": 1,
+    "strategy": "none",
+    "total": 15,
+    "keep": 15,
+    "dropped": 0,
+    "criticalPathSpans": 1,
+    "closureAdded": 0,
+    "maxSpans": 2500,
+    "notes": []
+  },
+  "sampling": {
+    "events": 23,
+    "maxEvents": 20000,
+    "exceeds": false,
+    "note": ""
+  },
+  "diagnostics": {
+    "events": 23,
+    "durationMs": 160,
+    "longTaskCount": 4,
+    "longestTaskMs": 120,
+    "spans": {
+      "total": 15,
+      "roots": 14,
+      "unfinished": 0,
+      "truncated": false,
+      "dropped": 1,
+      "selfTotalMs": 397.51,
+      "processCount": 1,
+      "threadCount": 1,
+      "topPhases": [
+        {
+          "phase": "X",
+          "label": "完整事件",
+          "count": 10,
+          "selfMs": 379.51
+        }
+      ],
+      "frames": [
+        {
+          "key": "2",
+          "count": 2,
+          "totalMs": 190,
+          "selfMs": 190
+        }
+      ],
+      "criticalPath": {
+        "totalMs": 120,
+        "spanCount": 1,
+        "metric": "self",
+        "share": 0.75
+      }
+    },
+    "findings": [
+      {
+        "code": "long-tasks",
+        "severity": "warn",
+        "label": "长任务 4 个，最长 120ms"
+      },
+      {
+        "code": "incomplete-capture",
+        "severity": "warn",
+        "label": "span 树不完整（unfinished=0 dropped=1 truncated=false）"
+      },
+      {
+        "code": "critical-path-dominant",
+        "severity": "notice",
+        "label": "关键路径占时长 75%（120ms）"
+      }
+    ],
+    "verdict": {
+      "code": "long-tasks",
+      "severity": "warn",
+      "label": "长任务 4 个，最长 120ms"
+    },
+    "nextSteps": [
+      "bridge trace view <trace.json>：看长任务 span 的因果链与关键路径",
+      "bridge debug performance --insight：把页面指标与 trace 对照",
+      "bridge trace diff <base.json> <head.json>：改前后对比关键路径"
+    ]
+  }
+}

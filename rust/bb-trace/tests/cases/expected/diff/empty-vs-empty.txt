@@ -1,0 +1,9 @@
+events 0 → 0（+0）
+duration 0ms → 0ms
+longTasks 0 → 0
+差分结论：事件数与时长都没有变化（notice）
+  发现：
+    - [notice] 事件数与时长都没有变化
+  下一步：
+    - bridge trace view <head.json>：在查看器里定位新增的慢 span
+    - bridge trace summary <head.json>：看关键路径与 frame 分布

@@ -1,0 +1,18 @@
+{
+  "tracing": false,
+  "tabId": 8,
+  "events": 0,
+  "categories": null,
+  "startedAt": null,
+  "elapsedMs": null,
+  "findings": [],
+  "verdict": {
+    "code": "ok",
+    "severity": "ok",
+    "label": "无异常"
+  },
+  "nextSteps": [
+    "bridge trace start：开始一次性能追踪",
+    "bridge trace view <trace.json>：查看已有 trace"
+  ]
+}

@@ -1,0 +1,24 @@
+events 23 → 13（-10）
+duration 160ms → 210ms
+longTasks 4 → 6
+  AsyncFetch 3 → 0
+  BeginHost 2 → 0
+  Nested 2 → 0
+  NestedAsync 2 → 0
+  Paint 4 → 3
+  process_name 1 → 0
+  thread_name 1 → 0
+  Task 1 → 2
+  Script 1 → 2
+  Tiny 1 → 0
+关键路径 120ms → 220ms（+100ms）
+  路径 span 1 → 1
+span 15 → 13
+差分结论：时长增加 31%（+50ms）（warn）
+  发现：
+    - [warn] 时长增加 31%（+50ms）
+    - [warn] 长任务增加 2 个
+    - [warn] 关键路径 120ms → 220ms（+100ms）
+  下一步：
+    - bridge trace view <head.json>：在查看器里定位新增的慢 span
+    - bridge trace summary <head.json>：看关键路径与 frame 分布

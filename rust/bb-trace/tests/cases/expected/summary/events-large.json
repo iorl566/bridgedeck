@@ -1,0 +1,560 @@
+{
+  "events": 20050,
+  "durationMs": 200,
+  "topCategories": [
+    {
+      "key": "cat0",
+      "count": 10025
+    },
+    {
+      "key": "cat1",
+      "count": 10025
+    }
+  ],
+  "topNames": [
+    {
+      "key": "Ev0",
+      "count": 4010
+    },
+    {
+      "key": "Ev1",
+      "count": 4010
+    },
+    {
+      "key": "Ev2",
+      "count": 4010
+    },
+    {
+      "key": "Ev3",
+      "count": 4010
+    },
+    {
+      "key": "Ev4",
+      "count": 4010
+    }
+  ],
+  "longTasks": [],
+  "longTaskCount": 0,
+  "spanSummary": {
+    "spans": 8000,
+    "roots": 8000,
+    "unfinished": 0,
+    "truncated": true,
+    "dropped": 0,
+    "selfTotalMs": 3199.7,
+    "byPhase": [
+      {
+        "key": "X",
+        "count": 8000,
+        "totalMs": 3199.7,
+        "selfMs": 3199.7
+      }
+    ],
+    "byCategory": [
+      {
+        "key": "cat1",
+        "count": 4000,
+        "totalMs": 1600,
+        "selfMs": 1600
+      },
+      {
+        "key": "cat0",
+        "count": 4000,
+        "totalMs": 1599.7,
+        "selfMs": 1599.7
+      }
+    ],
+    "byName": [
+      {
+        "key": "Ev3",
+        "count": 1600,
+        "totalMs": 640.2,
+        "selfMs": 640.2
+      },
+      {
+        "key": "Ev1",
+        "count": 1600,
+        "totalMs": 640.1,
+        "selfMs": 640.1
+      },
+      {
+        "key": "Ev4",
+        "count": 1600,
+        "totalMs": 639.9,
+        "selfMs": 639.9
+      },
+      {
+        "key": "Ev2",
+        "count": 1600,
+        "totalMs": 639.8,
+        "selfMs": 639.8
+      },
+      {
+        "key": "Ev0",
+        "count": 1600,
+        "totalMs": 639.7,
+        "selfMs": 639.7
+      }
+    ],
+    "frames": [
+      {
+        "key": "(none)",
+        "count": 8000,
+        "totalMs": 3199.7,
+        "selfMs": 3199.7
+      }
+    ],
+    "criticalPath": {
+      "totalMs": 0.7,
+      "spanCount": 1,
+      "metric": "self",
+      "framePath": [],
+      "path": [
+        {
+          "name": "Ev1",
+          "cat": "cat0",
+          "durMs": 0.7,
+          "selfMs": 0.7,
+          "frame": null
+        }
+      ]
+    },
+    "topSpans": [
+      {
+        "id": "s7",
+        "name": "Ev1",
+        "cat": "cat0",
+        "phase": "X",
+        "tsMs": 1000.06,
+        "durMs": 0.7,
+        "selfMs": 0.7,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": null,
+        "process": null,
+        "unfinished": false
+      },
+      {
+        "id": "s14",
+        "name": "Ev3",
+        "cat": "cat1",
+        "phase": "X",
+        "tsMs": 1000.13,
+        "durMs": 0.7,
+        "selfMs": 0.7,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": null,
+        "process": null,
+        "unfinished": false
+      },
+      {
+        "id": "s21",
+        "name": "Ev0",
+        "cat": "cat0",
+        "phase": "X",
+        "tsMs": 1000.2,
+        "durMs": 0.7,
+        "selfMs": 0.7,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": null,
+        "process": null,
+        "unfinished": false
+      },
+      {
+        "id": "s28",
+        "name": "Ev2",
+        "cat": "cat1",
+        "phase": "X",
+        "tsMs": 1000.27,
+        "durMs": 0.7,
+        "selfMs": 0.7,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": null,
+        "process": null,
+        "unfinished": false
+      },
+      {
+        "id": "s35",
+        "name": "Ev4",
+        "cat": "cat0",
+        "phase": "X",
+        "tsMs": 1000.34,
+        "durMs": 0.7,
+        "selfMs": 0.7,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": null,
+        "process": null,
+        "unfinished": false
+      },
+      {
+        "id": "s42",
+        "name": "Ev1",
+        "cat": "cat1",
+        "phase": "X",
+        "tsMs": 1000.41,
+        "durMs": 0.7,
+        "selfMs": 0.7,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": null,
+        "process": null,
+        "unfinished": false
+      },
+      {
+        "id": "s49",
+        "name": "Ev3",
+        "cat": "cat0",
+        "phase": "X",
+        "tsMs": 1000.48,
+        "durMs": 0.7,
+        "selfMs": 0.7,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": null,
+        "process": null,
+        "unfinished": false
+      },
+      {
+        "id": "s56",
+        "name": "Ev0",
+        "cat": "cat1",
+        "phase": "X",
+        "tsMs": 1000.55,
+        "durMs": 0.7,
+        "selfMs": 0.7,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": null,
+        "process": null,
+        "unfinished": false
+      },
+      {
+        "id": "s63",
+        "name": "Ev2",
+        "cat": "cat0",
+        "phase": "X",
+        "tsMs": 1000.62,
+        "durMs": 0.7,
+        "selfMs": 0.7,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": null,
+        "process": null,
+        "unfinished": false
+      },
+      {
+        "id": "s70",
+        "name": "Ev4",
+        "cat": "cat1",
+        "phase": "X",
+        "tsMs": 1000.69,
+        "durMs": 0.7,
+        "selfMs": 0.7,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": null,
+        "process": null,
+        "unfinished": false
+      },
+      {
+        "id": "s77",
+        "name": "Ev1",
+        "cat": "cat0",
+        "phase": "X",
+        "tsMs": 1000.76,
+        "durMs": 0.7,
+        "selfMs": 0.7,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": null,
+        "process": null,
+        "unfinished": false
+      },
+      {
+        "id": "s84",
+        "name": "Ev3",
+        "cat": "cat1",
+        "phase": "X",
+        "tsMs": 1000.83,
+        "durMs": 0.7,
+        "selfMs": 0.7,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": null,
+        "process": null,
+        "unfinished": false
+      },
+      {
+        "id": "s91",
+        "name": "Ev0",
+        "cat": "cat0",
+        "phase": "X",
+        "tsMs": 1000.9,
+        "durMs": 0.7,
+        "selfMs": 0.7,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": null,
+        "process": null,
+        "unfinished": false
+      },
+      {
+        "id": "s98",
+        "name": "Ev2",
+        "cat": "cat1",
+        "phase": "X",
+        "tsMs": 1000.97,
+        "durMs": 0.7,
+        "selfMs": 0.7,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": null,
+        "process": null,
+        "unfinished": false
+      },
+      {
+        "id": "s105",
+        "name": "Ev4",
+        "cat": "cat0",
+        "phase": "X",
+        "tsMs": 1001.04,
+        "durMs": 0.7,
+        "selfMs": 0.7,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": null,
+        "process": null,
+        "unfinished": false
+      },
+      {
+        "id": "s112",
+        "name": "Ev1",
+        "cat": "cat1",
+        "phase": "X",
+        "tsMs": 1001.11,
+        "durMs": 0.7,
+        "selfMs": 0.7,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": null,
+        "process": null,
+        "unfinished": false
+      },
+      {
+        "id": "s119",
+        "name": "Ev3",
+        "cat": "cat0",
+        "phase": "X",
+        "tsMs": 1001.18,
+        "durMs": 0.7,
+        "selfMs": 0.7,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": null,
+        "process": null,
+        "unfinished": false
+      },
+      {
+        "id": "s126",
+        "name": "Ev0",
+        "cat": "cat1",
+        "phase": "X",
+        "tsMs": 1001.25,
+        "durMs": 0.7,
+        "selfMs": 0.7,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": null,
+        "process": null,
+        "unfinished": false
+      },
+      {
+        "id": "s133",
+        "name": "Ev2",
+        "cat": "cat0",
+        "phase": "X",
+        "tsMs": 1001.32,
+        "durMs": 0.7,
+        "selfMs": 0.7,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": null,
+        "process": null,
+        "unfinished": false
+      },
+      {
+        "id": "s140",
+        "name": "Ev4",
+        "cat": "cat1",
+        "phase": "X",
+        "tsMs": 1001.39,
+        "durMs": 0.7,
+        "selfMs": 0.7,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": null,
+        "process": null,
+        "unfinished": false
+      }
+    ],
+    "processCount": 0,
+    "threadCount": 0
+  },
+  "spanExport": {
+    "version": 1,
+    "strategy": "priority-tree",
+    "total": 8000,
+    "keep": 2500,
+    "dropped": 5500,
+    "criticalPathSpans": 1,
+    "closureAdded": 0,
+    "maxSpans": 2500,
+    "notes": [
+      "span 数 8000 超过导出上限 2500，保留 2500 个（关键路径/未完成/root/self Top 优先，父链闭包）；省略 5500 个。"
+    ]
+  },
+  "sampling": {
+    "events": 20050,
+    "maxEvents": 20000,
+    "exceeds": true,
+    "note": "事件数超过默认导出上限，导出请用 trace-budget.sampleTraceEvents（结构安全采样）而不是直接截断。"
+  },
+  "diagnostics": {
+    "events": 20050,
+    "durationMs": 200,
+    "longTaskCount": 0,
+    "longestTaskMs": 0,
+    "spans": {
+      "total": 8000,
+      "roots": 8000,
+      "unfinished": 0,
+      "truncated": true,
+      "dropped": 0,
+      "selfTotalMs": 3199.7,
+      "processCount": 0,
+      "threadCount": 0,
+      "topPhases": [
+        {
+          "phase": "X",
+          "label": "完整事件",
+          "count": 8000,
+          "selfMs": 3199.7
+        }
+      ],
+      "frames": [
+        {
+          "key": "(none)",
+          "count": 8000,
+          "totalMs": 3199.7,
+          "selfMs": 3199.7
+        }
+      ],
+      "criticalPath": {
+        "totalMs": 0.7,
+        "spanCount": 1,
+        "metric": "self",
+        "share": 0.003
+      }
+    },
+    "findings": [
+      {
+        "code": "incomplete-capture",
+        "severity": "warn",
+        "label": "span 树不完整（unfinished=0 dropped=0 truncated=true）"
+      }
+    ],
+    "verdict": {
+      "code": "incomplete-capture",
+      "severity": "warn",
+      "label": "span 树不完整（unfinished=0 dropped=0 truncated=true）"
+    },
+    "nextSteps": [
+      "bridge debug performance --insight：把页面指标与 trace 对照",
+      "bridge trace diff <base.json> <head.json>：改前后对比关键路径"
+    ]
+  }
+}

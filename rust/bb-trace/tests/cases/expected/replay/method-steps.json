@@ -1,0 +1,21 @@
+{
+  "source": "<TRACE>",
+  "totalSteps": 4,
+  "skipped": 1,
+  "skippedReasons": [
+    {
+      "index": 3,
+      "reason": "非可回放步骤（human-gate）",
+      "kind": "human-gate"
+    }
+  ],
+  "methods": [
+    "click",
+    "observe",
+    "wait-ms",
+    "fill"
+  ],
+  "staleRefWarning": [
+    "fill 使用记录时的 @ref @e1；回放前请确认目标仍在原位置"
+  ]
+}

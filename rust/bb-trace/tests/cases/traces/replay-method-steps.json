@@ -1,0 +1,38 @@
+{
+  "steps": [
+    {
+      "kind": "action",
+      "method": "click",
+      "params": {
+        "selector": "#btn"
+      }
+    },
+    {
+      "kind": "observe",
+      "method": "observe",
+      "params": {}
+    },
+    {
+      "kind": "wait",
+      "method": "wait-ms",
+      "params": {
+        "ms": 100
+      }
+    },
+    {
+      "kind": "human-gate",
+      "method": "request-help",
+      "params": {}
+    },
+    {
+      "method": "fill",
+      "target": {
+        "selector": "#kw"
+      },
+      "params": {
+        "value": "x",
+        "ref": "@e1"
+      }
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+[package]
+name = "bb-trace"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Trace v3 record export, offline analysis, diff and HTML viewer (pure Rust)"
+
+[dependencies]
+# `float_roundtrip` keeps a trace's numeric fields (timestamps, durations) exact
+# when they are read back from JSON, matching what JSON.parse produces.
+serde_json = { workspace = true, features = ["float_roundtrip"] }
+# ECMAScript Number::toString, so trace.json writes numbers the way JSON.stringify does.
+ryu-js = "1.0.4"
+
+[lints]
+workspace = true

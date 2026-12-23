@@ -1,0 +1,20 @@
+{
+  "source": "<TRACE>",
+  "totalSteps": 5,
+  "skipped": 1,
+  "skippedReasons": [
+    {
+      "index": 4,
+      "reason": "切换标签页步骤无法按 trace 回放（缺少 tab 标识）",
+      "kind": "switch_tab"
+    }
+  ],
+  "methods": [
+    "click",
+    "fill",
+    "press",
+    "click",
+    "click"
+  ],
+  "staleRefWarning": []
+}

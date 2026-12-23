@@ -1,0 +1,149 @@
+{
+  "events": {
+    "base": 23,
+    "head": 13,
+    "delta": -10
+  },
+  "durationMs": {
+    "base": 160,
+    "head": 210,
+    "delta": 50
+  },
+  "longTaskCount": {
+    "base": 4,
+    "head": 6,
+    "delta": 2
+  },
+  "topChanges": [
+    {
+      "key": "AsyncFetch",
+      "base": 3,
+      "head": 0,
+      "delta": -3
+    },
+    {
+      "key": "BeginHost",
+      "base": 2,
+      "head": 0,
+      "delta": -2
+    },
+    {
+      "key": "Nested",
+      "base": 2,
+      "head": 0,
+      "delta": -2
+    },
+    {
+      "key": "NestedAsync",
+      "base": 2,
+      "head": 0,
+      "delta": -2
+    },
+    {
+      "key": "Paint",
+      "base": 4,
+      "head": 3,
+      "delta": -1
+    },
+    {
+      "key": "process_name",
+      "base": 1,
+      "head": 0,
+      "delta": -1
+    },
+    {
+      "key": "thread_name",
+      "base": 1,
+      "head": 0,
+      "delta": -1
+    },
+    {
+      "key": "Task",
+      "base": 1,
+      "head": 2,
+      "delta": 1
+    },
+    {
+      "key": "Script",
+      "base": 1,
+      "head": 2,
+      "delta": 1
+    },
+    {
+      "key": "Tiny",
+      "base": 1,
+      "head": 0,
+      "delta": -1
+    }
+  ],
+  "criticalPath": {
+    "base": 120,
+    "head": 220,
+    "delta": 100,
+    "baseSpans": 1,
+    "headSpans": 1
+  },
+  "spanCount": {
+    "base": 15,
+    "head": 13
+  },
+  "spanExport": {
+    "base": {
+      "total": 15,
+      "keep": 15,
+      "dropped": 0,
+      "strategy": "none"
+    },
+    "head": {
+      "total": 13,
+      "keep": 13,
+      "dropped": 0,
+      "strategy": "none"
+    },
+    "deltaKept": -2,
+    "deltaDropped": 0
+  },
+  "diagnostics": {
+    "events": {
+      "base": 23,
+      "head": 13,
+      "delta": -10
+    },
+    "durationMs": {
+      "base": 160,
+      "head": 210,
+      "delta": 50
+    },
+    "longTaskCount": {
+      "base": 4,
+      "head": 6,
+      "delta": 2
+    },
+    "findings": [
+      {
+        "code": "duration-regression",
+        "severity": "warn",
+        "label": "时长增加 31%（+50ms）"
+      },
+      {
+        "code": "more-long-tasks",
+        "severity": "warn",
+        "label": "长任务增加 2 个"
+      },
+      {
+        "code": "critical-path-regression",
+        "severity": "warn",
+        "label": "关键路径 120ms → 220ms（+100ms）"
+      }
+    ],
+    "verdict": {
+      "code": "duration-regression",
+      "severity": "warn",
+      "label": "时长增加 31%（+50ms）"
+    },
+    "nextSteps": [
+      "bridge trace view <head.json>：在查看器里定位新增的慢 span",
+      "bridge trace summary <head.json>：看关键路径与 frame 分布"
+    ]
+  }
+}

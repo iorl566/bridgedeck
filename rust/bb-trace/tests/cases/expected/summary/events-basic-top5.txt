@@ -1,0 +1,30 @@
+events=23 duration=160ms longTasks=4
+  Paint ×4
+  AsyncFetch ×3
+  BeginHost ×2
+  Nested ×2
+  NestedAsync ×2
+span=15 roots=14 unfinished=0 truncated=false self=397.51ms
+关键路径=120ms（1 spans，self）
+  frame 2：2 spans / 190ms
+  frame (none)：12 spans / 147.51ms
+  frame 3：1 spans / 60ms
+  Task 120ms（self 120ms）
+  Paint 80ms（self 80ms）
+  任务 😀 70ms（self 70ms）
+  Script 60ms（self 60ms）
+  Paint 30ms（self 30ms）
+trace 结论：长任务 4 个，最长 120ms（warn）
+  span 摘要：15 spans / self 397.51ms / 进程 1 / 线程 1
+  阶段分布：完整事件×10(379.51ms) 嵌套开始×2(10ms) S×1(4ms) 异步开始×1(4ms) 瞬时事件×1(0ms)
+  关键路径：120ms（1 spans，占比 75%）
+  长任务：4 个，最长 120ms
+  发现：
+    - [warn] 长任务 4 个，最长 120ms
+    - [warn] span 树不完整（unfinished=0 dropped=1 truncated=false）
+    - [notice] 关键路径占时长 75%（120ms）
+    - [notice] 跨 3 个 frame 有 span
+  下一步：
+    - bridge trace view <trace.json>：看长任务 span 的因果链与关键路径
+    - bridge debug performance --insight：把页面指标与 trace 对照
+    - bridge trace diff <base.json> <head.json>：改前后对比关键路径

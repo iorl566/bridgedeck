@@ -1,0 +1,566 @@
+{
+  "events": 13,
+  "durationMs": 210,
+  "topCategories": [
+    {
+      "key": "v8",
+      "count": 5
+    },
+    {
+      "key": "toplevel",
+      "count": 4
+    },
+    {
+      "key": "devtools.timeline",
+      "count": 4
+    }
+  ],
+  "topNames": [
+    {
+      "key": "Paint",
+      "count": 3
+    },
+    {
+      "key": "Task",
+      "count": 2
+    },
+    {
+      "key": "Script",
+      "count": 2
+    },
+    {
+      "key": "Layout",
+      "count": 1
+    },
+    {
+      "key": "LongTask",
+      "count": 1
+    },
+    {
+      "key": "Extra",
+      "count": 1
+    },
+    {
+      "key": "Extra2",
+      "count": 1
+    },
+    {
+      "key": "NewFrame",
+      "count": 1
+    },
+    {
+      "key": "NewFrameChild",
+      "count": 1
+    }
+  ],
+  "longTasks": [
+    {
+      "name": "Task",
+      "category": "toplevel",
+      "durationMs": 220,
+      "at": 2000000,
+      "url": "https://example.test/frame"
+    },
+    {
+      "name": "Paint",
+      "category": "devtools.timeline",
+      "durationMs": 150,
+      "at": 2010000
+    },
+    {
+      "name": "Paint",
+      "category": "devtools.timeline",
+      "durationMs": 100,
+      "at": 2060000
+    },
+    {
+      "name": "Task",
+      "category": "toplevel",
+      "durationMs": 90,
+      "at": 2110000
+    },
+    {
+      "name": "LongTask",
+      "category": "toplevel",
+      "durationMs": 70,
+      "at": 2120000
+    },
+    {
+      "name": "Script",
+      "category": "v8",
+      "durationMs": 55,
+      "at": 2130000
+    }
+  ],
+  "longTaskCount": 6,
+  "spanSummary": {
+    "spans": 13,
+    "roots": 13,
+    "unfinished": 0,
+    "truncated": false,
+    "dropped": 0,
+    "selfTotalMs": 815,
+    "byPhase": [
+      {
+        "key": "X",
+        "count": 13,
+        "totalMs": 815,
+        "selfMs": 815
+      }
+    ],
+    "byCategory": [
+      {
+        "key": "toplevel",
+        "count": 4,
+        "totalMs": 420,
+        "selfMs": 420
+      },
+      {
+        "key": "devtools.timeline",
+        "count": 4,
+        "totalMs": 275,
+        "selfMs": 275
+      },
+      {
+        "key": "v8",
+        "count": 5,
+        "totalMs": 120,
+        "selfMs": 120
+      }
+    ],
+    "byName": [
+      {
+        "key": "Task",
+        "count": 2,
+        "totalMs": 310,
+        "selfMs": 310
+      },
+      {
+        "key": "Paint",
+        "count": 3,
+        "totalMs": 255,
+        "selfMs": 255
+      },
+      {
+        "key": "Script",
+        "count": 2,
+        "totalMs": 75,
+        "selfMs": 75
+      },
+      {
+        "key": "LongTask",
+        "count": 1,
+        "totalMs": 70,
+        "selfMs": 70
+      },
+      {
+        "key": "NewFrame",
+        "count": 1,
+        "totalMs": 40,
+        "selfMs": 40
+      },
+      {
+        "key": "Extra2",
+        "count": 1,
+        "totalMs": 30,
+        "selfMs": 30
+      },
+      {
+        "key": "Layout",
+        "count": 1,
+        "totalMs": 20,
+        "selfMs": 20
+      },
+      {
+        "key": "Extra",
+        "count": 1,
+        "totalMs": 10,
+        "selfMs": 10
+      },
+      {
+        "key": "NewFrameChild",
+        "count": 1,
+        "totalMs": 5,
+        "selfMs": 5
+      }
+    ],
+    "frames": [
+      {
+        "key": "(none)",
+        "count": 11,
+        "totalMs": 555,
+        "selfMs": 555
+      },
+      {
+        "key": "2",
+        "count": 1,
+        "totalMs": 220,
+        "selfMs": 220
+      },
+      {
+        "key": "4",
+        "count": 1,
+        "totalMs": 40,
+        "selfMs": 40
+      }
+    ],
+    "criticalPath": {
+      "totalMs": 220,
+      "spanCount": 1,
+      "metric": "self",
+      "framePath": [
+        "2"
+      ],
+      "path": [
+        {
+          "name": "Task",
+          "cat": "toplevel",
+          "durMs": 220,
+          "selfMs": 220,
+          "frame": {
+            "frameId": "2",
+            "url": "https://example.test/frame"
+          }
+        }
+      ]
+    },
+    "topSpans": [
+      {
+        "id": "s1",
+        "name": "Task",
+        "cat": "toplevel",
+        "phase": "X",
+        "tsMs": 2000,
+        "durMs": 220,
+        "selfMs": 220,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": {
+          "frameId": "2",
+          "url": "https://example.test/frame"
+        },
+        "url": "https://example.test/frame",
+        "thread": null,
+        "process": null,
+        "unfinished": false
+      },
+      {
+        "id": "s2",
+        "name": "Paint",
+        "cat": "devtools.timeline",
+        "phase": "X",
+        "tsMs": 2010,
+        "durMs": 150,
+        "selfMs": 150,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": null,
+        "process": null,
+        "unfinished": false
+      },
+      {
+        "id": "s4",
+        "name": "Paint",
+        "cat": "devtools.timeline",
+        "phase": "X",
+        "tsMs": 2060,
+        "durMs": 100,
+        "selfMs": 100,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": null,
+        "process": null,
+        "unfinished": false
+      },
+      {
+        "id": "s7",
+        "name": "Task",
+        "cat": "toplevel",
+        "phase": "X",
+        "tsMs": 2110,
+        "durMs": 90,
+        "selfMs": 90,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": null,
+        "process": null,
+        "unfinished": false
+      },
+      {
+        "id": "s8",
+        "name": "LongTask",
+        "cat": "toplevel",
+        "phase": "X",
+        "tsMs": 2120,
+        "durMs": 70,
+        "selfMs": 70,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": null,
+        "process": null,
+        "unfinished": false
+      },
+      {
+        "id": "s9",
+        "name": "Script",
+        "cat": "v8",
+        "phase": "X",
+        "tsMs": 2130,
+        "durMs": 55,
+        "selfMs": 55,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": null,
+        "process": null,
+        "unfinished": false
+      },
+      {
+        "id": "s12",
+        "name": "NewFrame",
+        "cat": "toplevel",
+        "phase": "X",
+        "tsMs": 2200,
+        "durMs": 40,
+        "selfMs": 40,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": {
+          "frameId": "4",
+          "url": "https://example.test/frame4"
+        },
+        "url": "https://example.test/frame4",
+        "thread": null,
+        "process": null,
+        "unfinished": false
+      },
+      {
+        "id": "s11",
+        "name": "Extra2",
+        "cat": "v8",
+        "phase": "X",
+        "tsMs": 2150,
+        "durMs": 30,
+        "selfMs": 30,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": null,
+        "process": null,
+        "unfinished": false
+      },
+      {
+        "id": "s3",
+        "name": "Layout",
+        "cat": "devtools.timeline",
+        "phase": "X",
+        "tsMs": 2020,
+        "durMs": 20,
+        "selfMs": 20,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": null,
+        "process": null,
+        "unfinished": false
+      },
+      {
+        "id": "s5",
+        "name": "Script",
+        "cat": "v8",
+        "phase": "X",
+        "tsMs": 2080,
+        "durMs": 20,
+        "selfMs": 20,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": null,
+        "process": null,
+        "unfinished": false
+      },
+      {
+        "id": "s10",
+        "name": "Extra",
+        "cat": "v8",
+        "phase": "X",
+        "tsMs": 2140,
+        "durMs": 10,
+        "selfMs": 10,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": null,
+        "process": null,
+        "unfinished": false
+      },
+      {
+        "id": "s6",
+        "name": "Paint",
+        "cat": "devtools.timeline",
+        "phase": "X",
+        "tsMs": 2100,
+        "durMs": 5,
+        "selfMs": 5,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": null,
+        "process": null,
+        "unfinished": false
+      },
+      {
+        "id": "s13",
+        "name": "NewFrameChild",
+        "cat": "v8",
+        "phase": "X",
+        "tsMs": 2210,
+        "durMs": 5,
+        "selfMs": 5,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": null,
+        "process": null,
+        "unfinished": false
+      }
+    ],
+    "processCount": 0,
+    "threadCount": 0
+  },
+  "spanExport": {
+    "version": 1,
+    "strategy": "none",
+    "total": 13,
+    "keep": 13,
+    "dropped": 0,
+    "criticalPathSpans": 1,
+    "closureAdded": 0,
+    "maxSpans": 2500,
+    "notes": []
+  },
+  "sampling": {
+    "events": 13,
+    "maxEvents": 20000,
+    "exceeds": false,
+    "note": ""
+  },
+  "diagnostics": {
+    "events": 13,
+    "durationMs": 210,
+    "longTaskCount": 6,
+    "longestTaskMs": 220,
+    "spans": {
+      "total": 13,
+      "roots": 13,
+      "unfinished": 0,
+      "truncated": false,
+      "dropped": 0,
+      "selfTotalMs": 815,
+      "processCount": 0,
+      "threadCount": 0,
+      "topPhases": [
+        {
+          "phase": "X",
+          "label": "完整事件",
+          "count": 13,
+          "selfMs": 815
+        }
+      ],
+      "frames": [
+        {
+          "key": "(none)",
+          "count": 11,
+          "totalMs": 555,
+          "selfMs": 555
+        },
+        {
+          "key": "2",
+          "count": 1,
+          "totalMs": 220,
+          "selfMs": 220
+        },
+        {
+          "key": "4",
+          "count": 1,
+          "totalMs": 40,
+          "selfMs": 40
+        }
+      ],
+      "criticalPath": {
+        "totalMs": 220,
+        "spanCount": 1,
+        "metric": "self",
+        "share": 1.048
+      }
+    },
+    "findings": [
+      {
+        "code": "long-tasks",
+        "severity": "warn",
+        "label": "长任务 6 个，最长 220ms"
+      },
+      {
+        "code": "critical-path-dominant",
+        "severity": "notice",
+        "label": "关键路径占时长 105%（220ms）"
+      },
+      {
+        "code": "cross-frame",
+        "severity": "notice",
+        "label": "跨 3 个 frame 有 span"
+      }
+    ],
+    "verdict": {
+      "code": "long-tasks",
+      "severity": "warn",
+      "label": "长任务 6 个，最长 220ms"
+    },
+    "nextSteps": [
+      "bridge trace view <trace.json>：看长任务 span 的因果链与关键路径",
+      "bridge debug performance --insight：把页面指标与 trace 对照",
+      "bridge trace diff <base.json> <head.json>：改前后对比关键路径"
+    ]
+  }
+}

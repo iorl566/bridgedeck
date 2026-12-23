@@ -1,0 +1,30 @@
+{
+  "id": "rec-second",
+  "title": "第二次录制",
+  "url": "https://example.test/second",
+  "startedAt": 1700000010000,
+  "endedAt": 1700000012000,
+  "stoppedBy": "user_finish",
+  "initialObservation": {
+    "text": "link \"Second\" [@e1]"
+  },
+  "events": [
+    {
+      "kind": "click",
+      "seq": 1,
+      "ts": 1700000010500,
+      "selector": "#second",
+      "tag": "a",
+      "text": "Second",
+      "observation": "link \"Second\" [@e1]"
+    },
+    {
+      "kind": "click",
+      "seq": 2,
+      "ts": 1700000011000,
+      "selector": "#next",
+      "tag": "button",
+      "text": "Next"
+    }
+  ]
+}

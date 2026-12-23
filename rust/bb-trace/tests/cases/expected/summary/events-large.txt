@@ -1,0 +1,23 @@
+events=20050 duration=200ms longTasks=0
+  Ev0 ×4010
+  Ev1 ×4010
+  Ev2 ×4010
+  Ev3 ×4010
+  Ev4 ×4010
+span=8000 roots=8000 unfinished=0 truncated=true self=3199.7ms
+关键路径=0.7ms（1 spans，self）
+  frame (none)：8000 spans / 3199.7ms
+  Ev1 0.7ms（self 0.7ms）
+  Ev3 0.7ms（self 0.7ms）
+  Ev0 0.7ms（self 0.7ms）
+  Ev2 0.7ms（self 0.7ms）
+  Ev4 0.7ms（self 0.7ms）
+trace 结论：span 树不完整（unfinished=0 dropped=0 truncated=true）（warn）
+  span 摘要：8000 spans / self 3199.7ms / 进程 0 / 线程 0
+  阶段分布：完整事件×8000(3199.7ms)
+  关键路径：0.7ms（1 spans，占比 0%）
+  发现：
+    - [warn] span 树不完整（unfinished=0 dropped=0 truncated=true）
+  下一步：
+    - bridge debug performance --insight：把页面指标与 trace 对照
+    - bridge trace diff <base.json> <head.json>：改前后对比关键路径

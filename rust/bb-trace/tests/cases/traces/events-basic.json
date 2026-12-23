@@ -1,0 +1,221 @@
+{
+  "traceEvents": [
+    {
+      "ph": "M",
+      "name": "process_name",
+      "pid": 1,
+      "args": {
+        "name": "Renderer"
+      }
+    },
+    {
+      "ph": "M",
+      "name": "thread_name",
+      "pid": 1,
+      "tid": 1,
+      "args": {
+        "name": "CrRendererMain"
+      }
+    },
+    {
+      "ph": "X",
+      "name": "Task",
+      "cat": "toplevel",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1000000,
+      "dur": 120000,
+      "args": {
+        "data": {
+          "frame": "2",
+          "url": "https://example.test/frame"
+        }
+      }
+    },
+    {
+      "ph": "X",
+      "name": "Paint",
+      "cat": "devtools.timeline",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1010000,
+      "dur": 30000
+    },
+    {
+      "ph": "X",
+      "name": "Layout",
+      "cat": "devtools.timeline",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1014000,
+      "dur": 12000
+    },
+    {
+      "ph": "X",
+      "name": "Paint",
+      "cat": "devtools.timeline",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1030000,
+      "dur": 80000
+    },
+    {
+      "ph": "X",
+      "name": "Script",
+      "cat": "v8",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1060000,
+      "dur": 60000,
+      "args": {
+        "data": {
+          "frame": "3",
+          "url": "https://example.test/child"
+        }
+      }
+    },
+    {
+      "ph": "X",
+      "name": "Paint",
+      "cat": "devtools.timeline",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1070000,
+      "dur": 5000
+    },
+    {
+      "ph": "X",
+      "name": "Tiny",
+      "cat": "v8",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1080000,
+      "dur": 10
+    },
+    {
+      "ph": "B",
+      "name": "BeginHost",
+      "cat": "toplevel",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1090000
+    },
+    {
+      "ph": "B",
+      "name": "Nested",
+      "cat": "toplevel",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1092000
+    },
+    {
+      "ph": "E",
+      "name": "Nested",
+      "cat": "toplevel",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1096000
+    },
+    {
+      "ph": "E",
+      "name": "BeginHost",
+      "cat": "toplevel",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1100000
+    },
+    {
+      "ph": "S",
+      "name": "AsyncFetch",
+      "cat": "blink",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1102000,
+      "id": "a1"
+    },
+    {
+      "ph": "T",
+      "name": "AsyncFetch",
+      "cat": "blink",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1106000,
+      "id": "a1"
+    },
+    {
+      "ph": "F",
+      "name": "AsyncFetch",
+      "cat": "blink",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1112000,
+      "id": "a1"
+    },
+    {
+      "ph": "b",
+      "name": "NestedAsync",
+      "cat": "blink",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1115000,
+      "id": "b1"
+    },
+    {
+      "ph": "e",
+      "name": "NestedAsync",
+      "cat": "blink",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1119000,
+      "id": "b1"
+    },
+    {
+      "ph": "I",
+      "name": "Instant",
+      "cat": "blink",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1120000
+    },
+    {
+      "ph": "X",
+      "name": "Unfinished",
+      "cat": "toplevel",
+      "pid": 1,
+      "tid": 2,
+      "ts": 1130000
+    },
+    {
+      "ph": "E",
+      "name": "OrphanEnd",
+      "cat": "toplevel",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1140000
+    },
+    {
+      "ph": "X",
+      "name": "任务 😀",
+      "cat": "自定义",
+      "pid": 2,
+      "tid": 7,
+      "ts": 1150000,
+      "dur": 70000,
+      "args": {
+        "data": {
+          "frame": "2",
+          "url": "https://example.test/frame2"
+        }
+      }
+    },
+    {
+      "ph": "X",
+      "name": "Paint",
+      "cat": "devtools.timeline",
+      "pid": 2,
+      "tid": 7,
+      "ts": 1160000,
+      "dur": 2500
+    }
+  ]
+}

@@ -1,0 +1,372 @@
+{
+  "version": 3,
+  "started_at": "2023-11-14T22:14:50.000Z",
+  "recorded_at": "2023-11-14T22:14:55.000Z",
+  "stopped_by": "cli_stop",
+  "entry": {
+    "start_url": "https://example.test/sampling"
+  },
+  "recorder": {
+    "cli": "0.1.1",
+    "vom": 1
+  },
+  "states": [
+    {
+      "id": "s1",
+      "at": "2023-11-14T22:14:50.000Z",
+      "url": "https://example.test/sampling",
+      "title": "Sampling",
+      "body": "",
+      "truncated": false
+    }
+  ],
+  "steps": [
+    {
+      "op": "click",
+      "id": 1,
+      "at": "2023-11-14T22:14:51.000Z",
+      "state": "s1",
+      "result": {
+        "state": "s1"
+      },
+      "target": {
+        "selector": "#a",
+        "role": "button",
+        "name": "A"
+      }
+    },
+    {
+      "op": "click",
+      "id": 2,
+      "at": "2023-11-14T22:14:52.000Z",
+      "state": "s1",
+      "result": {
+        "state": "s1"
+      },
+      "target": {
+        "selector": "#b",
+        "role": "button",
+        "name": "B"
+      }
+    }
+  ],
+  "causalChains": [
+    {
+      "id": "chain-linear",
+      "steps": [
+        1,
+        2
+      ],
+      "inferred": true,
+      "reason": "no-explicit-causality"
+    }
+  ],
+  "spanSummary": {
+    "spans": 9,
+    "roots": 9,
+    "unfinished": 0,
+    "truncated": false,
+    "dropped": 2,
+    "selfTotalMs": 105,
+    "durationMs": 105,
+    "byPhase": [
+      {
+        "key": "X",
+        "count": 5,
+        "totalMs": 86,
+        "selfMs": 86
+      },
+      {
+        "key": "B",
+        "count": 1,
+        "totalMs": 10,
+        "selfMs": 10
+      },
+      {
+        "key": "b",
+        "count": 1,
+        "totalMs": 5,
+        "selfMs": 5
+      },
+      {
+        "key": "S",
+        "count": 1,
+        "totalMs": 4,
+        "selfMs": 4
+      },
+      {
+        "key": "I",
+        "count": 1,
+        "totalMs": 0,
+        "selfMs": 0
+      }
+    ],
+    "byFrame": [
+      {
+        "key": "(none)",
+        "count": 9,
+        "totalMs": 105,
+        "selfMs": 105
+      }
+    ],
+    "criticalPath": {
+      "totalMs": 50,
+      "spanCount": 1,
+      "metric": "self",
+      "framePath": [],
+      "path": [
+        {
+          "name": "Long",
+          "cat": "toplevel",
+          "durMs": 50,
+          "selfMs": 50,
+          "frame": null
+        }
+      ]
+    }
+  },
+  "criticalPath": {
+    "spans": [
+      {
+        "id": "s1",
+        "name": "Long",
+        "cat": "toplevel",
+        "phase": "X",
+        "tsMs": 1000,
+        "durMs": 50,
+        "selfMs": 50,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": "T",
+        "process": "P",
+        "unfinished": false
+      }
+    ],
+    "totalMs": 50,
+    "spanCount": 1,
+    "metric": "self",
+    "framePath": []
+  },
+  "spans": [
+    {
+      "id": "s1",
+      "name": "Long",
+      "cat": "toplevel",
+      "phase": "X",
+      "tsMs": 1000,
+      "durMs": 50,
+      "selfMs": 50,
+      "depth": 0,
+      "parentId": null,
+      "parentName": null,
+      "children": 0,
+      "frame": null,
+      "url": "",
+      "thread": "T",
+      "process": "P",
+      "unfinished": false
+    },
+    {
+      "id": "s7",
+      "name": "Long2",
+      "cat": "devtools.timeline",
+      "phase": "X",
+      "tsMs": 1080,
+      "durMs": 20,
+      "selfMs": 20,
+      "depth": 0,
+      "parentId": null,
+      "parentName": null,
+      "children": 0,
+      "frame": null,
+      "url": "",
+      "thread": "T",
+      "process": "P",
+      "unfinished": false
+    },
+    {
+      "id": "s3",
+      "name": "Begin",
+      "cat": "toplevel",
+      "phase": "B",
+      "tsMs": 1020,
+      "durMs": 10,
+      "selfMs": 10,
+      "depth": 0,
+      "parentId": null,
+      "parentName": null,
+      "children": 0,
+      "frame": null,
+      "url": "",
+      "thread": "T",
+      "process": "P",
+      "unfinished": false
+    },
+    {
+      "id": "s8",
+      "name": "Long3",
+      "cat": "devtools.timeline",
+      "phase": "X",
+      "tsMs": 1090,
+      "durMs": 10,
+      "selfMs": 10,
+      "depth": 0,
+      "parentId": null,
+      "parentName": null,
+      "children": 0,
+      "frame": null,
+      "url": "",
+      "thread": "T",
+      "process": "P",
+      "unfinished": false
+    },
+    {
+      "id": "s6",
+      "name": "NestedAsync",
+      "cat": "blink",
+      "phase": "b",
+      "tsMs": 1070,
+      "durMs": 5,
+      "selfMs": 5,
+      "depth": 0,
+      "parentId": null,
+      "parentName": null,
+      "children": 0,
+      "frame": null,
+      "url": "",
+      "thread": "T",
+      "process": "P",
+      "unfinished": false
+    },
+    {
+      "id": "s9",
+      "name": "Long4",
+      "cat": "devtools.timeline",
+      "phase": "X",
+      "tsMs": 1100,
+      "durMs": 5,
+      "selfMs": 5,
+      "depth": 0,
+      "parentId": null,
+      "parentName": null,
+      "children": 0,
+      "frame": null,
+      "url": "",
+      "thread": "T",
+      "process": "P",
+      "unfinished": false
+    },
+    {
+      "id": "s4",
+      "name": "Async",
+      "cat": "blink",
+      "phase": "S",
+      "tsMs": 1040,
+      "durMs": 4,
+      "selfMs": 4,
+      "depth": 0,
+      "parentId": null,
+      "parentName": null,
+      "children": 0,
+      "frame": null,
+      "url": "",
+      "thread": "T",
+      "process": "P",
+      "unfinished": false
+    },
+    {
+      "id": "s2",
+      "name": "Short",
+      "cat": "toplevel",
+      "phase": "X",
+      "tsMs": 1010,
+      "durMs": 1,
+      "selfMs": 1,
+      "depth": 0,
+      "parentId": null,
+      "parentName": null,
+      "children": 0,
+      "frame": null,
+      "url": "",
+      "thread": "T",
+      "process": "P",
+      "unfinished": false
+    },
+    {
+      "id": "s5",
+      "name": "Instant",
+      "cat": "blink",
+      "phase": "I",
+      "tsMs": 1060,
+      "durMs": 0,
+      "selfMs": 0,
+      "depth": 0,
+      "parentId": null,
+      "parentName": null,
+      "children": 0,
+      "frame": null,
+      "url": "",
+      "thread": "T",
+      "process": "P",
+      "unfinished": false
+    }
+  ],
+  "frames": [],
+  "sampling": {
+    "version": 1,
+    "strategy": "none",
+    "seed": "bb-trace",
+    "total": 17,
+    "kept": 17,
+    "dropped": 0,
+    "ratio": 1,
+    "units": {
+      "total": 0,
+      "kept": 0,
+      "dropped": 0,
+      "metadata": 0,
+      "unpaired": 0,
+      "byKind": {}
+    },
+    "pairing": {
+      "intact": true,
+      "keptUnits": 0,
+      "droppedUnits": 0
+    },
+    "notes": [],
+    "honest": true
+  },
+  "spanExport": {
+    "version": 1,
+    "strategy": "none",
+    "total": 9,
+    "keep": 9,
+    "dropped": 0,
+    "criticalPathSpans": 1,
+    "closureAdded": 0,
+    "maxSpans": 2500,
+    "notes": []
+  },
+  "exportBudget": {
+    "version": 1,
+    "budget": {
+      "maxEvents": 20000,
+      "maxSpans": 2500,
+      "maxSteps": 1000,
+      "maxStateChars": 4000,
+      "maxScreenshots": 20,
+      "maxScreenshotBytes": 2097152,
+      "maxBytes": 4194304
+    },
+    "level": "full",
+    "degraded": false,
+    "wouldDegrade": false,
+    "estimatedBytes": 4013,
+    "actions": [],
+    "notes": []
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "source": "<TRACE>",
+  "totalSteps": 6,
+  "skipped": 3,
+  "skippedReasons": [
+    {
+      "index": 3,
+      "reason": "敏感字段已脱敏，回放前需要人工补值",
+      "kind": "fill"
+    },
+    {
+      "index": 6,
+      "reason": "切换标签页步骤无法按 trace 回放（缺少 tab 标识）",
+      "kind": "switch_tab"
+    },
+    {
+      "index": 8,
+      "reason": "切换标签页步骤无法按 trace 回放（缺少 tab 标识）",
+      "kind": "switch_tab"
+    }
+  ],
+  "methods": [
+    "click",
+    "click",
+    "fill",
+    "press",
+    "select",
+    "hover"
+  ],
+  "staleRefWarning": []
+}

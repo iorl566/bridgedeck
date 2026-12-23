@@ -1,0 +1,202 @@
+{
+  "id": "rec-frames",
+  "title": "跨 frame 与因果",
+  "url": "https://app.test/",
+  "startedAt": 1700000020000,
+  "endedAt": 1700000029000,
+  "stoppedBy": "user_finish",
+  "purpose": "跨 frame 与因果",
+  "initialObservation": {
+    "text": "button \"Start\" [@e1]"
+  },
+  "frames": [
+    {
+      "frameId": 1,
+      "url": "https://app.test/"
+    },
+    {
+      "frameId": 2,
+      "parentFrameId": 1,
+      "url": "https://app.test/frame"
+    },
+    {
+      "frameId": 3,
+      "parentFrameId": 2,
+      "url": "https://app.test/inner"
+    }
+  ],
+  "events": [
+    {
+      "kind": "click",
+      "seq": 1,
+      "ts": 1700000021000,
+      "selector": "#go",
+      "tag": "button",
+      "text": "Go",
+      "frameId": 2,
+      "observation": "button \"Go\" [@e1]"
+    },
+    {
+      "kind": "input",
+      "seq": 2,
+      "ts": 1700000022000,
+      "selector": "#q",
+      "tag": "input",
+      "value": "hello",
+      "frameId": 3,
+      "causedBy": 1,
+      "observation": "textbox \"q\" [@e2]"
+    },
+    {
+      "kind": "press",
+      "seq": 3,
+      "ts": 1700000023000,
+      "key": "Enter",
+      "selector": "#q",
+      "tag": "input",
+      "modifiers": [
+        "ctrl",
+        "alt"
+      ],
+      "frameId": 2,
+      "causedBy": [
+        1,
+        "bad",
+        2
+      ],
+      "expects_navigation": true
+    },
+    {
+      "kind": "click",
+      "seq": 4,
+      "ts": 1700000024000,
+      "selector": "#plain",
+      "tag": "div",
+      "text": "Plain"
+    },
+    {
+      "kind": "tab-switch",
+      "seq": 5,
+      "ts": 1700000025000,
+      "url": "https://app.test/other"
+    },
+    {
+      "kind": "click",
+      "seq": 6,
+      "ts": 1700000026000,
+      "selector": "#after",
+      "tag": "button",
+      "text": "After",
+      "frameId": 1,
+      "causedBy": 3,
+      "observation": "button \"After\" [@e3]"
+    }
+  ],
+  "finalObservation": {
+    "text": "link \"Done\" [@e4]",
+    "url": "https://app.test/done",
+    "frameId": 3,
+    "at": 1700000028000
+  },
+  "traceEvents": [
+    {
+      "ph": "M",
+      "name": "process_name",
+      "pid": 2,
+      "args": {
+        "name": "Renderer"
+      }
+    },
+    {
+      "ph": "X",
+      "name": "Task",
+      "cat": "toplevel",
+      "pid": 2,
+      "tid": 1,
+      "ts": 2000000,
+      "dur": 40000,
+      "args": {
+        "data": {
+          "frame": "2",
+          "url": "https://app.test/frame"
+        }
+      }
+    },
+    {
+      "ph": "X",
+      "name": "Paint",
+      "cat": "devtools.timeline",
+      "pid": 2,
+      "tid": 1,
+      "ts": 2005000,
+      "dur": 8000
+    },
+    {
+      "ph": "B",
+      "name": "Nested",
+      "cat": "toplevel",
+      "pid": 2,
+      "tid": 1,
+      "ts": 2010000
+    },
+    {
+      "ph": "B",
+      "name": "Inner",
+      "cat": "toplevel",
+      "pid": 2,
+      "tid": 1,
+      "ts": 2012000
+    },
+    {
+      "ph": "E",
+      "name": "Inner",
+      "cat": "toplevel",
+      "pid": 2,
+      "tid": 1,
+      "ts": 2016000
+    },
+    {
+      "ph": "E",
+      "name": "Nested",
+      "cat": "toplevel",
+      "pid": 2,
+      "tid": 1,
+      "ts": 2020000
+    },
+    {
+      "ph": "S",
+      "name": "Async",
+      "cat": "blink",
+      "pid": 2,
+      "tid": 1,
+      "ts": 2030000,
+      "id": "a1"
+    },
+    {
+      "ph": "T",
+      "name": "Async",
+      "cat": "blink",
+      "pid": 2,
+      "tid": 1,
+      "ts": 2034000,
+      "id": "a1"
+    },
+    {
+      "ph": "F",
+      "name": "Async",
+      "cat": "blink",
+      "pid": 2,
+      "tid": 1,
+      "ts": 2040000,
+      "id": "a1"
+    },
+    {
+      "ph": "E",
+      "name": "Orphan",
+      "cat": "toplevel",
+      "pid": 2,
+      "tid": 1,
+      "ts": 2050000
+    }
+  ]
+}

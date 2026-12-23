@@ -1,0 +1,30 @@
+{
+  "events": 0,
+  "durationMs": 0,
+  "topCategories": [],
+  "topNames": [],
+  "longTasks": [],
+  "longTaskCount": 0,
+  "diagnostics": {
+    "events": 0,
+    "durationMs": 0,
+    "longTaskCount": 0,
+    "longestTaskMs": 0,
+    "spans": null,
+    "findings": [
+      {
+        "code": "no-events",
+        "severity": "notice",
+        "label": "trace 里没有事件"
+      }
+    ],
+    "verdict": {
+      "code": "no-events",
+      "severity": "notice",
+      "label": "trace 里没有事件"
+    },
+    "nextSteps": [
+      "bridge trace diff <base.json> <head.json>：改前后对比关键路径"
+    ]
+  }
+}

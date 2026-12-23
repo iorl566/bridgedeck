@@ -1,0 +1,24 @@
+{
+  "requests": [
+    {
+      "startedAt": 1700000001500,
+      "method": "GET",
+      "url": "https://example.test/api",
+      "status": 200,
+      "type": "xhr"
+    },
+    {
+      "startedAt": null,
+      "method": "POST",
+      "url": "https://example.test/login",
+      "status": 401,
+      "type": "fetch"
+    },
+    {
+      "method": "GET",
+      "url": "https://example.test/unknown",
+      "status": null,
+      "type": "document"
+    }
+  ]
+}

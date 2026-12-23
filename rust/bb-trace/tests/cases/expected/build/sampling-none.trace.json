@@ -1,0 +1,226 @@
+{
+  "version": 3,
+  "started_at": "2023-11-14T22:14:50.000Z",
+  "recorded_at": "2023-11-14T22:14:55.000Z",
+  "stopped_by": "cli_stop",
+  "entry": {
+    "start_url": "https://example.test/sampling"
+  },
+  "recorder": {
+    "cli": "0.1.1",
+    "vom": 1
+  },
+  "states": [
+    {
+      "id": "s1",
+      "at": "2023-11-14T22:14:50.000Z",
+      "url": "https://example.test/sampling",
+      "title": "Sampling",
+      "body": "",
+      "truncated": false
+    }
+  ],
+  "steps": [
+    {
+      "op": "click",
+      "id": 1,
+      "at": "2023-11-14T22:14:51.000Z",
+      "state": "s1",
+      "result": {
+        "state": "s1"
+      },
+      "target": {
+        "selector": "#a",
+        "role": "button",
+        "name": "A"
+      }
+    },
+    {
+      "op": "click",
+      "id": 2,
+      "at": "2023-11-14T22:14:52.000Z",
+      "state": "s1",
+      "result": {
+        "state": "s1"
+      },
+      "target": {
+        "selector": "#b",
+        "role": "button",
+        "name": "B"
+      }
+    }
+  ],
+  "causalChains": [
+    {
+      "id": "chain-linear",
+      "steps": [
+        1,
+        2
+      ],
+      "inferred": true,
+      "reason": "no-explicit-causality"
+    }
+  ],
+  "spanSummary": {
+    "spans": 2,
+    "roots": 2,
+    "unfinished": 0,
+    "truncated": false,
+    "dropped": 2,
+    "selfTotalMs": 51,
+    "durationMs": 50,
+    "byPhase": [
+      {
+        "key": "X",
+        "count": 2,
+        "totalMs": 51,
+        "selfMs": 51
+      }
+    ],
+    "byFrame": [
+      {
+        "key": "(none)",
+        "count": 2,
+        "totalMs": 51,
+        "selfMs": 51
+      }
+    ],
+    "criticalPath": {
+      "totalMs": 50,
+      "spanCount": 1,
+      "metric": "self",
+      "framePath": [],
+      "path": [
+        {
+          "name": "Long",
+          "cat": "toplevel",
+          "durMs": 50,
+          "selfMs": 50,
+          "frame": null
+        }
+      ]
+    }
+  },
+  "criticalPath": {
+    "spans": [
+      {
+        "id": "s1",
+        "name": "Long",
+        "cat": "toplevel",
+        "phase": "X",
+        "tsMs": 1000,
+        "durMs": 50,
+        "selfMs": 50,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": "T",
+        "process": "P",
+        "unfinished": false
+      }
+    ],
+    "totalMs": 50,
+    "spanCount": 1,
+    "metric": "self",
+    "framePath": []
+  },
+  "spans": [
+    {
+      "id": "s1",
+      "name": "Long",
+      "cat": "toplevel",
+      "phase": "X",
+      "tsMs": 1000,
+      "durMs": 50,
+      "selfMs": 50,
+      "depth": 0,
+      "parentId": null,
+      "parentName": null,
+      "children": 0,
+      "frame": null,
+      "url": "",
+      "thread": "T",
+      "process": "P",
+      "unfinished": false
+    },
+    {
+      "id": "s2",
+      "name": "Short",
+      "cat": "toplevel",
+      "phase": "X",
+      "tsMs": 1010,
+      "durMs": 1,
+      "selfMs": 1,
+      "depth": 0,
+      "parentId": null,
+      "parentName": null,
+      "children": 0,
+      "frame": null,
+      "url": "",
+      "thread": "T",
+      "process": "P",
+      "unfinished": false
+    }
+  ],
+  "frames": [],
+  "sampling": {
+    "version": 1,
+    "strategy": "none",
+    "seed": "bb-trace",
+    "total": 17,
+    "kept": 6,
+    "dropped": 11,
+    "ratio": 0.3529,
+    "units": {
+      "total": 9,
+      "kept": 2,
+      "dropped": 7,
+      "metadata": 2,
+      "unpaired": 2,
+      "byKind": {
+        "complete": 2
+      }
+    },
+    "pairing": {
+      "intact": true,
+      "keptUnits": 2,
+      "droppedUnits": 7
+    },
+    "notes": [
+      "事件数 17 超过上限 6，按 none 采样后保留 6 条；B/E、S/F、b/e 事件单元整体保留，元数据与孤立事件不丢。"
+    ],
+    "honest": true
+  },
+  "spanExport": {
+    "version": 1,
+    "strategy": "none",
+    "total": 2,
+    "keep": 2,
+    "dropped": 0,
+    "criticalPathSpans": 1,
+    "closureAdded": 0,
+    "maxSpans": 2500,
+    "notes": []
+  },
+  "exportBudget": {
+    "version": 1,
+    "budget": {
+      "maxEvents": 6,
+      "maxSpans": 2500,
+      "maxSteps": 1000,
+      "maxStateChars": 4000,
+      "maxScreenshots": 20,
+      "maxScreenshotBytes": 2097152,
+      "maxBytes": 4194304
+    },
+    "level": "full",
+    "degraded": false,
+    "wouldDegrade": false,
+    "estimatedBytes": 2455,
+    "actions": [],
+    "notes": []
+  }
+}

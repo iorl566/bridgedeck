@@ -1,0 +1,173 @@
+{
+  "id": "rec-small",
+  "title": "Demo <页面>",
+  "url": "https://example.test/start",
+  "startedAt": 1700000000000,
+  "endedAt": 1700000005000,
+  "stoppedBy": "user_finish",
+  "purpose": "演示导出",
+  "finalObservation": {
+    "text": "button \"Done\" [@e3]",
+    "url": "https://example.test/done",
+    "at": 1700000004000
+  },
+  "events": [
+    {
+      "kind": "click",
+      "seq": 1,
+      "ts": 1700000001000,
+      "selector": "#go",
+      "tag": "button",
+      "text": "Go",
+      "observation": "button \"Go\" [@e1]"
+    },
+    {
+      "kind": "click",
+      "seq": 2,
+      "ts": 1700000001100,
+      "tag": "a",
+      "text": "line1\nline2",
+      "observation": "link \"line1\\nline2\" [@e2]"
+    },
+    {
+      "kind": "input",
+      "seq": 3,
+      "ts": 1700000001500,
+      "selector": "#kw",
+      "tag": "input",
+      "value": "hello 世界",
+      "observation": "textbox \"kw\" [@e3]"
+    },
+    {
+      "kind": "input",
+      "seq": 4,
+      "ts": 1700000001600,
+      "selector": "#pw",
+      "tag": "input",
+      "value": "s3cret",
+      "sensitive": true
+    },
+    {
+      "kind": "press",
+      "seq": 5,
+      "ts": 1700000001700,
+      "key": "Enter",
+      "selector": "#kw",
+      "tag": "input",
+      "modifiers": [
+        "shift",
+        "ctrl",
+        "bogus"
+      ],
+      "expects_navigation": true
+    },
+    {
+      "kind": "select",
+      "seq": 6,
+      "ts": 1700000001800,
+      "selector": "#city",
+      "tag": "select",
+      "value": "ny",
+      "label": "New York"
+    },
+    {
+      "kind": "tab-switch",
+      "seq": 7,
+      "ts": 1700000001900,
+      "url": "https://example.test/next"
+    },
+    {
+      "kind": "hover",
+      "seq": 8,
+      "ts": 1700000002000,
+      "selector": "#x"
+    },
+    {
+      "kind": "window-switch",
+      "seq": 9,
+      "ts": 1700000002100
+    },
+    {
+      "kind": "scroll",
+      "seq": 10,
+      "ts": 1700000002200
+    }
+  ],
+  "traceEvents": [
+    {
+      "ph": "M",
+      "name": "process_name",
+      "pid": 1,
+      "args": {
+        "name": "Renderer"
+      }
+    },
+    {
+      "ph": "M",
+      "name": "thread_name",
+      "pid": 1,
+      "tid": 1,
+      "args": {
+        "name": "CrRendererMain"
+      }
+    },
+    {
+      "ph": "X",
+      "name": "Task",
+      "cat": "toplevel",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1000000,
+      "dur": 30000,
+      "args": {
+        "data": {
+          "frame": "2",
+          "url": "https://example.test/frame"
+        }
+      }
+    },
+    {
+      "ph": "X",
+      "name": "Paint",
+      "cat": "devtools.timeline",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1010000,
+      "dur": 2000
+    },
+    {
+      "ph": "B",
+      "name": "RunTask",
+      "cat": "toplevel",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1020000
+    },
+    {
+      "ph": "E",
+      "name": "RunTask",
+      "cat": "toplevel",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1025000
+    },
+    {
+      "ph": "S",
+      "name": "AsyncX",
+      "cat": "blink",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1030000,
+      "id": "af1"
+    },
+    {
+      "ph": "F",
+      "name": "AsyncX",
+      "cat": "blink",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1034000,
+      "id": "af1"
+    }
+  ]
+}

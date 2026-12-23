@@ -1,0 +1,18 @@
+{
+  "tracing": true,
+  "tabId": null,
+  "events": 2,
+  "categories": "5",
+  "startedAt": null,
+  "elapsedMs": null,
+  "findings": [],
+  "verdict": {
+    "code": "ok",
+    "severity": "ok",
+    "label": "无异常"
+  },
+  "nextSteps": [
+    "bridge trace stop --out trace.json：结束并保存 Trace v3",
+    "bridge trace status --json：把事件数交给自动化轮询"
+  ]
+}

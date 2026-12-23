@@ -1,0 +1,175 @@
+{
+  "id": "rec-sampling",
+  "title": "Sampling",
+  "url": "https://example.test/sampling",
+  "startedAt": 1700000090000,
+  "endedAt": 1700000095000,
+  "events": [
+    {
+      "kind": "click",
+      "seq": 1,
+      "ts": 1700000091000,
+      "selector": "#a",
+      "tag": "button",
+      "text": "A"
+    },
+    {
+      "kind": "click",
+      "seq": 2,
+      "ts": 1700000092000,
+      "selector": "#b",
+      "tag": "button",
+      "text": "B"
+    }
+  ],
+  "traceEvents": [
+    {
+      "ph": "M",
+      "name": "process_name",
+      "pid": 1,
+      "args": {
+        "name": "P"
+      }
+    },
+    {
+      "ph": "M",
+      "name": "thread_name",
+      "pid": 1,
+      "tid": 1,
+      "args": {
+        "name": "T"
+      }
+    },
+    {
+      "ph": "X",
+      "name": "Long",
+      "cat": "toplevel",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1000000,
+      "dur": 50000
+    },
+    {
+      "ph": "X",
+      "name": "Short",
+      "cat": "toplevel",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1010000,
+      "dur": 1000
+    },
+    {
+      "ph": "B",
+      "name": "Begin",
+      "cat": "toplevel",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1020000
+    },
+    {
+      "ph": "E",
+      "name": "Begin",
+      "cat": "toplevel",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1030000
+    },
+    {
+      "ph": "S",
+      "name": "Async",
+      "cat": "blink",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1040000,
+      "id": "a1"
+    },
+    {
+      "ph": "T",
+      "name": "Async",
+      "cat": "blink",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1044000,
+      "id": "a1"
+    },
+    {
+      "ph": "F",
+      "name": "Async",
+      "cat": "blink",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1050000,
+      "id": "a1"
+    },
+    {
+      "ph": "I",
+      "name": "Instant",
+      "cat": "blink",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1060000
+    },
+    {
+      "ph": "b",
+      "name": "NestedAsync",
+      "cat": "blink",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1070000,
+      "id": "b1"
+    },
+    {
+      "ph": "e",
+      "name": "NestedAsync",
+      "cat": "blink",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1075000,
+      "id": "b1"
+    },
+    {
+      "ph": "X",
+      "name": "Long2",
+      "cat": "devtools.timeline",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1080000,
+      "dur": 20000
+    },
+    {
+      "ph": "X",
+      "name": "Long3",
+      "cat": "devtools.timeline",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1090000,
+      "dur": 10000
+    },
+    {
+      "ph": "X",
+      "name": "Long4",
+      "cat": "devtools.timeline",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1100000,
+      "dur": 5000
+    },
+    {
+      "ph": "E",
+      "name": "Orphan",
+      "cat": "toplevel",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1110000
+    },
+    {
+      "ph": "T",
+      "name": "OrphanStep",
+      "cat": "blink",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1110000,
+      "id": "zz"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+events=0 duration=0ms longTasks=0
+trace 结论：trace 里没有事件（notice）
+  发现：
+    - [notice] trace 里没有事件
+  下一步：
+    - bridge trace diff <base.json> <head.json>：改前后对比关键路径

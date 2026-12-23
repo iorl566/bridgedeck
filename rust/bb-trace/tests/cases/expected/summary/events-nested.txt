@@ -1,0 +1,33 @@
+events=13 duration=210ms longTasks=6
+  Paint ×3
+  Task ×2
+  Script ×2
+  Layout ×1
+  LongTask ×1
+  Extra ×1
+  Extra2 ×1
+  NewFrame ×1
+  NewFrameChild ×1
+span=13 roots=13 unfinished=0 truncated=false self=815ms
+关键路径=220ms（1 spans，self）
+  frame (none)：11 spans / 555ms
+  frame 2：1 spans / 220ms
+  frame 4：1 spans / 40ms
+  Task 220ms（self 220ms）
+  Paint 150ms（self 150ms）
+  Paint 100ms（self 100ms）
+  Task 90ms（self 90ms）
+  LongTask 70ms（self 70ms）
+trace 结论：长任务 6 个，最长 220ms（warn）
+  span 摘要：13 spans / self 815ms / 进程 0 / 线程 0
+  阶段分布：完整事件×13(815ms)
+  关键路径：220ms（1 spans，占比 105%）
+  长任务：6 个，最长 220ms
+  发现：
+    - [warn] 长任务 6 个，最长 220ms
+    - [notice] 关键路径占时长 105%（220ms）
+    - [notice] 跨 3 个 frame 有 span
+  下一步：
+    - bridge trace view <trace.json>：看长任务 span 的因果链与关键路径
+    - bridge debug performance --insight：把页面指标与 trace 对照
+    - bridge trace diff <base.json> <head.json>：改前后对比关键路径

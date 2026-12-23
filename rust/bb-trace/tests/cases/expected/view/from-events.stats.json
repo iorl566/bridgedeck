@@ -1,0 +1,47 @@
+{
+  "bytes": 13010,
+  "maxHtmlBytes": 6291456,
+  "degraded": false,
+  "fallback": false,
+  "notes": [],
+  "steps": {
+    "total": 2,
+    "rendered": 2,
+    "omitted": 0
+  },
+  "network": {
+    "total": 0,
+    "rendered": 0,
+    "omitted": 0
+  },
+  "screenshots": {
+    "total": 0,
+    "rendered": 0,
+    "omitted": 0
+  },
+  "spans": {
+    "total": 3,
+    "rendered": 3,
+    "omitted": 0
+  },
+  "spanPages": 1,
+  "networkPages": 1,
+  "causalChains": {
+    "total": 1,
+    "rendered": 1,
+    "omitted": 0
+  },
+  "causalPages": 1,
+  "frames": 0,
+  "criticalPath": {
+    "totalMs": 30,
+    "spanCount": 1,
+    "framePath": [
+      "2"
+    ]
+  },
+  "truncated": false,
+  "sampling": null,
+  "spanExport": null,
+  "exportBudget": null
+}

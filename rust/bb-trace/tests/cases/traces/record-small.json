@@ -1,0 +1,429 @@
+{
+  "version": 3,
+  "purpose": "演示导出",
+  "started_at": "2023-11-14T22:13:20.000Z",
+  "recorded_at": "2023-11-14T22:13:25.000Z",
+  "stopped_by": "user_finish",
+  "entry": {
+    "start_url": "https://example.test/start"
+  },
+  "recorder": {
+    "cli": "0.1.1",
+    "vom": 1
+  },
+  "states": [
+    {
+      "id": "s1",
+      "at": "2023-11-14T22:13:20.000Z",
+      "url": "https://example.test/start",
+      "title": "Demo <页面>",
+      "body": "",
+      "truncated": false
+    },
+    {
+      "id": "s2",
+      "at": "2023-11-14T22:13:21.000Z",
+      "url": "https://example.test/start",
+      "body": "button \"Go\" [@e1]",
+      "truncated": false
+    },
+    {
+      "id": "s3",
+      "at": "2023-11-14T22:13:21.100Z",
+      "url": "https://example.test/start",
+      "body": "link \"line1\\nline2\" [@e2]",
+      "truncated": false
+    },
+    {
+      "id": "s4",
+      "at": "2023-11-14T22:13:21.500Z",
+      "url": "https://example.test/start",
+      "body": "textbox \"kw\" [@e3]",
+      "truncated": false
+    },
+    {
+      "id": "s5",
+      "at": "2023-11-14T22:13:24.000Z",
+      "url": "https://example.test/done",
+      "body": "button \"Done\" [@e3]",
+      "truncated": false
+    }
+  ],
+  "steps": [
+    {
+      "op": "click",
+      "id": 1,
+      "at": "2023-11-14T22:13:21.000Z",
+      "state": "s1",
+      "result": {
+        "state": "s2"
+      },
+      "target": {
+        "selector": "#go",
+        "role": "button",
+        "name": "Go"
+      }
+    },
+    {
+      "op": "click",
+      "id": 2,
+      "at": "2023-11-14T22:13:21.100Z",
+      "state": "s2",
+      "result": {
+        "state": "s3"
+      },
+      "target": {
+        "role": "a",
+        "name": "line1\nline2"
+      }
+    },
+    {
+      "op": "fill",
+      "id": 3,
+      "at": "2023-11-14T22:13:21.500Z",
+      "state": "s3",
+      "result": {
+        "state": "s4"
+      },
+      "target": {
+        "selector": "#kw",
+        "role": "input",
+        "name": "#kw"
+      },
+      "value": "hello 世界",
+      "commit": "blur",
+      "redacted": false
+    },
+    {
+      "op": "fill",
+      "id": 4,
+      "at": "2023-11-14T22:13:21.600Z",
+      "state": "s4",
+      "result": {
+        "state": "s4"
+      },
+      "target": {
+        "selector": "#pw",
+        "role": "input",
+        "name": "#pw"
+      },
+      "value": "s3cret",
+      "commit": "blur",
+      "redacted": true
+    },
+    {
+      "op": "press",
+      "id": 5,
+      "at": "2023-11-14T22:13:21.700Z",
+      "state": "s4",
+      "result": {
+        "state": "s4"
+      },
+      "key": "Enter",
+      "target": {
+        "selector": "#kw",
+        "role": "input",
+        "name": "#kw"
+      },
+      "modifiers": [
+        "ctrl",
+        "shift"
+      ],
+      "expects_navigation": true
+    },
+    {
+      "op": "select",
+      "id": 6,
+      "at": "2023-11-14T22:13:21.800Z",
+      "state": "s4",
+      "result": {
+        "state": "s4"
+      },
+      "target": {
+        "selector": "#city",
+        "role": "select",
+        "name": "#city"
+      },
+      "selection": [
+        {
+          "value": "ny",
+          "label": "New York"
+        }
+      ]
+    },
+    {
+      "op": "switch_tab",
+      "id": 7,
+      "at": "2023-11-14T22:13:21.900Z",
+      "state": "s4",
+      "result": {
+        "state": "s4"
+      }
+    },
+    {
+      "op": "hover",
+      "id": 8,
+      "at": "2023-11-14T22:13:22.000Z",
+      "state": "s4",
+      "result": {
+        "state": "s4"
+      },
+      "target": {
+        "selector": "#x",
+        "name": "#x"
+      }
+    },
+    {
+      "op": "switch_tab",
+      "id": 9,
+      "at": "2023-11-14T22:13:22.100Z",
+      "state": "s4",
+      "result": {
+        "state": "s5"
+      }
+    }
+  ],
+  "causalChains": [
+    {
+      "id": "chain-linear",
+      "steps": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "inferred": true,
+      "reason": "no-explicit-causality"
+    }
+  ],
+  "spanSummary": {
+    "spans": 4,
+    "roots": 4,
+    "unfinished": 0,
+    "truncated": false,
+    "dropped": 0,
+    "selfTotalMs": 41,
+    "durationMs": 30,
+    "byPhase": [
+      {
+        "key": "X",
+        "count": 2,
+        "totalMs": 32,
+        "selfMs": 32
+      },
+      {
+        "key": "B",
+        "count": 1,
+        "totalMs": 5,
+        "selfMs": 5
+      },
+      {
+        "key": "S",
+        "count": 1,
+        "totalMs": 4,
+        "selfMs": 4
+      }
+    ],
+    "byFrame": [
+      {
+        "key": "2",
+        "count": 1,
+        "totalMs": 30,
+        "selfMs": 30
+      },
+      {
+        "key": "(none)",
+        "count": 3,
+        "totalMs": 11,
+        "selfMs": 11
+      }
+    ],
+    "criticalPath": {
+      "totalMs": 30,
+      "spanCount": 1,
+      "metric": "self",
+      "framePath": [
+        "2"
+      ],
+      "path": [
+        {
+          "name": "Task",
+          "cat": "toplevel",
+          "durMs": 30,
+          "selfMs": 30,
+          "frame": {
+            "frameId": "2",
+            "url": "https://example.test/frame"
+          }
+        }
+      ]
+    }
+  },
+  "criticalPath": {
+    "spans": [
+      {
+        "id": "s1",
+        "name": "Task",
+        "cat": "toplevel",
+        "phase": "X",
+        "tsMs": 1000,
+        "durMs": 30,
+        "selfMs": 30,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": {
+          "frameId": "2",
+          "url": "https://example.test/frame"
+        },
+        "url": "https://example.test/frame",
+        "thread": "CrRendererMain",
+        "process": "Renderer",
+        "unfinished": false
+      }
+    ],
+    "totalMs": 30,
+    "spanCount": 1,
+    "metric": "self",
+    "framePath": [
+      "2"
+    ]
+  },
+  "spans": [
+    {
+      "id": "s1",
+      "name": "Task",
+      "cat": "toplevel",
+      "phase": "X",
+      "tsMs": 1000,
+      "durMs": 30,
+      "selfMs": 30,
+      "depth": 0,
+      "parentId": null,
+      "parentName": null,
+      "children": 0,
+      "frame": {
+        "frameId": "2",
+        "url": "https://example.test/frame"
+      },
+      "url": "https://example.test/frame",
+      "thread": "CrRendererMain",
+      "process": "Renderer",
+      "unfinished": false
+    },
+    {
+      "id": "s3",
+      "name": "RunTask",
+      "cat": "toplevel",
+      "phase": "B",
+      "tsMs": 1020,
+      "durMs": 5,
+      "selfMs": 5,
+      "depth": 0,
+      "parentId": null,
+      "parentName": null,
+      "children": 0,
+      "frame": null,
+      "url": "",
+      "thread": "CrRendererMain",
+      "process": "Renderer",
+      "unfinished": false
+    },
+    {
+      "id": "s4",
+      "name": "AsyncX",
+      "cat": "blink",
+      "phase": "S",
+      "tsMs": 1030,
+      "durMs": 4,
+      "selfMs": 4,
+      "depth": 0,
+      "parentId": null,
+      "parentName": null,
+      "children": 0,
+      "frame": null,
+      "url": "",
+      "thread": "CrRendererMain",
+      "process": "Renderer",
+      "unfinished": false
+    },
+    {
+      "id": "s2",
+      "name": "Paint",
+      "cat": "devtools.timeline",
+      "phase": "X",
+      "tsMs": 1010,
+      "durMs": 2,
+      "selfMs": 2,
+      "depth": 0,
+      "parentId": null,
+      "parentName": null,
+      "children": 0,
+      "frame": null,
+      "url": "",
+      "thread": "CrRendererMain",
+      "process": "Renderer",
+      "unfinished": false
+    }
+  ],
+  "frames": [],
+  "sampling": {
+    "version": 1,
+    "strategy": "none",
+    "seed": "bb-trace",
+    "total": 8,
+    "kept": 8,
+    "dropped": 0,
+    "ratio": 1,
+    "units": {
+      "total": 0,
+      "kept": 0,
+      "dropped": 0,
+      "metadata": 0,
+      "unpaired": 0,
+      "byKind": {}
+    },
+    "pairing": {
+      "intact": true,
+      "keptUnits": 0,
+      "droppedUnits": 0
+    },
+    "notes": [],
+    "honest": true
+  },
+  "spanExport": {
+    "version": 1,
+    "strategy": "none",
+    "total": 4,
+    "keep": 4,
+    "dropped": 0,
+    "criticalPathSpans": 1,
+    "closureAdded": 0,
+    "maxSpans": 2500,
+    "notes": []
+  },
+  "exportBudget": {
+    "version": 1,
+    "budget": {
+      "maxEvents": 20000,
+      "maxSpans": 2500,
+      "maxSteps": 1000,
+      "maxStateChars": 4000,
+      "maxScreenshots": 20,
+      "maxScreenshotBytes": 2097152,
+      "maxBytes": 4194304
+    },
+    "level": "full",
+    "degraded": false,
+    "wouldDegrade": false,
+    "estimatedBytes": 4849,
+    "actions": [],
+    "notes": []
+  }
+}

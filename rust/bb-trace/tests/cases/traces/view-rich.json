@@ -1,0 +1,499 @@
+{
+  "version": 3,
+  "purpose": "查看器 <演示> 😀",
+  "started_at": "2023-11-14T22:13:20.000Z",
+  "recorded_at": "2023-11-14T22:13:30.000Z",
+  "stopped_by": "user_finish",
+  "entry": {
+    "start_url": "https://example.test/?q=<script>alert(1)</script>&x=1"
+  },
+  "recorder": {
+    "cli": "0.4.6",
+    "vom": 1
+  },
+  "fps": 60,
+  "states": [
+    {
+      "id": "s1",
+      "at": "2023-11-14T22:13:20.000Z",
+      "url": "https://example.test/",
+      "title": "Home <b>",
+      "body": "hello <script>alert(1)</script>\n第二行 😀"
+    },
+    {
+      "id": "s2",
+      "at": "2023-11-14T22:13:21.000Z",
+      "url": "https://example.test/next?q=<x>",
+      "title": "Next",
+      "body": "world"
+    },
+    {
+      "id": "s3",
+      "at": "2023-11-14T22:13:22.000Z",
+      "url": "https://example.test/missing",
+      "body": ""
+    }
+  ],
+  "steps": [
+    {
+      "id": 1,
+      "at": "2023-11-14T22:13:21.250Z",
+      "op": "click",
+      "state": "s1",
+      "result": {
+        "state": "s2"
+      },
+      "target": {
+        "ref": "@e1",
+        "role": "button",
+        "name": "提交 <b>",
+        "ctx": "main"
+      },
+      "screenshot": "data:image/jpeg;base64,QUJD",
+      "causedBy": [
+        2,
+        3
+      ]
+    },
+    {
+      "id": 2,
+      "at": "2023-11-14T22:13:22.500Z",
+      "op": "fill",
+      "state": "s2",
+      "result": {
+        "state": "s2"
+      },
+      "target": {
+        "selector": "#name"
+      },
+      "value": "visible-value <x> & \"q\"",
+      "commit": "blur"
+    },
+    {
+      "id": 3,
+      "at": "2023-11-14T22:13:23.750Z",
+      "op": "fill",
+      "state": "s2",
+      "result": {
+        "state": "s2"
+      },
+      "target": {
+        "name": "密码"
+      },
+      "value": "secret-value",
+      "commit": "enter",
+      "redacted": true
+    },
+    {
+      "id": 4,
+      "at": "2023-11-14T22:13:24.000Z",
+      "op": "press",
+      "state": "s2",
+      "result": {
+        "state": "s3"
+      },
+      "key": "Enter",
+      "modifiers": [
+        "ctrl",
+        "shift"
+      ],
+      "expects_navigation": true,
+      "target": {
+        "role": "textbox",
+        "name": "City <b>"
+      }
+    },
+    {
+      "id": 5,
+      "at": "2023-11-14T22:13:25.000Z",
+      "op": "select",
+      "state": "s3",
+      "result": {
+        "state": "s3"
+      },
+      "target": {
+        "selector": "#city",
+        "role": "select"
+      },
+      "selection": [
+        {
+          "value": "ny",
+          "label": "New York"
+        },
+        {
+          "value": "la",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "at": "2023-11-14T22:13:26.000Z",
+      "op": "press",
+      "state": "s3",
+      "result": {
+        "state": "s3"
+      },
+      "key": "Escape",
+      "target": {
+        "role": "body"
+      }
+    },
+    {
+      "id": 7,
+      "at": "2023-11-14T22:13:27.000Z",
+      "op": "switch_tab",
+      "state": "s3",
+      "result": {
+        "state": "s3"
+      },
+      "frameId": 2
+    },
+    {
+      "id": 8,
+      "at": "2023-11-14T22:13:28.000Z",
+      "op": "hover",
+      "state": "s3",
+      "result": {
+        "state": "s3"
+      },
+      "target": {
+        "selector": "#x"
+      }
+    }
+  ],
+  "network": [
+    {
+      "at": "2023-11-14T22:13:21.500Z",
+      "method": "GET",
+      "url": "https://example.test/api?q=<script>",
+      "status": 200,
+      "type": "xhr"
+    },
+    {
+      "at": "2023-11-14T22:13:22.000Z",
+      "method": "POST",
+      "url": "https://example.test/login",
+      "status": 401,
+      "type": "fetch"
+    },
+    {
+      "at": "2023-11-14T22:13:22.100Z",
+      "method": "GET",
+      "url": "https://example.test/slow",
+      "status": 0,
+      "type": "document"
+    },
+    {
+      "at": "2023-11-14T22:13:23.000Z",
+      "method": "DELETE",
+      "url": "https://example.test/thing",
+      "status": 204,
+      "type": "xhr"
+    }
+  ],
+  "screenshots": [
+    {
+      "id": "shot-1",
+      "at": "2023-11-14T22:13:29.000Z",
+      "label": "导出时页面 <x>",
+      "width": 120,
+      "height": 80,
+      "dataUrl": "data:image/png;base64,cG5n"
+    },
+    {
+      "id": "bad",
+      "label": "bad",
+      "dataUrl": "javascript:alert(1)"
+    },
+    {
+      "id": "no-size",
+      "label": "",
+      "dataUrl": "data:image/gif;base64,R0lGOD"
+    }
+  ],
+  "frames": [
+    {
+      "frameId": 1,
+      "url": "https://example.test/",
+      "depth": 0,
+      "stepCount": 2
+    },
+    {
+      "frameId": 2,
+      "parentFrameId": 1,
+      "url": "https://example.test/frame?q=<x>",
+      "depth": 1,
+      "stepCount": 1
+    },
+    {
+      "frameId": 3,
+      "parentFrameId": 2,
+      "url": "",
+      "depth": 2,
+      "stepCount": 0
+    }
+  ],
+  "spans": [
+    {
+      "id": "s1",
+      "name": "Task",
+      "cat": "toplevel",
+      "tsMs": 1000,
+      "durMs": 30,
+      "selfMs": 20,
+      "depth": 0,
+      "parentId": null,
+      "frame": {
+        "frameId": "2",
+        "url": "https://example.test/frame"
+      },
+      "thread": "Main",
+      "process": "Renderer"
+    },
+    {
+      "id": "s2",
+      "name": "Paint <x>",
+      "cat": "devtools.timeline",
+      "tsMs": 1010,
+      "durMs": 10,
+      "selfMs": 10,
+      "depth": 1,
+      "parentId": "s1",
+      "frame": {
+        "frameId": "2",
+        "url": "https://example.test/frame"
+      },
+      "thread": "Main",
+      "process": "Renderer"
+    },
+    {
+      "id": "s3",
+      "name": "Task",
+      "cat": "toplevel",
+      "tsMs": 1000,
+      "durMs": 30,
+      "selfMs": 30,
+      "depth": 0,
+      "parentId": null,
+      "frame": {
+        "frameId": "3",
+        "url": "https://example.test/other"
+      }
+    },
+    {
+      "id": "s4",
+      "name": "Async",
+      "cat": "blink",
+      "tsMs": 1030,
+      "durMs": 4,
+      "selfMs": 4,
+      "depth": 0,
+      "parentId": "missing",
+      "frame": null
+    },
+    {
+      "id": "s5",
+      "name": "CycleA",
+      "cat": "x",
+      "tsMs": 1040,
+      "durMs": 2,
+      "selfMs": 2,
+      "depth": 0,
+      "parentId": "s6"
+    },
+    {
+      "id": "s6",
+      "name": "CycleB",
+      "cat": "x",
+      "tsMs": 1041,
+      "durMs": 1,
+      "selfMs": 1,
+      "depth": 0,
+      "parentId": "s5"
+    }
+  ],
+  "spanSummary": {
+    "spans": 6,
+    "roots": 2,
+    "unfinished": 0,
+    "truncated": false,
+    "dropped": 1,
+    "selfTotalMs": 77,
+    "byFrame": [
+      {
+        "key": "2",
+        "count": 2,
+        "totalMs": 40,
+        "selfMs": 30
+      },
+      {
+        "key": "3",
+        "count": 1,
+        "totalMs": 30,
+        "selfMs": 30
+      },
+      {
+        "key": "5",
+        "count": 0,
+        "totalMs": 0,
+        "selfMs": 0
+      }
+    ],
+    "byPhase": [
+      {
+        "key": "X",
+        "count": 4,
+        "totalMs": 72,
+        "selfMs": 62
+      },
+      {
+        "key": "S",
+        "count": 1,
+        "totalMs": 4,
+        "selfMs": 4
+      },
+      {
+        "key": "M",
+        "count": 1,
+        "totalMs": 0,
+        "selfMs": 1
+      }
+    ],
+    "criticalPath": {
+      "totalMs": 50,
+      "spanCount": 2,
+      "metric": "self",
+      "framePath": [
+        "2",
+        "3"
+      ],
+      "path": [
+        {
+          "name": "Task",
+          "cat": "toplevel",
+          "durMs": 30,
+          "selfMs": 30,
+          "frame": {
+            "frameId": "3",
+            "url": "https://example.test/other"
+          }
+        },
+        {
+          "name": "Paint <x>",
+          "cat": "devtools.timeline",
+          "durMs": 10,
+          "selfMs": 10,
+          "frame": {
+            "frameId": "2",
+            "url": "https://example.test/frame"
+          }
+        }
+      ]
+    }
+  },
+  "causalChains": [
+    {
+      "id": "c1",
+      "steps": [
+        1,
+        2
+      ],
+      "inferred": false
+    },
+    {
+      "id": "c2",
+      "steps": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21
+      ],
+      "inferred": false,
+      "reason": "long chain <x>"
+    },
+    {
+      "id": "c3",
+      "steps": [
+        1,
+        99
+      ],
+      "inferred": true,
+      "reason": "no-explicit-causality"
+    },
+    {
+      "id": "c4",
+      "steps": [],
+      "inferred": false
+    }
+  ],
+  "spanExport": {
+    "version": 1,
+    "strategy": "none",
+    "total": 6,
+    "keep": 6,
+    "dropped": 0,
+    "criticalPathSpans": 2,
+    "closureAdded": 0,
+    "maxSpans": 2500,
+    "notes": []
+  },
+  "sampling": {
+    "version": 1,
+    "strategy": "none",
+    "seed": "bb-trace",
+    "total": 10,
+    "kept": 10,
+    "dropped": 0,
+    "ratio": 1,
+    "units": {
+      "total": 0,
+      "kept": 0,
+      "dropped": 0,
+      "metadata": 0,
+      "unpaired": 0,
+      "byKind": {}
+    },
+    "pairing": {
+      "intact": true,
+      "keptUnits": 0,
+      "droppedUnits": 0
+    },
+    "notes": [],
+    "honest": true
+  },
+  "exportBudget": {
+    "version": 1,
+    "budget": {
+      "maxEvents": 20000,
+      "maxSpans": 2500,
+      "maxSteps": 1000,
+      "maxStateChars": 4000,
+      "maxScreenshots": 20,
+      "maxScreenshotBytes": 2097152,
+      "maxBytes": 4194304
+    },
+    "level": "full",
+    "degraded": false,
+    "wouldDegrade": false,
+    "estimatedBytes": 100,
+    "actions": [],
+    "notes": []
+  }
+}

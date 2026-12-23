@@ -1,0 +1,42 @@
+{
+  "version": 3,
+  "started_at": "2023-11-14T22:13:20.000Z",
+  "recorded_at": "2023-11-14T22:13:21.000Z",
+  "stopped_by": "cli_stop",
+  "entry": {
+    "start_url": "https://example.test/empty"
+  },
+  "recorder": {
+    "cli": "0.1.1",
+    "vom": 1
+  },
+  "states": [
+    {
+      "id": "s1",
+      "at": "2023-11-14T22:13:20.000Z",
+      "url": "https://example.test/empty",
+      "body": "",
+      "truncated": false
+    }
+  ],
+  "steps": [],
+  "causalChains": [],
+  "exportBudget": {
+    "version": 1,
+    "budget": {
+      "maxEvents": 20000,
+      "maxSpans": 2500,
+      "maxSteps": 1000,
+      "maxStateChars": 4000,
+      "maxScreenshots": 20,
+      "maxScreenshotBytes": 2097152,
+      "maxBytes": 4194304
+    },
+    "level": "full",
+    "degraded": false,
+    "wouldDegrade": false,
+    "estimatedBytes": 351,
+    "actions": [],
+    "notes": []
+  }
+}

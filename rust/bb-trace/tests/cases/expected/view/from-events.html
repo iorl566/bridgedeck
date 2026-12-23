@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>events only · Trace Viewer</title>
+<style>
+  :root { color-scheme: light; --bg:#f6f7fb; --panel:#fff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --accent:#2f6fed; }
+ * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  header.top { position:sticky; top:0; z-index:2; background:rgba(255,255,255,.94); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); padding:16px 24px; }
+  h1 { margin:0 0 6px; font-size:18px; }
+  .meta { display:flex; flex-wrap:wrap; gap:6px 18px; color:var(--muted); font-size:12px; }
+  .meta b { color:var(--ink); font-weight:600; }
+  .toolbar { display:flex; gap:10px; align-items:center; margin-top:12px; }
+  .toolbar input { flex:1; max-width:420px; padding:8px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; }
+  .toolbar .count { color:var(--muted); font-size:12px; }
+  main { max-width:1100px; margin:0 auto; padding:20px 24px 64px; }
+  .step { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin:0 0 12px; box-shadow:0 1px 2px rgba(15,23,42,.04); }
+  .step header { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .index { width:26px; height:26px; border-radius:50%; background:#eef2ff; color:var(--accent); display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; }
+  .op { font-weight:700; text-transform:lowercase; }
+  .op-fill { color:#0f766e; } .op-click { color:#b45309; } .op-select { color:#7c3aed; } .op-hover { color:#0369a1; } .op-press { color:#a21caf; } .op-switch_tab { color:#be123c; }
+  .target { font-weight:600; }
+  .badge { font-size:11px; color:var(--muted); background:#f1f5f9; border-radius:999px; padding:1px 8px; text-decoration:none; }
+  .badge-cause { color:#92400e; background:#fef3c7; }
+  .time { font-size:11px; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .step-net { margin-top:8px; font-size:12px; color:#0f766e; background:#f0fdfa; border:1px solid #ccfbf1; border-radius:8px; padding:5px 9px; }
+  .step-shot { display:block; max-width:100%; max-height:260px; margin-top:8px; border:1px solid var(--line); border-radius:8px; object-fit:contain; }
+  .network, .spans, .frames, .causal, .screens { margin-top:28px; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+  .network h2, .spans h2, .frames h2, .causal h2, .screens h2, .spans h3 { font-size:15px; margin:0 0 10px; }
+  .count { color:var(--muted); font-size:12px; font-weight:400; }
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; }
+  .num { color:var(--muted); font-variant-numeric:tabular-nums; width:64px; }
+  .network .num { width:36px; }
+  .method { font-weight:700; }
+  .url { word-break:break-all; }
+  .type { color:var(--muted); }
+  tbody tr:last-child td { border-bottom:0; }
+  .screens figure { margin:0 0 16px; }
+  .screens img { max-width:100%; border:1px solid var(--line); border-radius:8px; display:block; }
+  .screens figcaption { color:var(--muted); font-size:12px; margin-top:6px; }
+  .critical-path { margin:0 0 14px; border:1px solid #ccfbf1; background:#f0fdfa; border-radius:10px; padding:10px 12px; }
+  .critical-path h3 { margin:0 0 8px; }
+  .cp-metric { margin:0 0 6px; color:var(--muted); font-size:12px; }
+  .cp-bottleneck { margin:0 0 8px; font-size:12px; color:#92400e; }
+  .critical-path ol { margin:0; padding-left:20px; }
+  .critical-path li { margin:3px 0; position:relative; }
+  .cp-bar { display:inline-block; height:6px; min-width:0; background:#14b8a6; border-radius:3px; vertical-align:middle; margin-right:6px; }
+  .critical-path code { font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace; }
+  .causal ul { margin:0; padding-left:18px; }
+  .causal li { margin:5px 0; }
+  .causal code, .chain-detail code { font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace; }
+  .causal .inferred { color:#92400e; }
+  .chain-nodes { word-break:break-word; }
+  .chain-node { color:inherit; }
+  .chain-detail { margin-top:4px; }
+  .chain-detail summary { color:var(--muted); font-size:12px; cursor:pointer; }
+  .chain-detail ol { margin:4px 0 0; }
+  .detail { color:var(--muted); font-size:12px; margin-top:4px; }
+  .value { margin-top:8px; }
+  .value code { background:#f1f5f9; padding:2px 6px; border-radius:6px; }
+  .redacted { color:#b45309; }
+  details.state { margin-top:10px; border-top:1px dashed var(--line); padding-top:8px; }
+  details.state summary { cursor:pointer; color:var(--muted); font-size:12px; }
+  .state-url { color:var(--muted); font-size:12px; margin:6px 0; word-break:break-all; }
+  pre { margin:0; padding:12px; background:#0f172a; color:#e2e8f0; border-radius:8px; overflow:auto; max-height:360px; white-space:pre-wrap; word-break:break-word; font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace; }
+  .empty { color:var(--muted); }
+  .guard { color:#92400e; background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:5px 9px; font-size:12px; margin:8px 0; }
+  .tree-indent { display:inline-block; }
+  .tree-branch { display:inline-block; width:14px; height:12px; border-left:1px solid #cbd5e1; margin-left:4px; }
+  .tree-toggle { display:inline-block; width:14px; color:#94a3b8; font-size:10px; }
+  .tree-leaf { color:#cbd5e1; }
+  .span-tree td.span-name { word-break:break-word; }
+  .pager { display:flex; gap:8px; align-items:center; margin:6px 0 10px; font-size:12px; color:var(--muted); }
+  .pager button { padding:3px 10px; border:1px solid var(--line); background:#fff; border-radius:6px; font:inherit; cursor:pointer; }
+  .pager button:disabled { opacity:.45; cursor:default; }
+  .page-label b { color:var(--ink); }
+  [hidden] { display:none !important; }
+  @media (max-width:640px) { header.top { padding:12px 14px; } main { padding:14px; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>events only</h1>
+  <div class="meta"><span><b>开始</b> 2023-11-14T22:13:20.000Z</span><span><b>结束</b> 2023-11-14T22:13:30.000Z</span><span><b>步骤</b> 2</span><span><b>状态</b> 1</span></div>
+  
+  <div class="toolbar">
+    <input id="q" type="search" placeholder="搜索步骤 / 目标 / 值…" autocomplete="off">
+    <span class="count" id="count"></span>
+  </div>
+</header>
+<main id="steps">
+
+    <article class="step" id="step-1" data-search="click go" data-op="click">
+      <header>
+        <span class="index">1</span>
+        <span class="op op-click">click</span>
+        <span class="target">Go</span>
+        <span class="time">22:13:21.000</span>
+        
+        
+      </header>
+      
+      
+      
+      
+      
+      <details class="state">
+        <summary>状态 s1<span class="time">22:13:20.000</span></summary>
+        <div class="state-url">https://example.test/</div>
+        <pre>ok</pre>
+      </details>
+      
+    </article>
+
+    <article class="step" id="step-2" data-search="fill q v" data-op="fill">
+      <header>
+        <span class="index">2</span>
+        <span class="op op-fill">fill</span>
+        <span class="target">q</span>
+        <span class="time">22:13:22.000</span>
+        
+        <a class="badge badge-cause" href="#step-1" data-cause="1">caused by #1</a>
+      </header>
+      
+      <div class="value">值：<code>v</code></div>
+      
+      
+      
+      <details class="state">
+        <summary>状态 s1<span class="time">22:13:20.000</span></summary>
+        <div class="state-url">https://example.test/</div>
+        <pre>ok</pre>
+      </details>
+      
+    </article>
+<section class="spans page-group" data-page-size="100">
+    <h2>Span / 关键路径 <span class="count">3</span></h2>
+    <div class="meta"><span><b>span</b> 3</span><span><b>根</b> 3</span><span><b>未完成</b> 0</span><span><b>截断</b> 否</span><span><b>self 合计</b> 41ms</span></div>
+    <div class="critical-path">
+        <h3>关键路径 <span class="count">30ms · 1 spans</span></h3>
+        <p class="cp-metric">口径：self time 链；bar 宽度 = 该 span 的 self 占比。</p>
+        <p class="cp-bottleneck">瓶颈：<code>Task</code>（self 30ms，占 100%）</p>
+        <ol><li>
+          <span class="cp-bar" style="width:100%"></span>
+          <code>Task</code>
+          <span class="time">30ms</span>
+          <span class="badge">self 30ms · 100%</span>
+          <span class="badge">frame 2</span>
+        </li></ol>
+      </div>
+    
+    
+    <table class="span-tree">
+      <thead><tr><th>span（按父子缩进）</th><th>category</th><th>dur(ms)</th><th>self(ms)</th><th>frame</th></tr></thead>
+      <tbody><tr data-row-page="1" data-depth="0">
+      <td class="span-name"><span class="tree-indent" aria-hidden="true"></span><span class="tree-toggle tree-leaf">·</span>Task</td>
+      <td class="type">toplevel</td>
+      <td class="num">30</td>
+      <td class="num">30</td>
+      <td>2</td>
+    </tr><tr data-row-page="1" data-depth="0">
+      <td class="span-name"><span class="tree-indent" aria-hidden="true"></span><span class="tree-toggle tree-leaf">·</span>Paint</td>
+      <td class="type">devtools.timeline</td>
+      <td class="num">5</td>
+      <td class="num">5</td>
+      <td></td>
+    </tr><tr data-row-page="1" data-depth="0">
+      <td class="span-name"><span class="tree-indent" aria-hidden="true"></span><span class="tree-toggle tree-leaf">·</span>Async</td>
+      <td class="type">blink</td>
+      <td class="num">6</td>
+      <td class="num">6</td>
+      <td></td>
+    </tr></tbody>
+    </table>
+  </section>
+<section class="frames">
+    <h2>跨 frame 归属 <span class="count">2</span></h2>
+    <table>
+      <thead><tr><th>frameId</th><th>深度</th><th>URL</th><th>步骤</th><th>span 数</th><th>self 时间</th></tr></thead>
+      <tbody><tr>
+      <td class="num">2</td>
+      <td></td>
+      <td class="url"></td>
+      <td class="num"></td>
+      <td class="num">1</td>
+      <td class="num">30ms</td>
+    </tr><tr>
+      <td class="num">(none)</td>
+      <td></td>
+      <td class="url"></td>
+      <td class="num"></td>
+      <td class="num">2</td>
+      <td class="num">11ms</td>
+    </tr></tbody>
+    </table>
+  </section>
+<section class="causal page-group" data-page-size="25">
+    <h2>因果链 <span class="count">1</span> <span class="badge">explicit 1</span> <span class="badge">inferred 0</span></h2>
+    
+    
+    <ul><li class="explicit" data-row-page="1">
+      <span class="badge">explicit</span>
+      <span class="chain-nodes"><code>#1</code> → <code>#2</code></span>
+      <span class="chain-links">跳转：<a href="#step-1">#1</a> <a href="#step-2">#2</a></span>
+      
+      <details class="chain-detail"><summary>解析步骤</summary><ol><li><code>#1</code> click Go</li><li><code>#2</code> fill q</li></ol></details>
+    </li></ul>
+  </section>
+
+
+</main>
+<script>(function () {
+  var input = document.getElementById('q');
+  var count = document.getElementById('count');
+  var steps = Array.prototype.slice.call(document.querySelectorAll('article.step'));
+  function applySearch() {
+    var q = input ? input.value.trim().toLowerCase() : '';
+    var shown = 0;
+    steps.forEach(function (step) {
+      var hit = !q || (step.getAttribute('data-search') || '').indexOf(q) !== -1;
+      step.hidden = !hit;
+      if (hit) shown += 1;
+    });
+    if (count) count.textContent = shown + ' / ' + steps.length;
+  }
+  if (input) input.addEventListener('input', applySearch);
+  applySearch();
+  function setupPager(group) {
+    var rows = Array.prototype.slice.call(group.querySelectorAll('[data-row-page]'));
+    if (!rows.length) return;
+    var nav = group.querySelector('[data-pager]');
+    if (!nav) return;
+    var total = Number(nav.getAttribute('data-pages')) || 1;
+    var page = 1;
+    function paint() {
+      rows.forEach(function (row) {
+        row.hidden = Number(row.getAttribute('data-row-page')) !== page;
+      });
+      var current = nav.querySelector('[data-page-current]');
+      if (current) current.textContent = String(page);
+      var prev = nav.querySelector('[data-page-prev]');
+      var next = nav.querySelector('[data-page-next]');
+      if (prev) prev.disabled = page <= 1;
+      if (next) next.disabled = page >= total;
+    }
+    var prev = nav.querySelector('[data-page-prev]');
+    var next = nav.querySelector('[data-page-next]');
+    if (prev) prev.addEventListener('click', function () { if (page > 1) { page -= 1; paint(); } });
+    if (next) next.addEventListener('click', function () { if (page < total) { page += 1; paint(); } });
+    paint();
+  }
+  Array.prototype.slice.call(document.querySelectorAll('.page-group')).forEach(setupPager);
+})();</script>
+</body>
+</html>

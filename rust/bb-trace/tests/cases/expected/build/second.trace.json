@@ -1,0 +1,89 @@
+{
+  "version": 3,
+  "started_at": "2023-11-14T22:13:30.000Z",
+  "recorded_at": "2023-11-14T22:13:32.000Z",
+  "stopped_by": "user_finish",
+  "entry": {
+    "start_url": "https://example.test/second"
+  },
+  "recorder": {
+    "cli": "0.1.1",
+    "vom": 1
+  },
+  "states": [
+    {
+      "id": "s1",
+      "at": "2023-11-14T22:13:30.000Z",
+      "url": "https://example.test/second",
+      "title": "第二次录制",
+      "body": "link \"Second\" [@e1]",
+      "truncated": false
+    },
+    {
+      "id": "s2",
+      "at": "2023-11-14T22:13:30.500Z",
+      "url": "https://example.test/second",
+      "body": "link \"Second\" [@e1]",
+      "truncated": false
+    }
+  ],
+  "steps": [
+    {
+      "op": "click",
+      "id": 1,
+      "at": "2023-11-14T22:13:30.500Z",
+      "state": "s1",
+      "result": {
+        "state": "s2"
+      },
+      "target": {
+        "selector": "#second",
+        "role": "a",
+        "name": "Second"
+      }
+    },
+    {
+      "op": "click",
+      "id": 2,
+      "at": "2023-11-14T22:13:31.000Z",
+      "state": "s2",
+      "result": {
+        "state": "s2"
+      },
+      "target": {
+        "selector": "#next",
+        "role": "button",
+        "name": "Next"
+      }
+    }
+  ],
+  "causalChains": [
+    {
+      "id": "chain-linear",
+      "steps": [
+        1,
+        2
+      ],
+      "inferred": true,
+      "reason": "no-explicit-causality"
+    }
+  ],
+  "exportBudget": {
+    "version": 1,
+    "budget": {
+      "maxEvents": 20000,
+      "maxSpans": 2500,
+      "maxSteps": 1000,
+      "maxStateChars": 4000,
+      "maxScreenshots": 20,
+      "maxScreenshotBytes": 2097152,
+      "maxBytes": 4194304
+    },
+    "level": "full",
+    "degraded": false,
+    "wouldDegrade": false,
+    "estimatedBytes": 916,
+    "actions": [],
+    "notes": []
+  }
+}

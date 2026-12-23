@@ -1,0 +1,98 @@
+{
+  "bytes": 25723,
+  "maxHtmlBytes": 6291456,
+  "degraded": false,
+  "fallback": false,
+  "notes": [],
+  "steps": {
+    "total": 8,
+    "rendered": 8,
+    "omitted": 0
+  },
+  "network": {
+    "total": 4,
+    "rendered": 4,
+    "omitted": 0
+  },
+  "screenshots": {
+    "total": 2,
+    "rendered": 2,
+    "omitted": 0
+  },
+  "spans": {
+    "total": 6,
+    "rendered": 6,
+    "omitted": 0
+  },
+  "spanPages": 1,
+  "networkPages": 1,
+  "causalChains": {
+    "total": 4,
+    "rendered": 4,
+    "omitted": 0
+  },
+  "causalPages": 1,
+  "frames": 3,
+  "criticalPath": {
+    "totalMs": 50,
+    "spanCount": 2,
+    "framePath": [
+      "2",
+      "3"
+    ]
+  },
+  "truncated": false,
+  "sampling": {
+    "version": 1,
+    "strategy": "none",
+    "seed": "bb-trace",
+    "total": 10,
+    "kept": 10,
+    "dropped": 0,
+    "ratio": 1,
+    "units": {
+      "total": 0,
+      "kept": 0,
+      "dropped": 0,
+      "metadata": 0,
+      "unpaired": 0,
+      "byKind": {}
+    },
+    "pairing": {
+      "intact": true,
+      "keptUnits": 0,
+      "droppedUnits": 0
+    },
+    "notes": [],
+    "honest": true
+  },
+  "spanExport": {
+    "version": 1,
+    "strategy": "none",
+    "total": 6,
+    "keep": 6,
+    "dropped": 0,
+    "criticalPathSpans": 2,
+    "closureAdded": 0,
+    "maxSpans": 2500,
+    "notes": []
+  },
+  "exportBudget": {
+    "version": 1,
+    "budget": {
+      "maxEvents": 20000,
+      "maxSpans": 2500,
+      "maxSteps": 1000,
+      "maxStateChars": 4000,
+      "maxScreenshots": 20,
+      "maxScreenshotBytes": 2097152,
+      "maxBytes": 4194304
+    },
+    "level": "full",
+    "degraded": false,
+    "wouldDegrade": false,
+    "estimatedBytes": 100,
+    "actions": [],
+    "notes": []
+  }
+}

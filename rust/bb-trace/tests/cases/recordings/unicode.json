@@ -1,0 +1,55 @@
+{
+  "id": "rec-unicode",
+  "title": "标题 <b>😀</b> \"引号\"",
+  "url": "https://example.test/unicode?q=<script>alert(1)</script>",
+  "startedAt": 1700000030000,
+  "endedAt": 1700000036000,
+  "stoppedBy": "cli_stop",
+  "purpose": "emoji 😀 与 <script> 文本 & 换行",
+  "events": [
+    {
+      "kind": "click",
+      "seq": 1,
+      "ts": 1700000031000,
+      "selector": "#emoji",
+      "tag": "button",
+      "text": "提交 😀 <b>bold</b> \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+      "observation": "button \"提交 😀\" [@e1]\n第二行 第三行"
+    },
+    {
+      "kind": "input",
+      "seq": 2,
+      "ts": 1700000032000,
+      "selector": "#note",
+      "tag": "textarea",
+      "value": "多行\n值 😀 结束",
+      "observation": "textbox \"note\" [@e2] with <script>alert(2)</script> and &amp;"
+    },
+    {
+      "kind": "input",
+      "seq": 3,
+      "ts": 1700000033000,
+      "selector": "#secret",
+      "tag": "input",
+      "value": "密码 😀",
+      "sensitive": true
+    },
+    {
+      "kind": "press",
+      "seq": 4,
+      "ts": 1700000034000,
+      "key": "😀",
+      "selector": "#note",
+      "tag": "textarea",
+      "modifiers": [
+        "meta",
+        "shift"
+      ]
+    }
+  ],
+  "finalObservation": {
+    "text": "status \"完成 😀\" [@e3]",
+    "url": "https://example.test/unicode?done=1",
+    "at": 1700000035000
+  }
+}

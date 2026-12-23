@@ -1,0 +1,1483 @@
+{
+  "description": "Recorded from the Node exec QuickJS sandbox with a fake page host: no daemon, no browser.",
+  "surface": {
+    "methods": [
+      "goto",
+      "navigate",
+      "observe",
+      "click",
+      "fill",
+      "press",
+      "read",
+      "evaluate",
+      "wait",
+      "waitFor",
+      "screenshot",
+      "locator",
+      "webmcp"
+    ],
+    "locator": [
+      "click",
+      "hover",
+      "focus",
+      "scrollIntoView",
+      "fill",
+      "press",
+      "selectOption",
+      "read",
+      "inputValue",
+      "textContent",
+      "getAttribute",
+      "isVisible",
+      "isHidden",
+      "isAttached",
+      "isEnabled",
+      "actionable",
+      "count",
+      "screenshot",
+      "waitFor",
+      "waitForVisible",
+      "waitForHidden",
+      "waitForAttached",
+      "waitForDetached"
+    ]
+  },
+  "reference_tests": {
+    "command": "node --test tests/unit/exec-quickjs.test.mjs",
+    "ok": true
+  },
+  "cases": [
+    {
+      "id": "arith",
+      "code": "return 1 + 2 * 3;",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": true,
+        "has_result": true,
+        "logs": [],
+        "result": 7
+      },
+      "calls": []
+    },
+    {
+      "id": "strings",
+      "code": "return '中文😀'.length + ':' + 'abc'.toUpperCase();",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": true,
+        "has_result": true,
+        "logs": [],
+        "result": "4:ABC"
+      },
+      "calls": []
+    },
+    {
+      "id": "json-roundtrip",
+      "code": "return JSON.parse(JSON.stringify({ b: 1, a: [2, 3], n: null, s: 'x' }));",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": true,
+        "has_result": true,
+        "logs": [],
+        "result": {
+          "b": 1,
+          "a": [
+            2,
+            3
+          ],
+          "n": null,
+          "s": "x"
+        }
+      },
+      "calls": []
+    },
+    {
+      "id": "template-regex",
+      "code": "return `v=${1 + 1}` + ':' + /a+/.test('caa');",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": true,
+        "has_result": true,
+        "logs": [],
+        "result": "v=2:true"
+      },
+      "calls": []
+    },
+    {
+      "id": "number-shape",
+      "code": "return { negZero: -0, one: 1.0, big: 9007199254740993, e21: 1e21, eM7: 1e-7 };",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": true,
+        "has_result": true,
+        "logs": [],
+        "result": {
+          "negZero": 0,
+          "one": 1,
+          "big": 9007199254740992,
+          "e21": 1e+21,
+          "eM7": 1e-7
+        }
+      },
+      "calls": []
+    },
+    {
+      "id": "division",
+      "code": "return [1 / 0, -1 / 0, 0 / 0, 5 % 2, 2 ** 10];",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": true,
+        "has_result": true,
+        "logs": [],
+        "result": [
+          null,
+          null,
+          null,
+          1,
+          1024
+        ]
+      },
+      "calls": []
+    },
+    {
+      "id": "date",
+      "code": "return new Date(0);",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": true,
+        "has_result": true,
+        "logs": [],
+        "result": "1970-01-01T00:00:00.000Z"
+      },
+      "calls": []
+    },
+    {
+      "id": "json-key-order",
+      "code": "return { b: 1, a: 2, 1: 3, 0: 4 };",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": true,
+        "has_result": true,
+        "logs": [],
+        "result": {
+          "0": 4,
+          "1": 3,
+          "b": 1,
+          "a": 2
+        }
+      },
+      "calls": []
+    },
+    {
+      "id": "undefined-result",
+      "code": "return undefined;",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": true,
+        "has_result": true,
+        "logs": [],
+        "result": null
+      },
+      "calls": []
+    },
+    {
+      "id": "nul-result",
+      "code": "return 'a\\u0000b';",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": true,
+        "has_result": true,
+        "logs": [],
+        "result": "a\u0000b"
+      },
+      "calls": []
+    },
+    {
+      "id": "function-result",
+      "code": "return function () {};",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": true,
+        "has_result": false,
+        "logs": []
+      },
+      "calls": []
+    },
+    {
+      "id": "bigint-result",
+      "code": "return 10n;",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": true,
+        "has_result": true,
+        "logs": [],
+        "result": null
+      },
+      "calls": []
+    },
+    {
+      "id": "cyclic-result",
+      "code": "const a = {}; a.self = a; return a;",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": true,
+        "has_result": true,
+        "logs": [],
+        "result": null
+      },
+      "calls": []
+    },
+    {
+      "id": "globals",
+      "code": "return [typeof setTimeout, typeof args, typeof process, typeof require, typeof page, typeof console, typeof __bbPage, typeof __bbLog];",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": true,
+        "has_result": true,
+        "logs": [],
+        "result": [
+          "undefined",
+          "undefined",
+          "undefined",
+          "undefined",
+          "object",
+          "object",
+          "function",
+          "function"
+        ]
+      },
+      "calls": []
+    },
+    {
+      "id": "console-levels",
+      "code": "console.log('hello', 'quickjs'); console.warn('w'); console.error('e'); return 1;",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": true,
+        "has_result": true,
+        "logs": [
+          {
+            "level": "log",
+            "text": "hello quickjs"
+          },
+          {
+            "level": "warn",
+            "text": "w"
+          },
+          {
+            "level": "error",
+            "text": "e"
+          }
+        ],
+        "result": 1
+      },
+      "calls": []
+    },
+    {
+      "id": "console-values",
+      "code": "console.log({a: 1}, [1, 2], null, undefined, true, 1.5); return 0;",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": true,
+        "has_result": true,
+        "logs": [
+          {
+            "level": "log",
+            "text": "{\"a\":1} [1,2] null  true 1.5"
+          }
+        ],
+        "result": 0
+      },
+      "calls": []
+    },
+    {
+      "id": "console-lone-surrogate",
+      "code": "console.log('\\ud800'); return 1;",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": true,
+        "has_result": true,
+        "logs": [
+          {
+            "level": "log",
+            "text": "���"
+          }
+        ],
+        "result": 1
+      },
+      "calls": []
+    },
+    {
+      "id": "console-bigint",
+      "code": "console.log(1n); return 1;",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": false,
+        "code": "E_EXEC_FAILED",
+        "message": "Do not know how to serialize a BigInt"
+      },
+      "calls": []
+    },
+    {
+      "id": "console-cyclic",
+      "code": "const a = {}; a.self = a; console.log(a); return 1;",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": false,
+        "code": "E_EXEC_FAILED",
+        "message": "circular reference"
+      },
+      "calls": []
+    },
+    {
+      "id": "string-too-long",
+      "code": "let s = 'x'; for (let i = 0; i < 32; i++) s += s; return s.length;",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": false,
+        "code": "E_EXEC_FAILED",
+        "message": "string too long"
+      },
+      "calls": []
+    },
+    {
+      "id": "string-too-long-caught",
+      "code": "let s = 'x'; try { for (let i = 0; i < 32; i++) s += s; } catch (e) { return { name: e.name, message: e.message }; } return s.length;",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": true,
+        "has_result": true,
+        "logs": [],
+        "result": {
+          "name": "InternalError",
+          "message": "string too long"
+        }
+      },
+      "calls": []
+    },
+    {
+      "id": "throw-error",
+      "code": "throw new Error('boom');",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": false,
+        "code": "E_EXEC_FAILED",
+        "message": "boom"
+      },
+      "calls": []
+    },
+    {
+      "id": "throw-code-data",
+      "code": "const e = new Error('bad'); e.code = 'E_CUSTOM'; e.data = { a: 1 }; throw e;",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": false,
+        "code": "E_CUSTOM",
+        "message": "bad",
+        "data": {
+          "a": 1
+        }
+      },
+      "calls": []
+    },
+    {
+      "id": "throw-primitive",
+      "code": "throw 'oops';",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": false,
+        "code": "E_EXEC_FAILED",
+        "message": "oops"
+      },
+      "calls": []
+    },
+    {
+      "id": "throw-empty",
+      "code": "throw '';",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": false,
+        "code": "E_EXEC_FAILED",
+        "message": "exec 失败"
+      },
+      "calls": []
+    },
+    {
+      "id": "throw-undefined",
+      "code": "throw undefined;",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": false,
+        "code": "E_EXEC_FAILED",
+        "message": "undefined"
+      },
+      "calls": []
+    },
+    {
+      "id": "throw-bigint-data",
+      "code": "const e = new Error('bad'); e.code = 'E_CUSTOM'; e.data = 10n; throw e;",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": true,
+        "has_result": true,
+        "logs": [],
+        "result": null
+      },
+      "calls": []
+    },
+    {
+      "id": "syntax-error",
+      "code": "return (",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": false,
+        "code": "E_EXEC_FAILED",
+        "message": "QuickJS 执行失败：unexpected token in expression: '}'"
+      },
+      "calls": []
+    },
+    {
+      "id": "async-await",
+      "code": "const r = await page.read('#x'); return r;",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": false,
+        "code": "E_BAD_ARG",
+        "message": "QuickJS 沙箱使用同步 page API：脚本里不要写 await/async function（host 调用会阻塞返回）。去掉 await，或改用默认 vm 沙箱。"
+      },
+      "calls": []
+    },
+    {
+      "id": "async-function",
+      "code": "const f = async function () { return 1; }; return f;",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": false,
+        "code": "E_BAD_ARG",
+        "message": "QuickJS 沙箱使用同步 page API：脚本里不要写 await/async function（host 调用会阻塞返回）。去掉 await，或改用默认 vm 沙箱。"
+      },
+      "calls": []
+    },
+    {
+      "id": "async-arrow",
+      "code": "const f = async x => x; return f;",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": false,
+        "code": "E_BAD_ARG",
+        "message": "QuickJS 沙箱使用同步 page API：脚本里不要写 await/async function（host 调用会阻塞返回）。去掉 await，或改用默认 vm 沙箱。"
+      },
+      "calls": []
+    },
+    {
+      "id": "await-paren",
+      "code": "const r = await(page.read('#x')); return r;",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": false,
+        "code": "E_EXEC_FAILED",
+        "message": "'await' is not defined"
+      },
+      "calls": []
+    },
+    {
+      "id": "promise-job-not-drained",
+      "code": "Promise.resolve().then(() => console.log('job')); return 'sync';",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": true,
+        "has_result": true,
+        "logs": [],
+        "result": "sync"
+      },
+      "calls": []
+    },
+    {
+      "id": "return-promise",
+      "code": "return Promise.resolve(42);",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": true,
+        "has_result": true,
+        "logs": [],
+        "result": {}
+      },
+      "calls": []
+    },
+    {
+      "id": "unhandled-rejection",
+      "code": "Promise.reject(new Error('boom')); return 1;",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": true,
+        "has_result": true,
+        "logs": [],
+        "result": 1
+      },
+      "calls": []
+    },
+    {
+      "id": "timeout-loop",
+      "code": "while (true) {}",
+      "timeout_ms": 1000,
+      "expect": {
+        "ok": false,
+        "code": "E_EXEC_FAILED",
+        "message": "exec 超时（1000ms）"
+      },
+      "calls": []
+    },
+    {
+      "id": "slow-host-then-return",
+      "code": "page.wait(1500); return 1;",
+      "timeout_ms": 1000,
+      "expect": {
+        "ok": true,
+        "has_result": true,
+        "logs": [],
+        "result": 1
+      },
+      "calls": [
+        {
+          "method": "wait-ms",
+          "params": {
+            "ms": 1500
+          }
+        }
+      ]
+    },
+    {
+      "id": "slow-host-then-loop",
+      "code": "page.wait(1500); while (true) {}",
+      "timeout_ms": 1000,
+      "expect": {
+        "ok": false,
+        "code": "E_EXEC_FAILED",
+        "message": "exec 超时（1000ms）"
+      },
+      "calls": [
+        {
+          "method": "wait-ms",
+          "params": {
+            "ms": 1500
+          }
+        }
+      ]
+    },
+    {
+      "id": "page-surface",
+      "code": "return { page: Object.keys(page).sort(), locator: Object.keys(page.locator('#x')).sort() };",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": true,
+        "has_result": true,
+        "logs": [],
+        "result": {
+          "page": [
+            "click",
+            "evaluate",
+            "fill",
+            "goto",
+            "locator",
+            "navigate",
+            "observe",
+            "press",
+            "read",
+            "screenshot",
+            "wait",
+            "waitFor",
+            "webmcp"
+          ],
+          "locator": [
+            "actionable",
+            "click",
+            "count",
+            "fill",
+            "focus",
+            "getAttribute",
+            "hover",
+            "inputValue",
+            "isAttached",
+            "isEnabled",
+            "isHidden",
+            "isVisible",
+            "press",
+            "read",
+            "screenshot",
+            "scrollIntoView",
+            "selectOption",
+            "textContent",
+            "waitFor",
+            "waitForAttached",
+            "waitForDetached",
+            "waitForHidden",
+            "waitForVisible"
+          ]
+        }
+      },
+      "calls": []
+    },
+    {
+      "id": "page-host-25",
+      "code": "let last;\nlast = page.read('#x0');\nlast = page.read('#x1');\nlast = page.read('#x2');\nlast = page.read('#x3');\nlast = page.read('#x4');\nlast = page.read('#x5');\nlast = page.read('#x6');\nlast = page.read('#x7');\nlast = page.read('#x8');\nlast = page.read('#x9');\nlast = page.read('#x10');\nlast = page.read('#x11');\nlast = page.read('#x12');\nlast = page.read('#x13');\nlast = page.read('#x14');\nlast = page.read('#x15');\nlast = page.read('#x16');\nlast = page.read('#x17');\nlast = page.read('#x18');\nlast = page.read('#x19');\nlast = page.read('#x20');\nlast = page.read('#x21');\nlast = page.read('#x22');\nlast = page.read('#x23');\nlast = page.read('#x24');\nreturn last.fields[0].value;",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": true,
+        "has_result": true,
+        "logs": [],
+        "result": "v1"
+      },
+      "calls": [
+        {
+          "method": "read",
+          "params": {
+            "selector": "#x0"
+          }
+        },
+        {
+          "method": "read",
+          "params": {
+            "selector": "#x1"
+          }
+        },
+        {
+          "method": "read",
+          "params": {
+            "selector": "#x2"
+          }
+        },
+        {
+          "method": "read",
+          "params": {
+            "selector": "#x3"
+          }
+        },
+        {
+          "method": "read",
+          "params": {
+            "selector": "#x4"
+          }
+        },
+        {
+          "method": "read",
+          "params": {
+            "selector": "#x5"
+          }
+        },
+        {
+          "method": "read",
+          "params": {
+            "selector": "#x6"
+          }
+        },
+        {
+          "method": "read",
+          "params": {
+            "selector": "#x7"
+          }
+        },
+        {
+          "method": "read",
+          "params": {
+            "selector": "#x8"
+          }
+        },
+        {
+          "method": "read",
+          "params": {
+            "selector": "#x9"
+          }
+        },
+        {
+          "method": "read",
+          "params": {
+            "selector": "#x10"
+          }
+        },
+        {
+          "method": "read",
+          "params": {
+            "selector": "#x11"
+          }
+        },
+        {
+          "method": "read",
+          "params": {
+            "selector": "#x12"
+          }
+        },
+        {
+          "method": "read",
+          "params": {
+            "selector": "#x13"
+          }
+        },
+        {
+          "method": "read",
+          "params": {
+            "selector": "#x14"
+          }
+        },
+        {
+          "method": "read",
+          "params": {
+            "selector": "#x15"
+          }
+        },
+        {
+          "method": "read",
+          "params": {
+            "selector": "#x16"
+          }
+        },
+        {
+          "method": "read",
+          "params": {
+            "selector": "#x17"
+          }
+        },
+        {
+          "method": "read",
+          "params": {
+            "selector": "#x18"
+          }
+        },
+        {
+          "method": "read",
+          "params": {
+            "selector": "#x19"
+          }
+        },
+        {
+          "method": "read",
+          "params": {
+            "selector": "#x20"
+          }
+        },
+        {
+          "method": "read",
+          "params": {
+            "selector": "#x21"
+          }
+        },
+        {
+          "method": "read",
+          "params": {
+            "selector": "#x22"
+          }
+        },
+        {
+          "method": "read",
+          "params": {
+            "selector": "#x23"
+          }
+        },
+        {
+          "method": "read",
+          "params": {
+            "selector": "#x24"
+          }
+        }
+      ]
+    },
+    {
+      "id": "page-basic-mapping",
+      "code": "page.goto('https://example.com/');\npage.navigate('https://example.com/b');\npage.observe({ maxNodes: 3 });\npage.click('#a', { trusted: true });\npage.fill('#a', 42);\npage.press('Enter', { ref: '@e2' });\npage.read('@e3');\npage.evaluate('1 + 1');\npage.wait('10');\npage.waitFor('#a', { state: 'visible' });\npage.webmcp.list();\npage.webmcp.call('echo', { text: 'hi' });\nreturn 'ok';",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": true,
+        "has_result": true,
+        "logs": [],
+        "result": "ok"
+      },
+      "calls": [
+        {
+          "method": "navigate",
+          "params": {
+            "url": "https://example.com/"
+          }
+        },
+        {
+          "method": "navigate",
+          "params": {
+            "url": "https://example.com/b"
+          }
+        },
+        {
+          "method": "observe",
+          "params": {
+            "maxNodes": 3
+          }
+        },
+        {
+          "method": "click",
+          "params": {
+            "selector": "#a",
+            "trusted": true
+          }
+        },
+        {
+          "method": "fill",
+          "params": {
+            "selector": "#a",
+            "value": "42"
+          }
+        },
+        {
+          "method": "press",
+          "params": {
+            "key": "Enter",
+            "ref": "@e2"
+          }
+        },
+        {
+          "method": "read",
+          "params": {
+            "ref": "@e3"
+          }
+        },
+        {
+          "method": "evaluate",
+          "params": {
+            "expression": "1 + 1"
+          }
+        },
+        {
+          "method": "wait-ms",
+          "params": {
+            "ms": 10
+          }
+        },
+        {
+          "method": "wait-for-element",
+          "params": {
+            "selector": "#a",
+            "state": "visible"
+          }
+        },
+        {
+          "method": "webmcp.list",
+          "params": {}
+        },
+        {
+          "method": "webmcp.call",
+          "params": {
+            "name": "echo",
+            "input": {
+              "text": "hi"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "locator-actions",
+      "code": "const loc = page.locator('#kw');\nloc.click({ trusted: true });\nloc.hover();\nloc.focus();\nloc.scrollIntoView();\nloc.fill('x');\nloc.press('Enter');\nloc.selectOption('b');\nloc.waitFor({ state: 'hidden' });\nloc.waitForVisible();\nloc.waitForHidden({ timeoutMs: 50 });\nloc.waitForAttached();\nloc.waitForDetached();\nreturn null;",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": true,
+        "has_result": true,
+        "logs": [],
+        "result": null
+      },
+      "calls": [
+        {
+          "method": "click",
+          "params": {
+            "selector": "#kw",
+            "trusted": true
+          }
+        },
+        {
+          "method": "hover",
+          "params": {
+            "selector": "#kw"
+          }
+        },
+        {
+          "method": "focus",
+          "params": {
+            "selector": "#kw"
+          }
+        },
+        {
+          "method": "scroll-to",
+          "params": {
+            "selector": "#kw"
+          }
+        },
+        {
+          "method": "fill",
+          "params": {
+            "selector": "#kw",
+            "value": "x"
+          }
+        },
+        {
+          "method": "press",
+          "params": {
+            "selector": "#kw",
+            "key": "Enter"
+          }
+        },
+        {
+          "method": "select",
+          "params": {
+            "selector": "#kw",
+            "value": "b"
+          }
+        },
+        {
+          "method": "wait-for-element",
+          "params": {
+            "selector": "#kw",
+            "state": "hidden"
+          }
+        },
+        {
+          "method": "wait-for-element",
+          "params": {
+            "selector": "#kw",
+            "state": "visible"
+          }
+        },
+        {
+          "method": "wait-for-element",
+          "params": {
+            "selector": "#kw",
+            "state": "hidden",
+            "timeoutMs": 50
+          }
+        },
+        {
+          "method": "wait-for-element",
+          "params": {
+            "selector": "#kw",
+            "state": "attached"
+          }
+        },
+        {
+          "method": "wait-for-element",
+          "params": {
+            "selector": "#kw",
+            "state": "detached"
+          }
+        }
+      ]
+    },
+    {
+      "id": "locator-reads",
+      "code": "page.locator('#kw').fill('hi');\nconst v = page.locator('#kw').inputValue();\nconst t = page.locator('#out').textContent();\nconst attr = page.locator('#out').getAttribute('id');\nconst vis = page.locator('#out').isVisible();\nconst cnt = page.locator('button').count();\nconst enabled = page.locator('#kw').isEnabled();\nconst act = page.locator('#kw').actionable();\nreturn { v, t, attr, vis, cnt, enabled, actOk: act.ok };",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": true,
+        "has_result": true,
+        "logs": [],
+        "result": {
+          "v": "v1",
+          "t": "按钮文案",
+          "attr": "out",
+          "vis": true,
+          "cnt": 3,
+          "enabled": true,
+          "actOk": true
+        }
+      },
+      "calls": [
+        {
+          "method": "fill",
+          "params": {
+            "selector": "#kw",
+            "value": "hi"
+          }
+        },
+        {
+          "method": "read",
+          "params": {
+            "selector": "#kw"
+          }
+        },
+        {
+          "method": "read",
+          "params": {
+            "selector": "#out",
+            "fields": [
+              {
+                "key": "text",
+                "read": "text"
+              }
+            ]
+          }
+        },
+        {
+          "method": "read",
+          "params": {
+            "selector": "#out",
+            "fields": [
+              {
+                "key": "value",
+                "read": "attribute",
+                "attribute": "id"
+              }
+            ]
+          }
+        },
+        {
+          "method": "wait-for-element",
+          "params": {
+            "selector": "#out",
+            "state": "visible",
+            "timeoutMs": 100
+          }
+        },
+        {
+          "method": "evaluate",
+          "params": {
+            "expression": "document.querySelectorAll(\"button\").length"
+          }
+        },
+        {
+          "method": "read",
+          "params": {
+            "selector": "#kw"
+          }
+        },
+        {
+          "method": "actionable",
+          "params": {
+            "selector": "#kw"
+          }
+        }
+      ]
+    },
+    {
+      "id": "locator-probes-disabled",
+      "code": "return { enabled: page.locator('#disabled').isEnabled(), visible: page.locator('#disabled').isVisible(), hidden: page.locator('#disabled').isHidden(), attached: page.locator('#disabled').isAttached() };",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": true,
+        "has_result": true,
+        "logs": [],
+        "result": {
+          "enabled": false,
+          "visible": true,
+          "hidden": false,
+          "attached": true
+        }
+      },
+      "calls": [
+        {
+          "method": "read",
+          "params": {
+            "selector": "#disabled"
+          }
+        },
+        {
+          "method": "wait-for-element",
+          "params": {
+            "selector": "#disabled",
+            "state": "visible",
+            "timeoutMs": 100
+          }
+        },
+        {
+          "method": "wait-for-element",
+          "params": {
+            "selector": "#disabled",
+            "state": "hidden",
+            "timeoutMs": 100
+          }
+        },
+        {
+          "method": "wait-for-element",
+          "params": {
+            "selector": "#disabled",
+            "state": "attached",
+            "timeoutMs": 100
+          }
+        }
+      ]
+    },
+    {
+      "id": "locator-getattribute-error",
+      "code": "try { page.locator('#a').getAttribute(''); } catch (e) { return e.code; }",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": true,
+        "has_result": true,
+        "logs": [],
+        "result": "E_BAD_ARG"
+      },
+      "calls": []
+    },
+    {
+      "id": "locator-count-ref-error",
+      "code": "try { page.locator('@e1').count(); } catch (e) { return e.code; }",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": true,
+        "has_result": true,
+        "logs": [],
+        "result": "E_BAD_ARG"
+      },
+      "calls": []
+    },
+    {
+      "id": "page-screenshot-strip",
+      "code": "return page.screenshot({ out: 'a.png' });",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": true,
+        "has_result": true,
+        "logs": [],
+        "result": {
+          "path": "a.png",
+          "width": 10
+        }
+      },
+      "calls": [
+        {
+          "method": "screenshot",
+          "params": {
+            "out": "a.png"
+          }
+        }
+      ]
+    },
+    {
+      "id": "locator-screenshot-dataurl",
+      "code": "return page.locator('@e7').screenshot({ scope: 'viewport' });",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": true,
+        "has_result": true,
+        "logs": [],
+        "result": {
+          "path": "a.png",
+          "width": 10,
+          "dataUrl": "data:image/png;base64,AAA"
+        }
+      },
+      "calls": [
+        {
+          "method": "screenshot",
+          "params": {
+            "ref": "@e7",
+            "scope": "viewport"
+          }
+        }
+      ]
+    },
+    {
+      "id": "page-fill-coercions",
+      "code": "page.fill('#a', 42);\npage.fill('#a', null);\npage.fill('#a', true);\npage.fill('#a', [1, 2]);\npage.fill('#a', { x: 1 });\npage.fill('#a');\nreturn 1;",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": true,
+        "has_result": true,
+        "logs": [],
+        "result": 1
+      },
+      "calls": [
+        {
+          "method": "fill",
+          "params": {
+            "selector": "#a",
+            "value": "42"
+          }
+        },
+        {
+          "method": "fill",
+          "params": {
+            "selector": "#a",
+            "value": "null"
+          }
+        },
+        {
+          "method": "fill",
+          "params": {
+            "selector": "#a",
+            "value": "true"
+          }
+        },
+        {
+          "method": "fill",
+          "params": {
+            "selector": "#a",
+            "value": "1,2"
+          }
+        },
+        {
+          "method": "fill",
+          "params": {
+            "selector": "#a",
+            "value": "[object Object]"
+          }
+        },
+        {
+          "method": "fill",
+          "params": {
+            "selector": "#a",
+            "value": "undefined"
+          }
+        }
+      ]
+    },
+    {
+      "id": "page-observe-wait-defaults",
+      "code": "page.observe();\npage.observe(null);\npage.wait();\npage.wait('7');\npage.wait(2.5);\npage.goto(123);\nreturn 1;",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": true,
+        "has_result": true,
+        "logs": [],
+        "result": 1
+      },
+      "calls": [
+        {
+          "method": "observe",
+          "params": {}
+        },
+        {
+          "method": "observe",
+          "params": null
+        },
+        {
+          "method": "wait-ms",
+          "params": {
+            "ms": 0
+          }
+        },
+        {
+          "method": "wait-ms",
+          "params": {
+            "ms": 7
+          }
+        },
+        {
+          "method": "wait-ms",
+          "params": {
+            "ms": 2.5
+          }
+        },
+        {
+          "method": "navigate",
+          "params": {
+            "url": "123"
+          }
+        }
+      ]
+    },
+    {
+      "id": "page-click-object-target",
+      "code": "page.click({ selector: '#o', frameId: 3 }, { trusted: true });\npage.locator({ selector: '#o', frameId: 3 }).click({ trusted: true });\npage.read('@e3');\nreturn 1;",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": true,
+        "has_result": true,
+        "logs": [],
+        "result": 1
+      },
+      "calls": [
+        {
+          "method": "click",
+          "params": {
+            "selector": "#o",
+            "frameId": 3,
+            "trusted": true
+          }
+        },
+        {
+          "method": "click",
+          "params": {
+            "selector": "#o",
+            "frameId": 3,
+            "trusted": true
+          }
+        },
+        {
+          "method": "read",
+          "params": {
+            "ref": "@e3"
+          }
+        }
+      ]
+    },
+    {
+      "id": "page-webmcp",
+      "code": "page.webmcp.list();\npage.webmcp.call('echo', { text: 'hi' });\npage.webmcp.call('echo');\nreturn 1;",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": true,
+        "has_result": true,
+        "logs": [],
+        "result": 1
+      },
+      "calls": [
+        {
+          "method": "webmcp.list",
+          "params": {}
+        },
+        {
+          "method": "webmcp.call",
+          "params": {
+            "name": "echo",
+            "input": {
+              "text": "hi"
+            }
+          }
+        },
+        {
+          "method": "webmcp.call",
+          "params": {
+            "name": "echo",
+            "input": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": "page-host-error-caught",
+      "code": "try { page.locator('#missing').click(); return 'no-throw'; }\ncatch (e) { return { code: e.code, message: e.message, selector: e.data && e.data.selector }; }",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": true,
+        "has_result": true,
+        "logs": [],
+        "result": {
+          "code": "E_NOT_FOUND",
+          "message": "找不到元素：#missing",
+          "selector": "#missing"
+        }
+      },
+      "calls": [
+        {
+          "method": "click",
+          "params": {
+            "selector": "#missing"
+          }
+        }
+      ]
+    },
+    {
+      "id": "page-host-error-uncaught",
+      "code": "page.locator('#missing').click(); return 1;",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": false,
+        "code": "E_NOT_FOUND",
+        "message": "找不到元素：#missing",
+        "data": {
+          "selector": "#missing"
+        }
+      },
+      "calls": [
+        {
+          "method": "click",
+          "params": {
+            "selector": "#missing"
+          }
+        }
+      ]
+    },
+    {
+      "id": "page-bad-target",
+      "code": "page.locator(null).click(); return 1;",
+      "timeout_ms": 30000,
+      "expect": {
+        "ok": false,
+        "code": "E_BAD_ARG",
+        "message": "page target 需要 @ref / selector / { ref|selector }"
+      },
+      "calls": []
+    }
+  ],
+  "divergences": [
+    {
+      "id": "console-info",
+      "code": "console.info('x'); return 1;",
+      "node": {
+        "ok": false,
+        "code": "E_EXEC_FAILED",
+        "message": "not a function"
+      },
+      "node_ok": false,
+      "rust": {
+        "ok": true,
+        "has_result": true,
+        "result": 1,
+        "logs": [
+          {
+            "level": "log",
+            "text": "x"
+          }
+        ]
+      },
+      "note": "The native prelude also exposes console.info (mapped to the log level, like the vm sandbox)."
+    },
+    {
+      "id": "deep-recursion",
+      "code": "function f(n){ return n === 0 ? 0 : 1 + f(n - 1); } return f(100000);",
+      "node": {
+        "ok": false,
+        "code": null,
+        "message": "Maximum call stack size exceeded"
+      },
+      "node_ok": false,
+      "rust": {
+        "ok": false,
+        "code": "E_EXEC_FAILED",
+        "message": "stack overflow"
+      },
+      "note": "The native build checks the C stack inside QuickJS (InternalError \"stack overflow\"), so the error can be caught; the Node WASM runtime hits the host stack first and throws an uncatchable \"Maximum call stack size exceeded\". Both fail the command without crashing."
+    },
+    {
+      "id": "deep-recursion-caught",
+      "code": "function f(n){ return n === 0 ? 0 : 1 + f(n - 1); } try { return f(100000); } catch (e) { return { name: e.name, message: e.message }; }",
+      "node": {
+        "ok": false,
+        "code": null,
+        "message": "Maximum call stack size exceeded"
+      },
+      "node_ok": false,
+      "rust": {
+        "ok": true,
+        "has_result": true,
+        "result": {
+          "name": "InternalError",
+          "message": "stack overflow"
+        },
+        "logs": []
+      },
+      "note": "Unlike the Node WASM runtime, a script can catch the native stack-overflow error."
+    },
+    {
+      "id": "nul-in-log",
+      "code": "console.log('a\\u0000b'); return 1;",
+      "node": {
+        "ok": true,
+        "has_result": true,
+        "logs": [
+          {
+            "level": "log",
+            "text": "a"
+          }
+        ],
+        "result": 1
+      },
+      "node_ok": true,
+      "rust": {
+        "ok": true,
+        "has_result": true,
+        "result": 1,
+        "logs": [
+          {
+            "level": "log",
+            "text": "a\u0000b"
+          }
+        ]
+      },
+      "note": "The Node asyncified console bridge truncates the text at NUL; the native callback receives the length, so the NUL is preserved. Result values keep NUL in both (see case nul-result)."
+    }
+  ]
+}

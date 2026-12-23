@@ -8,6 +8,8 @@ description = "bridge CLI: status command, argument parsing, JSON envelope / err
 
 [dependencies]
 bb-client = { version = "0.4.6", path = "../bb-client" }
+bb-quickjs = { version = "0.4.6", path = "../bb-quickjs" }
+bb-trace = { version = "0.4.6", path = "../bb-trace" }
 fs2 = "0.4"
 serde_json.workspace = true
 

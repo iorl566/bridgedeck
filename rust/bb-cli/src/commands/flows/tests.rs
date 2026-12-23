@@ -34,9 +34,45 @@ fn trace_requires_subcommand() {
 }
 
 #[test]
-fn trace_diff_is_explicitly_unsupported() {
-    let error = trace(&parsed(&["trace", "diff"])).expect_err("应明确拒绝");
-    assert_eq!(error.code, "E_UNSUPPORTED_CAPABILITY");
+fn trace_diff_requires_both_traces() {
+    // Local analysis is implemented; a missing positional is an argument
+    // error (exit code 2), not an unsupported-capability error.
+    let code = trace(&parsed(&["trace", "diff"])).expect("缺参数应返回退出码");
+    assert_eq!(code, 2);
+}
+
+#[test]
+fn trace_allowed_flags_cover_each_subcommand() {
+    assert!(trace_allowed("view", "max-bytes"));
+    assert!(trace_allowed("view", "debug"));
+    assert!(!trace_allowed("view", "session"));
+    assert!(trace_allowed("summary", "file"));
+    assert!(trace_allowed("summary", "limit"));
+    assert!(!trace_allowed("summary", "out"));
+    assert!(trace_allowed("diff", "limit"));
+    assert!(trace_allowed("diff", "json"));
+    assert!(trace_allowed("stop", "out"));
+    assert!(!trace_allowed("stop", "limit"));
+    assert!(trace_allowed("start", "session"));
+    assert!(!trace_allowed("start", "out"));
+    assert!(trace_allowed_list("view").contains("--max-chars"));
+    assert!(!trace_allowed_list("view").contains("--session"));
+}
+
+#[test]
+fn replay_allowed_flags_and_lists_are_sorted() {
+    assert!(replay_allowed("until-visible"));
+    assert!(replay_allowed("save-full"));
+    assert!(replay_allowed("tab-id"));
+    assert!(!replay_allowed("replay-file"));
+    let list = replay_allowed_list();
+    assert!(list.contains("--until-visible"));
+    assert!(list.contains("--wait-timeout-ms"));
+    assert!(!list.contains("--replay-file"));
+    let mut sorted: Vec<&str> = list.split(' ').collect();
+    let before = sorted.clone();
+    sorted.sort_unstable();
+    assert_eq!(before, sorted, "allowed list must be sorted");
 }
 
 #[test]
@@ -58,11 +94,11 @@ fn refs_requires_stable_ref() {
 }
 
 #[test]
-fn replay_without_file_is_bad_arg() {
-    // Node：code 是 E_ARG_USAGE，message 是 "E_BAD_ARG"
-    let error = replay(&parsed(&["replay"])).expect_err("缺文件应报 E_BAD_ARG");
-    assert_eq!(error.code, "E_ARG_USAGE");
-    assert_eq!(error.message, "E_BAD_ARG");
+fn replay_without_file_is_missing_arg() {
+    // The contract layer rejects a missing positional before the command
+    // runs: E_ARG_MISSING, exit code 2.
+    let code = replay(&parsed(&["replay"])).expect("缺文件应返回退出码");
+    assert_eq!(code, 2);
 }
 
 #[test]

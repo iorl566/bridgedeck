@@ -1,0 +1,122 @@
+{
+  "events": {
+    "base": 0,
+    "head": 13,
+    "delta": 13
+  },
+  "durationMs": {
+    "base": 0,
+    "head": 210,
+    "delta": 210
+  },
+  "longTaskCount": {
+    "base": 0,
+    "head": 6,
+    "delta": 6
+  },
+  "topChanges": [
+    {
+      "key": "Paint",
+      "base": 0,
+      "head": 3,
+      "delta": 3
+    },
+    {
+      "key": "Task",
+      "base": 0,
+      "head": 2,
+      "delta": 2
+    },
+    {
+      "key": "Script",
+      "base": 0,
+      "head": 2,
+      "delta": 2
+    },
+    {
+      "key": "Layout",
+      "base": 0,
+      "head": 1,
+      "delta": 1
+    },
+    {
+      "key": "LongTask",
+      "base": 0,
+      "head": 1,
+      "delta": 1
+    },
+    {
+      "key": "Extra",
+      "base": 0,
+      "head": 1,
+      "delta": 1
+    },
+    {
+      "key": "Extra2",
+      "base": 0,
+      "head": 1,
+      "delta": 1
+    },
+    {
+      "key": "NewFrame",
+      "base": 0,
+      "head": 1,
+      "delta": 1
+    },
+    {
+      "key": "NewFrameChild",
+      "base": 0,
+      "head": 1,
+      "delta": 1
+    }
+  ],
+  "spanExport": {
+    "base": {
+      "total": 0,
+      "keep": 0,
+      "dropped": 0,
+      "strategy": null
+    },
+    "head": {
+      "total": 13,
+      "keep": 13,
+      "dropped": 0,
+      "strategy": "none"
+    },
+    "deltaKept": 13,
+    "deltaDropped": 0
+  },
+  "diagnostics": {
+    "events": {
+      "base": 0,
+      "head": 13,
+      "delta": 13
+    },
+    "durationMs": {
+      "base": 0,
+      "head": 210,
+      "delta": 210
+    },
+    "longTaskCount": {
+      "base": 0,
+      "head": 6,
+      "delta": 6
+    },
+    "findings": [
+      {
+        "code": "more-long-tasks",
+        "severity": "warn",
+        "label": "长任务增加 6 个"
+      }
+    ],
+    "verdict": {
+      "code": "more-long-tasks",
+      "severity": "warn",
+      "label": "长任务增加 6 个"
+    },
+    "nextSteps": [
+      "bridge trace view <head.json>：在查看器里定位新增的慢 span",
+      "bridge trace summary <head.json>：看关键路径与 frame 分布"
+    ]
+  }
+}

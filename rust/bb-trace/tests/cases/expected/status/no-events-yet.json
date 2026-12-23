@@ -1,0 +1,24 @@
+{
+  "tracing": true,
+  "tabId": 8,
+  "events": 0,
+  "categories": null,
+  "startedAt": 1700000000000,
+  "elapsedMs": 1,
+  "findings": [
+    {
+      "code": "no-events-yet",
+      "severity": "notice",
+      "label": "录制中但还没有 trace 事件（先触发一次交互）"
+    }
+  ],
+  "verdict": {
+    "code": "no-events-yet",
+    "severity": "notice",
+    "label": "录制中但还没有 trace 事件（先触发一次交互）"
+  },
+  "nextSteps": [
+    "bridge trace stop --out trace.json：结束并保存 Trace v3",
+    "bridge trace status --json：把事件数交给自动化轮询"
+  ]
+}

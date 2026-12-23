@@ -1,0 +1,44 @@
+{
+  "bytes": 660,
+  "maxHtmlBytes": 1024,
+  "degraded": true,
+  "fallback": true,
+  "notes": [
+    "首次渲染超过 HTML 字节上限，已降级渲染。",
+    "降级后仍超过 HTML 字节上限，已输出最小摘要页。"
+  ],
+  "steps": {
+    "total": 120,
+    "rendered": 80,
+    "omitted": 40
+  },
+  "network": {
+    "total": 30,
+    "rendered": 30,
+    "omitted": 0
+  },
+  "screenshots": {
+    "total": 0,
+    "rendered": 0,
+    "omitted": 0
+  },
+  "spans": {
+    "total": 0,
+    "rendered": 0,
+    "omitted": 0
+  },
+  "spanPages": 1,
+  "networkPages": 1,
+  "causalChains": {
+    "total": 1,
+    "rendered": 1,
+    "omitted": 0
+  },
+  "causalPages": 1,
+  "frames": 0,
+  "criticalPath": null,
+  "truncated": true,
+  "sampling": null,
+  "spanExport": null,
+  "exportBudget": null
+}

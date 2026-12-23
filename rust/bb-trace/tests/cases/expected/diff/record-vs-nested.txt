@@ -1,0 +1,18 @@
+events 0 → 13（+13）
+duration 0ms → 210ms
+longTasks 0 → 6
+  Paint 0 → 3
+  Task 0 → 2
+  Script 0 → 2
+  Layout 0 → 1
+  LongTask 0 → 1
+  Extra 0 → 1
+  Extra2 0 → 1
+  NewFrame 0 → 1
+  NewFrameChild 0 → 1
+差分结论：长任务增加 6 个（warn）
+  发现：
+    - [warn] 长任务增加 6 个
+  下一步：
+    - bridge trace view <head.json>：在查看器里定位新增的慢 span
+    - bridge trace summary <head.json>：看关键路径与 frame 分布

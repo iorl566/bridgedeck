@@ -1,0 +1,51 @@
+{
+  "events": {
+    "base": 0,
+    "head": 0,
+    "delta": 0
+  },
+  "durationMs": {
+    "base": 0,
+    "head": 0,
+    "delta": 0
+  },
+  "longTaskCount": {
+    "base": 0,
+    "head": 0,
+    "delta": 0
+  },
+  "topChanges": [],
+  "diagnostics": {
+    "events": {
+      "base": 0,
+      "head": 0,
+      "delta": 0
+    },
+    "durationMs": {
+      "base": 0,
+      "head": 0,
+      "delta": 0
+    },
+    "longTaskCount": {
+      "base": 0,
+      "head": 0,
+      "delta": 0
+    },
+    "findings": [
+      {
+        "code": "no-change",
+        "severity": "notice",
+        "label": "事件数与时长都没有变化"
+      }
+    ],
+    "verdict": {
+      "code": "no-change",
+      "severity": "notice",
+      "label": "事件数与时长都没有变化"
+    },
+    "nextSteps": [
+      "bridge trace view <head.json>：在查看器里定位新增的慢 span",
+      "bridge trace summary <head.json>：看关键路径与 frame 分布"
+    ]
+  }
+}

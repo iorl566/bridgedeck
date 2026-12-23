@@ -1,0 +1,506 @@
+{
+  "version": 3,
+  "purpose": "跨 frame 与因果",
+  "started_at": "2023-11-14T22:13:40.000Z",
+  "recorded_at": "2023-11-14T22:13:49.000Z",
+  "stopped_by": "user_finish",
+  "entry": {
+    "start_url": "https://app.test/",
+    "frames": [
+      {
+        "frameId": 1,
+        "parentFrameId": null,
+        "url": "https://app.test/",
+        "depth": 0,
+        "stepCount": 1,
+        "stateCount": 1
+      },
+      {
+        "frameId": 2,
+        "parentFrameId": 1,
+        "url": "https://app.test/frame",
+        "depth": 1,
+        "stepCount": 2,
+        "stateCount": 1
+      },
+      {
+        "frameId": 3,
+        "parentFrameId": 2,
+        "url": "https://app.test/inner",
+        "depth": 2,
+        "stepCount": 1,
+        "stateCount": 2
+      }
+    ]
+  },
+  "recorder": {
+    "cli": "0.1.1",
+    "vom": 1
+  },
+  "states": [
+    {
+      "id": "s1",
+      "at": "2023-11-14T22:13:40.000Z",
+      "url": "https://app.test/",
+      "title": "跨 frame 与因果",
+      "body": "button \"Start\" [@e1]",
+      "truncated": false
+    },
+    {
+      "id": "s2",
+      "at": "2023-11-14T22:13:41.000Z",
+      "url": "https://app.test/",
+      "body": "button \"Go\" [@e1]",
+      "truncated": false,
+      "frameId": 2
+    },
+    {
+      "id": "s3",
+      "at": "2023-11-14T22:13:42.000Z",
+      "url": "https://app.test/",
+      "body": "textbox \"q\" [@e2]",
+      "truncated": false,
+      "frameId": 3
+    },
+    {
+      "id": "s4",
+      "at": "2023-11-14T22:13:46.000Z",
+      "url": "https://app.test/",
+      "body": "button \"After\" [@e3]",
+      "truncated": false,
+      "frameId": 1
+    },
+    {
+      "id": "s5",
+      "at": "2023-11-14T22:13:48.000Z",
+      "url": "https://app.test/done",
+      "body": "link \"Done\" [@e4]",
+      "truncated": false,
+      "frameId": 3
+    }
+  ],
+  "steps": [
+    {
+      "op": "click",
+      "id": 1,
+      "at": "2023-11-14T22:13:41.000Z",
+      "state": "s1",
+      "result": {
+        "state": "s2"
+      },
+      "frameId": 2,
+      "target": {
+        "selector": "#go",
+        "role": "button",
+        "name": "Go"
+      },
+      "frame": {
+        "frameId": 2,
+        "parentFrameId": 1,
+        "url": "https://app.test/frame",
+        "depth": 1,
+        "stepCount": 2,
+        "stateCount": 1
+      }
+    },
+    {
+      "op": "fill",
+      "id": 2,
+      "at": "2023-11-14T22:13:42.000Z",
+      "state": "s2",
+      "result": {
+        "state": "s3"
+      },
+      "frameId": 3,
+      "target": {
+        "selector": "#q",
+        "role": "input",
+        "name": "#q"
+      },
+      "value": "hello",
+      "commit": "blur",
+      "redacted": false,
+      "causedBy": [
+        1
+      ],
+      "frame": {
+        "frameId": 3,
+        "parentFrameId": 2,
+        "url": "https://app.test/inner",
+        "depth": 2,
+        "stepCount": 1,
+        "stateCount": 2
+      }
+    },
+    {
+      "op": "press",
+      "id": 3,
+      "at": "2023-11-14T22:13:43.000Z",
+      "state": "s3",
+      "result": {
+        "state": "s3"
+      },
+      "frameId": 2,
+      "key": "Enter",
+      "target": {
+        "selector": "#q",
+        "role": "input",
+        "name": "#q"
+      },
+      "modifiers": [
+        "alt",
+        "ctrl"
+      ],
+      "expects_navigation": true,
+      "causedBy": [
+        1,
+        2
+      ],
+      "frame": {
+        "frameId": 2,
+        "parentFrameId": 1,
+        "url": "https://app.test/frame",
+        "depth": 1,
+        "stepCount": 2,
+        "stateCount": 1
+      }
+    },
+    {
+      "op": "click",
+      "id": 4,
+      "at": "2023-11-14T22:13:44.000Z",
+      "state": "s3",
+      "result": {
+        "state": "s3"
+      },
+      "target": {
+        "selector": "#plain",
+        "role": "div",
+        "name": "Plain"
+      }
+    },
+    {
+      "op": "switch_tab",
+      "id": 5,
+      "at": "2023-11-14T22:13:45.000Z",
+      "state": "s3",
+      "result": {
+        "state": "s3"
+      }
+    },
+    {
+      "op": "click",
+      "id": 6,
+      "at": "2023-11-14T22:13:46.000Z",
+      "state": "s3",
+      "result": {
+        "state": "s5"
+      },
+      "frameId": 1,
+      "target": {
+        "selector": "#after",
+        "role": "button",
+        "name": "After"
+      },
+      "causedBy": [
+        3
+      ],
+      "frame": {
+        "frameId": 1,
+        "parentFrameId": null,
+        "url": "https://app.test/",
+        "depth": 0,
+        "stepCount": 1,
+        "stateCount": 1
+      }
+    }
+  ],
+  "frames": [
+    {
+      "frameId": 1,
+      "parentFrameId": null,
+      "url": "https://app.test/",
+      "depth": 0,
+      "stepCount": 1,
+      "stateCount": 1
+    },
+    {
+      "frameId": 2,
+      "parentFrameId": 1,
+      "url": "https://app.test/frame",
+      "depth": 1,
+      "stepCount": 2,
+      "stateCount": 1
+    },
+    {
+      "frameId": 3,
+      "parentFrameId": 2,
+      "url": "https://app.test/inner",
+      "depth": 2,
+      "stepCount": 1,
+      "stateCount": 2
+    }
+  ],
+  "causalChains": [
+    {
+      "id": "chain-1",
+      "steps": [
+        1,
+        2,
+        3,
+        6
+      ],
+      "inferred": false
+    },
+    {
+      "id": "chain-2",
+      "steps": [
+        1,
+        3
+      ],
+      "inferred": false
+    }
+  ],
+  "spanSummary": {
+    "spans": 5,
+    "roots": 4,
+    "unfinished": 0,
+    "truncated": false,
+    "dropped": 1,
+    "selfTotalMs": 62,
+    "durationMs": 40,
+    "byPhase": [
+      {
+        "key": "X",
+        "count": 2,
+        "totalMs": 48,
+        "selfMs": 48
+      },
+      {
+        "key": "B",
+        "count": 2,
+        "totalMs": 14,
+        "selfMs": 10
+      },
+      {
+        "key": "S",
+        "count": 1,
+        "totalMs": 4,
+        "selfMs": 4
+      }
+    ],
+    "byFrame": [
+      {
+        "key": "2",
+        "count": 1,
+        "totalMs": 40,
+        "selfMs": 40
+      },
+      {
+        "key": "(none)",
+        "count": 4,
+        "totalMs": 26,
+        "selfMs": 22
+      }
+    ],
+    "criticalPath": {
+      "totalMs": 40,
+      "spanCount": 1,
+      "metric": "self",
+      "framePath": [
+        "2"
+      ],
+      "path": [
+        {
+          "name": "Task",
+          "cat": "toplevel",
+          "durMs": 40,
+          "selfMs": 40,
+          "frame": {
+            "frameId": "2",
+            "url": "https://app.test/frame"
+          }
+        }
+      ]
+    }
+  },
+  "criticalPath": {
+    "spans": [
+      {
+        "id": "s1",
+        "name": "Task",
+        "cat": "toplevel",
+        "phase": "X",
+        "tsMs": 2000,
+        "durMs": 40,
+        "selfMs": 40,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": {
+          "frameId": "2",
+          "url": "https://app.test/frame"
+        },
+        "url": "https://app.test/frame",
+        "thread": null,
+        "process": "Renderer",
+        "unfinished": false
+      }
+    ],
+    "totalMs": 40,
+    "spanCount": 1,
+    "metric": "self",
+    "framePath": [
+      "2"
+    ]
+  },
+  "spans": [
+    {
+      "id": "s1",
+      "name": "Task",
+      "cat": "toplevel",
+      "phase": "X",
+      "tsMs": 2000,
+      "durMs": 40,
+      "selfMs": 40,
+      "depth": 0,
+      "parentId": null,
+      "parentName": null,
+      "children": 0,
+      "frame": {
+        "frameId": "2",
+        "url": "https://app.test/frame"
+      },
+      "url": "https://app.test/frame",
+      "thread": null,
+      "process": "Renderer",
+      "unfinished": false
+    },
+    {
+      "id": "s3",
+      "name": "Nested",
+      "cat": "toplevel",
+      "phase": "B",
+      "tsMs": 2010,
+      "durMs": 10,
+      "selfMs": 6,
+      "depth": 0,
+      "parentId": null,
+      "parentName": null,
+      "children": 1,
+      "frame": null,
+      "url": "",
+      "thread": null,
+      "process": "Renderer",
+      "unfinished": false
+    },
+    {
+      "id": "s2",
+      "name": "Paint",
+      "cat": "devtools.timeline",
+      "phase": "X",
+      "tsMs": 2005,
+      "durMs": 8,
+      "selfMs": 8,
+      "depth": 0,
+      "parentId": null,
+      "parentName": null,
+      "children": 0,
+      "frame": null,
+      "url": "",
+      "thread": null,
+      "process": "Renderer",
+      "unfinished": false
+    },
+    {
+      "id": "s4",
+      "name": "Inner",
+      "cat": "toplevel",
+      "phase": "B",
+      "tsMs": 2012,
+      "durMs": 4,
+      "selfMs": 4,
+      "depth": 1,
+      "parentId": "s3",
+      "parentName": "Nested",
+      "children": 0,
+      "frame": null,
+      "url": "",
+      "thread": null,
+      "process": "Renderer",
+      "unfinished": false
+    },
+    {
+      "id": "s5",
+      "name": "Async",
+      "cat": "blink",
+      "phase": "S",
+      "tsMs": 2030,
+      "durMs": 4,
+      "selfMs": 4,
+      "depth": 0,
+      "parentId": null,
+      "parentName": null,
+      "children": 0,
+      "frame": null,
+      "url": "",
+      "thread": null,
+      "process": "Renderer",
+      "unfinished": false
+    }
+  ],
+  "sampling": {
+    "version": 1,
+    "strategy": "none",
+    "seed": "bb-trace",
+    "total": 11,
+    "kept": 11,
+    "dropped": 0,
+    "ratio": 1,
+    "units": {
+      "total": 0,
+      "kept": 0,
+      "dropped": 0,
+      "metadata": 0,
+      "unpaired": 0,
+      "byKind": {}
+    },
+    "pairing": {
+      "intact": true,
+      "keptUnits": 0,
+      "droppedUnits": 0
+    },
+    "notes": [],
+    "honest": true
+  },
+  "spanExport": {
+    "version": 1,
+    "strategy": "none",
+    "total": 5,
+    "keep": 5,
+    "dropped": 0,
+    "criticalPathSpans": 1,
+    "closureAdded": 0,
+    "maxSpans": 2500,
+    "notes": []
+  },
+  "exportBudget": {
+    "version": 1,
+    "budget": {
+      "maxEvents": 20000,
+      "maxSpans": 2500,
+      "maxSteps": 1000,
+      "maxStateChars": 4000,
+      "maxScreenshots": 20,
+      "maxScreenshotBytes": 2097152,
+      "maxBytes": 4194304
+    },
+    "level": "full",
+    "degraded": false,
+    "wouldDegrade": false,
+    "estimatedBytes": 5708,
+    "actions": [],
+    "notes": []
+  }
+}

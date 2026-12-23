@@ -1,0 +1,562 @@
+{
+  "schema": 1,
+  "source": "lib/trace-v3.mjs + lib/trace-summary.mjs + cli/lib/diagnostic-summary.mjs + lib/trace-viewer.mjs + cli/lib/trace-replay.mjs",
+  "build": [
+    {
+      "name": "empty",
+      "recording": "recordings/empty.json",
+      "options": {},
+      "expected": "expected/build/empty.trace.json"
+    },
+    {
+      "name": "small",
+      "recording": "recordings/small.json",
+      "options": {},
+      "expected": "expected/build/small.trace.json"
+    },
+    {
+      "name": "second",
+      "recording": "recordings/second.json",
+      "options": {},
+      "expected": "expected/build/second.trace.json"
+    },
+    {
+      "name": "frames-causal",
+      "recording": "recordings/frames.json",
+      "options": {},
+      "expected": "expected/build/frames-causal.trace.json"
+    },
+    {
+      "name": "unicode",
+      "recording": "recordings/unicode.json",
+      "options": {},
+      "expected": "expected/build/unicode.trace.json"
+    },
+    {
+      "name": "many",
+      "recording": "recordings/many.json",
+      "options": {},
+      "expected": "expected/build/many.trace.json"
+    },
+    {
+      "name": "budget-default",
+      "recording": "recordings/budget.json",
+      "options": {},
+      "expected": "expected/build/budget-default.trace.json"
+    },
+    {
+      "name": "sampling-default",
+      "recording": "recordings/sampling.json",
+      "options": {},
+      "expected": "expected/build/sampling-default.trace.json"
+    },
+    {
+      "name": "sampling-duration",
+      "recording": "recordings/sampling.json",
+      "options": {
+        "maxTraceEvents": 6
+      },
+      "expected": "expected/build/sampling-duration.trace.json"
+    },
+    {
+      "name": "sampling-head-tail",
+      "recording": "recordings/sampling.json",
+      "options": {
+        "maxTraceEvents": 6,
+        "samplingStrategy": "head-tail"
+      },
+      "expected": "expected/build/sampling-head-tail.trace.json"
+    },
+    {
+      "name": "sampling-uniform",
+      "recording": "recordings/sampling.json",
+      "options": {
+        "maxTraceEvents": 6,
+        "samplingStrategy": "uniform",
+        "samplingSeed": "seed-1"
+      },
+      "expected": "expected/build/sampling-uniform.trace.json"
+    },
+    {
+      "name": "sampling-none",
+      "recording": "recordings/sampling.json",
+      "options": {
+        "maxTraceEvents": 6,
+        "samplingStrategy": "none"
+      },
+      "expected": "expected/build/sampling-none.trace.json"
+    },
+    {
+      "name": "span-export",
+      "recording": "recordings/spans.json",
+      "options": {
+        "maxExportSpans": 8
+      },
+      "expected": "expected/build/span-export.trace.json"
+    },
+    {
+      "name": "span-export-tiny",
+      "recording": "recordings/spans.json",
+      "options": {
+        "maxExportSpans": 2
+      },
+      "expected": "expected/build/span-export-tiny.trace.json"
+    },
+    {
+      "name": "budget-compact",
+      "recording": "recordings/budget.json",
+      "options": {
+        "maxExportBytes": 44397
+      },
+      "expected": "expected/build/budget-compact.trace.json"
+    },
+    {
+      "name": "budget-minimal",
+      "recording": "recordings/budget.json",
+      "options": {
+        "maxExportBytes": 41706
+      },
+      "expected": "expected/build/budget-minimal.trace.json"
+    },
+    {
+      "name": "budget-steps",
+      "recording": "recordings/budget.json",
+      "options": {
+        "maxExportBytes": 44397,
+        "maxExportSteps": 10
+      },
+      "expected": "expected/build/budget-steps.trace.json"
+    },
+    {
+      "name": "budget-steps-only",
+      "recording": "recordings/budget.json",
+      "options": {
+        "maxExportBytes": 1000000000,
+        "maxExportSteps": 10
+      },
+      "expected": "expected/build/budget-steps-only.trace.json"
+    }
+  ],
+  "summary": [
+    {
+      "name": "empty",
+      "trace": "traces/empty.json",
+      "top": 20,
+      "expected": "expected/summary/empty.json",
+      "expectedText": "expected/summary/empty.txt"
+    },
+    {
+      "name": "events-basic",
+      "trace": "traces/events-basic.json",
+      "top": 20,
+      "expected": "expected/summary/events-basic.json",
+      "expectedText": "expected/summary/events-basic.txt"
+    },
+    {
+      "name": "events-basic-top5",
+      "trace": "traces/events-basic.json",
+      "top": 5,
+      "expected": "expected/summary/events-basic-top5.json",
+      "expectedText": "expected/summary/events-basic-top5.txt"
+    },
+    {
+      "name": "events-basic-top1",
+      "trace": "traces/events-basic.json",
+      "top": 1,
+      "expected": "expected/summary/events-basic-top1.json",
+      "expectedText": "expected/summary/events-basic-top1.txt"
+    },
+    {
+      "name": "events-nested",
+      "trace": "traces/events-nested.json",
+      "top": 20,
+      "expected": "expected/summary/events-nested.json",
+      "expectedText": "expected/summary/events-nested.txt"
+    },
+    {
+      "name": "events-large",
+      "trace": "traces/events-large.json",
+      "top": 20,
+      "expected": "expected/summary/events-large.json",
+      "expectedText": "expected/summary/events-large.txt"
+    },
+    {
+      "name": "record-small",
+      "trace": "traces/record-small.json",
+      "top": 20,
+      "expected": "expected/summary/record-small.json",
+      "expectedText": "expected/summary/record-small.txt"
+    }
+  ],
+  "diff": [
+    {
+      "name": "empty-vs-basic",
+      "base": "traces/empty.json",
+      "head": "traces/events-basic.json",
+      "limit": 10,
+      "expected": "expected/diff/empty-vs-basic.json",
+      "expectedText": "expected/diff/empty-vs-basic.txt"
+    },
+    {
+      "name": "basic-vs-nested",
+      "base": "traces/events-basic.json",
+      "head": "traces/events-nested.json",
+      "limit": 10,
+      "expected": "expected/diff/basic-vs-nested.json",
+      "expectedText": "expected/diff/basic-vs-nested.txt"
+    },
+    {
+      "name": "nested-vs-basic",
+      "base": "traces/events-nested.json",
+      "head": "traces/events-basic.json",
+      "limit": 2,
+      "expected": "expected/diff/nested-vs-basic.json",
+      "expectedText": "expected/diff/nested-vs-basic.txt"
+    },
+    {
+      "name": "same",
+      "base": "traces/events-basic.json",
+      "head": "traces/events-basic.json",
+      "limit": 10,
+      "expected": "expected/diff/same.json",
+      "expectedText": "expected/diff/same.txt"
+    },
+    {
+      "name": "empty-vs-empty",
+      "base": "traces/empty.json",
+      "head": "traces/empty.json",
+      "limit": 10,
+      "expected": "expected/diff/empty-vs-empty.json",
+      "expectedText": "expected/diff/empty-vs-empty.txt"
+    },
+    {
+      "name": "record-vs-nested",
+      "base": "traces/record-small.json",
+      "head": "traces/events-nested.json",
+      "limit": 10,
+      "expected": "expected/diff/record-vs-nested.json",
+      "expectedText": "expected/diff/record-vs-nested.txt"
+    }
+  ],
+  "view": [
+    {
+      "name": "empty",
+      "trace": "traces/empty-v3.json",
+      "limit": null,
+      "maxChars": null,
+      "maxBytes": null,
+      "expectedHtml": "expected/view/empty.html",
+      "expectedStats": "expected/view/empty.stats.json"
+    },
+    {
+      "name": "record-small",
+      "trace": "traces/record-small.json",
+      "limit": null,
+      "maxChars": null,
+      "maxBytes": null,
+      "expectedHtml": "expected/view/record-small.html",
+      "expectedStats": "expected/view/record-small.stats.json"
+    },
+    {
+      "name": "rich",
+      "trace": "traces/view-rich.json",
+      "limit": null,
+      "maxChars": null,
+      "maxBytes": null,
+      "expectedHtml": "expected/view/rich.html",
+      "expectedStats": "expected/view/rich.stats.json"
+    },
+    {
+      "name": "rich-limit2",
+      "trace": "traces/view-rich.json",
+      "limit": 2,
+      "maxChars": null,
+      "maxBytes": null,
+      "expectedHtml": "expected/view/rich-limit2.html",
+      "expectedStats": "expected/view/rich-limit2.stats.json"
+    },
+    {
+      "name": "rich-maxchars",
+      "trace": "traces/view-rich.json",
+      "limit": null,
+      "maxChars": 20,
+      "maxBytes": null,
+      "expectedHtml": "expected/view/rich-maxchars.html",
+      "expectedStats": "expected/view/rich-maxchars.stats.json"
+    },
+    {
+      "name": "rich-maxbytes-fallback",
+      "trace": "traces/view-rich.json",
+      "limit": null,
+      "maxChars": null,
+      "maxBytes": 1024,
+      "expectedHtml": "expected/view/rich-maxbytes-fallback.html",
+      "expectedStats": "expected/view/rich-maxbytes-fallback.stats.json"
+    },
+    {
+      "name": "from-events",
+      "trace": "traces/view-from-events.json",
+      "limit": null,
+      "maxChars": null,
+      "maxBytes": null,
+      "expectedHtml": "expected/view/from-events.html",
+      "expectedStats": "expected/view/from-events.stats.json"
+    },
+    {
+      "name": "spans-only",
+      "trace": "traces/view-spans-only.json",
+      "limit": null,
+      "maxChars": null,
+      "maxBytes": null,
+      "expectedHtml": "expected/view/spans-only.html",
+      "expectedStats": "expected/view/spans-only.stats.json"
+    },
+    {
+      "name": "large-degraded",
+      "trace": "traces/view-large.json",
+      "limit": null,
+      "maxChars": null,
+      "maxBytes": 1103048,
+      "expectedHtml": "expected/view/large-degraded.html",
+      "expectedStats": "expected/view/large-degraded.stats.json"
+    },
+    {
+      "name": "large-fallback",
+      "trace": "traces/view-large.json",
+      "limit": null,
+      "maxChars": null,
+      "maxBytes": 1024,
+      "expectedHtml": "expected/view/large-fallback.html",
+      "expectedStats": "expected/view/large-fallback.stats.json"
+    }
+  ],
+  "replay": [
+    {
+      "name": "record-small",
+      "trace": "traces/record-small.json",
+      "expected": "expected/replay/record-small.json",
+      "expectedText": "expected/replay/record-small.txt"
+    },
+    {
+      "name": "method-steps",
+      "trace": "traces/replay-method-steps.json",
+      "expected": "expected/replay/method-steps.json",
+      "expectedText": "expected/replay/method-steps.txt"
+    },
+    {
+      "name": "empty",
+      "trace": "traces/empty-v3.json",
+      "expected": "expected/replay/empty.json",
+      "expectedText": "expected/replay/empty.txt"
+    },
+    {
+      "name": "frames",
+      "trace": "traces/frames-causal.json",
+      "expected": "expected/replay/frames.json",
+      "expectedText": "expected/replay/frames.txt"
+    }
+  ],
+  "status": [
+    {
+      "name": "tracing",
+      "result": {
+        "tracing": true,
+        "tabId": 8,
+        "events": 4,
+        "startedAt": 1700000000000,
+        "categories": "devtools.timeline,blink"
+      },
+      "now": 1700000000500,
+      "expected": "expected/status/tracing.json"
+    },
+    {
+      "name": "idle",
+      "result": {
+        "tracing": false,
+        "tabId": 8,
+        "events": 0,
+        "startedAt": null,
+        "categories": null
+      },
+      "now": 1700000000500,
+      "expected": "expected/status/idle.json"
+    },
+    {
+      "name": "no-events-yet",
+      "result": {
+        "tracing": true,
+        "tabId": 8,
+        "events": 0,
+        "startedAt": 1700000000000
+      },
+      "now": 1700000000001,
+      "expected": "expected/status/no-events-yet.json"
+    },
+    {
+      "name": "bad-started-at",
+      "result": {
+        "tracing": true,
+        "events": 2,
+        "startedAt": "not-a-number",
+        "tabId": null,
+        "categories": 5
+      },
+      "now": 1700000000000,
+      "expected": "expected/status/bad-started-at.json"
+    }
+  ],
+  "cli": [
+    "trace-no-sub",
+    "trace-no-sub-json",
+    "trace-unknown-sub",
+    "trace-unknown-sub-json",
+    "record-no-sub",
+    "record-no-sub-json",
+    "record-unknown-sub",
+    "record-unknown-sub-json",
+    "record-export-text",
+    "record-export-json",
+    "record-export-default-out",
+    "record-export-prefix",
+    "record-export-second",
+    "record-export-missing-id",
+    "record-export-missing-id-json",
+    "record-export-no-recordings",
+    "record-export-no-recordings-json",
+    "record-export-existing-dir",
+    "record-export-out-file",
+    "record-export-out-file-json",
+    "record-export-out-empty",
+    "record-export-out-empty-json",
+    "record-export-out-parent-missing",
+    "record-export-out-parent-missing-json",
+    "record-export-out-trailing",
+    "record-export-extra-arg",
+    "record-export-unknown-flag",
+    "record-export-unknown-flag-json",
+    "record-export-empty-session",
+    "record-export-dry-run",
+    "record-export-dry-run-json",
+    "record-export-dry-run-default",
+    "record-export-screenshot",
+    "record-export-rpc-failure",
+    "record-export-rpc-failure-json",
+    "trace-start-rpc-failure",
+    "trace-start-rpc-failure-json",
+    "trace-status-rpc-failure-json",
+    "trace-stop-rpc-failure-json",
+    "summary-text",
+    "summary-json",
+    "summary-limit",
+    "summary-file-flag",
+    "summary-empty",
+    "summary-empty-json",
+    "summary-large",
+    "summary-missing-file",
+    "summary-missing-file-json",
+    "summary-v3-no-events",
+    "summary-missing-positional",
+    "summary-missing-positional-json",
+    "summary-extra-arg",
+    "summary-limit-zero",
+    "summary-limit-text",
+    "summary-dry-run",
+    "summary-dry-run-json",
+    "diff-text",
+    "diff-json",
+    "diff-limit",
+    "diff-same",
+    "diff-empty",
+    "diff-missing-args",
+    "diff-one-arg",
+    "diff-one-arg-json",
+    "diff-extra-arg",
+    "diff-missing-base",
+    "diff-missing-base-json",
+    "diff-bad-json",
+    "diff-dry-run",
+    "diff-dry-run-json",
+    "view-text",
+    "view-json",
+    "view-default-out",
+    "view-empty-json",
+    "view-record-json",
+    "view-from-events",
+    "view-spans-only",
+    "view-limit",
+    "view-maxchars",
+    "view-maxbytes-fallback",
+    "view-debug",
+    "view-debug-missing",
+    "view-file-flag",
+    "view-missing-file",
+    "view-missing-file-json",
+    "view-not-v3",
+    "view-not-v3-json",
+    "view-missing-positional",
+    "view-missing-positional-json",
+    "view-extra-arg",
+    "view-out-dir",
+    "view-out-dir-json",
+    "view-out-empty",
+    "view-out-parent-missing",
+    "view-maxbytes-range",
+    "view-maxchars-range",
+    "view-limit-zero",
+    "view-unknown-flag",
+    "view-dry-run",
+    "view-dry-run-json",
+    "view-dry-run-default",
+    "view-dry-run-out-ignored",
+    "trace-start",
+    "trace-start-json",
+    "trace-start-dry-run",
+    "trace-start-dry-run-json",
+    "trace-status-text",
+    "trace-status-json",
+    "trace-status-dry-run",
+    "trace-stop",
+    "trace-stop-json",
+    "trace-stop-no-out",
+    "trace-stop-empty-trace",
+    "trace-stop-out-file",
+    "trace-stop-out-dir",
+    "trace-stop-dry-run",
+    "trace-stop-dry-run-no-out",
+    "trace-stop-unknown-flag",
+    "trace-start-unknown-flag",
+    "replay-none",
+    "replay-none-json",
+    "replay-extra-arg",
+    "replay-missing-file",
+    "replay-missing-file-json",
+    "replay-dry",
+    "replay-dry-json",
+    "replay-dry-method",
+    "replay-dry-empty",
+    "replay-dry-frames",
+    "replay-run-empty-steps",
+    "replay-run-fail",
+    "replay-run-fail-json",
+    "replay-run-ok",
+    "replay-run-ok-json",
+    "replay-until-visible",
+    "replay-until-visible-json",
+    "replay-until-visible-timeout",
+    "replay-save-full",
+    "replay-save-full-json",
+    "replay-unknown-flag",
+    "replay-empty-until-visible"
+  ],
+  "counts": {
+    "recordings": 9,
+    "traces": 13,
+    "build": 18,
+    "summary": 7,
+    "diff": 6,
+    "view": 10,
+    "replay": 4,
+    "status": 4,
+    "cli": 141
+  }
+}

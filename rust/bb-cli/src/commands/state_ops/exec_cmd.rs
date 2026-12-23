@@ -1,23 +1,33 @@
-//! `exec`：把脚本发到页面执行（Rust 版语义说明见下）。
+//! `exec`：在页面执行脚本，或在本进程的 QuickJS 沙箱里执行。
 //!
-//! Node 版 `bridge exec` 在**本地**用 `node:vm`/QuickJS 沙箱执行脚本，并向脚本暴露
-//! 一个 `page` 句柄（内部转成 daemon RPC）。Rust CLI 不内嵌 JS 引擎（体积/安全/启动
-//! 目标都不允许），因此这里是**页面内执行**：`--file/--code` 的内容作为 `evaluate`
-//! 的 expression 发到当前会话页面，结果按 Node 的 `{result, logs}` 形状输出
-//! （`logs` 固定为空）。
+//! 三种执行方式：
+//! - 不带 `--sandbox` / `--sandbox evaluate`：把 `--file/--code` 的内容作为
+//!   `evaluate` 的 expression 发到当前会话页面，结果按 `{result, logs}` 输出
+//!   （`logs` 固定为空）。这是本命令的既有行为。
+//! - `--sandbox quickjs`：用内嵌的 `bb-quickjs` 在本进程运行；`page` / `locator`
+//!   是同步宿主函数，逐次通过 `bb-cli` 的 `rpc::call` 访问 daemon；`console`
+//!   输出写入 `logs`；超时由 QuickJS 中断处理器打断同步死循环。
+//! - `--sandbox vm`：保持委派产品 Node CLI（V8 沙箱、async/await、timers）。
+//!   找不到 Node CLI 时明确报 `E_UNSUPPORTED_CAPABILITY`。
+//!
+//! 其它 `--sandbox` 值按 Node CLI 的语义走 QuickJS 沙箱。
 //!
 //! 参数行为：
 //! - `--file <path>` / `--code <code>` 二选一，都没有 → `E_ARG_USAGE`（退出码 2）；
-//! - `--sandbox vm|quickjs` 需要 Node CLI 的沙箱执行 → `E_UNSUPPORTED_CAPABILITY`；
-//!    默认等价 `--sandbox evaluate`。
+//! - `--file` 读取失败 → `E_ARG_USAGE`；
+//! - 脚本运行时错误（`E_EXEC_FAILED` / `E_BAD_ARG` / daemon 错误码）退出码 1。
 
 use std::path::PathBuf;
 
-use serde_json::{json, Value};
+use bb_quickjs::{run_exec, BridgeHost, ExecRequest, HostError, LogEntry};
+use serde_json::{json, Map, Value};
 
 use crate::args::{ArgError, Args};
 use crate::commands::common::push_control;
 use crate::output;
+
+/// `exec --sandbox quickjs` 脚本超时的默认值（与 Node CLI 的 30 s 一致）。
+const SCRIPT_TIMEOUT_MS: u64 = 30_000;
 
 pub fn run(args: &Args) -> Result<i32, ArgError> {
     let source = if let Some(file) = args.flags.text("file") {
@@ -33,16 +43,20 @@ pub fn run(args: &Args) -> Result<i32, ArgError> {
             "exec 需要 --file <script.js> 或 --code <code>",
         ));
     }
-    if let Some(sandbox) = args.flags.text("sandbox") {
-        if sandbox != "evaluate" {
-            // 本地 JS 沙箱（vm/quickjs）需要 JS 引擎：委派产品 Node CLI 执行（能力对齐）。
-            return delegate_to_node(args, sandbox);
-        }
+    match args.flags.text("sandbox") {
+        Some("evaluate") | None => run_page_evaluate(args, &source),
+        Some("vm") => delegate_to_node(args, "vm"),
+        // `quickjs` and any unknown sandbox value: Node CLI runs everything
+        // that is not `vm` in its QuickJS sandbox, so mirror that here.
+        Some(_) => run_quickjs(args, &source),
     }
+}
 
+/// 既有路径：把脚本作为 expression 发到当前页面执行。
+fn run_page_evaluate(args: &Args, source: &str) -> Result<i32, ArgError> {
     let mut params = serde_json::Map::new();
     push_control(args, &mut params);
-    params.insert("expression".to_string(), Value::String(source.clone()));
+    params.insert("expression".to_string(), Value::String(source.to_string()));
 
     let timeout_ms = args.timeout_ms()?;
     let body = match crate::rpc::call("evaluate", &Value::Object(params), timeout_ms) {
@@ -77,6 +91,176 @@ pub fn run(args: &Args) -> Result<i32, ArgError> {
     Ok(0)
 }
 
+/// `--sandbox quickjs`：本进程内嵌 QuickJS + 同步 page/locator 宿主桥。
+fn run_quickjs(args: &Args, source: &str) -> Result<i32, ArgError> {
+    // 脚本超时默认 30 s（Node CLI 的 parseDurationMs(flags.timeout, 30000)）；
+    // 宿主 RPC 仍用 --timeout 的 60 s 默认值，与 Node 的 timeoutOf 一致。
+    let script_timeout_ms = match args.flags.text("timeout") {
+        None => SCRIPT_TIMEOUT_MS,
+        Some(text) => crate::args::parse_duration_ms(text)?.unwrap_or(SCRIPT_TIMEOUT_MS),
+    };
+    let rpc_timeout_ms = args.timeout_ms()?;
+    let control = host_control(args)?;
+    let host = CliBridgeHost {
+        control,
+        rpc_timeout_ms,
+    };
+    let request = ExecRequest::new(source).with_timeout(script_timeout_ms);
+
+    match run_exec(&request, Box::new(host)) {
+        Ok(outcome) => {
+            // Node 的 cmdExec 在成功/失败两条路径之前先把 logs 写到 stderr；
+            // 失败时 runQuickJS 抛错、日志丢失，所以这里只在成功时输出。
+            for entry in &outcome.logs {
+                eprintln!("[{}] {}", entry.level, entry.text);
+            }
+            let mut result = Map::new();
+            if let Some(value) = &outcome.result {
+                result.insert("result".to_string(), value.clone());
+            }
+            result.insert(
+                "logs".to_string(),
+                Value::Array(outcome.logs.iter().map(LogEntry::to_json).collect()),
+            );
+            let envelope = json!({"ok": true, "result": Value::Object(result)});
+            if args.json {
+                output::emit_page_success("exec", &envelope);
+            } else if !args.quiet {
+                match &outcome.result {
+                    Some(value) => println!(
+                        "{}",
+                        serde_json::to_string_pretty(value).unwrap_or_default()
+                    ),
+                    // JSON.stringify(undefined, null, 2) is undefined; the Node
+                    // CLI prints the literal text in that case.
+                    None => println!("undefined"),
+                }
+            }
+            Ok(0)
+        }
+        Err(error) => {
+            if args.json {
+                let body = json!({
+                    "ok": false,
+                    "error": {
+                        "code": error.code,
+                        "bbCode": error.code,
+                        "message": error.message,
+                    }
+                });
+                output::emit_daemon_failure("exec", &body);
+            } else {
+                output::print_text_error(&error.code, &error.message);
+            }
+            Ok(1)
+        }
+    }
+}
+
+/// 实现 `bb-quickjs` 的同步宿主桥：一次调用 = 一次阻塞 RPC。
+struct CliBridgeHost {
+    /// `--session` / `--session-id` / `--session-scope` / `--tab-id` /
+    /// `--context` / `--observation`（含环境变量兜底）。
+    control: Map<String, Value>,
+    rpc_timeout_ms: u64,
+}
+
+impl BridgeHost for CliBridgeHost {
+    fn call(&mut self, method: &str, params: Value) -> Result<Value, HostError> {
+        let params = merge_control(params, &self.control);
+        let body = match crate::rpc::call(method, &params, self.rpc_timeout_ms) {
+            Ok(body) => body,
+            Err(error) => return Err(HostError::new(error.code(), error.to_string())),
+        };
+        if body.get("ok").and_then(Value::as_bool) != Some(true) {
+            let error = body.get("error");
+            let code = error
+                .and_then(|value| value.get("code"))
+                .and_then(Value::as_str)
+                .filter(|value| !value.is_empty())
+                .unwrap_or("E_INTERNAL")
+                .to_string();
+            let message = error
+                .and_then(|value| value.get("message"))
+                .and_then(Value::as_str)
+                .filter(|value| !value.is_empty())
+                .map(str::to_string)
+                .unwrap_or_else(|| format!("exec page 调用失败：{method}"));
+            let data = error.and_then(|value| value.get("data")).cloned();
+            return Err(HostError {
+                code,
+                message,
+                data,
+            });
+        }
+        Ok(body.get("result").cloned().unwrap_or(Value::Null))
+    }
+}
+
+/// 把 CLI 控制参数合入一次 page RPC 的 params。
+///
+/// 与 Node `withControl(flags, params)` 一致：脚本 options 里的同名字段在 CLI
+/// 未给对应选项时保留，CLI 选项/环境变量优先。`params` 不是对象时（例如
+/// `page.observe(null)`）只有没有控制参数才原样透传；否则以控制参数组成对象。
+fn merge_control(params: Value, control: &Map<String, Value>) -> Value {
+    match params {
+        Value::Object(mut map) => {
+            for (key, value) in control {
+                map.insert(key.clone(), value.clone());
+            }
+            Value::Object(map)
+        }
+        other if control.is_empty() => other,
+        _ => Value::Object(control.clone()),
+    }
+}
+
+/// 构造 `withControl` / `withSession` 的 CLI 侧参数。
+fn host_control(args: &Args) -> Result<Map<String, Value>, ArgError> {
+    let mut params = Map::new();
+    let env = |name: &str| {
+        std::env::var(name)
+            .ok()
+            .map(|value| value.trim().to_string())
+            .filter(|value| !value.is_empty())
+    };
+    // 优先级与 Node `withSession` 一致：--session > --session-scope >
+    // BB_SESSION > BB_SESSION_SCOPE（DSH_SESSION_ID 作为 scope 兜底）。
+    // --session-id 是本 CLI 的兼容别名。
+    if let Some(session) = args.flags.text("session") {
+        params.insert("session".to_string(), json!(session));
+    } else if let Some(session) = args.flags.text("session-id") {
+        params.insert("session".to_string(), json!(session));
+    } else if let Some(scope) = args.flags.text("session-scope") {
+        params.insert("sessionScope".to_string(), json!(scope));
+    } else if let Some(session) = env("BB_SESSION") {
+        params.insert("session".to_string(), json!(session));
+    } else if let Some(scope) = env("BB_SESSION_SCOPE").or_else(|| env("DSH_SESSION_ID")) {
+        params.insert("sessionScope".to_string(), json!(scope));
+    }
+    if let Some(raw) = args.flags.text("tab-id") {
+        let digits = !raw.is_empty() && raw.bytes().all(|byte| byte.is_ascii_digit());
+        let tab_id = if digits {
+            raw.parse::<u64>().ok()
+        } else {
+            None
+        };
+        let Some(tab_id) = tab_id else {
+            return Err(ArgError::new(
+                "--tab-id 需要整数或 tab 别名（先用 bridge tab alias 设置）",
+            ));
+        };
+        params.insert("tabId".to_string(), json!(tab_id));
+    }
+    if let Some(context) = args.flags.text("context") {
+        params.insert("context".to_string(), json!(context));
+    }
+    if let Some(observation) = args.flags.text("observation") {
+        params.insert("observation".to_string(), json!(observation));
+    }
+    Ok(params)
+}
+
 fn resolve_path(value: &str) -> PathBuf {
     let path = PathBuf::from(value);
     if path.is_absolute() {
@@ -104,11 +288,11 @@ fn node_cli() -> Option<PathBuf> {
     candidates.into_iter().find(|path| path.is_file())
 }
 
-/// `--sandbox vm|quickjs`：委派产品 Node CLI（本地 JS 沙箱 + `page` 句柄语义）。
+/// `--sandbox vm`：委派产品 Node CLI（V8 沙箱 + `page` 句柄语义）。
 fn delegate_to_node(args: &Args, sandbox: &str) -> Result<i32, ArgError> {
     let Some(cli) = node_cli() else {
         return Err(ArgError::unsupported(
-            "exec --sandbox vm/quickjs 需要产品 Node CLI（未找到 cli/bridge.mjs）；\
+            "exec --sandbox vm 需要产品 Node CLI（未找到 cli/bridge.mjs）；\
              可用 BB_NODE_CLI 指定，或不加 --sandbox 走页面 evaluate",
         ));
     };
@@ -160,6 +344,21 @@ mod tests {
         let parsed = parse(&["exec"]);
         let error = super::run(&parsed).expect_err("缺参数");
         assert_eq!(error.code, "E_ARG_USAGE");
+        assert_eq!(
+            error.message,
+            "exec 需要 --file <script.js> 或 --code <code>"
+        );
+    }
+
+    #[test]
+    fn empty_code_is_usage_error() {
+        let parsed = parse(&["exec", "--code", "   "]);
+        let error = super::run(&parsed).expect_err("空脚本");
+        assert_eq!(error.code, "E_ARG_USAGE");
+        assert_eq!(
+            error.message,
+            "exec 需要 --file <script.js> 或 --code <code>"
+        );
     }
 
     #[test]
@@ -168,6 +367,97 @@ mod tests {
         assert_eq!(parsed.command(), Some("exec"));
         // 只校验参数解析；真正执行需要 daemon（集成测试覆盖）。
         assert_eq!(parsed.flags.text("code"), Some("1+1"));
+    }
+
+    #[test]
+    fn quickjs_sandbox_runs_natively_without_node_or_daemon() {
+        let parsed = parse(&[
+            "exec",
+            "--sandbox",
+            "quickjs",
+            "--code",
+            "return 1 + 2;",
+            "--quiet",
+        ]);
+        assert_eq!(super::run(&parsed).expect("native quickjs"), 0);
+    }
+
+    #[test]
+    fn unknown_sandbox_values_use_the_quickjs_sandbox() {
+        let parsed = parse(&[
+            "exec",
+            "--sandbox",
+            "custom-name",
+            "--code",
+            "return 1 + 2;",
+            "--quiet",
+        ]);
+        assert_eq!(super::run(&parsed).expect("quickjs fallback"), 0);
+    }
+
+    #[test]
+    fn async_quickjs_script_is_a_runtime_failure() {
+        let parsed = parse(&[
+            "exec",
+            "--sandbox",
+            "quickjs",
+            "--code",
+            "const r = await page.read('#x'); return r;",
+            "--json",
+        ]);
+        assert_eq!(super::run(&parsed).expect("async rejected"), 1);
+    }
+
+    #[test]
+    fn host_control_mirrors_cli_control_flags() {
+        let parsed = parse(&[
+            "exec",
+            "--session",
+            "sess-1",
+            "--tab-id",
+            "42",
+            "--context",
+            "ctx-1",
+            "--observation",
+            "obs-1",
+            "--code",
+            "1",
+        ]);
+        let control = super::host_control(&parsed).expect("control");
+        assert_eq!(control["session"], "sess-1");
+        assert_eq!(control["tabId"], 42);
+        assert_eq!(control["context"], "ctx-1");
+        assert_eq!(control["observation"], "obs-1");
+    }
+
+    #[test]
+    fn host_control_accepts_the_session_id_alias() {
+        let parsed = parse(&["exec", "--session-id", "sess-2", "--code", "1"]);
+        let control = super::host_control(&parsed).expect("control");
+        assert_eq!(control["session"], "sess-2");
+    }
+
+    #[test]
+    fn host_control_rejects_a_tab_alias() {
+        let parsed = parse(&["exec", "--tab-id", "login-tab", "--code", "1"]);
+        let error = super::host_control(&parsed).expect_err("别名需要解析");
+        assert_eq!(error.code, "E_ARG_USAGE");
+        assert_eq!(
+            error.message,
+            "--tab-id 需要整数或 tab 别名（先用 bridge tab alias 设置）"
+        );
+    }
+
+    #[test]
+    fn merge_control_keeps_script_options_and_overrides_with_cli_values() {
+        let mut control = serde_json::Map::new();
+        control.insert("session".to_string(), serde_json::json!("cli"));
+        let merged = super::merge_control(
+            serde_json::json!({"selector": "#a", "session": "script"}),
+            &control,
+        );
+        assert_eq!(merged["selector"], "#a");
+        assert_eq!(merged["session"], "cli");
     }
 
     #[test]

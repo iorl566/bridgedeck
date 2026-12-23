@@ -1,0 +1,139 @@
+{
+  "events": {
+    "base": 23,
+    "head": 23,
+    "delta": 0
+  },
+  "durationMs": {
+    "base": 160,
+    "head": 160,
+    "delta": 0
+  },
+  "longTaskCount": {
+    "base": 4,
+    "head": 4,
+    "delta": 0
+  },
+  "topChanges": [
+    {
+      "key": "Paint",
+      "base": 4,
+      "head": 4,
+      "delta": 0
+    },
+    {
+      "key": "AsyncFetch",
+      "base": 3,
+      "head": 3,
+      "delta": 0
+    },
+    {
+      "key": "BeginHost",
+      "base": 2,
+      "head": 2,
+      "delta": 0
+    },
+    {
+      "key": "Nested",
+      "base": 2,
+      "head": 2,
+      "delta": 0
+    },
+    {
+      "key": "NestedAsync",
+      "base": 2,
+      "head": 2,
+      "delta": 0
+    },
+    {
+      "key": "process_name",
+      "base": 1,
+      "head": 1,
+      "delta": 0
+    },
+    {
+      "key": "thread_name",
+      "base": 1,
+      "head": 1,
+      "delta": 0
+    },
+    {
+      "key": "Task",
+      "base": 1,
+      "head": 1,
+      "delta": 0
+    },
+    {
+      "key": "Layout",
+      "base": 1,
+      "head": 1,
+      "delta": 0
+    },
+    {
+      "key": "Script",
+      "base": 1,
+      "head": 1,
+      "delta": 0
+    }
+  ],
+  "criticalPath": {
+    "base": 120,
+    "head": 120,
+    "delta": 0,
+    "baseSpans": 1,
+    "headSpans": 1
+  },
+  "spanCount": {
+    "base": 15,
+    "head": 15
+  },
+  "spanExport": {
+    "base": {
+      "total": 15,
+      "keep": 15,
+      "dropped": 0,
+      "strategy": "none"
+    },
+    "head": {
+      "total": 15,
+      "keep": 15,
+      "dropped": 0,
+      "strategy": "none"
+    },
+    "deltaKept": 0,
+    "deltaDropped": 0
+  },
+  "diagnostics": {
+    "events": {
+      "base": 23,
+      "head": 23,
+      "delta": 0
+    },
+    "durationMs": {
+      "base": 160,
+      "head": 160,
+      "delta": 0
+    },
+    "longTaskCount": {
+      "base": 4,
+      "head": 4,
+      "delta": 0
+    },
+    "findings": [
+      {
+        "code": "no-change",
+        "severity": "notice",
+        "label": "事件数与时长都没有变化"
+      }
+    ],
+    "verdict": {
+      "code": "no-change",
+      "severity": "notice",
+      "label": "事件数与时长都没有变化"
+    },
+    "nextSteps": [
+      "bridge trace view <head.json>：在查看器里定位新增的慢 span",
+      "bridge trace summary <head.json>：看关键路径与 frame 分布"
+    ]
+  }
+}

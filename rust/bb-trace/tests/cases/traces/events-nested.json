@@ -1,0 +1,133 @@
+{
+  "traceEvents": [
+    {
+      "ph": "X",
+      "name": "Task",
+      "cat": "toplevel",
+      "pid": 1,
+      "tid": 1,
+      "ts": 2000000,
+      "dur": 220000,
+      "args": {
+        "data": {
+          "frame": "2",
+          "url": "https://example.test/frame"
+        }
+      }
+    },
+    {
+      "ph": "X",
+      "name": "Paint",
+      "cat": "devtools.timeline",
+      "pid": 1,
+      "tid": 1,
+      "ts": 2010000,
+      "dur": 150000
+    },
+    {
+      "ph": "X",
+      "name": "Layout",
+      "cat": "devtools.timeline",
+      "pid": 1,
+      "tid": 1,
+      "ts": 2020000,
+      "dur": 20000
+    },
+    {
+      "ph": "X",
+      "name": "Paint",
+      "cat": "devtools.timeline",
+      "pid": 1,
+      "tid": 1,
+      "ts": 2060000,
+      "dur": 100000
+    },
+    {
+      "ph": "X",
+      "name": "Script",
+      "cat": "v8",
+      "pid": 1,
+      "tid": 1,
+      "ts": 2080000,
+      "dur": 20000
+    },
+    {
+      "ph": "X",
+      "name": "Paint",
+      "cat": "devtools.timeline",
+      "pid": 1,
+      "tid": 1,
+      "ts": 2100000,
+      "dur": 5000
+    },
+    {
+      "ph": "X",
+      "name": "Task",
+      "cat": "toplevel",
+      "pid": 1,
+      "tid": 1,
+      "ts": 2110000,
+      "dur": 90000
+    },
+    {
+      "ph": "X",
+      "name": "LongTask",
+      "cat": "toplevel",
+      "pid": 1,
+      "tid": 1,
+      "ts": 2120000,
+      "dur": 70000
+    },
+    {
+      "ph": "X",
+      "name": "Script",
+      "cat": "v8",
+      "pid": 1,
+      "tid": 1,
+      "ts": 2130000,
+      "dur": 55000
+    },
+    {
+      "ph": "X",
+      "name": "Extra",
+      "cat": "v8",
+      "pid": 1,
+      "tid": 1,
+      "ts": 2140000,
+      "dur": 10000
+    },
+    {
+      "ph": "X",
+      "name": "Extra2",
+      "cat": "v8",
+      "pid": 1,
+      "tid": 1,
+      "ts": 2150000,
+      "dur": 30000
+    },
+    {
+      "ph": "X",
+      "name": "NewFrame",
+      "cat": "toplevel",
+      "pid": 3,
+      "tid": 9,
+      "ts": 2200000,
+      "dur": 40000,
+      "args": {
+        "data": {
+          "frame": "4",
+          "url": "https://example.test/frame4"
+        }
+      }
+    },
+    {
+      "ph": "X",
+      "name": "NewFrameChild",
+      "cat": "v8",
+      "pid": 3,
+      "tid": 9,
+      "ts": 2210000,
+      "dur": 5000
+    }
+  ]
+}

@@ -1,0 +1,304 @@
+{
+  "id": "rec-spans",
+  "title": "Span export",
+  "url": "https://example.test/spans",
+  "startedAt": 1700000100000,
+  "endedAt": 1700000110000,
+  "events": [
+    {
+      "kind": "click",
+      "seq": 1,
+      "ts": 1700000101000,
+      "selector": "#s",
+      "tag": "button",
+      "text": "S"
+    }
+  ],
+  "traceEvents": [
+    {
+      "ph": "X",
+      "name": "Task",
+      "cat": "toplevel",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1000000,
+      "dur": 1000
+    },
+    {
+      "ph": "X",
+      "name": "Paint",
+      "cat": "devtools.timeline",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1010000,
+      "dur": 1500
+    },
+    {
+      "ph": "X",
+      "name": "Paint",
+      "cat": "devtools.timeline",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1020000,
+      "dur": 2000
+    },
+    {
+      "ph": "X",
+      "name": "Task",
+      "cat": "toplevel",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1030000,
+      "dur": 2500
+    },
+    {
+      "ph": "X",
+      "name": "Paint",
+      "cat": "devtools.timeline",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1040000,
+      "dur": 3000
+    },
+    {
+      "ph": "X",
+      "name": "Paint",
+      "cat": "devtools.timeline",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1050000,
+      "dur": 3500
+    },
+    {
+      "ph": "X",
+      "name": "Task",
+      "cat": "toplevel",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1060000,
+      "dur": 4000
+    },
+    {
+      "ph": "X",
+      "name": "Paint",
+      "cat": "devtools.timeline",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1070000,
+      "dur": 4500
+    },
+    {
+      "ph": "X",
+      "name": "Paint",
+      "cat": "devtools.timeline",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1080000,
+      "dur": 5000
+    },
+    {
+      "ph": "X",
+      "name": "Task",
+      "cat": "toplevel",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1090000,
+      "dur": 5500
+    },
+    {
+      "ph": "X",
+      "name": "Paint",
+      "cat": "devtools.timeline",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1100000,
+      "dur": 6000
+    },
+    {
+      "ph": "X",
+      "name": "Paint",
+      "cat": "devtools.timeline",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1110000,
+      "dur": 6500
+    },
+    {
+      "ph": "X",
+      "name": "Task",
+      "cat": "toplevel",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1120000,
+      "dur": 7000
+    },
+    {
+      "ph": "X",
+      "name": "Paint",
+      "cat": "devtools.timeline",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1130000,
+      "dur": 7500
+    },
+    {
+      "ph": "X",
+      "name": "Paint",
+      "cat": "devtools.timeline",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1140000,
+      "dur": 8000
+    },
+    {
+      "ph": "X",
+      "name": "Task",
+      "cat": "toplevel",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1150000,
+      "dur": 8500
+    },
+    {
+      "ph": "X",
+      "name": "Paint",
+      "cat": "devtools.timeline",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1160000,
+      "dur": 9000
+    },
+    {
+      "ph": "X",
+      "name": "Paint",
+      "cat": "devtools.timeline",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1170000,
+      "dur": 9500
+    },
+    {
+      "ph": "X",
+      "name": "Task",
+      "cat": "toplevel",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1180000,
+      "dur": 10000
+    },
+    {
+      "ph": "X",
+      "name": "Paint",
+      "cat": "devtools.timeline",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1190000,
+      "dur": 10500
+    },
+    {
+      "ph": "X",
+      "name": "Paint",
+      "cat": "devtools.timeline",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1200000,
+      "dur": 11000
+    },
+    {
+      "ph": "X",
+      "name": "Task",
+      "cat": "toplevel",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1210000,
+      "dur": 11500
+    },
+    {
+      "ph": "X",
+      "name": "Paint",
+      "cat": "devtools.timeline",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1220000,
+      "dur": 12000
+    },
+    {
+      "ph": "X",
+      "name": "Paint",
+      "cat": "devtools.timeline",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1230000,
+      "dur": 12500
+    },
+    {
+      "ph": "X",
+      "name": "Task",
+      "cat": "toplevel",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1240000,
+      "dur": 13000
+    },
+    {
+      "ph": "X",
+      "name": "Paint",
+      "cat": "devtools.timeline",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1250000,
+      "dur": 13500
+    },
+    {
+      "ph": "X",
+      "name": "Paint",
+      "cat": "devtools.timeline",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1260000,
+      "dur": 14000
+    },
+    {
+      "ph": "X",
+      "name": "Task",
+      "cat": "toplevel",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1270000,
+      "dur": 14500
+    },
+    {
+      "ph": "X",
+      "name": "Paint",
+      "cat": "devtools.timeline",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1280000,
+      "dur": 15000
+    },
+    {
+      "ph": "X",
+      "name": "Paint",
+      "cat": "devtools.timeline",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1290000,
+      "dur": 15500
+    },
+    {
+      "ph": "X",
+      "name": "Parent",
+      "cat": "toplevel",
+      "pid": 1,
+      "tid": 1,
+      "ts": 2000000,
+      "dur": 40000,
+      "args": {
+        "data": {
+          "frame": "5",
+          "url": "https://example.test/frame5"
+        }
+      }
+    }
+  ]
+}

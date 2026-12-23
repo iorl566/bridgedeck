@@ -1,0 +1,58 @@
+{
+  "version": 3,
+  "steps": [],
+  "states": [],
+  "spans": [
+    {
+      "id": "s1",
+      "name": "Task",
+      "cat": "toplevel",
+      "durMs": 12,
+      "selfMs": 12,
+      "depth": 0,
+      "frame": {
+        "frameId": "frame-1"
+      }
+    },
+    {
+      "id": "s2",
+      "name": "Child",
+      "cat": "x",
+      "durMs": 4,
+      "selfMs": 4,
+      "depth": 1,
+      "parentId": "s1",
+      "frame": {
+        "frameId": "frame-1"
+      }
+    },
+    {
+      "id": "s3",
+      "name": "Other",
+      "cat": "x",
+      "durMs": 6,
+      "selfMs": 6,
+      "depth": 0,
+      "frame": {
+        "frameId": "frame-2"
+      }
+    }
+  ],
+  "frames": [
+    {
+      "frameId": "frame-1",
+      "url": "https://x/?q=<script>alert(1)</script>",
+      "depth": 0
+    }
+  ],
+  "causalChains": [
+    {
+      "id": "c1",
+      "steps": [
+        1,
+        2
+      ],
+      "inferred": false
+    }
+  ]
+}

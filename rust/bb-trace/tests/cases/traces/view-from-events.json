@@ -1,0 +1,98 @@
+{
+  "version": 3,
+  "purpose": "events only",
+  "started_at": "2023-11-14T22:13:20.000Z",
+  "recorded_at": "2023-11-14T22:13:30.000Z",
+  "states": [
+    {
+      "id": "s1",
+      "at": "2023-11-14T22:13:20.000Z",
+      "url": "https://example.test/",
+      "body": "ok"
+    }
+  ],
+  "steps": [
+    {
+      "id": 1,
+      "at": "2023-11-14T22:13:21.000Z",
+      "op": "click",
+      "state": "s1",
+      "result": {
+        "state": "s1"
+      },
+      "target": {
+        "name": "Go"
+      }
+    },
+    {
+      "id": 2,
+      "at": "2023-11-14T22:13:22.000Z",
+      "op": "fill",
+      "state": "s1",
+      "result": {
+        "state": "s1"
+      },
+      "target": {
+        "name": "q"
+      },
+      "value": "v",
+      "causedBy": [
+        1
+      ]
+    }
+  ],
+  "traceEvents": [
+    {
+      "ph": "X",
+      "name": "Task",
+      "cat": "toplevel",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1000000,
+      "dur": 30000,
+      "args": {
+        "data": {
+          "frame": "2",
+          "url": "https://example.test/frame"
+        }
+      }
+    },
+    {
+      "ph": "X",
+      "name": "Paint",
+      "cat": "devtools.timeline",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1010000,
+      "dur": 5000
+    },
+    {
+      "ph": "S",
+      "name": "Async",
+      "cat": "blink",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1020000,
+      "id": "a1"
+    },
+    {
+      "ph": "F",
+      "name": "Async",
+      "cat": "blink",
+      "pid": 1,
+      "tid": 1,
+      "ts": 1026000,
+      "id": "a1"
+    }
+  ],
+  "causalChains": [
+    {
+      "id": "chain-1",
+      "steps": [
+        1,
+        2
+      ],
+      "inferred": false
+    }
+  ]
+}

@@ -1,0 +1,714 @@
+{
+  "events": 23,
+  "durationMs": 160,
+  "topCategories": [
+    {
+      "key": "toplevel",
+      "count": 7
+    },
+    {
+      "key": "blink",
+      "count": 6
+    },
+    {
+      "key": "devtools.timeline",
+      "count": 5
+    },
+    {
+      "key": "",
+      "count": 2
+    },
+    {
+      "key": "v8",
+      "count": 2
+    },
+    {
+      "key": "自定义",
+      "count": 1
+    }
+  ],
+  "topNames": [
+    {
+      "key": "Paint",
+      "count": 4
+    },
+    {
+      "key": "AsyncFetch",
+      "count": 3
+    },
+    {
+      "key": "BeginHost",
+      "count": 2
+    },
+    {
+      "key": "Nested",
+      "count": 2
+    },
+    {
+      "key": "NestedAsync",
+      "count": 2
+    },
+    {
+      "key": "process_name",
+      "count": 1
+    },
+    {
+      "key": "thread_name",
+      "count": 1
+    },
+    {
+      "key": "Task",
+      "count": 1
+    },
+    {
+      "key": "Layout",
+      "count": 1
+    },
+    {
+      "key": "Script",
+      "count": 1
+    },
+    {
+      "key": "Tiny",
+      "count": 1
+    },
+    {
+      "key": "Instant",
+      "count": 1
+    },
+    {
+      "key": "Unfinished",
+      "count": 1
+    },
+    {
+      "key": "OrphanEnd",
+      "count": 1
+    },
+    {
+      "key": "任务 😀",
+      "count": 1
+    }
+  ],
+  "longTasks": [
+    {
+      "name": "Task",
+      "category": "toplevel",
+      "durationMs": 120,
+      "at": 1000000,
+      "url": "https://example.test/frame"
+    },
+    {
+      "name": "Paint",
+      "category": "devtools.timeline",
+      "durationMs": 80,
+      "at": 1030000
+    },
+    {
+      "name": "任务 😀",
+      "category": "自定义",
+      "durationMs": 70,
+      "at": 1150000,
+      "url": "https://example.test/frame2"
+    },
+    {
+      "name": "Script",
+      "category": "v8",
+      "durationMs": 60,
+      "at": 1060000,
+      "url": "https://example.test/child"
+    }
+  ],
+  "longTaskCount": 4,
+  "spanSummary": {
+    "spans": 15,
+    "roots": 14,
+    "unfinished": 0,
+    "truncated": false,
+    "dropped": 1,
+    "selfTotalMs": 397.51,
+    "byPhase": [
+      {
+        "key": "X",
+        "count": 10,
+        "totalMs": 379.51,
+        "selfMs": 379.51
+      },
+      {
+        "key": "B",
+        "count": 2,
+        "totalMs": 14,
+        "selfMs": 10
+      },
+      {
+        "key": "S",
+        "count": 1,
+        "totalMs": 4,
+        "selfMs": 4
+      },
+      {
+        "key": "b",
+        "count": 1,
+        "totalMs": 4,
+        "selfMs": 4
+      },
+      {
+        "key": "I",
+        "count": 1,
+        "totalMs": 0,
+        "selfMs": 0
+      }
+    ],
+    "byCategory": [
+      {
+        "key": "toplevel",
+        "count": 4,
+        "totalMs": 134,
+        "selfMs": 130
+      },
+      {
+        "key": "devtools.timeline",
+        "count": 5,
+        "totalMs": 129.5,
+        "selfMs": 129.5
+      },
+      {
+        "key": "自定义",
+        "count": 1,
+        "totalMs": 70,
+        "selfMs": 70
+      },
+      {
+        "key": "v8",
+        "count": 2,
+        "totalMs": 60.01,
+        "selfMs": 60.01
+      },
+      {
+        "key": "blink",
+        "count": 3,
+        "totalMs": 8,
+        "selfMs": 8
+      }
+    ],
+    "byName": [
+      {
+        "key": "Task",
+        "count": 1,
+        "totalMs": 120,
+        "selfMs": 120
+      },
+      {
+        "key": "Paint",
+        "count": 4,
+        "totalMs": 117.5,
+        "selfMs": 117.5
+      },
+      {
+        "key": "任务 😀",
+        "count": 1,
+        "totalMs": 70,
+        "selfMs": 70
+      },
+      {
+        "key": "Script",
+        "count": 1,
+        "totalMs": 60,
+        "selfMs": 60
+      },
+      {
+        "key": "Layout",
+        "count": 1,
+        "totalMs": 12,
+        "selfMs": 12
+      },
+      {
+        "key": "BeginHost",
+        "count": 1,
+        "totalMs": 10,
+        "selfMs": 6
+      },
+      {
+        "key": "Nested",
+        "count": 1,
+        "totalMs": 4,
+        "selfMs": 4
+      },
+      {
+        "key": "AsyncFetch",
+        "count": 1,
+        "totalMs": 4,
+        "selfMs": 4
+      },
+      {
+        "key": "NestedAsync",
+        "count": 1,
+        "totalMs": 4,
+        "selfMs": 4
+      },
+      {
+        "key": "Tiny",
+        "count": 1,
+        "totalMs": 0.01,
+        "selfMs": 0.01
+      },
+      {
+        "key": "Instant",
+        "count": 1,
+        "totalMs": 0,
+        "selfMs": 0
+      },
+      {
+        "key": "Unfinished",
+        "count": 1,
+        "totalMs": 0,
+        "selfMs": 0
+      }
+    ],
+    "frames": [
+      {
+        "key": "2",
+        "count": 2,
+        "totalMs": 190,
+        "selfMs": 190
+      },
+      {
+        "key": "(none)",
+        "count": 12,
+        "totalMs": 151.51,
+        "selfMs": 147.51
+      },
+      {
+        "key": "3",
+        "count": 1,
+        "totalMs": 60,
+        "selfMs": 60
+      }
+    ],
+    "criticalPath": {
+      "totalMs": 120,
+      "spanCount": 1,
+      "metric": "self",
+      "framePath": [
+        "2"
+      ],
+      "path": [
+        {
+          "name": "Task",
+          "cat": "toplevel",
+          "durMs": 120,
+          "selfMs": 120,
+          "frame": {
+            "frameId": "2",
+            "url": "https://example.test/frame"
+          }
+        }
+      ]
+    },
+    "topSpans": [
+      {
+        "id": "s1",
+        "name": "Task",
+        "cat": "toplevel",
+        "phase": "X",
+        "tsMs": 1000,
+        "durMs": 120,
+        "selfMs": 120,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": {
+          "frameId": "2",
+          "url": "https://example.test/frame"
+        },
+        "url": "https://example.test/frame",
+        "thread": "CrRendererMain",
+        "process": "Renderer",
+        "unfinished": false
+      },
+      {
+        "id": "s4",
+        "name": "Paint",
+        "cat": "devtools.timeline",
+        "phase": "X",
+        "tsMs": 1030,
+        "durMs": 80,
+        "selfMs": 80,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": "CrRendererMain",
+        "process": "Renderer",
+        "unfinished": false
+      },
+      {
+        "id": "s14",
+        "name": "任务 😀",
+        "cat": "自定义",
+        "phase": "X",
+        "tsMs": 1150,
+        "durMs": 70,
+        "selfMs": 70,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": {
+          "frameId": "2",
+          "url": "https://example.test/frame2"
+        },
+        "url": "https://example.test/frame2",
+        "thread": null,
+        "process": null,
+        "unfinished": false
+      },
+      {
+        "id": "s5",
+        "name": "Script",
+        "cat": "v8",
+        "phase": "X",
+        "tsMs": 1060,
+        "durMs": 60,
+        "selfMs": 60,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": {
+          "frameId": "3",
+          "url": "https://example.test/child"
+        },
+        "url": "https://example.test/child",
+        "thread": "CrRendererMain",
+        "process": "Renderer",
+        "unfinished": false
+      },
+      {
+        "id": "s2",
+        "name": "Paint",
+        "cat": "devtools.timeline",
+        "phase": "X",
+        "tsMs": 1010,
+        "durMs": 30,
+        "selfMs": 30,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": "CrRendererMain",
+        "process": "Renderer",
+        "unfinished": false
+      },
+      {
+        "id": "s3",
+        "name": "Layout",
+        "cat": "devtools.timeline",
+        "phase": "X",
+        "tsMs": 1014,
+        "durMs": 12,
+        "selfMs": 12,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": "CrRendererMain",
+        "process": "Renderer",
+        "unfinished": false
+      },
+      {
+        "id": "s8",
+        "name": "BeginHost",
+        "cat": "toplevel",
+        "phase": "B",
+        "tsMs": 1090,
+        "durMs": 10,
+        "selfMs": 6,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 1,
+        "frame": null,
+        "url": "",
+        "thread": "CrRendererMain",
+        "process": "Renderer",
+        "unfinished": false
+      },
+      {
+        "id": "s6",
+        "name": "Paint",
+        "cat": "devtools.timeline",
+        "phase": "X",
+        "tsMs": 1070,
+        "durMs": 5,
+        "selfMs": 5,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": "CrRendererMain",
+        "process": "Renderer",
+        "unfinished": false
+      },
+      {
+        "id": "s9",
+        "name": "Nested",
+        "cat": "toplevel",
+        "phase": "B",
+        "tsMs": 1092,
+        "durMs": 4,
+        "selfMs": 4,
+        "depth": 1,
+        "parentId": "s8",
+        "parentName": "BeginHost",
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": "CrRendererMain",
+        "process": "Renderer",
+        "unfinished": false
+      },
+      {
+        "id": "s10",
+        "name": "AsyncFetch",
+        "cat": "blink",
+        "phase": "S",
+        "tsMs": 1102,
+        "durMs": 4,
+        "selfMs": 4,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": "CrRendererMain",
+        "process": "Renderer",
+        "unfinished": false
+      },
+      {
+        "id": "s11",
+        "name": "NestedAsync",
+        "cat": "blink",
+        "phase": "b",
+        "tsMs": 1115,
+        "durMs": 4,
+        "selfMs": 4,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": "CrRendererMain",
+        "process": "Renderer",
+        "unfinished": false
+      },
+      {
+        "id": "s15",
+        "name": "Paint",
+        "cat": "devtools.timeline",
+        "phase": "X",
+        "tsMs": 1160,
+        "durMs": 2.5,
+        "selfMs": 2.5,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": null,
+        "process": null,
+        "unfinished": false
+      },
+      {
+        "id": "s7",
+        "name": "Tiny",
+        "cat": "v8",
+        "phase": "X",
+        "tsMs": 1080,
+        "durMs": 0.01,
+        "selfMs": 0.01,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": "CrRendererMain",
+        "process": "Renderer",
+        "unfinished": false
+      },
+      {
+        "id": "s12",
+        "name": "Instant",
+        "cat": "blink",
+        "phase": "I",
+        "tsMs": 1120,
+        "durMs": 0,
+        "selfMs": 0,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": "CrRendererMain",
+        "process": "Renderer",
+        "unfinished": false
+      },
+      {
+        "id": "s13",
+        "name": "Unfinished",
+        "cat": "toplevel",
+        "phase": "X",
+        "tsMs": 1130,
+        "durMs": 0,
+        "selfMs": 0,
+        "depth": 0,
+        "parentId": null,
+        "parentName": null,
+        "children": 0,
+        "frame": null,
+        "url": "",
+        "thread": null,
+        "process": "Renderer",
+        "unfinished": false
+      }
+    ],
+    "processCount": 1,
+    "threadCount": 1
+  },
+  "spanExport": {
+    "version": 1,
+    "strategy": "none",
+    "total": 15,
+    "keep": 15,
+    "dropped": 0,
+    "criticalPathSpans": 1,
+    "closureAdded": 0,
+    "maxSpans": 2500,
+    "notes": []
+  },
+  "sampling": {
+    "events": 23,
+    "maxEvents": 20000,
+    "exceeds": false,
+    "note": ""
+  },
+  "diagnostics": {
+    "events": 23,
+    "durationMs": 160,
+    "longTaskCount": 4,
+    "longestTaskMs": 120,
+    "spans": {
+      "total": 15,
+      "roots": 14,
+      "unfinished": 0,
+      "truncated": false,
+      "dropped": 1,
+      "selfTotalMs": 397.51,
+      "processCount": 1,
+      "threadCount": 1,
+      "topPhases": [
+        {
+          "phase": "X",
+          "label": "完整事件",
+          "count": 10,
+          "selfMs": 379.51
+        },
+        {
+          "phase": "B",
+          "label": "嵌套开始",
+          "count": 2,
+          "selfMs": 10
+        },
+        {
+          "phase": "S",
+          "label": "S",
+          "count": 1,
+          "selfMs": 4
+        },
+        {
+          "phase": "b",
+          "label": "异步开始",
+          "count": 1,
+          "selfMs": 4
+        },
+        {
+          "phase": "I",
+          "label": "瞬时事件",
+          "count": 1,
+          "selfMs": 0
+        }
+      ],
+      "frames": [
+        {
+          "key": "2",
+          "count": 2,
+          "totalMs": 190,
+          "selfMs": 190
+        },
+        {
+          "key": "(none)",
+          "count": 12,
+          "totalMs": 151.51,
+          "selfMs": 147.51
+        },
+        {
+          "key": "3",
+          "count": 1,
+          "totalMs": 60,
+          "selfMs": 60
+        }
+      ],
+      "criticalPath": {
+        "totalMs": 120,
+        "spanCount": 1,
+        "metric": "self",
+        "share": 0.75
+      }
+    },
+    "findings": [
+      {
+        "code": "long-tasks",
+        "severity": "warn",
+        "label": "长任务 4 个，最长 120ms"
+      },
+      {
+        "code": "incomplete-capture",
+        "severity": "warn",
+        "label": "span 树不完整（unfinished=0 dropped=1 truncated=false）"
+      },
+      {
+        "code": "critical-path-dominant",
+        "severity": "notice",
+        "label": "关键路径占时长 75%（120ms）"
+      },
+      {
+        "code": "cross-frame",
+        "severity": "notice",
+        "label": "跨 3 个 frame 有 span"
+      }
+    ],
+    "verdict": {
+      "code": "long-tasks",
+      "severity": "warn",
+      "label": "长任务 4 个，最长 120ms"
+    },
+    "nextSteps": [
+      "bridge trace view <trace.json>：看长任务 span 的因果链与关键路径",
+      "bridge debug performance --insight：把页面指标与 trace 对照",
+      "bridge trace diff <base.json> <head.json>：改前后对比关键路径"
+    ]
+  }
+}

@@ -1,0 +1,145 @@
+{
+  "version": 3,
+  "purpose": "emoji 😀 与 <script> 文本 & 换行",
+  "started_at": "2023-11-14T22:13:50.000Z",
+  "recorded_at": "2023-11-14T22:13:56.000Z",
+  "stopped_by": "cli_stop",
+  "entry": {
+    "start_url": "https://example.test/unicode?q=<script>alert(1)</script>"
+  },
+  "recorder": {
+    "cli": "0.1.1",
+    "vom": 1
+  },
+  "states": [
+    {
+      "id": "s1",
+      "at": "2023-11-14T22:13:50.000Z",
+      "url": "https://example.test/unicode?q=<script>alert(1)</script>",
+      "title": "标题 <b>😀</b> \"引号\"",
+      "body": "",
+      "truncated": false
+    },
+    {
+      "id": "s2",
+      "at": "2023-11-14T22:13:51.000Z",
+      "url": "https://example.test/unicode?q=<script>alert(1)</script>",
+      "body": "button \"提交 😀\" [@e1]\n第二行 第三行",
+      "truncated": false
+    },
+    {
+      "id": "s3",
+      "at": "2023-11-14T22:13:52.000Z",
+      "url": "https://example.test/unicode?q=<script>alert(1)</script>",
+      "body": "textbox \"note\" [@e2] with <script>alert(2)</script> and &amp;",
+      "truncated": false
+    },
+    {
+      "id": "s4",
+      "at": "2023-11-14T22:13:55.000Z",
+      "url": "https://example.test/unicode?done=1",
+      "body": "status \"完成 😀\" [@e3]",
+      "truncated": false
+    }
+  ],
+  "steps": [
+    {
+      "op": "click",
+      "id": 1,
+      "at": "2023-11-14T22:13:51.000Z",
+      "state": "s1",
+      "result": {
+        "state": "s2"
+      },
+      "target": {
+        "selector": "#emoji",
+        "role": "button",
+        "name": "提交 😀 <b>bold</b> \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx😀😀😀😀😀😀😀😀😀😀\ud83d"
+      }
+    },
+    {
+      "op": "fill",
+      "id": 2,
+      "at": "2023-11-14T22:13:52.000Z",
+      "state": "s2",
+      "result": {
+        "state": "s3"
+      },
+      "target": {
+        "selector": "#note",
+        "role": "textarea",
+        "name": "#note"
+      },
+      "value": "多行\n值 😀 结束",
+      "commit": "blur",
+      "redacted": false
+    },
+    {
+      "op": "fill",
+      "id": 3,
+      "at": "2023-11-14T22:13:53.000Z",
+      "state": "s3",
+      "result": {
+        "state": "s3"
+      },
+      "target": {
+        "selector": "#secret",
+        "role": "input",
+        "name": "#secret"
+      },
+      "value": "密码 😀",
+      "commit": "blur",
+      "redacted": true
+    },
+    {
+      "op": "press",
+      "id": 4,
+      "at": "2023-11-14T22:13:54.000Z",
+      "state": "s3",
+      "result": {
+        "state": "s4"
+      },
+      "key": "😀",
+      "target": {
+        "selector": "#note",
+        "role": "textarea",
+        "name": "#note"
+      },
+      "modifiers": [
+        "meta",
+        "shift"
+      ]
+    }
+  ],
+  "causalChains": [
+    {
+      "id": "chain-linear",
+      "steps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "inferred": true,
+      "reason": "no-explicit-causality"
+    }
+  ],
+  "exportBudget": {
+    "version": 1,
+    "budget": {
+      "maxEvents": 20000,
+      "maxSpans": 2500,
+      "maxSteps": 1000,
+      "maxStateChars": 4000,
+      "maxScreenshots": 20,
+      "maxScreenshotBytes": 2097152,
+      "maxBytes": 4194304
+    },
+    "level": "full",
+    "degraded": false,
+    "wouldDegrade": false,
+    "estimatedBytes": 2048,
+    "actions": [],
+    "notes": []
+  }
+}

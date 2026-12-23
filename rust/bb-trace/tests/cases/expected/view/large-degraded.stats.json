@@ -1,0 +1,43 @@
+{
+  "bytes": 230323,
+  "maxHtmlBytes": 1103048,
+  "degraded": true,
+  "fallback": false,
+  "notes": [
+    "首次渲染超过 HTML 字节上限，已降级渲染。"
+  ],
+  "steps": {
+    "total": 120,
+    "rendered": 80,
+    "omitted": 40
+  },
+  "network": {
+    "total": 30,
+    "rendered": 30,
+    "omitted": 0
+  },
+  "screenshots": {
+    "total": 0,
+    "rendered": 0,
+    "omitted": 0
+  },
+  "spans": {
+    "total": 0,
+    "rendered": 0,
+    "omitted": 0
+  },
+  "spanPages": 1,
+  "networkPages": 1,
+  "causalChains": {
+    "total": 1,
+    "rendered": 1,
+    "omitted": 0
+  },
+  "causalPages": 1,
+  "frames": 0,
+  "criticalPath": null,
+  "truncated": true,
+  "sampling": null,
+  "spanExport": null,
+  "exportBudget": null
+}

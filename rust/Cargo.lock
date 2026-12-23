@@ -16,6 +16,8 @@ name = "bb-cli"
 version = "0.4.6"
 dependencies = [
  "bb-client",
+ "bb-quickjs",
+ "bb-trace",
  "fs2",
  "serde_json",
  "windows-sys",
@@ -51,11 +53,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "bb-quickjs"
+version = "0.4.6"
+dependencies = [
+ "cc",
+ "ryu-js",
+ "serde_json",
+]
+
+[[package]]
 name = "bb-remote"
 version = "0.4.6"
 dependencies = [
  "ring",
  "rustls",
+ "serde_json",
+]
+
+[[package]]
+name = "bb-trace"
+version = "0.4.6"
+dependencies = [
+ "ryu-js",
  "serde_json",
 ]
 
@@ -200,6 +219,12 @@ dependencies = [
  "rustls-pki-types",
  "untrusted",
 ]
+
+[[package]]
+name = "ryu-js"
+version = "1.0.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1f232fd0249f55adbe7f15bee58bbbd3d40708000b84e6482066d2ba599e08a9"
 
 [[package]]
 name = "serde"

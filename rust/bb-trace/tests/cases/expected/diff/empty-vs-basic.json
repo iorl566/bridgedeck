@@ -1,0 +1,128 @@
+{
+  "events": {
+    "base": 0,
+    "head": 23,
+    "delta": 23
+  },
+  "durationMs": {
+    "base": 0,
+    "head": 160,
+    "delta": 160
+  },
+  "longTaskCount": {
+    "base": 0,
+    "head": 4,
+    "delta": 4
+  },
+  "topChanges": [
+    {
+      "key": "Paint",
+      "base": 0,
+      "head": 4,
+      "delta": 4
+    },
+    {
+      "key": "AsyncFetch",
+      "base": 0,
+      "head": 3,
+      "delta": 3
+    },
+    {
+      "key": "BeginHost",
+      "base": 0,
+      "head": 2,
+      "delta": 2
+    },
+    {
+      "key": "Nested",
+      "base": 0,
+      "head": 2,
+      "delta": 2
+    },
+    {
+      "key": "NestedAsync",
+      "base": 0,
+      "head": 2,
+      "delta": 2
+    },
+    {
+      "key": "process_name",
+      "base": 0,
+      "head": 1,
+      "delta": 1
+    },
+    {
+      "key": "thread_name",
+      "base": 0,
+      "head": 1,
+      "delta": 1
+    },
+    {
+      "key": "Task",
+      "base": 0,
+      "head": 1,
+      "delta": 1
+    },
+    {
+      "key": "Layout",
+      "base": 0,
+      "head": 1,
+      "delta": 1
+    },
+    {
+      "key": "Script",
+      "base": 0,
+      "head": 1,
+      "delta": 1
+    }
+  ],
+  "spanExport": {
+    "base": {
+      "total": 0,
+      "keep": 0,
+      "dropped": 0,
+      "strategy": null
+    },
+    "head": {
+      "total": 15,
+      "keep": 15,
+      "dropped": 0,
+      "strategy": "none"
+    },
+    "deltaKept": 15,
+    "deltaDropped": 0
+  },
+  "diagnostics": {
+    "events": {
+      "base": 0,
+      "head": 23,
+      "delta": 23
+    },
+    "durationMs": {
+      "base": 0,
+      "head": 160,
+      "delta": 160
+    },
+    "longTaskCount": {
+      "base": 0,
+      "head": 4,
+      "delta": 4
+    },
+    "findings": [
+      {
+        "code": "more-long-tasks",
+        "severity": "warn",
+        "label": "长任务增加 4 个"
+      }
+    ],
+    "verdict": {
+      "code": "more-long-tasks",
+      "severity": "warn",
+      "label": "长任务增加 4 个"
+    },
+    "nextSteps": [
+      "bridge trace view <head.json>：在查看器里定位新增的慢 span",
+      "bridge trace summary <head.json>：看关键路径与 frame 分布"
+    ]
+  }
+}
