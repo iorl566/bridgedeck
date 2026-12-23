@@ -64,4 +64,4 @@ git push
 
 `node tools/repo-clean.mjs --apply` 在有 git 时会直接执行上面的移除；没有 git 时会生成 `repo-clean-commands.txt`（已 gitignore）。
 
-清理完成后：跟踪文件 **1971**，根目录只剩产品目录与用户文档；内部过程材料统一放本地 `docs/analysis/`。
+清理完成后：跟踪文件 **1968**，根目录只剩产品目录与用户文档；内部过程材料统一放本地 `docs/analysis/`。
