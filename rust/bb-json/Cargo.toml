@@ -1,0 +1,25 @@
+[package]
+name = "bb-json"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "JavaScript JSON.stringify semantics over serde_json values"
+
+[lib]
+name = "bb_json"
+path = "src/lib.rs"
+
+[dependencies]
+bb-jsstr = { path = "../bb-jsstr" }
+ryu-js = "1.0.4"
+# preserve_order gives Map insertion order, which the serializer reorders into
+# JavaScript property order.
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[dev-dependencies]
+# float_roundtrip keeps recorded inputs (for example 1e21 and 1e-324) exact
+# when the integration test reads cases.json.
+serde_json = { version = "1", features = ["float_roundtrip"] }
+
+[workspace]

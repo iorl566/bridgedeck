@@ -11,6 +11,7 @@ struct HelpData {
     texts: Vec<String>,
     commands: HashMap<String, usize>,
     topics: HashMap<String, usize>,
+    methods: HashMap<String, usize>,
 }
 
 static DATA: LazyLock<HelpData> = LazyLock::new(|| {
@@ -48,6 +49,7 @@ static DATA: LazyLock<HelpData> = LazyLock::new(|| {
         texts,
         commands: read_map("commands"),
         topics: read_map("topics"),
+        methods: read_map("methods"),
     }
 });
 
@@ -61,6 +63,16 @@ fn text_at(index: usize) -> &'static str {
 /// 主帮助（`bridge --help` / 无参数）。
 pub fn main() -> &'static str {
     text_at(DATA.main)
+}
+
+/// `bridge help <method>`：按协议方法名查参数帮助；其余 token 走命令/主题帮助。
+pub fn for_help_tokens(tokens: &[String]) -> &'static str {
+    if tokens.len() == 1 {
+        if let Some(index) = DATA.methods.get(&tokens[0]) {
+            return text_at(*index);
+        }
+    }
+    for_command_tokens(tokens)
 }
 
 /// 按命令/主题 token 查帮助：先按最长命令前缀匹配，再按主题匹配，最后回落到主帮助。

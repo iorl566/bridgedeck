@@ -48,7 +48,7 @@ pub const UNKNOWN_METHOD_CODE: &str = "E_UNKNOWN_METHOD";
 pub const BAD_ARG_CODE: &str = "E_BAD_ARG";
 
 /// 本切片实现的方法清单（也进 `data.implemented` 便于排查）。
-pub const IMPLEMENTED_METHODS: [&str; 32] = [
+pub const IMPLEMENTED_METHODS: [&str; 31] = [
     "status",
     "session.list",
     "session.stop_all",
@@ -79,7 +79,6 @@ pub const IMPLEMENTED_METHODS: [&str; 32] = [
     "local.pair",
     "local.trust",
     "audit.list",
-    "queue.metrics",
     "ledger.reconcile",
 ];
 
@@ -142,7 +141,8 @@ pub fn handle_rpc_body(state: &DaemonState, body: &[u8]) -> RpcResponse {
         Err(_) => return RpcResponse::error(400, BAD_JSON_CODE, "request body is not valid JSON"),
     };
     let Some(method) = message.get("method").and_then(Value::as_str) else {
-        return RpcResponse::error(400, BAD_ARG_CODE, "缺少 method（需要字符串）");
+        // Node `daemon/rpc.js`: a body without a method is an unknown method (404), not a bad arg.
+        return RpcResponse::error(404, UNKNOWN_METHOD_CODE, "unknown method: ");
     };
     // 与 Node `daemon/rpc.js` 一致：计时从「方法已确定、即将派发」开始。
     let params = message
@@ -178,7 +178,7 @@ fn dispatch(state: &DaemonState, method: &str, params: &Value) -> RpcResponse {
             Ok(result) => RpcResponse::ok(result),
             Err(error) => RpcResponse::error(200, "E_INTERNAL", &error),
         },
-        "daemon.auth_info" => RpcResponse::ok(crate::local_auth::auth_info(state)),
+        "ledger.status" => RpcResponse::ok(state.intent_wal().status()),
         "session.start" | "session.start_tracked" => crate::bridge::start_session(state, params),
         "session.stop" => crate::bridge::stop_session(state, params, false),
         "session.stop_all" => crate::bridge::stop_session(state, params, true),
@@ -367,15 +367,15 @@ mod tests {
     }
 
     #[test]
-    fn missing_method_is_bad_arg() {
+    fn missing_method_is_unknown_method() {
         let response = handle_rpc(&state(), Some(valid_token()), b"{\"params\":{}}");
-        assert_eq!(response.status, 400);
-        assert_eq!(response.payload["error"]["code"], BAD_ARG_CODE);
+        assert_eq!(response.status, 404);
+        assert_eq!(response.payload["error"]["code"], UNKNOWN_METHOD_CODE);
     }
 
     #[test]
     fn implemented_methods_list_is_stable() {
-        assert_eq!(IMPLEMENTED_METHODS.len(), 32);
+        assert_eq!(IMPLEMENTED_METHODS.len(), 31);
         for method in IMPLEMENTED_METHODS {
             let body = format!("{{\"method\":\"{method}\"}}");
             let response = handle_rpc(&state(), Some(valid_token()), body.as_bytes());

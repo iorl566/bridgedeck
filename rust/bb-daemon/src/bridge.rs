@@ -396,11 +396,11 @@ pub fn stop_session(state: &DaemonState, params: &Value, force_all: bool) -> Rpc
     } else {
         return no_session();
     };
-    let mut stopped = 0_u64;
+    let mut stopped_ids: Vec<String> = Vec::new();
     let mut failed: Vec<Value> = Vec::new();
     for session_id in targets {
         let Some(record) = state.remove_session_record(&session_id) else {
-            failed.push(json!({"session": session_id, "code": "E_NO_SESSION"}));
+            failed.push(json!({"sessionId": session_id, "code": "E_NO_SESSION"}));
             continue;
         };
         state.unbind_session(&session_id);
@@ -413,7 +413,7 @@ pub fn stop_session(state: &DaemonState, params: &Value, force_all: bool) -> Rpc
         state.forget_session_queue(&session_id);
         state.run_log().clear(&session_id);
         state.contexts().remove_session(&session_id);
-        stopped += 1;
+        stopped_ids.push(session_id.clone());
         // 尽力关掉 Agent 窗口开的 tab：只发不等（等回包会让 stop_all 被扩展拖住）。
         if let Some(tab_id) = record.get("tabId").and_then(Value::as_u64) {
             if let Some(handle) = state.extension_handles().first().cloned() {
@@ -421,15 +421,23 @@ pub fn stop_session(state: &DaemonState, params: &Value, force_all: bool) -> Rpc
             }
         }
     }
-    if !stop_all && wanted.is_some() && stopped == 0 {
+    if !stop_all && wanted.is_some() && stopped_ids.is_empty() {
         return no_session();
     }
-    RpcResponse::ok(json!({
-        "ok": true,
-        "stopped": stopped,
-        "count": stopped,
-        "failed": failed,
-    }))
+    if stop_all {
+        RpcResponse::ok(json!({
+            "ok": true,
+            "stopped": stopped_ids,
+            "failed": failed,
+            "count": stopped_ids.len(),
+        }))
+    } else {
+        RpcResponse::ok(json!({
+            "ok": true,
+            "borrowed": false,
+            "handedOff": Value::Null,
+        }))
+    }
 }
 
 /// `session.list`：本地会话记录。

@@ -146,6 +146,7 @@ pub fn parse_daemon_json(path: &Path, text: &str) -> Result<DaemonInfo, ClientEr
     let tls = require_bool(object, path, "tls")?;
     let protocol_version = object
         .get("protocolVersion")
+        .or_else(|| object.get("protocol"))
         .and_then(Value::as_str)
         .map(str::to_string);
     let features = object

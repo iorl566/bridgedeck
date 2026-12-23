@@ -1,0 +1,5 @@
+{
+  "schema": "bridge.parity.replay-allowlist/1",
+  "note": "Explicit allowlist for replay-cli.mjs. Entries match one case + one JSON pointer exactly; a difference that is not listed fails the case. The current run accepts no differences, so this list is empty. Add an entry only for a reviewed, intentional difference, for example: { \"case\": \"some-case\", \"pointer\": \"/result/someField\", \"reason\": \"why this is accepted\", \"status\": \"accepted\" }.",
+  "entries": []
+}

@@ -843,7 +843,8 @@ fn session_start_orchestrates_extension_and_injects_tab_id() {
     )
     .expect("session.stop");
     assert_eq!(stopped["ok"], true, "{stopped}");
-    assert_eq!(stopped["result"]["stopped"], 1);
+    assert_eq!(stopped["result"]["borrowed"], false);
+    assert_eq!(stopped["result"]["handedOff"], serde_json::Value::Null);
 }
 
 // ---------------------------------------------------------------------------
@@ -919,7 +920,11 @@ fn session_start_tab_borrow_branch() {
     // 收尾：两个会话都能停
     let stopped =
         bb_client::post_rpc(&info, "session.stop_all", &json!({}), 5_000).expect("stop_all");
-    assert_eq!(stopped["result"]["stopped"], 2, "{stopped}");
+    assert_eq!(
+        stopped["result"]["stopped"].as_array().map(Vec::len),
+        Some(2),
+        "{stopped}"
+    );
 }
 
 #[test]
@@ -1561,14 +1566,6 @@ fn rotate_token_invalidates_previous_token() {
     assert_ne!(fresh_token, old_token, "token 应已轮换");
     let status_body = bb_client::post_rpc(&fresh, "status", &json!({}), 5_000).expect("status");
     assert_eq!(status_body["ok"], true, "{status_body}");
-
-    let auth =
-        bb_client::post_rpc(&fresh, "daemon.auth_info", &json!({}), 5_000).expect("auth_info");
-    assert_eq!(auth["result"]["scheme"], "daemon-json-token+ws-challenge");
-    assert_ne!(
-        auth["result"]["tokenFingerprint"], fresh_token,
-        "指纹不得泄露 token"
-    );
 }
 
 #[test]

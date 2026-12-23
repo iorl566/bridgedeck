@@ -60,6 +60,7 @@ pub fn require_positional(args: &Args, index: usize, message: &str) -> Result<St
 pub struct Call<'a> {
     command: &'a str,
     method: &'a str,
+    subcommand: Option<&'a str>,
     params: Map<String, Value>,
     timeout_ms: u64,
 }
@@ -69,9 +70,16 @@ impl<'a> Call<'a> {
         Ok(Self {
             command,
             method,
+            subcommand: None,
             params: Map::new(),
             timeout_ms: args.timeout_ms()?,
         })
+    }
+
+    /// 声明子命令（`--json` 信封补 `subcommand` 与列表 `page`）。
+    pub fn subcommand(mut self, name: &'a str) -> Self {
+        self.subcommand = Some(name);
+        self
     }
 
     /// 新建并附带会话控制参数（`withControl` 的最小子集）。
@@ -198,7 +206,11 @@ impl<'a> Call<'a> {
         // 不能因为 --json 就跳过（2026-12-02：screenshot --json 不落盘的缺陷）。
         let display = text(&body);
         if args.json {
-            output::emit_page_success(self.command, &body);
+            if let Some(subcommand) = self.subcommand {
+                output::emit_list_success(self.command, subcommand, &body, None);
+            } else {
+                output::emit_page_success(self.command, &body);
+            }
         } else if !args.quiet {
             println!("{display}");
         }

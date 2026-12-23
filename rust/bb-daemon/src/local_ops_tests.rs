@@ -79,7 +79,7 @@ fn audit_list_reads_home_dir() {
     std::fs::create_dir_all(state.home().join("audit")).expect("审计目录");
     std::fs::write(
         state.home().join("audit").join("2026-12-01.jsonl"),
-        "{}\n{}\n",
+        "{\"ts\":1,\"id\":\"a\"}\n{\"ts\":2,\"id\":\"b\"}\n",
     )
     .expect("写审计");
     let response = dispatch(&state, "audit.list", &json!({})).expect("应处理 audit.list");

@@ -25,7 +25,7 @@ mod update_install;
 pub mod update_state;
 
 /// Node `cli/main.mjs` 里 `daemon` 子命令的用法文案。
-const DAEMON_USAGE: &str = "用法：bridge daemon start|stop|restart|status|log|pair|devices|revoke|rotate|trust-local on|off|ledger|transfer|queue|doctor|batch|lease [--tail]";
+const DAEMON_USAGE: &str = "用法：bridge daemon start [--daemon-idle never|<时长>]|stop|restart|status|log|pair|devices|revoke|rotate|trust-local on|off|ledger|transfer|queue|doctor|batch|lease [--tail]";
 
 pub fn dispatch(args: &Args) -> Option<Result<i32, ArgError>> {
     Some(match args.command()? {
@@ -81,76 +81,231 @@ fn protocol_file(name: &str) -> Option<std::path::PathBuf> {
 
 /// 单文件发布时协议文件不随 exe 放在磁盘上；`schema` 直接内嵌冻结内容（只在该命令读取，
 /// 不影响其他命令的冷启动路径）。
-const EMBEDDED_METHODS: &str = include_str!("../../../../../protocol/methods.json");
+const SCHEMA_DATA: &str = include_str!("../../schema-data.json");
 
 fn schema(args: &Args) -> Result<i32, ArgError> {
-    let raw = match protocol_file("methods.json") {
-        Some(path) => std::fs::read_to_string(&path)
-            .map_err(|error| ArgError::new(format!("读取 {} 失败：{error}", path.display())))?,
-        None => EMBEDDED_METHODS.to_string(),
-    };
-    let raw = raw.as_str();
+    let data: Value = serde_json::from_str(SCHEMA_DATA)
+        .map_err(|error| ArgError::new(format!("schema-data.json 损坏：{error}")))?;
+    if let Some(method) = args.command_args().first() {
+        let Some(detail) = data.get("details").and_then(|details| details.get(method)) else {
+            return Err(ArgError::with_code(
+                "E_BAD_ARG",
+                format!("未知方法：{method}（bridge schema 查看全部方法）"),
+            ));
+        };
+        if args.json {
+            println!("{}", json!({"ok": true, "result": detail}));
+        } else {
+            println!(
+                "{}",
+                serde_json::to_string_pretty(detail).unwrap_or_else(|_| "null".to_string())
+            );
+        }
+        return Ok(0);
+    }
+    let rows = data
+        .get("methods")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
     if args.json {
-        let parsed: Value = serde_json::from_str(raw).unwrap_or(Value::Null);
-        output::emit_page_success("schema", &json!({"ok": true, "result": parsed}));
+        output::emit_page_success("schema", &json!({"ok": true, "result": {"methods": rows}}));
     } else {
-        println!("{raw}");
+        for row in rows {
+            let text = |key: &str| row.get(key).and_then(Value::as_str).unwrap_or("");
+            let mutating = row.get("mutating").and_then(Value::as_bool).unwrap_or(false);
+            println!(
+                "{}\t{}\t{}\t{}",
+                text("method"),
+                text("scope"),
+                text("effect"),
+                if mutating { "mutating" } else { "read" }
+            );
+        }
     }
     Ok(0)
 }
 
+fn format_bytes(bytes: u64) -> String {
+    if bytes < 1024 {
+        return format!("{bytes} B");
+    }
+    if bytes < 1024 * 1024 {
+        return format!("{:.1} KB", bytes as f64 / 1024.0);
+    }
+    format!("{:.1} MB", bytes as f64 / (1024.0 * 1024.0))
+}
+
 fn logs(args: &Args) -> Result<i32, ArgError> {
     let path = home().join("daemon.log");
-    let text = std::fs::read_to_string(&path).unwrap_or_default();
-    let lines: Vec<&str> = text.lines().collect();
-    let take = args
-        .flags
-        .text("lines")
-        .and_then(|value| value.parse::<usize>().ok())
-        .unwrap_or(50);
-    let tail: Vec<&&str> = lines
-        .iter()
-        .rev()
-        .take(take)
-        .collect::<Vec<_>>()
-        .into_iter()
-        .rev()
-        .collect();
-    if args.json {
-        let joined: Vec<String> = tail.iter().map(|line| (*line).to_string()).collect();
-        output::emit_page_success("logs", &json!({"ok": true, "result": {"lines": joined}}));
+    let exists = path.is_file();
+    let size = std::fs::metadata(&path).map(|meta| meta.len()).unwrap_or(0);
+    // Node `logs --tail [N]`：`--tail` 是布尔标志，紧随其后的数字位置参数是条数；缺省 50。
+    let tail_wanted: usize = if args.flags.enabled("tail") {
+        args.command_args()
+            .first()
+            .and_then(|value| value.parse::<usize>().ok())
+            .unwrap_or(50)
     } else {
-        for line in tail {
+        0
+    };
+    let mut lines: Vec<String> = Vec::new();
+    if exists && tail_wanted > 0 {
+        let text = std::fs::read_to_string(&path).unwrap_or_default();
+        lines = text
+            .lines()
+            .filter(|line| !line.is_empty())
+            .map(str::to_string)
+            .collect();
+        let skip = lines.len().saturating_sub(tail_wanted);
+        lines = lines.split_off(skip);
+    }
+    if args.json {
+        output::emit_page_success(
+            "logs",
+            &json!({
+                "ok": true,
+                "result": {
+                    "path": path.display().to_string(),
+                    "exists": exists,
+                    "size": size,
+                    "lines": lines,
+                }
+            }),
+        );
+        return Ok(0);
+    }
+    if !exists {
+        println!("日志文件不存在：{}", path.display());
+        return Ok(0);
+    }
+    if tail_wanted > 0 {
+        for line in lines {
             println!("{line}");
         }
+    } else {
+        println!("日志文件：{}（{}）", path.display(), format_bytes(size));
     }
     Ok(0)
 }
 
 fn audit(args: &Args) -> Result<i32, ArgError> {
+    let sub = args
+        .command_args()
+        .first()
+        .map(String::as_str)
+        .unwrap_or("list");
+    if sub != "list" {
+        return Err(ArgError::new("用法：bridge audit list|export|prune|clear"));
+    }
     let dir = home().join("audit");
-    let mut files: Vec<String> = Vec::new();
-    if let Ok(entries) = std::fs::read_dir(&dir) {
-        for entry in entries.flatten() {
-            if let Some(name) = entry.file_name().to_str() {
-                if name.ends_with(".jsonl") {
-                    files.push(name.to_string());
+    let since: f64 = args
+        .flags
+        .text("since")
+        .and_then(|value| value.trim().parse::<f64>().ok())
+        .unwrap_or(0.0);
+    let limit = args
+        .flags
+        .text("limit")
+        .and_then(|value| value.trim().parse::<usize>().ok())
+        .filter(|value| *value >= 1)
+        .unwrap_or(50);
+    let offset = args
+        .flags
+        .text("offset")
+        .and_then(|value| value.trim().parse::<usize>().ok())
+        .unwrap_or(0);
+    let mut names: Vec<String> = std::fs::read_dir(&dir)
+        .map(|read| {
+            read.flatten()
+                .filter_map(|item| {
+                    let name = item.file_name().to_string_lossy().into_owned();
+                    name.ends_with(".jsonl").then_some(name)
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    names.sort();
+    let mut entries: Vec<Value> = Vec::new();
+    for name in names {
+        let Ok(raw) = std::fs::read_to_string(dir.join(&name)) else {
+            continue;
+        };
+        for line in raw.lines() {
+            if line.trim().is_empty() {
+                continue;
+            }
+            if let Ok(row) = serde_json::from_str::<Value>(line) {
+                let ts = row.get("ts").and_then(Value::as_f64).unwrap_or(0.0);
+                if ts >= since {
+                    entries.push(row);
                 }
             }
         }
     }
-    files.sort();
+    entries.sort_by(|left, right| {
+        let ts = |row: &Value| row.get("ts").and_then(Value::as_f64).unwrap_or(0.0);
+        ts(right)
+            .partial_cmp(&ts(left))
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    let total = entries.len();
+    let sliced: Vec<Value> = entries.into_iter().skip(offset).take(limit).collect();
     if args.json {
-        output::emit_page_success("audit", &json!({"ok": true, "result": {"files": files}}));
-    } else {
-        if files.is_empty() {
-            println!("(无审计记录)");
-        } else {
-            for file in files {
-                println!("{file}");
-            }
-        }
+        output::emit_page_success(
+            "audit",
+            &json!({
+                "ok": true,
+                "result": {
+                    "dir": dir.display().to_string(),
+                    "total": total,
+                    "offset": offset,
+                    "limit": limit,
+                    "entries": sliced,
+                }
+            }),
+        );
+        return Ok(0);
     }
+    if sliced.is_empty() {
+        println!("没有审计记录（目录 {}）", dir.display());
+        return Ok(0);
+    }
+    let rows: Vec<Vec<String>> = sliced
+        .iter()
+        .map(|row| {
+            let ts = row.get("ts").and_then(Value::as_f64).unwrap_or(0.0) as i64;
+            let ok = row.get("ok").and_then(Value::as_bool).unwrap_or(false);
+            let failure = row
+                .get("code")
+                .and_then(Value::as_str)
+                .unwrap_or("fail")
+                .to_string();
+            vec![
+                crate::format::format_time(ts),
+                row.get("method").and_then(Value::as_str).unwrap_or("").to_string(),
+                if ok { "ok".to_string() } else { failure },
+                row.get("durationMs")
+                    .and_then(Value::as_f64)
+                    .map(|value| (value as i64).to_string())
+                    .unwrap_or_default(),
+                row.get("sessionId").and_then(Value::as_str).unwrap_or("").to_string(),
+                crate::format::truncate_text(row.get("url").and_then(Value::as_str).unwrap_or(""), 44),
+            ]
+        })
+        .collect();
+    println!(
+        "{}",
+        crate::format::render_table(
+            &["time", "method", "ok", "ms", "session", "url"],
+            &rows
+        )
+    );
+    println!();
+    println!(
+        "共 {total} 条（offset {offset}，显示 {} 条）",
+        rows.len()
+    );
     Ok(0)
 }
 
@@ -166,38 +321,308 @@ fn daemon(args: &Args) -> Result<i32, ArgError> {
         .map(String::as_str)
         .unwrap_or("");
     match sub {
-        // 只实现 stop：daemon 启停里 start/restart 属独立切片（明确报未实现，避免假成功）。
-        "stop" => {
-            let timeout = args.timeout_ms()?;
-            match crate::rpc::call("daemon.stop", &serde_json::json!({}), timeout) {
-                Ok(body) if body.get("ok").and_then(Value::as_bool) == Some(true) => {
-                    if args.json {
-                        output::emit_page_success("daemon", &body);
-                    } else if !args.quiet {
-                        println!("daemon 已停止");
+        "status" => daemon_status(args),
+        "start" => daemon_start(args, false),
+        "restart" => daemon_start(args, true),
+        "stop" => Call::new(args, "daemon", "daemon.stop")?
+            .subcommand("stop")
+            .send_with(args, |body| {
+                body.pointer("/result/message")
+                    .and_then(Value::as_str)
+                    .unwrap_or("daemon 已停止")
+                    .to_string()
+            }),
+        "log" => logs(args),
+        "pair" => Call::new(args, "daemon", "local.pair")?
+            .insert(
+                "replace",
+                Value::String(
+                    args.flags
+                        .text("replace")
+                        .unwrap_or("")
+                        .to_string(),
+                ),
+            )
+            .subcommand("pair")
+            .send_with(args, |body| {
+                let result = body.get("result").cloned().unwrap_or(Value::Null);
+                let link = result.get("link").and_then(Value::as_str).unwrap_or("");
+                let mut lines = vec![format!("本机配对链接：{link}")];
+                if let Some(code) = result.get("code").and_then(Value::as_str) {
+                    if !code.is_empty() {
+                        lines.push(format!("6 位配对码：{code}（扩展“连接设置”里填写）"));
                     }
-                    Ok(0)
                 }
-                Ok(body) => {
-                    if args.json {
-                        output::emit_daemon_failure("daemon", &body);
-                    } else {
-                        output::print_daemon_failure(&body);
-                    }
-                    Ok(1)
-                }
-                Err(error) => {
-                    if args.json {
-                        output::emit_client_failure("daemon", &error);
-                    } else {
-                        eprintln!("错误 E_DAEMON: {error}");
-                    }
-                    Ok(1)
-                }
+                lines.push("（5 分钟内有效，粘贴到扩展“连接设置 → 配对链接”）".to_string());
+                lines.join("\n")
+            }),
+        "trust-local" => {
+            let value = args
+                .command_args()
+                .get(1)
+                .map(|text| text.to_lowercase())
+                .unwrap_or_default();
+            if value != "on" && value != "off" {
+                return Err(ArgError::new("用法：bridge daemon trust-local on|off"));
             }
+            let off = value == "off";
+            Call::new(args, "daemon", "local.trust")?
+                .insert("strict", Value::Bool(off))
+                .subcommand("trust-local")
+                .send_with(args, move |_| {
+                    if off {
+                        "本机严格模式已开启：未配对连接会被拒绝".to_string()
+                    } else {
+                        "本机未配对连接已允许".to_string()
+                    }
+                })
+        }
+        "rotate" => Call::new(args, "daemon", "pair.rotate")?
+            .subcommand("rotate")
+            .send_with(args, |body| {
+                let result = body.get("result").cloned().unwrap_or(Value::Null);
+                let link = result.get("link").and_then(Value::as_str).unwrap_or("");
+                format!(
+                    "本机 rotation 已开始（pending，10 分钟内 commit）：\n新配对链接：{link}\n（commit 前旧 token 仍有效；在扩展“连接设置 → 配对链接”粘贴，扩展会自动 auth-commit）"
+                )
+            }),
+        "devices" => Call::new(args, "daemon", "pair.list")?
+            .subcommand("devices")
+            .send_with(args, |body| {
+                let result = body.get("result").cloned().unwrap_or(Value::Null);
+                let devices = result
+                    .get("devices")
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default();
+                let known = result
+                    .get("knownDevices")
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default();
+                let pairings = result
+                    .get("pairings")
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default();
+                let mut lines = vec![format!("已连接远程浏览器：{}", devices.len())];
+                for device in &devices {
+                    lines.push(format!(
+                        "  {}  {} v{}",
+                        device.get("instanceId").and_then(Value::as_str).unwrap_or(""),
+                        device.get("browser").and_then(Value::as_str).unwrap_or(""),
+                        device.get("browserVersion").and_then(Value::as_str).unwrap_or("?")
+                    ));
+                }
+                lines.push(format!("已记住远程设备：{}", known.len()));
+                for device in &known {
+                    lines.push(format!(
+                        "  {}  {}  [{}]  {}",
+                        device.get("deviceId").and_then(Value::as_str).unwrap_or(""),
+                        device.get("label").and_then(Value::as_str).unwrap_or("-"),
+                        device.get("scope").and_then(Value::as_str).unwrap_or("control"),
+                        device.get("browser").and_then(Value::as_str).unwrap_or("")
+                    ));
+                }
+                lines.push(format!("未使用配对码：{}", pairings.len()));
+                lines.join("\n")
+            }),
+        "revoke" => {
+            let all = args.flags.enabled("all");
+            let code = args
+                .command_args()
+                .get(1)
+                .cloned()
+                .unwrap_or_default();
+            if !all && code.is_empty() {
+                return Err(ArgError::new("用法：bridge daemon revoke <code> | --all"));
+            }
+            if all {
+                let timeout = args.timeout_ms()?;
+                let list = crate::rpc::call("pair.list", &json!({}), timeout)
+                    .map_err(|error| ArgError::new(format!("读取配对列表失败：{error}")))?;
+                let mut revoked = 0_u64;
+                for item in list
+                    .pointer("/result/pairings")
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default()
+                {
+                    let Some(code) = item.get("code").and_then(Value::as_str) else {
+                        continue;
+                    };
+                    if let Ok(reply) = crate::rpc::call(
+                        "pair.revoke",
+                        &json!({"code": code}),
+                        timeout,
+                    ) {
+                        if reply.get("ok").and_then(Value::as_bool) == Some(true)
+                            && reply.pointer("/result/revoked").and_then(Value::as_bool)
+                                == Some(true)
+                        {
+                            revoked += 1;
+                        }
+                    }
+                }
+                let body = json!({"ok": true, "result": {"revoked": revoked, "all": true}});
+                if args.json {
+                    output::emit_subcommand_success("daemon", "revoke", &body);
+                } else if !args.quiet {
+                    println!("已撤销：{}", body["result"]);
+                }
+                return Ok(0);
+            }
+            Call::new(args, "daemon", "pair.revoke")?
+                .insert("code", Value::String(code))
+                .subcommand("revoke")
+                .send_with(args, |body| {
+                    format!(
+                        "已撤销：{}",
+                        body.get("result").cloned().unwrap_or(Value::Null)
+                    )
+                })
         }
         _ => Err(ArgError::new(DAEMON_USAGE)),
     }
+}
+
+fn daemon_status(args: &Args) -> Result<i32, ArgError> {
+    let home = home();
+    let info = bb_client::discovery::read_daemon_info(&home);
+    let health = info
+        .ok()
+        .and_then(|info| bb_client::http::get_health(info.port, 3_000).ok());
+    let Some(health) = health else {
+        if args.json {
+            output::emit_page_success(
+                "daemon",
+                &json!({"ok": true, "result": {"running": false}}),
+            );
+        } else if !args.quiet {
+            println!("daemon 未运行");
+        }
+        return Ok(0);
+    };
+    let pid = health.get("pid").and_then(Value::as_u64).unwrap_or(0);
+    let port = health.get("port").and_then(Value::as_u64).unwrap_or(0);
+    let version = health.get("version").and_then(Value::as_str).unwrap_or("?");
+    let uptime = health.get("uptimeMs").and_then(Value::as_i64).unwrap_or(0);
+    let browsers = health.get("browsers").and_then(Value::as_u64).unwrap_or(0);
+    let sessions = health.get("sessions").and_then(Value::as_u64).unwrap_or(0);
+    if args.json {
+        output::emit_page_success(
+            "daemon",
+            &json!({
+                "ok": true,
+                "result": {
+                    "running": true,
+                    "pid": pid,
+                    "port": port,
+                    "version": version,
+                    "uptimeMs": uptime,
+                    "browsers": browsers,
+                    "sessions": sessions,
+                }
+            }),
+        );
+    } else if !args.quiet {
+        println!(
+            "daemon 运行中 (pid {pid}, port {port}, v{version}, uptime {}, browsers {browsers}, sessions {sessions})",
+            crate::format::format_uptime(uptime)
+        );
+    }
+    Ok(0)
+}
+
+fn daemon_start(args: &Args, restart: bool) -> Result<i32, ArgError> {
+    if let Some(raw) = args.flags.text("daemon-idle") {
+        let trimmed = raw.trim();
+        let valid = matches!(
+            trimmed.to_ascii_lowercase().as_str(),
+            "never" | "off" | "false" | "no" | "0"
+        ) || {
+            let mut chars = trimmed.chars().peekable();
+            let mut digits = false;
+            while chars.peek().is_some_and(|ch| ch.is_ascii_digit() || *ch == '.') {
+                digits = true;
+                chars.next();
+            }
+            digits
+                && matches!(
+                    chars.collect::<String>().to_ascii_lowercase().as_str(),
+                    "" | "ms" | "s" | "m" | "h" | "d"
+                )
+        };
+        if !valid {
+            return Err(ArgError::new(
+                "--daemon-idle 需要 never 或时长（如 10m）",
+            ));
+        }
+        std::env::set_var("BB_DAEMON_IDLE", trimmed);
+    }
+    if let Some(mode) = args.flags.text("mode") {
+        if !matches!(mode.to_ascii_lowercase().as_str(), "local" | "server") {
+            return Err(ArgError::new("--mode 需要 local|server"));
+        }
+        if mode.eq_ignore_ascii_case("server") {
+            return Err(ArgError::unsupported(
+                "daemon server 模式（TLS 监听）尚未接入单文件版本",
+            ));
+        }
+    }
+    let home = home();
+    if args.flags.enabled("foreground") {
+        let exe = std::env::current_exe()
+            .map_err(|error| ArgError::unsupported(format!("无法定位当前可执行文件：{error}")))?;
+        let mut command = std::process::Command::new(exe);
+        command.arg("__daemon").arg("--foreground");
+        if let Some(port) = args.flags.text("port") {
+            command.arg("--port").arg(port);
+        }
+        command.env("BB_HOME_RS", &home);
+        let status = command
+            .status()
+            .map_err(|error| ArgError::unsupported(format!("daemon --foreground 启动失败：{error}")))?;
+        return Ok(status.code().unwrap_or(1));
+    }
+    let mut stopped = false;
+    if restart {
+        if let Ok(reply) = crate::rpc::call("daemon.stop", &json!({}), 5_000) {
+            stopped = reply.get("ok").and_then(Value::as_bool) == Some(true);
+        }
+        // 等旧进程释放 daemon.json。
+        for _ in 0..30 {
+            if bb_client::discovery::read_daemon_info(&home).is_err() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+    }
+    if let Err(error) = crate::rpc::ensure_daemon(&home) {
+        return Err(ArgError::new(format!("启动 daemon 失败：{error}")));
+    }
+    let info = bb_client::discovery::read_daemon_info(&home)
+        .map_err(|error| ArgError::new(format!("读取 daemon.json 失败：{error}")))?;
+    let result = if restart {
+        json!({"restarted": true, "stopped": stopped, "pid": info.pid, "port": info.port})
+    } else {
+        json!({"running": true, "pid": info.pid, "port": info.port})
+    };
+    let subcommand = if restart { "restart" } else { "start" };
+    if args.json {
+        output::emit_subcommand_success(
+            "daemon",
+            subcommand,
+            &json!({"ok": true, "result": result}),
+        );
+    } else if !args.quiet {
+        if restart {
+            println!("daemon 已重启 (pid {}, port {})", info.pid, info.port);
+        } else {
+            println!("daemon 运行中 (pid {}, port {})", info.pid, info.port);
+        }
+    }
+    Ok(0)
 }
 
 fn settings(args: &Args) -> Result<i32, ArgError> {

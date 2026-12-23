@@ -63,6 +63,12 @@ for (const topic of topics) {
   const command = specs.commands.find((c) => c.topic === topic);
   if (command) topicIndex[topic] = intern(run([...command.name.split(' '), '--help']));
 }
+// `bridge help <method>`：按协议方法名生成参数帮助。
+const methodNames = read('methods.json').methodNames || [];
+const methodIndex = {};
+for (const method of methodNames) {
+  methodIndex[method] = intern(run(['help', method]));
+}
 fs.rmSync(home, { recursive: true, force: true });
 
 const out = {
@@ -73,6 +79,7 @@ const out = {
   texts,
   commands: commandIndex,
   topics: topicIndex,
+  methods: methodIndex,
 };
 fs.writeFileSync(path.join(root, 'rust', 'bb-cli', 'src', 'help-data.json'), JSON.stringify(out, null, 2) + '\n', 'utf8');
-console.log(`help-data: commands=${commands.length}, topics=${topics.length}, unique texts=${texts.length}`);
+console.log(`help-data: commands=${commands.length}, topics=${topics.length}, methods=${methodNames.length}, unique texts=${texts.length}`);

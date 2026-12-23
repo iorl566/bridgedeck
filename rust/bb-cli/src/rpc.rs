@@ -87,8 +87,16 @@ fn retry_with_fresh_info(
     http::post_rpc(&info, method, params, timeout_ms)
 }
 
+/// 确保 daemon 在运行：已有 `daemon.json` 则直接返回，否则拉起并等待（≤3s）。
+pub fn ensure_daemon(home: &Path) -> Result<(), String> {
+    if discovery::read_daemon_info(home).is_ok() {
+        return Ok(());
+    }
+    spawn_and_wait(home)
+}
+
 /// spawn daemon 并等到 `daemon.json` 可读（≤3s）。
-/// multicall `bb` 存在时用 `bb daemon ...`，否则退回同目录 `bb-daemon`。
+/// multicall `bb`/`bridge` 存在时用自身隐藏角色，否则退回同目录 `bb-daemon`。
 fn spawn_and_wait(home: &Path) -> Result<(), String> {
     let (daemon, role_prefix) = daemon_launch()
         .ok_or_else(|| "找不到 daemon 入口（bb multicall 或同目录 bb-daemon）".to_string())?;
@@ -127,6 +135,10 @@ fn daemon_launch() -> Option<(std::path::PathBuf, Vec<String>)> {
         .unwrap_or_default();
     if stem == "bb" {
         return Some((exe, vec!["daemon".to_string()]));
+    }
+    if stem == "bridge" {
+        // 单文件发布：隐藏 daemon 角色（`bridge __daemon ...`）。
+        return Some((exe, vec!["__daemon".to_string()]));
     }
     let dir = exe.parent()?;
     let name = if cfg!(windows) {

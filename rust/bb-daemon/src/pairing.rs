@@ -105,12 +105,51 @@ struct Device {
     pending_gen: Option<u64>,
 }
 
-/// 配对存储：进程内状态 + `<home>/{pairings,devices}.json` 持久化。
+/// 本机信任状态（`<home>/local-trust.json`，与 Node `localTrust` 同字段）。
+#[derive(Clone)]
+struct LocalTrust {
+    token: String,
+    strict: bool,
+    paired_at: u64,
+    pending_until: u64,
+    pending_code: String,
+    browser_id: String,
+    commit_txn: String,
+    commit_until: u64,
+    rotation_token: String,
+    rotation_txn: String,
+    rotation_until: u64,
+}
+
+impl Default for LocalTrust {
+    fn default() -> Self {
+        Self {
+            token: String::new(),
+            strict: false,
+            paired_at: 0,
+            pending_until: 0,
+            pending_code: String::new(),
+            browser_id: String::new(),
+            commit_txn: String::new(),
+            commit_until: 0,
+            rotation_token: String::new(),
+            rotation_txn: String::new(),
+            rotation_until: 0,
+        }
+    }
+}
+
+/// 本机配对码 TTL（Node `LOCAL_PAIR_TTL_MS`）。
+const LOCAL_PAIR_TTL_MS: u64 = 5 * 60 * 1000;
+/// 本机 rotation pending 窗口（Node `pairRotate`：10 分钟）。
+const ROTATE_TTL_MS: u64 = 10 * 60 * 1000;
+
+/// 配对存储：进程内状态 + `<home>/{pairings,devices,local-trust}.json` 持久化。
 pub struct PairingStore {
     home: PathBuf,
     pairings: Mutex<HashMap<String, Pairing>>,
     devices: Mutex<HashMap<String, Device>>,
-    strict: Mutex<bool>,
+    local: Mutex<LocalTrust>,
 }
 
 fn read_json_array(path: &Path) -> Vec<Value> {
@@ -133,7 +172,7 @@ impl PairingStore {
             home: home.to_path_buf(),
             pairings: Mutex::new(HashMap::new()),
             devices: Mutex::new(HashMap::new()),
-            strict: Mutex::new(false),
+            local: Mutex::new(LocalTrust::default()),
         };
         store.load();
         store
@@ -223,6 +262,68 @@ impl PairingStore {
                 .unwrap_or_else(|poison| poison.into_inner())
                 .insert(device.device_id.clone(), device);
         }
+        self.load_local_trust();
+    }
+
+    fn load_local_trust(&self) {
+        let Ok(text) = std::fs::read_to_string(self.home.join("local-trust.json")) else {
+            return;
+        };
+        let Ok(row) = serde_json::from_str::<Value>(&text) else {
+            return;
+        };
+        let mut local = self
+            .local
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        let text_of = |key: &str| {
+            row.get(key)
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string()
+        };
+        let number_of = |key: &str| row.get(key).and_then(Value::as_u64).unwrap_or(0);
+        *local = LocalTrust {
+            token: text_of("token"),
+            strict: row.get("strict").and_then(Value::as_bool).unwrap_or(false),
+            paired_at: number_of("pairedAt"),
+            pending_until: number_of("pendingUntil"),
+            pending_code: text_of("pendingCode"),
+            browser_id: text_of("browserId"),
+            commit_txn: text_of("commitTxn"),
+            commit_until: number_of("commitUntil"),
+            rotation_token: text_of("rotationToken"),
+            rotation_txn: text_of("rotationTxn"),
+            rotation_until: number_of("rotationUntil"),
+        };
+    }
+
+    fn persist_local_trust(&self) {
+        let local = self
+            .local
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner())
+            .clone();
+        let payload = json!({
+            "token": local.token,
+            "strict": local.strict,
+            "pairedAt": local.paired_at,
+            "pendingUntil": local.pending_until,
+            "pendingCode": local.pending_code,
+            "browserId": local.browser_id,
+            "commitTxn": local.commit_txn,
+            "commitUntil": local.commit_until,
+            "rotationToken": local.rotation_token,
+            "rotationTxn": local.rotation_txn,
+            "rotationUntil": local.rotation_until,
+        });
+        if let Some(parent) = self.home.join("local-trust.json").parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let _ = std::fs::write(
+            self.home.join("local-trust.json"),
+            serde_json::to_vec_pretty(&payload).unwrap_or_default(),
+        );
     }
 
     fn persist(&self) {
@@ -273,6 +374,7 @@ impl PairingStore {
             })
             .collect();
         write_json_array(&self.home.join("devices.json"), &devices);
+        self.persist_local_trust();
     }
 
     fn prune(&self) {
@@ -382,25 +484,26 @@ impl PairingStore {
     pub fn list(&self, port: u16, remote_instances: &[Value]) -> Value {
         self.prune();
         let pairings: Vec<Value> = {
-            let mut rows: Vec<Value> = self
+            let mut rows: Vec<(u64, Value)> = self
                 .pairings
                 .lock()
                 .unwrap_or_else(|poison| poison.into_inner())
                 .values()
                 .map(|pairing| {
-                    json!({
-                        "code": pairing.code,
-                        "url": pairing.url,
-                        "label": pairing.label,
-                        "scope": pairing.scope,
-                        "expiresAt": pairing.expires_at,
-                        "createdAt": pairing.created_at,
-                    })
+                    (
+                        pairing.created_at,
+                        json!({
+                            "code": pairing.code,
+                            "url": pairing.url,
+                            "label": pairing.label,
+                            "scope": pairing.scope,
+                            "expiresAt": pairing.expires_at,
+                        }),
+                    )
                 })
                 .collect();
-            rows.sort_by_key(|row| row.get("createdAt").and_then(Value::as_u64).unwrap_or(0));
-            rows.reverse();
-            rows
+            rows.sort_by(|left, right| right.0.cmp(&left.0));
+            rows.into_iter().map(|(_, row)| row).collect()
         };
         let known_devices: Vec<Value> = self
             .devices
@@ -634,35 +737,104 @@ impl PairingStore {
         })
     }
 
-    /// `local.pair`：本机回环配对（与 pair.create 同源，标记 local）。
-    pub fn local_pair(&self, port: u16) -> Result<Value, PairingError> {
-        let mut created = self.create(&json!({"label": "local"}), port)?;
-        if let Some(object) = created.as_object_mut() {
-            object.insert("ok".to_string(), Value::Bool(true));
-            object.insert("local".to_string(), Value::Bool(true));
-        }
-        Ok(created)
+    /// `local.pair`：本机配对（Node `localPairCreate`：写入 local-trust.json 并返回 6 字段）。
+    pub fn local_pair(&self, params: &Value, port: u16) -> Result<Value, PairingError> {
+        let token = random_token_hex();
+        let code = self.allocate_local_code();
+        let now = now_ms();
+        let expires_at = now + LOCAL_PAIR_TTL_MS;
+        let strict = {
+            let mut local = self
+                .local
+                .lock()
+                .unwrap_or_else(|poison| poison.into_inner());
+            local.token = token.clone();
+            local.pending_until = expires_at;
+            local.pending_code = code.clone();
+            if params
+                .get("replace")
+                .and_then(|value| match value {
+                    Value::Bool(flag) => Some(*flag),
+                    Value::String(text) => Some(!text.is_empty()),
+                    _ => None,
+                })
+                .unwrap_or(false)
+            {
+                local.paired_at = 0;
+            }
+            local.strict
+        };
+        self.persist_local_trust();
+        Ok(json!({
+            "ok": true,
+            "link": format!("{}#{}", self.ws_url(port), token),
+            "token": token,
+            "code": code,
+            "expiresAt": expires_at,
+            "strict": !strict,
+        }))
     }
 
-    /// `local.trust`：设置严格模式。
+    /// `pair.rotate`：分阶段轮换本机 token（Node `pairRotate`：pending 10 分钟）。
+    pub fn rotate(&self, port: u16) -> Result<Value, PairingError> {
+        let token = format!("{}{}", random_token_hex(), &random_token_hex()[..16]);
+        let txn = random_token_hex()[..16].to_string();
+        let expires_at = now_ms() + ROTATE_TTL_MS;
+        {
+            let mut local = self
+                .local
+                .lock()
+                .unwrap_or_else(|poison| poison.into_inner());
+            local.rotation_token = token.clone();
+            local.rotation_txn = txn.clone();
+            local.rotation_until = expires_at;
+        }
+        self.persist_local_trust();
+        Ok(json!({
+            "ok": true,
+            "rotated": true,
+            "pending": true,
+            "token": token,
+            "txn": txn,
+            "expiresAt": expires_at,
+            "link": format!("{}#{}", self.ws_url(port), token),
+        }))
+    }
+
+    fn allocate_local_code(&self) -> String {
+        let bytes = crate::random::random_token_hex();
+        let seed: Vec<u8> = bytes.bytes().collect();
+        let mut code = String::new();
+        for (index, ch) in seed.iter().take(6).enumerate() {
+            let spot = (usize::from(*ch) + index) % CODE_ALPHABET.len();
+            code.push(CODE_ALPHABET[spot] as char);
+        }
+        code
+    }
+
+    /// `local.trust`：设置严格模式（写入 local-trust.json）。
     pub fn set_trust(&self, params: &Value) -> Value {
         let strict = params
             .get("strict")
             .and_then(Value::as_bool)
             .or_else(|| params.get("trust").and_then(Value::as_bool))
             .unwrap_or(true);
-        *self
-            .strict
-            .lock()
-            .unwrap_or_else(|poison| poison.into_inner()) = strict;
+        {
+            let mut local = self
+                .local
+                .lock()
+                .unwrap_or_else(|poison| poison.into_inner());
+            local.strict = strict;
+        }
+        self.persist_local_trust();
         json!({"ok": true, "strict": strict})
     }
 
     pub fn is_strict(&self) -> bool {
-        *self
-            .strict
+        self.local
             .lock()
             .unwrap_or_else(|poison| poison.into_inner())
+            .strict
     }
 
     /// commit 证明：HMAC(token, "bridgedeck-commit-v1\n"+txn)（与 Node `commitProofFor` 同口径）。

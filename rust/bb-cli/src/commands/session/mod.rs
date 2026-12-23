@@ -106,15 +106,79 @@ fn session(args: &Args) -> Result<i32, ArgError> {
                 .text_flag(args, "session", "session")
                 .send_with(args, |_| "ok".to_string())
         }
-        "list" => Call::with_control(args, "session", "session.list")?.send_with(args, |body| {
-            let count = body
-                .get("result")
-                .and_then(|value| value.get("sessions"))
-                .and_then(Value::as_array)
-                .map(|items| items.len())
-                .unwrap_or(0);
-            format!("sessions: {count}")
-        }),
+        "list" => Call::with_control(args, "session", "session.list")?
+            .subcommand("list")
+            .send_with(args, |body| {
+                let sessions = body
+                    .get("result")
+                    .and_then(|value| value.get("sessions"))
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default();
+                if sessions.is_empty() {
+                    return "没有活动 session".to_string();
+                }
+                let text = |row: &Value, key: &str| {
+                    row.get(key)
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .to_string()
+                };
+                let rows: Vec<Vec<String>> = sessions
+                    .iter()
+                    .map(|item| {
+                        let controller = item.get("controller").and_then(Value::as_object);
+                        let agent = match controller {
+                            Some(controller) => {
+                                let name = controller
+                                    .get("name")
+                                    .and_then(Value::as_str)
+                                    .unwrap_or("");
+                                let project = controller
+                                    .get("project")
+                                    .and_then(Value::as_str)
+                                    .unwrap_or("");
+                                if name.is_empty() {
+                                    "-".to_string()
+                                } else if project.is_empty() {
+                                    name.to_string()
+                                } else {
+                                    format!("{name} / {project}")
+                                }
+                            }
+                            None => "-".to_string(),
+                        };
+                        let started = item
+                            .get("startedAt")
+                            .and_then(Value::as_i64)
+                            .map(crate::format::format_time)
+                            .unwrap_or_default();
+                        vec![
+                            text(item, "sessionId"),
+                            text(item, "instanceId"),
+                            item.get("tabId").map(Value::to_string).unwrap_or_default(),
+                            item.get("windowId").map(Value::to_string).unwrap_or_default(),
+                            agent,
+                            crate::format::truncate_text(&text(item, "url"), 48),
+                            crate::format::truncate_text(&text(item, "title"), 32),
+                            started,
+                        ]
+                    })
+                    .collect();
+                crate::format::render_table(
+                    &[
+                        "session",
+                        "instance",
+                        "tab",
+                        "window",
+                        "agent / project",
+                        "url",
+                        "title",
+                        "started",
+                    ],
+                    &rows,
+                )
+            }),
         "run-log" => {
             let session = session_arg(args, rest).ok_or_else(|| {
                 ArgError::new("用法：bridge session run-log <sessionId> [--limit N]")

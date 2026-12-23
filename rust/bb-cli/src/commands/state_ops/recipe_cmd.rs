@@ -169,27 +169,31 @@ fn list(args: &Args, dir: &Path) -> Result<i32, ArgError> {
         })
         .collect();
     if args.json {
-        output::emit_page_success(
+        output::emit_list_success(
             "recipe",
+            "list",
             &json!({"ok": true, "result": {"dir": dir.display().to_string(), "recipes": recipes}}),
+            None,
         );
     } else if !args.quiet {
         if recipes.is_empty() {
             println!("没有 recipe（目录 {}）", dir.display());
         } else {
-            for row in &recipes {
-                println!(
-                    "{}  {}  steps={}  {}",
-                    row["name"].as_str().unwrap_or("?"),
-                    row["title"].as_str().unwrap_or(""),
-                    row["steps"],
-                    if row["approved"].as_bool() == Some(true) {
-                        "approved"
-                    } else {
-                        "draft"
-                    }
-                );
-            }
+            let rows: Vec<Vec<String>> = recipes
+                .iter()
+                .map(|row| {
+                    vec![
+                        row["name"].as_str().unwrap_or("?").to_string(),
+                        row["title"].as_str().unwrap_or("").to_string(),
+                        row["steps"].to_string(),
+                        row["file"].as_str().unwrap_or("").to_string(),
+                    ]
+                })
+                .collect();
+            println!(
+                "{}",
+                crate::format::render_table(&["name", "title", "steps", "file"], &rows)
+            );
         }
     }
     Ok(0)

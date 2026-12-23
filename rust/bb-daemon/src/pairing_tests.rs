@@ -146,9 +146,13 @@ fn pairings_persist_across_instances() {
 fn local_pair_and_strict_toggle() {
     let dir = TempDir::new("bb-pair");
     let store = PairingStore::new(dir.path());
-    let local = store.local_pair(53003).unwrap();
-    assert_eq!(local["local"], json!(true));
+    let local = store.local_pair(&json!({}), 53003).unwrap();
     assert_eq!(local["ok"], json!(true));
+    assert_eq!(local["strict"], json!(true));
+    assert_eq!(local["code"].as_str().map(str::len), Some(6));
+    assert!(local["link"]
+        .as_str()
+        .is_some_and(|link| link.ends_with(local["token"].as_str().unwrap_or(""))));
     assert!(!store.is_strict());
     assert_eq!(
         store.set_trust(&json!({"strict": true}))["strict"],

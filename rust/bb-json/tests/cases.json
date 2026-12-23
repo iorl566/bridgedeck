@@ -1,0 +1,2665 @@
+{
+  "schema": 1,
+  "source": "rust/tools/gen-jsjson-cases.mjs",
+  "node": "v24.22.3",
+  "count": 213,
+  "cases": [
+    {
+      "fn": "stringify",
+      "name": "string 0",
+      "input": "",
+      "expected": "\"\""
+    },
+    {
+      "fn": "stringify",
+      "name": "string 1",
+      "input": "plain",
+      "expected": "\"plain\""
+    },
+    {
+      "fn": "stringify",
+      "name": "string 2",
+      "input": "a\"b\\c",
+      "expected": "\"a\\\"b\\\\c\""
+    },
+    {
+      "fn": "stringify",
+      "name": "string 3",
+      "input": "\b\t\n\f\r",
+      "expected": "\"\\b\\t\\n\\f\\r\""
+    },
+    {
+      "fn": "stringify",
+      "name": "string 4",
+      "input": "\u0000\u0001\u001f",
+      "expected": "\"\\u0000\\u0001\\u001f\""
+    },
+    {
+      "fn": "stringify",
+      "name": "string 5",
+      "input": "",
+      "expected": "\"\""
+    },
+    {
+      "fn": "stringify",
+      "name": "string 6",
+      "input": "",
+      "expected": "\"\""
+    },
+    {
+      "fn": "stringify",
+      "name": "string 7",
+      "input": "  ",
+      "expected": "\"  \""
+    },
+    {
+      "fn": "stringify",
+      "name": "string 8",
+      "input": "😀",
+      "expected": "\"😀\""
+    },
+    {
+      "fn": "stringify",
+      "name": "string 9",
+      "input": "中文",
+      "expected": "\"中文\""
+    },
+    {
+      "fn": "stringify",
+      "name": "string 10",
+      "input": "é",
+      "expected": "\"é\""
+    },
+    {
+      "fn": "stringify",
+      "name": "string 11",
+      "input": "﻿",
+      "expected": "\"﻿\""
+    },
+    {
+      "fn": "stringify",
+      "name": "string 12",
+      "input": "</script>",
+      "expected": "\"</script>\""
+    },
+    {
+      "fn": "stringify",
+      "name": "string 13",
+      "input": {
+        "$utf16": [
+          55296
+        ]
+      },
+      "expected": "\"\\ud800\""
+    },
+    {
+      "fn": "stringify",
+      "name": "string 14",
+      "input": {
+        "$utf16": [
+          56320
+        ]
+      },
+      "expected": "\"\\udc00\""
+    },
+    {
+      "fn": "stringify",
+      "name": "string 15",
+      "input": {
+        "$utf16": [
+          55296,
+          97
+        ]
+      },
+      "expected": "\"\\ud800a\""
+    },
+    {
+      "fn": "stringify",
+      "name": "string 16",
+      "input": {
+        "$utf16": [
+          97,
+          56320
+        ]
+      },
+      "expected": "\"a\\udc00\""
+    },
+    {
+      "fn": "stringify",
+      "name": "string 17",
+      "input": "𐀀",
+      "expected": "\"𐀀\""
+    },
+    {
+      "fn": "stringify",
+      "name": "string 18",
+      "input": "😀",
+      "expected": "\"😀\""
+    },
+    {
+      "fn": "stringify",
+      "name": "string 19",
+      "input": {
+        "$utf16": [
+          55357,
+          56832,
+          55296,
+          20013,
+          56320
+        ]
+      },
+      "expected": "\"😀\\ud800中\\udc00\""
+    },
+    {
+      "fn": "stringify",
+      "name": "string with lone surrogate in object and array",
+      "input": {
+        "a": {
+          "$utf16": [
+            55296
+          ]
+        },
+        "b": [
+          {
+            "$utf16": [
+              120,
+              56320
+            ]
+          },
+          "😀"
+        ]
+      },
+      "expected": "{\"a\":\"\\ud800\",\"b\":[\"x\\udc00\",\"😀\"]}"
+    },
+    {
+      "fn": "stringify",
+      "name": "string keys and values",
+      "input": {
+        "a\"b": "x\\y",
+        "中": "😀",
+        "emoji": {
+          "$utf16": [
+            55296
+          ]
+        },
+        "line separator": " ",
+        "control\u0001key": "value",
+        "😀key": "value"
+      },
+      "expected": "{\"a\\\"b\":\"x\\\\y\",\"中\":\"😀\",\"emoji\":\"\\ud800\",\"line separator\":\" \",\"control\\u0001key\":\"value\",\"😀key\":\"value\"}"
+    },
+    {
+      "fn": "stringify",
+      "name": "utf16 marker with a valid pair",
+      "input": {
+        "$utf16": [
+          55357,
+          56832
+        ]
+      },
+      "expected": "\"😀\"",
+      "note": "a $utf16 marker is a string of units, not necessarily ill-formed"
+    },
+    {
+      "fn": "stringify",
+      "name": "utf16 marker in an object",
+      "input": {
+        "a": {
+          "$utf16": [
+            97,
+            55296,
+            98
+          ]
+        }
+      },
+      "expected": "{\"a\":\"a\\ud800b\"}"
+    },
+    {
+      "fn": "stringify",
+      "name": "number 0",
+      "input": 0,
+      "expected": "0"
+    },
+    {
+      "fn": "stringify",
+      "name": "number 1",
+      "input": {
+        "$num": "-0"
+      },
+      "expected": "0"
+    },
+    {
+      "fn": "stringify",
+      "name": "number 2",
+      "input": 1,
+      "expected": "1"
+    },
+    {
+      "fn": "stringify",
+      "name": "number 3",
+      "input": -1,
+      "expected": "-1"
+    },
+    {
+      "fn": "stringify",
+      "name": "number 4",
+      "input": 1,
+      "expected": "1"
+    },
+    {
+      "fn": "stringify",
+      "name": "number 5",
+      "input": 0.1,
+      "expected": "0.1"
+    },
+    {
+      "fn": "stringify",
+      "name": "number 6",
+      "input": 0.30000000000000004,
+      "expected": "0.30000000000000004"
+    },
+    {
+      "fn": "stringify",
+      "name": "number 7",
+      "input": 100000000000000000000,
+      "expected": "100000000000000000000"
+    },
+    {
+      "fn": "stringify",
+      "name": "number 8",
+      "input": 1e+21,
+      "expected": "1e+21"
+    },
+    {
+      "fn": "stringify",
+      "name": "number 9",
+      "input": 0.000001,
+      "expected": "0.000001"
+    },
+    {
+      "fn": "stringify",
+      "name": "number 10",
+      "input": 1e-7,
+      "expected": "1e-7"
+    },
+    {
+      "fn": "stringify",
+      "name": "number 11",
+      "input": 1.5e-7,
+      "expected": "1.5e-7"
+    },
+    {
+      "fn": "stringify",
+      "name": "number 12",
+      "input": 0.000001,
+      "expected": "0.000001"
+    },
+    {
+      "fn": "stringify",
+      "name": "number 13",
+      "input": 1e-8,
+      "expected": "1e-8"
+    },
+    {
+      "fn": "stringify",
+      "name": "number 14",
+      "input": 0.00001,
+      "expected": "0.00001"
+    },
+    {
+      "fn": "stringify",
+      "name": "number 15",
+      "input": 123456789012345680000,
+      "expected": "123456789012345680000"
+    },
+    {
+      "fn": "stringify",
+      "name": "number 16",
+      "input": 1e+23,
+      "expected": "1e+23"
+    },
+    {
+      "fn": "stringify",
+      "name": "number 17",
+      "input": 9007199254740991,
+      "expected": "9007199254740991"
+    },
+    {
+      "fn": "stringify",
+      "name": "number 18",
+      "input": 9007199254740992,
+      "expected": "9007199254740992"
+    },
+    {
+      "fn": "stringify",
+      "name": "number 19",
+      "input": 9007199254740992,
+      "expected": "9007199254740992"
+    },
+    {
+      "fn": "stringify",
+      "name": "number 20",
+      "input": -9007199254740991,
+      "expected": "-9007199254740991"
+    },
+    {
+      "fn": "stringify",
+      "name": "number 21",
+      "input": 1.7976931348623157e+308,
+      "expected": "1.7976931348623157e+308"
+    },
+    {
+      "fn": "stringify",
+      "name": "number 22",
+      "input": 5e-324,
+      "expected": "5e-324"
+    },
+    {
+      "fn": "stringify",
+      "name": "number 23",
+      "input": 2.2250738585072014e-308,
+      "expected": "2.2250738585072014e-308"
+    },
+    {
+      "fn": "stringify",
+      "name": "number 24",
+      "input": 1e+300,
+      "expected": "1e+300"
+    },
+    {
+      "fn": "stringify",
+      "name": "number 25",
+      "input": 1e-300,
+      "expected": "1e-300"
+    },
+    {
+      "fn": "stringify",
+      "name": "number 26",
+      "input": -1.5,
+      "expected": "-1.5"
+    },
+    {
+      "fn": "stringify",
+      "name": "number 27",
+      "input": 1.0000000000000002,
+      "expected": "1.0000000000000002"
+    },
+    {
+      "fn": "stringify",
+      "name": "number 28",
+      "input": 1.0000000000000004,
+      "expected": "1.0000000000000004"
+    },
+    {
+      "fn": "stringify",
+      "name": "number 29",
+      "input": 1.2345678901234568e+29,
+      "expected": "1.2345678901234568e+29"
+    },
+    {
+      "fn": "stringify",
+      "name": "number 30",
+      "input": 9007199254740991,
+      "expected": "9007199254740991"
+    },
+    {
+      "fn": "stringify",
+      "name": "number 31",
+      "input": -9007199254740991,
+      "expected": "-9007199254740991"
+    },
+    {
+      "fn": "stringify",
+      "name": "number 32",
+      "input": 1.7976931348623157e+308,
+      "expected": "1.7976931348623157e+308"
+    },
+    {
+      "fn": "stringify",
+      "name": "number 33",
+      "input": 5e-324,
+      "expected": "5e-324"
+    },
+    {
+      "fn": "stringify",
+      "name": "number 34",
+      "input": 2.220446049250313e-16,
+      "expected": "2.220446049250313e-16"
+    },
+    {
+      "fn": "stringify",
+      "name": "number 35",
+      "input": {
+        "$num": "NaN"
+      },
+      "expected": "null"
+    },
+    {
+      "fn": "stringify",
+      "name": "number 36",
+      "input": {
+        "$num": "Infinity"
+      },
+      "expected": "null"
+    },
+    {
+      "fn": "stringify",
+      "name": "number 37",
+      "input": {
+        "$num": "-Infinity"
+      },
+      "expected": "null"
+    },
+    {
+      "fn": "stringify",
+      "name": "numbers in object and array",
+      "input": {
+        "nan": {
+          "$num": "NaN"
+        },
+        "inf": {
+          "$num": "Infinity"
+        },
+        "ninf": {
+          "$num": "-Infinity"
+        },
+        "nz": {
+          "$num": "-0"
+        },
+        "zero": 0,
+        "one": 1,
+        "list": [
+          {
+            "$num": "NaN"
+          },
+          {
+            "$num": "Infinity"
+          },
+          {
+            "$num": "-Infinity"
+          },
+          {
+            "$num": "-0"
+          },
+          0,
+          1.5
+        ]
+      },
+      "expected": "{\"nan\":null,\"inf\":null,\"ninf\":null,\"nz\":0,\"zero\":0,\"one\":1,\"list\":[null,null,null,0,0,1.5]}"
+    },
+    {
+      "fn": "stringify",
+      "name": "raw -0 and -0.0",
+      "inputText": "{\"a\":-0,\"b\":-0.0,\"c\":[-0,-0.0,0]}",
+      "expected": "{\"a\":0,\"b\":0,\"c\":[0,0,0]}"
+    },
+    {
+      "fn": "stringify",
+      "name": "raw integers above 2^53",
+      "inputText": "{\"a\":9007199254740993,\"b\":18446744073709551615,\"c\":-9007199254740993,\"d\":123456789012345678901234567890}",
+      "expected": "{\"a\":9007199254740992,\"b\":18446744073709552000,\"c\":-9007199254740992,\"d\":1.2345678901234568e+29}",
+      "note": "JSON.parse rounds these to the nearest f64, as the JSON model does"
+    },
+    {
+      "fn": "stringify",
+      "name": "raw large exponent",
+      "inputText": "{\"a\":1e21,\"b\":1e20,\"c\":1e-7}",
+      "expected": "{\"a\":1e+21,\"b\":100000000000000000000,\"c\":1e-7}"
+    },
+    {
+      "fn": "stringify",
+      "name": "raw tiny underflow",
+      "inputText": "{\"a\":1e-324,\"b\":1e-325,\"c\":5e-324}",
+      "expected": "{\"a\":0,\"b\":0,\"c\":5e-324}"
+    },
+    {
+      "fn": "format_number",
+      "name": "format_number 0",
+      "input": 0,
+      "expected": "0"
+    },
+    {
+      "fn": "format_number",
+      "name": "format_number 1",
+      "input": {
+        "$num": "-0"
+      },
+      "expected": "0"
+    },
+    {
+      "fn": "format_number",
+      "name": "format_number 2",
+      "input": 1,
+      "expected": "1"
+    },
+    {
+      "fn": "format_number",
+      "name": "format_number 3",
+      "input": -1,
+      "expected": "-1"
+    },
+    {
+      "fn": "format_number",
+      "name": "format_number 4",
+      "input": 0.1,
+      "expected": "0.1"
+    },
+    {
+      "fn": "format_number",
+      "name": "format_number 5",
+      "input": 0.30000000000000004,
+      "expected": "0.30000000000000004"
+    },
+    {
+      "fn": "format_number",
+      "name": "format_number 6",
+      "input": 100000000000000000000,
+      "expected": "100000000000000000000"
+    },
+    {
+      "fn": "format_number",
+      "name": "format_number 7",
+      "input": 1e+21,
+      "expected": "1e+21"
+    },
+    {
+      "fn": "format_number",
+      "name": "format_number 8",
+      "input": 0.000001,
+      "expected": "0.000001"
+    },
+    {
+      "fn": "format_number",
+      "name": "format_number 9",
+      "input": 1e-7,
+      "expected": "1e-7"
+    },
+    {
+      "fn": "format_number",
+      "name": "format_number 10",
+      "input": 1.5e-7,
+      "expected": "1.5e-7"
+    },
+    {
+      "fn": "format_number",
+      "name": "format_number 11",
+      "input": 1e-8,
+      "expected": "1e-8"
+    },
+    {
+      "fn": "format_number",
+      "name": "format_number 12",
+      "input": 0.00001,
+      "expected": "0.00001"
+    },
+    {
+      "fn": "format_number",
+      "name": "format_number 13",
+      "input": 0,
+      "expected": "0"
+    },
+    {
+      "fn": "format_number",
+      "name": "format_number 14",
+      "input": 1e-323,
+      "expected": "1e-323"
+    },
+    {
+      "fn": "format_number",
+      "name": "format_number 15",
+      "input": 123456789012345680000,
+      "expected": "123456789012345680000"
+    },
+    {
+      "fn": "format_number",
+      "name": "format_number 16",
+      "input": 1e+23,
+      "expected": "1e+23"
+    },
+    {
+      "fn": "format_number",
+      "name": "format_number 17",
+      "input": 9007199254740991,
+      "expected": "9007199254740991"
+    },
+    {
+      "fn": "format_number",
+      "name": "format_number 18",
+      "input": 9007199254740992,
+      "expected": "9007199254740992"
+    },
+    {
+      "fn": "format_number",
+      "name": "format_number 19",
+      "input": 9007199254740992,
+      "expected": "9007199254740992"
+    },
+    {
+      "fn": "format_number",
+      "name": "format_number 20",
+      "input": 1.7976931348623157e+308,
+      "expected": "1.7976931348623157e+308"
+    },
+    {
+      "fn": "format_number",
+      "name": "format_number 21",
+      "input": 5e-324,
+      "expected": "5e-324"
+    },
+    {
+      "fn": "format_number",
+      "name": "format_number 22",
+      "input": 2.2250738585072014e-308,
+      "expected": "2.2250738585072014e-308"
+    },
+    {
+      "fn": "format_number",
+      "name": "format_number 23",
+      "input": -1.5,
+      "expected": "-1.5"
+    },
+    {
+      "fn": "format_number",
+      "name": "format_number 24",
+      "input": 1.0000000000000002,
+      "expected": "1.0000000000000002"
+    },
+    {
+      "fn": "format_number",
+      "name": "format_number 25",
+      "input": 1.0000000000000004,
+      "expected": "1.0000000000000004"
+    },
+    {
+      "fn": "format_number",
+      "name": "format_number 26",
+      "input": 1.2345678901234568e+29,
+      "expected": "1.2345678901234568e+29"
+    },
+    {
+      "fn": "format_number",
+      "name": "format_number 27",
+      "input": 9007199254740991,
+      "expected": "9007199254740991"
+    },
+    {
+      "fn": "format_number",
+      "name": "format_number 28",
+      "input": -9007199254740991,
+      "expected": "-9007199254740991"
+    },
+    {
+      "fn": "format_number",
+      "name": "format_number 29",
+      "input": 1.7976931348623157e+308,
+      "expected": "1.7976931348623157e+308"
+    },
+    {
+      "fn": "format_number",
+      "name": "format_number 30",
+      "input": 5e-324,
+      "expected": "5e-324"
+    },
+    {
+      "fn": "format_number",
+      "name": "format_number 31",
+      "input": 2.220446049250313e-16,
+      "expected": "2.220446049250313e-16"
+    },
+    {
+      "fn": "format_number",
+      "name": "format_number 32",
+      "input": {
+        "$num": "NaN"
+      },
+      "expected": "NaN"
+    },
+    {
+      "fn": "format_number",
+      "name": "format_number 33",
+      "input": {
+        "$num": "Infinity"
+      },
+      "expected": "Infinity"
+    },
+    {
+      "fn": "format_number",
+      "name": "format_number 34",
+      "input": {
+        "$num": "-Infinity"
+      },
+      "expected": "-Infinity"
+    },
+    {
+      "fn": "stringify",
+      "name": "literal integer-like keys",
+      "input": {
+        "1": 4,
+        "2": 2,
+        "b": 1,
+        "a": 3
+      },
+      "expected": "{\"1\":4,\"2\":2,\"b\":1,\"a\":3}"
+    },
+    {
+      "fn": "stringify",
+      "name": "nested integer-like keys",
+      "input": {
+        "2": 3,
+        "10": 2,
+        "z": 1,
+        "a": {
+          "1": 3,
+          "2": 2,
+          "y": 1,
+          "b": 4
+        }
+      },
+      "expected": "{\"2\":3,\"10\":2,\"z\":1,\"a\":{\"1\":3,\"2\":2,\"y\":1,\"b\":4}}"
+    },
+    {
+      "fn": "stringify",
+      "name": "integer-like keys with markers",
+      "input": {
+        "1": {
+          "$num": "Infinity"
+        },
+        "2": {
+          "$num": "NaN"
+        },
+        "10": {
+          "$date": "1970-01-01T00:00:00.000Z"
+        },
+        "b": {
+          "$undefined": true
+        },
+        "a": {
+          "$num": "-0"
+        }
+      },
+      "expected": "{\"1\":null,\"2\":null,\"10\":\"1970-01-01T00:00:00.000Z\",\"a\":0}"
+    },
+    {
+      "fn": "stringify",
+      "name": "ordered integer-like keys",
+      "inputText": "{\"b\":1,\"2\":2,\"a\":3,\"1\":4}",
+      "expected": "{\"1\":4,\"2\":2,\"b\":1,\"a\":3}"
+    },
+    {
+      "fn": "stringify",
+      "name": "array-index boundaries and near misses",
+      "inputText": "{\"01\":1,\"0\":2,\"4294967294\":3,\"4294967295\":4,\"-1\":5,\"1.0\":6,\"1e2\":7,\"\":8,\" 1\":9,\"2\":10}",
+      "expected": "{\"0\":2,\"2\":10,\"4294967294\":3,\"01\":1,\"4294967295\":4,\"-1\":5,\"1.0\":6,\"1e2\":7,\"\":8,\" 1\":9}"
+    },
+    {
+      "fn": "stringify",
+      "name": "duplicate plain key",
+      "inputText": "{\"a\":1,\"b\":2,\"a\":3}",
+      "expected": "{\"a\":3,\"b\":2}"
+    },
+    {
+      "fn": "stringify",
+      "name": "duplicate integer-like key",
+      "inputText": "{\"2\":1,\"b\":2,\"2\":3,\"1\":4}",
+      "expected": "{\"1\":4,\"2\":3,\"b\":2}"
+    },
+    {
+      "fn": "stringify",
+      "name": "nested key insertion order",
+      "inputText": "{\"z\":1,\"10\":2,\"2\":3,\"a\":{\"y\":1,\"2\":2,\"1\":3,\"b\":4}}",
+      "expected": "{\"2\":3,\"10\":2,\"z\":1,\"a\":{\"1\":3,\"2\":2,\"y\":1,\"b\":4}}"
+    },
+    {
+      "fn": "stringify",
+      "name": "undefined top level",
+      "input": {
+        "$undefined": true
+      },
+      "returnsUndefined": true
+    },
+    {
+      "fn": "stringify",
+      "name": "object with undefined",
+      "input": {
+        "a": {
+          "$undefined": true
+        },
+        "b": 1
+      },
+      "expected": "{\"b\":1}"
+    },
+    {
+      "fn": "stringify",
+      "name": "array with undefined",
+      "input": [
+        {
+          "$undefined": true
+        },
+        1
+      ],
+      "expected": "[null,1]"
+    },
+    {
+      "fn": "stringify",
+      "name": "nested undefined",
+      "input": {
+        "a": [
+          {
+            "$undefined": true
+          }
+        ],
+        "b": {
+          "c": {
+            "$undefined": true
+          },
+          "d": 1
+        },
+        "e": 2
+      },
+      "expected": "{\"a\":[null],\"b\":{\"d\":1},\"e\":2}"
+    },
+    {
+      "fn": "stringify",
+      "name": "all undefined object",
+      "input": {
+        "a": {
+          "$undefined": true
+        },
+        "b": {
+          "$undefined": true
+        }
+      },
+      "expected": "{}"
+    },
+    {
+      "fn": "stringify",
+      "name": "undefined in array of objects",
+      "input": [
+        {
+          "a": {
+            "$undefined": true
+          },
+          "b": null
+        },
+        [
+          {
+            "$undefined": true
+          },
+          null
+        ]
+      ],
+      "expected": "[{\"b\":null},[null,null]]"
+    },
+    {
+      "fn": "stringify",
+      "name": "plain object shaped like $undefined",
+      "input": {
+        "$object": {
+          "$undefined": true
+        }
+      },
+      "expected": "{\"$undefined\":true}"
+    },
+    {
+      "fn": "stringify",
+      "name": "plain object shaped like $num with string value",
+      "input": {
+        "$object": {
+          "$num": "NaN"
+        }
+      },
+      "expected": "{\"$num\":\"NaN\"}"
+    },
+    {
+      "fn": "stringify",
+      "name": "plain object shaped like $num with number value",
+      "input": {
+        "$object": {
+          "$num": {
+            "$num": "NaN"
+          }
+        }
+      },
+      "expected": "{\"$num\":null}"
+    },
+    {
+      "fn": "stringify",
+      "name": "plain object shaped like $bigint",
+      "input": {
+        "$object": {
+          "$bigint": "1"
+        }
+      },
+      "expected": "{\"$bigint\":\"1\"}"
+    },
+    {
+      "fn": "stringify",
+      "name": "plain object shaped like $date",
+      "input": {
+        "$object": {
+          "$date": "2024-01-01"
+        }
+      },
+      "expected": "{\"$date\":\"2024-01-01\"}"
+    },
+    {
+      "fn": "stringify",
+      "name": "plain object shaped like $map",
+      "input": {
+        "$object": {
+          "$map": []
+        }
+      },
+      "expected": "{\"$map\":[]}"
+    },
+    {
+      "fn": "stringify",
+      "name": "plain object shaped like $undefined in an array",
+      "input": [
+        {
+          "$object": {
+            "$undefined": true
+          }
+        },
+        1
+      ],
+      "expected": "[{\"$undefined\":true},1]"
+    },
+    {
+      "fn": "stringify",
+      "name": "nested plain marker-shaped object",
+      "input": {
+        "a": {
+          "$object": {
+            "$num": "NaN"
+          }
+        },
+        "b": {
+          "$object": {
+            "$bigint": "2"
+          }
+        },
+        "c": 3
+      },
+      "expected": "{\"a\":{\"$num\":\"NaN\"},\"b\":{\"$bigint\":\"2\"},\"c\":3}"
+    },
+    {
+      "fn": "stringify",
+      "name": "plain $object key",
+      "input": {
+        "$object": {
+          "$object": {
+            "a": 1
+          }
+        }
+      },
+      "expected": "{\"$object\":{\"a\":1}}"
+    },
+    {
+      "fn": "stringify",
+      "name": "plain $object key with marker-shaped value",
+      "input": {
+        "$object": {
+          "$object": {
+            "$object": {
+              "$num": "NaN"
+            }
+          }
+        }
+      },
+      "expected": "{\"$object\":{\"$num\":\"NaN\"}}"
+    },
+    {
+      "fn": "stringify",
+      "name": "nested $object objects",
+      "input": {
+        "$object": {
+          "$object": {
+            "$object": {
+              "$object": {
+                "b": 1
+              }
+            }
+          }
+        }
+      },
+      "expected": "{\"$object\":{\"$object\":{\"b\":1}}}"
+    },
+    {
+      "fn": "stringify",
+      "name": "plain $object key with $object value",
+      "input": {
+        "$object": {
+          "$object": {
+            "$object": {
+              "$object": {
+                "$object": {
+                  "$object": {
+                    "b": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "expected": "{\"$object\":{\"$object\":{\"$object\":{\"b\":1}}}}"
+    },
+    {
+      "fn": "stringify",
+      "name": "plain object shaped like $bytes",
+      "input": {
+        "$object": {
+          "$bytes": [
+            1,
+            2
+          ]
+        }
+      },
+      "expected": "{\"$bytes\":[1,2]}"
+    },
+    {
+      "fn": "stringify",
+      "name": "plain object shaped like $undefined with false value",
+      "input": {
+        "$object": {
+          "$undefined": false
+        }
+      },
+      "expected": "{\"$undefined\":false}"
+    },
+    {
+      "fn": "stringify",
+      "name": "plain object shaped like $bigint with true value",
+      "input": {
+        "$object": {
+          "$bigint": true
+        }
+      },
+      "expected": "{\"$bigint\":true}"
+    },
+    {
+      "fn": "stringify",
+      "name": "plain marker-shaped object with integer-like keys",
+      "input": {
+        "1": 4,
+        "2": 3,
+        "$num": 1,
+        "b": 2
+      },
+      "expected": "{\"1\":4,\"2\":3,\"$num\":1,\"b\":2}"
+    },
+    {
+      "fn": "stringify",
+      "name": "object unwrap keeps inner values",
+      "input": {
+        "$object": {
+          "a": {
+            "$num": "NaN"
+          },
+          "$undefined": true,
+          "b": {
+            "$undefined": true
+          }
+        }
+      },
+      "expected": "{\"a\":null,\"$undefined\":true}",
+      "note": "the wrapper is removed and its property values are revived, so a second value level can still be a marker"
+    },
+    {
+      "fn": "stringify",
+      "name": "object unwrap of an undefined value",
+      "input": {
+        "$object": {
+          "a": {
+            "$undefined": true
+          }
+        }
+      },
+      "expected": "{}",
+      "note": "an undefined value inside the unwrapped object is omitted"
+    },
+    {
+      "fn": "stringify",
+      "name": "object unwrap with integer-like inner keys",
+      "input": {
+        "$object": {
+          "1": 4,
+          "2": 2,
+          "b": 1,
+          "a": 3
+        }
+      },
+      "expected": "{\"1\":4,\"2\":2,\"b\":1,\"a\":3}"
+    },
+    {
+      "fn": "stringify",
+      "name": "bigint top level",
+      "input": {
+        "$bigint": "1"
+      },
+      "throws": {
+        "name": "TypeError",
+        "message": "Do not know how to serialize a BigInt"
+      }
+    },
+    {
+      "fn": "stringify",
+      "name": "bigint negative",
+      "input": {
+        "$bigint": "-123456789012345678901234567890"
+      },
+      "throws": {
+        "name": "TypeError",
+        "message": "Do not know how to serialize a BigInt"
+      }
+    },
+    {
+      "fn": "stringify",
+      "name": "bigint in object",
+      "input": {
+        "a": {
+          "$bigint": "1"
+        }
+      },
+      "throws": {
+        "name": "TypeError",
+        "message": "Do not know how to serialize a BigInt"
+      }
+    },
+    {
+      "fn": "stringify",
+      "name": "bigint in array",
+      "input": [
+        {
+          "$bigint": "1"
+        }
+      ],
+      "throws": {
+        "name": "TypeError",
+        "message": "Do not know how to serialize a BigInt"
+      }
+    },
+    {
+      "fn": "stringify",
+      "name": "bigint nested",
+      "input": {
+        "a": {
+          "b": [
+            1,
+            {
+              "$bigint": "2"
+            },
+            3
+          ]
+        }
+      },
+      "throws": {
+        "name": "TypeError",
+        "message": "Do not know how to serialize a BigInt"
+      }
+    },
+    {
+      "fn": "stringify",
+      "name": "bigint marker with a non-numeric value",
+      "input": {
+        "$bigint": "not-a-number"
+      },
+      "throws": {
+        "name": "TypeError",
+        "message": "Do not know how to serialize a BigInt"
+      },
+      "note": "the marker stands for a bigint, so the serialization error does not depend on its digits"
+    },
+    {
+      "fn": "stringify",
+      "name": "bigint inside a map is not visited",
+      "input": {
+        "m": {
+          "$map": [
+            [
+              "a",
+              {
+                "$bigint": "1"
+              }
+            ]
+          ]
+        }
+      },
+      "expected": "{\"m\":{}}"
+    },
+    {
+      "fn": "stringify",
+      "name": "bigint inside a set is not visited",
+      "input": {
+        "s": {
+          "$set": [
+            {
+              "$bigint": "1"
+            }
+          ]
+        }
+      },
+      "expected": "{\"s\":{}}"
+    },
+    {
+      "fn": "stringify",
+      "name": "date 0",
+      "input": {
+        "$date": "1970-01-01T00:00:00.000Z"
+      },
+      "expected": "\"1970-01-01T00:00:00.000Z\""
+    },
+    {
+      "fn": "stringify",
+      "name": "date 1",
+      "input": {
+        "$date": "2024-01-02T03:04:05.678Z"
+      },
+      "expected": "\"2024-01-02T03:04:05.678Z\""
+    },
+    {
+      "fn": "stringify",
+      "name": "date 2",
+      "input": {
+        "$date": "1969-12-31T23:59:59.999Z"
+      },
+      "expected": "\"1969-12-31T23:59:59.999Z\""
+    },
+    {
+      "fn": "stringify",
+      "name": "date 3",
+      "input": {
+        "$date": "+275760-09-13T00:00:00.000Z"
+      },
+      "expected": "\"+275760-09-13T00:00:00.000Z\""
+    },
+    {
+      "fn": "stringify",
+      "name": "date 4",
+      "input": {
+        "$date": "-271821-04-20T00:00:00.000Z"
+      },
+      "expected": "\"-271821-04-20T00:00:00.000Z\""
+    },
+    {
+      "fn": "stringify",
+      "name": "date 5",
+      "input": {
+        "$date": "9999-12-31T23:59:59.999Z"
+      },
+      "expected": "\"9999-12-31T23:59:59.999Z\""
+    },
+    {
+      "fn": "stringify",
+      "name": "date 6",
+      "input": {
+        "$date": "0000-01-01T00:00:00.000Z"
+      },
+      "expected": "\"0000-01-01T00:00:00.000Z\""
+    },
+    {
+      "fn": "stringify",
+      "name": "date 7",
+      "input": {
+        "$date": "+010000-01-01T00:00:00.000Z"
+      },
+      "expected": "\"+010000-01-01T00:00:00.000Z\""
+    },
+    {
+      "fn": "stringify",
+      "name": "date 8",
+      "input": {
+        "$date": "-000001-12-31T23:59:59.999Z"
+      },
+      "expected": "\"-000001-12-31T23:59:59.999Z\""
+    },
+    {
+      "fn": "stringify",
+      "name": "date 9",
+      "input": {
+        "$date": "Invalid"
+      },
+      "expected": "null"
+    },
+    {
+      "fn": "stringify",
+      "name": "dates in object and array",
+      "input": {
+        "d": {
+          "$date": "1970-01-01T00:00:00.000Z"
+        },
+        "list": [
+          {
+            "$date": "Invalid"
+          },
+          {
+            "$date": "1970-01-01T00:00:00.001Z"
+          }
+        ]
+      },
+      "expected": "{\"d\":\"1970-01-01T00:00:00.000Z\",\"list\":[null,\"1970-01-01T00:00:00.001Z\"]}"
+    },
+    {
+      "fn": "stringify",
+      "name": "regexp top level",
+      "input": {
+        "$regexp": {
+          "source": "ab+c",
+          "flags": "gi"
+        }
+      },
+      "expected": "{}"
+    },
+    {
+      "fn": "stringify",
+      "name": "regexp in object and array",
+      "input": {
+        "r": {
+          "$regexp": {
+            "source": "x",
+            "flags": ""
+          }
+        },
+        "list": [
+          {
+            "$regexp": {
+              "source": "a",
+              "flags": "g"
+            }
+          },
+          {
+            "$regexp": {
+              "source": "b",
+              "flags": "i"
+            }
+          }
+        ]
+      },
+      "expected": "{\"r\":{},\"list\":[{},{}]}"
+    },
+    {
+      "fn": "stringify",
+      "name": "map top level",
+      "input": {
+        "$map": [
+          [
+            "a",
+            1
+          ],
+          [
+            2,
+            "b"
+          ]
+        ]
+      },
+      "expected": "{}"
+    },
+    {
+      "fn": "stringify",
+      "name": "set top level",
+      "input": {
+        "$set": [
+          1,
+          "x"
+        ]
+      },
+      "expected": "{}"
+    },
+    {
+      "fn": "stringify",
+      "name": "map and set in object",
+      "input": {
+        "m": {
+          "$map": []
+        },
+        "s": {
+          "$set": []
+        }
+      },
+      "expected": "{\"m\":{},\"s\":{}}"
+    },
+    {
+      "fn": "stringify",
+      "name": "map with object keys",
+      "input": {
+        "$map": [
+          [
+            {
+              "a": 1
+            },
+            "x"
+          ],
+          [
+            [
+              "y"
+            ],
+            2
+          ]
+        ]
+      },
+      "expected": "{}"
+    },
+    {
+      "fn": "stringify",
+      "name": "set with mixed values",
+      "input": {
+        "$set": [
+          1,
+          "x",
+          null,
+          true,
+          [
+            1,
+            2
+          ]
+        ]
+      },
+      "expected": "{}"
+    },
+    {
+      "fn": "stringify",
+      "name": "uint8 top level",
+      "input": {
+        "$bytes": [
+          1,
+          2,
+          255
+        ]
+      },
+      "expected": "{\"0\":1,\"1\":2,\"2\":255}"
+    },
+    {
+      "fn": "stringify",
+      "name": "uint8 empty",
+      "input": {
+        "$bytes": []
+      },
+      "expected": "{}"
+    },
+    {
+      "fn": "stringify",
+      "name": "uint8 in object and array",
+      "input": {
+        "b": {
+          "$bytes": [
+            1,
+            2
+          ]
+        },
+        "list": [
+          {
+            "$bytes": [
+              0,
+              255
+            ]
+          }
+        ]
+      },
+      "expected": "{\"b\":{\"0\":1,\"1\":2},\"list\":[{\"0\":0,\"1\":255}]}"
+    },
+    {
+      "fn": "stringify",
+      "name": "int16 in object",
+      "input": {
+        "b": {
+          "0": -1,
+          "1": 2,
+          "2": 300
+        }
+      },
+      "expected": "{\"b\":{\"0\":-1,\"1\":2,\"2\":300}}"
+    },
+    {
+      "fn": "stringify",
+      "name": "float32 with special values",
+      "input": {
+        "0": 1.5,
+        "1": {
+          "$num": "-0"
+        },
+        "2": {
+          "$num": "NaN"
+        },
+        "3": {
+          "$num": "Infinity"
+        }
+      },
+      "expected": "{\"0\":1.5,\"1\":0,\"2\":null,\"3\":null}"
+    },
+    {
+      "fn": "stringify",
+      "name": "uint8 with several digits",
+      "input": {
+        "$bytes": [
+          0,
+          1,
+          9,
+          10,
+          99,
+          100,
+          200,
+          255
+        ]
+      },
+      "expected": "{\"0\":0,\"1\":1,\"2\":9,\"3\":10,\"4\":99,\"5\":100,\"6\":200,\"7\":255}"
+    },
+    {
+      "fn": "stringify",
+      "name": "buffer marker uses Buffer toJSON",
+      "input": {
+        "$buffer": [
+          1,
+          2,
+          255
+        ]
+      },
+      "expected": "{\"type\":\"Buffer\",\"data\":[1,2,255]}",
+      "note": "Buffer serializes through toJSON as type/data; Uint8Array uses numeric keys"
+    },
+    {
+      "fn": "stringify",
+      "name": "buffer marker empty",
+      "input": {
+        "$buffer": []
+      },
+      "expected": "{\"type\":\"Buffer\",\"data\":[]}"
+    },
+    {
+      "fn": "stringify",
+      "name": "buffer marker nested",
+      "input": {
+        "b": {
+          "$buffer": [
+            1,
+            2
+          ]
+        },
+        "list": [
+          {
+            "$buffer": [
+              3
+            ]
+          }
+        ]
+      },
+      "expected": "{\"b\":{\"type\":\"Buffer\",\"data\":[1,2]},\"list\":[{\"type\":\"Buffer\",\"data\":[3]}]}"
+    },
+    {
+      "fn": "stringify",
+      "name": "empty containers",
+      "input": {
+        "object": {},
+        "array": [],
+        "nested": [
+          [],
+          {},
+          [
+            []
+          ]
+        ]
+      },
+      "expected": "{\"object\":{},\"array\":[],\"nested\":[[],{},[[]]]}"
+    },
+    {
+      "fn": "stringify",
+      "name": "mixed nested structure",
+      "input": {
+        "2": 2,
+        "b": 1,
+        "a": {
+          "2": 2,
+          "10": 10,
+          "z": 1,
+          "list": [
+            1,
+            "two",
+            null,
+            true,
+            {
+              "k": "v"
+            }
+          ]
+        },
+        "arr": [
+          {
+            "1": 0,
+            "y": 1
+          },
+          [
+            {
+              "$undefined": true
+            },
+            {
+              "$num": "NaN"
+            },
+            {
+              "$num": "-0"
+            }
+          ]
+        ]
+      },
+      "expected": "{\"2\":2,\"b\":1,\"a\":{\"2\":2,\"10\":10,\"z\":1,\"list\":[1,\"two\",null,true,{\"k\":\"v\"}]},\"arr\":[{\"1\":0,\"y\":1},[null,null,0]]}"
+    },
+    {
+      "fn": "stringify",
+      "name": "top-level null and booleans",
+      "input": [
+        null,
+        true,
+        false
+      ],
+      "expected": "[null,true,false]"
+    },
+    {
+      "fn": "stringify",
+      "name": "top-level empty string",
+      "input": "",
+      "expected": "\"\""
+    },
+    {
+      "fn": "stringify",
+      "name": "top-level array",
+      "input": [
+        1,
+        2,
+        3
+      ],
+      "expected": "[1,2,3]"
+    },
+    {
+      "fn": "stringify",
+      "name": "top-level empty array",
+      "input": [],
+      "expected": "[]"
+    },
+    {
+      "fn": "stringify",
+      "name": "top-level empty object",
+      "input": {},
+      "expected": "{}"
+    },
+    {
+      "fn": "stringify",
+      "name": "circular self object",
+      "graph": {
+        "root": {
+          "ref": 0
+        },
+        "nodes": [
+          {
+            "object": [
+              [
+                "self",
+                {
+                  "ref": 0
+                }
+              ]
+            ]
+          }
+        ]
+      },
+      "throws": {
+        "name": "TypeError",
+        "message": "Converting circular structure to JSON\n    --> starting at object with constructor 'Object'\n    --- property 'self' closes the circle"
+      }
+    },
+    {
+      "fn": "stringify",
+      "name": "circular two objects",
+      "graph": {
+        "root": {
+          "ref": 0
+        },
+        "nodes": [
+          {
+            "object": [
+              [
+                "b",
+                {
+                  "ref": 1
+                }
+              ]
+            ]
+          },
+          {
+            "object": [
+              [
+                "a",
+                {
+                  "ref": 0
+                }
+              ]
+            ]
+          }
+        ]
+      },
+      "throws": {
+        "name": "TypeError",
+        "message": "Converting circular structure to JSON\n    --> starting at object with constructor 'Object'\n    |     property 'b' -> object with constructor 'Object'\n    --- property 'a' closes the circle"
+      }
+    },
+    {
+      "fn": "stringify",
+      "name": "circular self array",
+      "graph": {
+        "root": {
+          "ref": 0
+        },
+        "nodes": [
+          {
+            "array": [
+              {
+                "ref": 0
+              }
+            ]
+          }
+        ]
+      },
+      "throws": {
+        "name": "TypeError",
+        "message": "Converting circular structure to JSON\n    --> starting at object with constructor 'Array'\n    --- index 0 closes the circle"
+      }
+    },
+    {
+      "fn": "stringify",
+      "name": "circular deep to root",
+      "graph": {
+        "root": {
+          "ref": 0
+        },
+        "nodes": [
+          {
+            "object": [
+              [
+                "a",
+                {
+                  "ref": 1
+                }
+              ]
+            ]
+          },
+          {
+            "object": [
+              [
+                "b",
+                {
+                  "ref": 2
+                }
+              ]
+            ]
+          },
+          {
+            "object": [
+              [
+                "c",
+                {
+                  "ref": 0
+                }
+              ]
+            ]
+          }
+        ]
+      },
+      "throws": {
+        "name": "TypeError",
+        "message": "Converting circular structure to JSON\n    --> starting at object with constructor 'Object'\n    |     property 'a' -> object with constructor 'Object'\n    |     property 'b' -> object with constructor 'Object'\n    --- property 'c' closes the circle"
+      }
+    },
+    {
+      "fn": "stringify",
+      "name": "circular to middle object",
+      "graph": {
+        "root": {
+          "ref": 0
+        },
+        "nodes": [
+          {
+            "object": [
+              [
+                "a",
+                {
+                  "ref": 1
+                }
+              ]
+            ]
+          },
+          {
+            "object": [
+              [
+                "b",
+                {
+                  "ref": 2
+                }
+              ]
+            ]
+          },
+          {
+            "object": [
+              [
+                "c",
+                {
+                  "ref": 3
+                }
+              ]
+            ]
+          },
+          {
+            "object": [
+              [
+                "d",
+                {
+                  "ref": 1
+                }
+              ]
+            ]
+          }
+        ]
+      },
+      "throws": {
+        "name": "TypeError",
+        "message": "Converting circular structure to JSON\n    --> starting at object with constructor 'Object'\n    |     property 'b' -> object with constructor 'Object'\n    |     property 'c' -> object with constructor 'Object'\n    --- property 'd' closes the circle"
+      }
+    },
+    {
+      "fn": "stringify",
+      "name": "circular to later object",
+      "graph": {
+        "root": {
+          "ref": 0
+        },
+        "nodes": [
+          {
+            "object": [
+              [
+                "a",
+                {
+                  "ref": 1
+                }
+              ]
+            ]
+          },
+          {
+            "object": [
+              [
+                "b",
+                {
+                  "ref": 2
+                }
+              ]
+            ]
+          },
+          {
+            "object": [
+              [
+                "c",
+                {
+                  "ref": 3
+                }
+              ]
+            ]
+          },
+          {
+            "object": [
+              [
+                "d",
+                {
+                  "ref": 2
+                }
+              ]
+            ]
+          }
+        ]
+      },
+      "throws": {
+        "name": "TypeError",
+        "message": "Converting circular structure to JSON\n    --> starting at object with constructor 'Object'\n    |     property 'c' -> object with constructor 'Object'\n    --- property 'd' closes the circle"
+      }
+    },
+    {
+      "fn": "stringify",
+      "name": "circular object and array",
+      "graph": {
+        "root": {
+          "ref": 0
+        },
+        "nodes": [
+          {
+            "object": [
+              [
+                "arr",
+                {
+                  "ref": 1
+                }
+              ]
+            ]
+          },
+          {
+            "array": [
+              {
+                "ref": 0
+              }
+            ]
+          }
+        ]
+      },
+      "throws": {
+        "name": "TypeError",
+        "message": "Converting circular structure to JSON\n    --> starting at object with constructor 'Object'\n    |     property 'arr' -> object with constructor 'Array'\n    --- index 0 closes the circle"
+      }
+    },
+    {
+      "fn": "stringify",
+      "name": "circular two arrays",
+      "graph": {
+        "root": {
+          "ref": 0
+        },
+        "nodes": [
+          {
+            "array": [
+              {
+                "ref": 1
+              }
+            ]
+          },
+          {
+            "array": [
+              {
+                "ref": 0
+              }
+            ]
+          }
+        ]
+      },
+      "throws": {
+        "name": "TypeError",
+        "message": "Converting circular structure to JSON\n    --> starting at object with constructor 'Array'\n    |     index 0 -> object with constructor 'Array'\n    --- index 0 closes the circle"
+      }
+    },
+    {
+      "fn": "stringify",
+      "name": "circular numeric object key",
+      "graph": {
+        "root": {
+          "ref": 0
+        },
+        "nodes": [
+          {
+            "object": [
+              [
+                "0",
+                {
+                  "ref": 0
+                }
+              ]
+            ]
+          }
+        ]
+      },
+      "throws": {
+        "name": "TypeError",
+        "message": "Converting circular structure to JSON\n    --> starting at object with constructor 'Object'\n    --- property '0' closes the circle"
+      }
+    },
+    {
+      "fn": "stringify",
+      "name": "circular quoted object key",
+      "graph": {
+        "root": {
+          "ref": 0
+        },
+        "nodes": [
+          {
+            "object": [
+              [
+                "a'b",
+                {
+                  "ref": 0
+                }
+              ]
+            ]
+          }
+        ]
+      },
+      "throws": {
+        "name": "TypeError",
+        "message": "Converting circular structure to JSON\n    --> starting at object with constructor 'Object'\n    --- property 'a'b' closes the circle"
+      }
+    },
+    {
+      "fn": "stringify",
+      "name": "circular nested self",
+      "graph": {
+        "root": {
+          "ref": 0
+        },
+        "nodes": [
+          {
+            "object": [
+              [
+                "a",
+                {
+                  "ref": 1
+                }
+              ]
+            ]
+          },
+          {
+            "object": [
+              [
+                "self",
+                {
+                  "ref": 1
+                }
+              ]
+            ]
+          }
+        ]
+      },
+      "throws": {
+        "name": "TypeError",
+        "message": "Converting circular structure to JSON\n    --> starting at object with constructor 'Object'\n    --- property 'self' closes the circle"
+      }
+    },
+    {
+      "fn": "stringify",
+      "name": "circular array through object",
+      "graph": {
+        "root": {
+          "ref": 0
+        },
+        "nodes": [
+          {
+            "object": [
+              [
+                "a",
+                {
+                  "ref": 1
+                }
+              ]
+            ]
+          },
+          {
+            "array": [
+              {
+                "value": 1
+              },
+              {
+                "value": 2
+              },
+              {
+                "ref": 2
+              }
+            ]
+          },
+          {
+            "object": [
+              [
+                "back",
+                {
+                  "ref": 1
+                }
+              ]
+            ]
+          }
+        ]
+      },
+      "throws": {
+        "name": "TypeError",
+        "message": "Converting circular structure to JSON\n    --> starting at object with constructor 'Array'\n    |     index 2 -> object with constructor 'Object'\n    --- property 'back' closes the circle"
+      }
+    },
+    {
+      "fn": "stringify",
+      "name": "circular object to array",
+      "graph": {
+        "root": {
+          "ref": 0
+        },
+        "nodes": [
+          {
+            "object": [
+              [
+                "arr",
+                {
+                  "ref": 1
+                }
+              ]
+            ]
+          },
+          {
+            "array": [
+              {
+                "ref": 0
+              }
+            ]
+          }
+        ]
+      },
+      "throws": {
+        "name": "TypeError",
+        "message": "Converting circular structure to JSON\n    --> starting at object with constructor 'Object'\n    |     property 'arr' -> object with constructor 'Array'\n    --- index 0 closes the circle"
+      }
+    },
+    {
+      "fn": "stringify",
+      "name": "circular marker-shaped plain object",
+      "graph": {
+        "root": {
+          "ref": 0
+        },
+        "nodes": [
+          {
+            "object": [
+              [
+                "$num",
+                {
+                  "value": "NaN"
+                }
+              ],
+              [
+                "self",
+                {
+                  "ref": 0
+                }
+              ]
+            ]
+          }
+        ]
+      },
+      "throws": {
+        "name": "TypeError",
+        "message": "Converting circular structure to JSON\n    --> starting at object with constructor 'Object'\n    --- property 'self' closes the circle"
+      }
+    },
+    {
+      "fn": "stringify",
+      "name": "circular array nested in object",
+      "graph": {
+        "root": {
+          "ref": 0
+        },
+        "nodes": [
+          {
+            "object": [
+              [
+                "a",
+                {
+                  "ref": 1
+                }
+              ]
+            ]
+          },
+          {
+            "array": [
+              {
+                "ref": 1
+              }
+            ]
+          }
+        ]
+      },
+      "throws": {
+        "name": "TypeError",
+        "message": "Converting circular structure to JSON\n    --> starting at object with constructor 'Array'\n    --- index 0 closes the circle"
+      }
+    },
+    {
+      "fn": "stringify",
+      "name": "circular array at index 2",
+      "graph": {
+        "root": {
+          "ref": 0
+        },
+        "nodes": [
+          {
+            "array": [
+              {
+                "value": 1
+              },
+              {
+                "value": 2
+              },
+              {
+                "ref": 0
+              }
+            ]
+          }
+        ]
+      },
+      "throws": {
+        "name": "TypeError",
+        "message": "Converting circular structure to JSON\n    --> starting at object with constructor 'Array'\n    --- index 2 closes the circle"
+      }
+    },
+    {
+      "fn": "stringify",
+      "name": "circular after integer-like keys",
+      "graph": {
+        "root": {
+          "ref": 0
+        },
+        "nodes": [
+          {
+            "object": [
+              [
+                "2",
+                {
+                  "value": 1
+                }
+              ],
+              [
+                "10",
+                {
+                  "value": 2
+                }
+              ],
+              [
+                "a",
+                {
+                  "value": 3
+                }
+              ],
+              [
+                "self",
+                {
+                  "ref": 0
+                }
+              ]
+            ]
+          }
+        ]
+      },
+      "throws": {
+        "name": "TypeError",
+        "message": "Converting circular structure to JSON\n    --> starting at object with constructor 'Object'\n    --- property 'self' closes the circle"
+      }
+    },
+    {
+      "fn": "stringify",
+      "name": "graph with bigint leaf",
+      "graph": {
+        "root": {
+          "ref": 0
+        },
+        "nodes": [
+          {
+            "object": [
+              [
+                "a",
+                {
+                  "value": {
+                    "$bigint": "1"
+                  }
+                }
+              ]
+            ]
+          }
+        ]
+      },
+      "throws": {
+        "name": "TypeError",
+        "message": "Do not know how to serialize a BigInt"
+      }
+    },
+    {
+      "fn": "stringify",
+      "name": "graph bigint before cycle",
+      "graph": {
+        "root": {
+          "ref": 0
+        },
+        "nodes": [
+          {
+            "object": [
+              [
+                "a",
+                {
+                  "value": {
+                    "$bigint": "1"
+                  }
+                }
+              ],
+              [
+                "b",
+                {
+                  "ref": 1
+                }
+              ]
+            ]
+          },
+          {
+            "object": [
+              [
+                "self",
+                {
+                  "ref": 1
+                }
+              ]
+            ]
+          }
+        ]
+      },
+      "throws": {
+        "name": "TypeError",
+        "message": "Do not know how to serialize a BigInt"
+      }
+    },
+    {
+      "fn": "stringify",
+      "name": "graph with undefined root",
+      "graph": {
+        "root": {
+          "value": {
+            "$undefined": true
+          }
+        },
+        "nodes": []
+      },
+      "returnsUndefined": true
+    },
+    {
+      "fn": "stringify",
+      "name": "graph with a shared reference is not circular",
+      "graph": {
+        "root": {
+          "ref": 0
+        },
+        "nodes": [
+          {
+            "object": [
+              [
+                "a",
+                {
+                  "ref": 1
+                }
+              ],
+              [
+                "b",
+                {
+                  "ref": 1
+                }
+              ],
+              [
+                "list",
+                {
+                  "ref": 2
+                }
+              ]
+            ]
+          },
+          {
+            "object": [
+              [
+                "x",
+                {
+                  "value": 1
+                }
+              ]
+            ]
+          },
+          {
+            "array": [
+              {
+                "ref": 1
+              }
+            ]
+          }
+        ]
+      },
+      "expected": "{\"a\":{\"x\":1},\"b\":{\"x\":1},\"list\":[{\"x\":1}]}"
+    },
+    {
+      "fn": "stringify",
+      "name": "graph with undefined, special numbers and a date",
+      "graph": {
+        "root": {
+          "ref": 0
+        },
+        "nodes": [
+          {
+            "object": [
+              [
+                "a",
+                {
+                  "value": {
+                    "$undefined": true
+                  }
+                }
+              ],
+              [
+                "b",
+                {
+                  "value": {
+                    "$num": "NaN"
+                  }
+                }
+              ],
+              [
+                "c",
+                {
+                  "value": {
+                    "$date": "1970-01-01T00:00:00.000Z"
+                  }
+                }
+              ],
+              [
+                "d",
+                {
+                  "ref": 1
+                }
+              ]
+            ]
+          },
+          {
+            "array": [
+              {
+                "value": 1
+              },
+              {
+                "value": {
+                  "$undefined": true
+                }
+              },
+              {
+                "value": {
+                  "$num": "-0"
+                }
+              },
+              {
+                "value": {
+                  "$num": "Infinity"
+                }
+              },
+              {
+                "value": {
+                  "$utf16": [
+                    120,
+                    55296
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expected": "{\"b\":null,\"c\":\"1970-01-01T00:00:00.000Z\",\"d\":[1,null,0,null,\"x\\ud800\"]}"
+    },
+    {
+      "fn": "stringify",
+      "name": "graph with integer-like keys",
+      "graph": {
+        "root": {
+          "ref": 0
+        },
+        "nodes": [
+          {
+            "object": [
+              [
+                "2",
+                {
+                  "value": 2
+                }
+              ],
+              [
+                "b",
+                {
+                  "value": 1
+                }
+              ],
+              [
+                "a",
+                {
+                  "ref": 1
+                }
+              ]
+            ]
+          },
+          {
+            "object": [
+              [
+                "1",
+                {
+                  "value": 4
+                }
+              ],
+              [
+                "z",
+                {
+                  "value": 3
+                }
+              ]
+            ]
+          }
+        ]
+      },
+      "expected": "{\"2\":2,\"b\":1,\"a\":{\"1\":4,\"z\":3}}"
+    },
+    {
+      "fn": "stringify",
+      "name": "graph with a primitive root",
+      "graph": {
+        "root": {
+          "value": "just a string"
+        },
+        "nodes": []
+      },
+      "expected": "\"just a string\""
+    },
+    {
+      "fn": "json_quote_units",
+      "name": "json_quote_units 0",
+      "units": [],
+      "expected": "\"\""
+    },
+    {
+      "fn": "json_quote_units",
+      "name": "json_quote_units 1",
+      "units": [
+        97,
+        98,
+        99
+      ],
+      "expected": "\"abc\""
+    },
+    {
+      "fn": "json_quote_units",
+      "name": "json_quote_units 2",
+      "units": [
+        34,
+        92
+      ],
+      "expected": "\"\\\"\\\\\""
+    },
+    {
+      "fn": "json_quote_units",
+      "name": "json_quote_units 3",
+      "units": [
+        8,
+        9,
+        10,
+        12,
+        13
+      ],
+      "expected": "\"\\b\\t\\n\\f\\r\""
+    },
+    {
+      "fn": "json_quote_units",
+      "name": "json_quote_units 4",
+      "units": [
+        0,
+        1,
+        31
+      ],
+      "expected": "\"\\u0000\\u0001\\u001f\""
+    },
+    {
+      "fn": "json_quote_units",
+      "name": "json_quote_units 5",
+      "units": [
+        127,
+        128,
+        8232,
+        8233,
+        65279
+      ],
+      "expected": "\"  ﻿\""
+    },
+    {
+      "fn": "json_quote_units",
+      "name": "json_quote_units 6",
+      "units": [
+        55357,
+        56832
+      ],
+      "expected": "\"😀\""
+    },
+    {
+      "fn": "json_quote_units",
+      "name": "json_quote_units 7",
+      "units": [
+        55296
+      ],
+      "expected": "\"\\ud800\""
+    },
+    {
+      "fn": "json_quote_units",
+      "name": "json_quote_units 8",
+      "units": [
+        56320
+      ],
+      "expected": "\"\\udc00\""
+    },
+    {
+      "fn": "json_quote_units",
+      "name": "json_quote_units 9",
+      "units": [
+        97,
+        55296,
+        98,
+        56320
+      ],
+      "expected": "\"a\\ud800b\\udc00\""
+    },
+    {
+      "fn": "json_quote_units",
+      "name": "json_quote_units 10",
+      "units": [
+        55357,
+        56832,
+        55296
+      ],
+      "expected": "\"😀\\ud800\""
+    },
+    {
+      "fn": "json_quote_units",
+      "name": "json_quote_units 11",
+      "units": [
+        20013,
+        25991
+      ],
+      "expected": "\"中文\""
+    }
+  ]
+}

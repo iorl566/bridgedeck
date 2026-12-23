@@ -54,7 +54,7 @@ fn update_and_mcp_install_are_claimed_and_do_not_pretend() {
 #[test]
 fn daemon_without_sub_reports_usage() {
     let error = daemon(&parsed(&["daemon"])).expect_err("缺子命令应报用法");
-    assert!(error.message.contains("daemon start|stop"));
+    assert!(error.message.contains("daemon start [--daemon-idle"));
 }
 
 #[test]

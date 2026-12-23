@@ -1,0 +1,23 @@
+[package]
+name = "bb-jsstr"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+description = "JavaScript string semantics over UTF-16 code units"
+
+[lib]
+name = "bb_jsstr"
+path = "src/lib.rs"
+
+[dependencies]
+# Only used to spell the offending count in `repeat`'s `RangeError`, the same
+# way `String(count)` would in JavaScript.
+ryu-js = "1.0.4"
+
+[dev-dependencies]
+# float_roundtrip keeps recorded arguments such as 1e21 exact when the test
+# reads them back from cases.json.
+serde_json = { version = "1", features = ["float_roundtrip"] }
+
+[workspace]

@@ -264,7 +264,7 @@ pub fn dispatch(state: &DaemonState, method: &str, params: &Value) -> Option<Rpc
         "cancel" => cancel_response(state, params),
         "session.list" => RpcResponse::ok(json!({"sessions": []})),
         "session.stop_all" => RpcResponse::ok(json!({
-            "ok": true, "stopped": 0, "failed": [], "count": 0
+            "ok": true, "stopped": [], "failed": [], "count": 0
         })),
         // `session.start` 已由 `bridge` 转发给扩展（这里不再重复处理）
         "session.request_prepare" => request_response(state.start_journal().prepare(params)),
@@ -285,11 +285,6 @@ pub fn dispatch(state: &DaemonState, method: &str, params: &Value) -> Option<Rpc
         "session.release_control" => control_release_response(state, params),
         "session.control_mode" => control_mode_response(state, params),
         "session.handoff" => control_handoff_response(state, params),
-        // W2.3：队列可观测指标（等待 P50/P95、优先级服务数、背压拒绝数）。
-        "queue.metrics" => {
-            let queues = state.session_queue_metrics();
-            RpcResponse::ok(json!({"count": queues.len(), "queues": queues}))
-        }
         "session.stop" | "session.rebind" | "session.pause" | "session.resume" | "view" => {
             no_session()
         }
@@ -299,10 +294,11 @@ pub fn dispatch(state: &DaemonState, method: &str, params: &Value) -> Option<Rpc
         "pair.redeem" => pair_response(state.pairing().redeem(params, state.port())),
         "pair.renew" => pair_response(state.pairing().renew(params, state.port())),
         "pair.revoke" => RpcResponse::ok(state.pairing().revoke(params)),
-        "local.pair" => pair_response(state.pairing().local_pair(state.port())),
+        "pair.rotate" => pair_response(state.pairing().rotate(state.port())),
+        "local.pair" => pair_response(state.pairing().local_pair(params, state.port())),
         "local.trust" => RpcResponse::ok(state.pairing().set_trust(params)),
-        "audit.list" => list_dir(state, "audit"),
-        "operations.list" => operations_list(state, params),
+        "audit.list" => list_audit(state, params),
+        "operations.list" => list_audit(state, params),
         "operations.get" => operations_get(state, params),
         "transfer.begin" => transfer_response(state.transfer().begin(params)),
         "transfer.chunk" => transfer_response(state.transfer().chunk(params)),
@@ -338,20 +334,40 @@ fn transfer_response(result: Result<Value, crate::transfer::TransferError>) -> R
     }
 }
 
-/// `operations.list`：扫描 `<home>/audit/*.jsonl`（与 Node `listAudit` 同源）。
-fn operations_list(state: &DaemonState, params: &Value) -> RpcResponse {
+/// `audit.list` / `operations.list`：审计行（Node `listAudit`：`{dir,total,entries}`，按 ts 倒序）。
+fn list_audit(state: &DaemonState, params: &Value) -> RpcResponse {
     let entries = read_audit_entries(state);
-    let limit_raw = params.get("limit").and_then(Value::as_u64).unwrap_or(100);
-    let limit = limit_raw.clamp(1, 500) as usize;
-    let since = params.get("since").and_then(Value::as_u64).unwrap_or(0);
+    let limit = match params.get("limit").and_then(Value::as_f64) {
+        Some(value) if value.is_finite() && value > 0.0 => {
+            (value.floor() as i64).clamp(1, 500) as usize
+        }
+        _ => 100,
+    };
+    let since = match params.get("since").and_then(Value::as_f64) {
+        Some(value) if value.is_finite() && value > 0.0 => value,
+        _ => 0.0,
+    };
     let mut rows: Vec<Value> = entries
         .into_iter()
-        .filter(|row| row.get("ts").and_then(Value::as_u64).unwrap_or(0) >= since)
+        .filter(|row| {
+            row.get("ts")
+                .and_then(Value::as_f64)
+                .is_some_and(|ts| ts >= since)
+        })
         .collect();
-    rows.sort_by_key(|row| row.get("ts").and_then(Value::as_u64).unwrap_or(0));
-    rows.reverse();
+    rows.sort_by(|left, right| {
+        let ts = |row: &Value| row.get("ts").and_then(Value::as_f64).unwrap_or(0.0);
+        ts(right)
+            .partial_cmp(&ts(left))
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    let total = rows.len();
     rows.truncate(limit);
-    RpcResponse::ok(json!({"entries": rows, "count": rows.len()}))
+    RpcResponse::ok(json!({
+        "dir": state.home().join("audit").display().to_string(),
+        "total": total,
+        "entries": rows,
+    }))
 }
 
 /// `operations.get`：按 id 在 audit jsonl 里查找单条（与 Node `getOperation` 同源）。

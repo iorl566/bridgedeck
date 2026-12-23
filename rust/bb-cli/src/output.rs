@@ -31,6 +31,25 @@ pub fn emit_page_success(command: &str, body: &Value) {
     println!("{}", success_envelope(command, body));
 }
 
+/// 带子命令的成功信封（无列表分页）：`{ok,result,...,schema,command,subcommand}`。
+pub fn emit_subcommand_success(command: &str, subcommand: &str, body: &Value) {
+    let page = derive_page(body.get("result"));
+    println!(
+        "{}",
+        success_envelope_meta(command, Some(subcommand), body, page)
+    );
+}
+
+/// 带子命令与列表分页的成功信封：`{ok,result,...,schema,command,subcommand,page}`。
+pub fn emit_list_success(command: &str, subcommand: &str, body: &Value, limit: Option<u64>) {
+    let result = body.get("result");
+    let page = derive_list_page(command, subcommand, result, limit);
+    println!(
+        "{}",
+        success_envelope_meta(command, Some(subcommand), body, page)
+    );
+}
+
 /// daemon 业务失败（`/rpc` 返回 `ok:false`）：保留 `error`，补 hint/retry/schema/command。
 pub fn emit_daemon_failure(command: &str, body: &Value) {
     println!("{}", daemon_failure_envelope(command, body));
@@ -150,6 +169,16 @@ fn read_click_recovery(code: &str) -> Option<Recovery> {
 
 /// 成功信封：`ok` → `result` → 其它顶层字段 → `schema` → `command`（→ `page`）。
 fn success_envelope(command: &str, body: &Value) -> String {
+    let page = derive_page(body.get("result"));
+    success_envelope_meta(command, None, body, page)
+}
+
+fn success_envelope_meta(
+    command: &str,
+    subcommand: Option<&str>,
+    body: &Value,
+    page: Option<Value>,
+) -> String {
     let mut object = body.as_object().cloned().unwrap_or_default();
     let mut pairs: Vec<(String, String)> = Vec::new();
     if let Some(ok) = object.remove("ok") {
@@ -164,10 +193,57 @@ fn success_envelope(command: &str, body: &Value) -> String {
     }
     pairs.push(("schema".to_string(), json_string(JSON_SCHEMA_ID)));
     pairs.push(("command".to_string(), json_string(command)));
-    if let Some(page) = derive_page(result.as_ref()) {
+    if let Some(subcommand) = subcommand {
+        pairs.push(("subcommand".to_string(), json_string(subcommand)));
+    }
+    if let Some(page) = page {
         pairs.push(("page".to_string(), json_value(&page)));
     }
     object_text(&pairs)
+}
+
+/// Node `derivePage` 的列表规则子集（session/recipe/audit list）。
+fn derive_list_page(
+    command: &str,
+    subcommand: &str,
+    result: Option<&Value>,
+    limit: Option<u64>,
+) -> Option<Value> {
+    let object = result?.as_object()?;
+    let (items_key, total_key, offset_key) = match (command, subcommand) {
+        ("session", "list") => ("sessions", None, None),
+        ("recipe", "list") => ("recipes", None, None),
+        ("audit", "list") => ("entries", Some("total"), Some("offset")),
+        _ => return None,
+    };
+    let returned = object
+        .get(items_key)
+        .map(|bag| {
+            bag.as_array()
+                .map(|rows| rows.len() as u64)
+                .or_else(|| bag.as_u64())
+        })
+        .unwrap_or(Some(0))?
+        ;
+    let declared = total_key
+        .and_then(|key| object.get(key))
+        .and_then(Value::as_u64);
+    let mut page = Map::new();
+    page.insert("returned".to_string(), json!(returned));
+    page.insert(
+        "total".to_string(),
+        json!(declared.unwrap_or(returned)),
+    );
+    page.insert("totalExact".to_string(), json!(declared.is_some()));
+    page.insert(
+        "hasMore".to_string(),
+        json!(limit.is_some_and(|limit| limit > 0 && returned >= limit)),
+    );
+    if let Some(key) = offset_key {
+        let offset = object.get(key).and_then(Value::as_u64).unwrap_or(0);
+        page.insert("offset".to_string(), json!(offset));
+    }
+    Some(Value::Object(page))
 }
 
 /// daemon 业务失败信封：`ok` → `error` → 其它字段 → `schema` → `command`。

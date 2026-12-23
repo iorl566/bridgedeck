@@ -568,6 +568,7 @@ impl DaemonState {
             "version": DAEMON_VERSION,
             "startedAt": self.started_at,
             "tls": false,
+            "protocol": crate::state::PROTOCOL_VERSION,
             "protocolVersion": crate::state::PROTOCOL_VERSION,
             "features": ["context-v1", "lease-v2", "queue-v1", "run-log-failed"],
         })
@@ -868,7 +869,7 @@ mod tests {
             .iter()
             .cloned()
             .chain(
-                ["protocolVersion", "features"]
+                ["protocol", "protocolVersion", "features"]
                     .iter()
                     .map(|key| key.to_string()),
             )

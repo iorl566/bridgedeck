@@ -94,7 +94,7 @@ pub fn run_with(raw: Vec<OsString>) -> ExitCode {
             .filter(|argument| !argument.starts_with('-'))
             .cloned()
             .collect();
-        print!("{}", help::for_command_tokens(&tokens));
+        print!("{}", help::for_help_tokens(&tokens));
         return ExitCode::SUCCESS;
     }
     if argv
