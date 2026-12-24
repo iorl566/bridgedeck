@@ -64,9 +64,14 @@ pub fn read_manifest_text(url: &str) -> Result<String, String> {
             .map_err(|error| format!("读取清单失败（{path}）：{error}"));
     }
     if url.starts_with("http://") || url.starts_with("https://") {
-        let helper =
-            sibling_helper("bb-remote").ok_or_else(|| "找不到同目录 bb-remote 助手".to_string())?;
+        // 远程助手由 `current_exe` 直接决定：单文件 `bridge` 是自身（`__remote fetch`），旧布局
+        // 是同目录 `bb-remote`。`app lift` 因此能看出这不是原程序。
+        let (helper, prefix) = std::env::current_exe()
+            .ok()
+            .and_then(|exe| remote_helper_from(&exe))
+            .ok_or_else(|| "找不到远程助手（bridge __remote 或同目录 bb-remote）".to_string())?;
         let child = std::process::Command::new(&helper)
+            .args(&prefix)
             .arg("fetch")
             .arg(url)
             .stdin(std::process::Stdio::null())
@@ -85,8 +90,7 @@ pub fn read_manifest_text(url: &str) -> Result<String, String> {
     std::fs::read_to_string(url).map_err(|error| format!("读取清单失败（{url}）：{error}"))
 }
 
-fn sibling_helper(name: &str) -> Option<PathBuf> {
-    let exe = std::env::current_exe().ok()?;
+fn sibling_next_to(exe: &Path, name: &str) -> Option<PathBuf> {
     let dir = exe.parent()?;
     let file = if cfg!(windows) {
         format!("{name}.exe")
@@ -95,6 +99,37 @@ fn sibling_helper(name: &str) -> Option<PathBuf> {
     };
     let path = dir.join(file);
     path.is_file().then_some(path)
+}
+
+/// 单文件 `bridge` / `bb` 的隐藏角色或子命令由自身承担；旧布局才找同目录助手。
+fn self_multicall_stem(stem: &str) -> bool {
+    stem == "bridge" || stem == "bb" || stem.starts_with("bridge")
+}
+
+/// 远程助手：单文件 `bridge` 是自身（`__remote`），旧布局是同级 `bb-remote`。
+fn remote_helper_from(exe: &Path) -> Option<(PathBuf, Vec<String>)> {
+    let stem = exe
+        .file_stem()
+        .and_then(|value| value.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    if self_multicall_stem(&stem) {
+        return Some((exe.to_path_buf(), vec!["__remote".to_string()]));
+    }
+    sibling_next_to(exe, "bb-remote").map(|path| (path, Vec::new()))
+}
+
+/// CLI 入口：单文件 `bridge` 是自身，旧布局是同级 `bb-cli`。
+fn cli_helper_from(exe: &Path) -> Option<PathBuf> {
+    let stem = exe
+        .file_stem()
+        .and_then(|value| value.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    if self_multicall_stem(&stem) {
+        return Some(exe.to_path_buf());
+    }
+    sibling_next_to(exe, "bb-cli")
 }
 
 /// 简单 semver 数值比较（足够判断"是否有新版"）。
@@ -321,9 +356,12 @@ fn fetch_bytes(url: &str) -> Result<Vec<u8>, String> {
         return std::fs::read(path).map_err(|error| format!("读取产物失败（{path}）：{error}"));
     }
     if url.starts_with("http://") || url.starts_with("https://") {
-        let helper =
-            sibling_helper("bb-remote").ok_or_else(|| "找不到同目录 bb-remote 助手".to_string())?;
+        let (helper, prefix) = std::env::current_exe()
+            .ok()
+            .and_then(|exe| remote_helper_from(&exe))
+            .ok_or_else(|| "找不到远程助手（bridge __remote 或同目录 bb-remote）".to_string())?;
         let output = std::process::Command::new(&helper)
+            .args(&prefix)
             .arg("fetch")
             .arg(url)
             .stdin(std::process::Stdio::null())
@@ -385,7 +423,11 @@ fn try_auto_install(
     if !state.session_records().is_empty() {
         return Err("下载期间出现活跃 session，已推迟".to_string());
     }
-    let cli = sibling_helper("bb-cli").ok_or_else(|| "找不到同目录 bb-cli".to_string())?;
+    // 单文件 `bridge` 用自己的 `update install`；旧布局用同目录 `bb-cli`。
+    let cli = std::env::current_exe()
+        .ok()
+        .and_then(|exe| cli_helper_from(&exe))
+        .ok_or_else(|| "找不到 CLI 入口（bridge 或同目录 bb-cli）".to_string())?;
     let child = std::process::Command::new(&cli)
         .args([
             "update",

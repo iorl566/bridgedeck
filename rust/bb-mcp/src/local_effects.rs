@@ -390,38 +390,6 @@ fn brief_plan(server: &Server<'_>, args: &Value) -> Result<LocalPlan, Failure> {
 }
 
 /// 当前可执行文件是否单可执行 multicall（`bridge` / `bb`），或由 `BRIDGE_BIN` 指定。
-fn cli_executable() -> Result<PathBuf, Failure> {
-    if let Some(bin) = env_value("BRIDGE_BIN") {
-        return Ok(PathBuf::from(bin));
-    }
-    let exe = std::env::current_exe().map_err(|error| {
-        Failure::new(
-            "E_UNSUPPORTED_CAPABILITY",
-            format!("无法定位当前可执行文件：{error}"),
-        )
-    })?;
-    let stem = exe
-        .file_stem()
-        .and_then(|value| value.to_str())
-        .unwrap_or("")
-        .to_ascii_lowercase();
-    // 单独构建的 bb-mcp / bb-cli 可执行文件没有 CLI 角色；其余（bridge / bb 及其改名副本）
-    // 视为 multicall 入口。
-    let standalone = ["bb-mcp", "bb_mcp", "bb-cli", "bb_cli"]
-        .iter()
-        .any(|prefix| stem.starts_with(prefix));
-    if !standalone {
-        return Ok(exe);
-    }
-    Err(Failure::new(
-        "E_UNSUPPORTED_CAPABILITY",
-        format!(
-            "本地 CLI 副作用需要从单可执行 bridge 运行 MCP（当前入口：{}）；请用 bridge.exe mcp 或设置 BRIDGE_BIN",
-            exe.display()
-        ),
-    ))
-}
-
 fn parse_cli_json(stdout: &str) -> Option<Value> {
     let trimmed = stdout.trim();
     if trimmed.is_empty() {
@@ -445,7 +413,40 @@ fn parse_cli_json(stdout: &str) -> Option<Value> {
 /// 调本地 CLI 的 JSON 模式：成功返回完整 JSON 信封（与 JS 服务端 `runCliJson` 一致），
 /// 非零退出时从 stdout 的错误信封取 `code`/`message`；失败绝不伪装成成功。
 pub(crate) fn run_cli_json(args: &[String]) -> Result<Value, Failure> {
-    let exe = cli_executable()?;
+    // 入口以 `current_exe` 为准（显式 `BRIDGE_BIN` 是单文件 CLI 的覆盖）：单文件 `bridge` 以自身
+    // 运行 CLI；独立构建的 bb-mcp / bb-cli 没有 CLI 角色。`app lift` 因此能看出这是启动自身。
+    let (exe, explicit) = std::env::current_exe()
+        .map(|exe| match env_value("BRIDGE_BIN") {
+            Some(bin) => (PathBuf::from(bin), true),
+            None => (exe, false),
+        })
+        .map_err(|error| {
+            Failure::new(
+                "E_UNSUPPORTED_CAPABILITY",
+                format!("无法定位当前可执行文件：{error}"),
+            )
+        })?;
+    if !explicit {
+        let stem = exe
+            .file_stem()
+            .and_then(|value| value.to_str())
+            .unwrap_or("")
+            .to_ascii_lowercase();
+        // 单独构建的 bb-mcp / bb-cli 可执行文件没有 CLI 角色；其余（bridge / bb 及其改名副本）
+        // 视为 multicall 入口。
+        let standalone = ["bb-mcp", "bb_mcp", "bb-cli", "bb_cli"]
+            .iter()
+            .any(|prefix| stem.starts_with(prefix));
+        if standalone {
+            return Err(Failure::new(
+                "E_UNSUPPORTED_CAPABILITY",
+                format!(
+                    "本地 CLI 副作用需要从单可执行 bridge 运行 MCP（当前入口：{}）；请用 bridge.exe mcp 或设置 BRIDGE_BIN",
+                    exe.display()
+                ),
+            ));
+        }
+    }
     let output = Command::new(&exe)
         .args(args)
         .arg("--json")

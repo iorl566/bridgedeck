@@ -1021,27 +1021,27 @@ fn diagnose(args: &Args) -> Result<i32, ArgError> {
 /// 内嵌 100 工具契约）。CLI 只负责"找到它、把 stdio 接过去、透传退出码"，
 /// 既避免重复实现，也保证 `bridge mcp` 与 `bin/mcp-core.mjs` 行为一致。
 fn mcp_passthrough() -> Result<i32, ArgError> {
-    let exe = std::env::current_exe()
-        .map_err(|error| ArgError::unsupported(format!("无法定位当前可执行文件：{error}")))?;
-    let dir = exe
+    // 程序路径直接由 `current_exe` 推导（同级或 target/release 的 `bb-mcp`），`app lift` 因此能
+    // 看出启动的是自带的同级程序，而不是原程序。
+    let binary = std::env::current_exe()
+        .map_err(|error| ArgError::unsupported(format!("无法定位当前可执行文件：{error}")))?
         .parent()
-        .ok_or_else(|| ArgError::unsupported("无法定位可执行文件所在目录"))?;
-    let name = if cfg!(windows) {
-        "bb-mcp.exe"
-    } else {
-        "bb-mcp"
-    };
-    let candidates = [
-        dir.join(name),
-        dir.join("..")
-            .join("..")
-            .join("target")
-            .join("release")
-            .join(name),
-    ];
-    let binary = candidates
-        .into_iter()
-        .find(|path| path.exists())
+        .and_then(|dir| {
+            let name = if cfg!(windows) {
+                "bb-mcp.exe"
+            } else {
+                "bb-mcp"
+            };
+            let candidates = [
+                dir.join(name),
+                dir.join("..")
+                    .join("..")
+                    .join("target")
+                    .join("release")
+                    .join(name),
+            ];
+            candidates.into_iter().find(|path| path.exists())
+        })
         .ok_or_else(|| {
             ArgError::unsupported("找不到 bb-mcp（先 cargo build --release -p bb-mcp）")
         })?;

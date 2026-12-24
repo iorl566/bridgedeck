@@ -1,16 +1,16 @@
 //! `exec`：在页面执行脚本，或在本进程的 QuickJS 沙箱里执行。
 //!
 //! 三种执行方式：
-//! - 不带 `--sandbox` / `--sandbox evaluate`：把 `--file/--code` 的内容作为
-//!   `evaluate` 的 expression 发到当前会话页面，结果按 `{result, logs}` 输出
-//!   （`logs` 固定为空）。这是本命令的既有行为。
-//! - `--sandbox quickjs`：用内嵌的 `bb-quickjs` 在本进程运行；`page` / `locator`
-//!   是同步宿主函数，逐次通过 `bb-cli` 的 `rpc::call` 访问 daemon；`console`
-//!   输出写入 `logs`；超时由 QuickJS 中断处理器打断同步死循环。
-//! - `--sandbox vm`：保持委派产品 Node CLI（V8 沙箱、async/await、timers）。
-//!   找不到 Node CLI 时明确报 `E_UNSUPPORTED_CAPABILITY`。
+//! - `--sandbox evaluate`：把 `--file/--code` 的内容作为 `evaluate` 的 expression
+//!   发到当前会话页面，结果按 `{result, logs}` 输出（`logs` 固定为空）。
+//! - 不带 `--sandbox` / `--sandbox quickjs`（以及其它值）：用内嵌的 `bb-quickjs`
+//!   在本进程运行；`page` / `locator` 是同步宿主函数，逐次通过 `bb-cli` 的
+//!   `rpc::call` 访问 daemon；`console` 输出写入 `logs`；超时由 QuickJS 中断
+//!   处理器打断同步死循环。
+//! - `--sandbox vm`：单文件版本不启动 Node/V8，`vm` 别名到内置 QuickJS，并在
+//!   stderr 说明；async/await、timers 与 V8 的差异按 QuickJS 沙箱处理。
 //!
-//! 其它 `--sandbox` 值按 Node CLI 的语义走 QuickJS 沙箱。
+//! 单文件版本不再把脚本委派给 Node CLI，也不读取 `BB_NODE` / `BB_NODE_CLI`。
 //!
 //! 参数行为：
 //! - `--file <path>` / `--code <code>` 二选一，都没有 → `E_ARG_USAGE`（退出码 2）；
@@ -45,12 +45,12 @@ pub fn run(args: &Args) -> Result<i32, ArgError> {
     }
     match args.flags.text("sandbox") {
         Some("evaluate") => run_page_evaluate(args, &source),
-        // 与当前 CLI 默认一致：不带 --sandbox 走 vm（async/await + page 句柄）；
-        // 显式 --sandbox evaluate 保留页面表达式快路径。
-        Some("vm") | None => delegate_to_node(args, "vm"),
-        // `quickjs` and any unknown sandbox value: Node CLI runs everything
-        // that is not `vm` in its QuickJS sandbox, so mirror that here.
-        Some(_) => run_quickjs(args, &source),
+        // `quickjs` 与任何未知值都走内嵌 QuickJS；默认值与 `vm` 同样走它，单文件版本不启动 Node。
+        Some("vm") => {
+            eprintln!("bridge exec: --sandbox vm 已映射到内置 QuickJS（单文件版本不启动 Node/V8）");
+            run_quickjs(args, &source)
+        }
+        None | Some(_) => run_quickjs(args, &source),
     }
 }
 
@@ -274,58 +274,6 @@ fn resolve_path(value: &str) -> PathBuf {
     }
 }
 
-/// 产品 Node CLI 入口：`BB_NODE_CLI` 优先，其次按仓库/安装布局探测。
-fn node_cli() -> Option<PathBuf> {
-    if let Some(value) = std::env::var_os("BB_NODE_CLI") {
-        let path = PathBuf::from(value);
-        return path.is_file().then_some(path);
-    }
-    let exe = std::env::current_exe().ok()?;
-    let dir = exe.parent()?;
-    let candidates = [
-        dir.join("..").join("..").join("cli").join("bridge.mjs"),
-        dir.join("..").join("cli").join("bridge.mjs"),
-        dir.join("cli").join("bridge.mjs"),
-    ];
-    candidates.into_iter().find(|path| path.is_file())
-}
-
-/// `--sandbox vm`：委派产品 Node CLI（V8 沙箱 + `page` 句柄语义）。
-fn delegate_to_node(args: &Args, sandbox: &str) -> Result<i32, ArgError> {
-    let Some(cli) = node_cli() else {
-        return Err(ArgError::unsupported(
-            "exec 需要产品 Node CLI（未找到 cli/bridge.mjs）；可用 BB_NODE_CLI 指定，或显式 --sandbox quickjs",
-        ));
-    };
-    let node = std::env::var("BB_NODE").unwrap_or_else(|_| "node".to_string());
-    let mut command = std::process::Command::new(node);
-    command.arg(cli).arg("exec");
-    if let Some(file) = args.flags.text("file") {
-        command.arg("--file").arg(resolve_path(file));
-    } else if let Some(code) = args.flags.text("code") {
-        command.arg("--code").arg(code);
-    }
-    command.arg("--sandbox").arg(sandbox);
-    for flag in ["timeout", "session", "tab-id", "context", "observation"] {
-        if let Some(value) = args.flags.text(flag) {
-            command.arg(format!("--{flag}")).arg(value);
-        }
-    }
-    if args.json {
-        command.arg("--json");
-    }
-    if args.quiet {
-        command.arg("--quiet");
-    }
-    command.stdin(std::process::Stdio::inherit());
-    let status = command.status().map_err(|error| {
-        ArgError::new(format!(
-            "启动 Node CLI 失败（{error}）；可设置 BB_NODE 指向 node 可执行文件"
-        ))
-    })?;
-    Ok(status.code().unwrap_or(1))
-}
-
 #[cfg(test)]
 mod tests {
     use crate::args;
@@ -462,43 +410,22 @@ mod tests {
     }
 
     #[test]
-    fn vm_sandbox_delegates_to_node_cli() {
-        // 需要真实 node 才能验证委派；没有就跳过（不假装通过）。
-        if std::process::Command::new("node")
-            .arg("--version")
-            .stdout(std::process::Stdio::null())
-            .status()
-            .map(|status| !status.success())
-            .unwrap_or(true)
-        {
-            eprintln!("跳过：本机没有 node");
-            return;
-        }
-        let dir = std::env::temp_dir().join(format!(
-            "bb-exec-delegate-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|value| value.as_nanos())
-                .unwrap_or(0)
-        ));
-        std::fs::create_dir_all(&dir).expect("dir");
-        let fake_cli = dir.join("bridge.mjs");
-        // 记录参数，验证透传（--sandbox/--code 至少被传下去）。
-        let record = dir.join("argv.txt");
-        let script = format!(
-            "import {{ writeFileSync }} from 'node:fs';\nwriteFileSync({}, process.argv.slice(2).join(' '));\nconsole.log(JSON.stringify({{ok:true,result:{{result:42,logs:[]}}}}));\nprocess.exit(0);\n",
-            serde_json::to_string(&record.display().to_string()).expect("path")
-        );
-        std::fs::write(&fake_cli, script).expect("fake cli");
-        std::env::set_var("BB_NODE_CLI", &fake_cli);
-        let parsed = parse(&["exec", "--code", "1+1", "--sandbox", "vm", "--json"]);
-        let code = super::run(&parsed).expect("delegation");
-        std::env::remove_var("BB_NODE_CLI");
-        assert_eq!(code, 0);
-        let argv = std::fs::read_to_string(&record).expect("argv");
-        assert!(argv.contains("--sandbox vm"), "{argv}");
-        assert!(argv.contains("--code 1+1"), "{argv}");
-        let _ = std::fs::remove_dir_all(&dir);
+    fn vm_sandbox_is_aliased_to_builtin_quickjs() {
+        // 单文件版本不启动 Node：显式 `--sandbox vm` 与内置 QuickJS 一样在本进程执行。
+        let parsed = parse(&[
+            "exec",
+            "--sandbox",
+            "vm",
+            "--code",
+            "return 40 + 2;",
+            "--quiet",
+        ]);
+        assert_eq!(super::run(&parsed).expect("quickjs alias"), 0);
+    }
+
+    #[test]
+    fn default_sandbox_runs_in_builtin_quickjs() {
+        let parsed = parse(&["exec", "--code", "return 1 + 1;", "--quiet"]);
+        assert_eq!(super::run(&parsed).expect("native quickjs"), 0);
     }
 }

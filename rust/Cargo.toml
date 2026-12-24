@@ -10,6 +10,7 @@ members = [
   "bb-remote",
   "bb-trace",
   "bridge",
+  "bridge-rs",
 ]
 exclude = ["app", "target"]
 

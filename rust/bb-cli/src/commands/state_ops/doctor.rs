@@ -2,7 +2,7 @@
 //!
 //! 输出形状与检查集按 `bridge doctor`：`{ok, result:{checks:[{status,name,detail}], home, daemonJson, log[, daemon]}}`；
 //! `status` 三档 ok/warn/fail，`fail` 只用于硬失败（HOME 不可写 / daemon 不可达或 token 不通）。
-//! 单文件版本没有 Node 运行时：`node` 检查如实报告系统 Node（若存在）或“未安装（内置运行时）”，不参与硬失败。
+//! 单文件版本不依赖 Node：`node` 检查只报告内置运行时就绪，不探测也不启动系统 Node，不参与硬失败。
 
 use std::path::{Path, PathBuf};
 
@@ -32,34 +32,12 @@ fn format_bytes(bytes: u64) -> String {
     format!("{:.1} MB", bytes as f64 / (1024.0 * 1024.0))
 }
 
-/// Node 运行时版本：系统有 `node` 时如实报告；单文件产品不依赖它，未安装也不扣分。
-fn node_version() -> String {
-    let mut candidates: Vec<PathBuf> = Vec::new();
-    if let Ok(exe) = std::env::current_exe() {
-        if let Some(dir) = exe.parent() {
-            candidates.push(dir.join(if cfg!(windows) { "node.exe" } else { "node" }));
-        }
-    }
-    candidates.push(PathBuf::from(if cfg!(windows) {
-        "node.exe"
-    } else {
-        "node"
-    }));
-    for candidate in candidates {
-        if let Ok(output) = std::process::Command::new(&candidate)
-            .arg("--version")
-            .output()
-        {
-            let text = String::from_utf8_lossy(&output.stdout).trim().to_string();
-            if output.status.success() && !text.is_empty() {
-                return text;
-            }
-        }
-    }
-    "未安装（内置运行时，不需要 Node）".to_string()
+/// Node 运行时：单文件版本内置运行时，不探测也不启动系统 Node；该检查只用于说明这一点。
+fn node_runtime() -> String {
+    "内置运行时（不依赖 Node；不探测系统 Node）".to_string()
 }
 
-/// 仓库根（用于读取 package.json 与扩展 manifest）；安装形态缺失时按 cwd/可执行文件祖先探测。
+/// 仓库根（用于读取 package.json 与扩展 manifest）；只按 cwd 与可执行文件祖先探测，不读取构建机路径。
 fn repo_root() -> Option<PathBuf> {
     let mut candidates: Vec<PathBuf> = Vec::new();
     if let Ok(cwd) = std::env::current_dir() {
@@ -73,11 +51,6 @@ fn repo_root() -> Option<PathBuf> {
             current = dir.parent().map(Path::to_path_buf);
         }
     }
-    candidates.push(
-        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("..")
-            .join(".."),
-    );
     candidates
         .into_iter()
         .find(|dir| dir.join("package.json").is_file() && dir.join("extension").is_dir())
@@ -114,7 +87,7 @@ pub(crate) fn run(args: &Args, home: &Path) -> Result<i32, ArgError> {
     let mut checks: Vec<Value> = Vec::new();
     let mut hard_ok = true;
 
-    add(&mut checks, "ok", "node", node_version());
+    add(&mut checks, "ok", "node", node_runtime());
 
     // 1) HOME 可写。
     match std::fs::create_dir_all(home) {
@@ -709,8 +682,9 @@ mod tests {
     }
 
     #[test]
-    fn node_check_never_fails() {
-        let detail = node_version();
-        assert!(!detail.is_empty());
+    fn node_check_reports_the_builtin_runtime_without_probing() {
+        let detail = node_runtime();
+        assert!(detail.contains("内置运行时"), "{detail}");
+        assert!(detail.contains("不探测"), "{detail}");
     }
 }

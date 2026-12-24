@@ -98,24 +98,22 @@ pub fn ensure_daemon(home: &Path) -> Result<(), String> {
 /// spawn daemon 并等到 `daemon.json` 可读（≤3s）。
 /// multicall `bb`/`bridge` 存在时用自身隐藏角色，否则退回同目录 `bb-daemon`。
 fn spawn_and_wait(home: &Path) -> Result<(), String> {
-    let (daemon, role_prefix) = daemon_launch()
+    let mut command = daemon_command()
         .ok_or_else(|| "找不到 daemon 入口（bb multicall 或同目录 bb-daemon）".to_string())?;
-    let mut args = role_prefix;
-    args.push("--port".to_string());
     // 尊重 BB_PORT（宿主/验收指定端口）；未指定时由系统分配空闲端口。
     let port = std::env::var("BB_PORT")
         .ok()
         .and_then(|value| value.trim().parse::<u16>().ok())
         .filter(|value| *value > 0)
         .unwrap_or(0);
-    args.push(port.to_string());
-    args.push("--foreground".to_string());
-    let extra_env = [
-        ("BB_HOME_RS", home.as_os_str().to_os_string()),
-        ("BB_DAEMON_DETACHED", std::ffi::OsString::from("1")),
-    ];
+    command
+        .arg("--port")
+        .arg(port.to_string())
+        .arg("--foreground")
+        .env("BB_HOME_RS", home)
+        .env("BB_DAEMON_DETACHED", "1");
     // Windows 用显式句柄继承列表，避免 daemon 继承 CLI 的 stdout/stderr 管道。
-    crate::win_spawn::spawn_detached(&daemon, &args, &extra_env)?;
+    crate::win_spawn::spawn_detached(&mut command)?;
     // detach：不 wait 子进程（daemon 自己会写 daemon.json 并长驻）。
     let deadline = Instant::now() + AUTO_START_DEADLINE;
     loop {
@@ -132,28 +130,34 @@ fn spawn_and_wait(home: &Path) -> Result<(), String> {
     }
 }
 
-/// daemon 入口：multicall `bb` 用自身 + `daemon` 角色词；独立构建用同目录 `bb-daemon`。
-fn daemon_launch() -> Option<(std::path::PathBuf, Vec<String>)> {
+/// daemon 入口：multicall `bb`/`bridge` 用自身 + 隐藏角色词；独立构建退回同目录 `bb-daemon`。
+fn daemon_command() -> Option<std::process::Command> {
     let exe = std::env::current_exe().ok()?;
     let stem = exe
         .file_stem()
         .and_then(|value| value.to_str())
         .unwrap_or_default();
     if stem == "bb" {
-        return Some((exe, vec!["daemon".to_string()]));
+        let mut command = std::process::Command::new(exe);
+        command.arg("daemon");
+        return Some(command);
     }
     if stem == "bridge" {
         // 单文件发布：隐藏 daemon 角色（`bridge __daemon ...`）。
-        return Some((exe, vec!["__daemon".to_string()]));
+        let mut command = std::process::Command::new(exe);
+        command.arg("__daemon");
+        return Some(command);
     }
-    let dir = exe.parent()?;
     let name = if cfg!(windows) {
         "bb-daemon.exe"
     } else {
         "bb-daemon"
     };
-    let candidate = dir.join(name);
-    candidate.is_file().then(|| (candidate, Vec::new()))
+    let sibling = std::env::current_exe().ok()?.parent()?.join(name);
+    if !sibling.is_file() {
+        return None;
+    }
+    Some(std::process::Command::new(sibling))
 }
 
 #[cfg(test)]
@@ -172,14 +176,16 @@ mod tests {
     }
 
     #[test]
-    fn daemon_launch_prefers_multicall_then_sibling() {
+    fn daemon_command_prefers_multicall_then_sibling() {
         // cargo 构建后 target/<profile>/ 下应有 bb-daemon；没有时如实跳过。
         // 测试进程名是测试二进制（非 bb），因此走同目录 bb-daemon 分支。
-        let Some((path, prefix)) = daemon_launch() else {
+        let Some(command) = daemon_command() else {
             eprintln!("跳过：同目录没有 bb-daemon 二进制");
             return;
         };
-        assert!(path.is_file(), "{path:?}");
-        assert!(prefix.is_empty(), "独立二进制不应带角色词：{prefix:?}");
+        let program = command.get_program();
+        assert!(std::path::Path::new(program).is_file(), "{program:?}");
+        let args: Vec<_> = command.get_args().collect();
+        assert!(args.is_empty(), "独立二进制不应带角色词：{args:?}");
     }
 }

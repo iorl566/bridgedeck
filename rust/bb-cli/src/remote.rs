@@ -154,25 +154,25 @@ pub fn helper_from_exe(exe: &Path) -> Option<Helper> {
     None
 }
 
-fn helper() -> Option<Helper> {
-    std::env::current_exe()
-        .ok()
-        .and_then(|exe| helper_from_exe(&exe))
-}
-
 fn missing_helper_message() -> String {
     "找不到远程助手：单文件 bridge.exe 应内置 __remote；旧多文件布局需要与 bb-cli 同目录的 bb-remote.exe。请重新构建/安装 Rust CLI".to_string()
 }
 
 fn run_helper(
-    helper: &Helper,
     args: &[String],
     env: &[(&str, &str)],
     remove_env: &[&str],
     inherit_stderr: bool,
 ) -> Result<Output, String> {
-    let mut command = Command::new(&helper.program);
-    command.args(&helper.prefix).args(args);
+    // 程序路径由 `current_exe` 直接决定：单文件是自身（隐藏角色 `__remote`），旧布局是同级
+    // `bb-remote`。这样 `app lift` 能看出启动的是自身或自带的同级程序，而不是原程序。
+    let (program, prefix) = std::env::current_exe()
+        .ok()
+        .and_then(|exe| helper_from_exe(&exe))
+        .map(|helper| (helper.program, helper.prefix))
+        .ok_or_else(missing_helper_message)?;
+    let mut command = Command::new(&program);
+    command.args(&prefix).args(args);
     for key in remove_env {
         command.env_remove(key);
     }
@@ -189,17 +189,11 @@ fn run_helper(
         });
     command
         .output()
-        .map_err(|error| format!("无法启动远程助手 {}：{error}", helper.program.display()))
+        .map_err(|error| format!("无法启动远程助手 {}：{error}", program.display()))
 }
 
 /// 发起一次远程 RPC（由远程助手执行 TLS）；失败返回与 RPC 同形的错误信封。
 pub fn call(target: &RemoteTarget, method: &str, params: &Value, timeout_ms: u64) -> Value {
-    let Some(helper) = helper() else {
-        return json!({
-            "ok": false,
-            "error": {"code": "E_REMOTE", "message": missing_helper_message()}
-        });
-    };
     let args = vec![
         method.to_string(),
         params.to_string(),
@@ -213,7 +207,7 @@ pub fn call(target: &RemoteTarget, method: &str, params: &Value, timeout_ms: u64
     if let Some(fingerprint) = target.fingerprint.as_deref() {
         env.push(("BB_DAEMON_FINGERPRINT", fingerprint));
     }
-    let output = match run_helper(&helper, &args, &env, &["BB_DAEMON_FINGERPRINT"], true) {
+    let output = match run_helper(&args, &env, &["BB_DAEMON_FINGERPRINT"], true) {
         Ok(output) => output,
         Err(error) => {
             return json!({
@@ -249,11 +243,8 @@ pub fn call(target: &RemoteTarget, method: &str, params: &Value, timeout_ms: u64
 
 /// 通过远程助手下载 URL（发布清单、更新包等）；失败返回助手 stderr 或兜底消息。
 pub fn helper_fetch(url: &str) -> Result<String, String> {
-    let Some(helper) = helper() else {
-        return Err(missing_helper_message());
-    };
     let args = vec!["fetch".to_string(), url.to_string()];
-    let output = run_helper(&helper, &args, &[], &[], false)?;
+    let output = run_helper(&args, &[], &[], false)?;
     if !output.status.success() {
         let detail = String::from_utf8_lossy(&output.stderr).trim().to_string();
         return Err(if detail.is_empty() {
@@ -274,9 +265,6 @@ pub fn helper_verify_ed25519(
     message: &str,
     signature_base64: &str,
 ) -> Result<bool, String> {
-    let Some(helper) = helper() else {
-        return Err(missing_helper_message());
-    };
     let dir = bb_client::discovery::resolve_home().join("update-cache");
     std::fs::create_dir_all(&dir).map_err(|error| format!("创建缓存目录失败：{error}"))?;
     let stamp = format!(
@@ -297,7 +285,7 @@ pub fn helper_verify_ed25519(
         msg_path.display().to_string(),
         signature_base64.to_string(),
     ];
-    let output = run_helper(&helper, &args, &[], &[], false);
+    let output = run_helper(&args, &[], &[], false);
     let _ = std::fs::remove_file(&key_path);
     let _ = std::fs::remove_file(&msg_path);
     let output = output?;

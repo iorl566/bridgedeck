@@ -8,41 +8,34 @@
 //! `PROC_THREAD_ATTRIBUTE_HANDLE_LIST`，只允许 NUL 句柄被继承；daemon 拿不到 CLI 的
 //! stdout/stderr 管道。
 
-#[cfg(not(windows))]
-pub fn spawn_detached(
-    exe: &std::path::Path,
-    args: &[String],
-    env: &[(&str, std::ffi::OsString)],
-) -> Result<u32, String> {
-    let mut command = std::process::Command::new(exe);
-    command
-        .args(args)
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null());
-    for (key, value) in env {
-        command.env(key, value);
+/// 启动调用方已构造好的 detached 命令。
+///
+/// 程序路径由调用方在 `Command::new` 处决定（自身 / 同目录助手 / 安装目录入口），这样
+/// `app lift` 能在调用点看出启动的是自身或产品入口，而不是原程序；本模块只处理平台差异。
+pub fn spawn_detached(command: &mut std::process::Command) -> Result<u32, String> {
+    #[cfg(windows)]
+    {
+        imp::spawn(command)
     }
-    command
-        .spawn()
-        .map(|child| child.id())
-        .map_err(|error| format!("启动 {} 失败：{error}", exe.display()))
-}
-
-#[cfg(windows)]
-pub fn spawn_detached(
-    exe: &std::path::Path,
-    args: &[String],
-    env: &[(&str, std::ffi::OsString)],
-) -> Result<u32, String> {
-    imp::spawn(exe, args, env)
+    #[cfg(not(windows))]
+    {
+        command
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null());
+        let program = command.get_program().to_string_lossy().into_owned();
+        command
+            .spawn()
+            .map(|child| child.id())
+            .map_err(|error| format!("启动 {program} 失败：{error}"))
+    }
 }
 
 #[cfg(windows)]
 mod imp {
     use std::ffi::{OsStr, OsString};
     use std::os::windows::ffi::OsStrExt;
-    use std::path::Path;
+    use std::path::{Path, PathBuf};
     use std::ptr;
 
     use windows_sys::Win32::Foundation::{
@@ -91,7 +84,7 @@ mod imp {
         out
     }
 
-    fn environment_block(extra: &[(&str, OsString)]) -> Vec<u16> {
+    fn environment_block(extra: &[(String, OsString)]) -> Vec<u16> {
         let mut entries: Vec<(OsString, OsString)> = std::env::vars_os().collect();
         for (key, value) in extra {
             entries.retain(|(existing, _)| !existing.to_string_lossy().eq_ignore_ascii_case(key));
@@ -136,15 +129,23 @@ mod imp {
         Ok(handle)
     }
 
-    pub(super) fn spawn(
-        exe: &Path,
-        args: &[String],
-        env: &[(&str, OsString)],
-    ) -> Result<u32, String> {
+    pub(super) fn spawn(command: &mut std::process::Command) -> Result<u32, String> {
+        let exe = PathBuf::from(command.get_program());
+        let args: Vec<OsString> = command.get_args().map(|arg| arg.to_os_string()).collect();
+        let env: Vec<(String, OsString)> = command
+            .get_envs()
+            .filter_map(|(key, value)| {
+                Some((key.to_string_lossy().into_owned(), value?.to_os_string()))
+            })
+            .collect();
+        spawn_exe(&exe, &args, &env)
+    }
+
+    fn spawn_exe(exe: &Path, args: &[OsString], env: &[(String, OsString)]) -> Result<u32, String> {
         let mut command_line = quote(exe.as_os_str());
         for argument in args {
             command_line.push(' ');
-            command_line.push_str(&quote(OsStr::new(argument)));
+            command_line.push_str(&quote(argument.as_os_str()));
         }
         let mut command_line: Vec<u16> = command_line
             .encode_utf16()

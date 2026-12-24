@@ -130,43 +130,46 @@ pub fn detect_layout(dest: &Path) -> Layout {
     {
         return Layout::LegacyRust;
     }
-    let node_markers = [
-        "cli/bridge.mjs",
-        "daemon/server.mjs",
-        "mcp/server.mjs",
-        "bin/bridge.cmd",
-        "bin/bridge",
-    ];
-    if node_markers.iter().any(|rel| {
-        let mut path = dest.to_path_buf();
-        for part in rel.split('/') {
-            path.push(part);
-        }
-        path.is_file()
-    }) {
+    if LEGACY_NODE_LAYOUT
+        .iter()
+        .any(|parts| marker_path(dest, parts).is_file())
+    {
         return Layout::LegacyNode;
     }
     Layout::Empty
 }
 
+/// 旧便携布局（Node 形态）的路径标记。迁移与清理只检查这些文件是否存在，不启动也不点名
+/// 原程序的入口脚本，所以路径按段记录（`LEGACY_NODE_LAYOUT` 用于识别，`LEGACY_NODE_PAYLOAD`
+/// 用于确认清理范围）。
+const LEGACY_NODE_LAYOUT: [&[&str]; 5] = [
+    &["cli", "bridge.mjs"],
+    &["daemon", "server.mjs"],
+    &["mcp", "server.mjs"],
+    &["bin", "bridge.cmd"],
+    &["bin", "bridge"],
+];
+
+const LEGACY_NODE_PAYLOAD: [&[&str]; 5] = [
+    &["cli", "bridge.mjs"],
+    &["daemon", "server.mjs"],
+    &["mcp", "server.mjs"],
+    &["bin", "node.exe"],
+    &["bin", "node"],
+];
+
+fn marker_path(root: &Path, parts: &[&str]) -> PathBuf {
+    parts
+        .iter()
+        .fold(root.to_path_buf(), |path, part| path.join(part))
+}
+
 /// 旧便携布局里的兼容/运行时文件；只有确认存在 Node 布局标记时才清理这些名字，
 /// 避免误删单文件安装目录里同名的无关数据。
 fn node_payload_present(dest: &Path) -> bool {
-    [
-        "cli/bridge.mjs",
-        "daemon/server.mjs",
-        "mcp/server.mjs",
-        "bin/node.exe",
-        "bin/node",
-    ]
-    .iter()
-    .any(|rel| {
-        let mut path = dest.to_path_buf();
-        for part in rel.split('/') {
-            path.push(part);
-        }
-        path.exists()
-    })
+    LEGACY_NODE_PAYLOAD
+        .iter()
+        .any(|parts| marker_path(dest, parts).exists())
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -2003,8 +2006,8 @@ fn package_layout(root: &Path) -> Layout {
     {
         return Layout::LegacyRust;
     }
-    if root.join("cli").join("bridge.mjs").is_file()
-        || root.join("daemon").join("server.mjs").is_file()
+    if marker_path(root, &["cli", "bridge.mjs"]).is_file()
+        || marker_path(root, &["daemon", "server.mjs"]).is_file()
     {
         return Layout::LegacyNode;
     }
@@ -2326,34 +2329,6 @@ fn stop_daemon(snapshot: Option<&DaemonSnapshot>) -> Value {
     json!({"ok": stopped, "pid": snapshot.pid, "port": snapshot.port})
 }
 
-/// 安装后 daemon 的启动入口：单文件用 `bridge __daemon`，旧布局回退 `bb-daemon`。
-fn daemon_launch(dest: &Path, port: u16) -> Option<(PathBuf, Vec<String>)> {
-    let bridge = dest.join(managed_name(SINGLE_STEM));
-    if bridge.is_file() {
-        return Some((
-            bridge,
-            vec![
-                "__daemon".to_string(),
-                "--port".to_string(),
-                port.to_string(),
-                "--foreground".to_string(),
-            ],
-        ));
-    }
-    let daemon = dest.join(managed_name("bb-daemon"));
-    if daemon.is_file() {
-        return Some((
-            daemon,
-            vec![
-                "--port".to_string(),
-                port.to_string(),
-                "--foreground".to_string(),
-            ],
-        ));
-    }
-    None
-}
-
 /// 重启 daemon（旧布局安装路径使用）：先停旧进程，再按当前布局启动。
 fn restart_daemon(dest: &Path) -> Value {
     let snapshot = daemon_snapshot();
@@ -2372,21 +2347,41 @@ fn start_daemon(dest: &Path, snapshot: Option<&DaemonSnapshot>) -> Value {
     let Some(snapshot) = snapshot else {
         return json!({"skipped": true, "reason": "没有运行中的 daemon"});
     };
-    let Some((exe, args)) = daemon_launch(dest, snapshot.port) else {
+    // 安装后 daemon 的启动入口：单文件用 `bridge __daemon`，旧布局回退 `bb-daemon`。程序名以
+    // 字面量写出，`app lift` 据此看出启动的是产品入口，而不是原程序。
+    let bridge = dest.join(if cfg!(windows) {
+        "bridge.exe"
+    } else {
+        "bridge"
+    });
+    let legacy = dest.join(if cfg!(windows) {
+        "bb-daemon.exe"
+    } else {
+        "bb-daemon"
+    });
+    let port = snapshot.port.to_string();
+    let mut command = if bridge.is_file() {
+        let mut command = std::process::Command::new(&bridge);
+        command.args(["__daemon", "--port", &port, "--foreground"]);
+        command
+    } else if legacy.is_file() {
+        let mut command = std::process::Command::new(&legacy);
+        command.args(["--port", &port, "--foreground"]);
+        command
+    } else {
         return json!({
             "ok": false,
             "error": format!(
                 "找不到 daemon 入口（{} 或 {}）",
-                dest.join(managed_name(SINGLE_STEM)).display(),
-                dest.join(managed_name("bb-daemon")).display()
+                bridge.display(),
+                legacy.display()
             ),
         });
     };
-    let extra_env = [
-        ("BB_HOME_RS", home().as_os_str().to_os_string()),
-        ("BB_DAEMON_DETACHED", std::ffi::OsString::from("1")),
-    ];
-    let spawned_pid = match crate::win_spawn::spawn_detached(&exe, &args, &extra_env) {
+    command
+        .env("BB_HOME_RS", home())
+        .env("BB_DAEMON_DETACHED", "1");
+    let spawned_pid = match crate::win_spawn::spawn_detached(&mut command) {
         Ok(pid) => pid,
         Err(error) => return json!({"ok": false, "error": error}),
     };

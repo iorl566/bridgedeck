@@ -1,10 +1,14 @@
+//! Routes argv to a command: the parser only picks the command, and the unit glue gets every
+//! remaining argument exactly as typed, so the CLI keeps its own parsing and error text.
+
 use std::ffi::OsString;
 
-use clap::{Arg, ArgAction, Command, value_parser};
+use clap::{Arg, Command, value_parser};
 
 /// The command `units::dispatch` gets when argv names no subcommand.
 pub const ROOT: &str = "bridge";
 
+/// Every argument after the command, hyphens included; the glue passes it on unchanged.
 fn rest() -> Arg {
     Arg::new("args")
         .num_args(0..)
@@ -13,493 +17,156 @@ fn rest() -> Arg {
         .value_parser(value_parser!(OsString))
 }
 
-/// Routes argv to a command. Anything this parser rejects runs the original, so it never
-/// has to match every way the original accepts its arguments.
+/// Routes argv to a command. The parser reads nothing but the command name; a command it does
+/// not know stays with the root command and is answered by the CLI.
 pub fn command() -> Command {
     Command::new(ROOT)
         .disable_help_flag(true)
         .disable_version_flag(true)
         .disable_help_subcommand(true)
         .args_conflicts_with_subcommands(true)
-        .arg(Arg::new("help").long("help").action(ArgAction::Count))
-        .arg(Arg::new("json").long("json").action(ArgAction::Count))
-        .arg(Arg::new("quiet").long("quiet").action(ArgAction::Count))
-        .arg(Arg::new("short-h").short('h').action(ArgAction::Count))
-        .arg(Arg::new("short-v").short('v').action(ArgAction::Count))
-        .arg(Arg::new("version").long("version").action(ArgAction::Count))
         .arg(rest())
         .subcommand(
             Command::new("actionable")
                 .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
+                .arg(rest()),
         )
-        .subcommand(
-            Command::new("agent")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("audit")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("back")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("blur")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("browsers")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("cancel")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("click")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
+        .subcommand(Command::new("agent").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("audit").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("back").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("blur").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("browsers").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("cancel").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("click").disable_help_flag(true).arg(rest()))
         .subcommand(
             Command::new("click-backend")
                 .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
+                .arg(rest()),
         )
-        .subcommand(
-            Command::new("console")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
+        .subcommand(Command::new("console").disable_help_flag(true).arg(rest()))
         .subcommand(
             Command::new("cooperate")
                 .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
+                .arg(rest()),
         )
-        .subcommand(
-            Command::new("daemon")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("debug")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("diagnose")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("dialog")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("doctor")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("download")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("drag")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("emulate")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("evaluate")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("exec")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("extract")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("fill")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("focus")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("forward")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("get-html")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("hover")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
+        .subcommand(Command::new("daemon").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("debug").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("diagnose").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("dialog").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("doctor").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("download").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("drag").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("emulate").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("evaluate").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("exec").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("extract").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("fill").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("focus").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("forward").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("get-html").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("hover").disable_help_flag(true).arg(rest()))
         .subcommand(
             Command::new("install-skill")
                 .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
+                .arg(rest()),
         )
-        .subcommand(
-            Command::new("ledger")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("logs")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("longshot")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("mcp")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
+        .subcommand(Command::new("ledger").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("logs").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("longshot").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("mcp").disable_help_flag(true).arg(rest()))
         .subcommand(
             Command::new("mcp-install")
                 .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
+                .arg(rest()),
         )
-        .subcommand(
-            Command::new("navigate")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
+        .subcommand(Command::new("navigate").disable_help_flag(true).arg(rest()))
         .subcommand(
             Command::new("navigate-back")
                 .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
+                .arg(rest()),
         )
         .subcommand(
             Command::new("navigate-forward")
                 .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
+                .arg(rest()),
         )
-        .subcommand(
-            Command::new("network")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("observe")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("open")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
+        .subcommand(Command::new("network").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("observe").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("open").disable_help_flag(true).arg(rest()))
         .subcommand(
             Command::new("operation")
                 .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
+                .arg(rest()),
         )
-        .subcommand(
-            Command::new("pair")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("pdf")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("plan")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("press")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("read")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("recipe")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("record")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("refs")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("reload")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("replay")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
+        .subcommand(Command::new("pair").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("pdf").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("plan").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("press").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("read").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("recipe").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("record").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("refs").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("reload").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("replay").disable_help_flag(true).arg(rest()))
         .subcommand(
             Command::new("request-help")
                 .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
+                .arg(rest()),
         )
-        .subcommand(
-            Command::new("schema")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
+        .subcommand(Command::new("schema").disable_help_flag(true).arg(rest()))
         .subcommand(
             Command::new("screenshot")
                 .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
+                .arg(rest()),
         )
         .subcommand(
             Command::new("scroll-to")
                 .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
+                .arg(rest()),
         )
-        .subcommand(
-            Command::new("select")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("session")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("settings")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("snapshot")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("status")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("step")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("sync")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("tab")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("trace")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("ui")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("update")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("upload")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("version")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("video")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("view")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
+        .subcommand(Command::new("select").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("session").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("settings").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("snapshot").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("status").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("step").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("sync").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("tab").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("trace").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("ui").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("update").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("upload").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("version").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("video").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("view").disable_help_flag(true).arg(rest()))
         .subcommand(
             Command::new("visual-click")
                 .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
+                .arg(rest()),
         )
         .subcommand(
             Command::new("visual-drag")
                 .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
+                .arg(rest()),
         )
         .subcommand(
             Command::new("visual-gesture")
                 .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
+                .arg(rest()),
         )
-        .subcommand(
-            Command::new("visuals")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
+        .subcommand(Command::new("visuals").disable_help_flag(true).arg(rest()))
         .subcommand(
             Command::new("wait-for-element")
                 .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
+                .arg(rest()),
         )
         .subcommand(
             Command::new("wait-for-navigation")
                 .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
+                .arg(rest()),
         )
-        .subcommand(
-            Command::new("wait-ms")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("webmcp")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("wheel")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
-        .subcommand(
-            Command::new("window")
-                .disable_help_flag(true)
-                .arg(Arg::new("help").long("help").action(ArgAction::Count))
-                .arg(rest())
-        )
+        .subcommand(Command::new("wait-ms").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("webmcp").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("wheel").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("window").disable_help_flag(true).arg(rest()))
 }
