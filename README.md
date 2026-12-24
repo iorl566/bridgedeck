@@ -111,7 +111,7 @@ irm https://raw.githubusercontent.com/iorl566/bridgedeck/main/install-online.ps1
 
 ### 方案 B2：macOS / Linux
 
-0.5.3 起 macOS / Linux 也提供 Rust 单文件包：`BridgeDeck-exe-0.5.3-linux-x64.tar.gz`、`BridgeDeck-exe-0.5.3-linux-arm64.tar.gz`、`BridgeDeck-exe-0.5.3-darwin-arm64.tar.gz`、`BridgeDeck-exe-0.5.3-darwin-x64.tar.gz`（包内仅 `bridge`，不需要 Node）。Linux x64 与 macOS arm64 已完成 unit / lift / gate 实测；Linux arm64 与 macOS x64 为构建产物，尚未做完整运行时实测。更早版本或未覆盖架构仍可使用 0.5.0 的 Node 便携包；`install-online.sh` 会优先选择最新 Rust 单文件包，找不到时回退 CLI 便携包。一行安装：
+0.5.3 起 macOS / Linux 也提供 Rust 单文件包：`BridgeDeck-exe-0.5.3-linux-x64.tar.gz`、`BridgeDeck-exe-0.5.3-linux-arm64.tar.gz`、`BridgeDeck-exe-0.5.3-darwin-arm64.tar.gz`、`BridgeDeck-exe-0.5.3-darwin-x64.tar.gz`（包内仅 `bridge`，不需要 Node）。0.5.2 代码基线在 Linux x64 与 macOS arm64 完成 unit / lift / gate 实测；0.5.3 发布包在 Linux x64/arm64 与 macOS x64 已通过安装/CLI/MCP 冒烟，macOS arm64 的 0.5.3 运行时验证待 runner；Linux arm64/macOS x64 的 lift/gate 未在 0.5.3 重跑。更早版本或未覆盖架构仍可使用 0.5.0 的 Node 便携包；`install-online.sh` 会优先选择最新 Rust 单文件包，找不到时回退 CLI 便携包。一行安装：
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/iorl566/bridgedeck/main/install-online.sh | sh
