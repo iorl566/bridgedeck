@@ -239,7 +239,7 @@ mod tests {
         let cwd = Path::new("D:\\work");
         assert_eq!(
             resolve_path(cwd, "trace/../out"),
-            PathBuf::from("D:\\work\\out")
+            Path::new("D:\\work").join("out")
         );
         assert_eq!(resolve_path(cwd, "D:/x/./y"), PathBuf::from("D:\\x\\y"));
     }

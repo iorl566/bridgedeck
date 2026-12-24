@@ -319,7 +319,7 @@ mod tests {
         assert_eq!(resolved.source, HomeSource::Default);
         assert_eq!(
             resolved.home,
-            PathBuf::from("C:\\repo").join(DEFAULT_HOME_RELATIVE)
+            PathBuf::from("C:/repo").join(DEFAULT_HOME_RELATIVE)
         );
         assert!(resolved.note.contains("只认 BB_HOME_RS"));
     }

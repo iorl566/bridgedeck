@@ -173,9 +173,12 @@ pub fn safe_name(raw: &str) -> Result<String, TransferError> {
             "transfer 需要合法文件名（不能包含路径）".to_string(),
         ));
     }
-    if trimmed
-        .chars()
-        .any(|ch| ch.is_control() || matches!(ch, '<' | '>' | ':' | '"' | '|' | '?' | '*'))
+    // A backslash is a path separator only on Windows, but transfer names cross platforms;
+    // reject it everywhere so a name accepted here cannot become a path elsewhere.
+    if trimmed.contains('\\')
+        || trimmed
+            .chars()
+            .any(|ch| ch.is_control() || matches!(ch, '<' | '>' | ':' | '"' | '|' | '?' | '*'))
     {
         return Err(TransferError::BadArg("文件名包含非法字符".to_string()));
     }

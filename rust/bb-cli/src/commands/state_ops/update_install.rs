@@ -2222,6 +2222,7 @@ fn set_executable(path: &Path) -> std::io::Result<()> {
         let mut permissions = std::fs::metadata(path)?.permissions();
         permissions.set_mode(0o755);
         std::fs::set_permissions(path, permissions)?;
+        Ok(())
     }
     #[cfg(not(unix))]
     {
