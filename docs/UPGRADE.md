@@ -4,16 +4,16 @@ BridgeDeck 由三部分组成，升级方式不同：
 
 | 组件 | 升级方式 |
 | --- | --- |
-| 浏览器扩展 | 走 Edge 商店自动更新；也可在 `edge://extensions` 点“更新”或重启浏览器 |
-| 本机 daemon | 随 CLI 包一起升级（便携包/安装器内置），升级后重启 daemon |
-| CLI | 手动升级：替换便携包或运行安装器 |
+| 浏览器扩展 | 走 Edge 商店自动更新；也可在 `edge://extensions` 点“更新”或重启浏览器；发布页同时提供 `BridgeDeck-extension-<version>.zip` |
+| 本机 daemon | 随 CLI 一起升级（单文件 `bridge.exe`，或便携包/安装器内置），升级后重启 daemon |
+| CLI | 手动升级：0.5.1 起 Windows 为 exe-only（替换 `bridge.exe`）；macOS / Linux 继续使用 0.5.0 便携包 |
 
 ## 1. 检查版本
 
 ```powershell
 bridge --version                 # CLI 版本
 bridge status --json             # daemon 版本 + extVersion
-bridge doctor                    # 看 version-skew 一行
+bridge doctor                    # 看 version-skew 与 install-layout
 ```
 
 Popup 底部也会显示 `CLI x / Ext y / 协议 vN`。**扩展与 CLI/daemon 不一致时，以较旧的一方为准升级**，并重启 daemon。
@@ -21,14 +21,30 @@ Popup 底部也会显示 `CLI x / Ext y / 协议 vN`。**扩展与 CLI/daemon �
 ## 2. 升级扩展
 
 - 正常情况：Edge 商店会自动更新，通常几小时到一天内生效；
-- 想立即更新：打开 `edge://extensions`，开启“开发人员模式”，点“更新”，或重启 Edge；
+- 想立即更新：打开 `edge://extensions`，开启“开发人员模式”，点“更新”，或重启 Edge；商店尚未更新时，可下载 Release 的 `BridgeDeck-extension-<version>.zip` 解压后加载；
+- DSH 插件：下载同版本 `BridgeDeck-dsh-plugin-<version>.zip`，重启对应 profile；
 - 确认：`bridge browsers --json` 里的 `extVersion` 应为目标版本。
 
-## 3. 升级 CLI / daemon（Windows，0.4.6 → 0.5.0 单文件）
+## 3. 升级 CLI / daemon（Windows 单文件，0.5.0 → 0.5.1）
 
-0.5.0 起 CLI / daemon / MCP / 远程助手合并为一个 `bridge.exe`。从 0.4.6 升级使用迁移包 `BridgeDeck-migration-0.5.0-win32-x64.zip`：
+0.5.1 只发布 exe-only 包 `BridgeDeck-exe-0.5.1-win32-x64.zip`（包内仅 `bridge.exe`）；扩展与插件以同版本单独附件发布：`BridgeDeck-extension-0.5.1.zip`、`BridgeDeck-dsh-plugin-0.5.1.zip`。0.5.1 不提供 Setup 安装器、CLI 便携包与迁移包。
 
-1. 从 GitHub Release 下载迁移包与 `release.json`；
+1. 下载 `BridgeDeck-exe-0.5.1-win32-x64.zip`，解压得到 `bridge.exe`（可用 Release 的 `release.json` / `SHA256SUMS` 校验下载文件）；
+2. 停止旧 daemon：`bridge daemon stop`；
+3. 用新的 `bridge.exe` 覆盖安装目录（默认 `%LOCALAPPDATA%\BridgeDeck`）中的同名文件；
+4. 启动新 daemon：`bridge daemon start`；
+5. 验证：`bridge --version` 应输出 `0.5.1`；`bridge doctor` 的 `install-layout` 应为单文件；扩展 / 插件更新到 0.5.1 后，`bridge browsers --json` 的 `extVersion` 应为 `0.5.1`。
+
+- 也可以重新运行在线安装脚本（`irm https://raw.githubusercontent.com/iorl566/bridgedeck/main/install-online.ps1 | iex`）：它会优先安装最新 Release 的 exe-only 包，生成 `bin\bridge.cmd`；已有 `.bridge-install.json` 时同步版本记录（新安装不创建该文件）。
+- 如果升级前通过 `update migrate` 写有 `.bridge-install.json`，手动覆盖 `bridge.exe` 后 `bridge doctor` 可能仍显示记录版本 v0.5.0；重新运行 `install-online.ps1` 会同步为当前版本（也可删除该记录文件，doctor 会直接显示当前 exe 版本）。
+- 回退：`bridge daemon stop` → 用 0.5.0 的 `bridge.exe` 覆盖回去 → `bridge daemon start` → `bridge --version` 核对 `0.5.0`；扩展与插件同时回退到 0.5.0 Release 的对应附件，避免三者版本错配。若之前有 `update migrate` 备份，也可 `bridge update rollback <备份目录>` 后重启 daemon。
+- 0.5.0 安装的扩展 / 插件与应用数据（`BB_HOME`，默认 `~/.browser-bridge`）在替换 `bridge.exe` 时保持不变。
+
+## 4. 升级 CLI / daemon（Windows，0.4.6 及更早 → 0.5.0 单文件）
+
+0.4.6 及更早的多文件或便携布局仍以 0.5.0 迁移包 `BridgeDeck-migration-0.5.0-win32-x64.zip` 为升级入口；0.5.1 不重新发布迁移包。
+
+1. 从 [0.5.0 Release](https://github.com/iorl566/bridgedeck/releases/tag/v0.5.0) 下载迁移包与 `release.json`；
 2. 在旧安装目录（默认 `%LOCALAPPDATA%\BridgeDeck`）执行：
 
    ```powershell
@@ -45,6 +61,8 @@ Popup 底部也会显示 `CLI x / Ext y / 协议 vN`。**扩展与 CLI/daemon �
    bridge mcp-install        # 把 MCP 客户端入口改写为 bridge.exe mcp
    ```
 
+4. 完成 0.5.0 单文件布局后，再按第 3 节替换为 0.5.1 的 `bridge.exe`。
+
 也可以直接用新的 `bridge.exe` 迁移旧目录：
 
 ```powershell
@@ -55,19 +73,28 @@ bridge.exe update migrate --dest <旧安装目录> --apply    # 执行
 - 旧文件备份在 `.rollback/<时间戳>/`，保留最近 3 份；`BB_HOME`（`~/.browser-bridge`）与浏览器配置不变；
 - 回滚：`bridge update rollback <备份目录>`；用升级前备份回滚会恢复 0.4.6 的旧文件，备份条目之外的 `bridge.exe` 与 `.bridge-install.json` 需手动移除；
 - `update latest --check` 只报告版本，`--apply` 不会安装；安装请用 `update stage` + `update apply`、`update install --from` 或 `update migrate`；
-- 新安装：解压迁移包后直接运行 `bridge.exe`，或运行后续版本提供的 `BridgeDeckSetup-<version>.exe` 覆盖安装。
+- 新安装：解压 0.5.1 的 exe-only 包后直接运行 `bridge.exe`，或运行 `install-online.ps1`；旧布局先按 0.5.0 迁移包升级。
 
-## 4. 升级 CLI（安装器版本）
+## 5. macOS / Linux（当前使用 0.5.0 便携包）
 
-若发布页提供 `BridgeDeckSetup-<version>.exe`，运行它覆盖安装，然后：
+0.5.1 只发布 Windows exe-only 包，不包含 macOS / Linux 制品；macOS / Linux 继续使用 0.5.0 的 `BridgeDeck-cli-0.5.0-<系统>-<架构>.tar.gz`（或 0.5.0 Release 提供的 `.pkg`）。
+
+- 一行安装：`curl -fsSL https://raw.githubusercontent.com/iorl566/bridgedeck/main/install-online.sh | sh`。脚本会跳过不含对应平台 CLI 包的 Release（例如 0.5.1），选择最新包含该包的 Release（当前为 0.5.0），并在输出里打印所选版本；
+- 手动安装：从 [0.5.0 Release](https://github.com/iorl566/bridgedeck/releases/tag/v0.5.0) 下载 `BridgeDeck-cli-0.5.0-<系统>-<架构>.tar.gz`，解压后执行 `sh install.sh --add-to-path`；
+- 固定版本：`curl -fsSL https://raw.githubusercontent.com/iorl566/bridgedeck/main/install-online.sh | BRIDGEDECK_VERSION=0.5.0 sh`。
+
+## 6. 升级 CLI（安装器版本）
+
+若发布页提供 `BridgeDeckSetup-<version>.exe`（0.5.1 exe-only 发布不提供），运行它覆盖安装，然后：
 
 ```powershell
 bridge daemon restart
 ```
 
-## 5. 版本兼容规则
+## 7. 版本兼容规则
 
 - **协议**：0.4.5 起 `protocolCurrent` = `minCompatible` = **2.0**（`protocol/manifest.json`）；1.9 及更旧的扩展会在握手阶段被直接拒绝，1.9 只保留在兼容矩阵中。升级顺序：先升级 CLI/daemon，再升级扩展。
+- 0.5.1 的 `bridge.exe` 与同版本扩展 / 插件一起发布；升级或回退时建议三者保持同一版本。
 - 扩展与 CLI/daemon **不要求同时发布**，但建议在 `bridge doctor` 出现 `version-skew` 警告时尽快升级旧的一方；
 - 协议版本（`protocol`）不一致时，`bridge status` / popup 会直接提示，按提示升级对应组件；
 - 发布页的 `release.json` 与 `SHA256SUMS` 用于校验下载包完整性。

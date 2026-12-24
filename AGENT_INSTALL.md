@@ -29,7 +29,7 @@ node --version                 # 需要 20+，推荐 24
 
 - 系统：Windows 10+、macOS 12+ 或主流 Linux（x64/arm64）。
 - 浏览器：Microsoft Edge 或 Chrome（Chromium 111+）。
-- 没有 Node.js 时先装 Node（`winget install OpenJS.NodeJS.LTS`），再继续。
+- 0.5.1 的 Windows 单文件 `bridge.exe` 不需要 Node.js；从源码或 0.5.0 便携包安装、以及开发脚本仍需要 Node 20+（推荐 24）。
 
 **不要假设盘符。** 安装目录一律用环境变量推导，例如 `$env:LOCALAPPDATA\BridgeDeck`、`$env:TEMP\...`，不要写死 `D:\` 之类的路径。
 
@@ -38,17 +38,12 @@ node --version                 # 需要 20+，推荐 24
 ### 方式 A：下载发布包（推荐）
 
 ```powershell
-$api = 'https://api.github.com/repos/iorl566/bridgedeck/releases/latest'
-$rel = Invoke-RestMethod $api
-$asset = $rel.assets | Where-Object { $_.name -like 'BridgeDeck-cli-*-win32-x64.zip' } | Select-Object -First 1
-$work = Join-Path $env:TEMP ('bridgedeck-install-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
-New-Item -ItemType Directory -Path $work -Force | Out-Null
-Invoke-WebRequest $asset.browser_download_url -OutFile (Join-Path $work 'bundle.zip')
-Expand-Archive (Join-Path $work 'bundle.zip') -DestinationPath $work -Force
-& (Join-Path $work 'install.ps1') -Dest (Join-Path $env:LOCALAPPDATA 'BridgeDeck') -AddToPath -Force
+irm https://raw.githubusercontent.com/iorl566/bridgedeck/main/install-online.ps1 | iex
 ```
 
-macOS / Linux 用一行脚本：
+脚本优先使用最新 Release 的 exe-only 包（0.5.1 起为 `BridgeDeck-exe-<version>-win32-x64.zip`，只含 `bridge.exe`），安装到 `%LOCALAPPDATA%\BridgeDeck\bridge.exe` 并生成 `bin\bridge.cmd`；旧 Release 没有 exe-only 包时回退到 CLI 便携包。需要自定义目录或写入 PATH 时下载后运行 `.\install-online.ps1 -Dest D:\Apps\BridgeDeck -AddToPath`，或直接解压 exe 包并手动替换 `bridge.exe`（见 [升级文档](docs/UPGRADE.md)）。
+
+macOS / Linux 用一行脚本（会自动选择仍提供平台 CLI 包的 Release，当前为 0.5.0）：
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/iorl566/bridgedeck/main/install-online.sh | sh
@@ -72,7 +67,7 @@ $bridge = Join-Path $env:LOCALAPPDATA 'BridgeDeck\bin\bridge.cmd'
 & $bridge status
 ```
 
-`doctor` 会检查 Node、daemon、扩展连接与端口占用。首次运行时 daemon 会自动拉起。
+`doctor` 会检查 daemon、扩展连接与端口占用（0.5.1 的 `node` 检查只报告内置运行时，不探测系统 Node）。首次运行时 daemon 会自动拉起。
 
 ## 2. 安装浏览器扩展
 

@@ -2195,24 +2195,25 @@ try {
 
   await check('20s4. bridge exec 受限脚本', async () => {
     const script = path.join(outDir, 'exec-script.mjs');
+    // 0.5.1 起 exec 默认走内置 QuickJS（同步 page/locator 宿主）；不再委派 Node/V8 的 async 沙箱。
     writeFileSync(script, [
-      "const observed = await page.observe({ maxNodes: 5 });",
-      "await page.waitFor('#submit-btn', { timeout: 2000 });",
+      "const observed = page.observe({ maxNodes: 5 });",
+      "page.locator('#submit-btn').waitFor({ timeout: 2000 });",
       "const button = page.locator('#submit-btn');",
-      "await button.click();",
-      "const text = await page.evaluate(\"document.getElementById('out').textContent\");",
-      // locator 读取面（vm 沙箱）：textContent / getAttribute / count
-      "const label = await page.locator('#out').textContent();",
-      "const attr = await page.locator('#out').getAttribute('id');",
-      "const buttons = await page.locator('button').count();",
+      "button.click();",
+      "const text = page.evaluate(\"document.getElementById('out').textContent\");",
+      // locator 读取面（QuickJS 同步宿主）：textContent / getAttribute / count
+      "const label = page.locator('#out').textContent();",
+      "const attr = page.locator('#out').getAttribute('id');",
+      "const buttons = page.locator('button').count();",
       "console.log('exec-ok', observed.title);",
       "return { title: observed.title, text: text.value, label, attr, buttons };",
     ].join('\n'));
     const body = expectOk(await cliJson(['exec', '--file', script, '--session', sessionId]), 'exec script');
     assert(body.result && String(body.result.text || '').includes('clicked'), 'exec 结果不对：' + JSON.stringify(body.result));
-    assert(String(body.result.label || '').includes('clicked'), 'vm locator.textContent 不对：' + JSON.stringify(body.result.label));
-    assert(body.result.attr === 'out', 'vm locator.getAttribute 不对：' + JSON.stringify(body.result.attr));
-    assert(Number(body.result.buttons) >= 1, 'vm locator.count 不对：' + JSON.stringify(body.result.buttons));
+    assert(String(body.result.label || '').includes('clicked'), 'locator.textContent 不对：' + JSON.stringify(body.result.label));
+    assert(body.result.attr === 'out', 'locator.getAttribute 不对：' + JSON.stringify(body.result.attr));
+    assert(Number(body.result.buttons) >= 1, 'locator.count 不对：' + JSON.stringify(body.result.buttons));
     assert(Array.isArray(body.logs) && body.logs.some((item) => /exec-ok/.test(item.text)), 'exec 没有捕获 console：' + JSON.stringify(body.logs));
     return 'exec result=' + body.result.text + ' buttons=' + body.result.buttons;
   });

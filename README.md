@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://microsoftedge.microsoft.com/addons/detail/ieflpefpmlmmlfgmpfakaglhgmcbcnig"><img src="https://img.shields.io/badge/version-0.5.0-2f6fed" alt="version" />
+  <a href="https://microsoftedge.microsoft.com/addons/detail/ieflpefpmlmmlfgmpfakaglhgmcbcnig"><img src="https://img.shields.io/badge/version-0.5.1-2f6fed" alt="version" />
   <img src="https://img.shields.io/badge/Edge%20%E5%8A%A0%E8%BD%BD%E9%A1%B9-%E5%AE%89%E8%A3%85%E6%89%A9%E5%B1%95-2f6fed" alt="Edge 加载项" /></a>
   <a href="https://github.com/iorl566/bridgedeck/releases/latest"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-Windows%20%E5%AE%89%E8%A3%85%E5%8C%85-0b1220" alt="下载" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-64748b" alt="MIT" /></a>
@@ -24,7 +24,7 @@
   <a href="#第一个任务">第一个任务</a> ·
   <a href="#浏览器控制与隐私">隐私</a> ·
   <a href="#文档导航">文档</a> ·
-  <a href="docs/releases/0.5.0.md">更新日志</a>
+  <a href="docs/releases/0.5.1.md">更新日志</a>
 </p>
 
 **BridgeDeck 把你的 AI Agent 连接到 Chrome 或 Microsoft Edge，直接使用你已有的登录状态。** 交给它读取、点击、填表或排查问题；任务在独立的 **Agent Window** 中运行，需要时由你接手。已有标签页需要显式借用，任务结束后归还。默认只连接本机 daemon，不经过云端。
@@ -101,17 +101,23 @@ BridgeDeck 由三部分组成：**浏览器扩展 + 本机 daemon + CLI**。扩�
 irm https://raw.githubusercontent.com/iorl566/bridgedeck/main/install-online.ps1 | iex
 ```
 
-脚本会查询最新发布包、安装到 `%LOCALAPPDATA%\BridgeDeck`、生成 `bridge` 命令并自检；需要自定义目录时：
+脚本查询最新 Release：0.5.1 起优先使用 exe-only 包 `BridgeDeck-exe-0.5.1-win32-x64.zip`（仅含 `bridge.exe`），安装到 `%LOCALAPPDATA%\BridgeDeck\bridge.exe` 并生成 `bin\bridge.cmd`，无需 Node；旧 Release 没有 exe-only 包时回退到 CLI 便携包 / CLI bundle。需要自定义目录时：
 
 ```powershell
 .\install-online.ps1 -Dest D:\Apps\BridgeDeck -AddToPath
 ```
 
-也可以从 [Releases](https://github.com/iorl566/bridgedeck/releases/latest) 手动下载 `BridgeDeck-migration-0.5.0-win32-x64.zip`（单文件 `bridge.exe` 与扩展/技能迁移包）。安装器目前是自签名，Windows 会显示"未知发布者"；发布流水线支持 EV 签名，证书配置见 [Windows 签名](docs/windows-signing.md)。
+也可以从 [Releases](https://github.com/iorl566/bridgedeck/releases/latest) 手动下载 `BridgeDeck-exe-0.5.1-win32-x64.zip`（仅 `bridge.exe`）；0.4.6 及更早的旧布局仍用 0.5.0 迁移包 `BridgeDeck-migration-0.5.0-win32-x64.zip`（见 [升级文档](docs/UPGRADE.md)）。0.5.1 的同版本扩展与插件在同一次 Release：`BridgeDeck-extension-0.5.1.zip`、`BridgeDeck-dsh-plugin-0.5.1.zip`。Windows 可能对未签名的 `bridge.exe` 显示“未知发布者”；发布流水线支持代码签名，证书配置见 [Windows 签名](docs/windows-signing.md)。
 
 ### 方案 B2：macOS / Linux
 
-从 [Releases](https://github.com/iorl566/bridgedeck/releases/latest) 下载对应架构的包：
+0.5.1 只发布 Windows exe-only 包，macOS / Linux 继续使用 0.5.0 的便携包。一行安装会自动选择最新包含对应平台 CLI 包的 Release（当前为 0.5.0）并打印所选版本：
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/iorl566/bridgedeck/main/install-online.sh | sh
+```
+
+也可以从 [0.5.0 Release](https://github.com/iorl566/bridgedeck/releases/tag/v0.5.0) 下载对应架构的包：
 
 ```sh
 # macOS（Apple Silicon / Intel）与 Linux（x64 / arm64）
@@ -121,7 +127,7 @@ sh install.sh --add-to-path
 bridge status
 ```
 
-macOS 也可以安装签名并公证的 `.pkg`（由发布流水线生成）：双击安装后运行 `bridge status`。`.pkg` 装到 `/usr/local/lib/bridgedeck`，更新时需要 `sudo bridge update install ...`；不想用 sudo 就用上面的 `tar.gz` + `install.sh` 装到用户目录。
+macOS 也可以安装签名并公证的 `.pkg`（0.5.0 Release 若提供；由发布流水线生成）：双击安装后运行 `bridge status`。`.pkg` 装到 `/usr/local/lib/bridgedeck`，更新时需要 `sudo bridge update install ...`；不想用 sudo 就用上面的 `tar.gz` + `install.sh` 装到用户目录。
 
 未公证的 `tar.gz` 首次运行可能被 Gatekeeper 拦截，可在“系统设置 → 隐私与安全性”里允许，或改用 `.pkg`。
 
@@ -265,6 +271,19 @@ BridgeDeck 没有必须使用的云服务，也不收集产品遥测。扩展不
 
 CLI、daemon、扩展、DSH 插件应保持同一版本使用新功能。
 
+### 0.5.0 → 0.5.1（Windows 单文件）
+
+0.5.1 只发布 `BridgeDeck-exe-0.5.1-win32-x64.zip`（包内仅 `bridge.exe`）：
+
+1. `bridge daemon stop`
+2. 用新包里的 `bridge.exe` 覆盖安装目录（默认 `%LOCALAPPDATA%\BridgeDeck`）中的同名文件；
+3. `bridge daemon start`
+4. `bridge --version` 核对 `0.5.1`；`bridge doctor` 的 `install-layout` 应为单文件。
+
+扩展与插件 0.5.1 在同一次 Release（`BridgeDeck-extension-0.5.1.zip`、`BridgeDeck-dsh-plugin-0.5.1.zip`），建议一起更新；回退时先停 daemon，换回 0.5.0 的 `bridge.exe` 并同步回退扩展/插件，再启动并核对 `0.5.0`。也可以重新运行 `install-online.ps1` 完成替换；若存在 `.bridge-install.json`，它会同步版本记录。旧布局（0.4.6 及更早）继续用 0.5.0 迁移包升级；macOS / Linux 继续使用 0.5.0 便携包。详见 [升级文档](docs/UPGRADE.md)。
+
+### 带完整便携包的版本（0.5.0 及更早）
+
 推荐用一条命令完成“装新 → 试跑 → 原端口重启”：
 
 ```sh
@@ -279,12 +298,12 @@ bridge update install --rollback .rollback/<timestamp>/
 
 手动升级的顺序：
 
-1. 先更新 CLI（替换 `bin/bridge` 或重新运行安装包）；
+1. 先更新 CLI（单文件替换 `bridge.exe`，或替换 `bin/bridge` / 重新运行安装包）；
 2. 重启 daemon：`bridge daemon restart`；
-3. 再更新扩展（商店更新，或重新加载解压目录）；
+3. 再更新扩展（商店更新，或从 Release 重新加载解压目录）；
 4. 最后更新 DSH 插件并重启 profile。
 
-商店版本会因审核滞后于仓库；本 README 描述的是当前仓库能力。版本变化见 [更新日志](docs/releases/0.5.0.md) 与 [Releases](https://github.com/iorl566/bridgedeck/releases)。
+商店版本会因审核滞后于仓库；本 README 描述的是当前仓库能力。版本变化见 [更新日志](docs/releases/0.5.1.md) 与 [Releases](https://github.com/iorl566/bridgedeck/releases)。
 
 ## 文档导航
 
