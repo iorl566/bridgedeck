@@ -132,6 +132,9 @@ fn normalize_inner(value: &Value, variants: &[String]) -> Value {
             for variant in variants {
                 out = out.replace(variant.as_str(), "<BB_HOME>");
             }
+            // Paths under the temporary home use the host separator; compare them with one
+            // separator so the Windows-recorded oracle matches a Unix implementation.
+            out = out.replace("<BB_HOME>\\", "<BB_HOME>/");
             Value::String(out)
         }
         Value::Array(items) => Value::Array(
