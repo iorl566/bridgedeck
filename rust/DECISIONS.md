@@ -254,6 +254,16 @@ Decision:
 - 通过 release-extension / release-cli / release-dsh-plugin / sign-release 工作流发布 v0.5.0：10 个制品 + `release.json` / `SHA256SUMS` / `release-public.pem`，Ed25519 keyId `c7b5e21301f91a2d`，本地验签 true，`release-preflight` 通过。
 Consequences: GitHub Release v0.5.0 已发布（13 个附件、签名清单）；tag `v0.5.0` 保持指向 `108f2ca`，其后 main 仅追加校验与文档修正；`app lift` 按 ADR-043 的书面例外不执行。
 
+## ADR-048: 0.5.1 单文件发布与运行入口纯化
+Status: accepted (2026-12-24)
+Context: 0.5.0 的单文件仍保留前端回退、单元开关与 Node 委派例外；0.5.1 需要只含 `bridge.exe` 的发布包，并把入口与进程处理收拢到单文件自身。
+Decision:
+- 纯化运行入口：`rust/app` 去掉回退与开关，`bridge-rs` 作为独立单元库；`rust-anything app lift` 得到 `lifted=true`、`blockers=[]`；纯二进制应用用例 200/200、回退率 0；`rust-anything gate` 九项检查通过、`answer=matches`。
+- `exec` 默认与 `--sandbox vm` 改用内置 QuickJS，移除 Node/V8 委派与 `BB_NODE`/`BB_NODE_CLI` 读取；`--sandbox evaluate` 保持；`doctor` 不再探测系统 Node；daemon 自动拉起、更新重启/交接、`__remote` 由当前 `bridge.exe` 自启动；旧布局兼容分支保留。
+- 发布：0.5.1 只发布 Windows exe-only 包 + 同版本扩展/插件 + 签名清单（6 个附件）；0.4.6 及更早布局继续用 0.5.0 迁移包；macOS/Linux 继续 0.5.0 便携包；`install-online.ps1` 优先 exe-only，`install-online.sh` 选择仍带平台 CLI 包的 Release。
+- 验证：CLI 404/404、MCP 216/216、浏览器套件 80/80、真实浏览器 E2E 222/222（20s4 按 QuickJS 同步 host 更新）、工作区测试 786/0、应用 trycmd 200；`rust-anything` 的 app-includes 与 lift 工作区/输入/自启动补丁已提交上游（PR #2928、#2929，本地补丁回执）。
+Consequences: 0.5.1 已发布并完成签名验签；`exec --sandbox vm` 的 V8/async/timers 语义不再提供；回退见 `docs/UPGRADE.md` 与 0.5.0 Release；上游 PR 仍在评审中，跨平台 lift（Linux/macOS）尚未在 CI 实测。
+
 ## ADR-032: Waive 314 obligations
 Status: accepted (2026-12-23)
 Context: no recorded case exercises 314 obligations: `flag:cli/bridge.mjs#debug/--bodies`, `flag:cli/bridge.mjs#debug/--dir`, `flag:cli/bridge.mjs#debug/--fields`, `flag:cli/bridge.mjs#debug/--file`, `flag:cli/bridge.mjs#debug/--filter`, `flag:cli/bridge.mjs#debug/--full`, `flag:cli/bridge.mjs#debug/--insight`, `flag:cli/bridge.mjs#debug/--kind`, `flag:cli/bridge.mjs#debug/--limit`, `flag:cli/bridge.mjs#debug/--max` and 304 more, listed in rust/obligations-decisions.toml
