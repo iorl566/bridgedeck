@@ -159,7 +159,6 @@ pub fn iso8601_utc(epoch_ms: i64) -> String {
 mod tests {
     use super::*;
     use std::collections::BTreeSet;
-    use std::path::PathBuf;
 
     use crate::state::DaemonState;
 
@@ -212,7 +211,7 @@ mod tests {
     fn state() -> DaemonState {
         DaemonState::with_token(
             45_678,
-            PathBuf::from("C:/tmp/bb-status-template-tests"),
+            std::env::temp_dir().join("bb-status-template-tests"),
             "0123456789abcdef0123456789abcdef".into(),
         )
     }
