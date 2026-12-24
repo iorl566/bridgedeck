@@ -36,7 +36,7 @@ Popup 底部也会显示 `CLI x / Ext y / 协议 vN`。**扩展与 CLI/daemon �
 5. 验证：`bridge --version` 应输出 `0.5.2`；`bridge doctor` 的 `install-layout` 应为单文件；扩展 / 插件更新到 0.5.2 后，`bridge browsers --json` 的 `extVersion` 应为 `0.5.2`。
 
 - **0.5.2 起移除 `--sandbox vm`**：`exec` 仍默认使用内置 QuickJS（`--sandbox quickjs`）；`--sandbox vm` 现在返回参数错误 `E_ARG_USAGE`，请改用 `--sandbox quickjs` 或 `--sandbox evaluate`。需要 `async/await`、timers 的页面脚本请走 `evaluate`。
-- **跨平台修复**：0.5.2 修复 Linux/macOS 源码构建（`set_executable` 的 unix 分支）及跨平台测试断言；Linux x86_64 已实测 `gate` `passed=true`/`answer=matches`、`app lift` `lifted=true`/`blockers=[]`、workspace 786 passed/0 failed。0.5.2 未发布 macOS/Linux 新包，macOS 未实测。
+- **跨平台修复**：0.5.2 修复 Linux/macOS 源码构建（`set_executable` 的 unix 分支）及跨平台测试断言；Linux x64 已实测 `gate` `passed=true`/`answer=matches`、`app lift` `lifted=true`/`blockers=[]`、workspace 786 passed/0 failed；macOS arm64 经 GitHub Actions 复验 unit/post-lift/re-lift 全部通过（macOS x64 与 Linux arm64 未测）。0.5.2 未发布 macOS/Linux 新包。
 - 也可以重新运行在线安装脚本（`irm https://raw.githubusercontent.com/iorl566/bridgedeck/main/install-online.ps1 | iex`）：它会优先安装最新 Release 的 exe-only 包，生成 `bin\bridge.cmd`；已有 `.bridge-install.json` 时同步版本记录（新安装不创建该文件）。
 - 如果升级前通过 `update migrate` 写有 `.bridge-install.json`，手动覆盖 `bridge.exe` 后 `bridge doctor` 可能仍显示记录版本 v0.5.0；重新运行 `install-online.ps1` 会同步为当前版本（也可删除该记录文件，doctor 会直接显示当前 exe 版本）。
 - 回退：`bridge daemon stop` → 用 0.5.1 的 `bridge.exe` 覆盖回去 → `bridge daemon start` → `bridge --version` 核对 `0.5.1`；扩展与插件同时回退到 0.5.1 Release 的对应附件，避免三者版本错配。若之前有 `update migrate` 备份，也可 `bridge update rollback <备份目录>` 后重启 daemon。
@@ -94,7 +94,7 @@ bridge.exe update migrate --dest <旧安装目录> --apply    # 执行
 
 ## 6. macOS / Linux（当前使用 0.5.0 便携包）
 
-0.5.1 / 0.5.2 只发布 Windows exe-only 包，不包含 macOS / Linux 制品；macOS / Linux 继续使用 0.5.0 的 `BridgeDeck-cli-0.5.0-<系统>-<架构>.tar.gz`（或 0.5.0 Release 提供的 `.pkg`）。0.5.2 已修复 Linux/macOS 源码构建与跨平台测试（Linux x86_64 已实测 gate/lift/workspace 全绿），但尚未发布新的 macOS/Linux 便携包。
+0.5.1 / 0.5.2 只发布 Windows exe-only 包，不包含 macOS / Linux 制品；macOS / Linux 继续使用 0.5.0 的 `BridgeDeck-cli-0.5.0-<系统>-<架构>.tar.gz`（或 0.5.0 Release 提供的 `.pkg`）。0.5.2 已修复 Linux/macOS 源码构建与跨平台测试（Linux x64 与 macOS arm64 已实测 gate/lift/workspace 全绿；macOS x64 与 Linux arm64 未测），但尚未发布新的 macOS/Linux 便携包。
 
 - 一行安装：`curl -fsSL https://raw.githubusercontent.com/iorl566/bridgedeck/main/install-online.sh | sh`。脚本会跳过不含对应平台 CLI 包的 Release（例如 0.5.1/0.5.2），选择最新包含该包的 Release（当前为 0.5.0），并在输出里打印所选版本；
 - 手动安装：从 [0.5.0 Release](https://github.com/iorl566/bridgedeck/releases/tag/v0.5.0) 下载 `BridgeDeck-cli-0.5.0-<系统>-<架构>.tar.gz`，解压后执行 `sh install.sh --add-to-path`；

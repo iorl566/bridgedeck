@@ -111,7 +111,7 @@ irm https://raw.githubusercontent.com/iorl566/bridgedeck/main/install-online.ps1
 
 ### 方案 B2：macOS / Linux
 
-0.5.2 继续只发布 Windows exe-only 包，macOS / Linux 继续使用 0.5.0 的便携包（0.5.2 已修复 Linux/macOS 源码构建与跨平台测试，但尚未发布新的 macOS/Linux 便携包）。一行安装会自动选择最新包含对应平台 CLI 包的 Release（当前为 0.5.0）并打印所选版本：
+0.5.2 继续只发布 Windows exe-only 包，macOS / Linux 继续使用 0.5.0 的便携包（0.5.2 已修复 Linux/macOS 源码构建与跨平台测试；Linux x64 与 macOS arm64 已由 GitHub Actions 验证，macOS x64/Linux arm64 未测，尚未发布新的 macOS/Linux 便携包）。一行安装会自动选择最新包含对应平台 CLI 包的 Release（当前为 0.5.0）并打印所选版本：
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/iorl566/bridgedeck/main/install-online.sh | sh

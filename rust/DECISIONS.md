@@ -272,7 +272,7 @@ Decision:
 - Linux x86_64 实测（rust-anything 6.4.0 + PR #2929 补丁）：post-lift `gate` `passed=true`/`answer=matches`/`failed=[]`、workspace 786 passed/0 failed、app replay 200/200；pre-lift `app lift` `lifted=true`/`blockers=[]`，checklist 48 pass/15 warn/1 skip/0 fail，lift 后 replay 200/200、`gate` `matches`、workspace 786/0；macOS 尚未实测。
 - 0.5.2 移除 `--sandbox vm`：显式 `vm` 返回 `E_ARG_USAGE`，提示改用 `--sandbox quickjs`（默认）或 `--sandbox evaluate`；不恢复 Node/V8，不内嵌 V8/Deno/Boa。需要 `async/await`/timers 的页面脚本走 `evaluate`；本地同步宿主保留 QuickJS。
 - 发布：0.5.2 仍为 Windows exe-only + 同版本扩展/插件 + 签名清单；macOS/Linux 继续 0.5.0 便携包；0.4.6 及更早继续 0.5.0 迁移包。
-Consequences: 0.5.2 发布并验签；旧脚本若显式传 `--sandbox vm` 会立即报参数错误；Linux/macOS 源码可构建（macOS 未实测）；上游 PR 仍 open，合并前不依赖其发布状态。
+Consequences: 0.5.2 发布并验签；旧脚本若显式传 `--sandbox vm` 会立即报参数错误；Linux x64 与 macOS arm64 源码已实测（前者云主机与 Actions，后者 Actions；macOS x64/Linux arm64 未测）；上游 PR 仍 open，合并前不依赖其发布状态。
 
 ## ADR-032: Waive 314 obligations
 Status: accepted (2026-12-23)
