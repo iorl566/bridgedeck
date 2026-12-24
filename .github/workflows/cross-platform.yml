@@ -1,0 +1,199 @@
+name: Cross-platform verification
+
+# 手动触发的跨平台 Rust 验证（Linux x64 / macOS arm64）：
+# - unit: workspace + app trycmd 测试；
+# - post-lift: main 的 app replay、gate、trycmd；
+# - re-lift: 在 pre-lift-0.5.1 分支真实执行 app lift，再做 replay/gate。
+# 使用上游 PR #2929 分支的 rust-anything（含 app-includes 与 lift 修复）；不需要任何 secrets。
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: BridgeDeck ref to verify (default main)
+        required: false
+        default: main
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cross-platform-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: '1'
+
+jobs:
+  unit:
+    name: unit (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Toolchain
+        run: |
+          cargo --version
+          rustc --version
+          cc --version | head -2
+
+      - name: Workspace + app tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd rust
+          cargo build -p bb-remote 2>&1 | tee ../unit-bb-remote.log
+          cargo test --workspace --no-fail-fast --locked 2>&1 | tee ../unit-workspace.log
+          cd app
+          cargo build --locked 2>&1 | tee ../../unit-app-build.log
+          cargo test --locked 2>&1 | tee ../../unit-app-test.log
+          ./target/debug/bridge --version | tee ../../unit-version.log
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence-unit-${{ matrix.os }}
+          path: |
+            unit-*.log
+          if-no-files-found: ignore
+
+  post-lift:
+    name: post-lift (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          path: bd
+
+      - name: Patched rust-anything (PR #2929)
+        uses: actions/checkout@v4
+        with:
+          repository: iorl566/rust-anything
+          ref: fix/lift-app-staging-self-spawn
+          path: ra
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Build patched tool + BridgeDeck app
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd ra && cargo build --bin rust-anything 2>&1 | tee ../tool-build.log)
+          RA="$PWD/ra/target/debug/rust-anything"
+          echo "rust-anything: $("$RA" --version)"
+          (cd bd/rust && cargo build -p bb-remote 2>&1 | tee ../../post-bb-remote.log)
+          (cd bd/rust/app && cargo build --locked 2>&1 | tee ../../../post-app-build.log)
+
+      - name: Replay + gate + app tests (main)
+        shell: bash
+        run: |
+          set -euo pipefail
+          RA="$PWD/ra/target/debug/rust-anything"
+          BIN=rust/app/target/debug/bridge
+          cd bd
+          "$RA" app replay . --build "$BIN" --json > ../post-replay.json 2> ../post-replay.err
+          node -e "const j=require('../post-replay.json'); console.log('replay',j.passed,j.total,'fallback',j.fallback&&j.fallback.cases); if(j.passed!==200||j.fallback.cases!==0) process.exit(1);"
+          "$RA" gate . --build "$BIN" --json > ../post-gate.json 2> ../post-gate.err
+          node -e "const j=require('../post-gate.json'); console.log('gate',j.passed,j.answer,JSON.stringify(j.failed)); if(j.passed!==true||j.answer!=='matches'||(j.failed||[]).length) process.exit(1);"
+          (cd rust/app && cargo test --locked 2>&1 | tee "$GITHUB_WORKSPACE/post-app-test.log")
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence-post-lift-${{ matrix.os }}
+          path: |
+            post-*.json
+            post-*.err
+            post-*.log
+            tool-build.log
+          if-no-files-found: ignore
+
+  re-lift:
+    name: re-lift (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - name: BridgeDeck pre-lift branch
+        uses: actions/checkout@v4
+        with:
+          ref: pre-lift-0.5.1
+          path: bd-lift
+
+      - name: Patched rust-anything (PR #2929)
+        uses: actions/checkout@v4
+        with:
+          repository: iorl566/rust-anything
+          ref: fix/lift-app-staging-self-spawn
+          path: ra
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Build patched tool + pre-lift app
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd ra && cargo build --bin rust-anything 2>&1 | tee ../tool-build.log)
+          RA="$PWD/ra/target/debug/rust-anything"
+          echo "rust-anything: $("$RA" --version)"
+          (cd bd-lift/rust && cargo build -p bb-remote 2>&1 | tee ../../lift-bb-remote.log)
+          (cd bd-lift/rust/app && cargo build --locked 2>&1 | tee ../../../lift-app-build.log)
+
+      - name: app lift + post-lift replay/gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          RA="$PWD/ra/target/debug/rust-anything"
+          BIN=rust/app/target/debug/bridge
+          cd bd-lift
+          "$RA" app replay . --build "$BIN" --json > ../lift-replay-before.json 2> ../lift-replay-before.err
+          node -e "const j=require('../lift-replay-before.json'); console.log('before',j.passed,j.total); if(j.passed!==200) process.exit(1);"
+          set +e
+          "$RA" app lift . --json > ../lift.json 2> ../lift.err
+          LIFT_RC=$?
+          set -e
+          echo "lift exit=$LIFT_RC"
+          node -e "const j=require('../lift.json'); console.log('lifted',j.lifted,'blockers',(j.blockers||[]).length,'fail',(j.checklist||[]).filter(x=>x.mark==='fail').length,'warn',(j.checklist||[]).filter(x=>x.mark==='warn').length); if(j.lifted!==true||(j.blockers||[]).length) process.exit(1);"
+          [ "$LIFT_RC" -eq 0 ]
+          # 外部 gate 需要把 front-door 状态移走（lift 成功后文件仍在）
+          [ -f rust/app/rust-anything.json ] && mv rust/app/rust-anything.json ../front-door-after-lift.json
+          "$RA" app replay . --build "$BIN" --json > ../lift-replay-after.json 2> ../lift-replay-after.err
+          node -e "const j=require('../lift-replay-after.json'); console.log('after',j.passed,j.total); if(j.passed!==200||j.fallback.cases!==0) process.exit(1);"
+          "$RA" gate . --build "$BIN" --json > ../lift-gate.json 2> ../lift-gate.err
+          node -e "const j=require('../lift-gate.json'); console.log('gate',j.passed,j.answer,JSON.stringify(j.failed)); if(j.passed!==true||j.answer!=='matches'||(j.failed||[]).length) process.exit(1);"
+          (cd rust/app && cargo test --locked 2>&1 | tee "$GITHUB_WORKSPACE/lift-app-test.log")
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence-re-lift-${{ matrix.os }}
+          path: |
+            lift*.json
+            lift*.err
+            lift*.log
+            front-door-after-lift.json
+            tool-build.log
+          if-no-files-found: ignore
