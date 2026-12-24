@@ -35,10 +35,10 @@ jobs:
             platform: linux
             arch: arm64
             target: ''
-          - os: macos-15-intel
+          - os: macos-latest
             platform: darwin
             arch: arm64
-            target: aarch64-apple-darwin
+            target: ''
           - os: macos-15-intel
             platform: darwin
             arch: x64
@@ -48,6 +48,12 @@ jobs:
         with:
           ref: ${{ inputs.tag }}
           fetch-depth: 0
+
+      - name: Checkout latest release tooling (packager)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: tools-main
 
       - uses: actions/setup-node@v4
         with:
@@ -104,8 +110,7 @@ jobs:
           BIN="rust/app/$BIN"
           if [ -n "${TARGET:-}" ]; then
             file "$BIN" | tee binary-file.txt
-            case "${{ matrix.arch }}" in x64) EXPECT=x86_64 ;; arm64) EXPECT=arm64 ;; esac
-            grep -q "$EXPECT" binary-file.txt
+            grep -q 'x86_64' binary-file.txt
           else
             "$BIN" --version | tee binary-version.txt
             [ "$(cat binary-version.txt)" = "$VERSION" ]
@@ -115,9 +120,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node rust/tools/build-unix-tar.mjs --version "$VERSION" \
-            --exe "rust/app/$BIN" --platform ${{ matrix.platform }} --arch ${{ matrix.arch }} \
-            --no-verify --json | tee unix-only-build.json
+          OUT="$PWD/dist/BridgeDeck-exe-${VERSION}-${{ matrix.platform }}-${{ matrix.arch }}.tar.gz"
+          node tools-main/rust/tools/build-unix-tar.mjs --version "$VERSION" \
+            --exe "$PWD/rust/app/$BIN" --platform ${{ matrix.platform }} --arch ${{ matrix.arch }} \
+            --out "$OUT" --no-verify --json | tee unix-only-build.json
 
       - name: Verify artifact
         shell: bash
