@@ -1,0 +1,159 @@
+name: Release exe-only (Unix)
+
+# Unix 单文件发布：在 Linux x64 / Linux arm64 / macOS arm64 / macOS x64 上构建
+# 纯 Rust `bridge`，打成只含 `bridge` 的确定性 tar.gz，上传到对应 tag 的 GitHub Release。
+# 发布清单由 sign-release.yml 统一生成并签名；本工作流不生成 release.json。
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to release (for example v0.5.3)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: ${{ matrix.platform }}-${{ matrix.arch }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: linux
+            arch: x64
+            target: ''
+          - os: ubuntu-24.04-arm
+            platform: linux
+            arch: arm64
+            target: ''
+          - os: macos-latest
+            platform: darwin
+            arch: arm64
+            target: ''
+          - os: macos-15-intel
+            platform: darwin
+            arch: x64
+            target: ''
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Validate tag and versions
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          git rev-parse "refs/tags/$TAG" >/dev/null
+          VERSION="${TAG#v}"
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          MANIFEST_VERSION=$(node -p "require('./extension/manifest.json').version")
+          APP_VERSION=$(node -e "const fs=require('fs');const t=fs.readFileSync('rust/app/Cargo.toml','utf8');const m=/^version = \"([^\"]+)\"/m.exec(t);process.stdout.write(m?m[1]:'')")
+          if [ "$VERSION" != "$PKG_VERSION" ] || [ "$VERSION" != "$MANIFEST_VERSION" ] || [ "$VERSION" != "$APP_VERSION" ]; then
+            echo "tag=$TAG package=$PKG_VERSION manifest=$MANIFEST_VERSION app=$APP_VERSION 不一致" >&2
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          node tools/release-brand-scan.mjs
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Build bridge (release)
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          if [ -n "${TARGET:-}" ]; then
+            rustup target add "$TARGET"
+          fi
+          cargo --version
+          rustc --version
+          cd rust/app
+          if [ -n "${TARGET:-}" ]; then
+            cargo build --release --locked --target "$TARGET"
+            BIN="target/$TARGET/release/bridge"
+          else
+            cargo build --release --locked
+            BIN="target/release/bridge"
+          fi
+          file "$BIN"
+          echo "BIN=$BIN" >> "$GITHUB_ENV"
+
+      - name: Verify binary
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          BIN="rust/app/$BIN"
+          if [ -n "${TARGET:-}" ]; then
+            file "$BIN" | tee binary-file.txt
+            grep -q 'x86_64' binary-file.txt
+          else
+            "$BIN" --version | tee binary-version.txt
+            [ "$(cat binary-version.txt)" = "$VERSION" ]
+          fi
+
+      - name: Build Unix exe-only tar.gz
+        shell: bash
+        run: |
+          set -euo pipefail
+          node rust/tools/build-unix-tar.mjs --version "$VERSION" \
+            --exe "rust/app/$BIN" --platform ${{ matrix.platform }} --arch ${{ matrix.arch }} \
+            --no-verify --json | tee unix-only-build.json
+
+      - name: Verify artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          node -e "const r=require('./unix-only-build.json'); if(!r.ok||r.version!==process.env.VERSION||r.entries.length!==1||r.entries[0]!=='bridge'){console.error(JSON.stringify(r));process.exit(1)} console.log('unix exe artifact: '+r.artifact.name+' '+r.artifact.bytes+'B sha256 '+r.artifact.sha256)"
+          node tools/release-brand-scan.mjs --dist
+          ls -l dist/BridgeDeck-exe-*.tar.gz
+
+      - name: Ensure release exists
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then exit 0; fi
+          NOTES="docs/releases/${VERSION}.md"
+          if [ -f "$NOTES" ]; then
+            gh release create "$TAG" --title "$TAG" --notes-file "$NOTES"
+          else
+            gh release create "$TAG" --title "$TAG" --generate-notes
+          fi
+
+      - name: Upload Unix exe asset
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: gh release upload "$TAG" dist/BridgeDeck-exe-*.tar.gz --clobber
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exe-unix-${{ matrix.platform }}-${{ matrix.arch }}
+          path: |
+            unix-only-build.json
+            binary-version.txt
+            binary-file.txt
+          if-no-files-found: ignore

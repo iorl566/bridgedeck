@@ -17,7 +17,7 @@ import {
   readZipEntries,
   usage,
 } from '../../rust/tools/build-exe-zip.mjs';
-import { exeOnlyArtifactName, isExeArtifactName, parseExeArtifactName } from '../../tools/lib/exe-release.mjs';
+import { exeArtifactName, exeOnlyArtifactName, isExeArtifactName, parseExeArtifactName, unixExeArtifactNames } from '../../tools/lib/exe-release.mjs';
 
 test('exe-only 命名：BridgeDeck-exe-<version>-win32-x64.zip 单源一致', () => {
   assert.equal(exeOnlyArtifactName('0.5.1'), 'BridgeDeck-exe-0.5.1-win32-x64.zip');
@@ -28,6 +28,24 @@ test('exe-only 命名：BridgeDeck-exe-<version>-win32-x64.zip 单源一致', ()
   assert.equal(isExeArtifactName('BridgeDeck-exe-0.5.1-win32-x64.zip'), true);
   assert.equal(isExeArtifactName('BridgeDeck-migration-0.5.1-win32-x64.zip'), false);
   assert.match(usage(), /BridgeDeck-exe-<version>-win32-x64\.zip/);
+});
+
+test('Unix exe 命名：四个平台 tar.gz 与 Windows zip 共用同一规则', () => {
+  assert.equal(exeArtifactName('0.5.3', 'linux-x64'), 'BridgeDeck-exe-0.5.3-linux-x64.tar.gz');
+  assert.equal(exeArtifactName('0.5.3', 'linux-arm64'), 'BridgeDeck-exe-0.5.3-linux-arm64.tar.gz');
+  assert.equal(exeArtifactName('0.5.3', 'darwin-arm64'), 'BridgeDeck-exe-0.5.3-darwin-arm64.tar.gz');
+  assert.equal(exeArtifactName('0.5.3', 'darwin-x64'), 'BridgeDeck-exe-0.5.3-darwin-x64.tar.gz');
+  assert.deepEqual(unixExeArtifactNames('0.5.3'), [
+    'BridgeDeck-exe-0.5.3-linux-x64.tar.gz',
+    'BridgeDeck-exe-0.5.3-linux-arm64.tar.gz',
+    'BridgeDeck-exe-0.5.3-darwin-arm64.tar.gz',
+    'BridgeDeck-exe-0.5.3-darwin-x64.tar.gz',
+  ]);
+  assert.deepEqual(parseExeArtifactName('BridgeDeck-exe-0.5.3-linux-arm64.tar.gz'), { version: '0.5.3', platform: 'linux-arm64' });
+  assert.deepEqual(parseExeArtifactName('BridgeDeck-exe-0.5.3-darwin-x64.tar.gz'), { version: '0.5.3', platform: 'darwin-x64' });
+  assert.equal(parseExeArtifactName('BridgeDeck-exe-0.5.3-linux-riscv64.tar.gz'), null);
+  assert.equal(parseExeArtifactName('BridgeDeck-exe-0.5.3-linux-x64.zip'), null);
+  assert.throws(() => exeArtifactName('0.5.3', 'win32-arm64'), /unsupported exe platform/);
 });
 
 test('parseCargoVersion：只取 [package]/[workspace.package] 的 version，忽略依赖版本', () => {

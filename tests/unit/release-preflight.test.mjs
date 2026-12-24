@@ -45,7 +45,7 @@ import { ERROR_CODE_LIST, ERROR_RECOVERY } from '../../lib/error-codes.mjs';
 import { LEGACY_CAPABILITY_UNSUPPORTED, PROTOCOL_UNSUPPORTED, PROTOCOL_UNSUPPORTED_ALIASES } from '../../lib/protocol-features.mjs';
 import { publicKeyId, signReleaseEd25519 } from '../../lib/release-sign.mjs';
 import { RELEASE_PUBLIC_KEY_ID } from '../../lib/release-public-key.mjs';
-import { exeOnlyArtifactName } from '../../tools/lib/exe-release.mjs';
+import { exeOnlyArtifactName, unixExeArtifactNames } from '../../tools/lib/exe-release.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 // 真仓库制品断言只在“已验证签名的 dist”存在时执行；干净检出（无 dist）不应让单测变红。
@@ -548,6 +548,37 @@ test('checkArtifacts exe-only：缺签名/缺 SHA256SUMS/HMAC/缺公钥/错公�
     assert.match(tamperedResult.detail, /签名与 dist\/release-public\.pem 不匹配/);
   } finally {
     fs.rmSync(fixture.dir, { recursive: true, force: true });
+  }
+});
+
+test('checkArtifacts exe-only：Unix 单文件包四平台齐全才通过；缺一个或版本不一致失败', () => {
+  const version = '0.5.3';
+  const unix = unixExeArtifactNames(version);
+  const dirs = [];
+  try {
+    const extras = Object.fromEntries(unix.map((name) => [name, 'unix-' + name]));
+    const fixture = makeExeOnlyFixture({ version, extras });
+    dirs.push(fixture.dir);
+    const pass = checkExeOnly(fixture);
+    assert.equal(pass.ok, true, pass.detail);
+    assert.equal(pass.data.mode, 'exe-only');
+
+    const missing = makeExeOnlyFixture({ version, extras: Object.fromEntries(unix.slice(1).map((name) => [name, 'unix-' + name])) });
+    dirs.push(missing.dir);
+    const missingResult = checkExeOnly(missing);
+    assert.equal(missingResult.ok, false);
+    assert.match(missingResult.detail, /缺少 Unix exe 制品/);
+
+    const wrongVersionExtras = Object.fromEntries(unix.map((name) => [name, 'unix-' + name]));
+    wrongVersionExtras['BridgeDeck-exe-0.5.2-linux-x64.tar.gz'] = 'old';
+    delete wrongVersionExtras['BridgeDeck-exe-0.5.3-linux-x64.tar.gz'];
+    const wrongVersion = makeExeOnlyFixture({ version, extras: wrongVersionExtras });
+    dirs.push(wrongVersion.dir);
+    const wrongVersionResult = checkExeOnly(wrongVersion);
+    assert.equal(wrongVersionResult.ok, false);
+    assert.match(wrongVersionResult.detail, /缺少 Unix exe 制品|exe 制品名与发布版本/);
+  } finally {
+    for (const dir of dirs) fs.rmSync(dir, { recursive: true, force: true });
   }
 });
 

@@ -6,6 +6,7 @@
 
 | 版本 | 重点 |
 | --- | --- |
+| `0.5.3` | macOS/Linux 纳入 Rust 单文件发布（Linux x64/arm64、macOS arm64/x64）；Windows exe-only 不变；0.5.2 的跨平台修复与 `--sandbox vm` 移除；[行为记录](0.5.3-evidence.md) |
 | `0.5.2` | 跨平台构建/测试修复（Linux 实测 gate/lift 全绿）；移除 `--sandbox vm` 别名，exec 保留 QuickJS 与 evaluate；exe-only + 同版本扩展与插件；[行为记录](0.5.2-evidence.md) |
 | `0.5.1` | 纯化入口与内置 QuickJS exec、单文件 exe-only 发布包 + 同版本扩展与插件；旧安装布局继续使用 0.5.0 迁移包；[行为记录](0.5.1-evidence.md) |
 | `0.5.0` | 纯 Rust 单文件 `bridge.exe`、0.4.6 → 0.5.0 迁移包与迁移命令、应用入口收敛、行为记录关闭 |

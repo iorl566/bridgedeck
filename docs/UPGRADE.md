@@ -6,7 +6,7 @@ BridgeDeck 由三部分组成，升级方式不同：
 | --- | --- |
 | 浏览器扩展 | 走 Edge 商店自动更新；也可在 `edge://extensions` 点“更新”或重启浏览器；发布页同时提供 `BridgeDeck-extension-<version>.zip` |
 | 本机 daemon | 随 CLI 一起升级（单文件 `bridge.exe`，或便携包/安装器内置），升级后重启 daemon |
-| CLI | 手动升级：0.5.1 起 Windows 为 exe-only（当前 0.5.2，替换 `bridge.exe`）；macOS / Linux 继续使用 0.5.0 便携包 |
+| CLI | 手动升级：0.5.1 起 Windows 为 exe-only（当前 0.5.3，替换 `bridge.exe`）；0.5.3 起 macOS / Linux 提供 Rust 单文件包（Linux x64/arm64、macOS arm64/x64）；更早版本或未覆盖架构用 0.5.0 便携包 |
 
 ## 1. 检查版本
 
@@ -25,7 +25,30 @@ Popup 底部也会显示 `CLI x / Ext y / 协议 vN`。**扩展与 CLI/daemon �
 - DSH 插件：下载同版本 `BridgeDeck-dsh-plugin-<version>.zip`，重启对应 profile；
 - 确认：`bridge browsers --json` 里的 `extVersion` 应为目标版本。
 
-## 3. 升级 CLI / daemon（Windows 单文件，0.5.1 → 0.5.2）
+## 3. 升级 CLI / daemon（0.5.2 → 0.5.3，Windows / macOS / Linux）
+
+0.5.3 把 macOS / Linux 的 Rust 单文件 `bridge` 纳入发布；Windows 继续只发 exe-only 包。本版 Release 共 10 个附件：5 个单文件包（`BridgeDeck-exe-0.5.3-win32-x64.zip`、`BridgeDeck-exe-0.5.3-{linux-x64,linux-arm64,darwin-arm64,darwin-x64}.tar.gz`）、同版本扩展/插件、`release.json`、`SHA256SUMS`、`release-public.pem`。0.5.3 不提供 Setup 安装器、CLI 便携包、CLI bundle 与迁移包。
+
+Windows：
+
+1. 下载 `BridgeDeck-exe-0.5.3-win32-x64.zip`，解压得到 `bridge.exe`；
+2. `bridge daemon stop` → 用新的 `bridge.exe` 覆盖安装目录（默认 `%LOCALAPPDATA%\BridgeDeck`）→ `bridge daemon start`；
+3. `bridge --version` 核对 `0.5.3`；`bridge doctor` 的 `install-layout` 应为单文件。
+
+macOS / Linux：
+
+1. 下载对应平台的 `BridgeDeck-exe-0.5.3-<系统>-<架构>.tar.gz`，解压得到 `bridge`；
+2. 安装到 `PATH` 中，例如 `install -m 755 bridge ~/.local/bin/bridge`；或直接运行 `install-online.sh`（优先选择最新 Rust 单文件包，安装到 `~/.local/bin/bridge`，找不到时回退 CLI 便携包）；
+3. `bridge --version` 核对 `0.5.3`；需要后台服务时 `bridge daemon start`，`bridge doctor` 检查连接与安装布局。
+   - Linux x64 与 macOS arm64 已完成 unit / app lift / gate 实测；Linux arm64 与 macOS x64 为构建产物，尚未做完整运行时实测。
+   - macOS / Linux 的 `bridge` 不需要 Node；扩展与插件仍以同版本附件发布，按第 2 节更新。
+
+- **`--sandbox vm` 已在 0.5.2 移除**：`exec` 默认 QuickJS；显式 `vm` 返回 `E_ARG_USAGE`，改用 `--sandbox quickjs` / `evaluate`。
+- **回退**：Windows 停止 daemon 后换回 0.5.2 的 `bridge.exe` 与同版本扩展/插件；macOS / Linux 回退到 0.5.0 的 `BridgeDeck-cli-0.5.0-<系统>-<架构>.tar.gz` 便携包及 0.5.0 扩展/插件（0.5.1/0.5.2 没有 Unix 包）。
+- 旧布局（0.4.6 及更早）继续用 0.5.0 迁移包升级，再按本版本升级；0.5.1 / 0.5.2 / 0.5.3 不重新发布迁移包。
+- 应用数据（`BB_HOME`，默认 `~/.browser-bridge`）在替换可执行文件或安装 Rust 单文件时保持不变。
+
+## 4. 升级 CLI / daemon（Windows 单文件，0.5.1 → 0.5.2）
 
 0.5.2 继续只发布 exe-only 包 `BridgeDeck-exe-0.5.2-win32-x64.zip`（包内仅 `bridge.exe`）；扩展与插件以同版本单独附件发布：`BridgeDeck-extension-0.5.2.zip`、`BridgeDeck-dsh-plugin-0.5.2.zip`。0.5.2 不提供 Setup 安装器、CLI 便携包与迁移包。
 
@@ -42,7 +65,7 @@ Popup 底部也会显示 `CLI x / Ext y / 协议 vN`。**扩展与 CLI/daemon �
 - 回退：`bridge daemon stop` → 用 0.5.1 的 `bridge.exe` 覆盖回去 → `bridge daemon start` → `bridge --version` 核对 `0.5.1`；扩展与插件同时回退到 0.5.1 Release 的对应附件，避免三者版本错配。若之前有 `update migrate` 备份，也可 `bridge update rollback <备份目录>` 后重启 daemon。
 - 0.5.0/0.5.1 安装的扩展 / 插件与应用数据（`BB_HOME`，默认 `~/.browser-bridge`）在替换 `bridge.exe` 时保持不变。
 
-## 4. 升级 CLI / daemon（Windows 单文件，0.5.0 → 0.5.1）
+## 5. 升级 CLI / daemon（Windows 单文件，0.5.0 → 0.5.1）
 
 0.5.1 只发布 exe-only 包 `BridgeDeck-exe-0.5.1-win32-x64.zip`（包内仅 `bridge.exe`）；扩展与插件以同版本单独附件发布：`BridgeDeck-extension-0.5.1.zip`、`BridgeDeck-dsh-plugin-0.5.1.zip`。0.5.1 不提供 Setup 安装器、CLI 便携包与迁移包。
 
@@ -57,9 +80,9 @@ Popup 底部也会显示 `CLI x / Ext y / 协议 vN`。**扩展与 CLI/daemon �
 - 回退：`bridge daemon stop` → 用 0.5.0 的 `bridge.exe` 覆盖回去 → `bridge daemon start` → `bridge --version` 核对 `0.5.0`；扩展与插件同时回退到 0.5.0 Release 的对应附件，避免三者版本错配。若之前有 `update migrate` 备份，也可 `bridge update rollback <备份目录>` 后重启 daemon。
 - 0.5.0 安装的扩展 / 插件与应用数据（`BB_HOME`，默认 `~/.browser-bridge`）在替换 `bridge.exe` 时保持不变。
 
-## 5. 升级 CLI / daemon（Windows，0.4.6 及更早 → 0.5.0 单文件）
+## 6. 升级 CLI / daemon（Windows，0.4.6 及更早 → 0.5.0 单文件）
 
-0.4.6 及更早的多文件或便携布局仍以 0.5.0 迁移包 `BridgeDeck-migration-0.5.0-win32-x64.zip` 为升级入口；0.5.1 / 0.5.2 不重新发布迁移包。
+0.4.6 及更早的多文件或便携布局仍以 0.5.0 迁移包 `BridgeDeck-migration-0.5.0-win32-x64.zip` 为升级入口；0.5.1 / 0.5.2 / 0.5.3 不重新发布迁移包。
 
 1. 从 [0.5.0 Release](https://github.com/iorl566/bridgedeck/releases/tag/v0.5.0) 下载迁移包与 `release.json`；
 2. 在旧安装目录（默认 `%LOCALAPPDATA%\BridgeDeck`）执行：
@@ -78,7 +101,7 @@ Popup 底部也会显示 `CLI x / Ext y / 协议 vN`。**扩展与 CLI/daemon �
    bridge mcp-install        # 把 MCP 客户端入口改写为 bridge.exe mcp
    ```
 
-4. 完成 0.5.0 单文件布局后，再按第 4 节替换为 0.5.1 的 `bridge.exe`，并按第 3 节升到 0.5.2。
+4. 完成 0.5.0 单文件布局后，再按第 5 节替换为 0.5.1 的 `bridge.exe`，按第 4 节升到 0.5.2，最后按第 3 节升到 0.5.3。
 
 也可以直接用新的 `bridge.exe` 迁移旧目录：
 
@@ -90,28 +113,28 @@ bridge.exe update migrate --dest <旧安装目录> --apply    # 执行
 - 旧文件备份在 `.rollback/<时间戳>/`，保留最近 3 份；`BB_HOME`（`~/.browser-bridge`）与浏览器配置不变；
 - 回滚：`bridge update rollback <备份目录>`；用升级前备份回滚会恢复 0.4.6 的旧文件，备份条目之外的 `bridge.exe` 与 `.bridge-install.json` 需手动移除；
 - `update latest --check` 只报告版本，`--apply` 不会安装；安装请用 `update stage` + `update apply`、`update install --from` 或 `update migrate`；
-- 新安装：解压 0.5.2 的 exe-only 包后直接运行 `bridge.exe`，或运行 `install-online.ps1`；旧布局先按 0.5.0 迁移包升级。
+- 新安装：解压 0.5.3 的 exe-only 包后直接运行 `bridge.exe`，或运行 `install-online.ps1`；旧布局先按 0.5.0 迁移包升级。
 
-## 6. macOS / Linux（当前使用 0.5.0 便携包）
+## 7. macOS / Linux（0.5.3 Rust 单文件包；旧版/未覆盖架构用 0.5.0 便携包）
 
-0.5.1 / 0.5.2 只发布 Windows exe-only 包，不包含 macOS / Linux 制品；macOS / Linux 继续使用 0.5.0 的 `BridgeDeck-cli-0.5.0-<系统>-<架构>.tar.gz`（或 0.5.0 Release 提供的 `.pkg`）。0.5.2 已修复 Linux/macOS 源码构建与跨平台测试（Linux x64 与 macOS arm64 已实测 gate/lift/workspace 全绿；macOS x64 与 Linux arm64 未测），但尚未发布新的 macOS/Linux 便携包。
+0.5.3 起 macOS / Linux 提供 Rust 单文件包：`BridgeDeck-exe-0.5.3-linux-x64.tar.gz`、`BridgeDeck-exe-0.5.3-linux-arm64.tar.gz`、`BridgeDeck-exe-0.5.3-darwin-arm64.tar.gz`、`BridgeDeck-exe-0.5.3-darwin-x64.tar.gz`，包内仅 `bridge`，不需要 Node。Linux x64 与 macOS arm64 已完成 unit / lift / gate 实测；Linux arm64 与 macOS x64 为构建产物，尚未做完整运行时实测。0.5.1/0.5.2 没有 Unix 包；更早版本或未覆盖架构仍可使用 0.5.0 便携包（Node 运行时）。
 
-- 一行安装：`curl -fsSL https://raw.githubusercontent.com/iorl566/bridgedeck/main/install-online.sh | sh`。脚本会跳过不含对应平台 CLI 包的 Release（例如 0.5.1/0.5.2），选择最新包含该包的 Release（当前为 0.5.0），并在输出里打印所选版本；
-- 手动安装：从 [0.5.0 Release](https://github.com/iorl566/bridgedeck/releases/tag/v0.5.0) 下载 `BridgeDeck-cli-0.5.0-<系统>-<架构>.tar.gz`，解压后执行 `sh install.sh --add-to-path`；
-- 固定版本：`curl -fsSL https://raw.githubusercontent.com/iorl566/bridgedeck/main/install-online.sh | BRIDGEDECK_VERSION=0.5.0 sh`。
+- 一行安装：`curl -fsSL https://raw.githubusercontent.com/iorl566/bridgedeck/main/install-online.sh | sh`。脚本会优先选择最新包含对应平台 Rust 单文件包的 Release（当前 0.5.3），安装到 `~/.local/bin/bridge`（可用 `BRIDGEDECK_DEST` 指定）；找不到时回退到最新 CLI 便携包（当前 0.5.0）；
+- 手动安装：从 [0.5.3 Release](https://github.com/iorl566/bridgedeck/releases/tag/v0.5.3) 下载 `BridgeDeck-exe-0.5.3-<系统>-<架构>.tar.gz`，解压后 `install -m 755 bridge ~/.local/bin/bridge`；或回退到 [0.5.0 Release](https://github.com/iorl566/bridgedeck/releases/tag/v0.5.0) 的 `BridgeDeck-cli-0.5.0-<系统>-<架构>.tar.gz`，执行 `sh install.sh --add-to-path`；
+- 固定版本：`curl -fsSL https://raw.githubusercontent.com/iorl566/bridgedeck/main/install-online.sh | BRIDGEDECK_VERSION=0.5.3 sh`（未提供 Rust 包的架构可固定 `0.5.0` 使用便携包）。
 
-## 7. 升级 CLI（安装器版本）
+## 8. 升级 CLI（安装器版本）
 
-若发布页提供 `BridgeDeckSetup-<version>.exe`（0.5.1/0.5.2 exe-only 发布不提供），运行它覆盖安装，然后：
+若发布页提供 `BridgeDeckSetup-<version>.exe`（0.5.1/0.5.2/0.5.3 exe-only 发布不提供），运行它覆盖安装，然后：
 
 ```powershell
 bridge daemon restart
 ```
 
-## 8. 版本兼容规则
+## 9. 版本兼容规则
 
 - **协议**：0.4.5 起 `protocolCurrent` = `minCompatible` = **2.0**（`protocol/manifest.json`）；1.9 及更旧的扩展会在握手阶段被直接拒绝，1.9 只保留在兼容矩阵中。升级顺序：先升级 CLI/daemon，再升级扩展。
-- 0.5.1/0.5.2 的 `bridge.exe` 与同版本扩展 / 插件一起发布；升级或回退时建议三者保持同一版本。
+- 0.5.1/0.5.2/0.5.3 的 `bridge` 与同版本扩展 / 插件一起发布；升级或回退时建议三者保持同一版本。
 - 扩展与 CLI/daemon **不要求同时发布**，但建议在 `bridge doctor` 出现 `version-skew` 警告时尽快升级旧的一方；
 - 协议版本（`protocol`）不一致时，`bridge status` / popup 会直接提示，按提示升级对应组件；
 - 发布页的 `release.json` 与 `SHA256SUMS` 用于校验下载包完整性。

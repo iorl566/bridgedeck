@@ -2,7 +2,7 @@ profile = { release.lto = true, release.codegen-units = 1 }
 dev-dependencies = { trycmd = "1" }
 [package]
 name = "bridge"
-version = "0.5.2"
+version = "0.5.3"
 edition = "2024"
 publish = false
 description = "`bridge` in Rust, lifted by rust-anything from its front door"

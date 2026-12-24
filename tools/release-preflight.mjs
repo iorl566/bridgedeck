@@ -44,7 +44,7 @@ import {
 } from '../lib/method-catalog.mjs';
 import { ERROR_CODE_LIST, ERROR_CODES, ERROR_RECOVERY } from '../lib/error-codes.mjs';
 import { LEGACY_CAPABILITY_UNSUPPORTED, PROTOCOL_UNSUPPORTED, PROTOCOL_UNSUPPORTED_ALIASES } from '../lib/protocol-features.mjs';
-import { exeOnlyArtifactName, isExeArtifactName } from './lib/exe-release.mjs';
+import { exeOnlyArtifactName, isExeArtifactName, parseExeArtifactName, unixExeArtifactNames } from './lib/exe-release.mjs';
 import { publicKeyId, verifyReleaseSignature } from '../lib/release-sign.mjs';
 import { RELEASE_PUBLIC_KEY } from '../lib/release-public-key.mjs';
 
@@ -486,15 +486,33 @@ export function checkArtifacts({
 
   if (exeOnly) {
     const expectedExe = version ? exeOnlyArtifactName(version) : '';
+    const expectedUnix = version ? unixExeArtifactNames(version) : [];
+    // Unix 单文件包是可选的：出现任意一个时，必须四个平台齐全（0.5.3 起的发布规则）；
+    // 只有 Windows exe 时保持 0.5.1/0.5.2 的既有规则。
+    const hasUnix = expectedUnix.some((name) => declaredNames.includes(name))
+      || names.some((name) => {
+        const parsed = parseExeArtifactName(name);
+        return Boolean(parsed && parsed.platform !== 'win32-x64');
+      });
     if (expectedExe) {
       if (!declaredNames.includes(expectedExe)) problems.push('release.json 未声明 exe 制品：' + expectedExe);
       const found = artifacts.find((item) => item.name === expectedExe);
       if (!found || !found.exists) problems.push('缺少 exe 制品：' + expectedExe);
     }
+    if (hasUnix) {
+      for (const name of expectedUnix) {
+        if (!declaredNames.includes(name)) problems.push('缺少 Unix exe 制品：' + name);
+        const found = artifacts.find((item) => item.name === name);
+        if (!found || !found.exists) problems.push('缺少 Unix exe 制品：' + name);
+      }
+    }
     for (const name of names) {
       if (name === expectedExe) continue;
       if (isExeArtifactName(name)) {
-        problems.push('exe 制品名与发布版本/平台不一致：' + name + (expectedExe ? '（应为 ' + expectedExe + '）' : ''));
+        const parsed = parseExeArtifactName(name);
+        if (!parsed || (version && parsed.version !== version) || (version && parsed.platform !== 'win32-x64' && !expectedUnix.includes(name))) {
+          problems.push('exe 制品名与发布版本/平台不一致：' + name + (expectedExe ? '（应为 ' + expectedExe + ' 或同版本 Unix 包）' : ''));
+        }
         continue;
       }
       if (FULL_ONLY_ARTIFACT.test(name)) {
