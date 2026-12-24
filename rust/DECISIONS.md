@@ -245,6 +245,15 @@ Decision / 结果：
 - 迁移包布局与旧更新器验证在副本完成（0.4.6 更新器→0.5.0→migrate single→doctor；回滚限制已记录）；线上 0.4.6→0.5.0 操作按升级文档执行。
 Remaining：0.5.0 tag/push 与 GitHub Release 上传；最终 E2E/浏览器证据；发布说明与 `docs/releases/README.md` 索引核对。
 
+## ADR-047: 全量校验与 0.5.0 发布收口
+Status: accepted (2026-12-24)
+Context: 6.4.0 的 gate 支持手工移植应用；发布流程需要签名清单与完整附件；行为记录需要随仓库提交以便在干净检出中复核。
+Decision:
+- 以 6.4.0 执行 `gate . --build bridge.exe`：9 项检查全部通过，behavior 200/200；`answer=unknown` 是 6.4.0 对跨目录 `include_str!` 的输入稳定性缺陷，已定位并以带日志副本确认。行为账本按 6.4.0 复核：3,006 项、3,003 豁免、6 族确认（ADR-045/046）；旧 10,473 项记录保留。
+- `rust/DECISIONS.md` 随仓库提交（移除第三方名称/外部版本引用）；根 `.cargo/config.toml` 使用 `rust-lld`；补齐 SAFETY 注释与既有风格 lint 的显式 allow；`cargo build -p bb-remote` 为工作区测试前置。
+- 通过 release-extension / release-cli / release-dsh-plugin / sign-release 工作流发布 v0.5.0：10 个制品 + `release.json` / `SHA256SUMS` / `release-public.pem`，Ed25519 keyId `c7b5e21301f91a2d`，本地验签 true，`release-preflight` 通过。
+Consequences: GitHub Release v0.5.0 已发布（13 个附件、签名清单）；tag `v0.5.0` 保持指向 `108f2ca`，其后 main 仅追加校验与文档修正；`app lift` 按 ADR-043 的书面例外不执行。
+
 ## ADR-032: Waive 314 obligations
 Status: accepted (2026-12-23)
 Context: no recorded case exercises 314 obligations: `flag:cli/bridge.mjs#debug/--bodies`, `flag:cli/bridge.mjs#debug/--dir`, `flag:cli/bridge.mjs#debug/--fields`, `flag:cli/bridge.mjs#debug/--file`, `flag:cli/bridge.mjs#debug/--filter`, `flag:cli/bridge.mjs#debug/--full`, `flag:cli/bridge.mjs#debug/--insight`, `flag:cli/bridge.mjs#debug/--kind`, `flag:cli/bridge.mjs#debug/--limit`, `flag:cli/bridge.mjs#debug/--max` and 304 more, listed in rust/obligations-decisions.toml
