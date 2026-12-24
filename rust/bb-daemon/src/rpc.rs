@@ -346,12 +346,11 @@ mod audit_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::PathBuf;
 
     fn state() -> DaemonState {
         DaemonState::with_token(
             45_678,
-            PathBuf::from("C:/tmp/bb-daemon-rpc-tests"),
+            std::env::temp_dir().join("bb-daemon-rpc-tests"),
             "0123456789abcdef0123456789abcdef".into(),
         )
     }
