@@ -1,4 +1,4 @@
-# 参考材料与逆向产物：不随发布
+﻿# 参考材料与逆向产物：不随发布
 .ref/
 ref/
 # 依赖与运行产物
@@ -106,7 +106,7 @@ rust/*/target/
 rust/*/check-target/
 rust/.rust-anything/
 rust/MAP.md
-rust/DECISIONS.md
+
 rust/GLOSSARY.md
 rust/HANDOFF.md
 rust/RULES.md
@@ -137,3 +137,6 @@ rust/app-cases/shadow/
 /ci/rust/
 /tools/migration/
 /.github/workflows/rust-ci.yml
+
+# rust-anything 本地运行状态
+**/.rust-anything/
