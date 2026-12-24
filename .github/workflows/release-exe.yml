@@ -77,6 +77,10 @@ jobs:
         env:
           CC: gcc
           AR: ar
+          # The workspace cargo config links with rust-lld plus the self-contained sysroot;
+          # for the MSYS2 toolchain use its gcc as the linker and its import libraries instead.
+          CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER: gcc
+          RUSTFLAGS: "-C link-self-contained=no"
         run: |
           set -euo pipefail
           export PATH="/c/msys64/mingw64/bin:$PATH"
