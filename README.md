@@ -291,7 +291,8 @@ CLI、daemon、扩展、DSH 插件应保持同一版本使用新功能。
 
 - `exec` 仍默认使用内置 QuickJS；`--sandbox vm` 现在返回参数错误（`E_ARG_USAGE`），请改用 `--sandbox quickjs`（默认）或 `--sandbox evaluate`。需要 `async/await` / timers 的页面脚本请用 `evaluate`。
 - 扩展与插件 0.5.2 在同一次 Release（`BridgeDeck-extension-0.5.2.zip`、`BridgeDeck-dsh-plugin-0.5.2.zip`），建议一起更新；回退到 0.5.1 时同步换回 0.5.1 的 `bridge.exe` 与扩展/插件。
-- 旧布局（0.4.6 及更早）继续用 0.5.0 迁移包升级；macOS / Linux 继续使用 0.5.0 便携包。详见 [升级文档](docs/UPGRADE.md)。
+- 旧布局（0.4.6 及更早）继续用 0.5.0 迁移包升级；macOS / Linux 继续使用 0.5.0 便携包。
+- **2026-12-25 补传**：v0.5.2 Release 也补上了 4 个 macOS/Linux 单文件包（版本 0.5.2；Linux x64/arm64 与 macOS x64 已验证安装/CLI/MCP，macOS arm64 运行时待 runner）；`install-online.sh | BRIDGEDECK_VERSION=0.5.2 sh` 可安装。详见 [升级文档](docs/UPGRADE.md)。
 
 ### 0.5.0 → 0.5.1（Windows 单文件）
 

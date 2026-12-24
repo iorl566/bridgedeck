@@ -64,6 +64,7 @@ macOS / Linux：
 - 如果升级前通过 `update migrate` 写有 `.bridge-install.json`，手动覆盖 `bridge.exe` 后 `bridge doctor` 可能仍显示记录版本 v0.5.0；重新运行 `install-online.ps1` 会同步为当前版本（也可删除该记录文件，doctor 会直接显示当前 exe 版本）。
 - 回退：`bridge daemon stop` → 用 0.5.1 的 `bridge.exe` 覆盖回去 → `bridge daemon start` → `bridge --version` 核对 `0.5.1`；扩展与插件同时回退到 0.5.1 Release 的对应附件，避免三者版本错配。若之前有 `update migrate` 备份，也可 `bridge update rollback <备份目录>` 后重启 daemon。
 - 0.5.0/0.5.1 安装的扩展 / 插件与应用数据（`BB_HOME`，默认 `~/.browser-bridge`）在替换 `bridge.exe` 时保持不变。
+- **2026-12-25 补传**：v0.5.2 Release 也补上了 4 个 macOS/Linux 单文件包（`BridgeDeck-exe-0.5.2-<系统>-<架构>.tar.gz`）；对应平台可用 `BRIDGEDECK_VERSION=0.5.2 sh install-online.sh` 安装。Linux x64/arm64 与 macOS x64 已完成安装/CLI/MCP 验证，macOS arm64 运行时待 runner；0.5.2 的 manifest/SHA 已重新签名。
 
 ## 5. 升级 CLI / daemon（Windows 单文件，0.5.0 → 0.5.1）
 

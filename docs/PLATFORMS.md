@@ -15,6 +15,7 @@
 说明：
 
 - 0.5.3 的 Windows / macOS / Linux `bridge` 均为纯 Rust 单文件，CLI/daemon/MCP/远程助手/更新都在其中，不依赖 Node；macOS/Linux 的 0.5.0 便携包仍内置 Node 运行时，作为旧版/回退来源。路径使用 `BB_HOME` / 用户目录。
+- **0.5.2 Release 也补传了 4 个 Unix 单文件包**（`BridgeDeck-exe-0.5.2-<系统>-<架构>.tar.gz`，2026-12-25）：Linux x64/arm64 与 macOS x64 已验证安装/CLI/MCP/preflight；macOS arm64 运行时待 runner。
 - 0.5.2 修复 Linux/macOS 源码构建（`set_executable` unix 分支）与跨平台测试；0.5.2 代码基线在 Linux x64 与 macOS arm64 由 GitHub Actions 完成 unit / app lift / gate 实测（786 passed / 0 failed）；0.5.3 发布包在 Linux x64、Linux arm64、macOS x64 完成安装/CLI/MCP 冒烟；macOS arm64 的 0.5.3 运行时验证因 runner 排队/取消待补，Linux arm64 / macOS x64 的 lift/gate 未在 0.5.3 重跑。
 - Windows 0.5.1+ 由 `install-online.ps1` 安装 exe-only 包（`%LOCALAPPDATA%\BridgeDeck\bridge.exe` + `bin\bridge.cmd`）；0.5.0 及更早仍有图形安装器与 CLI 便携包。macOS/Linux 的 `install-online.sh` 优先安装最新 Rust 单文件包到 `~/.local/bin/bridge`，找不到时回退到 CLI 便携包（当前 0.5.0）；旧版便携包仍使用 tar.gz 内的 `install.sh`。
 - macOS `.pkg` 由 `tools/build-macos-pkg.sh` 生成，可选，不是每次 release 必带。
