@@ -53,21 +53,35 @@ jobs:
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           node tools/release-brand-scan.mjs
 
-      - name: Setup Rust
+      # QuickJS (bb-quickjs) is compiled from C against POSIX headers; the MSVC target cannot
+      # build it, so publish the GNU-target Windows binary from the MSYS2 mingw-w64 toolchain.
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: mingw-w64-x86_64-gcc
+
+      - name: Setup Rust (GNU target)
         shell: bash
         run: |
           set -euo pipefail
           rustup toolchain install stable --profile default
           rustup default stable
+          rustup target add x86_64-pc-windows-gnu
           cargo --version
           rustc --version
 
-      - name: Build bridge.exe (release)
+      - name: Build bridge.exe (release, GNU)
         working-directory: rust/app
         shell: bash
+        env:
+          CC: gcc
+          AR: ar
         run: |
           set -euo pipefail
-          cargo build --release --locked
+          export PATH="/c/msys64/mingw64/bin:$PATH"
+          gcc --version
+          cargo build --release --locked --target x86_64-pc-windows-gnu
 
       - name: Sign bridge.exe (EV, optional)
         if: env.HAS_WIN_CERT == 'true' || env.HAS_WIN_THUMB == 'true'
@@ -78,7 +92,7 @@ jobs:
           WINDOWS_CERT_THUMBPRINT: ${{ secrets.WINDOWS_CERT_THUMBPRINT }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $exe = (Resolve-Path 'rust/app/target/release/bridge.exe').Path
+          $exe = (Resolve-Path 'rust/app/target/x86_64-pc-windows-gnu/release/bridge.exe').Path
           if ($env:WINDOWS_PFX_BASE64) {
             $pfx = Join-Path $env:RUNNER_TEMP 'bridge.pfx'
             [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_PFX_BASE64))
@@ -92,7 +106,7 @@ jobs:
         run: |
           set -euo pipefail
           node rust/tools/build-exe-zip.mjs --version "$VERSION" \
-            --exe rust/app/target/release/bridge.exe --json | tee exe-only-build.json
+            --exe rust/app/target/x86_64-pc-windows-gnu/release/bridge.exe --json | tee exe-only-build.json
 
       - name: Verify artifact
         shell: bash
