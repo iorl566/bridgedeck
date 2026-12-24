@@ -35,7 +35,7 @@ jobs:
             platform: linux
             arch: arm64
             target: ''
-          - os: macos-latest
+          - os: macos-15
             platform: darwin
             arch: arm64
             target: ''
