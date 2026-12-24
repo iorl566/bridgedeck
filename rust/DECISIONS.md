@@ -249,7 +249,7 @@ Remaining：0.5.0 tag/push 与 GitHub Release 上传；最终 E2E/浏览器证�
 Status: accepted (2026-12-24)
 Context: 6.4.0 的 gate 支持手工移植应用；发布流程需要签名清单与完整附件；行为记录需要随仓库提交以便在干净检出中复核。
 Decision:
-- 以 6.4.0 执行 `gate . --build bridge.exe`：9 项检查全部通过，behavior 200/200；`answer=unknown` 是 6.4.0 对跨目录 `include_str!` 的输入稳定性缺陷，已定位并以带日志副本确认。行为账本按 6.4.0 复核：3,006 项、3,003 豁免、6 族确认（ADR-045/046）；旧 10,473 项记录保留。
+- 以 6.4.0 执行 `gate . --build bridge.exe`：9 项检查全部通过，behavior 200/200；`answer=unknown` 是 6.4.0 对跨目录 `include_str!` 的输入稳定性缺陷，已定位并以带日志副本确认；对本地 6.4.0 打小补丁（允许手工移植应用的 include 落在仓库根内）后重跑得到 **`passed=true`、`answer=matches`、`failed=[]`**，补丁 `rust-anything-app-includes.patch` 建议提交上游，未打补丁对照为 `answer=unknown`。行为账本按 6.4.0 复核：3,006 项、3,003 豁免、6 族确认（ADR-045/046）；旧 10,473 项记录保留。
 - `rust/DECISIONS.md` 随仓库提交（移除第三方名称/外部版本引用）；本地非 ASCII 路径运行 gate 时以 `CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=rust-lld` 传入链接器（不新增仓库配置）；补齐 SAFETY 注释与既有风格 lint 的显式 allow；`cargo build -p bb-remote` 为工作区测试前置。
 - 通过 release-extension / release-cli / release-dsh-plugin / sign-release 工作流发布 v0.5.0：10 个制品 + `release.json` / `SHA256SUMS` / `release-public.pem`，Ed25519 keyId `c7b5e21301f91a2d`，本地验签 true，`release-preflight` 通过。
 Consequences: GitHub Release v0.5.0 已发布（13 个附件、签名清单）；tag `v0.5.0` 保持指向 `108f2ca`，其后 main 仅追加校验与文档修正；`app lift` 按 ADR-043 的书面例外不执行。
