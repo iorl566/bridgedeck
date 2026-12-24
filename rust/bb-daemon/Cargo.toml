@@ -10,7 +10,7 @@ description = "daemon 组合根：组合 ipc/browser/transfer/audit/security/upd
 # 只引入 workspace 已冻结的 serde / serde_json / thiserror，不使用 HTTP/异步运行时。
 [dependencies]
 # 审计 JSONL：阶段 3 / P3.2 落地（`<BB_HOME_RS>/audit/YYYY-MM-DD.jsonl`）。
-bb-audit = { version = "0.5.1", path = "../bb-audit" }
+bb-audit = { version = "0.5.2", path = "../bb-audit" }
 serde.workspace = true
 serde_json.workspace = true
 # P1 TLS 远程接入
@@ -20,7 +20,7 @@ thiserror.workspace = true
 
 [dev-dependencies]
 # 复用 阶段 1/2 的 bb-client 做真实 HTTP 往返（只读依赖，不修改该 crate）。
-bb-client = { version = "0.5.1", path = "../bb-client" }
+bb-client = { version = "0.5.2", path = "../bb-client" }
 
 [[bin]]
 name = "bb-daemon"

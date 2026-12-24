@@ -1,6 +1,6 @@
 [package]
 name = "bridge-rs"
-version = "0.5.1"
+version = "0.5.2"
 edition = "2024"
 publish = false
 description = "Lift unit for the bridge app: the Rust CLI and MCP entry points the front door routes to"

@@ -264,6 +264,16 @@ Decision:
 - 验证：CLI 404/404、MCP 216/216、浏览器套件 80/80、真实浏览器 E2E 222/222（20s4 按 QuickJS 同步 host 更新）、工作区测试 786/0、应用 trycmd 200；`rust-anything` 的 app-includes 与 lift 工作区/输入/自启动补丁已提交上游（PR #2928、#2929，本地补丁回执）。
 Consequences: 0.5.1 已发布并完成签名验签；`exec --sandbox vm` 的 V8/async/timers 语义不再提供；回退见 `docs/UPGRADE.md` 与 0.5.0 Release；上游 PR 仍在评审中，跨平台 lift（Linux/macOS）尚未在 CI 实测。
 
+## ADR-049: 0.5.2 跨平台修复与移除 `--sandbox vm`
+Status: accepted (2026-12-24)
+Context: Linux x86_64 复验发现 `set_executable` 的 unix 分支缺 `Ok(())`（仅 Windows 能编过），以及 4 处 Windows 路径断言/测试夹具和 2 处测试状态目录落在仓库内；0.5.1 的 `--sandbox vm` 仅是 QuickJS 别名，但继续保留会暗示 V8 语义；对照产品不提供本地 exec 沙箱，只提供页面 `evaluate`。
+Decision:
+- 修复 `set_executable` unix 分支补 `Ok(())`；`safe_name` 在所有平台拒绝反斜杠；`bb-trace` 第二断言按平台取期望；`bb-mcp` oracle 归一 home 后连续分隔符；`bb-daemon` 的 rpc/status 测试状态目录改用系统临时目录。
+- Linux x86_64 实测（rust-anything 6.4.0 + PR #2929 补丁）：post-lift `gate` `passed=true`/`answer=matches`/`failed=[]`、workspace 786 passed/0 failed、app replay 200/200；pre-lift `app lift` `lifted=true`/`blockers=[]`，checklist 48 pass/15 warn/1 skip/0 fail，lift 后 replay 200/200、`gate` `matches`、workspace 786/0；macOS 尚未实测。
+- 0.5.2 移除 `--sandbox vm`：显式 `vm` 返回 `E_ARG_USAGE`，提示改用 `--sandbox quickjs`（默认）或 `--sandbox evaluate`；不恢复 Node/V8，不内嵌 V8/Deno/Boa。需要 `async/await`/timers 的页面脚本走 `evaluate`；本地同步宿主保留 QuickJS。
+- 发布：0.5.2 仍为 Windows exe-only + 同版本扩展/插件 + 签名清单；macOS/Linux 继续 0.5.0 便携包；0.4.6 及更早继续 0.5.0 迁移包。
+Consequences: 0.5.2 发布并验签；旧脚本若显式传 `--sandbox vm` 会立即报参数错误；Linux/macOS 源码可构建（macOS 未实测）；上游 PR 仍 open，合并前不依赖其发布状态。
+
 ## ADR-032: Waive 314 obligations
 Status: accepted (2026-12-23)
 Context: no recorded case exercises 314 obligations: `flag:cli/bridge.mjs#debug/--bodies`, `flag:cli/bridge.mjs#debug/--dir`, `flag:cli/bridge.mjs#debug/--fields`, `flag:cli/bridge.mjs#debug/--file`, `flag:cli/bridge.mjs#debug/--filter`, `flag:cli/bridge.mjs#debug/--full`, `flag:cli/bridge.mjs#debug/--insight`, `flag:cli/bridge.mjs#debug/--kind`, `flag:cli/bridge.mjs#debug/--limit`, `flag:cli/bridge.mjs#debug/--max` and 304 more, listed in rust/obligations-decisions.toml

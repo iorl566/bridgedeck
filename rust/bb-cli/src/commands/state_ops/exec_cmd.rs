@@ -1,16 +1,16 @@
 //! `exec`：在页面执行脚本，或在本进程的 QuickJS 沙箱里执行。
 //!
-//! 三种执行方式：
+//! 两种执行方式：
 //! - `--sandbox evaluate`：把 `--file/--code` 的内容作为 `evaluate` 的 expression
 //!   发到当前会话页面，结果按 `{result, logs}` 输出（`logs` 固定为空）。
 //! - 不带 `--sandbox` / `--sandbox quickjs`（以及其它值）：用内嵌的 `bb-quickjs`
 //!   在本进程运行；`page` / `locator` 是同步宿主函数，逐次通过 `bb-cli` 的
 //!   `rpc::call` 访问 daemon；`console` 输出写入 `logs`；超时由 QuickJS 中断
 //!   处理器打断同步死循环。
-//! - `--sandbox vm`：单文件版本不启动 Node/V8，`vm` 别名到内置 QuickJS，并在
-//!   stderr 说明；async/await、timers 与 V8 的差异按 QuickJS 沙箱处理。
 //!
-//! 单文件版本不再把脚本委派给 Node CLI，也不读取 `BB_NODE` / `BB_NODE_CLI`。
+//! 0.5.2 起移除了 `--sandbox vm` 别名：它不再映射到 QuickJS，而是返回参数错误，
+//! 提示改用 `--sandbox quickjs`（默认）或 `--sandbox evaluate`。单文件版本不启动
+//! Node/V8，也不读取 `BB_NODE` / `BB_NODE_CLI`。
 //!
 //! 参数行为：
 //! - `--file <path>` / `--code <code>` 二选一，都没有 → `E_ARG_USAGE`（退出码 2）；
@@ -45,11 +45,10 @@ pub fn run(args: &Args) -> Result<i32, ArgError> {
     }
     match args.flags.text("sandbox") {
         Some("evaluate") => run_page_evaluate(args, &source),
-        // `quickjs` 与任何未知值都走内嵌 QuickJS；默认值与 `vm` 同样走它，单文件版本不启动 Node。
-        Some("vm") => {
-            eprintln!("bridge exec: --sandbox vm 已映射到内置 QuickJS（单文件版本不启动 Node/V8）");
-            run_quickjs(args, &source)
-        }
+        Some("vm") => Err(ArgError::new(
+            "--sandbox vm 已在 0.5.2 移除；请使用 --sandbox quickjs（默认）或 --sandbox evaluate",
+        )),
+        // `quickjs` 与任何未知值都走内嵌 QuickJS；单文件版本不启动 Node。
         None | Some(_) => run_quickjs(args, &source),
     }
 }
@@ -410,8 +409,8 @@ mod tests {
     }
 
     #[test]
-    fn vm_sandbox_is_aliased_to_builtin_quickjs() {
-        // 单文件版本不启动 Node：显式 `--sandbox vm` 与内置 QuickJS 一样在本进程执行。
+    fn vm_sandbox_is_rejected() {
+        // 0.5.2 起 vm 别名移除：显式 `--sandbox vm` 返回参数错误，不再静默落到 QuickJS。
         let parsed = parse(&[
             "exec",
             "--sandbox",
@@ -420,7 +419,9 @@ mod tests {
             "return 40 + 2;",
             "--quiet",
         ]);
-        assert_eq!(super::run(&parsed).expect("quickjs alias"), 0);
+        let error = super::run(&parsed).expect_err("vm removed");
+        assert_eq!(error.code, "E_ARG_USAGE");
+        assert!(error.message.contains("--sandbox vm 已在 0.5.2 移除"));
     }
 
     #[test]
