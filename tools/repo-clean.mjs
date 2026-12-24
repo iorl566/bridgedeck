@@ -15,9 +15,27 @@ const LIST = process.argv.includes('--list');
 const SIMULATE = process.argv.includes('--simulate');
 const APPLY = process.argv.includes('--apply');
 
+/** 解析 .git 目录：普通检出为目录；linked worktree 的 .git 是 `gitdir: <path>` 文件。 */
+export function resolveGitDir(root = ROOT) {
+  const dotGit = path.join(root, '.git');
+  let stat;
+  try { stat = fs.statSync(dotGit); } catch { return null; }
+  if (stat.isDirectory()) return dotGit;
+  if (!stat.isFile()) return null;
+  try {
+    const match = /^gitdir:\s*(.+?)\s*$/m.exec(fs.readFileSync(dotGit, 'utf8'));
+    if (!match) return null;
+    return path.resolve(root, match[1]);
+  } catch {
+    return null;
+  }
+}
+
 /** 解析 .git/index（v2/v3）取被跟踪路径；没有 git 二进制时也能工作。 */
 export function readGitIndex(root = ROOT) {
-  const file = path.join(root, '.git', 'index');
+  const gitDir = resolveGitDir(root);
+  if (!gitDir) return null;
+  const file = path.join(gitDir, 'index');
   if (!fs.existsSync(file)) return null;
   const buf = fs.readFileSync(file);
   if (buf.subarray(0, 4).toString('ascii') !== 'DIRC') throw new Error('不是 git index');

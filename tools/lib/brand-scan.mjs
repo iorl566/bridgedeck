@@ -24,7 +24,7 @@ function isLocalOnly(file) {
 const VENDOR_PREFIX = ['vendor/', 'extension/vendor/', 'cli/vendor/'];
 const TEXT_EXT = new Set(['.md', '.mjs', '.js', '.cjs', '.ts', '.tsx', '.json', '.html', '.css', '.py', '.sh', '.ps1', '.yml', '.yaml', '.txt', '.part', '.toml', '.svg', '.xml', '.bat', '.cmd', '.rs']);
 const TEXT_NAMES = new Set(['.gitignore', '.npmignore', '.gitattributes', 'LICENSE', 'LICENSE.md']);
-const ARCHIVE_RE = /^BridgeDeck-(extension|cli|cli-bundle|dsh-plugin)-.*\.(zip|tar\.gz)$/;
+const ARCHIVE_RE = /^BridgeDeck-(extension|cli|cli-bundle|dsh-plugin|exe)-.*\.(zip|tar\.gz)$/;
 
 const MATCHERS = (() => {
   const out = [];

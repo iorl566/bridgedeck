@@ -1,0 +1,137 @@
+name: Release exe-only
+
+# exe-only 发布：在 Windows runner 上构建 bridge.exe，打成只含 bridge.exe 的确定性 zip，
+# 上传到 GitHub Release；随后由 sign-release.yml 下载附件、生成并签名 release.json，
+# 以 release-preflight 的 exe-only 规则校验。安装器 / 多平台 CLI / CLI bundle 不在此工作流。
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to release (for example v0.5.1)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      HAS_WIN_CERT: ${{ secrets.WINDOWS_PFX_BASE64 != '' }}
+      HAS_WIN_THUMB: ${{ secrets.WINDOWS_CERT_THUMBPRINT != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Validate tag and versions
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          git rev-parse "refs/tags/$TAG" >/dev/null
+          VERSION="${TAG#v}"
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          MANIFEST_VERSION=$(node -p "require('./extension/manifest.json').version")
+          if [ "$VERSION" != "$PKG_VERSION" ] || [ "$VERSION" != "$MANIFEST_VERSION" ]; then
+            echo "tag=$TAG package=$PKG_VERSION manifest=$MANIFEST_VERSION 不一致" >&2
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          node tools/release-brand-scan.mjs
+
+      - name: Setup Rust
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install stable --profile default
+          rustup default stable
+          cargo --version
+          rustc --version
+
+      - name: Build bridge.exe (release)
+        working-directory: rust/app
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build --release --locked
+
+      - name: Sign bridge.exe (EV, optional)
+        if: env.HAS_WIN_CERT == 'true' || env.HAS_WIN_THUMB == 'true'
+        shell: pwsh
+        env:
+          WINDOWS_PFX_BASE64: ${{ secrets.WINDOWS_PFX_BASE64 }}
+          WINDOWS_PFX_PASSWORD: ${{ secrets.WINDOWS_PFX_PASSWORD }}
+          WINDOWS_CERT_THUMBPRINT: ${{ secrets.WINDOWS_CERT_THUMBPRINT }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = (Resolve-Path 'rust/app/target/release/bridge.exe').Path
+          if ($env:WINDOWS_PFX_BASE64) {
+            $pfx = Join-Path $env:RUNNER_TEMP 'bridge.pfx'
+            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_PFX_BASE64))
+            ./tools/sign-windows.ps1 -File $exe -Pfx $pfx -Password $env:WINDOWS_PFX_PASSWORD -RequireTimestamp
+          } else {
+            ./tools/sign-windows.ps1 -File $exe -Thumbprint $env:WINDOWS_CERT_THUMBPRINT -RequireTimestamp
+          }
+
+      - name: Build exe-only zip
+        shell: bash
+        run: |
+          set -euo pipefail
+          node rust/tools/build-exe-zip.mjs --version "$VERSION" \
+            --exe rust/app/target/release/bridge.exe --json | tee exe-only-build.json
+
+      - name: Verify artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          node -e "const r=require('./exe-only-build.json'); if(!r.ok||r.version!==process.env.VERSION||r.entries.length!==1||r.entries[0]!=='bridge.exe'||r.extractedVersion!==process.env.VERSION){console.error(JSON.stringify(r));process.exit(1)} console.log('exe-only artifact: '+r.artifact.name+' '+r.artifact.bytes+'B sha256 '+r.artifact.sha256)"
+          node tools/release-brand-scan.mjs --dist
+          ls -l dist/BridgeDeck-exe-*.zip
+
+      - name: Ensure release exists
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then exit 0; fi
+          NOTES="docs/releases/${VERSION}.md"
+          if [ -f "$NOTES" ]; then
+            gh release create "$TAG" --title "$TAG" --notes-file "$NOTES"
+          else
+            gh release create "$TAG" --title "$TAG" --generate-notes
+          fi
+
+      - name: Upload exe-only asset
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: gh release upload "$TAG" dist/BridgeDeck-exe-*.zip --clobber
+
+      - name: Signing handoff
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          RELEASE_ID=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq .id)
+          echo "release_id=$RELEASE_ID"
+          echo "asset: dist/BridgeDeck-exe-${VERSION}-win32-x64.zip"
+          echo "next: gh workflow run sign-release.yml --ref main -f release_id=$RELEASE_ID -f version=$VERSION -f tag=$TAG -f publish=true"

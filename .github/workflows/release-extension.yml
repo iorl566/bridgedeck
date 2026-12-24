@@ -7,6 +7,14 @@ on:
         description: Existing tag to release (for example v0.1.2)
         required: true
         type: string
+      assets:
+        description: What to publish; extension-only skips the Windows Setup installer (for exe-only releases)
+        required: false
+        default: all
+        type: choice
+        options:
+          - all
+          - extension-only
 
 permissions:
   contents: write
@@ -19,6 +27,7 @@ jobs:
   build:
     runs-on: windows-latest
     env:
+      WITH_SETUP: ${{ inputs.assets != 'extension-only' }}
       HAS_WIN_CERT: ${{ secrets.WINDOWS_PFX_BASE64 != '' }}
       HAS_WIN_THUMB: ${{ secrets.WINDOWS_CERT_THUMBPRINT != '' }}
     steps:
@@ -40,10 +49,11 @@ jobs:
         run: node tools/verify-extension-package.mjs
 
       - name: Build Windows setup exe
+        if: env.WITH_SETUP == 'true'
         run: node tools/build-setup-exe.mjs
 
       - name: Sign setup exe (EV)
-        if: env.HAS_WIN_CERT == 'true' || env.HAS_WIN_THUMB == 'true'
+        if: env.WITH_SETUP == 'true' && (env.HAS_WIN_CERT == 'true' || env.HAS_WIN_THUMB == 'true')
         shell: pwsh
         env:
           WINDOWS_PFX_BASE64: ${{ secrets.WINDOWS_PFX_BASE64 }}
@@ -93,4 +103,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
-        run: gh release upload "$TAG" dist/BridgeDeck-extension-*.zip dist/BridgeDeckSetup-*.exe --clobber
+        run: |
+          set -euo pipefail
+          files=(dist/BridgeDeck-extension-*.zip)
+          if [ "${WITH_SETUP:-true}" = "true" ]; then
+            files+=(dist/BridgeDeckSetup-*.exe)
+          fi
+          gh release upload "$TAG" "${files[@]}" --clobber

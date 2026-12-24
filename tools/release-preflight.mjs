@@ -11,13 +11,19 @@
 //      DSH 插件恢复映射；E_PROTOCOL_UNSUPPORTED 与其兼容别名 E_UNSUPPORTED_CAPABILITY 必须同时登记
 //   6) 包体积一致性：release.json 制品 bytes/sha256、dist/SHA256SUMS、总体积/单制品上限
 //
+// exe-only 发布（清单含 BridgeDeck-exe-<version>-win32-x64.zip）按独立规则校验：
+//   - 只要求 exe zip + 可选同版本扩展/插件，不要求 Setup、CLI 便携包或 CLI bundle；
+//   - 哈希 / SHA256SUMS / Ed25519 签名 / 发布公钥仍强制校验（缺一即 blocker）；
+//   - 混入 Setup/CLI/bundle 等完整发布制品、版本不一致或未知制品 → blocker；
+//   - 完整发布（清单不含 exe 包）的既有规则保持不变。
+//
 // 任一项漂移 → blocker → exit 1。一致性检查逻辑全部是导出函数（单测直接喂合成数据），
 // 主流程只负责读文件 + spawn 既有门禁（vendor-leak / source-guard / 质量单测 / 性能预算）。
 //
 // 用法：
 //   node tools/release-preflight.mjs            # 默认检查（等价 --check）
 //   node tools/release-preflight.mjs --json     # 机器可读
-//   node tools/release-preflight.mjs --key <pem>
+//   node tools/release-preflight.mjs --key <pem>  # 检查 Ed25519 私钥；exe-only 本地验证时作为期望公钥来源
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -38,6 +44,9 @@ import {
 } from '../lib/method-catalog.mjs';
 import { ERROR_CODE_LIST, ERROR_CODES, ERROR_RECOVERY } from '../lib/error-codes.mjs';
 import { LEGACY_CAPABILITY_UNSUPPORTED, PROTOCOL_UNSUPPORTED, PROTOCOL_UNSUPPORTED_ALIASES } from '../lib/protocol-features.mjs';
+import { exeOnlyArtifactName, isExeArtifactName } from './lib/exe-release.mjs';
+import { publicKeyId, verifyReleaseSignature } from '../lib/release-sign.mjs';
+import { RELEASE_PUBLIC_KEY } from '../lib/release-public-key.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MANIFEST = path.join(ROOT, 'dist', 'release.json');
@@ -54,7 +63,27 @@ export const PACKAGE_LIMITS = Object.freeze({
   maxArtifactBytes: 200 * 1024 * 1024,
 });
 
+/** exe-only 发布上限：只强制 1 个制品（exe zip），体积上限与完整发布一致。 */
+export const EXE_ONLY_LIMITS = Object.freeze({
+  minArtifacts: 1,
+  maxTotalBytes: PACKAGE_LIMITS.maxTotalBytes,
+  maxArtifactBytes: PACKAGE_LIMITS.maxArtifactBytes,
+});
+
 export const SIGNATURE_ALGS = Object.freeze(['ed25519', 'hmac-sha256']);
+
+// 完整发布专属制品（Setup / 多平台 CLI / CLI bundle）：exe-only 清单里出现即视为混装。
+const FULL_ONLY_ARTIFACT = /(setup|cli-bundle|cli-\d)/i;
+const EXTENSION_ARTIFACT = /extension/i;
+const PLUGIN_ARTIFACT = /dsh-plugin/i;
+
+/** 识别发布模式：制品集出现 BridgeDeck-exe-* 即按 exe-only 校验，否则沿用完整发布规则。 */
+export function detectReleaseMode(names = []) {
+  const items = [...new Set((Array.isArray(names) ? names : []).map((name) => String(name || '')).filter(Boolean))];
+  const exeArtifacts = items.filter((name) => isExeArtifactName(name));
+  const fullArtifacts = items.filter((name) => FULL_ONLY_ARTIFACT.test(name));
+  return { mode: exeArtifacts.length ? 'exe-only' : 'full', exeArtifacts, fullArtifacts };
+}
 
 // ---------------------------------------------------------------------------
 // 小工具
@@ -382,29 +411,49 @@ export function checkProtocolGateWiring({ registeredCodes, daemonSource, aliases
 
 /**
  * 7) 制品与包体积一致性：存在/大小/sha256/签名/SHA256SUMS/体积上限。
- * @param {{manifest:object|null, actual:Array<{name:string,file:string,exists:boolean,bytes?:number,sha256?:string}>, shaSumsText?:string|null, limits?:object}} input
+ * 完整发布规则保持不变；清单含 exe-only 包时切换为 exe-only 规则（见文件头注释）：
+ *   - 必需 BridgeDeck-exe-<version>-win32-x64.zip；扩展/插件可缺席，出现则必须与发布版本同名；
+ *   - 不接受 Setup / 多平台 CLI / CLI bundle / 未知制品混装；
+ *   - SHA256SUMS、Ed25519 签名、dist/release-public.pem 与期望发布公钥均强制校验。
+ * @param {{manifest:object|null, actual:Array<{name:string,file:string,exists:boolean,bytes?:number,sha256?:string}>,
+ *          shaSumsText?:string|null, limits?:object, publicKeyPem?:string|null, expectedPublicKeyPem?:string|null}} input
  */
-export function checkArtifacts({ manifest, actual = [], shaSumsText = null, limits = PACKAGE_LIMITS } = {}) {
+export function checkArtifacts({
+  manifest,
+  actual = [],
+  shaSumsText = null,
+  limits = PACKAGE_LIMITS,
+  publicKeyPem = null,
+  expectedPublicKeyPem = null,
+} = {}) {
   const problems = [];
   const warnings = [];
   const artifacts = Array.isArray(actual) ? actual : [];
   const declared = manifest && Array.isArray(manifest.artifacts) ? manifest.artifacts : [];
+  const declaredNames = declared.map((item) => item.name || path.basename(item.file || ''));
+  const names = [...new Set([...declaredNames, ...artifacts.map((item) => item.name)])].filter(Boolean);
+  const detected = detectReleaseMode(names);
+  const exeOnly = detected.mode === 'exe-only';
+  const version = manifest && manifest.version ? String(manifest.version) : '';
+  const effectiveLimits = exeOnly ? { ...limits, minArtifacts: EXE_ONLY_LIMITS.minArtifacts } : limits;
+
   if (!manifest) problems.push('release.json 不存在或不是合法 JSON');
   if (!declared.length) problems.push('release.json 没有 artifacts');
   if (!artifacts.length) problems.push('没有可校验的制品');
+  if (exeOnly && !version) problems.push('exe-only 发布缺少 release.json version');
   const totalBytes = artifacts.reduce((sum, item) => sum + (Number(item.bytes) || 0), 0);
   for (const item of artifacts) {
     if (!item.exists) { problems.push('缺少制品：' + item.name); continue; }
     if (!Number.isFinite(item.bytes) || item.bytes <= 0) problems.push('制品为空：' + item.name);
-    if (Number(item.bytes) > Number(limits.maxArtifactBytes)) {
-      problems.push('制品超过单包体积上限：' + item.name + ' ' + item.bytes + 'B > ' + limits.maxArtifactBytes + 'B');
+    if (Number(item.bytes) > Number(effectiveLimits.maxArtifactBytes)) {
+      problems.push('制品超过单包体积上限：' + item.name + ' ' + item.bytes + 'B > ' + effectiveLimits.maxArtifactBytes + 'B');
     }
   }
-  if (artifacts.length < Number(limits.minArtifacts)) {
-    problems.push('制品数量 ' + artifacts.length + ' 少于下限 ' + limits.minArtifacts);
+  if (artifacts.length < Number(effectiveLimits.minArtifacts)) {
+    problems.push('制品数量 ' + artifacts.length + ' 少于下限 ' + effectiveLimits.minArtifacts);
   }
-  if (totalBytes > Number(limits.maxTotalBytes)) {
-    problems.push('发布包总体积 ' + totalBytes + 'B 超过上限 ' + limits.maxTotalBytes + 'B');
+  if (totalBytes > Number(effectiveLimits.maxTotalBytes)) {
+    problems.push('发布包总体积 ' + totalBytes + 'B 超过上限 ' + effectiveLimits.maxTotalBytes + 'B');
   }
   // 声明与实测逐项对齐（大小 + sha256）。
   for (const item of declared) {
@@ -418,10 +467,12 @@ export function checkArtifacts({ manifest, actual = [], shaSumsText = null, limi
       problems.push('sha256 不一致：' + name);
     }
   }
-  // SHA256SUMS 与 release.json/实测三方对齐。
+  // SHA256SUMS 与 release.json/实测三方对齐。exe-only 缺清单是 blocker，不是 warning。
   const sums = parseShaSums(shaSumsText);
-  if (shaSumsText == null) warnings.push('缺少 dist/SHA256SUMS（无法做第三方校验清单比对）');
-  else {
+  if (shaSumsText == null) {
+    if (exeOnly) problems.push('缺少 dist/SHA256SUMS（exe-only 发布必须提供第三方校验清单）');
+    else warnings.push('缺少 dist/SHA256SUMS（无法做第三方校验清单比对）');
+  } else {
     if (sums.size !== artifacts.length) problems.push('SHA256SUMS 条目 ' + sums.size + ' ≠ 制品数 ' + artifacts.length);
     for (const item of artifacts) {
       const recorded = sums.get(item.name);
@@ -432,24 +483,98 @@ export function checkArtifacts({ manifest, actual = [], shaSumsText = null, limi
       if (!artifacts.some((item) => item.name === name)) problems.push('SHA256SUMS 多出不存在的制品：' + name);
     }
   }
-  // 关键制品类型必须存在（防“少打一个平台包也能过”）。
-  const required = [
-    ['extension 包', /extension/i],
-    ['dsh-plugin 包', /dsh-plugin/i],
-    ['CLI bundle', /cli-bundle/i],
-    ['Setup 安装器', /setup/i],
-  ];
-  for (const [label, pattern] of required) {
-    if (!artifacts.some((item) => pattern.test(item.name))) problems.push('缺少' + label);
+
+  if (exeOnly) {
+    const expectedExe = version ? exeOnlyArtifactName(version) : '';
+    if (expectedExe) {
+      if (!declaredNames.includes(expectedExe)) problems.push('release.json 未声明 exe 制品：' + expectedExe);
+      const found = artifacts.find((item) => item.name === expectedExe);
+      if (!found || !found.exists) problems.push('缺少 exe 制品：' + expectedExe);
+    }
+    for (const name of names) {
+      if (name === expectedExe) continue;
+      if (isExeArtifactName(name)) {
+        problems.push('exe 制品名与发布版本/平台不一致：' + name + (expectedExe ? '（应为 ' + expectedExe + '）' : ''));
+        continue;
+      }
+      if (FULL_ONLY_ARTIFACT.test(name)) {
+        problems.push('exe-only 发布混入完整发布制品：' + name + '（Setup/CLI/bundle 不应出现在 exe-only 清单）');
+        continue;
+      }
+      if (EXTENSION_ARTIFACT.test(name)) {
+        const expected = version ? 'BridgeDeck-extension-' + version + '.zip' : '';
+        if (name !== expected) problems.push('扩展制品与发布版本不一致：' + name + (expected ? '（应为 ' + expected + '）' : ''));
+        continue;
+      }
+      if (PLUGIN_ARTIFACT.test(name)) {
+        const expected = version ? 'BridgeDeck-dsh-plugin-' + version + '.zip' : '';
+        if (name !== expected) problems.push('插件制品与发布版本不一致：' + name + (expected ? '（应为 ' + expected + '）' : ''));
+        continue;
+      }
+      problems.push('exe-only 发布包含不允许的制品：' + name + '（只允许 exe 包与同版本扩展/插件）');
+    }
+  } else {
+    // 关键制品类型必须存在（防“少打一个平台包也能过”）。完整发布规则保持不变。
+    const required = [
+      ['extension 包', /extension/i],
+      ['dsh-plugin 包', /dsh-plugin/i],
+      ['CLI bundle', /cli-bundle/i],
+      ['Setup 安装器', /setup/i],
+    ];
+    for (const [label, pattern] of required) {
+      if (!artifacts.some((item) => pattern.test(item.name))) problems.push('缺少' + label);
+    }
+    const platformCount = artifacts.filter((item) => /cli-\d/.test(item.name)).length;
+    if (platformCount < 4) problems.push('CLI 平台制品只有 ' + platformCount + ' 个（至少 4 个平台）');
   }
-  const platformCount = artifacts.filter((item) => /cli-\d/.test(item.name)).length;
-  if (platformCount < 4) problems.push('CLI 平台制品只有 ' + platformCount + ' 个（至少 4 个平台）');
-  // 签名。
+
+  // 签名：两种模式都强制；exe-only 额外要求 Ed25519 + 公钥 + 签名可验证。
   if (!manifest || !manifest.signature) problems.push('release.json 缺少签名（先运行 node tools/release.mjs --sign-ed25519 <key.pem>）');
   else if (!SIGNATURE_ALGS.includes(manifest.signature.alg)) problems.push('未知签名算法：' + manifest.signature.alg);
-  return check('packages.consistency', '制品与包体积一致性（大小/sha256/SHA256SUMS/签名/上限）', problems.length === 0,
-    problems.length ? problems.join('；') : artifacts.length + ' 个制品，总体积 ' + (totalBytes / 1024 / 1024).toFixed(1) + 'MB',
-    { artifacts: artifacts.length, totalBytes, warnings });
+  if (exeOnly && manifest && manifest.signature) {
+    const signature = manifest.signature;
+    if (signature.alg !== 'ed25519') {
+      problems.push('exe-only 发布必须使用 Ed25519 签名（当前 ' + (signature.alg || '未知') + '）');
+    } else {
+      const pem = publicKeyPem ? String(publicKeyPem).trim() : '';
+      if (!pem) {
+        problems.push('缺少 dist/release-public.pem（exe-only 发布必须提供发布公钥）');
+      } else {
+        let pemId = null;
+        try { pemId = publicKeyId(pem); } catch (error) {
+          problems.push('release-public.pem 无法解析：' + String((error && error.message) || error));
+        }
+        if (pemId && signature.keyId !== pemId) {
+          problems.push('release.json keyId ' + (signature.keyId || '(缺失)') + ' 与 release-public.pem ' + pemId + ' 不一致');
+        }
+        if (!verifyReleaseSignature(manifest, pem)) problems.push('release.json 签名与 dist/release-public.pem 不匹配');
+      }
+      if (expectedPublicKeyPem) {
+        if (!verifyReleaseSignature(manifest, expectedPublicKeyPem)) {
+          problems.push('release.json 签名与期望发布公钥不匹配（正式发布应为内置生产公钥；本地验证用 --key <Ed25519 私钥>）');
+        }
+      }
+    }
+  }
+
+  const detail = problems.length
+    ? problems.join('；')
+    : exeOnly
+      ? 'exe-only ' + artifacts.length + ' 个制品（exe 包' + (artifacts.length > 1 ? ' + 同版本扩展/插件' : '') + '），总体积 ' + (totalBytes / 1024 / 1024).toFixed(1) + 'MB，SHA256SUMS/Ed25519 签名/公钥一致'
+      : artifacts.length + ' 个制品，总体积 ' + (totalBytes / 1024 / 1024).toFixed(1) + 'MB';
+  return check(
+    'packages.consistency',
+    exeOnly ? '制品与包体积一致性（exe-only：exe/哈希/SHA256SUMS/Ed25519 签名/公钥/上限）' : '制品与包体积一致性（大小/sha256/SHA256SUMS/签名/上限）',
+    problems.length === 0,
+    detail,
+    {
+      artifacts: artifacts.length,
+      totalBytes,
+      warnings,
+      mode: exeOnly ? 'exe-only' : 'full',
+      ...(exeOnly ? { expectedExe: version ? exeOnlyArtifactName(version) : null } : {}),
+    },
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -468,9 +593,10 @@ async function importGenerated(file) {
 
 /**
  * 收集全部一致性检查（不 spawn 外部门禁、不 exit），便于测试与复用。
- * @param {{root?:string}} [options]
+ * expectedPublicKeyPem：exe-only 模式下期望的发布公钥（默认内置生产公钥；本地验证可由 --key 派生）。
+ * @param {{root?:string, expectedPublicKeyPem?:string|null}} [options]
  */
-export async function collectChecks({ root = ROOT } = {}) {
+export async function collectChecks({ root = ROOT, expectedPublicKeyPem = RELEASE_PUBLIC_KEY } = {}) {
   const dist = path.join(root, 'dist');
   const read = (relative) => readText(path.join(root, relative));
   const pkg = readJson(path.join(root, 'package.json')) || {};
@@ -491,6 +617,7 @@ export async function collectChecks({ root = ROOT } = {}) {
   const extensionErrorsText = read(path.join('extension', 'src', 'errors.js'));
   const pluginRecoveryText = read(path.join('dsh-plugin', 'lib', 'error-recovery.mjs'));
   const shaSumsText = read(path.join('dist', 'SHA256SUMS'));
+  const publicKeyPem = read(path.join('dist', 'release-public.pem'));
 
   const artifactNames = (releaseManifest && Array.isArray(releaseManifest.artifacts) ? releaseManifest.artifacts : []).map((item) => item.name || '');
   const actual = (releaseManifest && Array.isArray(releaseManifest.artifacts) ? releaseManifest.artifacts : []).map((item) => {
@@ -546,9 +673,14 @@ export async function collectChecks({ root = ROOT } = {}) {
       recoveryKeys: Object.keys(ERROR_RECOVERY),
     }),
     checkProtocolGateWiring({ registeredCodes: ERROR_CODE_LIST, daemonSource }),
-    checkArtifacts({ manifest: releaseManifest, actual, shaSumsText }),
+    checkArtifacts({ manifest: releaseManifest, actual, shaSumsText, publicKeyPem, expectedPublicKeyPem }),
   ];
-  return { checks, ok: checks.every((item) => item.ok) };
+  const packages = checks[checks.length - 1];
+  return {
+    checks,
+    ok: checks.every((item) => item.ok),
+    mode: packages && packages.data && packages.data.mode ? packages.data.mode : 'full',
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -605,6 +737,10 @@ function printUsage() {
   node tools/release-preflight.mjs [--json] [--key <pem>] [--root <dir>]
 
 检查：版本/协议版本/方法面/特性门表/错误码与 SDK/协议门禁接线/制品与包体积
+发布模式：清单含 BridgeDeck-exe-<version>-win32-x64.zip 时按 exe-only 规则校验
+  （只要求 exe 包 + 可选同版本扩展/插件；不要求 Setup/CLI/bundle；SHA256SUMS/Ed25519 签名/公钥强制）；
+  其余清单沿用完整发布规则。
+--key <pem>：检查 Ed25519 私钥；exe-only 本地验证时作为期望发布公钥来源（正式发布用内置生产公钥）。
 外部门禁：vendor-leak、source-guard（含协议生成物同步）、质量单测、性能预算`;
 }
 
@@ -612,6 +748,7 @@ function printUsage() {
 export function formatPreflight(result) {
   const lines = [];
   lines.push('release preflight v' + (result.version || '?'));
+  if (result.mode === 'exe-only') lines.push('发布模式：exe-only（BridgeDeck-exe-*）');
   lines.push('一致性检查：');
   for (const item of result.checks || []) {
     lines.push('  ' + (item.ok ? '[ok]' : '[!!]') + ' ' + item.id.padEnd(22) + (item.ok ? item.label : item.label + '：' + item.detail));
@@ -651,9 +788,24 @@ export async function main(argv = [], io = {}) {
   }
   if (options.help) { stdout(printUsage()); return 0; }
 
-  const collected = await collectChecks({ root: options.root });
+  // --key：检查私钥，并在 exe-only 模式下作为期望发布公钥来源（本地验证）；未提供时用内置生产公钥。
   const blockers = [];
   const warnings = [];
+  let expectedPublicKeyPem = RELEASE_PUBLIC_KEY;
+  if (options.keyPath) {
+    if (!fs.existsSync(options.keyPath)) blockers.push('私钥不存在：' + options.keyPath);
+    else {
+      try {
+        const key = crypto.createPrivateKey(fs.readFileSync(options.keyPath));
+        if (key.asymmetricKeyType !== 'ed25519') warnings.push('私钥不是 Ed25519：' + key.asymmetricKeyType);
+        else expectedPublicKeyPem = crypto.createPublicKey(key).export({ type: 'spki', format: 'pem' }).trim();
+      } catch (error) {
+        blockers.push('私钥无法解析：' + ((error && error.message) || error));
+      }
+    }
+  }
+
+  const collected = await collectChecks({ root: options.root, expectedPublicKeyPem });
   for (const item of collected.checks) if (!item.ok) blockers.push(item.id + '：' + item.detail);
   for (const item of collected.checks) for (const warning of (item.data && item.data.warnings) || []) warnings.push(item.id + '：' + warning);
 
@@ -678,20 +830,9 @@ export async function main(argv = [], io = {}) {
     };
   });
 
-  if (options.keyPath) {
-    if (!fs.existsSync(options.keyPath)) blockers.push('私钥不存在：' + options.keyPath);
-    else {
-      try {
-        const key = crypto.createPrivateKey(fs.readFileSync(options.keyPath));
-        if (key.asymmetricKeyType !== 'ed25519') warnings.push('私钥不是 Ed25519：' + key.asymmetricKeyType);
-      } catch (error) {
-        blockers.push('私钥无法解析：' + ((error && error.message) || error));
-      }
-    }
-  }
-
   const result = {
     ok: blockers.length === 0,
+    mode: collected.mode,
     version: manifest && manifest.version,
     generatedAt: manifest && manifest.generatedAt,
     signed: Boolean(manifest && manifest.signature),

@@ -6,6 +6,7 @@
 
 | 版本 | 重点 |
 | --- | --- |
+| `0.5.1` | 单文件 `bridge.exe` 的 exe-only 发布包，附同版本扩展与插件；旧安装布局继续使用 0.5.0 迁移包 |
 | `0.5.0` | 纯 Rust 单文件 `bridge.exe`、0.4.6 → 0.5.0 迁移包与迁移命令、应用入口收敛、行为记录关闭 |
 | `0.4.6` | 录制 press 步骤与回放修复、Web Component 命中、read 字节上限、VOM 折叠、错误码保持 |
 | `0.4.5` | 协议 2.0、MCP 100 工具、录制等待、协作控制、整页截图恢复、MV3 按需注入 |
@@ -16,5 +17,5 @@
 ## 怎么写
 
 1. 新建 `docs/releases/<version>.md`，包含：新增/改进、修复、验证、升级提示；
-2. 发布前检查 `package.json`、`extension/manifest.json`、`dsh-plugin/package.json` 三处版本一致；
-3. 打 tag 后运行 `release-all`（或分别运行 extension/CLI/plugin/sign 工作流）。
+2. 发布前检查 `package.json`、`extension/manifest.json`、`dsh-plugin/package.json`、`rust/app/Cargo.toml` 四处版本一致；
+3. 打 tag 后运行 `release-all`（或分别运行 extension/CLI/plugin/sign 工作流）；exe-only 版本运行 `release-exe`，再运行 `sign-release`（传 `tag`、`version`、`release_id`）。

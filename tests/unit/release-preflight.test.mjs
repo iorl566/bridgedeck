@@ -13,6 +13,7 @@ import crypto from 'node:crypto';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
 import {
+  EXE_ONLY_LIMITS,
   PACKAGE_LIMITS,
   checkArtifacts,
   checkErrorCoverage,
@@ -22,6 +23,7 @@ import {
   checkProtocolVersions,
   checkVersionConsistency,
   collectChecks,
+  detectReleaseMode,
   extractErrorCodes,
   formatPreflight,
   main,
@@ -41,17 +43,43 @@ import {
 } from '../../lib/method-catalog.mjs';
 import { ERROR_CODE_LIST, ERROR_RECOVERY } from '../../lib/error-codes.mjs';
 import { LEGACY_CAPABILITY_UNSUPPORTED, PROTOCOL_UNSUPPORTED, PROTOCOL_UNSUPPORTED_ALIASES } from '../../lib/protocol-features.mjs';
+import { publicKeyId, signReleaseEd25519 } from '../../lib/release-sign.mjs';
+import { RELEASE_PUBLIC_KEY_ID } from '../../lib/release-public-key.mjs';
+import { exeOnlyArtifactName } from '../../tools/lib/exe-release.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 // 真仓库制品断言只在“已验证签名的 dist”存在时执行；干净检出（无 dist）不应让单测变红。
-const SIGNED_DIST = (() => {
+// exe-only 与完整发布都支持：exe-only 下制品数与模式按 dist/release.json 实测，完整发布保持 9 个。
+// exe-only 的签名必须与发布公钥、内置生产公钥一致；本地验证密钥签名的 dist 可用于一致性检查，
+// 但需要 --key 才能真正走通 preflight（main 断言跳过，避免把本地验证密钥误当生产公钥）。
+const DIST_INFO = (() => {
   try {
     const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'dist', 'release.json'), 'utf8'));
-    return Boolean(manifest.signature && Array.isArray(manifest.artifacts) && manifest.artifacts.length > 0);
+    const artifacts = Array.isArray(manifest.artifacts) ? manifest.artifacts : [];
+    const publicKeyPem = (() => {
+      try { return fs.readFileSync(path.join(ROOT, 'dist', 'release-public.pem'), 'utf8'); } catch { return null; }
+    })();
+    let productionKey = false;
+    if (publicKeyPem) {
+      try { productionKey = publicKeyId(publicKeyPem) === RELEASE_PUBLIC_KEY_ID; } catch { productionKey = false; }
+    }
+    return {
+      signed: Boolean(manifest.signature && artifacts.length > 0),
+      exeOnly: artifacts.some((item) => /^BridgeDeck-exe-/.test(item.name || '')),
+      artifactCount: artifacts.length,
+      publicKeyPem,
+      productionKey,
+    };
   } catch {
-    return false;
+    return { signed: false, exeOnly: false, artifactCount: 0, publicKeyPem: null, productionKey: false };
   }
 })();
+const SIGNED_DIST = DIST_INFO.signed;
+const MAIN_SKIP = !SIGNED_DIST
+  ? '干净检出没有已签名 dist，跳过真仓库 JSON/退出码断言'
+  : (DIST_INFO.exeOnly && !DIST_INFO.productionKey
+    ? 'exe-only dist 由本地验证密钥签名（非内置生产公钥），跳过生产公钥 main 断言'
+    : false);
 const GENERATED_PATH = path.join(ROOT, 'extension', 'src', 'generated', 'protocol.js');
 const METHODS_DOC_PATH = path.join(ROOT, 'docs', 'PROTOCOL-METHODS.md');
 const DAEMON_SOURCE = fs.readFileSync(path.join(ROOT, 'daemon', 'server.mjs'), 'utf8');
@@ -72,8 +100,56 @@ function tempDir() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'bb-preflight-'));
 }
 
+function sha256Hex(content) {
+  return crypto.createHash('sha256').update(content).digest('hex');
+}
+
+/**
+ * 合成 exe-only 制品集：默认只有 BridgeDeck-exe-<version>-win32-x64.zip，
+ * 可用 extras 追加扩展/插件/混装制品，用真实 Ed25519 私钥签名并生成公钥与 SHA256SUMS。
+ */
+function makeExeOnlyFixture({ version = '0.5.1', extras = {}, exeName = '', includeExe = true, sign = true } = {}) {
+  const dir = tempDir();
+  const { privateKey, publicKey } = crypto.generateKeyPairSync('ed25519');
+  const privatePem = privateKey.export({ type: 'pkcs8', format: 'pem' });
+  const publicPem = publicKey.export({ type: 'spki', format: 'pem' });
+  const content = {};
+  if (includeExe) content[exeName || exeOnlyArtifactName(version)] = 'exe-bytes-' + version;
+  Object.assign(content, extras);
+  const artifacts = [];
+  for (const [name, text] of Object.entries(content)) {
+    const file = path.join(dir, name);
+    fs.writeFileSync(file, text, 'utf8');
+    artifacts.push({ name, file, exists: true, bytes: fs.statSync(file).size, sha256: sha256Hex(text) });
+  }
+  const manifest = {
+    version,
+    artifacts: artifacts.map((item) => ({ name: item.name, file: path.relative(dir, item.file), bytes: item.bytes, sha256: item.sha256 })),
+  };
+  if (sign) manifest.signature = signReleaseEd25519(manifest, privatePem);
+  const sums = artifacts.map((item) => item.sha256 + '  ' + item.name).join('\n');
+  return { dir, manifest, artifacts, sums, privatePem, publicPem };
+}
+
+/** 以 fixture 的测试私钥作为期望公钥调用 checkArtifacts。 */
+function checkExeOnly(fixture, overrides = {}) {
+  return checkArtifacts({
+    manifest: fixture.manifest,
+    actual: fixture.artifacts,
+    shaSumsText: fixture.sums,
+    publicKeyPem: fixture.publicPem,
+    expectedPublicKeyPem: fixture.publicPem,
+    limits: PACKAGE_LIMITS,
+    ...overrides,
+  });
+}
+
 test('真仓库 collectChecks：七项一致性检查全绿', { timeout: 120000, skip: !SIGNED_DIST && '干净检出没有已签名 dist，跳过真仓库制品断言' }, async () => {
-  const result = await collectChecks({ root: ROOT });
+  // 本地验证密钥签名时用 dist/release-public.pem 作为期望公钥；生产密钥签名时沿用内置生产公钥。
+  const expectedPublicKeyPem = DIST_INFO.exeOnly && !DIST_INFO.productionKey && DIST_INFO.publicKeyPem
+    ? DIST_INFO.publicKeyPem
+    : undefined;
+  const result = await collectChecks({ root: ROOT, ...(expectedPublicKeyPem ? { expectedPublicKeyPem } : {}) });
   assert.equal(result.ok, true, JSON.stringify(result.checks.filter((item) => !item.ok)));
   assert.deepEqual(result.checks.map((item) => item.id), [
     'version.consistency',
@@ -90,6 +166,9 @@ test('真仓库 collectChecks：七项一致性检查全绿', { timeout: 120000,
   }
   const methodCheck = result.checks.find((item) => item.id === 'methods.surface');
   assert.equal(methodCheck.data.catalogCount, 166);
+  const packages = result.checks.find((item) => item.id === 'packages.consistency');
+  assert.equal(packages.data.mode, DIST_INFO.exeOnly ? 'exe-only' : 'full');
+  assert.equal(result.mode, DIST_INFO.exeOnly ? 'exe-only' : 'full');
 });
 
 test('checkVersionConsistency：版本四方一致；任一漂移失败', () => {
@@ -395,6 +474,146 @@ test('checkArtifacts：大小/sha256/SHA256SUMS/签名/体积上限全对齐才�
   }
 });
 
+test('exe-only 模式识别：含 BridgeDeck-exe-* 即 exe-only；完整发布制品集保持 full', () => {
+  assert.equal(EXE_ONLY_LIMITS.minArtifacts, 1);
+  assert.equal(exeOnlyArtifactName('0.5.1'), 'BridgeDeck-exe-0.5.1-win32-x64.zip');
+  const onlyExe = detectReleaseMode([exeOnlyArtifactName('0.5.1')]);
+  assert.equal(onlyExe.mode, 'exe-only');
+  assert.deepEqual(onlyExe.exeArtifacts, ['BridgeDeck-exe-0.5.1-win32-x64.zip']);
+  const full = detectReleaseMode(['BridgeDeck-extension-0.5.1.zip', 'BridgeDeckSetup-0.5.1.exe', 'BridgeDeck-cli-0.5.1-win32-x64.zip']);
+  assert.equal(full.mode, 'full');
+  assert.equal(full.fullArtifacts.length, 2);
+  assert.equal(detectReleaseMode([]).mode, 'full');
+});
+
+test('checkArtifacts exe-only：仅 exe / 同版本扩展或插件通过；不要求 Setup/CLI/bundle', () => {
+  const cases = [
+    {},
+    { 'BridgeDeck-extension-0.5.1.zip': 'extension' },
+    { 'BridgeDeck-dsh-plugin-0.5.1.zip': 'plugin' },
+    { 'BridgeDeck-extension-0.5.1.zip': 'extension', 'BridgeDeck-dsh-plugin-0.5.1.zip': 'plugin' },
+  ];
+  const dirs = [];
+  try {
+    for (const extras of cases) {
+      const fixture = makeExeOnlyFixture({ extras });
+      dirs.push(fixture.dir);
+      const pass = checkExeOnly(fixture);
+      assert.equal(pass.ok, true, JSON.stringify(extras) + ' → ' + pass.detail);
+      assert.equal(pass.data.mode, 'exe-only');
+      assert.match(pass.detail, /exe-only/);
+    }
+  } finally {
+    for (const dir of dirs) fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('checkArtifacts exe-only：缺签名/缺 SHA256SUMS/HMAC/缺公钥/错公钥/哈希漂移全部失败', () => {
+  const fixture = makeExeOnlyFixture();
+  const other = crypto.generateKeyPairSync('ed25519').publicKey.export({ type: 'spki', format: 'pem' });
+  try {
+    const unsigned = checkExeOnly(fixture, { manifest: { ...fixture.manifest, signature: undefined } });
+    assert.equal(unsigned.ok, false);
+    assert.match(unsigned.detail, /缺少签名/);
+
+    const hmac = checkExeOnly(fixture, { manifest: { ...fixture.manifest, signature: { alg: 'hmac-sha256', value: 'x' } } });
+    assert.equal(hmac.ok, false);
+    assert.match(hmac.detail, /必须使用 Ed25519 签名/);
+
+    const noSums = checkExeOnly(fixture, { shaSumsText: null });
+    assert.equal(noSums.ok, false, 'exe-only 缺 SHA256SUMS 必须是 blocker，不能只是 warning');
+    assert.match(noSums.detail, /缺少 dist\/SHA256SUMS/);
+
+    const hashDrift = checkExeOnly(fixture, {
+      actual: fixture.artifacts.map((item) => ({ ...item, sha256: 'f'.repeat(64) })),
+    });
+    assert.equal(hashDrift.ok, false);
+    assert.match(hashDrift.detail, /sha256 不一致/);
+
+    const noPublicKey = checkExeOnly(fixture, { publicKeyPem: null });
+    assert.equal(noPublicKey.ok, false);
+    assert.match(noPublicKey.detail, /release-public\.pem/);
+
+    const wrongPublicKey = checkExeOnly(fixture, { publicKeyPem: other });
+    assert.equal(wrongPublicKey.ok, false);
+    assert.match(wrongPublicKey.detail, /keyId|签名与 dist\/release-public\.pem 不匹配/);
+
+    const wrongExpected = checkExeOnly(fixture, { expectedPublicKeyPem: other });
+    assert.equal(wrongExpected.ok, false);
+    assert.match(wrongExpected.detail, /签名与期望发布公钥不匹配/);
+
+    const tampered = { ...fixture.manifest, artifacts: fixture.manifest.artifacts.map((item) => ({ ...item, bytes: item.bytes + 1 })) };
+    const tamperedResult = checkExeOnly(fixture, { manifest: tampered });
+    assert.equal(tamperedResult.ok, false);
+    assert.match(tamperedResult.detail, /签名与 dist\/release-public\.pem 不匹配/);
+  } finally {
+    fs.rmSync(fixture.dir, { recursive: true, force: true });
+  }
+});
+
+test('checkArtifacts exe-only：缺 exe/版本不一致/扩展插件版本不一致/混装完整制品/未知制品全部失败', () => {
+  const fixture = makeExeOnlyFixture({
+    extras: {
+      'BridgeDeck-extension-0.5.1.zip': 'extension',
+      'BridgeDeck-dsh-plugin-0.5.1.zip': 'plugin',
+    },
+  });
+  const dirs = [fixture.dir];
+  try {
+    // exe 文件缺失（release.json 仍声明它）。
+    const missing = checkExeOnly(fixture, {
+      actual: fixture.artifacts.map((item) => (item.name.startsWith('BridgeDeck-exe-') ? { ...item, exists: false } : item)),
+    });
+    assert.equal(missing.ok, false);
+    assert.match(missing.detail, /缺少 exe 制品|缺少制品/);
+
+    // exe 制品整体缺席：不能按 exe-only 放宽，必须按完整发布规则失败。
+    const noExe = makeExeOnlyFixture({ includeExe: false, extras: { 'BridgeDeck-extension-0.5.1.zip': 'extension' } });
+    dirs.push(noExe.dir);
+    const noExeResult = checkExeOnly(noExe);
+    assert.equal(noExeResult.ok, false);
+    assert.match(noExeResult.detail, /缺少CLI bundle|缺少Setup 安装器/);
+
+    // exe 版本与 release.json 不一致。
+    const wrongExe = makeExeOnlyFixture({ exeName: 'BridgeDeck-exe-0.5.0-win32-x64.zip' });
+    dirs.push(wrongExe.dir);
+    const wrongExeResult = checkExeOnly(wrongExe);
+    assert.equal(wrongExeResult.ok, false);
+    assert.match(wrongExeResult.detail, /exe 制品名与发布版本\/平台不一致/);
+
+    // 扩展 / 插件版本与发布版本不一致。
+    const wrongExt = makeExeOnlyFixture({ extras: { 'BridgeDeck-extension-0.5.0.zip': 'extension' } });
+    dirs.push(wrongExt.dir);
+    const wrongExtResult = checkExeOnly(wrongExt);
+    assert.equal(wrongExtResult.ok, false);
+    assert.match(wrongExtResult.detail, /扩展制品与发布版本不一致/);
+
+    const wrongPlugin = makeExeOnlyFixture({ extras: { 'BridgeDeck-dsh-plugin-0.5.0.zip': 'plugin' } });
+    dirs.push(wrongPlugin.dir);
+    const wrongPluginResult = checkExeOnly(wrongPlugin);
+    assert.equal(wrongPluginResult.ok, false);
+    assert.match(wrongPluginResult.detail, /插件制品与发布版本不一致/);
+
+    // 混入完整发布制品（Setup / CLI bundle / 多平台 CLI）。
+    for (const mixedName of ['BridgeDeckSetup-0.5.1.exe', 'BridgeDeck-cli-bundle-0.5.1.zip', 'BridgeDeck-cli-0.5.1-win32-x64.zip']) {
+      const mixed = makeExeOnlyFixture({ extras: { [mixedName]: 'mixed' } });
+      dirs.push(mixed.dir);
+      const mixedResult = checkExeOnly(mixed);
+      assert.equal(mixedResult.ok, false, mixedName + ' 不应混入 exe-only');
+      assert.match(mixedResult.detail, /混入完整发布制品/);
+    }
+
+    // 未知/迁移制品不允许进入 exe-only 清单。
+    const unknown = makeExeOnlyFixture({ extras: { 'BridgeDeck-migration-0.5.1-win32-x64.zip': 'legacy' } });
+    dirs.push(unknown.dir);
+    const unknownResult = checkExeOnly(unknown);
+    assert.equal(unknownResult.ok, false);
+    assert.match(unknownResult.detail, /不允许的制品/);
+  } finally {
+    for (const dir of dirs) fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('解析器：parseMethodsDoc/parseShaSums/extractErrorCodes 对固定输入稳定', () => {
   const docs = parseMethodsDoc([
     '# t',
@@ -436,6 +655,10 @@ test('formatPreflight/parseArgs：报告与参数契约', () => {
   assert.match(text, /release preflight v0\.3\.0/);
   assert.match(text, /\[ok\] version\.consistency/);
   assert.match(text, /PREFLIGHT PASS/);
+  const exeText = formatPreflight({
+    version: '0.5.1', mode: 'exe-only', checks: [], gates: [], artifacts: [], warnings: [], blockers: [], ok: true,
+  });
+  assert.match(exeText, /发布模式：exe-only/);
   const failed = formatPreflight({
     version: '0.3.0', checks: [{ id: 'protocol.versions', label: '协议版本', ok: false, detail: '漂移' }],
     gates: [], artifacts: [], warnings: ['w'], blockers: ['protocol.versions：漂移'], ok: false,
@@ -451,14 +674,20 @@ test('formatPreflight/parseArgs：报告与参数契约', () => {
   assert.throws(() => parseArgs(['--nope']), /未知参数/);
 });
 
-test('main：真实根目录产出 JSON 结构与退出码（外部门禁如实计入 blocker）', { timeout: 300000, skip: !SIGNED_DIST && '干净检出没有已签名 dist，跳过真仓库 JSON/退出码断言' }, async () => {
+test('main：真实根目录产出 JSON 结构与退出码（外部门禁如实计入 blocker）', { timeout: 300000, skip: MAIN_SKIP }, async () => {
   const chunks = [];
   const code = await main(['--json'], { stdout: (text) => chunks.push(text), stderr: () => {} });
   const result = JSON.parse(chunks.join('\n'));
   assert.ok(code === 0 || code === 1);
   assert.equal(result.checks.length, 7);
   assert.equal(result.checks.every((item) => item.ok), true, JSON.stringify(result.checks.filter((item) => !item.ok)));
-  assert.equal(result.artifacts.length, 9);
+  if (DIST_INFO.exeOnly) {
+    assert.equal(result.mode, 'exe-only');
+    assert.equal(result.artifacts.length, DIST_INFO.artifactCount);
+  } else {
+    assert.equal(result.mode, 'full');
+    assert.equal(result.artifacts.length, 9);
+  }
   assert.equal(result.ok, code === 0);
   if (code === 0) assert.deepEqual(result.blockers, []);
   else assert.ok(result.blockers.length > 0);

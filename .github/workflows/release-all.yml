@@ -82,14 +82,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
-          VERSION: ${{ inputs.tag }}
         shell: bash
         run: |
           set -euo pipefail
+          VERSION="${TAG#v}"
           RELEASE_ID=$(gh api "repos/${{ github.repository }}/releases/tags/$TAG" --jq .id)
           echo "release_id=$RELEASE_ID"
           BEFORE=$(gh run list --workflow=sign-release.yml --limit 1 --json databaseId --jq '.[0].databaseId')
-          gh workflow run sign-release.yml --ref main -f release_id="$RELEASE_ID" -f version="$VERSION" -f publish=true
+          gh workflow run sign-release.yml --ref main -f release_id="$RELEASE_ID" -f version="$VERSION" -f tag="$TAG" -f publish=true
           RUN_ID=""
           for i in $(seq 1 30); do
             sleep 5

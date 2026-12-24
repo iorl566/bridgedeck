@@ -16,6 +16,11 @@ on:
         required: true
         default: false
         type: boolean
+      tag:
+        description: Optional existing tag to check out (for example v0.5.1); defaults to the dispatched ref
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: write
@@ -25,6 +30,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Validate tag and version
+        if: ${{ inputs.tag != '' }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          VERSION: ${{ inputs.version }}
+          RELEASE_ID: ${{ inputs.release_id }}
+        run: |
+          set -euo pipefail
+          if [ "${TAG#v}" != "$VERSION" ]; then
+            echo "tag=$TAG 与 version=$VERSION 不一致" >&2
+            exit 1
+          fi
+          RELEASE_TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" --jq .tag_name)
+          if [ "$RELEASE_TAG" != "$TAG" ]; then
+            echo "release $RELEASE_ID 的 tag=$RELEASE_TAG 与输入 tag=$TAG 不一致" >&2
+            exit 1
+          fi
+
       - name: Release brand scan
         run: node tools/release-brand-scan.mjs --dist
 
