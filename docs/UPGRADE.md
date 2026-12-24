@@ -40,7 +40,7 @@ macOS / Linux：
 1. 下载对应平台的 `BridgeDeck-exe-0.5.3-<系统>-<架构>.tar.gz`，解压得到 `bridge`；
 2. 安装到 `PATH` 中，例如 `install -m 755 bridge ~/.local/bin/bridge`；或直接运行 `install-online.sh`（优先选择最新 Rust 单文件包，安装到 `~/.local/bin/bridge`，找不到时回退 CLI 便携包）；
 3. `bridge --version` 核对 `0.5.3`；需要后台服务时 `bridge daemon start`，`bridge doctor` 检查连接与安装布局。
-   - Linux x64 与 macOS arm64 已完成 unit / app lift / gate 实测；Linux arm64 与 macOS x64 为构建产物，尚未做完整运行时实测。
+   - 0.5.2 代码基线已在 Linux x64 与 macOS arm64 完成 unit / app lift / gate 实测；0.5.3 发布包在 Linux x64/arm64 与 macOS x64 通过安装/CLI/MCP 冒烟；macOS arm64 的 0.5.3 运行时验证待 runner，Linux arm64/macOS x64 的 lift/gate 未在 0.5.3 重跑。
    - macOS / Linux 的 `bridge` 不需要 Node；扩展与插件仍以同版本附件发布，按第 2 节更新。
 
 - **`--sandbox vm` 已在 0.5.2 移除**：`exec` 默认 QuickJS；显式 `vm` 返回 `E_ARG_USAGE`，改用 `--sandbox quickjs` / `evaluate`。
