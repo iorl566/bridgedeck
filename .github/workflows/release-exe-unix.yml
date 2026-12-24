@@ -35,10 +35,10 @@ jobs:
             platform: linux
             arch: arm64
             target: ''
-          - os: macos-15
+          - os: macos-15-intel
             platform: darwin
             arch: arm64
-            target: ''
+            target: aarch64-apple-darwin
           - os: macos-15-intel
             platform: darwin
             arch: x64
@@ -104,7 +104,8 @@ jobs:
           BIN="rust/app/$BIN"
           if [ -n "${TARGET:-}" ]; then
             file "$BIN" | tee binary-file.txt
-            grep -q 'x86_64' binary-file.txt
+            case "${{ matrix.arch }}" in x64) EXPECT=x86_64 ;; arm64) EXPECT=arm64 ;; esac
+            grep -q "$EXPECT" binary-file.txt
           else
             "$BIN" --version | tee binary-version.txt
             [ "$(cat binary-version.txt)" = "$VERSION" ]
