@@ -1,0 +1,111 @@
+name: Verify Unix release
+
+# 发布后验证：在 Linux x64 / Linux arm64 / macOS arm64 / macOS x64 上
+# 用 install-online.sh 安装 released 的 Rust 单文件包，跑版本、MCP 自测、CLI 自测与发布预检。
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to verify (for example v0.5.3)
+        required: true
+        default: v0.5.3
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: verify (${{ matrix.label }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            label: linux-x64
+            arch: x64
+          - os: ubuntu-24.04-arm
+            label: linux-arm64
+            arch: arm64
+          - os: macos-latest
+            label: darwin-arm64
+            arch: arm64
+          - os: macos-15-intel
+            label: darwin-x64
+            arch: x64
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Resolve version
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${{ inputs.tag }}"
+          VERSION="${TAG#v}"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+
+      - name: Download release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          gh release download "$TAG" --dir dist --clobber
+          ls -l dist
+
+      - name: Install with install-online.sh
+        shell: bash
+        run: |
+          set -euo pipefail
+          export BRIDGEDECK_VERSION="$VERSION"
+          export BRIDGEDECK_DEST="$RUNNER_TEMP/bridge-install"
+          sh install-online.sh 2>&1 | tee install.log
+          "$BRIDGEDECK_DEST/bridge" --version | tee version.log
+          [ "$(cat version.log)" = "$VERSION" ]
+
+      - name: MCP selftest (Rust bridge)
+        shell: bash
+        env:
+          BRIDGE_MCP_BIN: ${{ runner.temp }}/bridge-install/bridge
+        run: |
+          set -euo pipefail
+          node tests/mcp/selftest.mjs 2>&1 | tee mcp-selftest.log
+          tail -n 4 mcp-selftest.log
+
+      - name: CLI selftest (Rust bridge)
+        shell: bash
+        env:
+          BRIDGE_BIN: ${{ runner.temp }}/bridge-install/bridge
+        run: |
+          set -euo pipefail
+          node tests/cli/selftest.mjs 2>&1 | tee cli-selftest.log
+          tail -n 6 cli-selftest.log
+
+      - name: Release preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          node tools/release-preflight.mjs 2>&1 | tee preflight.log
+          tail -n 8 preflight.log
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unix-release-${{ matrix.label }}
+          path: |
+            install.log
+            version.log
+            mcp-selftest.log
+            cli-selftest.log
+            preflight.log
+          if-no-files-found: ignore

@@ -1,22 +1,22 @@
 # 平台支持矩阵
 
-最后更新：2026-12-24。版本：0.5.2。
+最后更新：2026-12-24。版本：0.5.3。
 
 ## CLI / daemon
 
 | 平台 | 发布物 | 自动验证 | 状态 |
 | --- | --- | --- | --- |
 | Windows x64 | `BridgeDeck-exe-*-win32-x64.zip`（0.5.1+ 单文件）；`BridgeDeckSetup-*.exe`、`BridgeDeck-cli-*-win32-x64.zip`（0.5.0 及更早） | CI 三平台单测 + Windows Edge E2E | 支持 |
-| macOS arm64 | `BridgeDeck-cli-*-darwin-arm64.tar.gz`（0.5.0 便携包） | CI 单测 + 打包 | 支持（0.5.2 未发布 macOS 包；源码已由 Actions 验证） |
-| macOS x64 | `BridgeDeck-cli-*-darwin-x64.tar.gz`（0.5.0 便携包） | CI 单测 + 打包 | 支持（0.5.2 未发布 macOS 包；源码未测） |
-| Linux x64 | `BridgeDeck-cli-*-linux-x64.tar.gz`（0.5.0 便携包） | CI 单测 + 打包 | 支持（0.5.2 未发布 Linux 包；源码已实测） |
-| Linux arm64 | `BridgeDeck-cli-*-linux-arm64.tar.gz`（0.5.0 便携包） | CI 单测 + 打包 | 支持（0.5.2 未发布 Linux 包；源码未测） |
+| macOS arm64 | `BridgeDeck-exe-*-darwin-arm64.tar.gz`（0.5.3+ 单文件）；`BridgeDeck-cli-*-darwin-arm64.tar.gz`（0.5.0 便携包） | Actions unit/lift/gate + 打包 | 支持（0.5.3 单文件已发布；完整实测） |
+| macOS x64 | `BridgeDeck-exe-*-darwin-x64.tar.gz`（0.5.3+ 单文件）；`BridgeDeck-cli-*-darwin-x64.tar.gz`（0.5.0 便携包） | Actions 构建 + 打包 | 支持（0.5.3 单文件已发布；构建产物，未完整实测） |
+| Linux x64 | `BridgeDeck-exe-*-linux-x64.tar.gz`（0.5.3+ 单文件）；`BridgeDeck-cli-*-linux-x64.tar.gz`（0.5.0 便携包） | Actions unit/lift/gate + 打包 | 支持（0.5.3 单文件已发布；完整实测） |
+| Linux arm64 | `BridgeDeck-exe-*-linux-arm64.tar.gz`（0.5.3+ 单文件）；`BridgeDeck-cli-*-linux-arm64.tar.gz`（0.5.0 便携包） | Actions 构建 + 打包 | 支持（0.5.3 单文件已发布；构建产物，未完整实测） |
 
 说明：
 
-- 0.5.2 的 Windows `bridge.exe` 是纯 Rust 单文件，CLI/daemon/MCP/远程助手/更新都在其中，不依赖 Node；macOS/Linux 的 0.5.0 便携包仍内置 Node 运行时。路径使用 `BB_HOME` / 用户目录。
-- 0.5.2 修复 Linux/macOS 源码构建（`set_executable` unix 分支）与跨平台测试；Linux x64（云主机 + GitHub Actions ubuntu-26.04）与 macOS arm64（GitHub Actions macos-26-arm64）已实测 `gate`/`app lift`/workspace 全绿（786 passed / 0 failed）；macOS x64 与 Linux arm64 未测。
-- Windows 0.5.1+ 由 `install-online.ps1` 安装 exe-only 包（`%LOCALAPPDATA%\BridgeDeck\bridge.exe` + `bin\bridge.cmd`）；0.5.0 及更早仍有图形安装器与 CLI 便携包。macOS/Linux 使用 tar.gz 内的 `install.sh`，默认装到用户目录；`install-online.sh` 会自动选择仍提供平台包的 Release（当前为 0.5.0）。
+- 0.5.3 的 Windows / macOS / Linux `bridge` 均为纯 Rust 单文件，CLI/daemon/MCP/远程助手/更新都在其中，不依赖 Node；macOS/Linux 的 0.5.0 便携包仍内置 Node 运行时，作为旧版/回退来源。路径使用 `BB_HOME` / 用户目录。
+- 0.5.2 修复 Linux/macOS 源码构建（`set_executable` unix 分支）与跨平台测试；Linux x64 与 macOS arm64 已由 GitHub Actions 完成 unit / app lift / gate 实测（786 passed / 0 failed）；Linux arm64 与 macOS x64 为 0.5.3 构建产物，尚未做完整运行时实测。
+- Windows 0.5.1+ 由 `install-online.ps1` 安装 exe-only 包（`%LOCALAPPDATA%\BridgeDeck\bridge.exe` + `bin\bridge.cmd`）；0.5.0 及更早仍有图形安装器与 CLI 便携包。macOS/Linux 的 `install-online.sh` 优先安装最新 Rust 单文件包到 `~/.local/bin/bridge`，找不到时回退到 CLI 便携包（当前 0.5.0）；旧版便携包仍使用 tar.gz 内的 `install.sh`。
 - macOS `.pkg` 由 `tools/build-macos-pkg.sh` 生成，可选，不是每次 release 必带。
 - CI 的浏览器 E2E 只在 Windows + Edge 跑；macOS/Linux 目前只跑单测与打包，不跑真实浏览器 E2E。
 

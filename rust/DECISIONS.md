@@ -274,6 +274,16 @@ Decision:
 - 发布：0.5.2 仍为 Windows exe-only + 同版本扩展/插件 + 签名清单；macOS/Linux 继续 0.5.0 便携包；0.4.6 及更早继续 0.5.0 迁移包。
 Consequences: 0.5.2 发布并验签；旧脚本若显式传 `--sandbox vm` 会立即报参数错误；Linux x64 与 macOS arm64 源码已实测（前者云主机与 Actions，后者 Actions；macOS x64/Linux arm64 未测）；上游 PR 仍 open，合并前不依赖其发布状态。
 
+## ADR-050: 0.5.3 macOS/Linux 单文件包纳入发布
+Status: accepted (2026-12-24)
+Context: 0.5.2 的跨平台修复与 Actions 验证证明 Rust `bridge` 可在 Linux x64 / macOS arm64 构建、通过 workspace 测试、replay、gate 与 `app lift`；但 0.5.2 仍只发 Windows exe-only，macOS/Linux 停留在 0.5.0 的 Node 便携包。用户要求把 macOS/Linux 也正式发布。
+Decision:
+- 新增 Unix 单文件包 `BridgeDeck-exe-<version>-{linux-x64,linux-arm64,darwin-arm64,darwin-x64}.tar.gz`（包内仅 `bridge`，USTAR/gzip 确定性构建），与 Windows `BridgeDeck-exe-<version>-win32-x64.zip` 共用 exe 命名与预检规则；出现任意 Unix 包时要求四平台齐全。
+- 发布链：`release-exe-unix.yml` 在 ubuntu-latest、ubuntu-24.04-arm、macos-latest（arm64 原生 + x86_64-apple-darwin 交叉）构建；`install-online.sh` 优先安装 Rust 单文件包到 `~/.local/bin/bridge`，找不到时回退 CLI 便携包；`release-preflight` 接受 exe-only 清单中的 Unix 单文件包，仍拒绝 Setup/CLI/bundle/迁移包混装。
+- 验证：Linux x64 与 macOS arm64 沿用 0.5.2 的 Actions 全链路（unit 786/0、replay 200/200、gate matches、app lift lifted=true/blockers=[]），0.5.3 另做 Unix 包构建、安装脚本冒烟与 CLI/MCP 自测（见行为记录）；Linux arm64 与 macOS x64 作为构建产物发布，未做完整运行时验证。
+- 版本 0.5.3；Windows exe-only、扩展/插件、旧布局 0.5.0 迁移包与 macOS/Linux 回退到 0.5.0 便携包的路径保持不变。
+Consequences: 0.5.3 发布 5 个单文件包 + 扩展/插件 + 签名清单；macOS/Linux 用户首次获得不依赖 Node 的 Rust `bridge`；Linux arm64/macOS x64 的运行时覆盖仍待补；上游 PR 状态不影响发布。
+
 ## ADR-032: Waive 314 obligations
 Status: accepted (2026-12-23)
 Context: no recorded case exercises 314 obligations: `flag:cli/bridge.mjs#debug/--bodies`, `flag:cli/bridge.mjs#debug/--dir`, `flag:cli/bridge.mjs#debug/--fields`, `flag:cli/bridge.mjs#debug/--file`, `flag:cli/bridge.mjs#debug/--filter`, `flag:cli/bridge.mjs#debug/--full`, `flag:cli/bridge.mjs#debug/--insight`, `flag:cli/bridge.mjs#debug/--kind`, `flag:cli/bridge.mjs#debug/--limit`, `flag:cli/bridge.mjs#debug/--max` and 304 more, listed in rust/obligations-decisions.toml
