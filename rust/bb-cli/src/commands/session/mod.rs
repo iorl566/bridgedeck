@@ -905,7 +905,25 @@ fn sync(args: &Args) -> Result<i32, ArgError> {
     }
     Call::with_control(args, "sync", "cooperate.sync")?
         .bool_flag(args, "no-focus", "noFocus")
-        .send_with(args, |body| body.to_string())
+        .send_with_mut(args, |body| {
+            // 与外部 0.7.x 对齐：sync 默认 compact（4KiB 软限 / 6KiB 硬限）；--full 走 observe 保留全文。
+            if let Some(result) = body.get_mut("result") {
+                if let Some(observation) = result.get_mut("observation") {
+                    if let Some(text) = observation.get("text").and_then(Value::as_str) {
+                        let capped = compact_observation(&serde_json::json!({ "text": text }));
+                        if let Some(map) = observation.as_object_mut() {
+                            if let Some(new_text) = capped.get("text").and_then(Value::as_str) {
+                                map.insert("text".to_string(), Value::String(new_text.to_string()));
+                            }
+                            if capped.get("truncated").and_then(Value::as_bool) == Some(true) {
+                                map.insert("truncated".to_string(), Value::Bool(true));
+                            }
+                        }
+                    }
+                }
+            }
+            body.to_string()
+        })
 }
 
 fn browsers(args: &Args) -> Result<i32, ArgError> {

@@ -173,6 +173,12 @@ if (fs.existsSync(offscreenSource)) {
   if (offscreen.status !== 0) {
     throw new Error('esbuild 打包 offscreen 失败：' + (offscreen.stderr || offscreen.stdout));
   }
+  // 仅 Firefox 构建把承载页指向单文件 bundle；Chrome 产品页仍加载 offscreen.js。
+  const offscreenHtml = path.join(staging, 'offscreen.html');
+  if (fs.existsSync(offscreenHtml)) {
+    const html = fs.readFileSync(offscreenHtml, 'utf8');
+    fs.writeFileSync(offscreenHtml, html.replace('src="offscreen.js"', 'src="offscreen-bundle.js"'));
+  }
 }
 
 // 压缩为 XPI（zip 容器）
