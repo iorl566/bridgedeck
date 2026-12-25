@@ -89,6 +89,7 @@ function readRequestBody(body) {
 export function createFirefoxCdpShim(tabId, emit) {
   let networkEnabled = false;
   let bodiesWanted = false;
+  let screencastPolling = null;
   let seq = 0;
   const entries = new Map(); // requestId -> entry
   const responseBodies = new Map(); // requestId -> { text, base64 }
@@ -345,6 +346,71 @@ export function createFirefoxCdpShim(tabId, emit) {
     return { frameTree: root };
   }
 
+  function captureTabApi() {
+    try {
+      if (typeof browser !== 'undefined' && browser.tabs && typeof browser.tabs.captureTab === 'function') return browser.tabs.captureTab.bind(browser.tabs);
+    } catch {
+      // ignore
+    }
+    try {
+      if (chrome.tabs && typeof chrome.tabs.captureTab === 'function') return chrome.tabs.captureTab.bind(chrome.tabs);
+    } catch {
+      // ignore
+    }
+    return null;
+  }
+
+  function stopScreencastPolling() {
+    if (screencastPolling && screencastPolling.timer) clearInterval(screencastPolling.timer);
+    screencastPolling = null;
+  }
+
+  function startScreencastPolling(params) {
+    stopScreencastPolling();
+    const capture = captureTabApi();
+    if (!capture) throw bridgeError('E_NOT_SUPPORTED', 'Firefox 标准模式不支持截帧录制（缺少 tabs.captureTab）');
+    const format = params && params.format === 'png' ? 'png' : 'jpeg';
+    const quality = Math.max(1, Math.min(100, Number(params && params.quality) || 70));
+    const intervalMs = Math.max(80, Math.min(1000, Number(params && params.everyNthFrame) > 0 ? 100 : 100));
+    const state = { timer: null, busy: false, seq: 0 };
+    screencastPolling = state;
+    state.timer = setInterval(async () => {
+      if (state.busy || !screencastPolling) return;
+      state.busy = true;
+      try {
+        const dataUrl = await capture(tabId, { format, quality });
+        if (!screencastPolling || screencastPolling !== state) return;
+        const prefix = 'data:image/' + (format === 'png' ? 'png' : 'jpeg') + ';base64,';
+        const data = String(dataUrl || '').startsWith(prefix) ? String(dataUrl).slice(prefix.length) : String(dataUrl || '').split(',').pop();
+        if (data) {
+          if (state.seq === 0) console.log('[ff-cap] first frame', data.length);
+          state.seq += 1;
+          emitEvent('Page.screencastFrame', {
+            data,
+            metadata: { timestamp: Date.now() / 1000, deviceWidth: 1280, deviceHeight: 800 },
+            sessionId: state.seq,
+          });
+        }
+      } catch (error) {
+        if (state.seq === 0 && !state.loggedErr) { state.loggedErr = true; console.log('[ff-cap] err', error && error.message); }
+      } finally {
+        state.busy = false;
+      }
+    }, intervalMs);
+    return { sessionId: 1 };
+  }
+
+  async function captureScreenshot(params) {
+    const capture = captureTabApi();
+    if (!capture) throw bridgeError('E_NOT_SUPPORTED', 'Firefox 标准模式不支持 captureScreenshot（缺少 tabs.captureTab）');
+    const format = params && params.format === 'jpeg' ? 'jpeg' : 'png';
+    const quality = Math.max(1, Math.min(100, Number(params && params.quality) || 90));
+    const dataUrl = await capture(tabId, { format, quality });
+    const prefix = 'data:image/' + format + ';base64,';
+    const text = String(dataUrl || '');
+    return { data: text.startsWith(prefix) ? text.slice(prefix.length) : text.split(',').pop() };
+  }
+
   return {
     async send(method, params) {
       const p = params || {};
@@ -381,6 +447,15 @@ export function createFirefoxCdpShim(tabId, emit) {
           return {};
         case 'Page.getFrameTree':
           return frameTree();
+        case 'Page.startScreencast':
+          return startScreencastPolling(p);
+        case 'Page.stopScreencast':
+          stopScreencastPolling();
+          return {};
+        case 'Page.screencastFrameAck':
+          return {};
+        case 'Page.captureScreenshot':
+          return captureScreenshot(p);
         case 'Emulation.setFocusEmulationEnabled':
           return {};
         default:
@@ -388,6 +463,7 @@ export function createFirefoxCdpShim(tabId, emit) {
       }
     },
     async close() {
+      stopScreencastPolling();
       disableNetwork();
     },
   };

@@ -155,6 +155,26 @@ if (built.status !== 0) {
   throw new Error('esbuild 打包失败：' + (built.stderr || built.stdout));
 }
 
+// 视频编码承载页同样需要单文件 bundle（Firefox 临时安装不能加载子目录模块）
+const offscreenSource = path.join(staging, 'offscreen.js');
+if (fs.existsSync(offscreenSource)) {
+  const offscreen = spawnSync(
+    esbuild,
+    [
+      offscreenSource,
+      '--bundle',
+      '--format=esm',
+      '--platform=browser',
+      '--target=firefox115',
+      `--outfile=${path.join(staging, 'offscreen-bundle.js')}`,
+    ],
+    { encoding: 'utf8' },
+  );
+  if (offscreen.status !== 0) {
+    throw new Error('esbuild 打包 offscreen 失败：' + (offscreen.stderr || offscreen.stdout));
+  }
+}
+
 // 压缩为 XPI（zip 容器）
 fs.mkdirSync(path.dirname(out), { recursive: true });
 // Compress-Archive 只接受 .zip 扩展名；先压成 zip，再改名为 .xpi。
@@ -184,7 +204,7 @@ if (archivePath !== out) {
 const listed = spawnSync('tar', ['-tf', out], { encoding: 'utf8' });
 if (listed.status !== 0) throw new Error('无法读取 XPI 列表：' + (listed.stderr || listed.stdout));
 const entries = new Set(String(listed.stdout).split(/\r?\n/).filter(Boolean));
-for (const required of ['manifest.json', 'background-bundle.js', 'page-lib.js', 'bootstrap.js']) {
+for (const required of ['manifest.json', 'background-bundle.js', 'page-lib.js', 'bootstrap.js', 'offscreen-bundle.js']) {
   if (!entries.has(required)) throw new Error('XPI 缺少文件：' + required);
 }
 const sha256 = crypto.createHash('sha256').update(fs.readFileSync(out)).digest('hex');

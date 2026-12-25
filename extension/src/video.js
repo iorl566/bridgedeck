@@ -1,4 +1,5 @@
 // src/video.js —— 视频录制（tabCapture → offscreen MediaRecorder，优先 MP4；必要时调试器截帧）
+import { readAgentWindows } from './tabs.js';
 import { acquire, onEvent, release, send as cdpSend } from './debugger.js';
 import { injectVideoStatusChip, removeVideoStatusChip } from './video-status-chip.js';
 import { verifyCaptureOrThrow } from './video-capture-check.js';
@@ -156,7 +157,50 @@ async function persistSessionFields(recordingId, session) {
 
 
 
+let firefoxOffscreenTabId = null;
+
+async function sendOffscreen(message) {
+  if (firefoxOffscreenTabId != null) return chrome.tabs.sendMessage(firefoxOffscreenTabId, message);
+  return chrome.runtime.sendMessage(message);
+}
+
 async function ensureOffscreen() {
+  // Firefox 没有 chrome.offscreen：在 agent 窗口打开一个隐藏扩展页承载编码器/画布。
+  if (typeof chrome.offscreen === 'undefined' || typeof chrome.offscreen.hasDocument !== 'function') {
+    if (firefoxOffscreenTabId != null) {
+      try {
+        await chrome.tabs.get(firefoxOffscreenTabId);
+        return;
+      } catch {
+        firefoxOffscreenTabId = null;
+      }
+    }
+    let windowId;
+    try {
+      const windows = await readAgentWindows();
+      windowId = Array.isArray(windows) && windows.length ? windows[0] : undefined;
+    } catch {
+      windowId = undefined;
+    }
+    const created = await chrome.tabs.create({
+      url: chrome.runtime.getURL('offscreen.html'),
+      active: false,
+      ...(windowId === undefined ? {} : { windowId }),
+    });
+    firefoxOffscreenTabId = created.id;
+    // 等 offscreen.js 加载并注册 onMessage 后再开始录制（大模块首次加载可能需要数秒）。
+    for (let i = 0; i < 30; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      try {
+        const status = await chrome.tabs.sendMessage(firefoxOffscreenTabId, { target: 'offscreen', type: 'bb.rec.status' });
+        if (status && status.ok) return;
+      } catch (error) {
+        if (i === 0 || i === 29) console.log('[ff-video] ping fail', i, error && error.message);
+      }
+    }
+    try { console.log('[ff-video] tab state', JSON.stringify(await chrome.tabs.get(firefoxOffscreenTabId))); } catch (error) { console.log('[ff-video] tab missing', error && error.message); }
+    throw new Error('Firefox 录制承载页（offscreen.html）未就绪');
+  }
   if (await chrome.offscreen.hasDocument()) return;
   await chrome.offscreen.createDocument({
     url: 'offscreen.html',
@@ -180,7 +224,7 @@ async function startViaDebugger(tabId, tab, recordingId, quality, durationMs, en
   const dbg = await acquire(tabId, 'record');
   try {
     await cdpSend(tabId, 'Page.enable').catch(() => {});
-    const started = await chrome.runtime.sendMessage({
+    const started = await sendOffscreen({
       target: 'offscreen',
       type: 'bb.rec.start-frames',
       recordingId,
@@ -197,7 +241,7 @@ async function startViaDebugger(tabId, tab, recordingId, quality, durationMs, en
     if (!started || started.ok === false) throw new Error((started && started.error) || '截帧录制启动失败');
     const unsubscribe = onEvent(dbg, 'Page.screencastFrame', (event) => {
       if (!event || !event.data) return;
-      chrome.runtime.sendMessage({
+      sendOffscreen({
         target: 'offscreen',
         type: 'bb.rec.frame',
         data: 'data:image/jpeg;base64,' + event.data,
@@ -212,7 +256,13 @@ async function startViaDebugger(tabId, tab, recordingId, quality, durationMs, en
       everyNthFrame: 1,
     });
     screencast = { tabId, unsubscribe };
-    return { ok: true, mime: started.mime, startedAt: started.startedAt, mode: 'debugger' };
+    return {
+      ok: true,
+      mime: started.mime,
+      startedAt: started.startedAt,
+      mode: 'debugger',
+      ...(typeof chrome.debugger === 'undefined' ? { degraded: true, degradation: 'capture_tab_polling' } : {}),
+    };
   } catch (error) {
     await release(tabId, 'record').catch(() => {});
     throw error;
@@ -329,12 +379,12 @@ export async function startVideo(params = {}) {
   await ensureOffscreen();
 
   let result = null;
-  if (params.encoder === 'avc' || params.forceFrames === true) {
+  if (!chrome.tabCapture || typeof chrome.tabCapture.getMediaStreamId !== 'function' || params.encoder === 'avc' || params.forceFrames === true) {
     result = await startViaDebugger(tabId, tab, recordingId, params.quality, durationMs, 'avc');
   } else {
     try {
       const streamId = await chrome.tabCapture.getMediaStreamId({ targetTabId: tabId });
-      result = await chrome.runtime.sendMessage({
+      result = await sendOffscreen({
         target: 'offscreen',
         type: 'bb.rec.start',
         streamId,
@@ -378,6 +428,8 @@ export async function startVideo(params = {}) {
     startedAt: result.startedAt || Date.now(),
     mime: result.mime || '',
     mode: result.mode || null,
+    degraded: result.degraded === true,
+    degradation: result.degradation || null,
     deadline: durationMs > 0 ? (result.startedAt || Date.now()) + durationMs : 0,
     timer: null,
     budget,
@@ -421,6 +473,7 @@ export async function startVideo(params = {}) {
     mime: active.mime,
     startedAt: active.startedAt,
     mode: active.mode,
+    ...(active.degraded ? { degraded: true, degradation: active.degradation } : {}),
     durationMs,
     recording_state: machine.state,
     budget: budgetReport(budget),
@@ -452,7 +505,7 @@ export async function stopVideo(recordingId, options = {}) {
   let stopRetry = null;
   let done = await new Promise((resolve) => {
     pendingStops.set(id, (payload) => resolve(payload));
-    const sendStop = () => chrome.runtime.sendMessage({ target: 'offscreen', type: 'bb.rec.stop' })
+    const sendStop = () => sendOffscreen({ target: 'offscreen', type: 'bb.rec.stop' })
       .catch((error) => resolve({ ok: false, error: String((error && error.message) || error) }));
     Promise.resolve().then(sendStop);
  // 全量后段偶发 stop 消息丢失：8s 未完成则重发一次，不改变 30s 总超时。
@@ -532,6 +585,7 @@ export async function stopVideo(recordingId, options = {}) {
     recordingId: id,
     bytes: done && done.bytes ? done.bytes : 0,
     mime: (done && done.mime) || current.mime,
+    ...(current.degraded ? { degraded: true, degradation: current.degradation } : {}),
     durationMs: machine ? machine.elapsedMs() : Date.now() - current.startedAt,
     state: 'ready',
     ...(saved && saved.completeness ? { completeness: saved.completeness } : {}),
@@ -720,7 +774,7 @@ export async function recoverVideo(params = {}) {
     evidence: recordings.flatMap((item) => item.evidence || []),
   };
   await ensureOffscreen().catch(() => {});
-  const result = await chrome.runtime.sendMessage({ target: 'offscreen', type: 'bb.rec.recover' }).catch(() => null);
+  const result = await sendOffscreen({ target: 'offscreen', type: 'bb.rec.recover' }).catch(() => null);
   if (!result || result.ok === false) {
     const error = new Error((result && result.error) || '没有可恢复的录制分片');
     const summary = summarizeScan(scan);
@@ -891,7 +945,7 @@ export async function videoState() {
     if (stale && stale.id) {
       let live = null;
       try {
-        live = await chrome.runtime.sendMessage({ target: 'offscreen', type: 'bb.rec.status' });
+        live = await sendOffscreen({ target: 'offscreen', type: 'bb.rec.status' });
       } catch {
         live = null;
       }

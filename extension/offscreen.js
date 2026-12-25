@@ -96,8 +96,13 @@ let encodedMeta = null;
 async function probeStorage() {
   storageState = { persisted: false, quota: null, usage: null };
   try {
-    const persisted = await navigator.storage.persist().catch(() => false);
-    const estimate = await navigator.storage.estimate().catch(() => null);
+    const withTimeout = (promise, fallback, ms) => Promise.race([
+      Promise.resolve(promise).catch(() => fallback),
+      new Promise((resolve) => setTimeout(() => resolve(fallback), ms)),
+    ]);
+    // Firefox 扩展页里 persist() 可能等待用户授权而长时间不返回；加超时兜底。
+    const persisted = await withTimeout(navigator.storage.persist(), false, 800);
+    const estimate = await withTimeout(navigator.storage.estimate(), null, 800);
     storageState = {
       persisted: persisted === true,
       quota: estimate && Number.isFinite(Number(estimate.quota)) ? Number(estimate.quota) : null,

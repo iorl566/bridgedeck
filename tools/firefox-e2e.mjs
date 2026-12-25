@@ -256,6 +256,18 @@ try {
   );
   record('network-stop', cli(['network', 'stop', '--session', sessionId, '--json']).code === 0, 'stop');
 
+  const videoStart = cli(['video', 'start', '--duration', '10s', '--session', sessionId, '--json']);
+  record('video-start', videoStart.code === 0 && json(videoStart)?.result?.degraded === true, videoStart.out.slice(0, 140));
+  await sleep(2200);
+  const videoStop = cli(['video', 'stop', '--session', sessionId, '--json']);
+  const videoStopBody = json(videoStop) || {};
+  const videoId = videoStopBody.result?.recordingId || '';
+  record('video-stop', videoStop.code === 0 && Boolean(videoId), videoStop.out.slice(0, 140));
+  const videoPath = path.join(tmpRoot, 'bd-ff-video-' + stamp + '.mp4');
+  let videoSave = { code: 1, out: '' };
+  if (videoId) videoSave = cli(['video', 'save', videoId, '--out', videoPath, '--overwrite', '--session', sessionId, '--json']);
+  record('video-save', videoSave.code === 0 && fs.existsSync(videoPath) && fs.statSync(videoPath).size > 1000, videoSave.out.slice(0, 140));
+
   const debugStart = cli(['debug', 'start', '--name', 'firefox-smoke', '--session', sessionId, '--json']);
   record('debug-start', debugStart.code === 0, debugStart.out.slice(0, 120));
   cli(['evaluate', "fetch('/api/ff-debug')", '--session', sessionId, '--json']);
