@@ -8,7 +8,7 @@ description = "MCP server（stdio），复用 bb-client/bb-schema（上游计划
 
 # 阶段 2：只依赖 workspace 已声明的 serde_json + 同 workspace 的 bb-client（不引入新第三方依赖）。
 [dependencies]
-bb-client = { version = "0.5.4", path = "../bb-client" }
+bb-client = { version = "0.5.5", path = "../bb-client" }
 serde_json.workspace = true
 
 [[bin]]

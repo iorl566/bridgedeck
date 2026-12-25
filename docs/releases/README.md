@@ -6,6 +6,7 @@
 
 | 版本 | 重点 |
 | --- | --- |
+| `0.5.5` | 构建修复版：`rust/app` 独立 workspace 启用 strip/LTO，Windows exe 13.64MB→7.24MB；无行为变化；[行为记录](0.5.5-evidence.md) |
 | `0.5.4` | 验证修复版：Intel macOS 远程 TLS 证书（重复 BasicConstraints）、Linux arm64 clippy、Intel macOS 性能门禁、install-online API 限流回退；四目标 Unix 全链路验证；[行为记录](0.5.4-evidence.md) |
 | `0.5.3` | macOS/Linux 纳入 Rust 单文件发布（Linux x64/arm64、macOS arm64/x64）；Windows exe-only 不变；0.5.2 的跨平台修复与 `--sandbox vm` 移除；[行为记录](0.5.3-evidence.md) |
 | `0.5.2` | 跨平台构建/测试修复（Linux 实测 gate/lift 全绿）；移除 `--sandbox vm` 别名，exec 保留 QuickJS 与 evaluate；exe-only + 同版本扩展与插件；2026-12-25 补传 macOS/Linux 单文件包；[行为记录](0.5.2-evidence.md) |

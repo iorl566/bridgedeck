@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://microsoftedge.microsoft.com/addons/detail/ieflpefpmlmmlfgmpfakaglhgmcbcnig"><img src="https://img.shields.io/badge/version-0.5.4-2f6fed" alt="version" />
+  <a href="https://microsoftedge.microsoft.com/addons/detail/ieflpefpmlmmlfgmpfakaglhgmcbcnig"><img src="https://img.shields.io/badge/version-0.5.5-2f6fed" alt="version" />
   <img src="https://img.shields.io/badge/Edge%20%E5%8A%A0%E8%BD%BD%E9%A1%B9-%E5%AE%89%E8%A3%85%E6%89%A9%E5%B1%95-2f6fed" alt="Edge 加载项" /></a>
   <a href="https://github.com/iorl566/bridgedeck/releases/latest"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-Windows%20%E5%AE%89%E8%A3%85%E5%8C%85-0b1220" alt="下载" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-64748b" alt="MIT" /></a>
@@ -24,7 +24,7 @@
   <a href="#第一个任务">第一个任务</a> ·
   <a href="#浏览器控制与隐私">隐私</a> ·
   <a href="#文档导航">文档</a> ·
-  <a href="docs/releases/0.5.4.md">更新日志</a>
+  <a href="docs/releases/0.5.5.md">更新日志</a>
 </p>
 
 **BridgeDeck 把你的 AI Agent 连接到 Chrome 或 Microsoft Edge，直接使用你已有的登录状态。** 交给它读取、点击、填表或排查问题；任务在独立的 **Agent Window** 中运行，需要时由你接手。已有标签页需要显式借用，任务结束后归还。默认只连接本机 daemon，不经过云端。
@@ -101,17 +101,17 @@ BridgeDeck 由三部分组成：**浏览器扩展 + 本机 daemon + CLI**。扩�
 irm https://raw.githubusercontent.com/iorl566/bridgedeck/main/install-online.ps1 | iex
 ```
 
-脚本查询最新 Release：0.5.1 起优先使用 exe-only 包（当前 0.5.4 为 `BridgeDeck-exe-0.5.4-win32-x64.zip`，仅含 `bridge.exe`），安装到 `%LOCALAPPDATA%\BridgeDeck\bridge.exe` 并生成 `bin\bridge.cmd`，无需 Node；旧 Release 没有 exe-only 包时回退到 CLI 便携包 / CLI bundle。需要自定义目录时：
+脚本查询最新 Release：0.5.1 起优先使用 exe-only 包（当前 0.5.5 为 `BridgeDeck-exe-0.5.5-win32-x64.zip`，仅含 `bridge.exe`），安装到 `%LOCALAPPDATA%\BridgeDeck\bridge.exe` 并生成 `bin\bridge.cmd`，无需 Node；旧 Release 没有 exe-only 包时回退到 CLI 便携包 / CLI bundle。需要自定义目录时：
 
 ```powershell
 .\install-online.ps1 -Dest D:\Apps\BridgeDeck -AddToPath
 ```
 
-也可以从 [Releases](https://github.com/iorl566/bridgedeck/releases/latest) 手动下载 `BridgeDeck-exe-0.5.4-win32-x64.zip`（仅 `bridge.exe`）；0.4.6 及更早的旧布局仍用 0.5.0 迁移包 `BridgeDeck-migration-0.5.0-win32-x64.zip`（见 [升级文档](docs/UPGRADE.md)）。0.5.4 的同版本扩展与插件在同一次 Release：`BridgeDeck-extension-0.5.4.zip`、`BridgeDeck-dsh-plugin-0.5.4.zip`。Windows 可能对未签名的 `bridge.exe` 显示“未知发布者”；发布流水线支持代码签名，证书配置见 [Windows 签名](docs/windows-signing.md)。
+也可以从 [Releases](https://github.com/iorl566/bridgedeck/releases/latest) 手动下载 `BridgeDeck-exe-0.5.5-win32-x64.zip`（仅 `bridge.exe`）；0.4.6 及更早的旧布局仍用 0.5.0 迁移包 `BridgeDeck-migration-0.5.0-win32-x64.zip`（见 [升级文档](docs/UPGRADE.md)）。0.5.4 的同版本扩展与插件在同一次 Release：`BridgeDeck-extension-0.5.5.zip`、`BridgeDeck-dsh-plugin-0.5.5.zip`。Windows 可能对未签名的 `bridge.exe` 显示“未知发布者”；发布流水线支持代码签名，证书配置见 [Windows 签名](docs/windows-signing.md)。
 
 ### 方案 B2：macOS / Linux
 
-0.5.4 起 macOS / Linux 的 Rust 单文件包覆盖 Linux x64/arm64 与 macOS arm64/x64：`BridgeDeck-exe-0.5.4-<系统>-<架构>.tar.gz`（包内仅 `bridge`，不需要 Node）。0.5.4 在四个目标上完成安装/CLI/MCP/preflight 与跨平台 unit / lift / gate 验证；0.5.3 的验证遗留已补齐，并修复 Intel macOS 远程 TLS 证书与 Linux arm64 clippy。更早版本或未覆盖架构仍可使用 0.5.0 的 Node 便携包；`install-online.sh` 会优先选择最新 Rust 单文件包，找不到时回退 CLI 便携包。一行安装：
+0.5.5 起 macOS / Linux 的 Rust 单文件包覆盖 Linux x64/arm64 与 macOS arm64/x64：`BridgeDeck-exe-0.5.5-<系统>-<架构>.tar.gz`（包内仅 `bridge`，不需要 Node）。0.5.4 已在四目标完成安装/CLI/MCP/preflight 与跨平台 unit / lift / gate；0.5.5 仅修复发布构建 profile（app 独立 workspace 未继承 strip/lto，Windows exe 13.64MB→7.24MB），无行为变化。更早版本或未覆盖架构仍可使用 0.5.0 的 Node 便携包；`install-online.sh` 会优先选择最新 Rust 单文件包，找不到时回退 CLI 便携包。一行安装：
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/iorl566/bridgedeck/main/install-online.sh | sh
@@ -271,9 +271,17 @@ BridgeDeck 没有必须使用的云服务，也不收集产品遥测。扩展不
 
 CLI、daemon、扩展、DSH 插件应保持同一版本使用新功能。
 
+### 0.5.4 → 0.5.5（Windows / macOS / Linux）
+
+0.5.5 是 0.5.4 的构建修复版：`rust/app` 是独立 workspace，之前没有继承 `rust/Cargo.toml` 的 release profile，release exe 退回默认 opt-level=3 且未 strip（Windows 解压后 13.64MB）。本版在 `rust/app/Cargo.toml` 显式启用 `opt-level="z"`、LTO、`codegen-units=1`、`panic="abort"`、`strip=true`，Windows exe 降到 **7.24MB**（Release zip 约 3MB），D4 体积门重新满足；功能与 0.5.4 相同。
+
+- Windows：`bridge daemon stop` → 用 0.5.5 的 `bridge.exe` 覆盖安装目录 → `bridge daemon start` → `bridge --version` 核对 `0.5.5`。
+- macOS / Linux：解压对应架构 tar.gz（或 `install-online.sh`）→ `bridge --version` 核对 `0.5.5`。
+- 回退：Windows 换回 0.5.4 的 `bridge.exe` 与同版本扩展/插件；macOS / Linux 回退到 0.5.4。详见 [升级文档](docs/UPGRADE.md) 与 [0.5.5 行为记录](docs/releases/0.5.5-evidence.md)。
+
 ### 0.5.3 → 0.5.4（Windows / macOS / Linux）
 
-0.5.4 修复 0.5.3 验证中发现的问题：Intel macOS 远程 TLS 证书重复 BasicConstraints、Linux arm64 clippy、Intel macOS 性能门禁、`install-online.sh` 的 API 限流回退；并补齐四目标验证。附件仍为 5 个单文件包 + 同版本扩展/插件 + 签名清单（共 10 个）：`BridgeDeck-exe-0.5.4-win32-x64.zip`、`BridgeDeck-exe-0.5.4-{linux-x64,linux-arm64,darwin-arm64,darwin-x64}.tar.gz`、`BridgeDeck-extension-0.5.4.zip`、`BridgeDeck-dsh-plugin-0.5.4.zip`。
+0.5.4 修复 0.5.3 验证中发现的问题：Intel macOS 远程 TLS 证书重复 BasicConstraints、Linux arm64 clippy、Intel macOS 性能门禁、`install-online.sh` 的 API 限流回退；并补齐四目标验证。附件仍为 5 个单文件包 + 同版本扩展/插件 + 签名清单（共 10 个）：`BridgeDeck-exe-0.5.5-win32-x64.zip`、`BridgeDeck-exe-0.5.4-{linux-x64,linux-arm64,darwin-arm64,darwin-x64}.tar.gz`、`BridgeDeck-extension-0.5.5.zip`、`BridgeDeck-dsh-plugin-0.5.5.zip`。
 
 - Windows：`bridge daemon stop` → 用 0.5.4 的 `bridge.exe` 覆盖安装目录 → `bridge daemon start` → `bridge --version` 核对 `0.5.4`。
 - macOS / Linux：解压对应架构的 tar.gz（或运行 `install-online.sh`）→ `bridge --version` 核对 `0.5.4`。
@@ -335,7 +343,7 @@ bridge update install --rollback .rollback/<timestamp>/
 3. 再更新扩展（商店更新，或从 Release 重新加载解压目录）；
 4. 最后更新 DSH 插件并重启 profile。
 
-商店版本会因审核滞后于仓库；本 README 描述的是当前仓库能力。版本变化见 [更新日志](docs/releases/0.5.4.md) 与 [Releases](https://github.com/iorl566/bridgedeck/releases)。
+商店版本会因审核滞后于仓库；本 README 描述的是当前仓库能力。版本变化见 [更新日志](docs/releases/0.5.5.md) 与 [Releases](https://github.com/iorl566/bridgedeck/releases)。
 
 ## 文档导航
 

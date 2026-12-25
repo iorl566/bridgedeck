@@ -1,8 +1,6 @@
-profile = { release.lto = true, release.codegen-units = 1 }
-dev-dependencies = { trycmd = "1" }
 [package]
 name = "bridge"
-version = "0.5.4"
+version = "0.5.5"
 edition = "2024"
 publish = false
 description = "`bridge` in Rust, lifted by rust-anything from its front door"
@@ -19,5 +17,17 @@ bb-cli = { path = "../bb-cli" }
 bb-daemon = { path = "../bb-daemon" }
 bb-mcp = { path = "../bb-mcp" }
 bb-remote = { path = "../bb-remote" }
+
+[dev-dependencies]
+trycmd = "1"
+
+# app 是独立 workspace，不会继承 rust/Cargo.toml 的 release profile；
+# 这里显式打开尺寸/启动优化，避免 release exe 退回默认 opt-level=3 未 strip（13.6MB）。
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
 
 [workspace]

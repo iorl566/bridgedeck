@@ -1,6 +1,6 @@
 [package]
 name = "bridge"
-version = "0.5.4"
+version = "0.5.5"
 edition = "2021"
 license = "MIT"
 publish = false
@@ -11,9 +11,9 @@ name = "bridge"
 path = "src/main.rs"
 
 [dependencies]
-bb-cli = { version = "0.5.4", path = "../bb-cli" }
-bb-daemon = { version = "0.5.4", path = "../bb-daemon" }
-bb-mcp = { version = "0.5.4", path = "../bb-mcp" }
+bb-cli = { version = "0.5.5", path = "../bb-cli" }
+bb-daemon = { version = "0.5.5", path = "../bb-daemon" }
+bb-mcp = { version = "0.5.5", path = "../bb-mcp" }
 
 [lints]
 workspace = true
