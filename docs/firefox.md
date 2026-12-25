@@ -43,7 +43,7 @@ npm run firefox:enhance -- --xpi dist/bridge-firefox.xpi --headless --port 9345 
 
 - `browser enhance` 会启动 `tools/firefox-enhance.mjs`（XPI 未提供时用 `--port <daemon-port> --bidi-port <proxy-port>` 构建）并等待代理就绪；`status` 显示 `enhanced/normal`、helper PID 与代理端口；`restore-normal` 停止 helper 与 Firefox。
 - Enhanced Mode 依赖 Node 与仓库内 `tools/firefox-enhance.mjs`（Rust 单文件 CLI 通过 Node 启动 helper；仅 exe 的发布物不能独立提供 Enhanced Mode）。
-- 已支持：`click/hover --trusted` 走 BiDi `input.performActions`（`isTrusted=true`、`input_fidelity: "trusted"`；未显式 `--trusted` 的默认 click 也会走 BiDi）；emulate 的 `viewport/deviceScaleFactor/userAgent`（真实 `browsingContext.setViewport` / `emulation.setUserAgentOverride`）；`console --include-browser` 合并 BiDi `log.entryAdded` 浏览器级日志（条目带 `source:"browser"`，结果带 `browser.mode:"bidi"`）。
+- 已支持：`click/hover --trusted` 走 BiDi `input.performActions`（`isTrusted=true`、`input_fidelity: "trusted"`；未显式 `--trusted` 的默认 click 也会走 BiDi）；`fill --trusted`（BiDi 可信点击聚焦 + Control+A/退格 + 逐字符真实按键，读回 `actual_value`）与 `press --trusted`（常见按键/组合键映射为 WebDriver 键码）；emulate 的 `viewport/deviceScaleFactor/userAgent`（真实 `browsingContext.setViewport` / `emulation.setUserAgentOverride`）；`console --include-browser` 合并 BiDi `log.entryAdded` 浏览器级日志（条目带 `source:"browser"`，结果带 `browser.mode:"bidi"`）。
 - 受 Firefox 162 限制：`emulation.setLocaleOverride` / `setTimezoneOverride` / `setGeolocationOverride` 返回 invalid argument，emulate 会把这些错误放入 `errors`，不会伪报 applied；touch 仿真明确 `E_NOT_SUPPORTED`。
 - 未支持：daemon 原生 `browser enhance/status/restore-normal`、原生 dialog/beforeunload、browser console、native screencast 视频、原生文件选择器。
 
@@ -62,6 +62,6 @@ npm run e2e:firefox:enhanced -- --esbuild <esbuild> --out reports/firefox-enhanc
 ```
 
 - 标准模式 E2E：33 项（BiDi 临时安装、open/VOM/输入/console/network/video/debug/sync、整页截图、上传、录制等）。
-- Enhanced 冒烟：12 项（helper 代理就绪、trusted/default click isTrusted、console --include-browser、emulate viewport/DPR/UA 与 reset）。
+- Enhanced 冒烟：16 项（helper 代理就绪、trusted/default click isTrusted、trusted fill/press isTrusted、console --include-browser、emulate viewport/DPR/UA 与 reset）。
 
 当前覆盖 33 项（BiDi 临时安装、open/observe、VOM、fill/click、对话框 hook、输入保真与 trusted 拒绝、console、snapshot、wait、screenshot 与整页截图、上传、录制、network 抓包/正文、video start/stop/save、debug、sync --find/--save-full/默认 compact）；最新结果见 `reports/firefox-e2e.json`。

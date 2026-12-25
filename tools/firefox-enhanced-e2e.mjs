@@ -50,7 +50,7 @@ function cli(args, timeout = 60000) {
   });
 }
 
-const html = '<!doctype html><title>Enhanced Fixture</title><button id="b">Trusted</button><div id="out">idle</div><script>document.getElementById("b").addEventListener("click", (e) => { document.getElementById("out").textContent = "trusted:" + e.isTrusted; });</script>';
+const html = '<!doctype html><title>Enhanced Fixture</title><button id="b">Trusted</button><input id="name" oninput="window.__inputTrusted=event.isTrusted" onkeydown="window.__keyTrusted=event.isTrusted"><div id="out">idle</div><script>document.getElementById("b").addEventListener("click", (e) => { document.getElementById("out").textContent = "trusted:" + e.isTrusted; });</script>';
 const server = http.createServer((req, res) => { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(html); });
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const pageUrl = 'http://127.0.0.1:' + server.address().port + '/';
@@ -73,6 +73,16 @@ try {
   record('trusted-click', clickTrusted.code === 0 && clickTrusted.body?.result?.via === 'bidi' && clickTrusted.body?.result?.input_fidelity === 'trusted', clickTrusted.out.slice(0, 160));
   const read1 = await cli(['evaluate', 'document.getElementById("out").textContent', '--session', sessionId]);
   record('isTrusted-true', read1.body?.result?.value === 'trusted:true', String(read1.body?.result?.value));
+
+  const fillTrusted = await cli(['fill', '#name', '--value', 'Enhanced', '--trusted', '--session', sessionId]);
+  record('trusted-fill', fillTrusted.code === 0 && fillTrusted.body?.result?.via === 'bidi' && fillTrusted.body?.result?.input_fidelity === 'trusted' && fillTrusted.body?.result?.actual_value === 'Enhanced', fillTrusted.out.slice(0, 200));
+  const inputProbe = await cli(['evaluate', 'String(window.__inputTrusted)+":"+document.getElementById("name").value', '--session', sessionId]);
+  record('trusted-fill-isTrusted', inputProbe.body?.result?.value === 'true:Enhanced', String(inputProbe.body?.result?.value));
+
+  const pressTrusted = await cli(['press', 'x', '#name', '--trusted', '--session', sessionId]);
+  record('trusted-press', pressTrusted.code === 0 && pressTrusted.body?.result?.via === 'bidi' && pressTrusted.body?.result?.input_fidelity === 'trusted', pressTrusted.out.slice(0, 160));
+  const pressProbe = await cli(['evaluate', 'String(window.__keyTrusted)+":"+document.getElementById("name").value', '--session', sessionId]);
+  record('trusted-press-isTrusted', pressProbe.body?.result?.value === 'true:Enhancedx', String(pressProbe.body?.result?.value));
 
   const clickDefault = await cli(['click', '#b', '--session', sessionId]);
   record('default-click-bidi', clickDefault.code === 0 && clickDefault.body?.result?.via === 'bidi', clickDefault.out.slice(0, 160));

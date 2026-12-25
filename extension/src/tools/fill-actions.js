@@ -27,6 +27,7 @@ import {
 } from './pointer-primitives.js';
 import { retryTarget, ensureInputFocus } from './action-common.js';
 import { armCooperationExpectation } from '../cooperation.js';
+import { bidiSend, findBidiContextForTab, isFirefoxBidiConnected } from '../firefox-bidi.js';
 
 const rawFill = pageAction('fill');
 const rawPress = pageAction('press');
@@ -460,6 +461,72 @@ async function trustedPress(params, fallback, tx) {
   }
 }
 
+/**
+ * Firefox Enhanced Mode：经本地 BiDi 代理执行可信 fill（点击聚焦 → 全选/退格 → 逐字符按键 → 读回）。
+ * 仅顶层 frame；无法处理时返回 null 走既有路径。
+ */
+async function trustedBidiFill(params) {
+  const tabId = requireTabId(params);
+  const target = actionTargetOf(params);
+  if (!target || frameOf(params) !== 0) return null;
+  if (!isFirefoxBidiConnected()) return null;
+  const tab = await chrome.tabs.get(tabId).catch(() => null);
+  const context = tab ? await findBidiContextForTab(tab).catch(() => null) : null;
+  if (!context) return null;
+  let point = null;
+  try { point = await execPage(tabId, 'point', target); } catch { point = null; }
+  if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return null;
+  const x = Math.round(Number(point.x));
+  const y = Math.round(Number(point.y));
+  await bidiSend('input.performActions', {
+    context,
+    actions: [{
+      type: 'pointer',
+      id: 'mouse',
+      parameters: { pointerType: 'mouse' },
+      actions: [
+        { type: 'pointerMove', x, y, duration: 0 },
+        { type: 'pointerDown', button: 0 },
+        { type: 'pointerUp', button: 0 },
+      ],
+    }],
+  });
+  await new Promise((resolve) => setTimeout(resolve, 80));
+  const prep = await readFillFocus(tabId, { ...target, noClear: params.noClear === true }, 0).catch(() => null);
+  if (!prep || prep.textLike !== true) return null;
+  const value = String(params.value === undefined ? '' : params.value);
+  const keyActions = [];
+  if (params.noClear !== true) {
+    // Control+A、Backspace（WebDriver 键码：U+E009 / U+E003）
+    keyActions.push(
+      { type: 'keyDown', value: '\uE009' },
+      { type: 'keyDown', value: 'a' },
+      { type: 'keyUp', value: 'a' },
+      { type: 'keyUp', value: '\uE009' },
+      { type: 'keyDown', value: '\uE003' },
+      { type: 'keyUp', value: '\uE003' },
+    );
+  }
+  for (const ch of value) {
+    keyActions.push({ type: 'keyDown', value: ch }, { type: 'keyUp', value: ch });
+  }
+  if (keyActions.length) {
+    await bidiSend('input.performActions', {
+      context,
+      actions: [{ type: 'key', id: 'keyboard', actions: keyActions }],
+    });
+  }
+  await new Promise((resolve) => setTimeout(resolve, 80));
+  const verified = await execPage(tabId, 'fill-verify', { ...fillVerifyTargets(params), expected: value }).catch(() => null);
+  return {
+    ok: true,
+    trusted: true,
+    via: 'bidi',
+    ...fillVerifyFields(verified),
+    ...committedEffect(),
+  };
+}
+
 export async function fill(params = {}) {
  // 行锚点守卫必须在任何页面交互之前：读当前 anchor 失败（fail-closed）就直接拒绝派发。
   const rowGuard = await guardRowAnchor(params);
@@ -484,6 +551,14 @@ export async function fill(params = {}) {
         return result;
       }
       const run = async () => {
+        // Firefox Enhanced Mode：优先走 BiDi 可信 fill（真实按键，input/keydown 事件 isTrusted=true）。
+        if (isFirefoxBidiConnected()) {
+          const bidiFill = await trustedBidiFill(params).catch(() => null);
+          if (bidiFill) {
+            if (params.ref) recentFillFocus.set(Number(params.tabId), { ref: params.ref, at: Date.now() });
+            return bidiFill;
+          }
+        }
         const fast = await trustedFillFast(params, tx).catch(async (error) => {
  // 语义错误必须让调用方看到；输入时钟异常也不能改走其它派发路径。
           if (error && error.code === 'E_TARGET_NOT_FILLABLE') {
@@ -541,18 +616,59 @@ export async function fill(params = {}) {
   }
 }
 
+const BIDI_SPECIAL_KEYS = {
+  Enter: '\uE007', Tab: '\uE004', Escape: '\uE00C', Esc: '\uE00C', Backspace: '\uE003', Delete: '\uE017',
+  ArrowUp: '\uE013', ArrowDown: '\uE015', ArrowLeft: '\uE012', ArrowRight: '\uE014', Home: '\uE011', End: '\uE010',
+  PageUp: '\uE00E', PageDown: '\uE00F', Insert: '\uE016', Space: ' ',
+  Control: '\uE009', Shift: '\uE008', Alt: '\uE00A', Meta: '\uE03D',
+};
+
+function bidiKeyValue(raw) {
+  const name = String(raw || '');
+  if (Object.prototype.hasOwnProperty.call(BIDI_SPECIAL_KEYS, name)) return BIDI_SPECIAL_KEYS[name];
+  if (/^F([1-9]|1[0-2])$/.test(name)) return String.fromCodePoint(0xE031 + Number(name.slice(1)) - 1);
+  if ([...name].length === 1) return name;
+  return null;
+}
+
+/** Firefox Enhanced Mode：经 BiDi 派发真实按键（keydown/keyup isTrusted=true）。 */
+async function trustedBidiPress(params) {
+  const tabId = requireTabId(params);
+  if (!isFirefoxBidiConnected()) return null;
+  const tab = await chrome.tabs.get(tabId).catch(() => null);
+  const context = tab ? await findBidiContextForTab(tab).catch(() => null) : null;
+  if (!context) return null;
+  const parts = String(params.key || '').split('+').map((item) => item.trim()).filter(Boolean);
+  if (!parts.length) return null;
+  const values = parts.map(bidiKeyValue);
+  if (values.some((value) => value == null)) return null;
+  const actions = [];
+  for (let i = 0; i < values.length - 1; i += 1) actions.push({ type: 'keyDown', value: values[i] });
+  const key = values[values.length - 1];
+  actions.push({ type: 'keyDown', value: key }, { type: 'keyUp', value: key });
+  for (let i = values.length - 2; i >= 0; i -= 1) actions.push({ type: 'keyUp', value: values[i] });
+  await bidiSend('input.performActions', { context, actions: [{ type: 'key', id: 'keyboard', actions }] });
+  return { ok: true, trusted: true, via: 'bidi', key: String(params.key || '') };
+}
+
 export async function press(params = {}) {
   const { tx, degraded, recovered } = await beginJournaledTransaction({ method: 'press', params, phase: 'key' });
   try {
     const result = await retryTarget(params, () => {
       if (!params || params.trusted !== true) return rawPress(params);
-      const run = () => trustedPress(params, rawPress, tx).catch((error) => {
+      const run = async () => {
+        if (isFirefoxBidiConnected()) {
+          const bidiPress = await trustedBidiPress(params).catch(() => null);
+          if (bidiPress) return bidiPress;
+        }
+        return trustedPress(params, rawPress, tx).catch((error) => {
  // 按键/目标解析错误直接暴露（非法 selector → E_BAD_ARG、缺失目标 → E_NOT_FOUND、失效 ref → E_STALE_REF），
  // 不再回退成“把按键发给当前焦点”的合成路径；只有可信输入通道本身失败才回退。
         if (error && ['E_INPUT_BUSY', 'E_BAD_ARG', 'E_NOT_FOUND', 'E_STALE_REF', 'E_NOT_ACTIONABLE'].includes(error.code)) throw error;
         if (tx && tx.effectState === 'unknown') throw error;
         return rawPress(params);
-      });
+        });
+      };
       return Number.isInteger(params.tabId) ? withForegroundTab(params.tabId, () => withOverlaysHidden(params.tabId, run), { focus: focusRequested(params) }) : run();
     });
     await tx.commit({ details: { trusted: result && result.trusted === true } });

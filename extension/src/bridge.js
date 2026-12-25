@@ -52,7 +52,7 @@ function decorateFirefoxStandardResult(method, params, result) {
   if (!isFirefoxStandardMode() || !FIREFOX_INPUT_METHODS.has(method)) return result;
   const explicitTrusted = params && params.trusted === true && (method !== 'click' || params.trustedExplicit === true);
   // Enhanced Mode：本地 BiDi 代理在线时，click/hover 的可信输入由 BiDi 派发（isTrusted=true）。
-  const bidiTrusted = isFirefoxBidiConnected() && (method === 'click' || method === 'hover');
+  const bidiTrusted = isFirefoxBidiConnected() && (method === 'click' || method === 'hover' || method === 'fill' || method === 'press');
   if (explicitTrusted && !bidiTrusted) {
     const error = new Error('Firefox 标准模式不支持可信输入（需要 Enhanced Mode）');
     error.code = 'E_USER_ABORTED';
