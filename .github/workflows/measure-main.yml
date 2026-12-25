@@ -15,29 +15,40 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Build release (fast path)
-        shell: pwsh
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: false
+          install: mingw-w64-x86_64-gcc
+      - name: Setup Rust (GNU target)
+        shell: bash
         run: |
-          $ErrorActionPreference = 'Stop'
-          Push-Location rust/app
-          cargo build --release --locked
-          Pop-Location
-          New-Item -ItemType Directory -Force cmp | Out-Null
-          Copy-Item rust/app/target/release/bridge.exe cmp/bridge.exe
-          curl.exe -fsSL -o bsk.zip https://github.com/Tencent/BrowserSkill/releases/download/cli-v0.7.1/bsk-v0.7.1-x86_64-pc-windows-msvc.zip
-          Expand-Archive bsk.zip -DestinationPath bsk-bin -Force
-          $bsk = (Get-ChildItem bsk-bin -Recurse -Filter 'bsk.exe' | Select-Object -First 1).FullName
-          Copy-Item $bsk cmp/baseline.exe
-          Copy-Item scripts/measure-startup.mjs cmp/startup.mjs
-          & cmp/bridge.exe --version
-          & cmp/bridge.exe --version --json
-          & cmp/baseline.exe --version
+          rustup toolchain install stable --profile default
+          rustup default stable
+          rustup target add x86_64-pc-windows-gnu
+      - name: Build release (fast path) and download baseline
+        shell: bash
+        env:
+          CC: gcc
+          CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER: gcc
+          RUSTFLAGS: "-C link-self-contained=no"
+        run: |
+          set -euo pipefail
+          cargo build --release --locked --target x86_64-pc-windows-gnu --manifest-path rust/app/Cargo.toml
+          mkdir -p cmp
+          cp rust/app/target/x86_64-pc-windows-gnu/release/bridge.exe cmp/bridge.exe
+          curl -fsSL -o bsk.zip https://github.com/Tencent/BrowserSkill/releases/download/cli-v0.7.1/bsk-v0.7.1-x86_64-pc-windows-msvc.zip
+          unzip -oq bsk.zip -d bsk-bin
+          cp "$(find bsk-bin -name bsk.exe | head -n 1)" cmp/baseline.exe
+          cp scripts/measure-startup.mjs cmp/startup.mjs
+          cmp/bridge.exe --version
+          cmp/bridge.exe --version --json
+          cmp/baseline.exe --version
       - name: Startup benchmark (n=120)
         working-directory: cmp
-        shell: pwsh
+        shell: bash
         run: |
-          $env:N = '120'
+          export N=120
           node startup.mjs
       - uses: actions/upload-artifact@v4
         if: always()
