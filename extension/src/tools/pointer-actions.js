@@ -319,6 +319,8 @@ async function trustedDrag(params, fallback, tx) {
     }
   }
   if (params.html5 === true) {
+    // Firefox 标准/Enhanced 没有 Input.dispatchDragEvent：交给页面库合成 HTML5 拖放（非 trusted）。
+    if (typeof chrome !== 'undefined' && typeof chrome.debugger === 'undefined') return fallback(params);
  // HTML5 原生拖拽：走 CDP Input.dispatchDragEvent，让页面收到 dragover/drop。
     const lease = acquireInputLease(tabId, 'trusted:drag-html5', 30000);
     const endInput = beginInput(tabId, 'pointer');
@@ -340,6 +342,7 @@ async function trustedDrag(params, fallback, tx) {
       await cdpSend(tabId, 'Input.dispatchDragEvent', { type: 'dragCancel', x: end.x, y: end.y, data: dragData, modifiers }).catch(() => {});
       if (endInput) endInput();
       await release(tabId, 'input').catch(() => {});
+      releaseInputLease(tabId, lease.token);
     }
   }
   const steps = Math.max(2, Math.min(60, Number(params.steps) || 10));
