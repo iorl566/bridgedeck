@@ -1,6 +1,6 @@
 # App replay
 
-Build: `'rust\app\target\release\bridge.exe'`
+Build: `'rust\app\target\debug\bridge.exe'`
 
 Passed: 200/200
 
