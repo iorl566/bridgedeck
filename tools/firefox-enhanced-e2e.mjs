@@ -50,7 +50,7 @@ function cli(args, timeout = 60000) {
   });
 }
 
-const html = '<!doctype html><title>Enhanced Fixture</title><button id="b">Trusted</button><input id="name" oninput="window.__inputTrusted=event.isTrusted" onkeydown="window.__keyTrusted=event.isTrusted"><div id="dragsrc" style="width:60px;height:30px;background:#ccc">src</div><div id="dragdst" style="width:100px;height:60px;background:#eee;margin-top:10px">dst</div><a id="leave" href="/next">leave</a><div id="out">idle</div><div id="tall" style="height:1600px">tall</div><script>document.getElementById("b").addEventListener("click", (e) => { document.getElementById("out").textContent = "trusted:" + e.isTrusted; }); document.addEventListener("pointerdown", (e) => { if (e.target && e.target.id === "dragsrc") window.__dragDown = e.isTrusted; }); document.addEventListener("pointerup", (e) => { if (window.__dragDown !== undefined) window.__dragUp = e.isTrusted; }); window.addEventListener("beforeunload", (e) => { e.preventDefault(); e.returnValue = ""; }); window.addEventListener("wheel", (e) => { window.__wheelTrusted = e.isTrusted; }, { passive: true });</script>';
+const html = '<!doctype html><title>Enhanced Fixture</title><button id="b">Trusted</button><input id="name" oninput="window.__inputTrusted=event.isTrusted" onkeydown="window.__keyTrusted=event.isTrusted"><div id="dragsrc" style="width:60px;height:30px;background:#ccc">src</div><div id="dragdst" style="width:100px;height:60px;background:#eee;margin-top:10px">dst</div><button id="alert-btn" onclick="alert(&quot;enh-alert&quot;)">Alert</button><a id="leave" href="/next">leave</a><div id="out">idle</div><div id="tall" style="height:1600px">tall</div><script>document.getElementById("b").addEventListener("click", (e) => { document.getElementById("out").textContent = "trusted:" + e.isTrusted; }); document.addEventListener("pointerdown", (e) => { if (e.target && e.target.id === "dragsrc") window.__dragDown = e.isTrusted; }); document.addEventListener("pointerup", (e) => { if (window.__dragDown !== undefined) window.__dragUp = e.isTrusted; }); window.addEventListener("beforeunload", (e) => { e.preventDefault(); e.returnValue = ""; }); window.addEventListener("wheel", (e) => { window.__wheelTrusted = e.isTrusted; }, { passive: true });</script>';
 const server = http.createServer((req, res) => { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(html); });
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const pageUrl = 'http://127.0.0.1:' + server.address().port + '/';
@@ -107,6 +107,13 @@ try {
   const con = await cli(['console', '--include-browser', '--session', sessionId]);
   const conEntries = con.body?.result?.entries || [];
   record('console-include-browser', con.code === 0 && conEntries.some((e) => String(e.text || '').includes('enh-browser-log')) && con.body?.result?.browser?.enabled === true, con.out.slice(0, 180));
+
+  const alertClick = await cli(['click', '#alert-btn', '--session', sessionId]);
+  await sleep(600);
+  const alertDialogs = await cli(['dialog', 'list', '--session', sessionId]);
+  const alertEntries = alertDialogs.body?.result?.dialogs || [];
+  const alertEntry = alertEntries.filter((d) => d.type === 'alert' && d.message === 'enh-alert').slice(-1)[0] || {};
+  record('native-alert-dialog', alertClick.code === 0 && alertEntry.action === 'dismiss' && alertEntry.auto === true && alertDialogs.body?.result?.mode === 'bidi', JSON.stringify({ action: alertEntry.action, auto: alertEntry.auto, mode: alertDialogs.body?.result?.mode, error: alertEntry.error || null }));
 
   const leaveClick = await cli(['click', '#leave', '--session', sessionId]);
   await sleep(900);

@@ -333,7 +333,14 @@ export async function dialogArm(params = {}) {
     });
     dbg.dialogListenerInstalled = true;
   }
-  if (firefoxDialogFallback()) await installFirefoxDialogHook(tabId, policy);
+  if (firefoxDialogFallback()) {
+    if (isFirefoxBidiConnected()) {
+      // Enhanced Mode：alert/confirm/prompt 也走原生 BiDi userPromptOpened，不再装页面 hook。
+      await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, world: 'MAIN', func: firefoxRestoreDialogHook }).catch(() => {});
+    } else {
+      await installFirefoxDialogHook(tabId, policy);
+    }
+  }
   if (isFirefoxBidiConnected()) {
     const tab = await chrome.tabs.get(tabId).catch(() => null);
     const context = tab ? await findBidiContextForTab(tab).catch(() => null) : null;
@@ -385,7 +392,7 @@ export async function dialogList(params = {}) {
         ...(dialog.error ? { error: dialog.error } : {}),
       })),
       armed: Boolean(state && state.installed),
-      mode: bidiDialogs.length ? 'page-hook+bidi' : 'page-hook',
+      mode: isFirefoxBidiConnected() ? 'bidi' : (bidiDialogs.length ? 'page-hook+bidi' : 'page-hook'),
       ...(bidiDialogs.length ? { bidi: { count: bidiDialogs.length } } : {}),
     };
   }
