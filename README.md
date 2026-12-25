@@ -29,6 +29,8 @@
 
 **BridgeDeck 把你的 AI Agent 连接到 Chrome 或 Microsoft Edge，直接使用你已有的登录状态。** 交给它读取、点击、填表或排查问题；任务在独立的 **Agent Window** 中运行，需要时由你接手。已有标签页需要显式借用，任务结束后归还。默认只连接本机 daemon，不经过云端。
 
+**Firefox 153+（标准模式）** 已提供独立 XPI 构建、配对助手与真实浏览器冒烟（`npm run e2e:firefox`）；Enhanced Mode（WebDriver BiDi）尚未实现。能力、限制与安装方式见 [docs/firefox.md](docs/firefox.md)。
+
 ## 看看实际效果
 
 <p align="center">

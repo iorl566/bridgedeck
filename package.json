@@ -60,7 +60,8 @@
     "msg:check": "node tools/commit-msg-check.mjs --all",
     "hooks:install": "git config core.hooksPath .githooks",
     "build:extension:firefox": "node tools/build-firefox-extension.mjs",
-    "e2e:firefox": "node tools/firefox-e2e.mjs"
+    "e2e:firefox": "node tools/firefox-e2e.mjs",
+    "firefox:pair": "node tools/firefox-pair.mjs"
   },
   "engines": {
     "node": ">=20"
