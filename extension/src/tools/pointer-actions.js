@@ -252,7 +252,7 @@ async function trustedDrag(params, fallback, tx) {
     : { x: start.x + (Number(params.dx) || 0), y: start.y + (Number(params.dy) || 0) };
   const modifiers = Number(params.modifiers) || 0;
   // Firefox Enhanced Mode：非 HTML5 拖拽经 BiDi pointer actions（按下/移动/释放 isTrusted=true）。
-  if (params.html5 !== true && modifiers === 0 && isFirefoxBidiConnected()) {
+  if (params.html5 !== true && isFirefoxBidiConnected()) {
     const tab = await chrome.tabs.get(tabId).catch(() => null);
     const context = tab ? await findBidiContextForTab(tab).catch(() => null) : null;
     if (context) {
@@ -270,14 +270,31 @@ async function trustedDrag(params, fallback, tx) {
         actions.push({ type: 'pointerMove', x: Math.round(start.x + (end.x - start.x) * t), y: Math.round(start.y + (end.y - start.y) * t), duration: stepDuration });
       }
       actions.push({ type: 'pointerUp', button: 0 });
+      const modifierKeys = [];
+      if (modifiers & 1) modifierKeys.push('\uE00A'); // Alt
+      if (modifiers & 2) modifierKeys.push('\uE009'); // Control
+      if (modifiers & 4) modifierKeys.push('\uE03D'); // Meta
+      if (modifiers & 8) modifierKeys.push('\uE008'); // Shift
       const lease = acquireInputLease(tabId, 'trusted:drag-bidi', 30000);
       const endInput = beginInput(tabId, 'pointer');
       try {
         if (tx) tx.markDispatched({ phase: 'drag-bidi', from: start, to: end });
+        if (modifierKeys.length) {
+          await bidiSend('input.performActions', {
+            context,
+            actions: [{ type: 'key', id: 'keyboard', actions: modifierKeys.map((value) => ({ type: 'keyDown', value })) }],
+          });
+        }
         await bidiSend('input.performActions', {
           context,
           actions: [{ type: 'pointer', id: 'mouse', parameters: { pointerType: 'mouse' }, actions }],
         });
+        if (modifierKeys.length) {
+          await bidiSend('input.performActions', {
+            context,
+            actions: [{ type: 'key', id: 'keyboard', actions: [...modifierKeys].reverse().map((value) => ({ type: 'keyUp', value })) }],
+          }).catch(() => {});
+        }
         return {
           ok: true,
           trusted: true,
@@ -288,6 +305,12 @@ async function trustedDrag(params, fallback, tx) {
           ...committedEffect(),
         };
       } catch {
+        if (modifierKeys.length) {
+          await bidiSend('input.performActions', {
+            context,
+            actions: [{ type: 'key', id: 'keyboard', actions: [...modifierKeys].reverse().map((value) => ({ type: 'keyUp', value })) }],
+          }).catch(() => {});
+        }
         return fallback(params);
       } finally {
         releaseInputLease(tabId, lease.token);

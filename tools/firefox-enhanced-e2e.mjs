@@ -50,7 +50,7 @@ function cli(args, timeout = 60000) {
   });
 }
 
-const html = '<!doctype html><title>Enhanced Fixture</title><button id="b">Trusted</button><input id="name" oninput="window.__inputTrusted=event.isTrusted" onkeydown="window.__keyTrusted=event.isTrusted"><div id="dragsrc" style="width:60px;height:30px;background:#ccc">src</div><div id="dragdst" style="width:100px;height:60px;background:#eee;margin-top:10px">dst</div><button id="alert-btn" onclick="alert(&quot;enh-alert&quot;)">Alert</button><a id="leave" href="/next">leave</a><div id="out">idle</div><div id="tall" style="height:1600px">tall</div><script>document.getElementById("b").addEventListener("click", (e) => { document.getElementById("out").textContent = "trusted:" + e.isTrusted; }); document.addEventListener("pointerdown", (e) => { if (e.target && e.target.id === "dragsrc") window.__dragDown = e.isTrusted; }); document.addEventListener("pointerup", (e) => { if (window.__dragDown !== undefined) window.__dragUp = e.isTrusted; }); window.addEventListener("beforeunload", (e) => { e.preventDefault(); e.returnValue = ""; }); window.addEventListener("wheel", (e) => { window.__wheelTrusted = e.isTrusted; }, { passive: true }); </script>';
+const html = '<!doctype html><title>Enhanced Fixture</title><button id="b">Trusted</button><input id="name" oninput="window.__inputTrusted=event.isTrusted" onkeydown="window.__keyTrusted=event.isTrusted"><div id="dragsrc" style="width:60px;height:30px;background:#ccc">src</div><div id="dragdst" style="width:100px;height:60px;background:#eee;margin-top:10px">dst</div><button id="alert-btn" onclick="alert(&quot;enh-alert&quot;)">Alert</button><a id="leave" href="/next">leave</a><div id="out">idle</div><div id="tall" style="height:1600px">tall</div><script>document.getElementById("b").addEventListener("click", (e) => { document.getElementById("out").textContent = "trusted:" + e.isTrusted; }); document.addEventListener("pointerdown", (e) => { if (e.target && e.target.id === "dragsrc") { window.__dragDown = e.isTrusted; window.__dragCtrl = e.ctrlKey; } }); document.addEventListener("pointerup", (e) => { if (window.__dragDown !== undefined) window.__dragUp = e.isTrusted; }); window.addEventListener("beforeunload", (e) => { e.preventDefault(); e.returnValue = ""; }); window.addEventListener("wheel", (e) => { window.__wheelTrusted = e.isTrusted; }, { passive: true }); </script>';
 const server = http.createServer((req, res) => { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(html); });
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const pageUrl = 'http://127.0.0.1:' + server.address().port + '/';
@@ -96,6 +96,11 @@ try {
   record('trusted-drag', dragTrusted.code === 0 && dragTrusted.body?.result?.via === 'bidi' && dragTrusted.body?.result?.input_fidelity === 'trusted', dragTrusted.out.slice(0, 200));
   const dragProbe = await cli(['evaluate', 'String(window.__dragDown)+":"+String(window.__dragUp)', '--session', sessionId]);
   record('trusted-drag-isTrusted', dragProbe.body?.result?.value === 'true:true', String(dragProbe.body?.result?.value));
+  await cli(['evaluate', 'window.__dragCtrl = undefined', '--session', sessionId]);
+  const dragCtrl = await cli(['drag', '#dragsrc', '--to', '#dragdst', '--trusted', '--modifiers', 'ctrl', '--session', sessionId]);
+  await sleep(200);
+  const ctrlProbe = await cli(['evaluate', 'String(Boolean(window.__dragCtrl))', '--session', sessionId]);
+  record('trusted-drag-modifiers', dragCtrl.code === 0 && dragCtrl.body?.result?.via === 'bidi' && ctrlProbe.body?.result?.value === 'true', String(ctrlProbe.body?.result?.value) + ' ' + dragCtrl.out.slice(0, 100));
 
   const clickDefault = await cli(['click', '#b', '--session', sessionId]);
   record('default-click-bidi', clickDefault.code === 0 && clickDefault.body?.result?.via === 'bidi', clickDefault.out.slice(0, 160));
