@@ -61,7 +61,7 @@ npm run e2e:firefox -- --esbuild <esbuild> --out reports/firefox-e2e.json
 npm run e2e:firefox:enhanced -- --esbuild <esbuild> --out reports/firefox-enhanced-e2e.json
 ```
 
-- 标准模式 E2E：33 项（BiDi 临时安装、open/VOM/输入/console/network/video/debug/sync、整页截图、上传、录制等）。
+- 标准模式 E2E：34 项（BiDi 临时安装、open/VOM/输入/console/network/video/debug/sync、整页截图、上传（含按钮触发选择器的隐藏 input 回退）、录制等）。
 - Enhanced 冒烟：18 项（helper 代理就绪、trusted/default click isTrusted、trusted fill/press isTrusted、console --include-browser、beforeunload 原生对话框、emulate viewport/DPR/UA 与 reset）。
 
-当前覆盖 33 项（BiDi 临时安装、open/observe、VOM、fill/click、对话框 hook、输入保真与 trusted 拒绝、console、snapshot、wait、screenshot 与整页截图、上传、录制、network 抓包/正文、video start/stop/save、debug、sync --find/--save-full/默认 compact）；最新结果见 `reports/firefox-e2e.json`。
+当前覆盖 34 项（BiDi 临时安装、open/observe、VOM、fill/click、对话框 hook、输入保真与 trusted 拒绝、console、snapshot、wait、screenshot 与整页截图、上传（input 直填 + 按钮触发隐藏 input 回退）、录制、network 抓包/正文、video start/stop/save、debug、sync --find/--save-full/默认 compact）；最新结果见 `reports/firefox-e2e.json`。

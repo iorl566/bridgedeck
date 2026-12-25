@@ -349,6 +349,16 @@ export async function upload(params = {}, options = {}) {
     return runPage(tabId, 'upload', params);
   }
 
+  // Firefox 标准模式没有 chrome.debugger 文件选择器拦截/Input 域：对按钮/标签目标，
+  // 直接用内联文件内容赋值页面里的 input[type=file]（与外部实现标准模式的 input.files 口径一致）。
+  if (typeof chrome !== 'undefined' && typeof chrome.debugger === 'undefined'
+    && Array.isArray(params.files) && params.files.length) {
+    const fallback = await runPage(tabId, 'upload-first', { files: params.files }).catch(() => null);
+    if (fallback && Array.isArray(fallback.names) && fallback.names.length) {
+      return { ok: true, ...committedEffect('upload'), names: fallback.names, via: 'hidden-input', fallback: 'firefox-standard' };
+    }
+  }
+
   const paths = Array.isArray(params.paths) ? params.paths.filter((item) => typeof item === 'string' && item) : [];
   if (!paths.length) {
     throw bridgeError('E_BAD_ARG', '该目标不是 input[type=file]，需要文件路径（CLI 与浏览器需在同一台机器）');

@@ -86,7 +86,7 @@ const server = http.createServer((req, res) => {
     + '<h1>Firefox Fixture</h1><label>Name <input id="name" name="name"></label>'
     + '<button id="go" onclick="document.getElementById(\'out\').textContent=\'clicked:\'+document.getElementById(\'name\').value">Go</button>'
     + '<div id="out">idle</div><button id="alert-btn" onclick="alert(\'ff-alert\')">Alert</button>'
-    + '<input id="file" type="file"><div id="tall" style="height:1600px">tall</div></body></html>',
+    + '<input id="file" type="file"><button id="pick" onclick="document.getElementById(\'file\').click()">pick</button><div id="tall" style="height:1600px">tall</div></body></html>',
   );
 });
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -256,6 +256,11 @@ try {
   const upload = cli(['upload', '#file', '--file', uploadFile, '--session', sessionId, '--json']);
   const uploadedName = cli(['evaluate', "document.querySelector('#file').files[0] ? document.querySelector('#file').files[0].name : ''", '--session', sessionId, '--json']);
   record('upload', upload.code === 0 && String(json(uploadedName)?.result?.value || '') === path.basename(uploadFile), upload.out.slice(0, 140) + ' name=' + String(json(uploadedName)?.result?.value || ''));
+  const uploadChooserFile = path.join(tmpRoot, 'bd-ff-chooser-' + stamp + '.txt');
+  fs.writeFileSync(uploadChooserFile, 'firefox chooser', 'utf8');
+  const uploadChooser = cli(['upload', '#pick', '--file', uploadChooserFile, '--session', sessionId, '--json']);
+  const chooserName = cli(['evaluate', "document.querySelector('#file').files[0] ? document.querySelector('#file').files[0].name : ''", '--session', sessionId, '--json']);
+  record('upload-chooser', uploadChooser.code === 0 && String(json(chooserName)?.result?.value || '') === path.basename(uploadChooserFile), uploadChooser.out.slice(0, 180) + ' name=' + String(json(chooserName)?.result?.value || ''));
 
   const recStart = cli(['record', 'start', '--include-agent', '--session', sessionId, '--json']);
   cli(['click', '#go', '--session', sessionId, '--json']);
