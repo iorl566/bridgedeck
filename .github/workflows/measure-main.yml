@@ -38,7 +38,7 @@ jobs:
           mkdir -p cmp
           cp rust/app/target/x86_64-pc-windows-gnu/release/bridge.exe cmp/bridge.exe
           curl -fsSL -o bsk.zip https://github.com/Tencent/BrowserSkill/releases/download/cli-v0.7.1/bsk-v0.7.1-x86_64-pc-windows-msvc.zip
-          unzip -oq bsk.zip -d bsk-bin
+          python -m zipfile -e bsk.zip bsk-bin
           cp "$(find bsk-bin -name bsk.exe | head -n 1)" cmp/baseline.exe
           cp scripts/measure-startup.mjs cmp/startup.mjs
           cmp/bridge.exe --version
