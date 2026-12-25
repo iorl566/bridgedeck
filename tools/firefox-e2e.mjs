@@ -223,6 +223,13 @@ try {
   record('click', click.code === 0, click.out.slice(0, 120));
   const read = cli(['read', '#out', '--session', sessionId, '--json']);
   record('read', read.code === 0 && json(read)?.result?.fields?.[0]?.value === 'clicked:Alice', read.out.slice(0, 140));
+  const syncFind = cli(['sync', '--session', sessionId, '--find', 'Firefox', '--json']);
+  const syncFindResult = (json(syncFind) || {}).result || {};
+  record('sync-find', syncFind.code === 0 && Array.isArray(syncFindResult.matchedLines) && syncFindResult.matchedLines.length > 0 && String(syncFindResult.observation || '').includes('Firefox'), syncFind.out.slice(0, 160));
+  const syncFullPath = path.join(tmpRoot, 'bd-ff-sync-full-' + stamp + '.txt');
+  const syncFull = cli(['sync', '--session', sessionId, '--find', 'Firefox', '--save-full', syncFullPath, '--json']);
+  record('sync-save-full', syncFull.code === 0 && fs.existsSync(syncFullPath) && fs.statSync(syncFullPath).size > 0, syncFull.out.slice(0, 120));
+
   const evaluate = cli(['evaluate', 'document.title', '--session', sessionId, '--json']);
   record('evaluate', evaluate.code === 0 && json(evaluate)?.result?.value === 'Firefox Fixture', evaluate.out.slice(0, 120));
   // Firefox 的 console hook 在第一次读取时注入；先预热一次，确保后续日志被捕获。

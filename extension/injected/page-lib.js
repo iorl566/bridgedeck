@@ -264,6 +264,15 @@
     return snapshot;
   }
 
+  // Mutation 记录里的 target 是 DOM 节点；Firefox scripting.executeScript 用结构化克隆，
+  // DOM 节点不可克隆，会导致 observe 首次返回 "non-structured-clonable data"。
+  // 记录只在页面内部用于增量补丁；回传扩展时只保留计数摘要。
+  function wireMutations(snapshot) {
+    if (!snapshot || typeof snapshot !== 'object') return snapshot;
+    const { records, ...rest } = snapshot;
+    return rest;
+  }
+
   // 密码字段判定统一入口。与扩展侧
   // extension/src/lib/sensitive-autocomplete.js 同口径；页面内不能 import，故镜像一份。
   // - 当前 type=password / 曾经是 password（页面点“显示密码”改成 text）/ 记录标记；
@@ -2895,7 +2904,7 @@
         nodes: [],
         blocking: detectBlockingLayer(),
         revision: currentRevision(),
-        mutations,
+        mutations: wireMutations(mutations),
       };
     }
     // mutation-log 快补丁：只有文本节点变化时，只重渲染最近祖先子树。
@@ -2914,7 +2923,7 @@
           nodes: [],
           blocking: detectBlockingLayer(),
           revision,
-          mutations,
+          mutations: wireMutations(mutations),
           incremental: true,
         };
       }
@@ -2936,7 +2945,7 @@
       ...(deep ? { deepVom: deep } : {}),
       blocking: detectBlockingLayer(),
       revision: currentRevision(),
-      mutations,
+      mutations: wireMutations(mutations),
     };
   }
 

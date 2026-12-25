@@ -2262,7 +2262,14 @@ async function main(argv) {
     if (invocation) setJsonContext(invocation.command, invocation.sub, flags, invocation.usage);
     return schemaLedgerCommands.cmdOpenAlias(flags, pos, invocation);
   }
-  if (pos[0] === 'sync') return runCommand(flags, ['cooperate', 'sync', ...pos.slice(1)]);
+  if (pos[0] === 'sync') {
+    // 与外部 0.7.x 对齐：sync --find/--start-line/--line-count/--context-lines/--save-full/--full 复用 observe 的检索与落盘。
+    if (flags.find !== undefined || flags['start-line'] !== undefined || flags['line-count'] !== undefined
+      || flags['context-lines'] !== undefined || flags['save-full'] !== undefined || flags.full === true) {
+      return runCommand(flags, ['observe', ...pos.slice(1)]);
+    }
+    return runCommand(flags, ['cooperate', 'sync', ...pos.slice(1)]);
+  }
   if (pos[0] === 'close') return schemaLedgerCommands.cmdCloseAlias(flags, pos);
   if (pos[0] === 'ledger') return schemaLedgerCommands.cmdLedger(flags, pos);
   return runCommand(flags, pos);
