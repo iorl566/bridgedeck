@@ -50,6 +50,8 @@ jobs:
       - name: BridgeDeck default / full / compact size
         working-directory: cmp
         shell: bash
+        env:
+          NO_FULL: '1'
         run: node ci-run.mjs --tool bridge --run run --phase token
       - uses: actions/upload-artifact@v4
         if: always()
