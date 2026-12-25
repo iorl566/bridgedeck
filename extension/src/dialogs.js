@@ -2,6 +2,79 @@
 import { bridgeError } from './errors.js';
 import { acquire, onEvent, release, send } from './debugger.js';
 import { log } from './log.js';
+import { bidiSend, findBidiContextForTab, isFirefoxBidiConnected, onBidiEvent } from './firefox-bidi.js';
+
+// Enhanced Mode：BiDi browsingContext.userPromptOpened（beforeunload 等原生对话框）。
+const bidiContextTabs = new Map(); // browsingContext -> tabId
+const bidiDialogState = { seq: 0 };
+const bidiOrphanDialogs = [];
+
+async function resolveBidiTab(context) {
+  const cached = bidiContextTabs.get(context);
+  if (cached != null) return cached;
+  try {
+    const tree = await bidiSend('browsingContext.getTree', { maxDepth: 0 });
+    const found = (tree && tree.contexts || []).find((item) => item.context === context);
+    const url = found && found.url ? String(found.url).replace(/#.*$/, '').replace(/\/$/, '') : '';
+    if (!url) return null;
+    const tabs = await chrome.tabs.query({});
+    const tab = tabs.find((item) => item && String(item.url || '').replace(/#.*$/, '').replace(/\/$/, '') === url);
+    if (tab && Number.isInteger(tab.id)) {
+      bidiContextTabs.set(context, tab.id);
+      return tab.id;
+    }
+  } catch {
+    // 忽略
+  }
+  return null;
+}
+
+async function handleBidiPrompt(params = {}) {
+  const context = params.context;
+  if (!context) return;
+  const rawType = String(params.type || 'alert');
+  const type = rawType === 'beforeunload' ? 'beforeUnload' : rawType;
+  const tabId = await resolveBidiTab(context);
+  const state = tabId != null ? runtime.get(tabId) : null;
+  const policy = (state && state.policy) || DEFAULT_POLICY;
+  const accept = policy[type] === 'accept';
+  const promptedText = typeof params.defaultValue === 'string' ? params.defaultValue : undefined;
+  const payload = { context, accept };
+  if (accept && type === 'prompt') payload.userText = String(policy.promptText || '');
+  let handled = false;
+  let handleError = '';
+  try {
+    await bidiSend('browsingContext.handleUserPrompt', payload);
+    handled = true;
+  } catch (error) {
+    handleError = String((error && error.message) || error || 'handleUserPrompt failed');
+    log('BiDi 处理原生对话框失败：' + handleError);
+  }
+  const entry = {
+    id: 'bidi-' + (++bidiDialogState.seq),
+    type,
+    message: String(params.message == null ? '' : params.message),
+    action: handled ? (accept ? 'accept' : 'dismiss') : 'failed',
+    at: Date.now(),
+    auto: true,
+    context,
+    ...(promptedText !== undefined ? { defaultPrompt: promptedText } : {}),
+    ...(type === 'prompt' ? { promptText: accept ? String(policy.promptText || '') : null } : {}),
+    ...(handleError ? { error: handleError } : {}),
+  };
+  if (state) {
+    state.dialogs = Array.isArray(state.dialogs) ? state.dialogs : [];
+    state.dialogs.push(entry);
+    if (state.dialogs.length > 200) state.dialogs.shift();
+  } else {
+    bidiOrphanDialogs.push(entry);
+    if (bidiOrphanDialogs.length > 200) bidiOrphanDialogs.shift();
+  }
+}
+
+onBidiEvent('browsingContext.userPromptOpened', (params) => {
+  void handleBidiPrompt(params).catch((error) => log('BiDi 对话框事件异常：' + ((error && error.message) || error)));
+});
 
 const DEFAULT_POLICY = {
   alert: 'dismiss',
@@ -261,6 +334,11 @@ export async function dialogArm(params = {}) {
     dbg.dialogListenerInstalled = true;
   }
   if (firefoxDialogFallback()) await installFirefoxDialogHook(tabId, policy);
+  if (isFirefoxBidiConnected()) {
+    const tab = await chrome.tabs.get(tabId).catch(() => null);
+    const context = tab ? await findBidiContextForTab(tab).catch(() => null) : null;
+    if (context) bidiContextTabs.set(context, tabId);
+  }
   return { armed: true, policy };
 }
 
@@ -291,8 +369,10 @@ export async function dialogList(params = {}) {
   const state = runtime.get(tabId);
   if (firefoxDialogFallback()) {
     const pageDialogs = await readFirefoxDialogs(tabId);
+    const bidiDialogs = state && Array.isArray(state.dialogs) ? state.dialogs.filter((item) => item && String(item.id).startsWith('bidi-')) : [];
+    const merged = [...pageDialogs, ...bidiDialogs].sort((a, b) => Number(a.at || 0) - Number(b.at || 0));
     return {
-      dialogs: pageDialogs.map((dialog) => ({
+      dialogs: merged.map((dialog) => ({
         id: dialog.id,
         type: dialog.type,
         message: dialog.message,
@@ -301,9 +381,12 @@ export async function dialogList(params = {}) {
         action: dialog.action,
         at: dialog.at,
         auto: dialog.auto === true,
+        ...(dialog.context ? { context: dialog.context } : {}),
+        ...(dialog.error ? { error: dialog.error } : {}),
       })),
       armed: Boolean(state && state.installed),
-      mode: 'page-hook',
+      mode: bidiDialogs.length ? 'page-hook+bidi' : 'page-hook',
+      ...(bidiDialogs.length ? { bidi: { count: bidiDialogs.length } } : {}),
     };
   }
   if (!state) return { dialogs: [], armed: false };
@@ -324,6 +407,12 @@ export async function dialogHandle(params = {}) {
   if (firefoxDialogFallback()) {
     const id = String(params.id || '');
     const accept = params.accept === true;
+    if (id.startsWith('bidi-')) {
+      const state = runtime.get(tabId);
+      const entry = state && Array.isArray(state.dialogs) ? state.dialogs.find((item) => item && item.id === id) : null;
+      if (!entry) throw bridgeError('E_BAD_ARG', '没有找到该 BiDi 对话框：' + id);
+      return { ok: true, id: entry.id, action: entry.action, auto: true, bidi: true };
+    }
     const result = await chrome.scripting.executeScript({
       target: { tabId, frameIds: [0] },
       world: 'MAIN',

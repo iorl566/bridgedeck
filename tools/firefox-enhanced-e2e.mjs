@@ -50,7 +50,7 @@ function cli(args, timeout = 60000) {
   });
 }
 
-const html = '<!doctype html><title>Enhanced Fixture</title><button id="b">Trusted</button><input id="name" oninput="window.__inputTrusted=event.isTrusted" onkeydown="window.__keyTrusted=event.isTrusted"><div id="out">idle</div><script>document.getElementById("b").addEventListener("click", (e) => { document.getElementById("out").textContent = "trusted:" + e.isTrusted; });</script>';
+const html = '<!doctype html><title>Enhanced Fixture</title><button id="b">Trusted</button><input id="name" oninput="window.__inputTrusted=event.isTrusted" onkeydown="window.__keyTrusted=event.isTrusted"><a id="leave" href="/next">leave</a><div id="out">idle</div><script>document.getElementById("b").addEventListener("click", (e) => { document.getElementById("out").textContent = "trusted:" + e.isTrusted; }); window.addEventListener("beforeunload", (e) => { e.preventDefault(); e.returnValue = ""; });</script>';
 const server = http.createServer((req, res) => { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(html); });
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const pageUrl = 'http://127.0.0.1:' + server.address().port + '/';
@@ -94,6 +94,15 @@ try {
   const con = await cli(['console', '--include-browser', '--session', sessionId]);
   const conEntries = con.body?.result?.entries || [];
   record('console-include-browser', con.code === 0 && conEntries.some((e) => String(e.text || '').includes('enh-browser-log')) && con.body?.result?.browser?.enabled === true, con.out.slice(0, 180));
+
+  const leaveClick = await cli(['click', '#leave', '--session', sessionId]);
+  await sleep(900);
+  const dialogs = await cli(['dialog', 'list', '--session', sessionId]);
+  const dialogEntries = dialogs.body?.result?.dialogs || [];
+  const bu = dialogEntries.filter((d) => d.type === 'beforeUnload').slice(-1)[0] || {};
+  record('beforeunload-bidi-dialog', leaveClick.code === 0 && Boolean(bu.id) && bu.action === 'dismiss', JSON.stringify({ action: bu.action, error: bu.error || null, auto: bu.auto }));
+  const stillHere = await cli(['evaluate', 'location.pathname', '--session', sessionId]);
+  record('beforeunload-stayed', stillHere.body?.result?.value === '/', String(stillHere.body?.result?.value));
 
   const em = await cli(['emulate', '--width', '390', '--height', '844', '--dpr', '2', '--ua', 'EnhancedUA/1.0', '--session', sessionId]);
   record('emulate', em.code === 0 && em.body?.result?.applied?.viewport?.width === 390 && em.body?.result?.applied?.userAgent === 'EnhancedUA/1.0', em.out.slice(0, 180));

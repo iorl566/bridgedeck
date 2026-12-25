@@ -126,7 +126,21 @@ async function main() {
     bidiPending.set(id, (msg) => { clearTimeout(timer); msg.type === 'error' ? reject(new Error(JSON.stringify(msg.error || msg))) : resolve(msg.result); });
     bidi.send(JSON.stringify({ id, method, params }));
   });
-  await bidiCall('session.new', { capabilities: { alwaysMatch: {} } });
+  // 关键：unhandledPromptBehavior=ignore，避免 BiDi 会话自动 dismiss 原生 prompt（beforeunload 等），
+  // 让扩展先收到 browsingContext.userPromptOpened 再决定 accept/dismiss。
+  await bidiCall('session.new', {
+    capabilities: {
+      alwaysMatch: {
+        unhandledPromptBehavior: {
+          default: 'ignore',
+          alert: 'ignore',
+          confirm: 'ignore',
+          prompt: 'ignore',
+          beforeUnload: 'ignore',
+        },
+      },
+    },
+  });
   await bidiCall('session.subscribe', { events: ['browsingContext.userPromptOpened', 'log.entryAdded', 'browsingContext.contextCreated', 'browsingContext.contextDestroyed'] }).catch(() => {});
 
   // 3) 极简 WebSocket 服务端（扩展只连本机回环）。
