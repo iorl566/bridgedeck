@@ -251,6 +251,48 @@ async function trustedDrag(params, fallback, tx) {
     ? { x: toPoint.x + (Number(params.toOffsetX) || 0), y: toPoint.y + (Number(params.toOffsetY) || 0) }
     : { x: start.x + (Number(params.dx) || 0), y: start.y + (Number(params.dy) || 0) };
   const modifiers = Number(params.modifiers) || 0;
+  // Firefox Enhanced Mode：非 HTML5 拖拽经 BiDi pointer actions（按下/移动/释放 isTrusted=true）。
+  if (params.html5 !== true && modifiers === 0 && isFirefoxBidiConnected()) {
+    const tab = await chrome.tabs.get(tabId).catch(() => null);
+    const context = tab ? await findBidiContextForTab(tab).catch(() => null) : null;
+    if (context) {
+      const steps = Math.max(2, Math.min(20, Number(params.steps) || 6));
+      const holdMs = Math.max(0, Math.min(5000, Number(params.holdMs) || 0));
+      const actions = [
+        { type: 'pointerMove', x: Math.round(start.x), y: Math.round(start.y), duration: 0 },
+        { type: 'pointerDown', button: 0 },
+      ];
+      if (holdMs > 0) actions.push({ type: 'pause', duration: holdMs });
+      for (let i = 1; i <= steps; i += 1) {
+        const t = i / steps;
+        actions.push({ type: 'pointerMove', x: Math.round(start.x + (end.x - start.x) * t), y: Math.round(start.y + (end.y - start.y) * t), duration: 0 });
+      }
+      actions.push({ type: 'pointerUp', button: 0 });
+      const lease = acquireInputLease(tabId, 'trusted:drag-bidi', 30000);
+      const endInput = beginInput(tabId, 'pointer');
+      try {
+        if (tx) tx.markDispatched({ phase: 'drag-bidi', from: start, to: end });
+        await bidiSend('input.performActions', {
+          context,
+          actions: [{ type: 'pointer', id: 'mouse', parameters: { pointerType: 'mouse' }, actions }],
+        });
+        return {
+          ok: true,
+          trusted: true,
+          via: 'bidi',
+          from: start,
+          to: end,
+          ...(params.hitAt ? { hit: params.hitAt } : {}),
+          ...committedEffect(),
+        };
+      } catch {
+        return fallback(params);
+      } finally {
+        releaseInputLease(tabId, lease.token);
+        endInput();
+      }
+    }
+  }
   if (params.html5 === true) {
  // HTML5 原生拖拽：走 CDP Input.dispatchDragEvent，让页面收到 dragover/drop。
     const lease = acquireInputLease(tabId, 'trusted:drag-html5', 30000);

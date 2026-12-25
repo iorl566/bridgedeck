@@ -43,9 +43,9 @@ npm run firefox:enhance -- --xpi dist/bridge-firefox.xpi --headless --port 9345 
 
 - `browser enhance` 会启动 `tools/firefox-enhance.mjs`（XPI 未提供时用 `--port <daemon-port> --bidi-port <proxy-port>` 构建）并等待代理就绪；`status` 显示 `enhanced/normal`、helper PID 与代理端口；`restore-normal` 停止 helper 与 Firefox。
 - Enhanced Mode 依赖 Node 与仓库内 `tools/firefox-enhance.mjs`（Rust 单文件 CLI 通过 Node 启动 helper；仅 exe 的发布物不能独立提供 Enhanced Mode）。
-- 已支持：`click/hover --trusted` 走 BiDi `input.performActions`（`isTrusted=true`、`input_fidelity: "trusted"`；未显式 `--trusted` 的默认 click 也会走 BiDi）；`fill --trusted`（BiDi 可信点击聚焦 + Control+A/退格 + 逐字符真实按键，读回 `actual_value`）与 `press --trusted`（常见按键/组合键映射为 WebDriver 键码）；emulate 的 `viewport/deviceScaleFactor/userAgent`（真实 `browsingContext.setViewport` / `emulation.setUserAgentOverride`）；`console --include-browser` 合并 BiDi `log.entryAdded` 浏览器级日志（条目带 `source:"browser"`，结果带 `browser.mode:"bidi"`）；**beforeunload 原生对话框**经 BiDi `browsingContext.userPromptOpened` + `handleUserPrompt` 按 `dialog arm` 策略自动 accept/dismiss 并记入 `dialog list`（`type:"beforeUnload"`、`auto:true`；`session.new` 设置 `unhandledPromptBehavior: ignore` 以避免被自动 dismiss）。
+- 已支持：`click/hover --trusted` 走 BiDi `input.performActions`（`isTrusted=true`、`input_fidelity: "trusted"`；未显式 `--trusted` 的默认 click 也会走 BiDi）；`fill --trusted`（BiDi 可信点击聚焦 + Control+A/退格 + 逐字符真实按键，读回 `actual_value`）与 `press --trusted`（常见按键/组合键映射为 WebDriver 键码）；`drag --trusted`（无修饰键、非 HTML5 的指针拖拽经 BiDi pointer actions，pointerdown/pointerup `isTrusted=true`）；emulate 的 `viewport/deviceScaleFactor/userAgent`（真实 `browsingContext.setViewport` / `emulation.setUserAgentOverride`）；`console --include-browser` 合并 BiDi `log.entryAdded` 浏览器级日志（条目带 `source:"browser"`，结果带 `browser.mode:"bidi"`）；**beforeunload 原生对话框**经 BiDi `browsingContext.userPromptOpened` + `handleUserPrompt` 按 `dialog arm` 策略自动 accept/dismiss 并记入 `dialog list`（`type:"beforeUnload"`、`auto:true`；`session.new` 设置 `unhandledPromptBehavior: ignore` 以避免被自动 dismiss）。
 - 受 Firefox 162 限制：`emulation.setLocaleOverride` / `setTimezoneOverride` / `setGeolocationOverride` 返回 invalid argument，emulate 会把这些错误放入 `errors`，不会伪报 applied；touch 仿真明确 `E_NOT_SUPPORTED`。
-- 未支持：daemon 原生托管（`browser` 命令经 Node helper 实现）、原生 screencast 视频、原生文件选择器；alert/confirm/prompt 在 Firefox 仍走页面 hook（beforeunload 走原生 BiDi）。
+- 未支持：daemon 原生托管（`browser` 命令经 Node helper 实现）、原生 screencast 视频、原生文件选择器；`wheel --trusted`（Firefox 162 BiDi wheel 无滚动效果，已回退不宣称）、带修饰键或 HTML5 的 trusted drag；alert/confirm/prompt 在 Firefox 仍走页面 hook（beforeunload 走原生 BiDi）。
 
 ## 未完成项（Firefox 对齐）
 
@@ -62,6 +62,6 @@ npm run e2e:firefox:enhanced -- --esbuild <esbuild> --out reports/firefox-enhanc
 ```
 
 - 标准模式 E2E：34 项（BiDi 临时安装、open/VOM/输入/console/network/video/debug/sync、整页截图、上传（含按钮触发选择器的隐藏 input 回退）、录制等）。
-- Enhanced 冒烟：18 项（helper 代理就绪、trusted/default click isTrusted、trusted fill/press isTrusted、console --include-browser、beforeunload 原生对话框、emulate viewport/DPR/UA 与 reset）。
+- Enhanced 冒烟：20 项（helper 代理就绪、trusted/default click isTrusted、trusted fill/press/drag isTrusted、console --include-browser、beforeunload 原生对话框、emulate viewport/DPR/UA 与 reset）。
 
 当前覆盖 34 项（BiDi 临时安装、open/observe、VOM、fill/click、对话框 hook、输入保真与 trusted 拒绝、console、snapshot、wait、screenshot 与整页截图、上传（input 直填 + 按钮触发隐藏 input 回退）、录制、network 抓包/正文、video start/stop/save、debug、sync --find/--save-full/默认 compact）；最新结果见 `reports/firefox-e2e.json`。
