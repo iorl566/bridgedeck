@@ -97,6 +97,16 @@ jobs:
           node tests/cli/selftest.mjs 2>&1 | tee cli-selftest.log
           tail -n 6 cli-selftest.log
 
+      - name: Overlay latest verification tooling
+        shell: bash
+        run: |
+          set -euo pipefail
+          # 旧 tag（如 v0.5.2）的预检规则不认识 Unix 单文件包；用 main 的预检/性能工具，校验的仍是该 tag 的仓库/清单。
+          cp tools-main/tools/release-preflight.mjs tools/release-preflight.mjs
+          cp tools-main/tools/performance-budget.mjs tools/performance-budget.mjs
+          mkdir -p tools/lib
+          cp tools-main/tools/lib/exe-release.mjs tools/lib/exe-release.mjs
+
       - name: Performance budget diagnostics
         shell: bash
         continue-on-error: true
@@ -107,10 +117,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # 旧 tag（如 v0.5.2）的预检规则不认识 Unix 单文件包；用 main 的预检工具，校验的仍是该 tag 的仓库/清单。
-          cp tools-main/tools/release-preflight.mjs tools/release-preflight.mjs
-          mkdir -p tools/lib
-          cp tools-main/tools/lib/exe-release.mjs tools/lib/exe-release.mjs
           node tools/release-preflight.mjs 2>&1 | tee preflight.log
           tail -n 8 preflight.log
 

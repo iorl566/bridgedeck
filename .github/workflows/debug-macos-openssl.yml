@@ -1,0 +1,37 @@
+name: debug-macos-openssl
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: macos-15-intel
+    steps:
+      - name: Probe openssl and certificate variants
+        shell: bash
+        run: |
+          set -u
+          echo "--- which"
+          which -a openssl || true
+          echo "--- versions"
+          openssl version || true
+          /usr/bin/openssl version || true
+          cd "$RUNNER_TEMP"
+          base='req -x509 -newkey rsa:2048 -nodes -days 1825 -subj /CN=localhost -keyout k.pem -out c.pem'
+          gen() {
+            name="$1"; shift
+            echo "===== $name"
+            openssl $base "$@" >/dev/null 2>&1 || { echo "GEN FAILED"; return; }
+            openssl x509 -in c.pem -text -noout | sed -n '/X509v3 extensions:/,/Signature Algorithm/p'
+            openssl asn1parse -in c.pem | grep -A4 -E 'X509v3 (Subject Alternative Name|Basic Constraints|Key Usage|Extended Key Usage)' || true
+          }
+          gen current -addext 'subjectAltName=DNS:localhost,IP:127.0.0.1' -addext 'basicConstraints=critical,CA:FALSE' -addext 'keyUsage=critical,digitalSignature,keyEncipherment' -addext 'extendedKeyUsage=serverAuth'
+          gen no-eku -addext 'subjectAltName=DNS:localhost,IP:127.0.0.1' -addext 'basicConstraints=critical,CA:FALSE' -addext 'keyUsage=critical,digitalSignature,keyEncipherment'
+          gen no-keyusage -addext 'subjectAltName=DNS:localhost,IP:127.0.0.1' -addext 'basicConstraints=critical,CA:FALSE' -addext 'extendedKeyUsage=serverAuth'
+          gen san-only -addext 'subjectAltName=DNS:localhost,IP:127.0.0.1'
+          gen san-dns -addext 'subjectAltName=DNS:localhost'
+          echo "--- system openssl variants"
+          /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -days 1825 -subj /CN=localhost -addext 'subjectAltName=DNS:localhost,IP:127.0.0.1' -addext 'basicConstraints=critical,CA:FALSE' -addext 'keyUsage=critical,digitalSignature,keyEncipherment' -addext 'extendedKeyUsage=serverAuth' -keyout k2.pem -out c2.pem >/dev/null 2>&1 && /usr/bin/openssl x509 -in c2.pem -text -noout | sed -n '/X509v3 extensions:/,/Signature Algorithm/p' || echo "system gen failed"
