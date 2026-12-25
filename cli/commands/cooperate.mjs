@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { assertUsableOut } from '../lib/output-target.mjs';
 import { COOPERATE_SYNC_FILTER_FLAGS } from '../lib/command-specs.mjs';
+import { presentObservation, presentationMeta } from '../lib/observe-presentation.mjs';
 
 /**
  * `--match-text` 可重复（兼容外部协议）。cli/main.mjs 的 parseArgs 只把 REPEATABLE_FLAGS
@@ -55,8 +56,15 @@ async function cmdCooperate(flags, pos) {
       }
       const body = await callRpc('cooperate.sync', params, timeoutOf(flags));
       if (!body.ok) return outputFailure(body);
-      if (isJson()) return outputJsonBody(body);
       const result = body.result || {};
+      // 与外部 0.7.x 对齐：sync 默认 compact（4KiB 软限 / 6KiB 硬限）；--full 展开。
+      const syncMode = flags.full === true ? 'full' : 'compact';
+      if (result.observation && typeof result.observation === 'object' && typeof result.observation.text === 'string') {
+        const pres = presentObservation(result.observation.text, { mode: syncMode });
+        result.observation.text = pres.text;
+        if (syncMode !== 'full') result.observation.presentation = presentationMeta(pres);
+      }
+      if (isJson()) return outputJsonBody(body);
       print('control_policy: ' + result.control_policy);
       print('context_id: ' + result.context_id);
       print('observation_id: ' + result.observation_id);

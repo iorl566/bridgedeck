@@ -304,11 +304,12 @@ export function createSchemaLedgerCommands(ctx) {
       }
     }
     if (isJson()) {
-      // open --json 默认保留完整观察；只有显式 --compact 才压缩。
-      if (flags.compact === true && observation && typeof observation.observation === 'string') {
-        const pres = presentObservation(observation.observation, { mode: 'compact' });
+      // 与外部 0.7.x 对齐：open 默认 compact；--full 才保留完整观察。
+      const openMode = flags.full === true ? 'full' : 'compact';
+      if (observation && typeof observation.observation === 'string') {
+        const pres = presentObservation(observation.observation, { mode: openMode });
         observation.observation = pres.text;
-        observation.presentation = presentationMeta(pres);
+        if (openMode !== 'full') observation.presentation = presentationMeta(pres);
       }
       const result = { sessionId, url: url || null, title: title || null, observation };
       if (loadTimedOut) result.navWait = { waitUntil: 'load', timedOut: true, budgetMs: OPEN_LOAD_WAIT_MS };
@@ -323,8 +324,8 @@ export function createSchemaLedgerCommands(ctx) {
         + (wait.waitNot !== null ? (wait.waitFor !== null ? '，' : '') + 'VOM 不含 "' + wait.waitNot + '"' : ''));
     }
     if (observation) {
-      // 小页面原样；大页面默认紧凑预览；--full 展开；--compact 强制压缩。
-      const mode = flags.compact === true ? 'compact' : (flags.full === true ? 'full' : 'auto');
+      // 与外部 0.7.x 对齐：open 默认紧凑预览；--full 展开。
+      const mode = flags.full === true ? 'full' : 'compact';
       const pres = presentObservation(String(observation.observation || ''), { mode });
       const notice = presentationNotice(pres);
       if (notice) print(notice);

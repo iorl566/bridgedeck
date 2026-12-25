@@ -230,6 +230,9 @@ try {
   const syncFull = cli(['sync', '--session', sessionId, '--find', 'Firefox', '--save-full', syncFullPath, '--json']);
   record('sync-save-full', syncFull.code === 0 && fs.existsSync(syncFullPath) && fs.statSync(syncFullPath).size > 0, syncFull.out.slice(0, 120));
 
+  const syncPlain = cli(['sync', '--session', sessionId, '--json']);
+  const syncPlainResult = (json(syncPlain) || {}).result || {};
+    record('sync-compact', syncPlain.code === 0 && Boolean(syncPlainResult.observation && typeof syncPlainResult.observation.text === 'string' && syncPlainResult.observation.text.length > 0 && syncPlainResult.observation.text.length <= 6144), JSON.stringify({ code: syncPlain.code, textLen: syncPlainResult.observation && String(syncPlainResult.observation.text || '').length }).slice(0, 160));
   const evaluate = cli(['evaluate', 'document.title', '--session', sessionId, '--json']);
   record('evaluate', evaluate.code === 0 && json(evaluate)?.result?.value === 'Firefox Fixture', evaluate.out.slice(0, 120));
   // Firefox 的 console hook 在第一次读取时注入；先预热一次，确保后续日志被捕获。
