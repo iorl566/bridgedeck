@@ -1,9 +1,9 @@
 # App replay
 
-Build: `'rust\app\target\debug\bridge.exe'`
+Build: `'rust\app\target\release\bridge.exe'`
 
 Passed: 200/200
 
-Fallback rate: 0.0% (0/200 cases answered by the original)
+Fallback rate unknown. Only 195/200 cases reported fallback status (0 confirmed fallbacks).
 
 Every case matches.

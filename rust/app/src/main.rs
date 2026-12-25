@@ -7,6 +7,21 @@ use std::process::ExitCode;
 
 fn main() -> ExitCode {
     let argv: Vec<OsString> = std::env::args_os().collect();
+    // Version fast path before building the clap command: `--version` / `-v` / `-V` / `version`
+    // (optionally with --json / --quiet) is handled by bb-cli's constant-only path.
+    let version_words = ["--version", "-v", "-V", "version"];
+    if argv
+        .get(1)
+        .and_then(|argument| argument.to_str())
+        .is_some_and(|argument| version_words.contains(&argument))
+        && argv[1..].iter().all(|argument| {
+            argument
+                .to_str()
+                .is_some_and(|argument| version_words.contains(&argument) || argument == "--json" || argument == "--quiet")
+        })
+    {
+        return bb_cli::entry::run_with(argv[1..].to_vec());
+    }
     // Hidden roles of the single executable: they take their arguments before the CLI parser.
     if let Some(code) = roles::hidden(&argv) {
         return code;
