@@ -63,8 +63,20 @@ pub(super) fn targets() -> Vec<(&'static str, PathBuf)> {
             home.join(".claude").join("skills").join("browser-bridge"),
         ),
         (
+            "claude-code-internal",
+            home.join(".claude-internal")
+                .join("skills")
+                .join("browser-bridge"),
+        ),
+        (
             "codex",
             home.join(".agents").join("skills").join("browser-bridge"),
+        ),
+        (
+            "codex-internal",
+            home.join(".codex-internal")
+                .join("skills")
+                .join("browser-bridge"),
         ),
         (
             "cursor",
@@ -85,6 +97,12 @@ pub(super) fn targets() -> Vec<(&'static str, PathBuf)> {
         (
             "openclaw",
             home.join(".openclaw").join("skills").join("browser-bridge"),
+        ),
+        (
+            "openclaw-internal",
+            home.join(".openclaw-internal")
+                .join("skills")
+                .join("browser-bridge"),
         ),
         (
             "qoder",
