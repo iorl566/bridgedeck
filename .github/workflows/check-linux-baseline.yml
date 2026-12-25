@@ -21,6 +21,7 @@ jobs:
       - name: Fetch BSK baseline checker and inspect
         run: |
           set -euo pipefail
-          curl -fsSL -o check.py https://raw.githubusercontent.com/Tencent/BrowserSkill/main/scripts/check-x86-64-baseline.py
+          curl -fsSL -o check.py https://cdn.jsdelivr.net/gh/Tencent/BrowserSkill@main/scripts/check-x86-64-baseline.py \
+            || curl -fsSL -o check.py https://github.com/Tencent/BrowserSkill/raw/main/scripts/check-x86-64-baseline.py
           python3 check.py bridge 2>&1 | tee baseline.log
           echo "exit=${PIPESTATUS[0]}"
