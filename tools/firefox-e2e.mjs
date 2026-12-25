@@ -85,7 +85,7 @@ const server = http.createServer((req, res) => {
     '<!doctype html><html><head><title>Firefox Fixture</title></head><body>'
     + '<h1>Firefox Fixture</h1><label>Name <input id="name" name="name"></label>'
     + '<button id="go" onclick="document.getElementById(\'out\').textContent=\'clicked:\'+document.getElementById(\'name\').value">Go</button>'
-    + '<div id="out">idle</div></body></html>',
+    + '<div id="out">idle</div><button id="alert-btn" onclick="alert(\'ff-alert\')">Alert</button></body></html>',
   );
 });
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -209,8 +209,16 @@ try {
   record('open-observe', opened.code === 0 && observationText.includes('Firefox Fixture'), observationText.slice(0, 80));
   record('vom-controls', observationText.includes('textbox') && observationText.includes('button'), observationText.slice(0, 80));
 
+  const alertClick = cli(['click', '--selector', '#alert-btn', '--session', sessionId, '--json']);
+  record('dialog-click', alertClick.code === 0, alertClick.out.slice(0, 120));
+  const dialogList = cli(['dialog', 'list', '--session', sessionId, '--json']);
+  const dialogEntries = json(dialogList)?.result?.dialogs || [];
+  record('dialog-hook', dialogEntries.some((item) => item.message === 'ff-alert' && item.action === 'dismiss'), dialogList.out.slice(0, 160));
+  const trusted = cli(['click', '--selector', '#go', '--trusted', '--session', sessionId, '--json']);
+  record('trusted-requires-enhanced', trusted.code === 1 && json(trusted)?.error?.code === 'E_USER_ABORTED', trusted.out.slice(0, 160));
   const fill = cli(['fill', '--selector', '#name', '--value', 'Alice', '--session', sessionId, '--json']);
   record('fill', fill.code === 0 && json(fill)?.result?.actual_value === 'Alice', fill.out.slice(0, 120));
+  record('input-fidelity', json(fill)?.result?.input_fidelity === 'synthetic', String(json(fill)?.result?.input_fidelity || ''));
   const click = cli(['click', '--selector', '#go', '--session', sessionId, '--json']);
   record('click', click.code === 0, click.out.slice(0, 120));
   const read = cli(['read', '#out', '--session', sessionId, '--json']);
@@ -218,7 +226,6 @@ try {
   const evaluate = cli(['evaluate', 'document.title', '--session', sessionId, '--json']);
   record('evaluate', evaluate.code === 0 && json(evaluate)?.result?.value === 'Firefox Fixture', evaluate.out.slice(0, 120));
   // Firefox 的 console hook 在第一次读取时注入；先预热一次，确保后续日志被捕获。
-  cli(['console', '--session', sessionId, '--json']);
   cli(['evaluate', "console.log('ff-hello')", '--session', sessionId, '--json']);
   const consoleResult = cli(['console', '--session', sessionId, '--json']);
   record('console', consoleResult.code === 0 && JSON.stringify(json(consoleResult)?.result?.entries || []).includes('ff-hello'), consoleResult.out.slice(0, 140));
@@ -232,7 +239,7 @@ try {
 
   const netStart = cli(['network', 'start', '--bodies', '--session', sessionId, '--json']);
   record('network-start', netStart.code === 0, netStart.out.slice(0, 120));
-  cli(['evaluate', "fetch('/api/ff-probe')", '--session', sessionId, '--json']);
+  cli(['evaluate', "fetch('/api/ff-probe').then((r) => r.text())", '--session', sessionId, '--json']);
   await sleep(1200);
   const netList = cli(['network', 'list', '--session', sessionId, '--json']);
   const netEntries = json(netList)?.result?.entries || [];
@@ -245,7 +252,7 @@ try {
   record(
     'network-body',
     Boolean(netDetail) && String(json(netDetail)?.result?.responseBody || '').includes('Firefox Fixture'),
-    String(json(netDetail)?.result?.responseBody || '').slice(0, 120),
+    JSON.stringify(json(netDetail)?.result || {}).slice(0, 300),
   );
   record('network-stop', cli(['network', 'stop', '--session', sessionId, '--json']).code === 0, 'stop');
 

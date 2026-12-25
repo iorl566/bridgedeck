@@ -90,6 +90,10 @@ impl Options {
         target.insert_into(&mut params);
         reject_unsupported(flags, UNSUPPORTED_SWITCH_FLAGS)?;
         params.insert("trusted".to_string(), json!(true));
+        // 显式 --trusted 才要求可信输入；默认 trusted 在 Firefox 标准模式下降级为合成事件。
+        if flags.enabled("trusted") {
+            params.insert("trustedExplicit".to_string(), json!(true));
+        }
         if flags.enabled("human") {
             params.insert("human".to_string(), json!(true));
         }

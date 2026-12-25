@@ -12,6 +12,20 @@ export function isFirefoxCdpShimAvailable() {
   return typeof chrome !== 'undefined' && typeof chrome.debugger === 'undefined' && !!chrome.webRequest;
 }
 
+function filterResponseDataApi() {
+  try {
+    if (typeof browser !== 'undefined' && browser.webRequest && typeof browser.webRequest.filterResponseData === 'function') return browser.webRequest.filterResponseData.bind(browser.webRequest);
+  } catch {
+    // ignore
+  }
+  try {
+    if (chrome.webRequest && filterResponseDataApi() !== null) return chrome.webRequest.filterResponseData.bind(chrome.webRequest);
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
 function headerObject(list) {
   const headers = {};
   for (const item of Array.isArray(list) ? list : []) {
@@ -45,7 +59,11 @@ function resourceType(details) {
 
 function decodeBytes(bytes, encoding) {
   try {
-    if (encoding === 'base64') return Buffer.from(bytes).toString('base64');
+    if (encoding === 'base64') {
+      let binary = '';
+      for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i]);
+      return btoa(binary);
+    }
     return new TextDecoder('utf-8', { fatal: false }).decode(bytes);
   } catch {
     return '';
@@ -112,6 +130,7 @@ export function createFirefoxCdpShim(tabId, emit) {
       postData: postData ? String(postData).slice(0, MAX_POST_BYTES) : null,
     };
     entries.set(requestId, entry);
+    entry.bodyPromise = new Promise((resolve) => { entry.resolveBody = resolve; });
     emitEvent('Network.requestWillBeSent', {
       requestId,
       loaderId: entry.loaderId,
@@ -129,14 +148,18 @@ export function createFirefoxCdpShim(tabId, emit) {
       type: entry.type,
       frameId: entry.frameId,
     });
-    if (bodiesWanted && typeof chrome.webRequest.filterResponseData === 'function' && entry.type !== 'WebSocket') {
+    if (!(bodiesWanted && filterResponseDataApi() !== null && entry.type !== 'WebSocket')) {
+      entry.resolveBody?.();
+    }
+    if (bodiesWanted && filterResponseDataApi() !== null && entry.type !== 'WebSocket') {
       try {
-        const filter = chrome.webRequest.filterResponseData(details.requestId);
+        const filter = filterResponseDataApi()(details.requestId);
         let total = 0;
         const chunks = [];
         filter.ondata = (event) => {
           try {
-            const bytes = new Uint8Array(event.data);
+            // ondata 的 ArrayBuffer 可能在 write 后被回收；复制一份再保存。
+            const bytes = new Uint8Array(event.data).slice();
             total += bytes.byteLength;
             if (total <= MAX_BODY_BYTES) chunks.push(bytes);
             filter.write(event.data);
@@ -157,12 +180,13 @@ export function createFirefoxCdpShim(tabId, emit) {
               offset += slice.byteLength;
             }
             const contentType = String(entry.responseHeaders ? entry.responseHeaders['content-type'] || entry.responseHeaders['Content-Type'] || '' : '');
-            const binary = /^(image|audio|video|font)\b/i.test(contentType) || contentType === '';
+            const binary = /^(image|audio|video|font)\b/i.test(contentType);
             responseBodies.set(requestId, {
               body: decodeBytes(merged, binary ? 'base64' : 'text'),
               base64Encoded: binary,
               truncated: size > MAX_BODY_BYTES,
             });
+            entry.resolveBody?.();
           } catch {
             // 忽略
           }
@@ -172,7 +196,8 @@ export function createFirefoxCdpShim(tabId, emit) {
             // 忽略
           }
         };
-        filter.onerror = () => {
+        filter.onerror = (e) => {
+          entry.resolveBody?.();
           try {
             filter.close();
           } catch {
@@ -330,7 +355,15 @@ export function createFirefoxCdpShim(tabId, emit) {
           disableNetwork();
           return {};
         case 'Network.getResponseBody': {
-          const stored = responseBodies.get(String(p.requestId));
+          const rid = String(p.requestId);
+          let stored = responseBodies.get(rid);
+          if (!stored) {
+            const entry = entries.get(rid);
+            if (entry && entry.bodyPromise) {
+              await Promise.race([entry.bodyPromise, new Promise((resolve) => setTimeout(resolve, 1500))]);
+              stored = responseBodies.get(rid);
+            }
+          }
           if (!stored) return { body: '', base64Encoded: false };
           return { body: stored.body, base64Encoded: stored.base64Encoded === true };
         }

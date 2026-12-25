@@ -35,11 +35,31 @@ import { cancelCommand, isCommandCancelled, registerCommand, unregisterCommand }
 import { createDeadline } from './command-deadline.js';
 import { beginCommand, endCommand } from './command-context.js';
 import { installFrameGraphInvalidation } from './frame-graph.js';
-import { hasHooks } from './page-hooks.js';
+import { hasHooks, ensureHooks } from './page-hooks.js';
 import { setHumanState } from './human-state.js';
 import { registerDaemonEventSender } from './lib/daemon-events.js';
 import { bindCommandAbort, unbindCommandAbort } from './inject.js';
 import { cancelledEffectState } from './browser-driver/command-deadline.js';
+
+// Firefox 标准模式：输入走合成 DOM 事件，需显式告知 input_fidelity；--trusted 需要 Enhanced Mode。
+const FIREFOX_INPUT_METHODS = new Set(['click', 'hover', 'press', 'key', 'type', 'drag', 'wheel', 'fill', 'select']);
+function isFirefoxStandardMode() {
+  return typeof navigator !== 'undefined' && /Firefox\//.test(navigator.userAgent || '')
+    && typeof chrome !== 'undefined' && typeof chrome.debugger === 'undefined';
+}
+function decorateFirefoxStandardResult(method, params, result) {
+  if (!isFirefoxStandardMode() || !FIREFOX_INPUT_METHODS.has(method)) return result;
+  const explicitTrusted = params && params.trusted === true && (method !== 'click' || params.trustedExplicit === true); if (explicitTrusted) {
+    const error = new Error('Firefox 标准模式不支持可信输入（需要 Enhanced Mode）');
+    error.code = 'E_USER_ABORTED';
+    error.data = { reason: 'trusted_input_requires_enhanced', method };
+    throw error;
+  }
+  if (result && typeof result === 'object' && !Array.isArray(result)) {
+    return { ...result, input_fidelity: 'synthetic' };
+  }
+  return result;
+}
 
 installRecordPorts();
 
@@ -279,8 +299,9 @@ async function handleCommandInner(message) {
 
   const runPromise = runSerialized(method, params)
     .then((result) => {
-      settleCommandOperation({ state: 'completed', result });
-      return { ok: true, result };
+      const decorated = decorateFirefoxStandardResult(method, params, result);
+      settleCommandOperation({ state: 'completed', result: decorated });
+      return { ok: true, result: decorated };
     })
     .catch((error) => {
       const wire = toWireError(error);
@@ -981,6 +1002,28 @@ function registerListeners() {
       })
       .catch((error) => warn('tab 替换处理失败', error && error.message));
   });
+
+  // Firefox 标准模式：在受控标签页提交后尽早安装 MAIN world hook（console 等），
+  // 与外部实现一致：能覆盖 body 之后的日志，<head> 同步日志仍可能错过。
+  try {
+    if (chrome.webNavigation && chrome.webNavigation.onCommitted) {
+      chrome.webNavigation.onCommitted.addListener((details) => {
+        if (!details || details.frameId !== 0) return;
+        if (typeof navigator === 'undefined' || !/Firefox\//.test(navigator.userAgent || '')) return;
+        void (async () => {
+          try {
+            const tab = await chrome.tabs.get(details.tabId);
+            const windows = await readAgentWindows();
+            if (windows.includes(tab.windowId)) await ensureHooks(details.tabId);
+          } catch {
+            // 忽略受限页面/已关闭标签页
+          }
+        })();
+      });
+    }
+  } catch {
+    // 测试环境可能没有 webNavigation
+  }
 
   installMessageBridge();
   installPageGuard();

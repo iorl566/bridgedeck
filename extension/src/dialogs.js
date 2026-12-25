@@ -12,6 +12,117 @@ const DEFAULT_POLICY = {
   queue: false,
 };
 
+// Firefox 标准模式：没有 chrome.debugger，用页面 MAIN world 的 alert/confirm/prompt hook 自动按策略处理并记录。
+function firefoxDialogFallback() {
+  return typeof chrome !== 'undefined' && typeof chrome.debugger === 'undefined';
+}
+
+function firefoxDialogHook(policy) {
+  if (globalThis.__BB_DIALOG_HOOK__) {
+    globalThis.__BB_DIALOG_HOOK__.policy = policy || {};
+    return;
+  }
+  const store = Array.isArray(globalThis.__BB_DIALOGS__) ? globalThis.__BB_DIALOGS__ : (globalThis.__BB_DIALOGS__ = []);
+  const state = {
+    policy: policy || {},
+    seq: store.length,
+    original: { alert: window.alert, confirm: window.confirm, prompt: window.prompt },
+  };
+  globalThis.__BB_DIALOG_HOOK__ = state;
+  const record = (type, message, defaultPrompt) => {
+    state.seq += 1;
+    const p = state.policy || {};
+    const accept = p[type] === 'accept';
+    const entry = {
+      id: 'ff-' + state.seq,
+      type,
+      message: String(message == null ? '' : message),
+      action: accept ? 'accept' : 'dismiss',
+      at: Date.now(),
+      auto: true,
+    };
+    if (defaultPrompt !== undefined) entry.defaultPrompt = String(defaultPrompt);
+    if (type === 'prompt') entry.promptText = accept ? String(p.promptText || '') : null;
+    store.push(entry);
+    if (store.length > 200) store.shift();
+    return entry;
+  };
+  window.alert = function alert(message) {
+    record('alert', message);
+  };
+  window.confirm = function confirm(message) {
+    return record('confirm', message).action === 'accept';
+  };
+  window.prompt = function prompt(message, defaultValue) {
+    const entry = record('prompt', message, defaultValue);
+    return entry.action === 'accept' ? String(entry.promptText == null ? '' : entry.promptText) : null;
+  };
+}
+
+function firefoxReadDialogs() {
+  return Array.isArray(globalThis.__BB_DIALOGS__) ? globalThis.__BB_DIALOGS__ : [];
+}
+
+function firefoxResolveDialog(id, accept, promptText) {
+  const list = Array.isArray(globalThis.__BB_DIALOGS__) ? globalThis.__BB_DIALOGS__ : [];
+  const entry = list.find((item) => item && item.id === id);
+  if (!entry) return { ok: false, error: 'not found' };
+  entry.action = accept ? 'accept' : 'dismiss';
+  if (entry.type === 'prompt') entry.promptText = accept ? String(promptText || '') : null;
+  entry.resolvedAt = Date.now();
+  return { ok: true, id: entry.id, action: entry.action };
+}
+
+function firefoxRestoreDialogHook() {
+  const state = globalThis.__BB_DIALOG_HOOK__;
+  if (state && state.original) {
+    window.alert = state.original.alert;
+    window.confirm = state.original.confirm;
+    window.prompt = state.original.prompt;
+  }
+  delete globalThis.__BB_DIALOG_HOOK__;
+}
+
+async function installFirefoxDialogHook(tabId, policy) {
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId, frameIds: [0] },
+      world: 'MAIN',
+      func: firefoxDialogHook,
+      args: [policy || {}],
+    });
+    return true;
+  } catch (error) {
+    log('Firefox 对话框 hook 注入失败 tab=' + tabId + '：' + ((error && error.message) || error));
+    return false;
+  }
+}
+
+async function readFirefoxDialogs(tabId) {
+  try {
+    const result = await chrome.scripting.executeScript({
+      target: { tabId, frameIds: [0] },
+      world: 'MAIN',
+      func: firefoxReadDialogs,
+    });
+    const first = Array.isArray(result) ? result[0] : null;
+    return Array.isArray(first && first.result) ? first.result : [];
+  } catch {
+    return [];
+  }
+}
+
+try {
+  chrome.webNavigation?.onCommitted?.addListener((details) => {
+    if (!firefoxDialogFallback() || !details || details.frameId !== 0) return;
+    const state = runtime.get(details.tabId);
+    if (!state || !state.installed) return;
+    void installFirefoxDialogHook(details.tabId, state.policy);
+  });
+} catch {
+  // 测试环境可能没有 webNavigation
+}
+
 const QUEUE_TIMEOUT_MS = 60000;
 const runtime = new Map(); // tabId -> { policy, dialogs: [], pending, installed }
 const openedListeners = new Map(); // tabId -> Set<fn>
@@ -149,11 +260,15 @@ export async function dialogArm(params = {}) {
     });
     dbg.dialogListenerInstalled = true;
   }
+  if (firefoxDialogFallback()) await installFirefoxDialogHook(tabId, policy);
   return { armed: true, policy };
 }
 
 export async function dialogDisarm(params = {}) {
   const tabId = requireTabId(params);
+  if (firefoxDialogFallback()) {
+    await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, world: 'MAIN', func: firefoxRestoreDialogHook }).catch(() => {});
+  }
   const state = runtime.get(tabId);
   if (state && state.pending) {
     const pending = state.pending;
@@ -174,6 +289,23 @@ export async function dialogDisarm(params = {}) {
 export async function dialogList(params = {}) {
   const tabId = requireTabId(params);
   const state = runtime.get(tabId);
+  if (firefoxDialogFallback()) {
+    const pageDialogs = await readFirefoxDialogs(tabId);
+    return {
+      dialogs: pageDialogs.map((dialog) => ({
+        id: dialog.id,
+        type: dialog.type,
+        message: dialog.message,
+        defaultPrompt: dialog.defaultPrompt,
+        promptText: dialog.promptText,
+        action: dialog.action,
+        at: dialog.at,
+        auto: dialog.auto === true,
+      })),
+      armed: Boolean(state && state.installed),
+      mode: 'page-hook',
+    };
+  }
   if (!state) return { dialogs: [], armed: false };
   const dialogs = state.dialogs.map((dialog) => ({
     id: dialog.id,
@@ -189,6 +321,18 @@ export async function dialogList(params = {}) {
 
 export async function dialogHandle(params = {}) {
   const tabId = requireTabId(params);
+  if (firefoxDialogFallback()) {
+    const id = String(params.id || '');
+    const accept = params.accept === true;
+    const result = await chrome.scripting.executeScript({
+      target: { tabId, frameIds: [0] },
+      world: 'MAIN',
+      func: firefoxResolveDialog,
+      args: [id, accept, typeof params.promptText === 'string' ? params.promptText : ''],
+    }).then((rows) => (Array.isArray(rows) && rows[0] ? rows[0].result : null)).catch(() => null);
+    if (!result || result.ok !== true) throw bridgeError('E_BAD_ARG', '没有找到该对话框（Firefox 页面 hook 已自动处理）：' + id);
+    return { ok: true, id: result.id, action: result.action, auto: true };
+  }
   const state = runtime.get(tabId);
   if (!state) throw bridgeError('E_BAD_ARG', '该 tab 没有挂载对话框拦截；先 dialog arm');
   const pending = state.pending;
