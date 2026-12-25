@@ -43,7 +43,8 @@ async function cmdWebmcp(flags, pos) {
     const page = createExecPage(call);
     const { runScript } = await import('../exec.mjs');
     const timeoutMs = flags.timeout !== undefined ? parseDurationMs(flags.timeout, 30000) : 30000;
-    const sandbox = flags.sandbox !== undefined ? String(flags.sandbox) : 'vm';
+    // 0.5.1 起 exec 默认走内置 QuickJS（同步 page/locator 宿主）；--sandbox vm 才用 Node/V8 异步沙箱。
+    const sandbox = flags.sandbox !== undefined ? String(flags.sandbox) : 'quickjs';
     let out;
     try {
       if (sandbox === 'vm') {
