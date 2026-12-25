@@ -32,10 +32,17 @@ npm run build:extension:firefox -- --esbuild <esbuild> --port 52900 --out dist/b
 Firefox RemoteAgent 会拒绝扩展页面的 WebSocket Origin，因此扩展不直连 RemoteAgent；`tools/firefox-enhance.mjs` 启动 Firefox、安装临时 XPI，并作为本地代理持有 BiDi 会话，扩展通过 `ws://127.0.0.1:<proxy-port>/bidi` 使用 Enhanced 能力。
 
 ```sh
+# 推荐：由 CLI 管理 helper 生命周期（Node CLI 与 Rust CLI 均支持 browser 子命令）
+bridge browser enhance --wait --headless --esbuild <esbuild>
+bridge browser status
+bridge browser restore-normal
+
+# 或直接运行 helper（保持进程运行）
 npm run firefox:enhance -- --xpi dist/bridge-firefox.xpi --headless --port 9345 --proxy-port 9346 --daemon-port 52900
 ```
 
-- XPI 未提供时 helper 会用 `--port <daemon-port> --bidi-port <proxy-port>` 构建；保持 helper 进程运行。
+- `browser enhance` 会启动 `tools/firefox-enhance.mjs`（XPI 未提供时用 `--port <daemon-port> --bidi-port <proxy-port>` 构建）并等待代理就绪；`status` 显示 `enhanced/normal`、helper PID 与代理端口；`restore-normal` 停止 helper 与 Firefox。
+- Enhanced Mode 依赖 Node 与仓库内 `tools/firefox-enhance.mjs`（Rust 单文件 CLI 通过 Node 启动 helper；仅 exe 的发布物不能独立提供 Enhanced Mode）。
 - 已支持：`click/hover --trusted` 走 BiDi `input.performActions`（`isTrusted=true`、`input_fidelity: "trusted"`；未显式 `--trusted` 的默认 click 也会走 BiDi）；emulate 的 `viewport/deviceScaleFactor/userAgent`（真实 `browsingContext.setViewport` / `emulation.setUserAgentOverride`）；`console --include-browser` 合并 BiDi `log.entryAdded` 浏览器级日志（条目带 `source:"browser"`，结果带 `browser.mode:"bidi"`）。
 - 受 Firefox 162 限制：`emulation.setLocaleOverride` / `setTimezoneOverride` / `setGeolocationOverride` 返回 invalid argument，emulate 会把这些错误放入 `errors`，不会伪报 applied；touch 仿真明确 `E_NOT_SUPPORTED`。
 - 未支持：daemon 原生 `browser enhance/status/restore-normal`、原生 dialog/beforeunload、browser console、native screencast 视频、原生文件选择器。

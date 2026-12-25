@@ -17,7 +17,6 @@ const outPath = arg('out', '');
 const esbuild = arg('esbuild') || process.env.ESBUILD || 'esbuild';
 const node = process.execPath;
 const cliPath = path.join(ROOT, 'cli', 'bridge.mjs');
-const helperPath = path.join(ROOT, 'tools', 'firefox-enhance.mjs');
 const stamp = Date.now();
 const daemonPort = Number(arg('port', String(53200 + Math.floor(Math.random() * 400))));
 const biDiPort = Number(arg('bidi-port', String(9350 + Math.floor(Math.random() * 200))));
@@ -55,18 +54,13 @@ const html = '<!doctype html><title>Enhanced Fixture</title><button id="b">Trust
 const server = http.createServer((req, res) => { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(html); });
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const pageUrl = 'http://127.0.0.1:' + server.address().port + '/';
-let helper = null;
 let sessionId = '';
 try {
   const st = await cli(['status']);
   record('daemon', st.code === 0 && st.body?.ok === true, 'port=' + daemonPort);
 
-  helper = spawn(node, [helperPath, '--xpi', xpi, '--headless', '--port', String(biDiPort), '--proxy-port', String(proxyPort), '--daemon-port', String(daemonPort), '--esbuild', esbuild, '--tmp', tmpRoot], { cwd: ROOT, env, stdio: ['ignore', 'pipe', 'pipe'] });
-  let helperOut = '';
-  helper.stdout.on('data', (c) => { helperOut += String(c); });
-  helper.stderr.on('data', (c) => { helperOut += String(c); });
-  for (let i = 0; i < 120 && !helperOut.includes('"enhanced": true'); i += 1) await sleep(500);
-  record('helper-ready', helperOut.includes('"enhanced": true'), helperOut.slice(0, 120).replace(/\s+/g, ' '));
+  const enhance = await cli(['browser', 'enhance', '--wait', '--headless', '--esbuild', esbuild, '--xpi', xpi, '--port', String(daemonPort), '--proxy-port', String(proxyPort), '--bidi-port', String(biDiPort), '--daemon-port', String(daemonPort)]);
+  record('browser-enhance', enhance.code === 0 && enhance.body?.result?.mode === 'enhanced', enhance.out.slice(0, 160));
   await sleep(6000);
 
   const opened = await cli(['open', pageUrl, '--observe', '--full']);
@@ -107,7 +101,7 @@ try {
   record('fatal', false, String((error && error.stack) || error).slice(0, 240));
 } finally {
   try { if (sessionId) await cli(['session', 'stop', '--session', sessionId]); } catch { /* ignore */ }
-  try { if (helper) spawnSync('taskkill', ['/PID', String(helper.pid), '/T', '/F'], { stdio: 'ignore' }); } catch { /* ignore */ }
+  try { await cli(['browser', 'restore-normal']); } catch { /* ignore */ }
   try { await cli(['daemon', 'stop']); } catch { /* ignore */ }
   server.close();
 }

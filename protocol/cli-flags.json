@@ -5,8 +5,8 @@
     "cli/main.mjs"
   ],
   "counts": {
-    "bools": 106,
-    "values": 233,
+    "bools": 109,
+    "values": 239,
     "overlap": 0
   },
   "bools": [
@@ -52,11 +52,13 @@
     "full",
     "full-page",
     "grid",
+    "headless",
     "heal",
     "help",
     "html5",
     "human",
     "include-agent",
+    "include-browser",
     "include-clean",
     "include-controlled",
     "incognito",
@@ -112,6 +114,7 @@
     "vom-group-context",
     "vom-rank",
     "vom-tree",
+    "wait",
     "wait-navigation",
     "window",
     "with-requests",
@@ -132,6 +135,7 @@
     "baseline",
     "batch-id",
     "before",
+    "bidi-port",
     "borrow-confirm",
     "browser",
     "budget",
@@ -152,6 +156,7 @@
     "control-hint",
     "controller-color",
     "cursor",
+    "daemon-port",
     "daemon-token",
     "daemon-url",
     "debug",
@@ -171,6 +176,7 @@
     "end",
     "entry",
     "error-style",
+    "esbuild",
     "expect",
     "expect-epoch",
     "expect-revision",
@@ -179,6 +185,7 @@
     "file",
     "filter",
     "find",
+    "firefox",
     "format",
     "frame",
     "from",
@@ -266,6 +273,7 @@
     "project",
     "prompt",
     "prompt-text",
+    "proxy-port",
     "public-url",
     "purpose",
     "quality",
@@ -350,9 +358,10 @@
     "wait-timeout-ms",
     "wait-until",
     "width",
-    "window-ms"
+    "window-ms",
+    "xpi"
   ],
   "precedence": "bool-first",
   "overlapNames": [],
-  "hash": "71cdaa122b4f2bbb13cccdaf2efd0d947c139eec21ba62c857127802d7545511"
+  "hash": "624d8d7e120204791ffec9b5bd8e4e3ddd6823d241073f842a43c483720a2c0f"
 }

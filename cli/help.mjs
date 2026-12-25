@@ -17,6 +17,7 @@ export function createHelpCommand({ print, VERSION, loadSchemaInfo }) {
 总览：
   open [url] [--observe] [--full|--compact]             新建会话（可带 URL 直接导航）；--observe 同时返回观察结果（人类观察默认按体积预览）
   sync                             同步当前会话的控制上下文，≈ cooperate sync
+browser enhance [--wait] [--headless] | status | restore-normal  Firefox Enhanced Mode（本地 BiDi 代理，需 Node 助手）
   close [sessionId]                结束会话，≈ session stop
   ledger status                    查看预写意图账本（待确认/最近记录）
   ledger resolve <id> [--outcome abandoned|done]

@@ -1,0 +1,232 @@
+//! `browser enhance|status|restore-normal`：Firefox Enhanced Mode（本地 BiDi 代理）。
+//!
+//! 单文件 CLI 不内置 Node；Enhanced Mode 需要仓库中的 `tools/firefox-enhance.mjs` 与 Node。
+//! 本模块负责启动/查询/停止 helper，并把状态写到 `<BB_HOME>/firefox-enhanced.json`。
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
+
+use serde_json::{json, Value};
+
+use crate::args::{ArgError, Args};
+use crate::output;
+
+const DEFAULT_PROXY_PORT: u16 = 9346;
+const DEFAULT_BIDI_PORT: u16 = 9345;
+const DEFAULT_DAEMON_PORT: u16 = 52900;
+
+pub fn dispatch(args: &Args) -> Option<Result<i32, ArgError>> {
+    match args.command()? {
+        "browser" => Some(browser(args)),
+        _ => None,
+    }
+}
+
+fn state_path() -> PathBuf {
+    bb_client::discovery::resolve_home().join("firefox-enhanced.json")
+}
+
+fn read_state() -> Option<Value> {
+    let text = std::fs::read_to_string(state_path()).ok()?;
+    serde_json::from_str(&text).ok()
+}
+
+fn tcp_reachable(port: u16) -> bool {
+    use std::net::{SocketAddr, TcpStream};
+    let addr: SocketAddr = ([127, 0, 0, 1], port).into();
+    TcpStream::connect_timeout(&addr, Duration::from_millis(400)).is_ok()
+}
+
+fn find_helper() -> Option<PathBuf> {
+    let mut roots: Vec<PathBuf> = Vec::new();
+    if let Ok(cwd) = std::env::current_dir() {
+        roots.push(cwd);
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        let mut dir = exe.parent().map(Path::to_path_buf);
+        while let Some(current) = dir {
+            roots.push(current.clone());
+            dir = current.parent().map(Path::to_path_buf);
+        }
+    }
+    for root in roots {
+        let candidate = root.join("tools").join("firefox-enhance.mjs");
+        if candidate.is_file() {
+            return Some(candidate);
+        }
+    }
+    None
+}
+
+fn emit(sub: &str, result: Value, human: &str, args: &Args) -> Result<i32, ArgError> {
+    if args.json {
+        output::emit_subcommand_success("browser", sub, &json!({"ok": true, "result": result}));
+    } else {
+        println!("{human}");
+    }
+    Ok(0)
+}
+
+fn enhance(args: &Args) -> Result<i32, ArgError> {
+    // 注意：不在这里自动拉起 daemon（daemon 子进程可能继承 CLI 管道导致调用方等待）；
+    // 扩展会对 daemon 自动重连，用户可先运行 bridge status 拉起 daemon。
+    if let Some(state) = read_state() {
+        if let Some(port) = state.get("proxyPort").and_then(Value::as_u64) {
+            if tcp_reachable(port as u16) {
+                let human = format!("Enhanced Mode 已在运行：proxy={port}");
+                return emit("enhance", json!({"ok": true, "already": true, "mode": "enhanced", "proxyPort": port}), &human, args);
+            }
+        }
+    }
+    let helper = find_helper().ok_or_else(|| ArgError::new("找不到 tools/firefox-enhance.mjs（Enhanced Mode 需要 Node 助手；请在完整仓库中运行）"))?;
+    let node = std::env::var("NODE").unwrap_or_else(|_| "node".to_string());
+    let daemon_port = args
+        .flags
+        .text("daemon-port")
+        .and_then(|text| text.parse::<u16>().ok())
+        .or_else(|| args.flags.text("port").and_then(|text| text.parse::<u16>().ok()))
+        .unwrap_or(DEFAULT_DAEMON_PORT);
+    let proxy_port = args
+        .flags
+        .text("proxy-port")
+        .and_then(|text| text.parse::<u16>().ok())
+        .unwrap_or(DEFAULT_PROXY_PORT);
+    let bidi_port = args
+        .flags
+        .text("bidi-port")
+        .and_then(|text| text.parse::<u16>().ok())
+        .unwrap_or(DEFAULT_BIDI_PORT);
+    let default_xpi = std::env::current_dir()
+        .map(|dir| dir.join("dist").join("bridge-firefox.xpi"))
+        .unwrap_or_else(|_| PathBuf::from("dist/bridge-firefox.xpi"));
+    let xpi = args
+        .flags
+        .text("xpi")
+        .map(PathBuf::from)
+        .unwrap_or(default_xpi);
+    let state = state_path();
+    let mut command = Command::new(node);
+    command
+        .arg(&helper)
+        .arg("--xpi").arg(&xpi)
+        .arg("--port").arg(bidi_port.to_string())
+        .arg("--proxy-port").arg(proxy_port.to_string())
+        .arg("--daemon-port").arg(daemon_port.to_string())
+        .arg("--state").arg(&state)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    if args.flags.enabled("headless") {
+        command.arg("--headless");
+    }
+    if let Some(esbuild) = args.flags.text("esbuild") {
+        command.arg("--esbuild").arg(esbuild);
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(0x0800_0000 | 0x0000_0008); // CREATE_NO_WINDOW | DETACHED_PROCESS
+    }
+    let mut child = command.spawn().map_err(|error| ArgError::new(format!("启动 Enhanced helper 失败：{error}")))?;
+    let helper_pid = child.id();
+    let wait = args.flags.enabled("wait");
+    let deadline = Instant::now() + Duration::from_secs(if wait { 30 } else { 0 });
+    let mut reachable = false;
+    loop {
+        std::thread::sleep(Duration::from_millis(300));
+        if tcp_reachable(proxy_port) {
+            reachable = true;
+            break;
+        }
+        if !wait || Instant::now() >= deadline {
+            break;
+        }
+    }
+    let _ = child.try_wait();
+    let result = json!({
+        "ok": true,
+        "mode": if reachable { "enhanced" } else { "starting" },
+        "helperPid": helper_pid,
+        "proxyPort": proxy_port,
+        "biDiPort": bidi_port,
+        "daemonPort": daemon_port,
+    });
+    let human = if reachable {
+        format!("Enhanced Mode 已就绪：proxy={proxy_port} daemon={daemon_port}")
+    } else {
+        format!("Enhanced helper 已启动（proxy={proxy_port}）；可用 bridge browser status 查看")
+    };
+    emit("enhance", result, &human, args)
+}
+
+fn status(args: &Args) -> Result<i32, ArgError> {
+    let state = read_state();
+    let reachable = state
+        .as_ref()
+        .and_then(|value| value.get("proxyPort"))
+        .and_then(Value::as_u64)
+        .map(|port| tcp_reachable(port as u16))
+        .unwrap_or(false);
+    let result = json!({
+        "ok": true,
+        "mode": if reachable { "enhanced" } else { "normal" },
+        "enhanced": reachable,
+        "helperPid": state.as_ref().and_then(|value| value.get("pid")).cloned(),
+        "helperAlive": state.is_some(),
+        "proxyReachable": reachable,
+        "proxyPort": state.as_ref().and_then(|value| value.get("proxyPort")).cloned(),
+        "biDiPort": state.as_ref().and_then(|value| value.get("biDiPort")).cloned(),
+        "daemonPort": state.as_ref().and_then(|value| value.get("daemonPort")).cloned(),
+    });
+    let human = if reachable {
+        format!("Enhanced Mode 运行中：proxy={}", state.as_ref().and_then(|v| v.get("proxyPort")).and_then(Value::as_u64).unwrap_or(0))
+    } else {
+        "Enhanced Mode 未运行（normal）".to_string()
+    };
+    emit("status", result, &human, args)
+}
+
+fn kill_pid(pid: u64) {
+    #[cfg(windows)]
+    {
+        let _ = Command::new("taskkill")
+            .args(["/PID", &pid.to_string(), "/T", "/F"])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = Command::new("kill").args(["-TERM", &pid.to_string()]).status();
+    }
+}
+
+fn restore_normal(args: &Args) -> Result<i32, ArgError> {
+    let state = read_state();
+    if let Some(value) = &state {
+        if let Some(pid) = value.get("pid").and_then(Value::as_u64) {
+            kill_pid(pid);
+        }
+        if let Some(pid) = value.get("firefoxPid").and_then(Value::as_u64) {
+            kill_pid(pid);
+        }
+        let _ = std::fs::remove_file(state_path());
+    }
+    let restored = state.is_some();
+    let human = if restored {
+        "已恢复标准模式（已停止 Enhanced helper/Firefox）"
+    } else {
+        "当前不在 Enhanced Mode"
+    };
+    emit("restore-normal", json!({"ok": true, "mode": "normal", "enhanced": false, "restored": restored}), human, args)
+}
+
+fn browser(args: &Args) -> Result<i32, ArgError> {
+    let sub = args.command_args().first().map(String::as_str).unwrap_or("status");
+    match sub {
+        "enhance" => enhance(args),
+        "status" => status(args),
+        "restore-normal" | "restore" => restore_normal(args),
+        _ => Err(ArgError::new("browser 用法：bridge browser enhance [--wait] [--headless] | status | restore-normal")),
+    }
+}

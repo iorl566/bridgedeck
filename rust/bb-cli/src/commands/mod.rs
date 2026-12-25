@@ -11,6 +11,7 @@
 //!
 //! 这样多个 owner 可以并行改不同目录，不会在 `main.rs` / `lib.rs` 上产生写冲突。
 
+pub mod browser;
 pub mod common;
 pub mod debug;
 
@@ -31,6 +32,7 @@ use crate::args::{ArgError, Args};
 pub fn dispatch(args: &Args) -> Option<Result<i32, ArgError>> {
     // 顺序无关正确性（各组只看自己的命令名）；按"高频 → 低频"排列便于早返回。
     nav::dispatch(args)
+        .or_else(|| browser::dispatch(args))
         .or_else(|| input::dispatch(args))
         .or_else(|| input_extra::dispatch(args))
         .or_else(|| inspect::dispatch(args))

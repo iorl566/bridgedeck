@@ -147,12 +147,12 @@ function sleep(ms) {
 // ---------------------------------------------------------------------------
 
 const BOOL_FLAGS = new Set([
-  'json', 'no-focus', 'probe-hover', 'full', 'keep', 'help', 'tail', 'lines', 'include-browser',
+  'json', 'no-focus', 'probe-hover', 'full', 'keep', 'help', 'tail', 'lines', 'include-browser', 'wait', 'headless',
   'all', 'mobile', 'reset', 'queue', 'bodies', 'accept', 'dismiss', 'force', 'list', 'stitch', 'no-clear', 'overwrite', 'annotate', 'grid', 'screenshot', 'incognito', 'with-requests', 'frames', 'release', 'blocking', 'redact-values', 'release-old', 'confirm-human', 'closed-shadow', 'trusted', 'human', 'diff', 'window', 'focus', 'enable', 'disable', 'download', 'apply', 'prune', 'wait-navigation', 'screenshots', 'include-agent', 'minimized',
 ]);
 const VALUE_FLAGS = new Set([
   'session', 'port', 'timeout', 'out', 'value', 'ref', 'selector',
-  'state', 'since', 'scope', 'browser', 'width', 'height',
+  'state', 'since', 'scope', 'browser', 'width', 'height', 'proxy-port', 'daemon-port', 'bidi-port', 'xpi', 'esbuild', 'firefox',
   'mode', 'format', 'max-rows', 'file', 'to', 'steps', 'delta-y', 'delta-x',
   'alert', 'confirm', 'prompt', 'prompt-text', 'reason', 'filter', 'status', 'method', 'action', 'params', 'purpose', 'max-page-tokens', 'trace-version',
   'limit', 'dpr', 'timezone', 'locale', 'geolocation', 'label', 'long-shot', 'id', 'outcome', 'baseline',
@@ -1445,6 +1445,11 @@ const __cooperateCommandsCtx = {
 };
 const cooperateCommands = lazyProxy(() => import('./commands/cooperate.mjs').then((mod) => mod.createCooperateCommands(__cooperateCommandsCtx)));
 
+const __browserCommandsCtx = {
+  HOME_DIR, ArgError, outputJsonBody, print, isJson: () => jsonMode, callRpc,
+};
+const browserCommands = lazyProxy(() => import('./commands/browser.mjs').then((mod) => mod.createBrowserCommands(__browserCommandsCtx)));
+
 const __cmdPairCtx = {
   callRpc,
   timeoutOf,
@@ -2151,6 +2156,8 @@ async function runCommand(flags, pos) {
       return cooperateCommands.cmdOperation(flags, pos);
     case 'cooperate':
       return cooperateCommands.cmdCooperate(flags, pos);
+    case 'browser':
+      return browserCommands.cmdBrowser(flags, pos);
     case 'pair':
       return cmdPair(flags, pos);
     case 'video':

@@ -35,6 +35,7 @@ const proxyPort = Number(arg('proxy-port', '9346'));
 const daemonPort = Number(arg('daemon-port', '52900'));
 const xpi = path.resolve(arg('xpi', path.join(ROOT, 'dist', 'bridge-firefox.xpi')));
 const headless = flag('headless');
+const statePath = arg('state', '');
 const esbuild = arg('esbuild') || process.env.ESBUILD || 'esbuild';
 
 if (!fs.existsSync(xpi)) {
@@ -194,6 +195,23 @@ async function main() {
     for (const client of clients) sendClient(client, JSON.stringify(msg));
   });
   await new Promise((resolve, reject) => server.listen(proxyPort, '127.0.0.1', resolve).once('error', reject));
+  if (statePath) {
+    try {
+      fs.mkdirSync(path.dirname(path.resolve(statePath)), { recursive: true });
+      fs.writeFileSync(path.resolve(statePath), JSON.stringify({
+        pid: process.pid,
+        firefoxPid: firefox.pid,
+        profile,
+        biDiPort,
+        proxyPort,
+        daemonPort,
+        xpi,
+        startedAt: Date.now(),
+      }, null, 2) + '\n', 'utf8');
+    } catch {
+      // 状态文件失败不影响代理
+    }
+  }
   console.log(JSON.stringify({
     ok: true,
     enhanced: true,
