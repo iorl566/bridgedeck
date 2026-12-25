@@ -30,7 +30,7 @@ jobs:
           - os: ubuntu-latest
             platform: linux
             arch: x64
-            target: ''
+            target: x86_64-unknown-linux-musl
           - os: ubuntu-24.04-arm
             platform: linux
             arch: arm64
@@ -79,6 +79,14 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
 
+      - name: Install musl toolchain (Linux x64)
+        if: matrix.platform == 'linux' && matrix.arch == 'x64'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y musl-tools
+
       - name: Build bridge (release)
         shell: bash
         env:
@@ -91,6 +99,12 @@ jobs:
           cargo --version
           rustc --version
           cd rust/app
+          if [ "${TARGET:-}" = "x86_64-unknown-linux-musl" ]; then
+            export CC_x86_64_unknown_linux_musl=musl-gcc
+            export CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER=musl-gcc
+            export CFLAGS_x86_64_unknown_linux_musl="-march=x86-64 -mtune=generic"
+            export RUSTFLAGS="-C target-cpu=x86-64"
+          fi
           if [ -n "${TARGET:-}" ]; then
             cargo build --release --locked --target "$TARGET"
             BIN="target/$TARGET/release/bridge"
@@ -110,7 +124,12 @@ jobs:
           BIN="rust/app/$BIN"
           if [ -n "${TARGET:-}" ]; then
             file "$BIN" | tee binary-file.txt
-            grep -q 'x86_64' binary-file.txt
+            grep -Eq 'x86[-_]64|arm64|aarch64' binary-file.txt
+            # Linux x64 musl 与本机同架构，可执行版本自检；macOS 交叉目标只做 file 校验。
+            if [ "${{ matrix.platform }}-${{ matrix.arch }}" = "linux-x64" ]; then
+              "$BIN" --version | tee binary-version.txt
+              [ "$(cat binary-version.txt)" = "$VERSION" ]
+            fi
           else
             "$BIN" --version | tee binary-version.txt
             [ "$(cat binary-version.txt)" = "$VERSION" ]
