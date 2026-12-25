@@ -258,6 +258,8 @@ async function trustedDrag(params, fallback, tx) {
     if (context) {
       const steps = Math.max(2, Math.min(20, Number(params.steps) || 6));
       const holdMs = Math.max(0, Math.min(5000, Number(params.holdMs) || 0));
+      const durationMs = Math.max(0, Math.min(5000, Number(params.durationMs) || 0));
+      const stepDuration = durationMs > 0 ? Math.max(1, Math.round(durationMs / steps)) : 0;
       const actions = [
         { type: 'pointerMove', x: Math.round(start.x), y: Math.round(start.y), duration: 0 },
         { type: 'pointerDown', button: 0 },
@@ -265,7 +267,7 @@ async function trustedDrag(params, fallback, tx) {
       if (holdMs > 0) actions.push({ type: 'pause', duration: holdMs });
       for (let i = 1; i <= steps; i += 1) {
         const t = i / steps;
-        actions.push({ type: 'pointerMove', x: Math.round(start.x + (end.x - start.x) * t), y: Math.round(start.y + (end.y - start.y) * t), duration: 0 });
+        actions.push({ type: 'pointerMove', x: Math.round(start.x + (end.x - start.x) * t), y: Math.round(start.y + (end.y - start.y) * t), duration: stepDuration });
       }
       actions.push({ type: 'pointerUp', button: 0 });
       const lease = acquireInputLease(tabId, 'trusted:drag-bidi', 30000);
