@@ -894,6 +894,15 @@ fn close(args: &Args) -> Result<i32, ArgError> {
 }
 
 fn sync(args: &Args) -> Result<i32, ArgError> {
+    // 观察检索/分段读取/落盘：复用 observe 的 --find/--start-line/--line-count/--save-full；
+    // 与外部 0.7.x 的 `sync --find/--start-line/--save-full` 对齐。
+    if args.flags.text("find").is_some()
+        || args.flags.text("start-line").is_some()
+        || args.flags.text("save-full").is_some()
+        || args.flags.enabled("full")
+    {
+        return crate::commands::inspect::observe(args, false);
+    }
     Call::with_control(args, "sync", "cooperate.sync")?
         .bool_flag(args, "no-focus", "noFocus")
         .send_with(args, |body| body.to_string())

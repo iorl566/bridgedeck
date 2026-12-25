@@ -31,7 +31,7 @@ pub fn dispatch(args: &Args) -> Option<Result<i32, ArgError>> {
     })
 }
 
-fn observe(args: &Args, visual_only: bool) -> Result<i32, ArgError> {
+pub(crate) fn observe(args: &Args, visual_only: bool) -> Result<i32, ArgError> {
     let frames = args.flags.enabled("frames");
     let method = if frames { "observe-frames" } else { "observe" };
     let command = if visual_only { "visuals" } else { "observe" };
