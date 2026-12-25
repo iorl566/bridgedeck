@@ -5,6 +5,7 @@ import { pageAction } from './page-action.js';
 import { requireTabId } from './shared.js';
 
 import { guardActionRowAnchor, scrollAndRecheckRowAnchor } from './pointer-primitives.js';
+import { bidiSend, findBidiContextForTab, isFirefoxBidiConnected } from '../firefox-bidi.js';
 
 export { fill, press } from './fill-actions.js';
 export { click, clickBackend, hover, drag } from './pointer-actions.js';
@@ -41,5 +42,64 @@ export async function select(params = {}) {
 
 export const focus = pageAction('focus');
 export const scrollTo = pageAction('scroll-to');
-export const wheel = pageAction('wheel');
+const rawWheel = pageAction('wheel');
+/** Firefox Enhanced Mode：--trusted 滚轮经 BiDi input.performActions（真实 wheel 事件）。 */
+export async function wheel(params = {}) {
+  if (params.trusted !== true || !isFirefoxBidiConnected()) return rawWheel(params);
+  const tabId = requireTabId(params);
+  const tab = await chrome.tabs.get(tabId).catch(() => null);
+  const context = tab ? await findBidiContextForTab(tab).catch(() => null) : null;
+  if (!context) return rawWheel(params);
+  let x = 100;
+  let y = 100;
+  try {
+    if (params.ref || params.selector) {
+      const point = await execPage(tabId, 'point', params.ref ? { ref: params.ref } : { selector: params.selector });
+      if (point && Number.isFinite(point.x) && Number.isFinite(point.y)) {
+        x = Math.round(point.x);
+        y = Math.round(point.y);
+      }
+    } else {
+      const metrics = await execPage(tabId, 'page-metrics', {});
+      x = Math.round((Number(metrics && metrics.innerWidth) || 1280) / 2);
+      y = Math.round((Number(metrics && metrics.innerHeight) || 800) / 2);
+    }
+  } catch {
+    // 使用默认坐标
+  }
+  const deltaX = Number(params.deltaX) || 0;
+  const deltaY = Number(params.deltaY) || 0;
+  const before = await execPage(tabId, 'page-metrics', {}).catch(() => null);
+  const beforeY = before && Number.isFinite(Number(before.scrollY)) ? Number(before.scrollY) : 0;
+  const scrollOnce = async (px, py) => {
+    await bidiSend('input.performActions', {
+      context,
+      actions: [{
+        type: 'wheel',
+        id: 'wheel',
+        actions: [{ type: 'scroll', x: px, y: py, deltaX, deltaY, duration: 0 }],
+      }],
+    });
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    return execPage(tabId, 'page-metrics', {}).catch(() => null);
+  };
+  let after = await scrollOnce(x, y);
+  let attempts = 1;
+  if (!after || Number(after.scrollY) === beforeY) {
+    // 某些页面中心点落在不可滚动区域：换到左上方再试一次。
+    after = await scrollOnce(100, 100);
+    attempts = 2;
+  }
+  return {
+    ok: true,
+    trusted: true,
+    via: 'bidi',
+    deltaX,
+    deltaY,
+    attempts,
+    scrollX: after && Number.isFinite(Number(after.scrollX)) ? Number(after.scrollX) : null,
+    scrollY: after && Number.isFinite(Number(after.scrollY)) ? Number(after.scrollY) : null,
+    synthetic: false,
+  };
+}
 export const blur = pageAction('blur');

@@ -50,7 +50,7 @@ function cli(args, timeout = 60000) {
   });
 }
 
-const html = '<!doctype html><title>Enhanced Fixture</title><button id="b">Trusted</button><input id="name" oninput="window.__inputTrusted=event.isTrusted" onkeydown="window.__keyTrusted=event.isTrusted"><div id="dragsrc" style="width:60px;height:30px;background:#ccc">src</div><div id="dragdst" style="width:100px;height:60px;background:#eee;margin-top:10px">dst</div><a id="leave" href="/next">leave</a><div id="out">idle</div><script>document.getElementById("b").addEventListener("click", (e) => { document.getElementById("out").textContent = "trusted:" + e.isTrusted; }); document.addEventListener("pointerdown", (e) => { if (e.target && e.target.id === "dragsrc") window.__dragDown = e.isTrusted; }); document.addEventListener("pointerup", (e) => { if (window.__dragDown !== undefined) window.__dragUp = e.isTrusted; }); window.addEventListener("beforeunload", (e) => { e.preventDefault(); e.returnValue = ""; });</script>';
+const html = '<!doctype html><title>Enhanced Fixture</title><button id="b">Trusted</button><input id="name" oninput="window.__inputTrusted=event.isTrusted" onkeydown="window.__keyTrusted=event.isTrusted"><div id="dragsrc" style="width:60px;height:30px;background:#ccc">src</div><div id="dragdst" style="width:100px;height:60px;background:#eee;margin-top:10px">dst</div><a id="leave" href="/next">leave</a><div id="out">idle</div><div id="tall" style="height:1600px">tall</div><script>document.getElementById("b").addEventListener("click", (e) => { document.getElementById("out").textContent = "trusted:" + e.isTrusted; }); document.addEventListener("pointerdown", (e) => { if (e.target && e.target.id === "dragsrc") window.__dragDown = e.isTrusted; }); document.addEventListener("pointerup", (e) => { if (window.__dragDown !== undefined) window.__dragUp = e.isTrusted; }); window.addEventListener("beforeunload", (e) => { e.preventDefault(); e.returnValue = ""; }); window.addEventListener("wheel", (e) => { window.__wheelTrusted = e.isTrusted; }, { passive: true });</script>';
 const server = http.createServer((req, res) => { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(html); });
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const pageUrl = 'http://127.0.0.1:' + server.address().port + '/';
@@ -68,6 +68,14 @@ try {
   record('open', opened.code === 0 && Boolean(sessionId), 'session=' + sessionId);
   const browsers = await cli(['browsers']);
   record('extension-connected', (browsers.body?.result?.browsers || []).length >= 1, 'browsers=' + (browsers.body?.result?.browsers || []).length);
+
+  const wheelTrusted = await cli(['wheel', '--delta-y', '500', '--trusted', '--session', sessionId]);
+  record('trusted-wheel', wheelTrusted.code === 0 && wheelTrusted.body?.result?.via === 'bidi' && wheelTrusted.body?.result?.input_fidelity === 'trusted', wheelTrusted.out.slice(0, 220));
+  const scrollProbe = await cli(['evaluate', 'window.scrollY', '--session', sessionId]);
+  record('trusted-wheel-scrolled', Number(scrollProbe.body?.result?.value || 0) > 0, String(scrollProbe.body?.result?.value));
+  const wheelProbe = await cli(['evaluate', 'String(window.__wheelTrusted)', '--session', sessionId]);
+  record('trusted-wheel-isTrusted', wheelProbe.body?.result?.value === 'true', String(wheelProbe.body?.result?.value));
+  await cli(['evaluate', 'window.scrollTo(0,0)', '--session', sessionId]);
 
   const clickTrusted = await cli(['click', '#b', '--trusted', '--session', sessionId]);
   record('trusted-click', clickTrusted.code === 0 && clickTrusted.body?.result?.via === 'bidi' && clickTrusted.body?.result?.input_fidelity === 'trusted', clickTrusted.out.slice(0, 160));

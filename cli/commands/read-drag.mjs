@@ -199,6 +199,7 @@ function fieldFlags(field) {
     const params = withControl(flags, {});
     if (deltaY !== undefined) params.deltaY = deltaY;
     if (deltaX !== undefined) params.deltaX = deltaX;
+    if (flags.trusted === true) params.trusted = true;
     const target = resolveTarget(flags, pos, 1, { required: false });
     if (target) Object.assign(params, target);
     const body = await callRpc('wheel', params, timeoutOf(flags));

@@ -96,6 +96,7 @@ fn wheel(args: &Args) -> Result<i32, ArgError> {
     let call = Call::with_control(args, "wheel", "wheel")?
         .int_flag(args, "delta-y", "deltaY")?
         .int_flag(args, "delta-x", "deltaX")?
+        .bool_flag(args, "trusted", "trusted")
         .target_optional(args, 0)?;
     call.send_with(args, |body| {
         let scroll_y = body
