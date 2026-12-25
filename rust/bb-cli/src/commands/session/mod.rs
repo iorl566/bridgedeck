@@ -634,6 +634,42 @@ fn compact_observation(value: &Value) -> Value {
     Value::Object(compact)
 }
 
+/// 完整观察的等价去重（`--full`）：帧文本若已包含在主观察里就不重复带一份，
+/// 别名表去掉与 frames 重复的 url；帧定位、别名映射和完整文本都保留。
+fn full_observation(value: &Value) -> Value {
+    let Some(object) = value.as_object() else {
+        return value.clone();
+    };
+    let mut full = object.clone();
+    let main = full
+        .get("observation")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    if let Some(frames) = full.get_mut("frames").and_then(Value::as_array_mut) {
+        for frame in frames.iter_mut() {
+            let Some(map) = frame.as_object_mut() else {
+                continue;
+            };
+            let folded = map
+                .get("observation")
+                .and_then(Value::as_str)
+                .is_some_and(|text| !text.is_empty() && main.contains(text));
+            if folded {
+                map.remove("observation");
+            }
+        }
+    }
+    if let Some(aliases) = full.get_mut("aliases").and_then(Value::as_array_mut) {
+        for alias in aliases.iter_mut() {
+            if let Some(map) = alias.as_object_mut() {
+                map.remove("url");
+            }
+        }
+    }
+    Value::Object(full)
+}
+
 fn open(args: &Args) -> Result<i32, ArgError> {
     // 对齐 Node `bridge open` 别名：session.start → navigate → observe（可选 URL）。
     let timeout = args.timeout_ms()?;
@@ -751,6 +787,8 @@ fn open(args: &Args) -> Result<i32, ArgError> {
     // 默认紧凑（对齐外部 0.7.x 的默认观察预算）；`--full` 才返回完整观察。
     if !args.flags.enabled("full") {
         observation = compact_observation(&observation);
+    } else {
+        observation = full_observation(&observation);
     }
     let body = serde_json::json!({
         "ok": true,
