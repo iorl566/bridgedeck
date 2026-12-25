@@ -52,40 +52,54 @@ cli_url() {
 TAG=''
 URL=''
 KIND=''
+DOWNLOADED=0
+DOWNLOAD_BASE="https://github.com/$REPO/releases/download"
+# Try direct asset URLs for a known tag without the GitHub API (avoids anonymous 403/rate-limit on shared runners).
+direct_pinned() {
+  tag="$1"
+  version="${tag#v}"
+  if curl -fsSL "$DOWNLOAD_BASE/$tag/BridgeDeck-exe-${version}-${OS}-${ARCH}.tar.gz" -o "$WORK/pkg.tar.gz"; then
+    URL="$DOWNLOAD_BASE/$tag/BridgeDeck-exe-${version}-${OS}-${ARCH}.tar.gz"; KIND=exe; DOWNLOADED=1; return 0
+  fi
+  if curl -fsSL "$DOWNLOAD_BASE/$tag/BridgeDeck-cli-${version}-${OS}-${ARCH}.tar.gz" -o "$WORK/pkg.tar.gz"; then
+    URL="$DOWNLOAD_BASE/$tag/BridgeDeck-cli-${version}-${OS}-${ARCH}.tar.gz"; KIND=cli; DOWNLOADED=1; return 0
+  fi
+  return 1
+}
 if [ -n "${BRIDGEDECK_VERSION:-}" ]; then
   TAG="v${BRIDGEDECK_VERSION}"
   echo "[bridge] resolving pinned release $TAG for $OS-$ARCH..."
-  if ! curl -fsSL "$API/tags/$TAG" -o "$JSON"; then
-    echo "release $TAG not found" >&2
+  if ! direct_pinned "$TAG"; then
+    echo "release $TAG has no $OS-$ARCH exe or CLI asset (or download failed)" >&2
     exit 1
   fi
-  URL=$(exe_url "$JSON")
-  if [ -n "$URL" ]; then KIND=exe; else URL=$(cli_url "$JSON"); [ -n "$URL" ] && KIND=cli; fi
-  [ -n "$URL" ] || { echo "no $OS-$ARCH exe or CLI asset in release $TAG" >&2; exit 1; }
 else
   echo "[bridge] resolving newest release with a $OS-$ARCH Rust exe or CLI package..."
-  curl -fsSL "$API?per_page=50" -o "$WORK/releases.json"
-  TAGS=$(grep -o '"tag_name"[[:space:]]*:[[:space:]]*"[^"]*"' "$WORK/releases.json" \
-    | sed 's/.*"\([^"]*\)"$/\1/')
-  for candidate in $TAGS; do
-    # Releases are newest-first; only stable vX.Y.Z tags are candidates (skip prereleases/other tags).
-    echo "$candidate" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || continue
-    echo "[bridge] checking $candidate..."
-    if ! curl -fsSL "$API/tags/$candidate" -o "$JSON"; then
-      echo "[bridge] could not read release $candidate; skipping" >&2
-      continue
-    fi
-    URL=$(exe_url "$JSON")
-    if [ -n "$URL" ]; then KIND=exe; TAG="$candidate"; break; fi
-    URL=$(cli_url "$JSON")
-    if [ -n "$URL" ]; then KIND=cli; TAG="$candidate"; break; fi
-  done
-  [ -n "$URL" ] || { echo "no release with a $OS-$ARCH exe or CLI asset found" >&2; exit 1; }
+  if curl -fsSL "$API?per_page=50" -o "$WORK/releases.json"; then
+    TAGS=$(grep -o '"tag_name"[[:space:]]*:[[:space:]]*"[^"]*"' "$WORK/releases.json" \
+      | sed 's/.*"\([^"]*\)"$/\1/')
+    for candidate in $TAGS; do
+      # Releases are newest-first; only stable vX.Y.Z tags are candidates (skip prereleases/other tags).
+      echo "$candidate" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || continue
+      echo "[bridge] checking $candidate..."
+      if direct_pinned "$candidate"; then TAG="$candidate"; break; fi
+      echo "[bridge] no $OS-$ARCH exe or CLI asset in $candidate; trying next" >&2
+    done
+    [ -n "$TAG" ] || { echo "no release with a $OS-$ARCH exe or CLI asset found" >&2; exit 1; }
+  else
+    echo "[bridge] GitHub API unavailable; resolving releases/latest via redirect..." >&2
+    TAG=$(curl -fsSLI "https://github.com/$REPO/releases/latest" \
+      | tr -d '\r' | awk 'tolower($1)=="location:"{print $2}' | sed 's#.*/tag/##' | tail -n 1)
+    [ -n "$TAG" ] || { echo "could not resolve latest release" >&2; exit 1; }
+    direct_pinned "$TAG" || { echo "latest release $TAG has no $OS-$ARCH exe or CLI asset" >&2; exit 1; }
+  fi
 fi
 
 echo "[bridge] using release $TAG ($KIND) for $OS-$ARCH"
 echo "[bridge] downloading $URL"
-curl -fsSL "$URL" -o "$WORK/pkg.tar.gz"
+if [ "$DOWNLOADED" != 1 ]; then
+  curl -fsSL "$URL" -o "$WORK/pkg.tar.gz"
+fi
 tar -xzf "$WORK/pkg.tar.gz" -C "$WORK"
 
 if [ "$KIND" = exe ]; then

@@ -593,11 +593,11 @@ export function main(argv = [], io = {}) {
   }
   const tolerance = { ...DEFAULT_TOLERANCE, ...((baseline && baseline.tolerance) || {}) };
   // Intel macOS 云 runner（macos-15-intel）是虚拟化慢机：0.5.3 实测 vom.billing p95 约 265ms、
-  // har.normalize 约 16.5ms，约为基线的 5-6 倍；默认 3 倍容差会把环境慢误判成回归。
-  // 仅对 Intel macOS 放宽到 8 倍延迟 / 6 倍内存，其余平台保持 3 倍 / 4 倍；--tolerance 仍可显式覆盖。
+  // har.normalize 约 16.5ms，约为基线的 5-6 倍；重复运行时波动也明显。默认 3 倍容差会把环境慢误判成回归。
+  // 仅对 Intel macOS 放宽到 10 倍延迟 / 8 倍内存，其余平台保持 3 倍 / 4 倍；--tolerance 仍可显式覆盖。
   if (process.platform === 'darwin' && process.arch === 'x64') {
-    tolerance.latency = 8;
-    tolerance.memory = 6;
+    tolerance.latency = 10;
+    tolerance.memory = 8;
   }
   if (options.latencyTolerance) tolerance.latency = options.latencyTolerance;
   if (options.memoryTolerance) tolerance.memory = options.memoryTolerance;

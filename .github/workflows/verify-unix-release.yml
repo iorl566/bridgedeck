@@ -117,8 +117,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node tools/release-preflight.mjs 2>&1 | tee preflight.log
-          tail -n 8 preflight.log
+          node tools/release-preflight.mjs --json > preflight.json 2> preflight.err || true
+          node -e "const fs=require('fs');const j=JSON.parse(fs.readFileSync('preflight.json','utf8'));console.log('preflight ok:',j.ok);for(const g of (j.gates||[]))if(!g.ok)console.log('FAILED GATE',g.name,'status='+g.status,'stderr='+String(g.stderr||'').slice(0,2000));for(const b of (j.blockers||[]))console.log('blocker:',b);process.exit(j.ok?0:1);" 2>&1 | tee preflight.log
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -130,5 +130,7 @@ jobs:
             mcp-selftest.log
             cli-selftest.log
             preflight.log
+            preflight.json
+            preflight.err
             perf.log
           if-no-files-found: ignore
