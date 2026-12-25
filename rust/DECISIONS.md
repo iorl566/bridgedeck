@@ -274,6 +274,12 @@ Decision:
 - 发布：0.5.2 仍为 Windows exe-only + 同版本扩展/插件 + 签名清单；macOS/Linux 继续 0.5.0 便携包；0.4.6 及更早继续 0.5.0 迁移包。
 Consequences: 0.5.2 发布并验签；旧脚本若显式传 `--sandbox vm` 会立即报参数错误；Linux x64 与 macOS arm64 源码已实测（前者云主机与 Actions，后者 Actions；macOS x64/Linux arm64 未测）；上游 PR 仍 open，合并前不依赖其发布状态。
 
+## ADR-052: 0.5.5 发布构建 profile（app 独立 workspace）
+Status: accepted (2026-12-25)
+Context: 0.5.4 的 40 项/启动对测（对外部实现 0.7.x）暴露自身 D4/D1 退化：Windows release exe 解压后 13,640,252 B，超过 D4 的 8MB 门；启动 p50 8.086ms 对外部实现 14.354ms，比值 0.563× 超过旧 D1 的 0.55 门。根因是 `rust/app` 是独立 workspace，不继承 `rust/Cargo.toml` 的 `[profile.release]`；app 顶层 `profile = { release.lto = true, ... }` 不是有效 Cargo 配置（且顶层 `dev-dependencies` 也非表头）。
+Decision: 在 `rust/app/Cargo.toml` 写入标准 `[profile.release]`（`opt-level="z"`、`lto=true`、`codegen-units=1`、`panic="abort"`、`strip=true`），修正 `[dev-dependencies]`；版本 0.5.5，无行为变化；重新发布 10 附件并复测启动/体积与 40 项。
+Consequences: Windows release exe 7,238,144 B（-47%），D4 重新满足；启动比值待 n=120 复测；0.5.5 与 0.5.4 运行逻辑相同；外部实现的 Firefox/token 默认等仍未移植。
+
 ## ADR-051: 0.5.4 验证修复（TLS 证书、arm64 clippy、Intel macOS 性能门禁）
 Status: accepted (2026-12-25)
 Context: 0.5.3 的四目标验证补齐过程中发现三类问题：
