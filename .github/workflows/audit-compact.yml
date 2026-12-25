@@ -44,7 +44,7 @@ jobs:
           mkdir -p cmp
           cp rust/app/target/x86_64-pc-windows-gnu/release/bridge.exe cmp/bridge.exe
           cp -r old/tools cmp/tools
-          cp -r old/tests/fixtures cmp/tests/fixtures
+          cp -r old/tests cmp/tests
           cp -r extension cmp/extension
           cp scripts/ci-run.mjs scripts/web2-tasks.mjs scripts/web3-tasks.mjs scripts/web4-tasks.mjs scripts/web5-tasks.mjs scripts/web6-tasks.mjs cmp/
       - name: BridgeDeck default / full / compact size
