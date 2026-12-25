@@ -85,6 +85,12 @@ try {
   const read2 = await cli(['evaluate', 'document.getElementById("out").textContent', '--session', sessionId]);
   record('default-click-trusted', read2.body?.result?.value === 'trusted:true', String(read2.body?.result?.value));
 
+  await cli(['evaluate', "console.log('enh-browser-log')", '--session', sessionId]);
+  await sleep(600);
+  const con = await cli(['console', '--include-browser', '--session', sessionId]);
+  const conEntries = con.body?.result?.entries || [];
+  record('console-include-browser', con.code === 0 && conEntries.some((e) => String(e.text || '').includes('enh-browser-log')) && con.body?.result?.browser?.enabled === true, con.out.slice(0, 180));
+
   const em = await cli(['emulate', '--width', '390', '--height', '844', '--dpr', '2', '--ua', 'EnhancedUA/1.0', '--session', sessionId]);
   record('emulate', em.code === 0 && em.body?.result?.applied?.viewport?.width === 390 && em.body?.result?.applied?.userAgent === 'EnhancedUA/1.0', em.out.slice(0, 180));
   const probe = await cli(['evaluate', 'JSON.stringify({ua:navigator.userAgent,innerWidth:innerWidth,innerHeight:innerHeight,dpr:devicePixelRatio})', '--session', sessionId]);

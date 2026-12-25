@@ -373,7 +373,8 @@ fn console(args: &Args) -> Result<i32, ArgError> {
         .int_flag(args, "cursor", "since")?
         .int_flag(args, "limit", "limit")?
         .int_flag(args, "max-text-chars", "maxTextChars")?
-        .bool_flag(args, "include-stack", "includeStack");
+        .bool_flag(args, "include-stack", "includeStack")
+        .bool_flag(args, "include-browser", "includeBrowser");
     call.send_with(args, |body| {
         let entries = body
             .get("result")

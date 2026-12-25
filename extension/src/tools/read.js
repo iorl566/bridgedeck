@@ -3,6 +3,7 @@ import { bridgeError } from '../errors.js';
 import { execPage, execPageAllFrames, evalByCdp, evalInMain, readConsole } from '../inject.js';
 import { isAttached } from '../debugger.js';
 import { readDocumentIdentity, sameDocumentIdentity } from '../document-identity.js';
+import { readBrowserConsole } from '../firefox-console.js';
 import { shadowRefRead } from './shadow.js';
 import { shadowRefs } from './state.js';
 import { pageAction } from './page-action.js';
@@ -202,6 +203,18 @@ export async function consoleEntries(params = {}) {
   const tabId = requireTabId(params);
   const since = Number(params.since);
   const limit = Number(params.limit);
-  return readConsole(tabId, Number.isFinite(since) ? since : undefined, Number.isInteger(limit) && limit > 0 ? limit : undefined);
+  const result = await readConsole(tabId, Number.isFinite(since) ? since : undefined, Number.isInteger(limit) && limit > 0 ? limit : undefined);
+  if (params.includeBrowser !== true) return result;
+  // Enhanced Mode：合并 BiDi 浏览器级日志（log.entryAdded）；标准模式无事件，仅返回页面日志。
+  const browserEntries = readBrowserConsole(Number.isFinite(since) ? since : undefined);
+  const pageEntries = Array.isArray(result && result.entries) ? result.entries : [];
+  const merged = [...pageEntries, ...browserEntries].sort((a, b) => Number(a && a.ts || 0) - Number(b && b.ts || 0));
+  const entries = Number.isInteger(limit) && limit > 0 ? merged.slice(-limit) : merged;
+  return {
+    ...result,
+    entries,
+    total: merged.length,
+    browser: { enabled: true, entries: browserEntries.length, mode: 'bidi' },
+  };
 }
 

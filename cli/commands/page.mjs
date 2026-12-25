@@ -1103,6 +1103,7 @@ function normalizeWaitUntil(value) {
       else if (flags.full !== true) params.limit = OUTPUT_LIMITS.consoleDefaultLimit;
       if (maxTextChars !== undefined) params.maxTextChars = maxTextChars;
       if (flags['include-stack'] === true) params.includeStack = true;
+      if (flags['include-browser'] === true) params.includeBrowser = true;
       const body = await callRpc('console', withControl(flags, params), timeoutOf(flags));
       return renderPageBody(body, (result) => {
         const entries = (result && result.entries) || [];

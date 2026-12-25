@@ -36,7 +36,7 @@ npm run firefox:enhance -- --xpi dist/bridge-firefox.xpi --headless --port 9345 
 ```
 
 - XPI 未提供时 helper 会用 `--port <daemon-port> --bidi-port <proxy-port>` 构建；保持 helper 进程运行。
-- 已支持：`click/hover --trusted` 走 BiDi `input.performActions`（`isTrusted=true`、`input_fidelity: "trusted"`；未显式 `--trusted` 的默认 click 也会走 BiDi）；emulate 的 `viewport/deviceScaleFactor/userAgent`（真实 `browsingContext.setViewport` / `emulation.setUserAgentOverride`）。
+- 已支持：`click/hover --trusted` 走 BiDi `input.performActions`（`isTrusted=true`、`input_fidelity: "trusted"`；未显式 `--trusted` 的默认 click 也会走 BiDi）；emulate 的 `viewport/deviceScaleFactor/userAgent`（真实 `browsingContext.setViewport` / `emulation.setUserAgentOverride`）；`console --include-browser` 合并 BiDi `log.entryAdded` 浏览器级日志（条目带 `source:"browser"`，结果带 `browser.mode:"bidi"`）。
 - 受 Firefox 162 限制：`emulation.setLocaleOverride` / `setTimezoneOverride` / `setGeolocationOverride` 返回 invalid argument，emulate 会把这些错误放入 `errors`，不会伪报 applied；touch 仿真明确 `E_NOT_SUPPORTED`。
 - 未支持：daemon 原生 `browser enhance/status/restore-normal`、原生 dialog/beforeunload、browser console、native screencast 视频、原生文件选择器。
 
@@ -55,6 +55,6 @@ npm run e2e:firefox:enhanced -- --esbuild <esbuild> --out reports/firefox-enhanc
 ```
 
 - 标准模式 E2E：30 项（BiDi 临时安装、open/VOM/输入/console/network/video/debug/sync 等）。
-- Enhanced 冒烟：11 项（helper 代理就绪、trusted/default click isTrusted、emulate viewport/DPR/UA 与 reset）。
+- Enhanced 冒烟：12 项（helper 代理就绪、trusted/default click isTrusted、console --include-browser、emulate viewport/DPR/UA 与 reset）。
 
 当前覆盖 30 项（BiDi 临时安装、open/observe、VOM、fill/click、对话框 hook、输入保真与 trusted 拒绝、console、snapshot、wait、screenshot、network 抓包/正文、video start/stop/save、debug、sync --find/--save-full/默认 compact）；最新结果见 `reports/firefox-e2e.json`。

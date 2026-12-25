@@ -147,7 +147,7 @@ function sleep(ms) {
 // ---------------------------------------------------------------------------
 
 const BOOL_FLAGS = new Set([
-  'json', 'no-focus', 'probe-hover', 'full', 'keep', 'help', 'tail', 'lines',
+  'json', 'no-focus', 'probe-hover', 'full', 'keep', 'help', 'tail', 'lines', 'include-browser',
   'all', 'mobile', 'reset', 'queue', 'bodies', 'accept', 'dismiss', 'force', 'list', 'stitch', 'no-clear', 'overwrite', 'annotate', 'grid', 'screenshot', 'incognito', 'with-requests', 'frames', 'release', 'blocking', 'redact-values', 'release-old', 'confirm-human', 'closed-shadow', 'trusted', 'human', 'diff', 'window', 'focus', 'enable', 'disable', 'download', 'apply', 'prune', 'wait-navigation', 'screenshots', 'include-agent', 'minimized',
 ]);
 const VALUE_FLAGS = new Set([
