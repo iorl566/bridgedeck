@@ -268,6 +268,8 @@ fn dispatch(state: &DaemonState, method: &str, params: &Value) -> RpcResponse {
             Ok(result) => RpcResponse::ok(result),
             Err(error) => RpcResponse::error(200, "E_INTERNAL", &error),
         },
+        // 会话队列可观测性（L3 证据 queue-metrics 使用；非协议能力面方法，不进入 catalog）。
+        "queue.metrics" => RpcResponse::ok(json!({"queues": state.session_queue_metrics()})),
         "session.start" | "session.start_tracked" => crate::bridge::start_session(state, params),
         "session.stop" => crate::bridge::stop_session(state, params, false),
         "session.stop_all" => crate::bridge::stop_session(state, params, true),
