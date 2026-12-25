@@ -7,6 +7,7 @@ BridgeDeck 由三部分组成，升级方式不同：
 | 浏览器扩展 | 走 Edge 商店自动更新；也可在 `edge://extensions` 点“更新”或重启浏览器；发布页同时提供 `BridgeDeck-extension-<version>.zip` |
 | 本机 daemon | 随 CLI 一起升级（单文件 `bridge.exe`，或便携包/安装器内置），升级后重启 daemon |
 | CLI | 手动升级：0.5.1 起 Windows 为 exe-only（当前 0.5.5，替换 `bridge.exe`）；0.5.3 起 macOS / Linux 提供 Rust 单文件包（Linux x64/arm64、macOS arm64/x64）；更早版本或未覆盖架构用 0.5.0 便携包 |
+| Firefox 扩展（标准模式） | 独立 XPI（`npm run build:extension:firefox`）；当前未做 AMO 签名，开发/自测用 `npm run firefox:pair` 临时安装，重启 Firefox 后需重新配对；能力与限制见 [firefox.md](firefox.md) |
 
 ## 1. 检查版本
 
