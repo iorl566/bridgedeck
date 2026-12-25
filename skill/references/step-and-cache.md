@@ -3,6 +3,7 @@
 ## cooperate sync
 
 - `bridge cooperate sync --session <id>` 返回 `context_id`（有时还有 `observation_id`）。
+- 观察检索/分段读取：`bridge sync --session <id> --find <文本> [--start-line N] [--line-count N] [--context-lines N]`；`--save-full <path>` 落盘完整观察；默认紧凑，`--full` 取完整观察。等价于 `observe --find/--start-line/--save-full`。
 - DOM 目标动作把 `context_id` 作为 `--context`；视觉/非目标动作（wheel、坐标点击、截图后点击）还要 `--observation`。
 - 导航、人工接管、页面大改后重新 sync；旧 context 继续用会得到 `E_CONTEXT_STALE`。
 
