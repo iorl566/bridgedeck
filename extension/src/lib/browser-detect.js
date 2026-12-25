@@ -3,6 +3,7 @@ export function detectBrowser({ userAgent = '', brands = [], hasBrave = false } 
   const ua = String(userAgent || '');
   const list = Array.isArray(brands) ? brands.map((item) => String(item && item.brand || '')).join(' ') : '';
   const has = (re) => re.test(ua) || re.test(list);
+  if (has(/Firefox\//i)) return 'firefox';
   if (has(/Edg\//i)) return 'edge';
   if (has(/OPR\/|Opera/i)) return 'opera';
   if (has(/Vivaldi/i)) return 'vivaldi';
@@ -15,6 +16,6 @@ export function detectBrowser({ userAgent = '', brands = [], hasBrave = false } 
 }
 
 export function browserVersionOf(userAgent = '') {
-  const match = /(?:Edg|OPR|Vivaldi|Brave|Helium|Arc|Chrome)\/([\d.]+)/i.exec(String(userAgent || ''));
+  const match = /(?:Firefox|Edg|OPR|Vivaldi|Brave|Helium|Arc|Chrome)\/([\d.]+)/i.exec(String(userAgent || ''));
   return match ? match[1] : '';
 }
