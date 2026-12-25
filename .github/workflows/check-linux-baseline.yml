@@ -1,0 +1,26 @@
+name: check-linux-baseline
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download 0.5.4 Linux x64 artifact
+        run: |
+          set -euo pipefail
+          curl -fsSL -o bridge.tar.gz https://github.com/iorl566/bridgedeck/releases/download/v0.5.4/BridgeDeck-exe-0.5.4-linux-x64.tar.gz
+          tar -xzf bridge.tar.gz
+          ls -l bridge
+          file bridge
+      - name: Fetch BSK baseline checker and inspect
+        run: |
+          set -euo pipefail
+          curl -fsSL -o check.py https://raw.githubusercontent.com/Tencent/BrowserSkill/main/scripts/check-x86-64-baseline.py
+          python3 check.py bridge 2>&1 | tee baseline.log
+          echo "exit=${PIPESTATUS[0]}"
