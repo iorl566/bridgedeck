@@ -1,0 +1,47 @@
+name: measure-main
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build release (fast path)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Push-Location rust/app
+          cargo build --release --locked
+          Pop-Location
+          New-Item -ItemType Directory -Force cmp | Out-Null
+          Copy-Item rust/app/target/release/bridge.exe cmp/bridge.exe
+          curl.exe -fsSL -o bsk.zip https://github.com/Tencent/BrowserSkill/releases/download/cli-v0.7.1/bsk-v0.7.1-x86_64-pc-windows-msvc.zip
+          Expand-Archive bsk.zip -DestinationPath bsk-bin -Force
+          $bsk = (Get-ChildItem bsk-bin -Recurse -Filter 'bsk.exe' | Select-Object -First 1).FullName
+          Copy-Item $bsk cmp/baseline.exe
+          Copy-Item scripts/measure-startup.mjs cmp/startup.mjs
+          & cmp/bridge.exe --version
+          & cmp/bridge.exe --version --json
+          & cmp/baseline.exe --version
+      - name: Startup benchmark (n=120)
+        working-directory: cmp
+        shell: pwsh
+        run: |
+          $env:N = '120'
+          node startup.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: measure-main
+          path: cmp/startup.json
+          if-no-files-found: ignore
