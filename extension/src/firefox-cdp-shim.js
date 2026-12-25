@@ -405,7 +405,19 @@ export function createFirefoxCdpShim(tabId, emit) {
     if (!capture) throw bridgeError('E_NOT_SUPPORTED', 'Firefox 标准模式不支持 captureScreenshot（缺少 tabs.captureTab）');
     const format = params && params.format === 'jpeg' ? 'jpeg' : 'png';
     const quality = Math.max(1, Math.min(100, Number(params && params.quality) || 90));
-    const dataUrl = await capture(tabId, { format, quality });
+    // Firefox Enhanced/标准截图：clip 直接映射到 tabs.captureTab 的 rect/scale（支持整页/后台标签）。
+    const options = { format, quality };
+    const clip = params && params.clip;
+    if (clip && typeof clip === 'object') {
+      options.rect = {
+        x: Math.max(0, Number(clip.x) || 0),
+        y: Math.max(0, Number(clip.y) || 0),
+        width: Math.max(1, Number(clip.width) || 1),
+        height: Math.max(1, Number(clip.height) || 1),
+      };
+      if (Number(clip.scale) > 0) options.scale = Number(clip.scale);
+    }
+    const dataUrl = await capture(tabId, options);
     const prefix = 'data:image/' + format + ';base64,';
     const text = String(dataUrl || '');
     return { data: text.startsWith(prefix) ? text.slice(prefix.length) : text.split(',').pop() };

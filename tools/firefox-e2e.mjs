@@ -85,7 +85,8 @@ const server = http.createServer((req, res) => {
     '<!doctype html><html><head><title>Firefox Fixture</title></head><body>'
     + '<h1>Firefox Fixture</h1><label>Name <input id="name" name="name"></label>'
     + '<button id="go" onclick="document.getElementById(\'out\').textContent=\'clicked:\'+document.getElementById(\'name\').value">Go</button>'
-    + '<div id="out">idle</div><button id="alert-btn" onclick="alert(\'ff-alert\')">Alert</button></body></html>',
+    + '<div id="out">idle</div><button id="alert-btn" onclick="alert(\'ff-alert\')">Alert</button>'
+    + '<input id="file" type="file"><div id="tall" style="height:1600px">tall</div></body></html>',
   );
 });
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -246,6 +247,22 @@ try {
   const shotPath = path.join(tmpRoot, 'bd-ff-shot-' + stamp + '.png');
   const shot = cli(['screenshot', '--out', shotPath, '--session', sessionId, '--json']);
   record('screenshot', shot.code === 0 && fs.existsSync(shotPath) && fs.statSync(shotPath).size > 1000, shot.out.slice(0, 120));
+  const fullShotPath = path.join(tmpRoot, 'bd-ff-fullshot-' + stamp + '.png');
+  const fullShot = cli(['screenshot', '--full-page', '--out', fullShotPath, '--session', sessionId, '--json']);
+  record('screenshot-full-page', fullShot.code === 0 && fs.existsSync(fullShotPath) && fs.statSync(fullShotPath).size > 1000 && Number(json(fullShot)?.result?.height || 0) > 1200, String(json(fullShot)?.result?.height || fullShot.out.slice(0, 100)));
+
+  const uploadFile = path.join(tmpRoot, 'bd-ff-upload-' + stamp + '.txt');
+  fs.writeFileSync(uploadFile, 'firefox upload', 'utf8');
+  const upload = cli(['upload', '#file', '--file', uploadFile, '--session', sessionId, '--json']);
+  const uploadedName = cli(['evaluate', "document.querySelector('#file').files[0] ? document.querySelector('#file').files[0].name : ''", '--session', sessionId, '--json']);
+  record('upload', upload.code === 0 && String(json(uploadedName)?.result?.value || '') === path.basename(uploadFile), upload.out.slice(0, 140) + ' name=' + String(json(uploadedName)?.result?.value || ''));
+
+  const recStart = cli(['record', 'start', '--include-agent', '--session', sessionId, '--json']);
+  cli(['click', '#go', '--session', sessionId, '--json']);
+  await sleep(400);
+  const recStop = cli(['record', 'stop', '--session', sessionId, '--json']);
+  const recEvents = Number(json(recStop)?.result?.recording?.events ?? json(recStop)?.result?.events ?? 0);
+  record('record', recStart.code === 0 && recStop.code === 0 && recEvents >= 1, recStop.out.slice(0, 160));
 
   const netStart = cli(['network', 'start', '--bodies', '--session', sessionId, '--json']);
   record('network-start', netStart.code === 0, netStart.out.slice(0, 120));
