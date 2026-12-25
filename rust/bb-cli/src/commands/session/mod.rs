@@ -586,6 +586,54 @@ fn window(args: &Args) -> Result<i32, ArgError> {
     call.send_with(args, |body| body.to_string())
 }
 
+/// 紧凑观察（`open --compact`）：去掉多帧别名/原始帧，文本按 4KiB 软限截断（换行优先），
+/// 最多 6KiB；`--full` 保留完整观察。用于对齐外部 0.7.x 的默认 compact 体积。
+fn compact_observation(value: &Value) -> Value {
+    fn cap_text(text: &str) -> (String, bool) {
+        const SOFT: usize = 4096;
+        const HARD: usize = 6144;
+        if text.len() <= SOFT {
+            return (text.to_string(), false);
+        }
+        let mut end = SOFT;
+        while end > 0 && !text.is_char_boundary(end) {
+            end -= 1;
+        }
+        let soft = &text[..end];
+        let cut = soft.rfind('\n').map(|index| index + 1).unwrap_or(end);
+        let cut = cut.min(HARD).min(text.len());
+        let mut out = text[..cut].to_string();
+        out.push_str("\n…（观察已压缩；--full 查看完整内容）");
+        (out, true)
+    }
+    let Some(object) = value.as_object() else {
+        return value.clone();
+    };
+    let mut compact = object.clone();
+    for key in [
+        "aliases",
+        "frames",
+        "vomFrameRelations",
+        "vomFrameRelationsText",
+    ] {
+        compact.remove(key);
+    }
+    let mut truncated = false;
+    for key in ["text", "observation"] {
+        if let Some(text) = compact.get(key).and_then(Value::as_str) {
+            let (capped, cut) = cap_text(text);
+            if cut {
+                compact.insert(key.to_string(), Value::String(capped));
+                truncated = true;
+            }
+        }
+    }
+    if truncated {
+        compact.insert("truncated".to_string(), Value::Bool(true));
+    }
+    Value::Object(compact)
+}
+
 fn open(args: &Args) -> Result<i32, ArgError> {
     // 对齐 Node `bridge open` 别名：session.start → navigate → observe（可选 URL）。
     let timeout = args.timeout_ms()?;
@@ -699,6 +747,9 @@ fn open(args: &Args) -> Result<i32, ArgError> {
                 return Ok(1);
             }
         }
+    }
+    if args.flags.enabled("compact") && !args.flags.enabled("full") {
+        observation = compact_observation(&observation);
     }
     let body = serde_json::json!({
         "ok": true,
