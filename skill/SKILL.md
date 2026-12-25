@@ -81,7 +81,7 @@ description: |
 | 焦点/失焦 | `bridge focus @e3` / `bridge blur --session <id>` |
 | 多步计划 | `bridge plan --context ID --steps '[...]' --session <id>` |
 | 简洁多步 | `bridge plan --session <id> --context ID -- fill @e3 "x" click @e5`（选项放 `--` 前；或 `--stdin`） |
-| 观察预览 | 大页面 `observe`/`open --observe` 人类输出自动紧凑预览；`--full` 展开、`--compact` 强制压缩、`--json` 默认完整 |
+| 观察预览 | `observe`/`open --observe` 默认紧凑（4KiB 软限、6KiB 硬限，标 `truncated`）；`--full` 展开完整观察（脚本需完整观察用 `--full --json`）；`--compact` 强制紧凑 |
 | 回放配方 | `bridge recipe run <name> --session <id> --param k=v`（[recipes](references/recipes.md)） |
 | 语义树 | `bridge observe [--max-tokens N] [--cursor <t>]` |
 | 大页面检索 | `bridge observe --find "关键字" [--context-lines N] --session <id>`（可重复 `--find`；命中带上下文/祖先链；默认 8KiB，`--full` 取消） |

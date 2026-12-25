@@ -748,7 +748,8 @@ fn open(args: &Args) -> Result<i32, ArgError> {
             }
         }
     }
-    if args.flags.enabled("compact") && !args.flags.enabled("full") {
+    // 默认紧凑（对齐外部 0.7.x 的默认观察预算）；`--full` 才返回完整观察。
+    if !args.flags.enabled("full") {
         observation = compact_observation(&observation);
     }
     let body = serde_json::json!({
