@@ -140,7 +140,7 @@ async function waitForNavPhase(tabId, waitUntil, timeoutMs, beforeUrl) {
   const deadline = Date.now() + timeoutMs;
   if (waitUntil === 'domcontentloaded') return waitForDomContentLoaded(tabId, deadline, beforeUrl);
   if (waitUntil === 'networkidle') return waitForNetworkIdle(tabId, deadline, beforeUrl);
-  const loaded = await waitForLoad(tabId, timeoutMs);
+  const loaded = await waitForLoad(tabId, timeoutMs, beforeUrl);
   return loaded ? {} : { timedOut: true };
 }
 

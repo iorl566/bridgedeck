@@ -58,7 +58,9 @@
     "pack:o200k": "node tools/pack-o200k.mjs",
     "check:o200k": "node tools/pack-o200k.mjs --check",
     "msg:check": "node tools/commit-msg-check.mjs --all",
-    "hooks:install": "git config core.hooksPath .githooks"
+    "hooks:install": "git config core.hooksPath .githooks",
+    "build:extension:firefox": "node tools/build-firefox-extension.mjs",
+    "e2e:firefox": "node tools/firefox-e2e.mjs"
   },
   "engines": {
     "node": ">=20"

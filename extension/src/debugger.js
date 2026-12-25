@@ -11,6 +11,7 @@ import { log } from './log.js';
 import { runCdpCommand } from './browser-driver/command-deadline.js';
 import { DEFAULT_DEBUGGER_IDLE_MS, shouldIdleDetach } from './debugger-idle.js';
 import { sameSignature, signatureOfTab } from './lib/soft-detach-signature.js';
+import { createFirefoxCdpShim, isFirefoxCdpShimAvailable } from './firefox-cdp-shim.js';
 
 const states = new Map(); // tabId -> { tabId, handlers: Map<method, Set<fn>>, onDetach }
 const users = new Map(); // tabId -> Set<feature>
@@ -63,20 +64,24 @@ async function softDetachWhenIdle(tabId) {
 }
 
 // 单元测试环境可能只 stub 了 chrome.tabs：监听器按需注册，避免模块加载即崩。
+function dispatchDebuggerEvent(tabId, method, params) {
+  const state = states.get(tabId);
+  if (!state) return;
+  const handlers = state.handlers.get(method);
+  if (!handlers) return;
+  for (const handler of handlers) {
+    try {
+      handler(params || {});
+    } catch (error) {
+      log('debugger 事件处理异常 ' + method + '：' + ((error && error.message) || error));
+    }
+  }
+}
+
 const debuggerApi = typeof chrome !== 'undefined' ? chrome.debugger : undefined;
 if (debuggerApi && debuggerApi.onEvent) {
   debuggerApi.onEvent.addListener((source, method, params) => {
-    const state = states.get(source.tabId);
-    if (!state) return;
-    const handlers = state.handlers.get(method);
-    if (!handlers) return;
-    for (const handler of handlers) {
-      try {
-        handler(params || {});
-      } catch (error) {
-        log('debugger 事件处理异常 ' + method + '：' + ((error && error.message) || error));
-      }
-    }
+    dispatchDebuggerEvent(source.tabId, method, params);
   });
 }
 
@@ -193,6 +198,19 @@ export async function attach(tabId, options = {}) {
   const requested = Number(options && options.timeoutMs);
   const timeoutMs = Number.isFinite(requested) && requested > 0 ? requested : ATTACH_TIMEOUT_MS;
   // 原始 attach 单独持有：超时后它仍可能完成，必须 fence 掉而不是当成已挂载。
+  if (isFirefoxCdpShimAvailable()) {
+    // Firefox 没有 chrome.debugger：用扩展 API 模拟本项目用到的 CDP 域。
+    const state = {
+      tabId,
+      handlers: new Map(),
+      onDetach: null,
+      shim: createFirefoxCdpShim(tabId, (method, params) => dispatchDebuggerEvent(tabId, method, params)),
+    };
+    states.set(tabId, state);
+    touch(tabId);
+    log('debugger 已挂载（Firefox 扩展模拟）tab=' + tabId);
+    return state;
+  }
   const rawAttach = (async () => chrome.debugger.attach({ tabId }, '1.3'))();
   rawAttach.catch(() => {}); // 迟到 reject 必须吞掉，避免 unhandledRejection
   const task = (async () => {
@@ -306,6 +324,10 @@ const NOT_ATTACHED_RE = /debugger is not attached|not attached to the tab/i;
 
 export async function send(tabId, method, params) {
   touch(tabId);
+  const shimState = states.get(Number(tabId));
+  if (shimState && shimState.shim) {
+    return shimState.shim.send(method, params || {});
+  }
   const call = () => runCdpCommand({ tabId }, method, () => chrome.debugger.sendCommand({ tabId }, method, params || {}));
   try {
     return await call();
@@ -404,10 +426,19 @@ export async function detach(tabId) {
  // 页面可能已关闭；继续 detach
     }
   }
-  try {
-    await chrome.debugger.detach({ tabId });
-  } catch (error) {
+  const shimState = states.get(tabId);
+  if (shimState && shimState.shim) {
+    try {
+      await shimState.shim.close();
+    } catch {
+      // 忽略
+    }
+  } else {
+    try {
+      await chrome.debugger.detach({ tabId });
+    } catch (error) {
     log('分离 debugger 失败 tab=' + tabId + '：' + ((error && error.message) || error));
+    }
   }
   states.delete(tabId);
   users.delete(tabId);

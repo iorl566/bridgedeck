@@ -110,14 +110,18 @@ try {
 }
 
 /** 等待 tab 加载完成；超时返回 null（不抛错）。 */
-export function waitForLoad(tabId, timeoutMs = 30000) {
+export function waitForLoad(tabId, timeoutMs = 30000, beforeUrl = null) {
   return new Promise((resolve, reject) => {
     let settled = false;
     let timer = null;
+    let poller = null;
+    let sawLoading = false;
+    let initialUrl = beforeUrl;
     const cleanup = () => {
       chrome.tabs.onUpdated.removeListener(onUpdated);
       chrome.tabs.onRemoved.removeListener(onRemoved);
       if (timer) clearTimeout(timer);
+      if (poller) clearInterval(poller);
     };
     const finish = (tab) => {
       if (settled) return;
@@ -131,22 +135,40 @@ export function waitForLoad(tabId, timeoutMs = 30000) {
       cleanup();
       reject(error);
     };
+    const arrived = (tab) => {
+      if (!tab || tab.status !== 'complete') return false;
+      if (tab.pendingUrl) return false;
+      if (initialUrl == null) return true;
+      return sawLoading || Boolean(tab.url && tab.url !== initialUrl);
+    };
+    const maybeFinish = (tab) => {
+      if (!tab) return;
+      if (tab.status === 'loading' || tab.pendingUrl) sawLoading = true;
+      if (arrived(tab)) finish(tab);
+    };
     const onUpdated = (id, info, tab) => {
       if (id !== tabId) return;
-      if (info.status === 'complete') finish(tab);
+      if (info.status === 'loading' || (tab && tab.pendingUrl)) sawLoading = true;
+      if (info.status === 'complete' && tab) maybeFinish(tab);
     };
     const onRemoved = (id) => {
-      if (id === tabId) fail(bridgeError('E_NO_TAB', 'tab 在加载过程中被关闭'));
+      if (id === tabId) fail(bridgeError('E_NO_TAB', 'tab closed during load'));
     };
     timer = setTimeout(() => finish(null), timeoutMs);
     chrome.tabs.onUpdated.addListener(onUpdated);
     chrome.tabs.onRemoved.addListener(onRemoved);
+    poller = setInterval(() => {
+      chrome.tabs.get(tabId).then(maybeFinish).catch(() => {});
+    }, 75);
     chrome.tabs
       .get(tabId)
       .then((tab) => {
-        if (tab && tab.status === 'complete') finish(tab);
+        if (!tab) return;
+        if (initialUrl == null) initialUrl = tab.url || '';
+        if (beforeUrl == null && tab.status === 'complete') finish(tab);
+        else if (arrived(tab)) finish(tab);
       })
-      .catch(() => fail(bridgeError('E_NO_TAB', `tabId ${tabId} 不存在或已关闭`)));
+      .catch(() => fail(bridgeError('E_NO_TAB', 'tab not found: ' + tabId)));
   });
 }
 
@@ -157,7 +179,9 @@ export function waitForNavigation(tabId, timeoutMs = 30000) {
     let timer = null;
     let sawStart = false;
     let startUrl = '';
+    let navPoll = null;
     const cleanup = () => {
+      if (navPoll) clearInterval(navPoll);
       chrome.tabs.onUpdated.removeListener(onUpdated);
       chrome.tabs.onRemoved.removeListener(onRemoved);
       if (timer) clearTimeout(timer);
@@ -190,6 +214,14 @@ export function waitForNavigation(tabId, timeoutMs = 30000) {
     timer = setTimeout(() => fail(bridgeError('E_TIMEOUT', `等待导航超时（${timeoutMs}ms）`)), timeoutMs);
     chrome.tabs.onUpdated.addListener(onUpdated);
     chrome.tabs.onRemoved.addListener(onRemoved);
+    navPoll = setInterval(() => {
+      chrome.tabs.get(tabId).then((tab) => {
+        if (!tab) return;
+        if (tab.status === 'loading' || tab.pendingUrl) sawStart = true;
+        if (tab.url && startUrl && tab.url !== startUrl) finish(tab.url);
+        else if (tab.status === 'complete' && tab.url && !tab.pendingUrl && sawStart) finish(tab.url);
+      }).catch(() => {});
+    }, 100);
  // 命令到达前页面可能已经完成导航：先读一次状态。只有"没有在途导航"时，
  // 才在短暂宽限后按当前 URL 结束；pendingUrl/loading 说明导航还在路上，必须等后继文档。
     chrome.tabs

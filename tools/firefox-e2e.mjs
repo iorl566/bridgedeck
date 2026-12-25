@@ -1,0 +1,290 @@
+#!/usr/bin/env node
+// tools/firefox-e2e.mjs — Firefox 真实浏览器冒烟：BiDi 安装临时 XPI + daemon + CLI 全链路。
+// 需要本机 Firefox（Firefox 153+）。
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { spawn, spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function arg(name, fallback = '') {
+  const index = process.argv.indexOf('--' + name);
+  return index >= 0 && process.argv[index + 1] ? process.argv[index + 1] : fallback;
+}
+function findBridge() {
+  const candidates = [
+    arg('bridge'),
+    process.env.BB_BIN,
+    path.join(ROOT, 'rust', 'app', 'target', 'debug', 'bridge.exe'),
+    path.join(ROOT, 'rust', 'app', 'target', 'release', 'bridge.exe'),
+    path.join(ROOT, 'dist', process.platform === 'win32' ? 'bridge.exe' : 'bridge'),
+  ].filter(Boolean);
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  throw new Error('找不到 bridge 可执行文件，请用 --bridge <path> 或 BB_BIN 指定');
+}
+function findFirefox() {
+  const candidates = [
+    arg('firefox'),
+    process.env.FIREFOX,
+    'C:/Program Files/Mozilla Firefox/firefox.exe',
+    'C:/Program Files (x86)/Mozilla Firefox/firefox.exe',
+    '/usr/bin/firefox',
+    '/usr/lib/firefox/firefox',
+    '/Applications/Firefox.app/Contents/MacOS/firefox',
+  ].filter(Boolean);
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  throw new Error('找不到 Firefox，请用 --firefox <path> 或 FIREFOX 指定');
+}
+
+const bridge = findBridge();
+const firefoxBin = findFirefox();
+const esbuild = arg('esbuild') || process.env.ESBUILD || '';
+const port = Number(arg('port', String(53100 + Math.floor(Math.random() * 800))));
+const debugPort = Number(arg('debug-port', String(9345 + Math.floor(Math.random() * 300))));
+const outPath = arg('out');
+const stamp = Date.now();
+const tmpRoot = arg('tmp', os.tmpdir());
+const daemonHome = path.join(tmpRoot, 'bd-ff-daemon-' + stamp);
+const profile = path.join(tmpRoot, 'bd-ff-profile-' + stamp);
+fs.mkdirSync(daemonHome, { recursive: true });
+fs.mkdirSync(profile, { recursive: true });
+fs.writeFileSync(
+  path.join(profile, 'user.js'),
+  [
+    'user_pref("browser.shell.checkDefaultBrowser", false);',
+    'user_pref("browser.startup.page", 0);',
+    'user_pref("browser.startup.homepage", "about:blank");',
+    'user_pref("browser.aboutwelcome.enabled", false);',
+    'user_pref("datareporting.policy.dataSubmissionEnabled", false);',
+    'user_pref("toolkit.telemetry.enabled", false);',
+    'user_pref("app.update.enabled", false);',
+    'user_pref("remote.prefs.recommended", false);',
+    'user_pref("devtools.console.stdout.content", true);',
+    'user_pref("devtools.console.stdout.chrome", true);',
+    'user_pref("browser.dom.window.dump.enabled", true);',
+  ].join('\n') + '\n',
+);
+
+const env = { ...process.env, BB_HOME: daemonHome, BB_HOME_RS: daemonHome, BB_PORT: String(port), BB_NO_PROBE: '1' };
+const results = [];
+function record(name, ok, detail, knownGap = false) {
+  results.push({ name, ok: Boolean(ok), knownGap: Boolean(knownGap), detail: String(detail || '').slice(0, 300) });
+}
+
+const server = http.createServer((req, res) => {
+  res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+  res.end(
+    '<!doctype html><html><head><title>Firefox Fixture</title></head><body>'
+    + '<h1>Firefox Fixture</h1><label>Name <input id="name" name="name"></label>'
+    + '<button id="go" onclick="document.getElementById(\'out\').textContent=\'clicked:\'+document.getElementById(\'name\').value">Go</button>'
+    + '<div id="out">idle</div></body></html>',
+  );
+});
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+const url = `http://127.0.0.1:${server.address().port}/`;
+
+const daemon = spawn(bridge, ['__daemon', '--port', String(port), '--foreground'], {
+  env,
+  stdio: ['ignore', 'ignore', 'pipe'],
+});
+let daemonErr = '';
+daemon.stderr.on('data', (chunk) => { daemonErr += String(chunk); });
+let firefox = null;
+let ws = null;
+let xpi = arg('xpi');
+
+function cli(args) {
+  const r = spawnSync(bridge, args, { env, encoding: 'utf8', timeout: 60000 });
+  return { code: r.status, out: String(r.stdout || ''), err: String(r.stderr || '') };
+}
+function cliAsync(args) {
+  return new Promise((resolve) => {
+    const child = spawn(bridge, args, { env });
+    let out = '';
+    let err = '';
+    child.stdout.on('data', (chunk) => { out += String(chunk); });
+    child.stderr.on('data', (chunk) => { err += String(chunk); });
+    child.on('close', (code) => resolve({ code, out, err }));
+  });
+}
+function json(result) {
+  try {
+    return JSON.parse(result.out);
+  } catch {
+    return null;
+  }
+}
+
+async function cleanup() {
+  try { ws?.close(); } catch { /* ignore */ }
+  try { if (firefox) firefox.kill(); } catch { /* ignore */ }
+  try { daemon.kill(); } catch { /* ignore */ }
+  server.close();
+  await sleep(300);
+  for (const dir of [daemonHome, profile]) {
+    try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* ignore */ }
+  }
+}
+
+try {
+  for (let i = 0; i < 50; i += 1) {
+    if (fs.existsSync(path.join(daemonHome, 'daemon.json'))) break;
+    await sleep(200);
+  }
+  if (!xpi) {
+    xpi = path.join(ROOT, '.tmp', 'bridge-firefox-e2e.xpi');
+    const buildArgs = ['tools/build-firefox-extension.mjs', '--port', String(port), '--out', xpi, '--force'];
+    if (esbuild) buildArgs.push('--esbuild', esbuild);
+    const built = spawnSync(process.execPath, buildArgs, { cwd: ROOT, encoding: 'utf8' });
+    if (built.status !== 0) throw new Error('构建 Firefox XPI 失败：' + (built.stderr || built.stdout));
+  }
+  firefox = spawn(
+    firefoxBin,
+    ['--headless', '--no-remote', '--profile', profile, '--remote-debugging-port', String(debugPort)],
+    { stdio: ['ignore', 'pipe', 'pipe'] },
+  );
+  let ffOut = '';
+  firefox.stdout.on('data', (chunk) => { ffOut += String(chunk); });
+  firefox.stderr.on('data', () => {});
+
+  for (let i = 0; i < 40; i += 1) {
+    try {
+      ws = await new Promise((resolve, reject) => {
+        const socket = new WebSocket(`ws://127.0.0.1:${debugPort}/session`);
+        socket.addEventListener('open', () => resolve(socket));
+        socket.addEventListener('error', () => reject(new Error('ws error')));
+        setTimeout(() => reject(new Error('ws timeout')), 2000);
+      });
+      break;
+    } catch {
+      await sleep(500);
+    }
+  }
+  if (!ws) throw new Error('无法连接 Firefox WebDriver BiDi');
+  let messageId = 0;
+  const pending = new Map();
+  ws.addEventListener('message', (event) => {
+    const msg = JSON.parse(String(event.data));
+    if (msg.id && pending.has(msg.id)) {
+      const entry = pending.get(msg.id);
+      pending.delete(msg.id);
+      if (msg.type === 'error') entry.reject(new Error(JSON.stringify(msg)));
+      else entry.resolve(msg.result);
+    }
+  });
+  const bidi = (method, params) => new Promise((resolve, reject) => {
+    messageId += 1;
+    const current = messageId;
+    pending.set(current, { resolve, reject });
+    ws.send(JSON.stringify({ id: current, method, params }));
+    setTimeout(() => {
+      if (pending.has(current)) {
+        pending.delete(current);
+        reject(new Error('timeout ' + method));
+      }
+    }, 30000);
+  });
+  await bidi('session.new', { capabilities: { alwaysMatch: {} } });
+  await bidi('webExtension.install', { extensionData: { type: 'path', path: xpi } });
+  await sleep(3000);
+  record('bidi-install', true, 'extension installed');
+
+  let browserCount = 0;
+  const status = json(cli(['status', '--json'])) || {};
+  browserCount = (status.result?.browsers || []).length;
+  record('extension-connected', browserCount >= 1, 'browsers=' + browserCount);
+
+  const opened = await cliAsync(['open', url, '--observe', '--full', '--json']);
+  const openBody = json(opened) || {};
+  const sessionId = openBody.result?.sessionId || '';
+  const observationText = openBody.result?.observation?.observation || '';
+  record('open-observe', opened.code === 0 && observationText.includes('Firefox Fixture'), observationText.slice(0, 80));
+  record('vom-controls', observationText.includes('textbox') && observationText.includes('button'), observationText.slice(0, 80));
+
+  const fill = cli(['fill', '--selector', '#name', '--value', 'Alice', '--session', sessionId, '--json']);
+  record('fill', fill.code === 0 && json(fill)?.result?.actual_value === 'Alice', fill.out.slice(0, 120));
+  const click = cli(['click', '--selector', '#go', '--session', sessionId, '--json']);
+  record('click', click.code === 0, click.out.slice(0, 120));
+  const read = cli(['read', '#out', '--session', sessionId, '--json']);
+  record('read', read.code === 0 && json(read)?.result?.fields?.[0]?.value === 'clicked:Alice', read.out.slice(0, 140));
+  const evaluate = cli(['evaluate', 'document.title', '--session', sessionId, '--json']);
+  record('evaluate', evaluate.code === 0 && json(evaluate)?.result?.value === 'Firefox Fixture', evaluate.out.slice(0, 120));
+  // Firefox 的 console hook 在第一次读取时注入；先预热一次，确保后续日志被捕获。
+  cli(['console', '--session', sessionId, '--json']);
+  cli(['evaluate', "console.log('ff-hello')", '--session', sessionId, '--json']);
+  const consoleResult = cli(['console', '--session', sessionId, '--json']);
+  record('console', consoleResult.code === 0 && JSON.stringify(json(consoleResult)?.result?.entries || []).includes('ff-hello'), consoleResult.out.slice(0, 140));
+  const snapshot = cli(['snapshot', '--session', sessionId, '--json']);
+  record('snapshot', snapshot.code === 0 && String(json(snapshot)?.result?.text || '').includes('Firefox Fixture'), snapshot.out.slice(0, 100));
+  const wait = cli(['wait-for-element', '#out', '--state', 'visible', '--timeout', '3s', '--session', sessionId, '--json']);
+  record('wait-for-element', wait.code === 0 && json(wait)?.result?.satisfied === true, wait.out.slice(0, 120));
+  const shotPath = path.join(tmpRoot, 'bd-ff-shot-' + stamp + '.png');
+  const shot = cli(['screenshot', '--out', shotPath, '--session', sessionId, '--json']);
+  record('screenshot', shot.code === 0 && fs.existsSync(shotPath) && fs.statSync(shotPath).size > 1000, shot.out.slice(0, 120));
+
+  const netStart = cli(['network', 'start', '--bodies', '--session', sessionId, '--json']);
+  record('network-start', netStart.code === 0, netStart.out.slice(0, 120));
+  cli(['evaluate', "fetch('/api/ff-probe')", '--session', sessionId, '--json']);
+  await sleep(1200);
+  const netList = cli(['network', 'list', '--session', sessionId, '--json']);
+  const netEntries = json(netList)?.result?.entries || [];
+  const probeEntry = netEntries.find((item) => String(item.url || '').includes('/api/ff-probe'));
+  record('network-capture', Boolean(probeEntry) && probeEntry.status === 200, JSON.stringify(probeEntry || {}).slice(0, 160));
+  let netDetail = null;
+  if (probeEntry) {
+    netDetail = cli(['network', 'detail', String(probeEntry.id), '--session', sessionId, '--json']);
+  }
+  record(
+    'network-body',
+    Boolean(netDetail) && String(json(netDetail)?.result?.responseBody || '').includes('Firefox Fixture'),
+    String(json(netDetail)?.result?.responseBody || '').slice(0, 120),
+  );
+  record('network-stop', cli(['network', 'stop', '--session', sessionId, '--json']).code === 0, 'stop');
+
+  const debugStart = cli(['debug', 'start', '--name', 'firefox-smoke', '--session', sessionId, '--json']);
+  record('debug-start', debugStart.code === 0, debugStart.out.slice(0, 120));
+  cli(['evaluate', "fetch('/api/ff-debug')", '--session', sessionId, '--json']);
+  await sleep(1200);
+  const debugRequests = cli(['debug', 'requests', '--session', sessionId, '--json']);
+  const debugEntries = json(debugRequests)?.result?.entries || [];
+  record('debug-requests', debugEntries.some((item) => String(item.url || '').includes('/api/ff-debug')), debugRequests.out.slice(0, 140));
+  const debugOperations = cli(['debug', 'operations', '--limit', '10', '--session', sessionId, '--json']);
+  record('debug-operations', debugOperations.code === 0, debugOperations.out.slice(0, 140));
+  record('debug-stop', cli(['debug', 'stop', '--session', sessionId, '--json']).code === 0, 'stop');
+
+  const knownGaps = results.filter((item) => !item.ok && item.knownGap);
+  const failed = results.filter((item) => !item.ok && !item.knownGap);
+  const summary = {
+    schema: 'bridge.firefox-e2e/1',
+    at: new Date().toISOString(),
+    firefox: firefoxBin,
+    bridge,
+    xpi: path.basename(xpi),
+    port,
+    passed: results.length - knownGaps.length - failed.length,
+    knownGaps: knownGaps.length,
+    failed: failed.length,
+    results,
+    daemonTail: daemonErr.slice(-300),
+  };
+  if (outPath) {
+    fs.mkdirSync(path.dirname(path.resolve(outPath)), { recursive: true });
+    fs.writeFileSync(path.resolve(outPath), JSON.stringify(summary, null, 2));
+  }
+  console.log(JSON.stringify(summary, null, 2));
+  await cleanup();
+  process.exit(failed.length ? 1 : 0);
+} catch (error) {
+  record('fatal', false, error && error.message);
+  console.log(JSON.stringify({ schema: 'bridge.firefox-e2e/1', passed: 0, failed: results.length, results, error: String(error && error.stack || error) }, null, 2));
+  await cleanup();
+  process.exit(1);
+}

@@ -327,7 +327,7 @@ export async function networkStart(params = {}) {
     stopped: false,
   };
   state.dbg = await acquire(tabId, 'network');
-  await send(tabId, 'Network.enable', { maxTotalBufferSize: 10 * 1024 * 1024, maxResourceBufferSize: 2 * 1024 * 1024 });
+  await send(tabId, 'Network.enable', { maxTotalBufferSize: 10 * 1024 * 1024, maxResourceBufferSize: 2 * 1024 * 1024, bodies });
  // Page 域用于 frame 归属（拿不到 frame 树时请求仍可采集，只是 frame 归属退化为 frameId）。
   await send(tabId, 'Page.enable').catch(() => {});
   try {
