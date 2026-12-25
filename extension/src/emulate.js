@@ -26,8 +26,82 @@ async function trySend(tabId, method, params, errors) {
   }
 }
 
+/**
+ * Firefox Enhanced Mode 的 locale 页面级兜底：Firefox 162 的 BiDi emulation.setLocaleOverride
+ * 返回 invalid argument，因此同时覆盖 navigator.language/languages 与 Intl.DateTimeFormat 默认 locale。
+ * 仅影响当前文档的 JS 可见值（非浏览器级 locale）。
+ */
+function firefoxEmulateLocaleHook(args = {}) {
+  if (args.reset === true) {
+    const h = globalThis.__BB_EMU_LOCALE__;
+    if (h) {
+      try {
+        if (h.origLanguage !== undefined) Object.defineProperty(navigator, 'language', { get: () => h.origLanguage, configurable: true });
+        if (h.origLanguages !== undefined) Object.defineProperty(navigator, 'languages', { get: () => h.origLanguages, configurable: true });
+      } catch { /* ignore */ }
+      if (h.origDTF) {
+        try {
+          Intl.DateTimeFormat = h.origDTF;
+          if (h.origResolved) h.origDTF.prototype.resolvedOptions = h.origResolved;
+        } catch { /* ignore */ }
+      }
+      delete globalThis.__BB_EMU_LOCALE__;
+    }
+    return { ok: true };
+  }
+  const h = globalThis.__BB_EMU_LOCALE__ || (globalThis.__BB_EMU_LOCALE__ = {});
+  if (h.origLanguage === undefined) {
+    h.origLanguage = navigator.language;
+    h.origLanguages = Array.isArray(navigator.languages) ? [...navigator.languages] : [navigator.language];
+  }
+  h.locale = String(args.locale || 'en-US');
+  try {
+    Object.defineProperty(navigator, 'language', { get: () => h.locale, configurable: true });
+    Object.defineProperty(navigator, 'languages', { get: () => [h.locale], configurable: true });
+  } catch { /* ignore */ }
+  if (!h.origDTF && typeof Intl !== 'undefined' && Intl.DateTimeFormat) {
+    const Original = Intl.DateTimeFormat;
+    h.origDTF = Original;
+    h.origResolved = Original.prototype.resolvedOptions;
+    function Patched(...params) {
+      return new Original(...(params.length ? params : [h.locale]));
+    }
+    Patched.prototype = Original.prototype;
+    try { Object.setPrototypeOf(Patched, Original); } catch { /* ignore */ }
+    if (typeof Original.supportedLocalesOf === 'function') {
+      try { Patched.supportedLocalesOf = Original.supportedLocalesOf.bind(Original); } catch { /* ignore */ }
+    }
+    Intl.DateTimeFormat = Patched;
+    Original.prototype.resolvedOptions = function patchedResolvedOptions() {
+      const result = h.origResolved.call(this);
+      if (h.locale) result.locale = h.locale;
+      return result;
+    };
+  }
+  return { ok: true, locale: h.locale };
+}
+
+async function applyLocalePageHook(tabId, locale) {
+  if (!Number.isInteger(tabId) || !locale) return false;
+  try {
+    const rows = await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, world: 'MAIN', func: firefoxEmulateLocaleHook, args: [{ locale }] });
+    return Boolean(rows && rows[0] && rows[0].result && rows[0].result.ok === true);
+  } catch {
+    return false;
+  }
+}
+
+async function resetLocalePageHook(tabId) {
+  if (!Number.isInteger(tabId)) return;
+  try {
+    await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, world: 'MAIN', func: firefoxEmulateLocaleHook, args: [{ reset: true }] });
+  } catch {
+    // ignore
+  }
+}
+
 /** Firefox Enhanced Mode：经本地 BiDi 代理做真实设备/UA/locale/viewport 等仿真。 */
-async function emulateBidi(context, params) {
+async function emulateBidi(context, params, tabId) {
   const errors = [];
   const applied = {};
   const bidi = async (method, payload) => {
@@ -44,6 +118,7 @@ async function emulateBidi(context, params) {
     await bidi('emulation.setLocaleOverride', { locale: null });
     await bidi('emulation.setTimezoneOverride', { timezone: null });
     await bidi('emulation.setGeolocationOverride', { coordinates: null });
+    await resetLocalePageHook(tabId);
     return { ok: true, reset: true, applied, errors, mode: 'bidi' };
   }
   if (params.viewport && typeof params.viewport === 'object') {
@@ -68,6 +143,17 @@ async function emulateBidi(context, params) {
     if (result !== null) {
       applied.locale = locale;
       if (acceptLanguage) applied.acceptLanguage = acceptLanguage;
+    } else {
+      // Firefox 162 BiDi 不支持 locale 覆盖：用页面级 hook 提供可观察的 locale 值。
+      const hooked = await applyLocalePageHook(tabId, locale);
+      if (hooked) {
+        applied.locale = locale;
+        applied.locale_via = 'page-hook';
+        if (acceptLanguage) applied.acceptLanguage = acceptLanguage;
+        for (let i = errors.length - 1; i >= 0; i -= 1) {
+          if (String(errors[i]).startsWith('emulation.setLocaleOverride:')) errors.splice(i, 1);
+        }
+      }
     }
   }
   if (typeof params.timezone === 'string' && params.timezone) {
@@ -102,7 +188,7 @@ export async function emulate(params = {}) {
   if (isFirefoxBidiConnected()) {
     const tab = await chrome.tabs.get(tabId).catch(() => null);
     const context = tab ? await findBidiContextForTab(tab).catch(() => null) : null;
-    if (context) return emulateBidi(context, params);
+    if (context) return emulateBidi(context, params, tabId);
   }
 
   if (params.reset === true) {

@@ -109,18 +109,19 @@ try {
   const stillHere = await cli(['evaluate', 'location.pathname', '--session', sessionId]);
   record('beforeunload-stayed', stillHere.body?.result?.value === '/', String(stillHere.body?.result?.value));
 
-  const em = await cli(['emulate', '--width', '390', '--height', '844', '--dpr', '2', '--ua', 'EnhancedUA/1.0', '--session', sessionId]);
-  record('emulate', em.code === 0 && em.body?.result?.applied?.viewport?.width === 390 && em.body?.result?.applied?.userAgent === 'EnhancedUA/1.0', em.out.slice(0, 180));
-  const probe = await cli(['evaluate', 'JSON.stringify({ua:navigator.userAgent,innerWidth:innerWidth,innerHeight:innerHeight,dpr:devicePixelRatio})', '--session', sessionId]);
+  const em = await cli(['emulate', '--width', '390', '--height', '844', '--dpr', '2', '--ua', 'EnhancedUA/1.0', '--locale', 'de-DE', '--session', sessionId]);
+  record('emulate', em.code === 0 && em.body?.result?.applied?.viewport?.width === 390 && em.body?.result?.applied?.userAgent === 'EnhancedUA/1.0', em.out.slice(0, 220));
+  const probe = await cli(['evaluate', 'JSON.stringify({ua:navigator.userAgent,innerWidth:innerWidth,innerHeight:innerHeight,dpr:devicePixelRatio,lang:navigator.language})', '--session', sessionId]);
   let metrics = {};
   try { metrics = JSON.parse(String(probe.body?.result?.value || '{}')); } catch { metrics = {}; }
   record('emulate-applied', metrics.ua === 'EnhancedUA/1.0' && metrics.innerWidth === 390 && metrics.dpr === 2, JSON.stringify(metrics));
+  record('emulate-locale', metrics.lang === 'de-DE', String(metrics.lang));
 
   const emReset = await cli(['emulate', '--reset', '--session', sessionId]);
-  const probe2 = await cli(['evaluate', 'JSON.stringify({innerWidth:innerWidth,dpr:devicePixelRatio})', '--session', sessionId]);
+  const probe2 = await cli(['evaluate', 'JSON.stringify({innerWidth:innerWidth,dpr:devicePixelRatio,lang:navigator.language})', '--session', sessionId]);
   let metrics2 = {};
   try { metrics2 = JSON.parse(String(probe2.body?.result?.value || '{}')); } catch { metrics2 = {}; }
-  record('emulate-reset', emReset.code === 0 && metrics2.innerWidth >= 1000 && metrics2.dpr === 1, JSON.stringify(metrics2));
+  record('emulate-reset', emReset.code === 0 && metrics2.innerWidth >= 1000 && metrics2.dpr === 1 && metrics2.lang !== 'de-DE', JSON.stringify(metrics2));
 } catch (error) {
   record('fatal', false, String((error && error.stack) || error).slice(0, 240));
 } finally {
