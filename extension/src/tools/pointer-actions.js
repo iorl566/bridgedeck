@@ -251,8 +251,15 @@ async function trustedDrag(params, fallback, tx) {
     ? { x: toPoint.x + (Number(params.toOffsetX) || 0), y: toPoint.y + (Number(params.toOffsetY) || 0) }
     : { x: start.x + (Number(params.dx) || 0), y: start.y + (Number(params.dy) || 0) };
   const modifiers = Number(params.modifiers) || 0;
+  // Firefox 没有 CDP Input.dispatchDragEvent：源元素是 HTML5 draggable 时走页面库合成拖放（非 trusted）。
+  let html5Source = params.html5 === true;
+  if (!html5Source && params.from && typeof chrome !== 'undefined'
+    && (isFirefoxBidiConnected() || typeof chrome.debugger === 'undefined')) {
+    const facts = await execPage(tabId, 'actionable', params.from).catch(() => null);
+    if (facts && facts.draggable === true) html5Source = true;
+  }
   // Firefox Enhanced Mode：非 HTML5 拖拽经 BiDi pointer actions（按下/移动/释放 isTrusted=true）。
-  if (params.html5 !== true && isFirefoxBidiConnected()) {
+  if (!html5Source && isFirefoxBidiConnected()) {
     const tab = await chrome.tabs.get(tabId).catch(() => null);
     const context = tab ? await findBidiContextForTab(tab).catch(() => null) : null;
     if (context) {
@@ -318,9 +325,9 @@ async function trustedDrag(params, fallback, tx) {
       }
     }
   }
-  if (params.html5 === true) {
+  if (html5Source === true) {
     // Firefox 标准/Enhanced 没有 Input.dispatchDragEvent：交给页面库合成 HTML5 拖放（非 trusted）。
-    if (typeof chrome !== 'undefined' && typeof chrome.debugger === 'undefined') return fallback(params);
+    if (isFirefoxBidiConnected() || (typeof chrome !== 'undefined' && typeof chrome.debugger === 'undefined')) return fallback(params);
  // HTML5 原生拖拽：走 CDP Input.dispatchDragEvent，让页面收到 dragover/drop。
     const lease = acquireInputLease(tabId, 'trusted:drag-html5', 30000);
     const endInput = beginInput(tabId, 'pointer');

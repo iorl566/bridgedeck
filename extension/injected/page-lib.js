@@ -3879,6 +3879,7 @@
       ok: facts.ok,
       reason: facts.reason,
       rect: facts.rect,
+      draggable: el.draggable === true || normalizeText(el.getAttribute('draggable') || '').toLowerCase() === 'true',
       ...(facts.occludedBy ? { occludedBy: facts.occludedBy } : {}),
     };
   }

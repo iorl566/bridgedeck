@@ -101,10 +101,11 @@ try {
   await sleep(200);
   const ctrlProbe = await cli(['evaluate', 'String(Boolean(window.__dragCtrl))', '--session', sessionId]);
   record('trusted-drag-modifiers', dragCtrl.code === 0 && dragCtrl.body?.result?.via === 'bidi' && ctrlProbe.body?.result?.value === 'true', String(ctrlProbe.body?.result?.value) + ' ' + dragCtrl.out.slice(0, 100));
-  const h5drag = await cli(['drag', '#h5src', '--to', '#h5dst', '--html5', '--trusted', '--session', sessionId]);
+  const h5drag = await cli(['drag', '#h5src', '--to', '#h5dst', '--trusted', '--session', sessionId]);
   await sleep(400);
   const h5Probe = await cli(['evaluate', 'String(Boolean(window.__h5Drag))+":"+String(Boolean(window.__h5Drop))', '--session', sessionId]);
   record('drag-html5-fallback', h5drag.code === 0 && h5Probe.body?.result?.value === 'true:true', String(h5Probe.body?.result?.value) + ' ' + h5drag.out.slice(0, 120));
+
 
   const clickDefault = await cli(['click', '#b', '--session', sessionId]);
   record('default-click-bidi', clickDefault.code === 0 && clickDefault.body?.result?.via === 'bidi', clickDefault.out.slice(0, 160));
