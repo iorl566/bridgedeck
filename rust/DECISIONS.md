@@ -274,6 +274,20 @@ Decision:
 - 发布：0.5.2 仍为 Windows exe-only + 同版本扩展/插件 + 签名清单；macOS/Linux 继续 0.5.0 便携包；0.4.6 及更早继续 0.5.0 迁移包。
 Consequences: 0.5.2 发布并验签；旧脚本若显式传 `--sandbox vm` 会立即报参数错误；Linux x64 与 macOS arm64 源码已实测（前者云主机与 Actions，后者 Actions；macOS x64/Linux arm64 未测）；上游 PR 仍 open，合并前不依赖其发布状态。
 
+## ADR-051: 0.5.4 验证修复（TLS 证书、arm64 clippy、Intel macOS 性能门禁）
+Status: accepted (2026-12-25)
+Context: 0.5.3 的四目标验证补齐过程中发现三类问题：
+- Intel macOS 的 `openssl req -x509 -addext basicConstraints=...`（OpenSSL 1.1.1）会同时写入默认 `CA:TRUE` 与 `CA:FALSE` 两份 Basic Constraints，rustls-webpki 以 `ExtensionValueInvalid` 拒绝，导致远程 TLS 测试/入口失败；
+- Linux arm64 上 `c_char = u8`，`bb-quickjs` 的 `ptr as *const u8` 触发 `clippy::unnecessary-cast`，使 arm64 `gate` 的 clippy 失败；
+- Intel macOS runner 是虚拟化慢机，`vom.billing`/`har.normalize` p95 约为基线 5-6 倍，默认 3 倍性能容差误报。
+Decision:
+- `bb-daemon/src/tls.rs` 用独立 `openssl.cnf`（`x509_extensions = v3_req`）只输出一份扩展；兼容 OpenSSL 1.1.1/3 与 LibreSSL 配置方式；
+- `bb-quickjs/src/ffi.rs` 改用 `ptr.cast::<u8>()`；同步修复 `pre-lift-0.5.1` 分支；
+- `performance-budget.mjs` 仅对 Intel macOS 使用延迟 10 倍/内存 8 倍容差，其余平台 3/4 倍；`verify-unix-release` 覆盖最新预检/性能工具；
+- `install-online.sh` 固定版本直接按资产 URL 下载，最新版在 API 不可用时走 `releases/latest` 重定向；
+- 版本 0.5.4；Windows/扩展/插件/Unix 四目标制品同版本发布。
+Consequences: 0.5.4 修复 Intel macOS 远程 TLS、Linux arm64 clippy 与 Intel macOS 性能门禁误报；0.5.3 及更早的 macOS x64 包在旧 OpenSSL 环境仍有远程 TLS 问题，需远程入口时升级 0.5.4；0.5.2 补传与 0.5.3 Release 保持不动。
+
 ## ADR-050: 0.5.3 macOS/Linux 单文件包纳入发布
 Status: accepted (2026-12-24)
 Context: 0.5.2 的跨平台修复与 Actions 验证证明 Rust `bridge` 可在 Linux x64 / macOS arm64 构建、通过 workspace 测试、replay、gate 与 `app lift`；但 0.5.2 仍只发 Windows exe-only，macOS/Linux 停留在 0.5.0 的 Node 便携包。用户要求把 macOS/Linux 也正式发布。
