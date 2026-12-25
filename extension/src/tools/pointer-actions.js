@@ -30,6 +30,7 @@ import { withImageDrag } from './visual-drag.js';
 import { log } from '../log.js';
 import { clearObservationCache } from './observation.js';
 import { noteObservationStale } from '../control.js';
+import { bidiSend, findBidiContextForTab, isFirefoxBidiConnected } from '../firefox-bidi.js';
 
 const rawClick = pageAction('click');
 const rawHover = pageAction('hover');
@@ -53,6 +54,30 @@ async function invalidateHoverObservation(params) {
     log('hover 后页面库观察基线失效失败（下一次 sync 会强制重采）：' + ((error && error.message) || error));
     return false;
   }
+}
+
+/**
+ * Firefox Enhanced Mode：经本地 BiDi 代理派发可信指针输入（isTrusted=true）。
+ * 需要 helper（tools/firefox-enhance.mjs）运行；否则返回 null 走标准/合成路径。
+ */
+async function trustedBidiPoint(kind, tabId, point) {
+  if (kind !== 'click' && kind !== 'hover') return null;
+  if (!isFirefoxBidiConnected()) return null;
+  const tab = await chrome.tabs.get(tabId).catch(() => null);
+  const context = await findBidiContextForTab(tab);
+  if (!context) return null;
+  // 直接移动到落点：接近路径在页面左上角可能产生负坐标（BiDi "move target out of bounds"）。
+  const moves = [[point.x, point.y]];
+  const actions = moves.map(([x, y]) => ({ type: 'pointerMove', x, y, duration: 0 }));
+  if (kind === 'click') {
+    actions.push({ type: 'pointerDown', button: 0 });
+    actions.push({ type: 'pointerUp', button: 0 });
+  }
+  await bidiSend('input.performActions', {
+    context,
+    actions: [{ type: 'pointer', id: 'mouse', parameters: { pointerType: 'mouse' }, actions }],
+  });
+  return { ok: true, trusted: true, via: 'bidi', x: point.x, y: point.y };
 }
 
 async function trustedOrFallback(kind, params, fallback) {
@@ -114,6 +139,15 @@ async function trustedOrFallback(kind, params, fallback) {
       const pointerRecheck = await recheckActionRowAnchor(tabId, params);
       const lease = acquireInputLease(tabId, 'trusted:' + kind);
       try {
+        // Firefox Enhanced Mode：优先经本地 BiDi 代理走可信指针输入。
+        const bidiTrusted = await trustedBidiPoint(kind, tabId, point).catch(() => null);
+        if (bidiTrusted) {
+          return {
+            ...bidiTrusted,
+            ...(pointerRecheck ? { row_guard_after_scroll: pointerRecheck } : {}),
+            ...committedEffect(),
+          };
+        }
  // 原生输入事务：每个 CDP 指针事件带单调 timestamp；时钟回退时拒绝派发。
         const endInput = beginInput(tabId, kind);
         try {

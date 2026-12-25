@@ -61,7 +61,9 @@
     "hooks:install": "git config core.hooksPath .githooks",
     "build:extension:firefox": "node tools/build-firefox-extension.mjs",
     "e2e:firefox": "node tools/firefox-e2e.mjs",
-    "firefox:pair": "node tools/firefox-pair.mjs"
+    "e2e:firefox:enhanced": "node tools/firefox-enhanced-e2e.mjs",
+    "firefox:pair": "node tools/firefox-pair.mjs",
+    "firefox:enhance": "node tools/firefox-enhance.mjs"
   },
   "engines": {
     "node": ">=20"

@@ -36,6 +36,7 @@ import { createDeadline } from './command-deadline.js';
 import { beginCommand, endCommand } from './command-context.js';
 import { installFrameGraphInvalidation } from './frame-graph.js';
 import { hasHooks, ensureHooks } from './page-hooks.js';
+import { ensureFirefoxBidi, isFirefoxBidiConnected } from './firefox-bidi.js';
 import { setHumanState } from './human-state.js';
 import { registerDaemonEventSender } from './lib/daemon-events.js';
 import { bindCommandAbort, unbindCommandAbort } from './inject.js';
@@ -49,14 +50,17 @@ function isFirefoxStandardMode() {
 }
 function decorateFirefoxStandardResult(method, params, result) {
   if (!isFirefoxStandardMode() || !FIREFOX_INPUT_METHODS.has(method)) return result;
-  const explicitTrusted = params && params.trusted === true && (method !== 'click' || params.trustedExplicit === true); if (explicitTrusted) {
+  const explicitTrusted = params && params.trusted === true && (method !== 'click' || params.trustedExplicit === true);
+  // Enhanced Mode：本地 BiDi 代理在线时，click/hover 的可信输入由 BiDi 派发（isTrusted=true）。
+  const bidiTrusted = isFirefoxBidiConnected() && (method === 'click' || method === 'hover');
+  if (explicitTrusted && !bidiTrusted) {
     const error = new Error('Firefox 标准模式不支持可信输入（需要 Enhanced Mode）');
     error.code = 'E_USER_ABORTED';
     error.data = { reason: 'trusted_input_requires_enhanced', method };
     throw error;
   }
   if (result && typeof result === 'object' && !Array.isArray(result)) {
-    return { ...result, input_fidelity: 'synthetic' };
+    return { ...result, input_fidelity: result.via === 'bidi' ? 'trusted' : 'synthetic' };
   }
   return result;
 }
@@ -1036,6 +1040,10 @@ function bootstrap() {
   log('BridgeDeck扩展启动 version=' + manifest.version);
   const socket = getClient();
   registerListeners();
+  if (typeof navigator !== 'undefined' && /Firefox\//.test(navigator.userAgent || '')) {
+    // Enhanced Mode：若本地 BiDi 代理运行，扩展接管代理会话；标准模式连接失败静默重试。
+    void ensureFirefoxBidi().catch(() => {});
+  }
   chrome.alarms.create(RECONNECT_ALARM, { periodInMinutes: ALARM_PERIOD_MINUTES }).catch((error) => {
     warn('创建重连 alarm 失败', error && error.message);
   });

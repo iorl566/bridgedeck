@@ -4,6 +4,7 @@ import { acquire, release, send } from './debugger.js';
 import { sleep } from './tabs.js';
 import { execPage } from './inject.js';
 import { log } from './log.js';
+import { bidiSend, findBidiContextForTab, isFirefoxBidiConnected } from './firefox-bidi.js';
 
 const emulated = new Map(); // tabId -> 仿真前的真实视口快照
 
@@ -25,8 +26,84 @@ async function trySend(tabId, method, params, errors) {
   }
 }
 
+/** Firefox Enhanced Mode：经本地 BiDi 代理做真实设备/UA/locale/viewport 等仿真。 */
+async function emulateBidi(context, params) {
+  const errors = [];
+  const applied = {};
+  const bidi = async (method, payload) => {
+    try {
+      return await bidiSend(method, { context, ...payload });
+    } catch (error) {
+      errors.push(method + ': ' + String((error && error.message) || error));
+      return null;
+    }
+  };
+  if (params.reset === true) {
+    await bidi('browsingContext.setViewport', { viewport: null, devicePixelRatio: null });
+    await bidi('emulation.setUserAgentOverride', { userAgent: null });
+    await bidi('emulation.setLocaleOverride', { locale: null });
+    await bidi('emulation.setTimezoneOverride', { timezone: null });
+    await bidi('emulation.setGeolocationOverride', { coordinates: null });
+    return { ok: true, reset: true, applied, errors, mode: 'bidi' };
+  }
+  if (params.viewport && typeof params.viewport === 'object') {
+    const width = Math.round(Number(params.viewport.width));
+    const height = Math.round(Number(params.viewport.height));
+    if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+      throw bridgeError('E_BAD_ARG', 'viewport 需要正的 width/height');
+    }
+    const scale = Number(params.viewport.deviceScaleFactor);
+    const dpr = Number.isFinite(scale) && scale > 0 ? scale : 1;
+    const result = await bidi('browsingContext.setViewport', { viewport: { width, height }, devicePixelRatio: dpr });
+    if (result !== null || errors.length === 0) applied.viewport = { width, height, deviceScaleFactor: dpr };
+  }
+  if (typeof params.userAgent === 'string' && params.userAgent) {
+    const result = await bidi('emulation.setUserAgentOverride', { userAgent: params.userAgent });
+    if (result !== null) applied.userAgent = params.userAgent;
+  }
+  const acceptLanguage = typeof params.acceptLanguage === 'string' && params.acceptLanguage ? params.acceptLanguage : '';
+  const locale = typeof params.locale === 'string' && params.locale ? params.locale : (acceptLanguage ? acceptLanguage.split(',')[0].trim() : '');
+  if (locale) {
+    const result = await bidi('emulation.setLocaleOverride', { locale });
+    if (result !== null) {
+      applied.locale = locale;
+      if (acceptLanguage) applied.acceptLanguage = acceptLanguage;
+    }
+  }
+  if (typeof params.timezone === 'string' && params.timezone) {
+    const result = await bidi('emulation.setTimezoneOverride', { timezone: params.timezone });
+    if (result !== null) applied.timezone = params.timezone;
+  }
+  if (params.geolocation === null) {
+    await bidi('emulation.setGeolocationOverride', { coordinates: null });
+    applied.geolocation = null;
+  } else if (params.geolocation && typeof params.geolocation === 'object') {
+    const latitude = Number(params.geolocation.latitude);
+    const longitude = Number(params.geolocation.longitude);
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+      throw bridgeError('E_BAD_ARG', 'geolocation 需要 latitude/longitude');
+    }
+    const accuracy = Number(params.geolocation.accuracy);
+    const result = await bidi('emulation.setGeolocationOverride', {
+      coordinates: { latitude, longitude, accuracy: Number.isFinite(accuracy) && accuracy > 0 ? accuracy : 1 },
+    });
+    if (result !== null) applied.geolocation = { latitude, longitude };
+  }
+  if (params.touch === true) {
+    // 与外部实现一致：Firefox 不支持 touch 仿真。
+    throw bridgeError('E_NOT_SUPPORTED', 'Firefox 不支持 touch 仿真');
+  }
+  if (params.touch === false) applied.touch = false;
+  return { ok: true, applied, errors, mode: 'bidi' };
+}
+
 export async function emulate(params = {}) {
   const tabId = requireTabId(params);
+  if (isFirefoxBidiConnected()) {
+    const tab = await chrome.tabs.get(tabId).catch(() => null);
+    const context = tab ? await findBidiContextForTab(tab).catch(() => null) : null;
+    if (context) return emulateBidi(context, params);
+  }
 
   if (params.reset === true) {
     const errors = [];

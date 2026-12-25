@@ -18,11 +18,12 @@ const EXT = path.join(ROOT, 'extension');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
 
 function parseArgs(argv) {
-  const out = { out: null, port: null, esbuild: null, dryRun: false, force: false };
+  const out = { out: null, port: null, bidiPort: null, esbuild: null, dryRun: false, force: false };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--out') out.out = argv[++i];
     else if (arg === '--port') out.port = Number(argv[++i]);
+else if (arg === '--bidi-port') out.bidiPort = Number(argv[++i]);
     else if (arg === '--esbuild') out.esbuild = argv[++i];
     else if (arg === '--dry-run') out.dryRun = true;
     else if (arg === '--force') out.force = true;
@@ -135,6 +136,16 @@ if (Number.isInteger(options.port) && options.port > 0) {
   const patched = source.replace(/const PORTS = \[[^\]]*\];/, `const PORTS = [${options.port}];`);
   if (patched === source) throw new Error('无法改写 src/ws-client.js 的 PORTS');
   fs.writeFileSync(wsPath, patched);
+}
+
+// Enhanced Mode：本地 BiDi 代理端口（默认 9346；测试可用 --bidi-port 指定）
+if (Number.isInteger(options.bidiPort) && options.bidiPort > 0) {
+  const bidiPath = path.join(staging, 'src', 'firefox-bidi.js');
+  if (!fs.existsSync(bidiPath)) throw new Error('缺少 src/firefox-bidi.js');
+  const source = fs.readFileSync(bidiPath, 'utf8');
+  const patched = source.replace(/const BIDI_PORT = \d+;/, `const BIDI_PORT = ${options.bidiPort};`);
+  if (patched === source) throw new Error('无法改写 src/firefox-bidi.js 的 BIDI_PORT');
+  fs.writeFileSync(bidiPath, patched);
 }
 
 // 背景页单文件 bundle

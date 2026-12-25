@@ -1,6 +1,6 @@
 # Firefox 支持
 
-BridgeDeck 对 Firefox 153+ MV3 提供 **标准模式（extension-only）**；Enhanced Mode（WebDriver BiDi，daemon 托管重启、可信输入、emulate、原生视频/对话框/文件选择器）**尚未实现**，详见下方「未完成项」。
+BridgeDeck 对 Firefox 153+ MV3 提供 **标准模式（extension-only）**；并通过本地 Node 代理提供 **Enhanced Mode 的一部分**（可信指针输入、emulate viewport/DPR/UA）。daemon 原生的 `browser enhance/status/restore-normal`、原生 dialog/beforeunload、browser console、native video、原生文件选择器仍未实现，详见下方「未完成项」。
 
 ## 构建与安装
 
@@ -27,10 +27,22 @@ npm run build:extension:firefox -- --esbuild <esbuild> --port 52900 --out dist/b
 - 视频：`video start` 降级为 `tabs.captureTab` 轮询（`degraded: true, degradation: "capture_tab_polling"`），输出 MP4；这是外部实现标准模式的 fallback 路径；
 - `sync --find/--start-line/--save-full`（复用 observe 检索/落盘）；`open`/`sync` 默认 compact（4 KiB 软限 / 6 KiB 硬限）。
 
+## Enhanced Mode（本地 BiDi 代理，部分）
+
+Firefox RemoteAgent 会拒绝扩展页面的 WebSocket Origin，因此扩展不直连 RemoteAgent；`tools/firefox-enhance.mjs` 启动 Firefox、安装临时 XPI，并作为本地代理持有 BiDi 会话，扩展通过 `ws://127.0.0.1:<proxy-port>/bidi` 使用 Enhanced 能力。
+
+```sh
+npm run firefox:enhance -- --xpi dist/bridge-firefox.xpi --headless --port 9345 --proxy-port 9346 --daemon-port 52900
+```
+
+- XPI 未提供时 helper 会用 `--port <daemon-port> --bidi-port <proxy-port>` 构建；保持 helper 进程运行。
+- 已支持：`click/hover --trusted` 走 BiDi `input.performActions`（`isTrusted=true`、`input_fidelity: "trusted"`；未显式 `--trusted` 的默认 click 也会走 BiDi）；emulate 的 `viewport/deviceScaleFactor/userAgent`（真实 `browsingContext.setViewport` / `emulation.setUserAgentOverride`）。
+- 受 Firefox 162 限制：`emulation.setLocaleOverride` / `setTimezoneOverride` / `setGeolocationOverride` 返回 invalid argument，emulate 会把这些错误放入 `errors`，不会伪报 applied；touch 仿真明确 `E_NOT_SUPPORTED`。
+- 未支持：daemon 原生 `browser enhance/status/restore-normal`、原生 dialog/beforeunload、browser console、native screencast 视频、原生文件选择器。
+
 ## 未完成项（Firefox 对齐）
 
-1. **Enhanced Mode（最大缺口）**：`browser enhance --wait` / `browser status` / `browser restore-normal`、daemon 启动/重启 Firefox 并接管 BiDi；可信输入（isTrusted）、emulate（UA/locale/timezone/geolocation/设备指标）、原生 dialog/beforeunload、browser console、native screencast 视频、原生文件选择器。
-   - 已尝试扩展内直连 RemoteAgent 的 BiDi：浏览器 WebSocket Origin 与会话接管限制导致握手失败，已回退。需要 daemon 侧 BiDi 客户端（与外部实现一致的 daemon-managed 架构）。
+1. **Enhanced Mode 剩余项**：daemon 原生托管与 `browser enhance --wait` / `browser status` / `browser restore-normal`；原生 dialog/beforeunload、browser console、native screencast 视频、原生文件选择器；locale/timezone/geolocation 的真实 Firefox 仿真。
 2. **零 eval / 零静态内容脚本**：标准模式通过 MAIN world 注入实现 evaluate/页面 hook，不完全满足外部实现的零 eval 约束。
 3. **安装与签名**：未签名临时 XPI 依赖 RemoteAgent（`navigator.webdriver=true`）；AMO/正式签名分发未完成。
 4. 网络规则映射（`debug.rule_add` 等）、WebSocket 帧捕获、长页面/后台标签截图与 `<head>` 同步日志的完整边界验证仍在待办。
@@ -39,6 +51,10 @@ npm run build:extension:firefox -- --esbuild <esbuild> --port 52900 --out dist/b
 
 ```sh
 npm run e2e:firefox -- --esbuild <esbuild> --out reports/firefox-e2e.json
+npm run e2e:firefox:enhanced -- --esbuild <esbuild> --out reports/firefox-enhanced-e2e.json
 ```
+
+- 标准模式 E2E：30 项（BiDi 临时安装、open/VOM/输入/console/network/video/debug/sync 等）。
+- Enhanced 冒烟：11 项（helper 代理就绪、trusted/default click isTrusted、emulate viewport/DPR/UA 与 reset）。
 
 当前覆盖 30 项（BiDi 临时安装、open/observe、VOM、fill/click、对话框 hook、输入保真与 trusted 拒绝、console、snapshot、wait、screenshot、network 抓包/正文、video start/stop/save、debug、sync --find/--save-full/默认 compact）；最新结果见 `reports/firefox-e2e.json`。
