@@ -63,7 +63,7 @@ fn bytes_to_string(ptr: *const c_char, len: usize) -> String {
         return String::new();
     }
     // SAFETY: ptr/len come from the QuickJS C API (or a static buffer) and are only read within this call.
-    let bytes = unsafe { std::slice::from_raw_parts(ptr as *const u8, len) };
+    let bytes = unsafe { std::slice::from_raw_parts(ptr.cast::<u8>(), len) };
     String::from_utf8_lossy(bytes).into_owned()
 }
 

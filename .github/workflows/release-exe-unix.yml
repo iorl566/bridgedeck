@@ -49,6 +49,12 @@ jobs:
           ref: ${{ inputs.tag }}
           fetch-depth: 0
 
+      - name: Checkout latest release tooling (packager)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: tools-main
+
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -114,9 +120,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node rust/tools/build-unix-tar.mjs --version "$VERSION" \
-            --exe "rust/app/$BIN" --platform ${{ matrix.platform }} --arch ${{ matrix.arch }} \
-            --no-verify --json | tee unix-only-build.json
+          OUT="$PWD/dist/BridgeDeck-exe-${VERSION}-${{ matrix.platform }}-${{ matrix.arch }}.tar.gz"
+          node tools-main/rust/tools/build-unix-tar.mjs --version "$VERSION" \
+            --exe "$PWD/rust/app/$BIN" --platform ${{ matrix.platform }} --arch ${{ matrix.arch }} \
+            --out "$OUT" --no-verify --json | tee unix-only-build.json
 
       - name: Verify artifact
         shell: bash

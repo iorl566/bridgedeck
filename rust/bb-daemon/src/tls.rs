@@ -142,8 +142,28 @@ fn generate_with_openssl(cert: &Path, key: &Path) -> Result<(), String> {
     fs::create_dir_all(&work).map_err(|error| format!("创建临时目录失败：{error}"))?;
     let pem_key = work.join("key.pem");
     let pem_cert = work.join("cert.pem");
+    let config = work.join("openssl.cnf");
+    // 用独立配置显式指定 x509_extensions，避免 OpenSSL 1.1.1（Intel macOS runner）
+    // 在 `req -x509 -addext basicConstraints=...` 下同时加入默认 CA:TRUE 与本扩展，
+    // 形成重复的 Basic Constraints，被 rustls-webpki 以 ExtensionValueInvalid 拒绝。
+    fs::write(
+        &config,
+        "[req]\n\
+         distinguished_name = dn\n\
+         x509_extensions = v3_req\n\
+         prompt = no\n\
+         [dn]\n\
+         CN = localhost\n\
+         [v3_req]\n\
+         subjectAltName = DNS:localhost,IP:127.0.0.1\n\
+         basicConstraints = critical,CA:FALSE\n\
+         keyUsage = critical,digitalSignature,keyEncipherment\n\
+         extendedKeyUsage = serverAuth\n",
+    )
+    .map_err(|error| format!("写 openssl 配置失败：{error}"))?;
     let key_arg = std::ffi::OsString::from(pem_key.as_os_str());
     let cert_arg = std::ffi::OsString::from(pem_cert.as_os_str());
+    let config_arg = std::ffi::OsString::from(config.as_os_str());
     let result = (|| -> Result<(), String> {
         run_openssl(
             &openssl,
@@ -155,16 +175,8 @@ fn generate_with_openssl(cert: &Path, key: &Path) -> Result<(), String> {
                 std::ffi::OsStr::new("-nodes"),
                 std::ffi::OsStr::new("-days"),
                 std::ffi::OsStr::new("1825"),
-                std::ffi::OsStr::new("-subj"),
-                std::ffi::OsStr::new("/CN=localhost"),
-                std::ffi::OsStr::new("-addext"),
-                std::ffi::OsStr::new("subjectAltName=DNS:localhost,IP:127.0.0.1"),
-                std::ffi::OsStr::new("-addext"),
-                std::ffi::OsStr::new("basicConstraints=critical,CA:FALSE"),
-                std::ffi::OsStr::new("-addext"),
-                std::ffi::OsStr::new("keyUsage=critical,digitalSignature,keyEncipherment"),
-                std::ffi::OsStr::new("-addext"),
-                std::ffi::OsStr::new("extendedKeyUsage=serverAuth"),
+                std::ffi::OsStr::new("-config"),
+                config_arg.as_os_str(),
                 std::ffi::OsStr::new("-keyout"),
                 key_arg.as_os_str(),
                 std::ffi::OsStr::new("-out"),
