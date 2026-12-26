@@ -28,6 +28,18 @@ fn state_path() -> PathBuf {
     bb_client::discovery::resolve_home().join("firefox-enhanced.json")
 }
 
+fn profile_private_browsing(profile: &str) -> bool {
+    let dir = Path::new(profile);
+    let mut text = String::new();
+    for name in ["user.js", "prefs.js"] {
+        if let Ok(content) = std::fs::read_to_string(dir.join(name)) {
+            text.push_str(&content);
+            text.push('\n');
+        }
+    }
+    text.lines().any(|line| line.contains("browser.privatebrowsing.autostart") && line.contains("true"))
+}
+
 fn read_state() -> Option<Value> {
     let text = std::fs::read_to_string(state_path()).ok()?;
     serde_json::from_str(&text).ok()
@@ -70,6 +82,11 @@ fn emit(sub: &str, result: Value, human: &str, args: &Args) -> Result<i32, ArgEr
 }
 
 fn enhance(args: &Args) -> Result<i32, ArgError> {
+    if let Some(profile) = args.flags.text("profile") {
+        if profile_private_browsing(&profile) {
+            return Err(ArgError::new("enhance_unsupported: 永久隐私浏览（browser.privatebrowsing.autostart=true）profile 不支持 Enhanced Mode"));
+        }
+    }
     // 注意：不在这里自动拉起 daemon（daemon 子进程可能继承 CLI 管道导致调用方等待）；
     // 扩展会对 daemon 自动重连，用户可先运行 bridge status 拉起 daemon。
     if let Some(state) = read_state() {

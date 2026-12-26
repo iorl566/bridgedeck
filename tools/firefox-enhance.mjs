@@ -76,6 +76,11 @@ async function main() {
   const userJsBackup = path.join(profile, 'user.js.bridge-backup');
   const profileMarker = path.join(profile, '.bridge-enhanced-marker.json');
   const previousUserJs = fs.existsSync(userJsPath) ? fs.readFileSync(userJsPath, 'utf8') : '';
+  const prefsPath = path.join(profile, 'prefs.js');
+  const prefsText = previousUserJs + '\n' + (fs.existsSync(prefsPath) ? fs.readFileSync(prefsPath, 'utf8') : '');
+  if (/browser\.privatebrowsing\.autostart[^\n]*\btrue\b/.test(prefsText)) {
+    throw new Error('enhance_unsupported: 永久隐私浏览（browser.privatebrowsing.autostart=true）profile 不支持 Enhanced Mode');
+  }
   if (previousUserJs && !fs.existsSync(userJsBackup)) fs.copyFileSync(userJsPath, userJsBackup);
   fs.writeFileSync(userJsPath, previousUserJs + [
     '// BridgeDeck Enhanced marker begin',

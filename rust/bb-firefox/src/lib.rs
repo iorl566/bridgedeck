@@ -472,6 +472,14 @@ pub fn start(raw: &[String]) -> Result<(Value, Arc<AtomicBool>), String> {
     let user_js = profile.join("user.js");
     let user_js_backup = profile.join("user.js.bridge-backup");
     let previous = std::fs::read_to_string(&user_js).unwrap_or_default();
+    let prefs_text = format!(
+        "{}\n{}",
+        previous,
+        std::fs::read_to_string(profile.join("prefs.js")).unwrap_or_default()
+    );
+    if prefs_text.lines().any(|line| line.contains("browser.privatebrowsing.autostart") && line.contains("true")) {
+        return Err("enhance_unsupported: 永久隐私浏览（browser.privatebrowsing.autostart=true）profile 不支持 Enhanced Mode".to_string());
+    }
     if !previous.is_empty() && !user_js_backup.exists() {
         let _ = std::fs::copy(&user_js, &user_js_backup);
     }

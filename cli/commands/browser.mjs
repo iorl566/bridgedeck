@@ -74,6 +74,16 @@ export function createBrowserCommands(ctx) {
   };
 
   async function enhance(flags) {
+    if (flags.profile !== undefined) {
+      const prof = path.resolve(String(flags.profile));
+      const prefsText = ['user.js', 'prefs.js'].map((name) => {
+        const file = path.join(prof, name);
+        return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+      }).join('\n');
+      if (/browser\.privatebrowsing\.autostart[^\n]*\btrue\b/.test(prefsText)) {
+        throw new ArgError('enhance_unsupported: 永久隐私浏览（browser.privatebrowsing.autostart=true）profile 不支持 Enhanced Mode');
+      }
+    }
     if (!fs.existsSync(helperPath)) throw new ArgError('找不到 tools/firefox-enhance.mjs（Enhanced Mode 需要 Node 助手）；请确认在完整仓库中运行。');
     const existing = readState(statePath);
     if (existing && pidAlive(existing.pid) && await tcpReachable(existing.proxyPort)) {
