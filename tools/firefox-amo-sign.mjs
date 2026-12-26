@@ -5,12 +5,15 @@
 //   node tools/firefox-amo-sign.mjs --xpi dist/xxx.xpi --dry-run   # 仅校验包与解包，不签名
 // 凭据也可用 --api-key/--api-secret 传入；本脚本不会把凭据写入仓库或报告。
 import crypto from 'node:crypto';
+import { setDefaultResultOrder } from 'node:dns';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
+// AMO 上传在部分网络下 IPv6 路径极慢/超时；优先 IPv4（与 curl -4 实测一致）。
+setDefaultResultOrder('ipv4first');
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
 const argv = process.argv.slice(2);
@@ -24,6 +27,9 @@ const artifactsDir = path.resolve(ROOT, arg('artifacts-dir', path.join('dist', '
 const channel = arg('channel', 'unlisted');
 const reportPath = arg('report', '');
 const dryRun = flag('dry-run');
+const uploadUuidArg = arg('upload-uuid', '');
+const addonIdArg = arg('addon-id', '');
+const versionIdArg = arg('version-id', '');
 const apiKey = arg('api-key', process.env.AMO_JWT_ISSUER || process.env.WEB_EXT_API_KEY || '');
 const apiSecret = arg('api-secret', process.env.AMO_JWT_SECRET || process.env.WEB_EXT_API_SECRET || '');
 
@@ -107,45 +113,67 @@ async function api(pathname, { method = 'GET', body, form, timeoutMs = 120000 } 
   }
 }
 try {
-  // 1) 上传（unlisted/listed）并轮询验证。
-  const form = new FormData();
-  form.set('channel', channel);
-  form.set('upload', new File([fs.readFileSync(xpi)], path.basename(xpi)));
-  const uploaded = await api('upload/', { method: 'POST', form, timeoutMs: 300000 });
-  const uuid = uploaded && uploaded.uuid;
-  if (!uuid) throw new Error('upload 未返回 uuid：' + JSON.stringify(uploaded || {}).slice(0, 300));
-  let uploadDetail = null;
-  const validationDeadline = Date.now() + 300000;
-  while (Date.now() < validationDeadline) {
-    uploadDetail = await api('upload/' + encodeURIComponent(uuid) + '/');
-    if (uploadDetail && uploadDetail.processed) break;
-    await new Promise((resolve) => setTimeout(resolve, 2000));
+  // 1) 上传（unlisted/listed）并轮询验证；--upload-uuid / --addon-id+--version-id 可接续。
+  let uuid = uploadUuidArg;
+  let addonId = addonIdArg;
+  let versionId = versionIdArg;
+  if (!addonId || !versionId) {
+    if (!uuid) {
+      const form = new FormData();
+      form.set('channel', channel);
+      form.set('upload', new File([fs.readFileSync(xpi)], path.basename(xpi)));
+      const uploaded = await api('upload/', { method: 'POST', form, timeoutMs: 300000 });
+      uuid = uploaded && uploaded.uuid;
+      if (!uuid) throw new Error('upload 未返回 uuid：' + JSON.stringify(uploaded || {}).slice(0, 300));
+    }
+    let uploadDetail = null;
+    const validationDeadline = Date.now() + 300000;
+    while (Date.now() < validationDeadline) {
+      uploadDetail = await api('upload/' + encodeURIComponent(uuid) + '/');
+      if (uploadDetail && uploadDetail.processed) break;
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+    }
+    if (!uploadDetail || !uploadDetail.processed) throw new Error('AMO 验证超时（uuid=' + uuid + '）');
+    if (uploadDetail.valid !== true) {
+      throw new Error('AMO 验证失败：' + JSON.stringify(uploadDetail.validation || {}).slice(0, 1500));
+    }
+    // 2) 创建附加组件（第一版）。
+    const created = await api('addon/', { method: 'POST', body: { version: { upload: uuid } }, timeoutMs: 180000 });
+    addonId = created && (created.guid || created.id);
+    versionId = created && created.version && created.version.id;
+    if (!addonId || !versionId) throw new Error('创建附加组件未返回 id：' + JSON.stringify(created || {}).slice(0, 400));
   }
-  if (!uploadDetail || !uploadDetail.processed) throw new Error('AMO 验证超时（uuid=' + uuid + '）');
-  if (uploadDetail.valid !== true) {
-    throw new Error('AMO 验证失败：' + JSON.stringify(uploadDetail.validation || {}).slice(0, 1500));
-  }
-  // 2) 创建附加组件（第一版）并等待签名文件可下载。
-  const created = await api('addon/', { method: 'POST', body: { version: { upload: uuid } }, timeoutMs: 180000 });
-  const addonId = created && (created.guid || created.id);
-  const versionId = created && created.version && created.version.id;
-  if (!addonId || !versionId) throw new Error('创建附加组件未返回 id：' + JSON.stringify(created || {}).slice(0, 400));
+  // 3) 等待 AMO 审核/签名完成：unlisted 版本会先 unreviewed，审核通过后 file.status=public 且 URL 为签名 .xpi。
   let versionDetail = null;
-  const signingDeadline = Date.now() + 300000;
+  const signingDeadline = Date.now() + 900000;
   while (Date.now() < signingDeadline) {
     versionDetail = await api('addon/' + encodeURIComponent(addonId) + '/versions/' + encodeURIComponent(versionId) + '/');
     const file = versionDetail && versionDetail.file;
-    if (file && file.url && ['public', 'unreviewed'].includes(file.status)) break;
-    await new Promise((resolve) => setTimeout(resolve, 2000));
+    if (file && file.url && file.status === 'public') break;
+    await new Promise((resolve) => setTimeout(resolve, 3000));
   }
-  if (!versionDetail || !versionDetail.file || !versionDetail.file.url) {
-    throw new Error('签名文件未就绪：' + JSON.stringify((versionDetail && versionDetail.file) || {}).slice(0, 400));
+  if (!versionDetail || !versionDetail.file || !versionDetail.file.url || versionDetail.file.status !== 'public') {
+    throw new Error('签名文件未就绪（尚未 public）：' + JSON.stringify((versionDetail && versionDetail.file) || {}).slice(0, 400));
   }
-  // 3) 下载签名 XPI。
+  // 4) 下载签名 XPI：优先 curl -4（慢/IPv6 网络下 fetch 可能卡住），否则 fetch。
   const fileUrl = versionDetail.file.url;
-  const fileResponse = await fetch(fileUrl, { headers: authHeaders() });
-  if (!fileResponse.ok) throw new Error('下载签名 XPI 失败：' + fileResponse.status);
-  const buffer = Buffer.from(await fileResponse.arrayBuffer());
+  const tmpPath = path.join(os.tmpdir(), 'bridge-amo-download-' + Date.now() + '.xpi');
+  const curl = spawnSync('curl', ['-4', '-sS', '--max-time', '300', '-H', 'Authorization: JWT ' + jwtToken, '-H', 'Accept: application/octet-stream', '-o', tmpPath, fileUrl], { encoding: 'utf8' });
+  let buffer;
+  if (curl.status === 0 && fs.existsSync(tmpPath)) {
+    buffer = fs.readFileSync(tmpPath);
+    fs.rmSync(tmpPath, { force: true });
+  } else {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 300000);
+    try {
+      const fileResponse = await fetch(fileUrl, { headers: authHeaders(), signal: controller.signal });
+      if (!fileResponse.ok) throw new Error('下载签名 XPI 失败：' + fileResponse.status);
+      buffer = Buffer.from(await fileResponse.arrayBuffer());
+    } finally {
+      clearTimeout(timer);
+    }
+  }
   const fileName = path.basename(new URL(fileUrl).pathname) || ('signed-' + pkg.version + '.xpi');
   const signedPath = path.join(artifactsDir, fileName);
   fs.writeFileSync(signedPath, buffer);
@@ -156,9 +184,11 @@ try {
     dryRun: false,
     credentialsPresent: true,
     signed: true,
+    uploadUuid: uuid,
     addonId,
     versionId,
     fileStatus: versionDetail.file.status,
+    reviewed: versionDetail.reviewed || null,
     artifact: path.relative(ROOT, signedPath).replace(/\\/g, '/'),
     artifactBytes: buffer.length,
     artifactSha256: signedSha,
