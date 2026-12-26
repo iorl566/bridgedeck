@@ -47,6 +47,11 @@ export function isFirefoxBidiConnected() {
   return Boolean(socket && socket.readyState === 1 && connected);
 }
 
+/** 本地 helper 代理端口（原生视频等 host 侧 HTTP 端点也在同一端口）。 */
+export async function firefoxBidiPort() {
+  return resolvePort();
+}
+
 async function resolvePort() {
   try {
     const stored = await chrome.storage.local.get('bb.bidiPort');

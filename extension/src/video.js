@@ -5,7 +5,8 @@ import { injectVideoStatusChip, removeVideoStatusChip } from './video-status-chi
 import { verifyCaptureOrThrow } from './video-capture-check.js';
 import { journalFields } from './video-record-fields.js';
 import { log } from './log.js';
-import { listRecords, readRecord, deleteRecord, patchRecord } from './lib/video-store.js';
+import { findBidiContextForTab, firefoxBidiPort, isFirefoxBidiConnected } from './firefox-bidi.js';
+import { listRecords, readRecord, deleteRecord, patchRecord, saveRecord } from './lib/video-store.js';
 import { verifyRecording } from './lib/video-verify.js';
 import {
   createVideoStateMachine,
@@ -219,8 +220,53 @@ function bitrateOf(quality) {
   return quality === 'high' ? 8000000 : 4000000;
 }
 
+/** 原生 BiDi screencast（Firefox 158+ 写 WebM 文件）：helper 负责文件，扩展经本地 HTTP 调用。 */
+async function nativeVideoStart(context, frameRate) {
+  const port = await firefoxBidiPort();
+  const response = await fetch('http://127.0.0.1:' + port + '/native-video/start', {
+    method: 'POST',
+    headers: { 'content-type': 'text/plain' },
+    body: JSON.stringify({ context, frameRate }),
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!body || body.ok !== true) throw new Error((body && body.error) || '原生视频启动失败');
+  return body;
+}
+
+async function nativeVideoStop(context, filePath, screencastId) {
+  const port = await firefoxBidiPort();
+  const response = await fetch('http://127.0.0.1:' + port + '/native-video/stop', {
+    method: 'POST',
+    headers: { 'content-type': 'text/plain' },
+    body: JSON.stringify({ context, path: filePath, screencast: screencastId || null }),
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!body || body.ok !== true) throw new Error((body && body.error) || '原生视频停止失败');
+  return body;
+}
+
+function base64ToBlob(base64, mime) {
+  const binary = atob(String(base64 || ''));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return new Blob([bytes], { type: mime || 'video/webm' });
+}
+
 /** 兜底录制：chrome.debugger 的 Page.startScreencast → offscreen canvas → MediaRecorder。 */
 async function startViaDebugger(tabId, tab, recordingId, quality, durationMs, encoder) {
+  // Firefox Enhanced Mode：优先原生 BiDi screencast（WebM 文件式，非降级）。
+  if (isFirefoxBidiConnected()) {
+    try {
+      const context = await findBidiContextForTab(tab).catch(() => null);
+      if (context) {
+        const native = await nativeVideoStart(context, 15);
+        screencast = { tabId, native: true, context, path: native.path, screencastId: native.screencast };
+        return { ok: true, mime: 'video/webm', startedAt: Date.now(), mode: 'bidi-native' };
+      }
+    } catch (error) {
+      log('原生 screencast 启动失败，回退截帧录制：' + ((error && error.message) || error));
+    }
+  }
   const dbg = await acquire(tabId, 'record');
   try {
     await cdpSend(tabId, 'Page.enable').catch(() => {});
@@ -484,6 +530,62 @@ export async function startVideo(params = {}) {
   };
 }
 
+async function finalizeNativeVideo(current, id, machine) {
+  const info = screencast && screencast.native ? screencast : null;
+  if (!info) {
+    if (active && active.id === id) active = null;
+    return { ok: false, error: '缺少原生录制会话状态' };
+  }
+  let stopped = null;
+  try {
+    stopped = await nativeVideoStop(info.context, info.path, info.screencastId);
+  } catch (error) {
+    if (active && active.id === id) active = null;
+    screencast = null;
+    return { ok: false, error: String((error && error.message) || error) };
+  }
+  const blob = base64ToBlob(stopped.bytesBase64, 'video/webm');
+  const now = Date.now();
+  const durationMs = Math.max(0, now - current.startedAt);
+  const record = {
+    id,
+    recordingId: id,
+    mime: 'video/webm',
+    bytes: stopped.size || blob.size,
+    blob,
+    createdAt: current.startedAt,
+    created_at: current.startedAt,
+    started_at: current.startedAt,
+    durationMs,
+    duration_ms: durationMs,
+    tabId: current.tabId,
+    url: current.url,
+    title: current.title,
+    mode: 'bidi-native',
+    encoding: 'webm',
+    state: 'ready',
+    ...(machine ? stateFields(machine) : {}),
+  };
+  await saveRecord(record);
+  if (machine) {
+    transitionRecording(machine, 'seal', { reason: 'native-done', bytes: record.bytes });
+    await persistRecordingState(machine);
+  }
+  if (active && active.id === id) active = null;
+  screencast = null;
+  chrome.storage.local.remove('bb.video.active').catch(() => {});
+  return {
+    ok: true,
+    recordingId: id,
+    bytes: record.bytes,
+    mime: 'video/webm',
+    durationMs,
+    state: 'ready',
+    mode: 'bidi-native',
+    ...(machine ? stateFields(machine) : {}),
+  };
+}
+
 export async function stopVideo(recordingId, options = {}) {
   if (active && active.tabId != null) await removeVideoStatusChip(active.tabId);
   if (!active) return { ok: false, error: '当前没有录制' };
@@ -495,6 +597,9 @@ export async function stopVideo(recordingId, options = {}) {
   const machine = current.machine || (await ensureRecordingMachine()).machine;
   if (machine && (machine.state === 'recording' || machine.state === 'paused')) {
     transitionRecording(machine, 'stop', { reason: String(options.reason || 'user') });
+  }
+  if (current.mode === 'bidi-native') {
+    return await finalizeNativeVideo(current, id, machine);
   }
   const timer = setTimeout(() => {
     const resolve = pendingStops.get(id);

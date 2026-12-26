@@ -170,7 +170,60 @@ async function main() {
       (error) => reply({ type: 'error', id, error: { code: 'bidi_error', message: String((error && error.message) || error) } }),
     );
   }
-  const server = http.createServer((req, res) => {
+  // 原生 BiDi screencast（Firefox 158+ WebM 文件）由 helper 读写文件，扩展经本地 HTTP 调用。
+  const nativeVideoDir = path.join(os.tmpdir(), 'bridge-native-videos');
+  try { fs.mkdirSync(nativeVideoDir, { recursive: true }); } catch { /* ignore */ }
+  const readBody = (req) => new Promise((resolve) => {
+    let text = '';
+    req.on('data', (chunk) => { text += String(chunk); });
+    req.on('end', () => resolve(text));
+  });
+  const server = http.createServer(async (req, res) => {
+    if (req.method === 'POST' && (req.url === '/native-video/start' || req.url === '/native-video/stop')) {
+      const send = (payload) => {
+        res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' });
+        res.end(JSON.stringify(payload));
+      };
+      try {
+        const body = JSON.parse((await readBody(req)) || '{}');
+        if (req.url === '/native-video/start') {
+          const frameRate = Math.max(1, Math.min(30, Number(body.frameRate) || 15));
+          const build = (folder) => ({ context: body.context, video: { frameRate }, ...(folder ? { destinationFolder: folder } : {}) });
+          let result;
+          try {
+            result = await bidiCall('browsingContext.startScreencast', build(nativeVideoDir));
+          } catch (error) {
+            const message = String((error && error.message) || error);
+            if (/invalid argument/i.test(message)) {
+              result = await bidiCall('browsingContext.startScreencast', build(null));
+            } else {
+              throw error;
+            }
+          }
+          const filePath = result && (result.path || result.filePath || null);
+          const screencast = result && (result.screencast || result.id || null);
+          if (!filePath || !screencast) throw new Error('原生 screencast 未返回 path/screencast：' + JSON.stringify(result || {}));
+          send({ ok: true, path: filePath, screencast, frameRate, context: body.context });
+          return;
+        }
+        // stop：Firefox 162 需要 screencast id（与外部实现一致）；停止后等待文件落盘。
+        const stopParams = body.screencast ? { screencast: body.screencast } : { context: body.context };
+        await bidiCall('browsingContext.stopScreencast', stopParams).catch(() => {});
+        const filePath = String(body.path || '');
+        let bytes = Buffer.alloc(0);
+        for (let i = 0; i < 20; i += 1) {
+          if (filePath && fs.existsSync(filePath)) {
+            const size = fs.statSync(filePath).size;
+            if (size > 0) { bytes = fs.readFileSync(filePath); break; }
+          }
+          await sleep(150);
+        }
+        send({ ok: bytes.length > 0, size: bytes.length, bytesBase64: bytes.toString('base64'), mime: 'video/webm', path: filePath, error: bytes.length ? null : '原生录制文件为空或不存在' });
+      } catch (error) {
+        send({ ok: false, error: String((error && error.message) || error) });
+      }
+      return;
+    }
     res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
     res.end('BridgeDeck Firefox enhanced BiDi proxy\n');
   });

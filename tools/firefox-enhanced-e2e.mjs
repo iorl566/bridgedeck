@@ -154,6 +154,19 @@ try {
   let metrics2 = {};
   try { metrics2 = JSON.parse(String(probe2.body?.result?.value || '{}')); } catch { metrics2 = {}; }
   record('emulate-reset', emReset.code === 0 && metrics2.innerWidth >= 1000 && metrics2.dpr === 1 && metrics2.lang !== 'de-DE' && metrics2.tz !== 'Asia/Tokyo', JSON.stringify(metrics2));
+
+  const vStart = await cli(['video', 'start', '--duration', '10s', '--session', sessionId]);
+  const vStarted = vStart.body?.result || {};
+  record('video-start-native', vStart.code === 0 && vStarted.mode === 'bidi-native' && vStarted.degraded !== true, vStart.out.slice(0, 180));
+  await sleep(1800);
+  const vStop = await cli(['video', 'stop', '--session', sessionId]);
+  const vStopBody = vStop.body?.result || {};
+  const vId = vStopBody.recordingId || '';
+  record('video-stop-native', vStop.code === 0 && Boolean(vId) && vStopBody.mime === 'video/webm', vStop.out.slice(0, 160));
+  const vPath = path.join(tmpRoot, 'bd-ff-native-video-' + stamp + '.webm');
+  let vSave = { code: 1, out: '' };
+  if (vId) vSave = await cli(['video', 'save', vId, '--out', vPath, '--overwrite', '--session', sessionId]);
+  record('video-save-native', vSave.code === 0 && fs.existsSync(vPath) && fs.statSync(vPath).size > 1000, vSave.out.slice(0, 160));
 } catch (error) {
   record('fatal', false, String((error && error.stack) || error).slice(0, 240));
 } finally {
