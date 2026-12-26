@@ -82,6 +82,7 @@ export function createBrowserCommands(ctx) {
   };
 
   async function enhance(flags) {
+    const warnings = [];
     if (flags.profile !== undefined) {
       const prof = path.resolve(String(flags.profile));
       const prefsText = ['user.js', 'prefs.js'].map((name) => {
@@ -91,6 +92,7 @@ export function createBrowserCommands(ctx) {
       if (/browser\.privatebrowsing\.autostart[^\n]*\btrue\b/.test(prefsText)) {
         throw new ArgError('enhance_unsupported: 永久隐私浏览（browser.privatebrowsing.autostart=true）profile 不支持 Enhanced Mode');
       }
+      if (/privacy\.(clearOnShutdown|sanitize\.sanitizeOnShutdown)[^\n]*\btrue\b/.test(prefsText)) warnings.push('clear-on-shutdown');
     }
     if (!fs.existsSync(helperPath)) throw new ArgError('找不到 tools/firefox-enhance.mjs（Enhanced Mode 需要 Node 助手）；请确认在完整仓库中运行。');
     const existing = readState(statePath);
@@ -135,10 +137,12 @@ export function createBrowserCommands(ctx) {
       biDiPort: state?.biDiPort || (flags['bidi-port'] !== undefined ? Number(flags['bidi-port']) : DEFAULT_BIDI_PORT),
       daemonPort,
       waitedMs: wait ? 30000 - Math.max(0, deadline - Date.now()) : 0,
+      ...(warnings.length ? { warnings } : {}),
     };
-    return emit('enhance', result, reachable
+    const warningText = warnings.length ? '；警告：' + warnings.join('、') : '';
+    return emit('enhance', result, (reachable
       ? 'Enhanced Mode 已就绪：proxy=' + result.proxyPort + ' daemon=' + daemonPort
-      : 'Enhanced helper 已启动：' + (state ? '等待代理就绪' : '尚未写出状态文件') + '（可用 bridge browser status 查看）');
+      : 'Enhanced helper 已启动：' + (state ? '等待代理就绪' : '尚未写出状态文件') + '（可用 bridge browser status 查看）') + warningText);
   }
 
   async function status() {

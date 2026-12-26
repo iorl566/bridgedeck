@@ -28,6 +28,33 @@ fn state_path() -> PathBuf {
     bb_client::discovery::resolve_home().join("firefox-enhanced.json")
 }
 
+fn profile_warnings(profile: &str) -> Vec<String> {
+    let dir = Path::new(profile);
+    let mut text = String::new();
+    for name in ["user.js", "prefs.js"] {
+        if let Ok(content) = std::fs::read_to_string(dir.join(name)) {
+            text.push_str(&content);
+            text.push('\n');
+        }
+    }
+    let clear_on_shutdown = text.lines().any(|line| {
+        (line.contains("privacy.clearOnShutdown") || line.contains("privacy.sanitize.sanitizeOnShutdown"))
+            && line.contains("true")
+    });
+    let mut warnings = Vec::new();
+    if clear_on_shutdown {
+        warnings.push("clear-on-shutdown".to_string());
+    }
+    warnings
+}
+
+fn with_warnings(mut result: Value, warnings: &[String]) -> Value {
+    if !warnings.is_empty() {
+        result["warnings"] = json!(warnings);
+    }
+    result
+}
+
 fn profile_private_browsing(profile: &str) -> bool {
     let dir = Path::new(profile);
     let mut text = String::new();
@@ -87,13 +114,14 @@ fn enhance(args: &Args) -> Result<i32, ArgError> {
             return Err(ArgError::new("enhance_unsupported: 永久隐私浏览（browser.privatebrowsing.autostart=true）profile 不支持 Enhanced Mode"));
         }
     }
+    let warnings = args.flags.text("profile").map(|profile| profile_warnings(&profile)).unwrap_or_default();
     // 注意：不在这里自动拉起 daemon（daemon 子进程可能继承 CLI 管道导致调用方等待）；
     // 扩展会对 daemon 自动重连，用户可先运行 bridge status 拉起 daemon。
     if let Some(state) = read_state() {
         if let Some(port) = state.get("proxyPort").and_then(Value::as_u64) {
             if tcp_reachable(port as u16) {
                 let human = format!("Enhanced Mode 已在运行：proxy={port}");
-                return emit("enhance", json!({"ok": true, "already": true, "mode": "enhanced", "proxyPort": port}), &human, args);
+                return emit("enhance", with_warnings(json!({"ok": true, "already": true, "mode": "enhanced", "proxyPort": port}), &warnings), &human, args);
             }
         }
     }
@@ -148,7 +176,7 @@ fn enhance(args: &Args) -> Result<i32, ArgError> {
             } else {
                 format!("Enhanced Mode 已就绪（daemon 内建 helper）：proxy={proxy} daemon={daemon_port}")
             };
-            return emit("enhance", result, &human, args);
+            return emit("enhance", with_warnings(result, &warnings), &human, args);
         }
     }
     // 首选内置 Rust helper（单 exe、无 Node 依赖）；不可用再回退 Node helper。
@@ -195,7 +223,7 @@ fn enhance(args: &Args) -> Result<i32, ArgError> {
                         "daemonPort": daemon_port,
                     });
                     let human = format!("Enhanced Mode 已就绪（Rust helper）：proxy={proxy_port} daemon={daemon_port}");
-                    return emit("enhance", result, &human, args);
+                    return emit("enhance", with_warnings(result, &warnings), &human, args);
                 }
                 let _ = child.kill();
                 let _ = std::fs::remove_file(&state);
@@ -260,7 +288,7 @@ fn enhance(args: &Args) -> Result<i32, ArgError> {
     } else {
         format!("Enhanced helper 已启动（proxy={proxy_port}）；可用 bridge browser status 查看")
     };
-    emit("enhance", result, &human, args)
+    emit("enhance", with_warnings(result, &warnings), &human, args)
 }
 
 fn status(args: &Args) -> Result<i32, ArgError> {
