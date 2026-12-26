@@ -286,6 +286,8 @@ async function main() {
         proxyPort,
         daemonPort,
         xpi,
+        firefox: firefoxBin,
+        userProfile: arg('profile') !== '',
         startedAt: Date.now(),
       }, null, 2) + '\n', 'utf8');
     } catch {

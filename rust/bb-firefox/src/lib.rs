@@ -560,6 +560,8 @@ pub fn start(raw: &[String]) -> Result<(Value, Arc<AtomicBool>), String> {
         "proxyPort": proxy_port,
         "daemonPort": daemon_port,
         "xpi": xpi.to_string_lossy(),
+        "firefox": firefox.to_string_lossy(),
+        "userProfile": args.values.contains_key("profile"),
         "startedAt": now_ms(),
     });
     let _ = std::fs::write(&state_path, state.to_string());
@@ -597,6 +599,23 @@ pub fn restore_profile(profile: &Path) {
         }
         let _ = std::fs::remove_file(&marker_path);
     }
+}
+
+/// restore-normal 时以普通模式重新拉起用户的 Firefox（仅 `--profile` 用户 profile）。
+pub fn launch_normal(firefox: &str, profile: &Path) {
+    let mut command = Command::new(firefox);
+    command
+        .arg("--no-remote")
+        .arg("--profile").arg(profile)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        command.creation_flags(0x0800_0000 | 0x0000_0008);
+    }
+    let _ = command.spawn();
 }
 
 /// 隐藏子命令模式：启动并阻塞到进程被终止。

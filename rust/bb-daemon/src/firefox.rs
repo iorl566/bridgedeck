@@ -155,8 +155,17 @@ pub fn restore(state: &DaemonState) -> Value {
     if let Some(existing) = guard.take() {
         existing.stop.store(true, Ordering::SeqCst);
         kill_pid(existing.firefox_pid);
-        if let Some(profile) = existing.state.get("profile").and_then(Value::as_str) {
+        let profile = existing.state.get("profile").and_then(Value::as_str).map(str::to_string);
+        let firefox = existing.state.get("firefox").and_then(Value::as_str).map(str::to_string);
+        let user_profile = existing.state.get("userProfile").and_then(Value::as_bool) == Some(true);
+        if let Some(profile) = profile.as_deref() {
             bb_firefox::restore_profile(std::path::Path::new(profile));
+        }
+        if user_profile {
+            if let (Some(firefox), Some(profile)) = (firefox.as_deref(), profile.as_deref()) {
+                std::thread::sleep(Duration::from_millis(350));
+                bb_firefox::launch_normal(firefox, std::path::Path::new(profile));
+            }
         }
     }
     let _ = std::fs::remove_file(state_path(state));

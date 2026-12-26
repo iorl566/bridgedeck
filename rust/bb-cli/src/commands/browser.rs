@@ -329,8 +329,15 @@ fn restore_normal(args: &Args) -> Result<i32, ArgError> {
         if let Some(pid) = value.get("firefoxPid").and_then(Value::as_u64) {
             kill_pid(pid);
         }
-        if let Some(profile) = value.get("profile").and_then(Value::as_str) {
+        let profile = value.get("profile").and_then(Value::as_str);
+        if let Some(profile) = profile {
             bb_firefox::restore_profile(Path::new(profile));
+        }
+        if value.get("userProfile").and_then(Value::as_bool) == Some(true) {
+            if let (Some(firefox), Some(profile)) = (value.get("firefox").and_then(Value::as_str), profile) {
+                std::thread::sleep(std::time::Duration::from_millis(350));
+                bb_firefox::launch_normal(firefox, Path::new(profile));
+            }
         }
         let _ = std::fs::remove_file(state_path());
     }
