@@ -131,6 +131,7 @@ fn enhance(args: &Args) -> Result<i32, ArgError> {
         "proxyPort": proxy_port,
         "daemonPort": daemon_port,
         "headless": args.flags.enabled("headless"),
+        "force": args.flags.enabled("force"),
     });
     if let Some(firefox) = args.flags.text("firefox") {
         rpc_params["firefox"] = Value::String(firefox.to_string());
@@ -165,6 +166,7 @@ fn enhance(args: &Args) -> Result<i32, ArgError> {
                 .stdout(Stdio::null())
                 .stderr(Stdio::null());
             if args.flags.enabled("headless") { command.arg("--headless"); }
+            if args.flags.enabled("force") { command.arg("--force"); }
             if let Some(firefox) = args.flags.text("firefox") { command.arg("--firefox").arg(firefox); }
             if let Some(profile) = args.flags.text("profile") { command.arg("--profile").arg(profile); }
             #[cfg(windows)]
@@ -220,6 +222,9 @@ fn enhance(args: &Args) -> Result<i32, ArgError> {
     }
     if let Some(profile) = args.flags.text("profile") {
         command.arg("--profile").arg(profile);
+    }
+    if args.flags.enabled("force") {
+        command.arg("--force");
     }
     #[cfg(windows)]
     {

@@ -101,6 +101,9 @@ pub fn enhance(state: &DaemonState, params: &Value) -> Result<Value, String> {
     if params.get("headless").and_then(Value::as_bool) == Some(true) {
         args.push("--headless".to_string());
     }
+    if params.get("force").and_then(Value::as_bool) == Some(true) {
+        args.push("--force".to_string());
+    }
     let (started, stop) = bb_firefox::start(&args).map_err(|error| format!("daemon firefox enhance: {error}"))?;
     let firefox_pid = started.get("firefoxPid").and_then(Value::as_u64).unwrap_or(0);
     let mut result = started.clone();

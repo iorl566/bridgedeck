@@ -480,6 +480,9 @@ pub fn start(raw: &[String]) -> Result<(Value, Arc<AtomicBool>), String> {
     if prefs_text.lines().any(|line| line.contains("browser.privatebrowsing.autostart") && line.contains("true")) {
         return Err("enhance_unsupported: 永久隐私浏览（browser.privatebrowsing.autostart=true）profile 不支持 Enhanced Mode".to_string());
     }
+    if args.flag("force") {
+        close_profile_firefox(&profile);
+    }
     if !previous.is_empty() && !user_js_backup.exists() {
         let _ = std::fs::copy(&user_js, &user_js_backup);
     }
@@ -599,6 +602,29 @@ pub fn restore_profile(profile: &Path) {
         }
         let _ = std::fs::remove_file(&marker_path);
     }
+}
+
+/// 用户显式 `--force`：关闭正在使用该 profile 的 Firefox（按命令行匹配 profile 路径）。
+fn close_profile_firefox(profile: &Path) {
+    let profile_text = profile.to_string_lossy().replace('\'', "''");
+    #[cfg(windows)]
+    {
+        let script = format!(
+            "Get-CimInstance Win32_Process -Filter \"Name='firefox.exe'\" | Where-Object {{ $_.CommandLine -like '*{}*' }} | ForEach-Object {{ Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }}",
+            profile_text
+        );
+        let _ = Command::new("powershell")
+            .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", &script])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = Command::new("pkill").args(["-f", &profile_text.to_string()]).status();
+    }
+    thread::sleep(Duration::from_millis(1200));
 }
 
 /// restore-normal 时以普通模式重新拉起用户的 Firefox（仅 `--profile` 用户 profile）。

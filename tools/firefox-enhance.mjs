@@ -10,7 +10,7 @@
 // 限制：需要 Node 运行；Enhanced Mode 的 daemon 原生托管（browser enhance/status/restore-normal）仍未实现。
 import http from 'node:http';
 import crypto from 'node:crypto';
-import { spawn, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -23,6 +23,17 @@ const arg = (name, fallback) => {
 };
 const flag = (name) => argv.includes('--' + name);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+function closeProfileFirefox(profile) {
+  const escaped = String(profile).replace(/'/g, "''");
+  try {
+    if (process.platform === 'win32') {
+      const script = "Get-CimInstance Win32_Process -Filter \"Name='firefox.exe'\" | Where-Object { $_.CommandLine -like '*" + escaped + "*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }";
+      execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', script], { stdio: 'ignore' });
+    } else {
+      execFileSync('pkill', ['-f', String(profile)], { stdio: 'ignore' });
+    }
+  } catch { /* 没有匹配进程时忽略 */ }
+}
 
 const firefoxBin = arg('firefox') || process.env.FIREFOX
   || ['C:/Program Files/Mozilla Firefox/firefox.exe', 'C:/Program Files (x86)/Mozilla Firefox/firefox.exe', '/usr/bin/firefox', '/usr/lib/firefox/firefox', '/Applications/Firefox.app/Contents/MacOS/firefox'].find((item) => fs.existsSync(item));
@@ -80,6 +91,10 @@ async function main() {
   const prefsText = previousUserJs + '\n' + (fs.existsSync(prefsPath) ? fs.readFileSync(prefsPath, 'utf8') : '');
   if (/browser\.privatebrowsing\.autostart[^\n]*\btrue\b/.test(prefsText)) {
     throw new Error('enhance_unsupported: 永久隐私浏览（browser.privatebrowsing.autostart=true）profile 不支持 Enhanced Mode');
+  }
+  if (flag('force')) {
+    closeProfileFirefox(profile);
+    await sleep(1200);
   }
   if (previousUserJs && !fs.existsSync(userJsBackup)) fs.copyFileSync(userJsPath, userJsBackup);
   fs.writeFileSync(userJsPath, previousUserJs + [
