@@ -47,6 +47,19 @@ npm run firefox:enhance -- --xpi dist/bridge-firefox.xpi --headless --port 9345 
 - 受 Firefox 162 限制：`emulation.setLocaleOverride` / `setTimezoneOverride` / `setGeolocationOverride` 返回 invalid argument；locale/timezone/geolocation 由页面级 hook 兜底（非浏览器级；非法时区不安装），成功时从 `errors` 移除对应项；touch 仿真明确 `E_NOT_SUPPORTED`。
 - 未支持：daemon 原生托管（`browser` 命令经 Node helper 实现）、原生文件选择器（当前隐藏 input 回退，上传通过）；HTML5 拖放的 trusted 原生 drop（`--html5`/自动回退为页面库合成，非 trusted）。
 
+## AMO 提交包与零 eval 证据
+
+```sh
+# 1) 零 eval/零静态脚本构建（构建脚本会在 bundle 后扫描全部加载 JS 并写报告）
+node tools/build-firefox-extension.mjs --out dist/BridgeDeck-extension-firefox-<version>.xpi --report reports/firefox-zero-eval.json
+# 2) 生成 AMO 审核就绪包（扩展 ZIP + 源码 ZIP）
+npm run firefox:amo -- --xpi dist/BridgeDeck-extension-firefox-<version>.xpi --report reports/firefox-amo-package.json
+```
+
+- 产物：`dist/amo/bridgedeck-firefox-<version>.zip`（AMO 扩展包）与 `dist/amo/bridgedeck-firefox-<version>-source.zip`（人工审核源码包）。
+- 零 eval 证据：`reports/phase3/firefox-zero-eval.json`（`zeroEval:true`、`hits:[]`、`staticContentScripts:0`；扫描 background/offscreen bundle + page-lib + console hooks + bootstrap）。
+- **签名状态**：未签名。AMO 签名需要 AMO 开发者账号与 API 凭据（`web-ext sign` / AMO API）；当前通过 RemoteAgent 临时安装未签名 XPI，正式分发前需完成 AMO 提交审核与签名。
+
 ## 未完成项（Firefox 对齐）
 
 1. **Enhanced Mode 剩余项**：daemon 原生托管（当前 `browser enhance/status/restore-normal` 经 Node helper）；原生文件选择器（当前隐藏 input 回退）；HTML5 trusted 原生 drop；locale/timezone/geolocation 为页面级而非浏览器级仿真。
