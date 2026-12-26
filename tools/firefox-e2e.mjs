@@ -86,7 +86,9 @@ const server = http.createServer((req, res) => {
     + '<h1>Firefox Fixture</h1><label>Name <input id="name" name="name"></label>'
     + '<button id="go" onclick="document.getElementById(\'out\').textContent=\'clicked:\'+document.getElementById(\'name\').value">Go</button>'
     + '<div id="out">idle</div><button id="alert-btn" onclick="alert(\'ff-alert\')">Alert</button>'
-    + '<input id="file" type="file"><button id="pick" onclick="document.getElementById(\'file\').click()">pick</button><div id="tall" style="height:1600px">tall</div></body></html>',
+    + '<input id="file" type="file"><button id="pick" onclick="document.getElementById(\'file\').click()">pick</button>'
+    + '<table id="people"><thead><tr><th>Name</th><th>City</th></tr></thead><tbody><tr><td>Alice</td><td>Paris</td></tr><tr><td>Bob</td><td>Tokyo</td></tr></tbody></table>'
+    + '<div id="tall" style="height:1600px">tall</div></body></html>',
   );
 });
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -224,6 +226,11 @@ try {
   record('click', click.code === 0, click.out.slice(0, 120));
   const read = cli(['read', '#out', '--session', sessionId, '--json']);
   record('read', read.code === 0 && json(read)?.result?.fields?.[0]?.value === 'clicked:Alice', read.out.slice(0, 140));
+  const getHtml = cli(['get-html', '--selector', '#out', '--session', sessionId, '--json']);
+  record('get-html', getHtml.code === 0 && JSON.stringify(json(getHtml)?.result || {}).includes('clicked:Alice'), getHtml.out.slice(0, 140));
+  const extract = cli(['extract', '--selector', '#people', '--session', sessionId, '--json']);
+  const extractBody = json(extract)?.result || {};
+  record('extract', extract.code === 0 && extractBody.rowCount === 2 && extractBody.rows?.[0]?.c1 === 'Alice', extract.out.slice(0, 180));
   const syncFind = cli(['sync', '--session', sessionId, '--find', 'Firefox', '--json']);
   const syncFindResult = (json(syncFind) || {}).result || {};
   record('sync-find', syncFind.code === 0 && Array.isArray(syncFindResult.matchedLines) && syncFindResult.matchedLines.length > 0 && String(syncFindResult.observation || '').includes('Firefox'), syncFind.out.slice(0, 160));
@@ -247,6 +254,21 @@ try {
   const shotPath = path.join(tmpRoot, 'bd-ff-shot-' + stamp + '.png');
   const shot = cli(['screenshot', '--out', shotPath, '--session', sessionId, '--json']);
   record('screenshot', shot.code === 0 && fs.existsSync(shotPath) && fs.statSync(shotPath).size > 1000, shot.out.slice(0, 120));
+  const newTab = cli(['tab', 'new', url + '?bg=1', '--session', sessionId, '--json']);
+  await sleep(600);
+  const newTabId = json(newTab)?.result?.tabId;
+  const tabList = cli(['tab', 'list', '--session', sessionId, '--json']);
+  const tabResult = json(tabList)?.result || {};
+  const allTabs = Array.isArray(tabResult.tabs) ? tabResult.tabs
+    : (Array.isArray(tabResult.tabs?.tabs) ? tabResult.tabs.tabs
+      : (tabResult.windows || []).flatMap((win) => win.tabs || []));
+  const originalTabId = (allTabs.find((tab) => !String(tab.url || '').includes('?bg=1')) || {}).tabId ?? opened.body?.result?.tabId;
+  if (newTabId) cli(['tab', 'select', String(newTabId), '--session', sessionId, '--json']);
+  await sleep(300);
+  const bgShotPath = path.join(tmpRoot, 'bd-ff-bgshot-' + stamp + '.png');
+  const bgShot = cli(['screenshot', '--tab-id', String(originalTabId), '--out', bgShotPath, '--session', sessionId, '--json']);
+  record('screenshot-background', bgShot.code === 0 && fs.existsSync(bgShotPath) && fs.statSync(bgShotPath).size > 1000, bgShot.out.slice(0, 140));
+  if (newTabId) cli(['tab', 'close', String(newTabId), '--session', sessionId, '--json']);
   const fullShotPath = path.join(tmpRoot, 'bd-ff-fullshot-' + stamp + '.png');
   const fullShot = cli(['screenshot', '--full-page', '--out', fullShotPath, '--session', sessionId, '--json']);
   record('screenshot-full-page', fullShot.code === 0 && fs.existsSync(fullShotPath) && fs.statSync(fullShotPath).size > 1000 && Number(json(fullShot)?.result?.height || 0) > 1200, String(json(fullShot)?.result?.height || fullShot.out.slice(0, 100)));
