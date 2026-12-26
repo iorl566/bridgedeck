@@ -66,7 +66,7 @@ npm run firefox:amo -- --xpi dist/BridgeDeck-extension-firefox-<version>.xpi --r
 1. **Enhanced Mode 剩余项**：Node daemon 路径仍经 Node helper（Rust 单文件 daemon 已内建；Node CLI 连接单文件 daemon 已走内建）；原生文件选择器（Firefox 162 不支持 BiDi `input.setFiles`，已用隐藏 input 回退）；HTML5 trusted 原生 drop；locale/timezone/geolocation 为页面级而非浏览器级仿真。
 2. **零 eval / 零静态内容脚本**：Firefox 构建用零 eval stub 替换页面主世界 `eval`，构建时扫描 bundle 禁止 `eval`/`new Function`；Enhanced `evaluate` 走 BiDi `script.evaluate`；无静态 `content_scripts`。零 eval 源码约束已满足，**AMO 签名/正式分发仍未完成**（需 AMO 账号提交审核）。
 3. **安装与签名**：未签名临时 XPI 依赖 RemoteAgent（`navigator.webdriver=true`）；AMO/正式签名分发未完成。
-4. 网络规则（`debug.rule_add` fulfill/block/clear）已纳入标准 E2E（41/41）；长页面/后台标签截图已验证；WebSocket 帧捕获与 `<head>` 同步日志的完整边界验证仍在待办（外部 Firefox 文档未列 WebSocket 能力面）。
+4. 网络规则（`debug.rule_add` fulfill/block/clear）已纳入标准 E2E（41/41）；长页面/后台标签截图已验证；WebSocket 帧捕获在 Firefox 标准/Enhanced 未提供（CDP shim 未映射 websocket frames；外部 Firefox 文档亦未列 WebSocket 能力面）；`<head>` 同步日志与外部实现同为 early-head 边界。
 
 ## 自测
 
