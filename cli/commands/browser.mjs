@@ -94,17 +94,36 @@ export function createBrowserCommands(ctx) {
       }
       if (/privacy\.(clearOnShutdown|sanitize\.sanitizeOnShutdown)[^\n]*\btrue\b/.test(prefsText)) warnings.push('clear-on-shutdown');
     }
-    if (!fs.existsSync(helperPath)) throw new ArgError('找不到 tools/firefox-enhance.mjs（Enhanced Mode 需要 Node 助手）；请确认在完整仓库中运行。');
     const existing = readState(statePath);
     if (existing && pidAlive(existing.pid) && await tcpReachable(existing.proxyPort)) {
-      return emit('enhance', { ok: true, already: true, mode: 'enhanced', ...existing }, 'Enhanced Mode 已在运行：proxy=' + existing.proxyPort + ' helper=' + existing.pid);
+      return emit('enhance', { ok: true, already: true, mode: 'enhanced', ...existing, ...(warnings.length ? { warnings } : {}) }, 'Enhanced Mode 已在运行：proxy=' + existing.proxyPort + ' helper=' + existing.pid);
     }
     const daemonPort = Number(flags['daemon-port']) || Number(flags.port) || DEFAULT_DAEMON_PORT;
+    const xpi = flags.xpi !== undefined ? String(flags.xpi) : path.join(rootDir, 'dist', 'bridge-firefox.xpi');
+    const xpiResolved = path.resolve(String(xpi));
+    // 若运行的是内建 Enhanced 的 daemon（单文件 Rust daemon），优先走 daemon RPC（无外部 helper 进程）。
+    const rpcParams = {
+      xpi: xpiResolved,
+      biDiPort: flags['bidi-port'] !== undefined ? Number(flags['bidi-port']) : DEFAULT_BIDI_PORT,
+      proxyPort: flags['proxy-port'] !== undefined ? Number(flags['proxy-port']) : DEFAULT_PROXY_PORT,
+      daemonPort,
+      headless: flags.headless === true,
+      force: flags.force === true,
+    };
+    if (flags.profile !== undefined) rpcParams.profile = String(flags.profile);
+    if (flags.firefox !== undefined) rpcParams.firefox = String(flags.firefox);
+    try {
+      const rpc = await callRpc('browser.enhance', rpcParams, 60000);
+      if (rpc && rpc.ok === true && rpc.result && rpc.result.mode === 'enhanced') {
+        const warningText = warnings.length ? '；警告：' + warnings.join('、') : '';
+        return emit('enhance', { ...rpc.result, ...(warnings.length ? { warnings } : {}) }, 'Enhanced Mode 已就绪（daemon 内建）：proxy=' + rpc.result.proxyPort + ' daemon=' + daemonPort + warningText);
+      }
+    } catch { /* Node daemon 无该 RPC → 回退 Node helper */ }
+    if (!fs.existsSync(helperPath)) throw new ArgError('找不到 tools/firefox-enhance.mjs（Enhanced Mode 需要 Node 助手）；请确认在完整仓库中运行。');
     // 先触发 daemon 自动拉起，确保扩展启动后能连上。
     try { await callRpc('status', {}, 8000); } catch { /* daemon 拉不起时由扩展重连 */ }
     const args = [helperPath];
-    const xpi = flags.xpi !== undefined ? String(flags.xpi) : path.join(rootDir, 'dist', 'bridge-firefox.xpi');
-    args.push('--xpi', path.resolve(String(xpi)));
+    args.push('--xpi', xpiResolved);
     args.push('--port', String(flags['bidi-port'] !== undefined ? Number(flags['bidi-port']) : DEFAULT_BIDI_PORT));
     args.push('--proxy-port', String(flags['proxy-port'] !== undefined ? Number(flags['proxy-port']) : DEFAULT_PROXY_PORT));
     args.push('--daemon-port', String(daemonPort));
@@ -169,6 +188,16 @@ export function createBrowserCommands(ctx) {
   async function restoreNormal() {
     const state = readState(statePath);
     if (state) {
+      // daemon 内建会话：走 daemon RPC，避免把 daemon 进程当作 helper 杀掉。
+      try {
+        const daemonStatus = await callRpc('browser.status', {}, 3000);
+        if (daemonStatus && daemonStatus.ok === true && daemonStatus.result?.enhanced === true && daemonStatus.result?.helper === 'daemon') {
+          const restored = await callRpc('browser.restore', {}, 10000);
+          if (restored && restored.ok === true && restored.result) {
+            return emit('restore-normal', restored.result, '已恢复标准模式（daemon 内建 helper/Firefox 已停止）');
+          }
+        }
+      } catch { /* 回退本地 helper 清理 */ }
       killTree(state.pid);
       if (state.firefoxPid) killTree(state.firefoxPid);
       restoreProfile(state.profile);
