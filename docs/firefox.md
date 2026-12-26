@@ -59,7 +59,7 @@ npm run firefox:amo -- --xpi dist/BridgeDeck-extension-firefox-<version>.xpi --r
 
 - 产物：`dist/amo/bridgedeck-firefox-<version>.zip`（AMO 扩展包）与 `dist/amo/bridgedeck-firefox-<version>-source.zip`（人工审核源码包）。
 - 零 eval 证据：`reports/phase3/firefox-zero-eval.json`（`zeroEval:true`、`hits:[]`、`staticContentScripts:0`；扫描 background/offscreen bundle + page-lib + console hooks + bootstrap）。
-- **签名状态**：未签名。AMO 签名需要 AMO 开发者账号与 API 凭据；`npm run firefox:sign -- --xpi <xpi> --artifacts-dir dist/amo/signed` 会解包校验后调用 `web-ext sign`（凭据经 `AMO_JWT_ISSUER`/`AMO_JWT_SECRET` 或 `--api-key/--api-secret` 传入，不落盘）；`--dry-run` 仅校验包与解包。无凭据时明确退出 2、不发起签名。当前通过 RemoteAgent 临时安装未签名 XPI，正式分发前需完成 AMO 提交审核与签名。
+- **签名状态**：未签名。AMO 签名需要 AMO 开发者账号与 API 凭据；`npm run firefox:sign -- --xpi <xpi> --artifacts-dir dist/amo/signed` 会解包校验后调用 `web-ext sign`（凭据经 `AMO_JWT_ISSUER`/`AMO_JWT_SECRET` 或 `--api-key/--api-secret` 传入，不落盘）；`--dry-run` 仅校验包与解包；`--report <path>` 写 `bridge.firefox-amo-sign/1` 报告（`dryRun`/`credentialsPresent`/`signed`/sha/bytes）。无凭据时明确退出 2、不发起签名。当前通过 RemoteAgent 临时安装未签名 XPI，正式分发前需完成 AMO 提交审核与签名。
 
 ## 未完成项（Firefox 对齐）
 

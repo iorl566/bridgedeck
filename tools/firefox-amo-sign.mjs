@@ -22,6 +22,7 @@ const flag = (name) => argv.includes('--' + name);
 const xpi = path.resolve(ROOT, arg('xpi', path.join('dist', `BridgeDeck-extension-firefox-${pkg.version}.xpi`)));
 const artifactsDir = path.resolve(ROOT, arg('artifacts-dir', path.join('dist', 'amo', 'signed')));
 const channel = arg('channel', 'unlisted');
+const reportPath = arg('report', '');
 const dryRun = flag('dry-run');
 const apiKey = arg('api-key', process.env.AMO_JWT_ISSUER || process.env.WEB_EXT_API_KEY || '');
 const apiSecret = arg('api-secret', process.env.AMO_JWT_SECRET || process.env.WEB_EXT_API_SECRET || '');
@@ -43,15 +44,33 @@ if (!fs.existsSync(manifestPath)) {
   process.exit(1);
 }
 const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-console.log(JSON.stringify({ ok: true, xpi: path.relative(ROOT, xpi).replace(/\\/g, '/'), sha256, bytes: fs.statSync(xpi).size, version: manifest.version, geckoId: manifest.browser_specific_settings?.gecko?.id, channel }, null, 2));
+const baseReport = {
+  ok: true,
+  xpi: path.relative(ROOT, xpi).replace(/\\/g, '/'),
+  sha256,
+  bytes: fs.statSync(xpi).size,
+  version: manifest.version,
+  geckoId: manifest.browser_specific_settings?.gecko?.id,
+  channel,
+  at: new Date().toISOString(),
+};
+const writeReport = (extra) => {
+  if (!reportPath) return;
+  const target = path.resolve(ROOT, reportPath);
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.writeFileSync(target, JSON.stringify({ schema: 'bridge.firefox-amo-sign/1', ...baseReport, ...extra }, null, 2) + '\n');
+};
+console.log(JSON.stringify(baseReport, null, 2));
 
 if (dryRun) {
   console.log('dry-run：包校验完成；未请求 AMO 签名（需 AMO 凭据）。');
+  writeReport({ dryRun: true, credentialsPresent: Boolean(apiKey && apiSecret), signed: false });
   fs.rmSync(staging, { recursive: true, force: true });
   process.exit(0);
 }
 if (!apiKey || !apiSecret) {
   console.error('AMO 签名需要凭据：设置 AMO_JWT_ISSUER/AMO_JWT_SECRET（或 --api-key/--api-secret）。本次未发起签名。');
+  writeReport({ dryRun: false, credentialsPresent: false, signed: false, error: 'missing-credentials' });
   fs.rmSync(staging, { recursive: true, force: true });
   process.exit(2);
 }
@@ -61,7 +80,9 @@ const signed = spawnSync('npx', ['--yes', 'web-ext', 'sign', '--source-dir', sta
 fs.rmSync(staging, { recursive: true, force: true });
 if (signed.status !== 0) {
   console.error('AMO 签名失败：' + String(signed.stderr || signed.stdout || '').slice(-800));
+  writeReport({ dryRun: false, credentialsPresent: true, signed: false, error: String(signed.stderr || signed.stdout || '').slice(-400) });
   process.exit(signed.status || 1);
 }
 console.log('AMO 签名完成，产物目录：' + artifactsDir);
 console.log(String(signed.stdout || '').slice(-600));
+writeReport({ dryRun: false, credentialsPresent: true, signed: true, artifactsDir: path.relative(ROOT, artifactsDir).replace(/\\/g, '/'), stdout: String(signed.stdout || '').slice(-400) });
