@@ -94,6 +94,10 @@ pub fn enhance(state: &DaemonState, params: &Value) -> Result<Value, String> {
         args.push("--firefox".to_string());
         args.push(firefox.to_string());
     }
+    if let Some(profile) = params.get("profile").and_then(Value::as_str) {
+        args.push("--profile".to_string());
+        args.push(profile.to_string());
+    }
     if params.get("headless").and_then(Value::as_bool) == Some(true) {
         args.push("--headless".to_string());
     }

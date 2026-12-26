@@ -118,6 +118,9 @@ fn enhance(args: &Args) -> Result<i32, ArgError> {
     if let Some(firefox) = args.flags.text("firefox") {
         rpc_params["firefox"] = Value::String(firefox.to_string());
     }
+    if let Some(profile) = args.flags.text("profile") {
+        rpc_params["profile"] = Value::String(profile.to_string());
+    }
     if let Ok(body) = crate::rpc::call("browser.enhance", &rpc_params, 60_000) {
         if body.get("ok").and_then(Value::as_bool) == Some(true) {
             let result = body.get("result").cloned().unwrap_or(Value::Null);
@@ -146,6 +149,7 @@ fn enhance(args: &Args) -> Result<i32, ArgError> {
                 .stderr(Stdio::null());
             if args.flags.enabled("headless") { command.arg("--headless"); }
             if let Some(firefox) = args.flags.text("firefox") { command.arg("--firefox").arg(firefox); }
+            if let Some(profile) = args.flags.text("profile") { command.arg("--profile").arg(profile); }
             #[cfg(windows)]
             {
                 use std::os::windows::process::CommandExt;
@@ -196,6 +200,9 @@ fn enhance(args: &Args) -> Result<i32, ArgError> {
     }
     if let Some(esbuild) = args.flags.text("esbuild") {
         command.arg("--esbuild").arg(esbuild);
+    }
+    if let Some(profile) = args.flags.text("profile") {
+        command.arg("--profile").arg(profile);
     }
     #[cfg(windows)]
     {

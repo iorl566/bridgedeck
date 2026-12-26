@@ -72,6 +72,7 @@ export function createBrowserCommands(ctx) {
     args.push('--daemon-port', String(daemonPort));
     args.push('--state', statePath);
     if (flags.headless === true) args.push('--headless');
+    if (flags.profile !== undefined) args.push('--profile', String(flags.profile));
     if (flags.esbuild !== undefined) args.push('--esbuild', String(flags.esbuild));
     if (flags.firefox !== undefined) args.push('--firefox', String(flags.firefox));
     const child = spawn(process.execPath, args, { cwd: rootDir, env: { ...process.env }, detached: true, stdio: 'ignore', windowsHide: true });
