@@ -647,7 +647,7 @@ const PLAN_SPEC = Object.freeze({
   ],
   subs: Object.freeze({
     default: sub('default', {
-      usage: 'bridge plan [--max-tokens N] [--until-visible <selector>] [--wait-timeout-ms N] [--save-full <path>] [--fast] (--steps <json> | --steps-file <json> | --stdin | -- <动作...>)',
+      usage: 'bridge plan [--max-tokens N] [--until-visible <selector>] [--wait-timeout-ms N] [--save-full <path>] [--fast] [--full] (--steps <json> | --steps-file <json> | --stdin | -- <动作...>)',
       summary: '执行多步动作计划',
       examples: [
         'bridge plan --steps \'[{"method":"fill","params":{"selector":"#kw","value":"x"}},{"method":"click","params":{"selector":"#go"}}]\'',
@@ -666,6 +666,7 @@ const PLAN_SPEC = Object.freeze({
         'wait-timeout-ms': flag('int', { min: 1, max: 25000, desc: 'until-visible 等待上限（默认 5000）' }),
         'save-full': flag('path', { desc: '把执行后的完整观察落盘' }),
         fast: bool('跳过 plan 收尾的同步观察（略快；需要时自己再 observe）'),
+        full: bool('返回完整观察（不套用 compact 4KiB/6KiB 预览）'),
         ...OBSERVE_BUDGET_FLAGS,
         ...SESSION_FLAGS,
         ...CONTROL_FLAGS,
@@ -682,7 +683,7 @@ const PLAN_SPEC = Object.freeze({
       }],
     }),
     step: sub('step', {
-      usage: 'bridge step <method> [<ref|selector>] [--value v] [--key k] [--url u] [--max-tokens N] [--until-visible <selector>] [--save-full <path>] | bridge step --action <method> --params <json>',
+      usage: 'bridge step <method> [<ref|selector>] [--value v] [--key k] [--url u] [--max-tokens N] [--until-visible <selector>] [--save-full <path>] [--full] | bridge step --action <method> --params <json>',
       summary: '执行单个协议动作（等价 plan 的单步）',
       examples: [
         'bridge step focus --selector "#kw"',
@@ -707,6 +708,7 @@ const PLAN_SPEC = Object.freeze({
         'until-visible': text('执行后等待出现的目标 selector'),
         'wait-timeout-ms': flag('int', { min: 1, max: 25000, desc: 'until-visible 等待上限' }),
         'save-full': flag('path', { desc: '把执行后的完整观察落盘' }),
+        full: bool('返回完整观察（不套用 compact 4KiB/6KiB 预览）'),
         ...OBSERVE_BUDGET_FLAGS,
         ...SESSION_FLAGS,
         ...CONTROL_FLAGS,

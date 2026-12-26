@@ -181,8 +181,24 @@ fn plan_post_hooks(args: &Args, body: &mut Value) -> String {
             step_method,
             Some("navigate" | "open" | "back" | "forward" | "reload")
         );
-        crate::vom_diff::apply(result, session.as_deref(), &policy, false, !navigation && !step_navigation);
+        let applied = crate::vom_diff::apply(result, session.as_deref(), &policy, false, !navigation && !step_navigation);
         crate::vom_diff::add_short_aliases(result);
+        // 外部 0.7.x：step/plan 默认 compact 预览（4KiB 软限/6KiB 硬限）；--full 返回完整观察。
+        if !applied && !args.flags.enabled("full") {
+            if let Some(observation) = result.get_mut("observation") {
+                if let Some(text) = observation.get("text").and_then(Value::as_str) {
+                    let capped = crate::commands::session::compact_observation(&json!({ "text": text }));
+                    if let Some(map) = observation.as_object_mut() {
+                        if let Some(new_text) = capped.get("text").and_then(Value::as_str) {
+                            map.insert("text".to_string(), Value::String(new_text.to_string()));
+                        }
+                        if capped.get("truncated").and_then(Value::as_bool) == Some(true) {
+                            map.insert("truncated".to_string(), Value::Bool(true));
+                        }
+                    }
+                }
+            }
+        }
     }
     body.to_string()
 }

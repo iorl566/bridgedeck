@@ -588,7 +588,7 @@ fn window(args: &Args) -> Result<i32, ArgError> {
 
 /// 紧凑观察（`open --compact`）：去掉多帧别名/原始帧，文本按 4KiB 软限截断（换行优先），
 /// 最多 6KiB；`--full` 保留完整观察。用于对齐外部 0.7.x 的默认 compact 体积。
-fn compact_observation(value: &Value) -> Value {
+pub(crate) fn compact_observation(value: &Value) -> Value {
     fn cap_text(text: &str) -> (String, bool) {
         const SOFT: usize = 4096;
         const HARD: usize = 6144;

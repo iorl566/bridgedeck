@@ -1135,7 +1135,7 @@
       "subs": {
         "default": {
           "aliases": [],
-          "usage": "bridge plan [--max-tokens N] [--until-visible <selector>] [--wait-timeout-ms N] [--save-full <path>] [--fast] (--steps <json> | --steps-file <json> | --stdin | -- <动作...>)",
+          "usage": "bridge plan [--max-tokens N] [--until-visible <selector>] [--wait-timeout-ms N] [--save-full <path>] [--fast] [--full] (--steps <json> | --steps-file <json> | --stdin | -- <动作...>)",
           "offset": 1,
           "positionals": {
             "min": 0,
@@ -1176,6 +1176,10 @@
             },
             {
               "name": "fast",
+              "kind": "bool"
+            },
+            {
+              "name": "full",
               "kind": "bool"
             },
             {
@@ -1238,7 +1242,7 @@
         },
         "step": {
           "aliases": [],
-          "usage": "bridge step <method> [<ref|selector>] [--value v] [--key k] [--url u] [--max-tokens N] [--until-visible <selector>] [--save-full <path>] | bridge step --action <method> --params <json>",
+          "usage": "bridge step <method> [<ref|selector>] [--value v] [--key k] [--url u] [--max-tokens N] [--until-visible <selector>] [--save-full <path>] [--full] | bridge step --action <method> --params <json>",
           "offset": 2,
           "positionals": {
             "min": 0,
@@ -1322,6 +1326,10 @@
             {
               "name": "save-full",
               "kind": "path"
+            },
+            {
+              "name": "full",
+              "kind": "bool"
             },
             {
               "name": "max-tokens",
@@ -1580,7 +1588,7 @@
       "subs": {
         "default": {
           "aliases": [],
-          "usage": "bridge step <method> [<ref|selector>] [--value v] [--key k] [--url u] [--max-tokens N] [--until-visible <selector>] [--save-full <path>] | bridge step --action <method> --params <json>",
+          "usage": "bridge step <method> [<ref|selector>] [--value v] [--key k] [--url u] [--max-tokens N] [--until-visible <selector>] [--save-full <path>] [--full] | bridge step --action <method> --params <json>",
           "offset": 1,
           "positionals": {
             "min": 0,
@@ -1664,6 +1672,10 @@
             {
               "name": "save-full",
               "kind": "path"
+            },
+            {
+              "name": "full",
+              "kind": "bool"
             },
             {
               "name": "max-tokens",

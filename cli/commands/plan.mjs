@@ -10,6 +10,7 @@ import {
 import { normalizeTraceSteps, summarizeReplayPlan } from '../lib/trace-replay.mjs';
 import { parsePlanScript, parsePlanTokens } from '../lib/plan-shorthand.mjs';
 import { applyIncrementalVomDiff, addShortAliases } from '../lib/vom-diff.mjs';
+import { presentObservation, presentationMeta } from '../lib/observe-presentation.mjs';
 
 export function createPlanCommands(ctx) {
   const {
@@ -26,6 +27,16 @@ export function createPlanCommands(ctx) {
     emitJson,
     print,
   };
+
+  function compactObservationResult(result) {
+    const observation = result && result.observation;
+    if (!observation || typeof observation.text !== 'string') return;
+    const pres = presentObservation(observation.text, { mode: 'compact' });
+    observation.text = pres.text;
+    const meta = presentationMeta(pres);
+    observation.presentation = meta;
+    if (pres.truncated === true || (meta && meta.truncated === true)) observation.truncated = true;
+  }
 
   function waitVisibleMs(flags) {
     const rawWait = Number(flags['wait-timeout-ms']);
@@ -199,7 +210,7 @@ export function createPlanCommands(ctx) {
     }
     if (body.result && body.result.observation) {
       const assumeSameDoc = !steps.some((step) => ['navigate', 'open', 'back', 'forward', 'reload'].includes(String(step.method || '')));
-      applyIncrementalVomDiff({
+      const diffInfo = applyIncrementalVomDiff({
         homeDir: HOME_DIR,
         sessionId: flags.session || body.result.sessionId || body.result.session_id,
         result: body.result,
@@ -207,6 +218,7 @@ export function createPlanCommands(ctx) {
         assumeSameDoc,
       });
       addShortAliases(body.result);
+      if (!diffInfo.applied && flags.full !== true) compactObservationResult(body.result);
     }
     if (isJson()) return outputJsonBody(body);
     const result = body.result || {};
@@ -302,7 +314,7 @@ export function createPlanCommands(ctx) {
     if (body.result && body.result.observation) {
       const action = buildAction(flags, pos);
       const assumeSameDoc = !['navigate', 'open', 'back', 'forward', 'reload'].includes(String((action && action.method) || ''));
-      applyIncrementalVomDiff({
+      const diffInfo = applyIncrementalVomDiff({
         homeDir: HOME_DIR,
         sessionId: flags.session || body.result.sessionId || body.result.session_id,
         result: body.result,
@@ -310,6 +322,7 @@ export function createPlanCommands(ctx) {
         assumeSameDoc,
       });
       addShortAliases(body.result);
+      if (!diffInfo.applied && flags.full !== true) compactObservationResult(body.result);
     }
     if (isJson()) return outputJsonBody(body);
     const result = body.result || {};
