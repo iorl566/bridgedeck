@@ -6,18 +6,23 @@ use std::ffi::OsString;
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
-    let argv: Vec<OsString> = std::env::args_os().collect();
-    // Constant-only cold-start fast path for the bare `--version` probe: print the embedded
-    // version without entering the CLI router/help-data initialization.
-    if argv.len() == 2
-        && argv
-            .get(1)
+    // Constant-only cold-start fast path for the bare `--version` probe. Avoid allocating argv
+    // and the formatting/locking path of println!; this is the hot path measured by D1.
+    let mut raw_args = std::env::args_os();
+    let _program = raw_args.next();
+    let first = raw_args.next();
+    let second = raw_args.next();
+    if second.is_none()
+        && first
+            .as_ref()
             .and_then(|argument| argument.to_str())
             .is_some_and(|argument| matches!(argument, "--version" | "-v" | "-V"))
     {
-        println!("{}", env!("CARGO_PKG_VERSION"));
+        use std::io::Write;
+        let _ = std::io::stdout().write_all(concat!(env!("CARGO_PKG_VERSION"), "\n").as_bytes());
         return ExitCode::SUCCESS;
     }
+    let argv: Vec<OsString> = std::env::args_os().collect();
     // Version fast path before building the clap command: `--version` / `-v` / `-V` / `version`
     // (optionally with --json / --quiet) is handled by bb-cli's constant-only path.
     let version_words = ["--version", "-v", "-V", "version"];

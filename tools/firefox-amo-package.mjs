@@ -23,6 +23,12 @@ if (!fs.existsSync(xpi)) {
 }
 const sha = (file) => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const zipDir = (sourceDir, destination, extra = []) => {
+  // AMO source archives must use `/` entry separators; Windows Compress-Archive writes `\`.
+  if (process.platform === 'win32') {
+    const tar = spawnSync('tar.exe', ['-a', '-c', '-f', destination, '-C', sourceDir, '.'], { encoding: 'utf8' });
+    if (tar.status !== 0) throw new Error('压缩失败：' + (tar.stderr || tar.stdout));
+    return;
+  }
   fs.mkdirSync(path.dirname(destination), { recursive: true });
   fs.rmSync(destination, { force: true });
   const ps = spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-Command',
@@ -40,12 +46,13 @@ fs.copyFileSync(xpi, extZip);
 const sourceStaging = path.join(outDir, '.source-staging');
 fs.rmSync(sourceStaging, { recursive: true, force: true });
 fs.mkdirSync(sourceStaging, { recursive: true });
-for (const entry of ['extension', 'tools', 'package.json', 'README.md', 'docs']) {
+for (const entry of ['extension', 'tools', 'package.json', 'README.md']) {
   const from = path.join(ROOT, entry);
   if (!fs.existsSync(from)) continue;
   fs.cpSync(from, path.join(sourceStaging, entry), {
     recursive: true,
-    filter: (src) => !/[\\/](node_modules|dist|\.firefox-extension-build)[\\/]/.test(src) && !src.endsWith('.xpi'),
+    filter: (src) => !/[\\/](node_modules|dist|\.firefox-extension-build)[\\/]/.test(src)
+      && !src.endsWith('.xpi') && !src.endsWith('o200k_base.bin') && !src.endsWith('o200k_base.tiktoken'),
   });
 }
 const sourceZip = path.join(outDir, `bridgedeck-firefox-${pkg.version}-source.zip`);
