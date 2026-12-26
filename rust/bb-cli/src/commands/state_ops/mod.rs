@@ -18,6 +18,7 @@ use crate::output;
 mod batch_cli;
 mod daemon_cli;
 pub use daemon_cli::render_status_views;
+mod diagnostics;
 mod doctor;
 mod exec_cmd;
 mod install_skill;
@@ -38,6 +39,7 @@ pub fn dispatch(args: &Args) -> Option<Result<i32, ArgError>> {
         "logs" => logs(args),
         "audit" => audit(args),
         "doctor" => doctor(args),
+        "diagnostics" => diagnostics::run(args),
         "daemon" => daemon(args),
         "settings" => settings(args),
         "ledger" => ledger(args),

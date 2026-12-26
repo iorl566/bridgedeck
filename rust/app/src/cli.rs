@@ -52,6 +52,7 @@ pub fn command() -> Command {
         .subcommand(Command::new("daemon").disable_help_flag(true).arg(rest()))
         .subcommand(Command::new("debug").disable_help_flag(true).arg(rest()))
         .subcommand(Command::new("diagnose").disable_help_flag(true).arg(rest()))
+        .subcommand(Command::new("diagnostics").disable_help_flag(true).arg(rest()))
         .subcommand(Command::new("dialog").disable_help_flag(true).arg(rest()))
         .subcommand(Command::new("doctor").disable_help_flag(true).arg(rest()))
         .subcommand(Command::new("download").disable_help_flag(true).arg(rest()))

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { assertUsableOut } from '../lib/output-target.mjs';
 import { COOPERATE_SYNC_FILTER_FLAGS } from '../lib/command-specs.mjs';
 import { presentObservation, presentationMeta } from '../lib/observe-presentation.mjs';
+import { applyIncrementalVomDiff } from '../lib/vom-diff.mjs';
 
 /**
  * `--match-text` 可重复（兼容外部协议）。cli/main.mjs 的 parseArgs 只把 REPEATABLE_FLAGS
@@ -34,7 +35,7 @@ function collectMatchText(flags) {
 }
 
 export function createCooperateCommands(ctx) {
-  const { callRpc, withControl, timeoutOf, outputFailure, outputJsonBody, print, isJson, intFlag, parseDurationMs, ArgError, BridgeError, requirePos } = ctx;
+  const { callRpc, withControl, timeoutOf, outputFailure, outputJsonBody, print, isJson, intFlag, parseDurationMs, ArgError, BridgeError, requirePos, HOME_DIR } = ctx;
 
 async function cmdCooperate(flags, pos) {
     const sub = pos[1];
@@ -57,8 +58,17 @@ async function cmdCooperate(flags, pos) {
       const body = await callRpc('cooperate.sync', params, timeoutOf(flags));
       if (!body.ok) return outputFailure(body);
       const result = body.result || {};
-      // 与外部 0.7.x 对齐：sync 默认 compact（4KiB 软限 / 6KiB 硬限）；--full 展开。
-      const syncMode = flags.full === true ? 'full' : 'compact';
+      // 与外部 0.7.x 对齐：target 策略同文档默认输出 `@vom-diff 1` 增量；--full 或首次/换文档输出完整。
+      const diffInfo = flags.__syncAlias === true
+        ? applyIncrementalVomDiff({
+          homeDir: HOME_DIR,
+          sessionId: flags.session || result.sessionId || result.session_id,
+          result,
+          flags,
+        })
+        : { applied: false };
+      // 与外部 0.7.x 对齐：sync 默认 compact（4KiB 软限 / 6KiB 硬限）；--full 展开；diff 不再二次压缩。
+      const syncMode = (flags.full === true || diffInfo.applied) ? 'full' : 'compact';
       if (result.observation && typeof result.observation === 'object' && typeof result.observation.text === 'string') {
         const pres = presentObservation(result.observation.text, { mode: syncMode });
         result.observation.text = pres.text;

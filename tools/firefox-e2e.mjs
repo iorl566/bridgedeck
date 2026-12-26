@@ -258,12 +258,46 @@ try {
   record('read', read.code === 0 && json(read)?.result?.fields?.[0]?.value === 'clicked:Alice', read.out.slice(0, 140));
   const getHtml = cli(['get-html', '--selector', '#out', '--session', sessionId, '--json']);
   record('get-html', getHtml.code === 0 && JSON.stringify(json(getHtml)?.result || {}).includes('clicked:Alice'), getHtml.out.slice(0, 140));
+  const syncBase = cli(['sync', '--session', sessionId, '--json']);
+  const syncBaseResult = json(syncBase)?.result || {};
+  record('sync-diff-baseline', syncBase.code === 0 && Boolean(syncBaseResult.observation?.text)
+    && syncBaseResult.observation?.strategy !== 'incremental_diff', syncBase.out.slice(0, 140));
+  cli(['fill', '--selector', '#name', '--value', 'Bob', '--session', sessionId, '--json']);
+  cli(['click', '--selector', '#go', '--session', sessionId, '--json']);
+  await sleep(400);
+  const syncDiff = cli(['sync', '--session', sessionId, '--json']);
+  const syncDiffResult = json(syncDiff)?.result || {};
+  const syncDiffText = String(syncDiffResult.observation?.text || '');
+  record('sync-vom-diff', syncDiff.code === 0 && syncDiffResult.observation?.strategy === 'incremental_diff'
+    && syncDiffText.includes('@vom-diff 1') && syncDiffText.includes('strategy=incremental_diff')
+    && syncDiffText.includes('clicked:Bob'), syncDiff.out.slice(0, 220));
+  cli(['fill', '--selector', '#name', '--value', 'Carol', '--session', sessionId, '--json']);
+  const stepDiff = cli(['step', 'click', '--selector', '#go', '--session', sessionId, '--json']);
+  const stepDiffResult = json(stepDiff)?.result || {};
+  const stepDiffText = String(stepDiffResult.observation?.text || '');
+  record('step-vom-diff', stepDiff.code === 0 && stepDiffResult.observation?.strategy === 'incremental_diff'
+    && stepDiffText.includes('@vom-diff 1'), stepDiff.out.slice(0, 200));
+  cli(['fill', '--selector', '#name', '--value', 'Dave', '--session', sessionId, '--json']);
+  const planDiff = cli(['plan', '--steps', JSON.stringify([{ method: 'click', params: { selector: '#go' } }]), '--session', sessionId, '--json']);
+  const planDiffResult = json(planDiff)?.result || {};
+  const planDiffText = String(planDiffResult.observation?.text || '');
+  record('plan-vom-diff', planDiff.code === 0 && planDiffResult.observation?.strategy === 'incremental_diff'
+    && planDiffText.includes('@vom-diff 1') && planDiffText.includes('clicked:Dave'), planDiff.out.slice(0, 200));
   const extract = cli(['extract', '--selector', '#people', '--session', sessionId, '--json']);
   const extractBody = json(extract)?.result || {};
   record('extract', extract.code === 0 && extractBody.rowCount === 2 && extractBody.rows?.[0]?.c1 === 'Alice', extract.out.slice(0, 180));
   const syncFind = cli(['sync', '--session', sessionId, '--find', 'Firefox', '--json']);
   const syncFindResult = (json(syncFind) || {}).result || {};
   record('sync-find', syncFind.code === 0 && Array.isArray(syncFindResult.matchedLines) && syncFindResult.matchedLines.length > 0 && String(syncFindResult.observation || '').includes('Firefox'), syncFind.out.slice(0, 160));
+  const syncLines = cli(['sync', '--session', sessionId, '--start-line', '1', '--line-count', '5', '--json']);
+  const syncLinesResult = (json(syncLines) || {}).result || {};
+  const syncLinesText = JSON.stringify(syncLinesResult);
+  record('sync-start-line', syncLines.code === 0 && (syncLinesText.includes('@vom') || syncLinesText.includes('Firefox') || syncLinesText.includes('lines')), syncLines.out.slice(0, 140));
+  const diagnosticsPath = path.join(tmpRoot, 'bd-ff-diagnostics-' + stamp + '.zip');
+  const diagnostics = cli(['diagnostics', 'export', '--output', diagnosticsPath, '--json']);
+  const diagnosticsOk = diagnostics.code === 0 && fs.existsSync(diagnosticsPath) && fs.statSync(diagnosticsPath).size > 64
+    && fs.readFileSync(diagnosticsPath).subarray(0, 4).toString('latin1') === 'PK\u0003\u0004';
+  record('diagnostics-export', diagnosticsOk, diagnostics.out.slice(0, 120));
   const syncFullPath = path.join(tmpRoot, 'bd-ff-sync-full-' + stamp + '.txt');
   const syncFull = cli(['sync', '--session', sessionId, '--find', 'Firefox', '--save-full', syncFullPath, '--json']);
   record('sync-save-full', syncFull.code === 0 && fs.existsSync(syncFullPath) && fs.statSync(syncFullPath).size > 0, syncFull.out.slice(0, 120));

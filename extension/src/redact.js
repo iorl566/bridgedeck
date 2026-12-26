@@ -19,7 +19,7 @@ const SECRET_KEYS = new Set([
 const REDACTED = '[redacted]';
 
 // 密码词：作为独立段出现即视为密码字段（password_confirmation、old_pwd、passcode1…）。
-const PASSWORD_WORDS = new Set(['password', 'passwd', 'passcode', 'passphrase', 'pwd']);
+const PASSWORD_WORDS = new Set(['password', 'passwd', 'passcode', 'passphrase', 'pwd', 'privatekey']);
 // pass 的确认/校验后缀：pass_confirmation、pass_confirm、pass_check、pass_repeat…
 const PASS_CONFIRM_WORDS = new Set(['confirm', 'confirmation', 'confirmed', 'check', 'repeat', 'retype', 'verify', 'again']);
 // pass_word / pass_words / pass_phrase 与 password / passphrase 同义。
@@ -75,6 +75,9 @@ export function isPasswordFieldName(name) {
     const base = tokens[index];
     if (PASSWORD_WORDS.has(base)) return true;
     const next = tokens[index + 1] || '';
+    // 外部 main Unreleased 对齐：private_key / sshPrivateKey / privateKey 等私钥字段脱敏；
+    // public_key / passport / private_message 不在此规则内。
+    if (base === 'private' && next === 'key') return true;
     if (PASS_WORD_PARTS.has(base)) {
       // pass_word / pass_word1 / pass_word_confirmation；pass_word_x 保留。
       if (tokens[index - 1] === 'pass') {

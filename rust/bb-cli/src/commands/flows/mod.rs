@@ -148,6 +148,42 @@ fn plan_post_hooks(args: &Args, body: &mut Value) -> String {
             }
         }
     }
+    // 外部 0.7.x：target 策略下 step/plan 的 post 回执输出增量 VOM diff，并暴露 obs/ctx 短别名。
+    if let Some(result) = body.get_mut("result") {
+        let navigation = result
+            .get("steps")
+            .and_then(Value::as_array)
+            .is_some_and(|steps| {
+                steps.iter().any(|step| {
+                    matches!(
+                        step.get("method").and_then(Value::as_str),
+                        Some("navigate" | "open" | "back" | "forward" | "reload")
+                    )
+                })
+            })
+            || result
+                .pointer("/action/method")
+                .and_then(Value::as_str)
+                .is_some_and(|method| matches!(method, "navigate" | "open" | "back" | "forward" | "reload"));
+        let policy = result
+            .get("control_policy")
+            .and_then(Value::as_str)
+            .map(str::to_string)
+            .or_else(|| args.flags.text("policy").map(str::to_string))
+            .unwrap_or_else(|| "target".to_string());
+        let session = args.flags.text("session").map(str::to_string);
+        let step_method = args
+            .flags
+            .text("action")
+            .or_else(|| args.flags.text("method"))
+            .or_else(|| args.command_args().first().map(String::as_str));
+        let step_navigation = matches!(
+            step_method,
+            Some("navigate" | "open" | "back" | "forward" | "reload")
+        );
+        crate::vom_diff::apply(result, session.as_deref(), &policy, false, !navigation && !step_navigation);
+        crate::vom_diff::add_short_aliases(result);
+    }
     body.to_string()
 }
 

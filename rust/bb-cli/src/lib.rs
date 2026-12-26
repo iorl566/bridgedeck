@@ -68,6 +68,7 @@ pub mod rpc;
 pub mod sha256;
 pub mod status;
 pub mod target;
+pub mod vom_diff;
 pub mod win_spawn;
 
 /// crate 名（阶段 0 起供骨架自检/日志使用）。

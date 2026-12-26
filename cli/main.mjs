@@ -885,6 +885,7 @@ const __cmdDoctorCtx = {
   print,
 };
 const cmdDoctor = lazyProxy(() => import('./commands/doctor.mjs').then((mod) => mod.createDoctorCommand(__cmdDoctorCtx)));
+const cmdDiagnostics = lazyProxy(() => import('./commands/diagnostics.mjs').then((mod) => mod.createDiagnosticsCommand(__cmdDoctorCtx)));
 
 
 
@@ -1417,7 +1418,7 @@ const __readDragCommandsCtx = {
 const readDragCommands = lazyProxy(() => import('./commands/read-drag.mjs').then((mod) => mod.createReadDragCommands(__readDragCommandsCtx)));
 
 const __planCommandsCtx = {
-  callRpc, withSession, timeoutOf, withControl, outputFailure, outputJsonBody, print, emitJson, isJson: () => jsonMode, renderTable, writeFileAtomic, resolveTarget, BridgeError, ArgError, intFlag, formatTime,
+  callRpc, withSession, timeoutOf, withControl, outputFailure, outputJsonBody, print, emitJson, isJson: () => jsonMode, renderTable, writeFileAtomic, resolveTarget, BridgeError, ArgError, intFlag, formatTime, HOME_DIR,
   spec: COMMAND_SPECS.plan,
 };
 let __planCommands = null;
@@ -1441,7 +1442,7 @@ const planCommands = {
 };
 
 const __cooperateCommandsCtx = {
-  callRpc, withControl, timeoutOf, outputFailure, outputJsonBody, print, isJson: () => jsonMode, intFlag, parseDurationMs, ArgError, BridgeError, requirePos,
+  callRpc, withControl, timeoutOf, outputFailure, outputJsonBody, print, isJson: () => jsonMode, intFlag, parseDurationMs, ArgError, BridgeError, requirePos, HOME_DIR,
 };
 const cooperateCommands = lazyProxy(() => import('./commands/cooperate.mjs').then((mod) => mod.createCooperateCommands(__cooperateCommandsCtx)));
 
@@ -2090,6 +2091,8 @@ async function runCommand(flags, pos) {
       return statusCommands.cmdBrowsers(flags);
     case 'doctor':
       return cmdDoctor(flags);
+    case 'diagnostics':
+      return cmdDiagnostics(flags, pos);
     case 'settings':
       return settingsCommand({
         callRpc, timeoutOf, outputFailure, outputJsonBody, print, isJson: () => jsonMode, BridgeError, ArgError, parseOnOff,
@@ -2275,6 +2278,8 @@ async function main(argv) {
       || flags['context-lines'] !== undefined || flags['save-full'] !== undefined || flags.full === true) {
       return runCommand(flags, ['observe', ...pos.slice(1)]);
     }
+    // 仅顶层 `bridge sync` 应用 外部 0.7.x 的默认增量 VOM diff；显式 `cooperate sync` 保持完整观察兼容旧调用。
+    flags.__syncAlias = true;
     return runCommand(flags, ['cooperate', 'sync', ...pos.slice(1)]);
   }
   if (pos[0] === 'close') return schemaLedgerCommands.cmdCloseAlias(flags, pos);

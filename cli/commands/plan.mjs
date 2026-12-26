@@ -9,12 +9,13 @@ import {
 } from '../lib/action-plan.mjs';
 import { normalizeTraceSteps, summarizeReplayPlan } from '../lib/trace-replay.mjs';
 import { parsePlanScript, parsePlanTokens } from '../lib/plan-shorthand.mjs';
+import { applyIncrementalVomDiff, addShortAliases } from '../lib/vom-diff.mjs';
 
 export function createPlanCommands(ctx) {
   const {
     callRpc, withSession, timeoutOf, withControl, outputFailure, outputJsonBody, print, emitJson,
     isJson, renderTable, writeFileAtomic, resolveTarget, BridgeError, ArgError: InjectedArgError,
-    intFlag, formatTime, spec,
+    intFlag, formatTime, spec, HOME_DIR,
   } = ctx;
   const argError = InjectedArgError || ArgError;
   const io = {
@@ -196,6 +197,17 @@ export function createPlanCommands(ctx) {
         body.result.saveError = { code: 'E_OBSERVE_FAILED', message: 'plan 后的同步观察不可用' };
       }
     }
+    if (body.result && body.result.observation) {
+      const assumeSameDoc = !steps.some((step) => ['navigate', 'open', 'back', 'forward', 'reload'].includes(String(step.method || '')));
+      applyIncrementalVomDiff({
+        homeDir: HOME_DIR,
+        sessionId: flags.session || body.result.sessionId || body.result.session_id,
+        result: body.result,
+        flags,
+        assumeSameDoc,
+      });
+      addShortAliases(body.result);
+    }
     if (isJson()) return outputJsonBody(body);
     const result = body.result || {};
     const rows = (result.steps || []).map((step) => [
@@ -286,6 +298,18 @@ export function createPlanCommands(ctx) {
       const file = path.resolve(process.cwd(), String(flags['save-full']));
       writeFileAtomic(file, String(body.result.observation.text || ''), 0o600);
       body.result.savedTo = file;
+    }
+    if (body.result && body.result.observation) {
+      const action = buildAction(flags, pos);
+      const assumeSameDoc = !['navigate', 'open', 'back', 'forward', 'reload'].includes(String((action && action.method) || ''));
+      applyIncrementalVomDiff({
+        homeDir: HOME_DIR,
+        sessionId: flags.session || body.result.sessionId || body.result.session_id,
+        result: body.result,
+        flags,
+        assumeSameDoc,
+      });
+      addShortAliases(body.result);
     }
     if (isJson()) return outputJsonBody(body);
     const result = body.result || {};
