@@ -75,14 +75,100 @@ if (!apiKey || !apiSecret) {
   process.exit(2);
 }
 fs.mkdirSync(artifactsDir, { recursive: true });
-// web-ext sign 需要解包目录；凭据通过命令行传给 web-ext（不落盘）。
-const signed = spawnSync('npx', ['--yes', 'web-ext', 'sign', '--source-dir', staging, '--artifacts-dir', artifactsDir, '--channel', channel, '--api-key', apiKey, '--api-secret', apiSecret], { encoding: 'utf8', cwd: ROOT, env: { ...process.env } });
-fs.rmSync(staging, { recursive: true, force: true });
-if (signed.status !== 0) {
-  console.error('AMO 签名失败：' + String(signed.stderr || signed.stdout || '').slice(-800));
-  writeReport({ dryRun: false, credentialsPresent: true, signed: false, error: String(signed.stderr || signed.stdout || '').slice(-400) });
-  process.exit(signed.status || 1);
+// 直接调用 AMO API v5（不依赖 npm/web-ext；本环境无 npx）。
+const b64u = (value) => Buffer.from(value).toString('base64url');
+const issuedAt = Math.floor(Date.now() / 1000);
+const jwt = [
+  b64u(JSON.stringify({ alg: 'HS256', typ: 'JWT' })),
+  b64u(JSON.stringify({ iss: apiKey, jti: crypto.randomUUID(), iat: issuedAt, exp: issuedAt + 300 })),
+].join('.');
+const jwtToken = jwt + '.' + crypto.createHmac('sha256', apiSecret).update(jwt).digest('base64url');
+const authHeaders = () => ({ Authorization: 'JWT ' + jwtToken, Accept: 'application/json', 'User-Agent': 'BridgeDeck-AMO-Sign/1' });
+const apiBase = 'https://addons.mozilla.org/api/v5/addons/';
+async function api(pathname, { method = 'GET', body, form, timeoutMs = 120000 } = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(apiBase + pathname, {
+      method,
+      headers: form ? authHeaders() : { ...authHeaders(), 'Content-Type': 'application/json' },
+      body: form || (body ? JSON.stringify(body) : undefined),
+      signal: controller.signal,
+    });
+    const text = await response.text();
+    let data = null;
+    try { data = JSON.parse(text); } catch { /* ignore */ }
+    if (!response.ok) {
+      throw new Error('AMO API ' + method + ' ' + pathname + ' -> ' + response.status + ' ' + String(text || '').slice(0, 500));
+    }
+    return data;
+  } finally {
+    clearTimeout(timer);
+  }
 }
-console.log('AMO 签名完成，产物目录：' + artifactsDir);
-console.log(String(signed.stdout || '').slice(-600));
-writeReport({ dryRun: false, credentialsPresent: true, signed: true, artifactsDir: path.relative(ROOT, artifactsDir).replace(/\\/g, '/'), stdout: String(signed.stdout || '').slice(-400) });
+try {
+  // 1) 上传（unlisted/listed）并轮询验证。
+  const form = new FormData();
+  form.set('channel', channel);
+  form.set('upload', new File([fs.readFileSync(xpi)], path.basename(xpi)));
+  const uploaded = await api('upload/', { method: 'POST', form, timeoutMs: 300000 });
+  const uuid = uploaded && uploaded.uuid;
+  if (!uuid) throw new Error('upload 未返回 uuid：' + JSON.stringify(uploaded || {}).slice(0, 300));
+  let uploadDetail = null;
+  const validationDeadline = Date.now() + 300000;
+  while (Date.now() < validationDeadline) {
+    uploadDetail = await api('upload/' + encodeURIComponent(uuid) + '/');
+    if (uploadDetail && uploadDetail.processed) break;
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+  }
+  if (!uploadDetail || !uploadDetail.processed) throw new Error('AMO 验证超时（uuid=' + uuid + '）');
+  if (uploadDetail.valid !== true) {
+    throw new Error('AMO 验证失败：' + JSON.stringify(uploadDetail.validation || {}).slice(0, 1500));
+  }
+  // 2) 创建附加组件（第一版）并等待签名文件可下载。
+  const created = await api('addon/', { method: 'POST', body: { version: { upload: uuid } }, timeoutMs: 180000 });
+  const addonId = created && (created.guid || created.id);
+  const versionId = created && created.version && created.version.id;
+  if (!addonId || !versionId) throw new Error('创建附加组件未返回 id：' + JSON.stringify(created || {}).slice(0, 400));
+  let versionDetail = null;
+  const signingDeadline = Date.now() + 300000;
+  while (Date.now() < signingDeadline) {
+    versionDetail = await api('addon/' + encodeURIComponent(addonId) + '/versions/' + encodeURIComponent(versionId) + '/');
+    const file = versionDetail && versionDetail.file;
+    if (file && file.url && ['public', 'unreviewed'].includes(file.status)) break;
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+  }
+  if (!versionDetail || !versionDetail.file || !versionDetail.file.url) {
+    throw new Error('签名文件未就绪：' + JSON.stringify((versionDetail && versionDetail.file) || {}).slice(0, 400));
+  }
+  // 3) 下载签名 XPI。
+  const fileUrl = versionDetail.file.url;
+  const fileResponse = await fetch(fileUrl, { headers: authHeaders() });
+  if (!fileResponse.ok) throw new Error('下载签名 XPI 失败：' + fileResponse.status);
+  const buffer = Buffer.from(await fileResponse.arrayBuffer());
+  const fileName = path.basename(new URL(fileUrl).pathname) || ('signed-' + pkg.version + '.xpi');
+  const signedPath = path.join(artifactsDir, fileName);
+  fs.writeFileSync(signedPath, buffer);
+  const signedSha = crypto.createHash('sha256').update(buffer).digest('hex');
+  console.log('AMO 签名完成：' + signedPath);
+  console.log(JSON.stringify({ addonId, versionId, fileStatus: versionDetail.file.status, bytes: buffer.length, sha256: signedSha }));
+  writeReport({
+    dryRun: false,
+    credentialsPresent: true,
+    signed: true,
+    addonId,
+    versionId,
+    fileStatus: versionDetail.file.status,
+    artifact: path.relative(ROOT, signedPath).replace(/\\/g, '/'),
+    artifactBytes: buffer.length,
+    artifactSha256: signedSha,
+  });
+  fs.rmSync(staging, { recursive: true, force: true });
+  process.exit(0);
+} catch (error) {
+  const message = String((error && error.message) || error);
+  console.error('AMO 签名失败：' + message);
+  writeReport({ dryRun: false, credentialsPresent: true, signed: false, error: message.slice(0, 900) });
+  try { fs.rmSync(staging, { recursive: true, force: true }); } catch { /* ignore */ }
+  process.exit(1);
+}
