@@ -65,7 +65,7 @@ npm run firefox:amo -- --xpi dist/BridgeDeck-extension-firefox-<version>.xpi --r
   - 报告：`reports/phase3/firefox-amo-sign.json`（`signed:true`、`fileStatus:"public"`、`reviewed`、`addonId`、`versionId`、`artifact`、sha/bytes）。
   - 脚本：`npm run firefox:sign -- --xpi <xpi> --artifacts-dir dist/amo/signed` 直接调用 AMO API v5（不依赖 npm/web-ext/npx）；`--upload-uuid` 或 `--addon-id`+`--version-id` 可续跑；慢链路下上传优先 IPv4/curl -4（`NODE_OPTIONS`/内置 DNS 顺序）；`--dry-run` 仅校验包与解包；无凭据退出 2。
   - AMO 侧为 **unlisted**，不在 AMO 公开上架；当前通过 RemoteAgent 临时安装已签名 XPI 仅用于测试；0.5.6 仍冻结未发布。
-  - **0.5.6 listed 已提交审核**：version `6930612`、file `5474616`、channel `listed`、`fileStatus:"unreviewed"`、add-on status `nominated`、license `MIT`、category `web-development`；source ZIP 上传多次 503/连接重置待重试；报告 `reports/phase3/firefox-amo-listed-056.json`。审核需 AMO 人工，通过后记录 listed 签名 XPI。
+  - **0.5.6 listed 已提交审核**：version `6930612`、file `5474616`、channel `listed`、`fileStatus:"unreviewed"`、add-on status `nominated`、license `MIT`、category `web-development`；source ZIP 已上传（`downloads/source/6930612`，2,792,909 B，无 `\` 条目）；报告 `reports/phase3/firefox-amo-listed-056.json`。审核需 AMO 人工，通过后记录 listed 签名 XPI。
 
 ## 未完成项（Firefox 对齐）
 
