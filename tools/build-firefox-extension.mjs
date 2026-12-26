@@ -10,15 +10,98 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+
+// 自写确定性 ZIP 写入器：AMO 要求归档条目使用 '/' 分隔（Windows Compress-Archive 会写入 '\'，
+// 导致 AMO 验证报 "Invalid file name in archive: content\bootstrap.js"）。
+const CRC_TABLE = new Int32Array(256).map((_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k += 1) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+  return c;
+});
+function crc32(buffer) {
+  let c = 0xffffffff;
+  for (let i = 0; i < buffer.length; i += 1) c = CRC_TABLE[(c ^ buffer[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+function writeZip(dir, outFile) {
+  const files = [];
+  const walk = (current, prefix) => {
+    for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+      const full = path.join(current, entry.name);
+      const rel = prefix ? prefix + '/' + entry.name : entry.name;
+      if (entry.isDirectory()) walk(full, rel);
+      else if (entry.isFile()) files.push({ full, rel });
+    }
+  };
+  walk(dir, '');
+  files.sort((a, b) => a.rel.localeCompare(b.rel));
+  const now = new Date();
+  const time = ((now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1)) & 0xffff;
+  const day = (((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate()) & 0xffff;
+  const chunks = [];
+  const central = [];
+  let offset = 0;
+  for (const file of files) {
+    const name = Buffer.from(file.rel.replace(/\\/g, '/'), 'utf8');
+    const data = fs.readFileSync(file.full);
+    const crc = crc32(data);
+    const compressed = zlib.deflateRawSync(data, { level: 9 });
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt16LE(0x0800, 6);
+    local.writeUInt16LE(8, 8);
+    local.writeUInt16LE(time, 10);
+    local.writeUInt16LE(day, 12);
+    local.writeUInt32LE(crc, 14);
+    local.writeUInt32LE(compressed.length, 18);
+    local.writeUInt32LE(data.length, 22);
+    local.writeUInt16LE(name.length, 26);
+    local.writeUInt16LE(0, 28);
+    chunks.push(local, name, compressed);
+    const cen = Buffer.alloc(46);
+    cen.writeUInt32LE(0x02014b50, 0);
+    cen.writeUInt16LE(0x0014, 4);
+    cen.writeUInt16LE(20, 6);
+    cen.writeUInt16LE(0x0800, 8);
+    cen.writeUInt16LE(8, 10);
+    cen.writeUInt16LE(time, 12);
+    cen.writeUInt16LE(day, 14);
+    cen.writeUInt32LE(crc, 16);
+    cen.writeUInt32LE(compressed.length, 20);
+    cen.writeUInt32LE(data.length, 24);
+    cen.writeUInt16LE(name.length, 28);
+    cen.writeUInt16LE(0, 30);
+    cen.writeUInt16LE(0, 32);
+    cen.writeUInt16LE(0, 34);
+    cen.writeUInt16LE(0, 36);
+    cen.writeUInt32LE(0, 38);
+    cen.writeUInt32LE(offset, 42);
+    central.push(cen, name);
+    offset += 30 + name.length + compressed.length;
+  }
+  const centralBuf = Buffer.concat(central);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(0, 4);
+  eocd.writeUInt16LE(0, 6);
+  eocd.writeUInt16LE(files.length, 8);
+  eocd.writeUInt16LE(files.length, 10);
+  eocd.writeUInt32LE(centralBuf.length, 12);
+  eocd.writeUInt32LE(offset, 16);
+  eocd.writeUInt16LE(0, 20);
+  fs.writeFileSync(outFile, Buffer.concat([...chunks, centralBuf, eocd]));
+}
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const EXT = path.join(ROOT, 'extension');
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
 
 function parseArgs(argv) {
-  const out = { out: null, port: null, bidiPort: null, esbuild: null, dryRun: false, force: false };
+  const out = { out: null, port: null, bidiPort: null, esbuild: null, dryRun: false, force: false, amo: false };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--out') out.out = argv[++i];
@@ -27,6 +110,7 @@ else if (arg === '--bidi-port') out.bidiPort = Number(argv[++i]);
     else if (arg === '--esbuild') out.esbuild = argv[++i];
     else if (arg === '--dry-run') out.dryRun = true;
     else if (arg === '--force') out.force = true;
+    else if (arg === '--amo') out.amo = true;
     else if (arg === '--report') out.report = argv[++i];
     else throw new Error('未知参数：' + arg);
   }
@@ -72,11 +156,16 @@ for (const entry of fs.readdirSync(EXT)) {
   if (entry === 'node_modules' || entry === '.git') continue;
   fs.cpSync(path.join(EXT, entry), path.join(staging, entry), { recursive: true });
 }
+// 临时安装（非 AMO）不保留 _locales：manifest 删除 default_locale 后，_locales 存在会被
+// Firefox/AMO 判为无效（AMO 报 default_locale missing；Firefox 报 Extension is invalid）。
+if (!options.amo) fs.rmSync(path.join(staging, '_locales'), { recursive: true, force: true });
 
 // manifest：Firefox 适配
 const manifestPath = path.join(staging, 'manifest.json');
 const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-delete manifest.default_locale;
+// 临时安装（RemoteAgent）对 default_locale 有限制，E2E 构建删除；
+// AMO 提交要求保留 default_locale（与 _locales 配套），且需 data_collection_permissions。
+if (!options.amo) delete manifest.default_locale;
 manifest.name = 'BridgeDeck';
 manifest.description = 'BridgeDeck Firefox build';
 manifest.permissions = (manifest.permissions || []).filter(
@@ -87,7 +176,11 @@ for (const extra of ['webRequest', 'webRequestBlocking', 'webRequestFilterRespon
 }
 manifest.background = { scripts: ['background-bundle.js'], type: 'module' };
 manifest.browser_specific_settings = {
-  gecko: { id: 'bridge@bridgedeck.local', strict_min_version: '153.0' },
+  gecko: {
+    id: 'bridge@bridgedeck.local',
+    strict_min_version: '153.0',
+    ...(options.amo ? { data_collection_permissions: { required: ['none'] } } : {}),
+  },
 };
 manifest.content_security_policy = { extension_pages: "script-src 'self'" };
 // 零静态内容脚本：Firefox 构建不声明 content_scripts，页面脚本全部按需经 scripting 注入。
@@ -234,35 +327,18 @@ if (zeroEvalScan.hits.length) {
   throw new Error('Firefox 零 eval 检查失败：' + JSON.stringify(zeroEvalScan.hits.slice(0, 5)));
 }
 
-// 压缩为 XPI（zip 容器）
+// 压缩为 XPI（zip 容器）：条目统一 '/' 分隔，AMO 验证要求。
 fs.mkdirSync(path.dirname(out), { recursive: true });
-// Compress-Archive 只接受 .zip 扩展名；先压成 zip，再改名为 .xpi。
-const archivePath = out.toLowerCase().endsWith('.xpi') ? out.replace(/\.xpi$/i, '.zip') : out;
-fs.rmSync(archivePath, { force: true });
-const psPath = (value) => String(value).replace(/'/g, "''");
-const compressed = spawnSync(
-  'powershell',
-  [
-    '-NoProfile',
-    '-NonInteractive',
-    '-Command',
-    `Compress-Archive -Path '${psPath(path.join(staging, '*'))}' -DestinationPath '${psPath(archivePath)}' -Force`,
-  ],
-  { encoding: 'utf8' },
-);
-if (compressed.status !== 0) {
-  // 非 Windows 环境回退到 zip
-  const zipped = spawnSync('zip', ['-qr', archivePath, '.'], { cwd: staging, encoding: 'utf8' });
-  if (zipped.status !== 0) throw new Error('压缩 XPI 失败：' + (compressed.stderr || compressed.stdout || zipped.stderr));
-}
-if (archivePath !== out) {
-  fs.rmSync(out, { force: true });
-  fs.renameSync(archivePath, out);
-}
+fs.rmSync(out, { force: true });
+writeZip(staging, out);
 
 const listed = spawnSync('tar', ['-tf', out], { encoding: 'utf8' });
 if (listed.status !== 0) throw new Error('无法读取 XPI 列表：' + (listed.stderr || listed.stdout));
 const entries = new Set(String(listed.stdout).split(/\r?\n/).filter(Boolean));
+const backslashEntries = [...entries].filter((entry) => entry.includes('\\'));
+if (backslashEntries.length) {
+  throw new Error('XPI 条目含反斜杠（AMO 会拒绝）：' + backslashEntries.slice(0, 5).join(', '));
+}
 for (const required of ['manifest.json', 'background-bundle.js', 'page-lib.js', 'bootstrap.js', 'offscreen-bundle.js']) {
   if (!entries.has(required)) throw new Error('XPI 缺少文件：' + required);
 }

@@ -51,15 +51,16 @@ npm run firefox:enhance -- --xpi dist/bridge-firefox.xpi --headless --port 9345 
 ## AMO 提交包与零 eval 证据
 
 ```sh
-# 1) 零 eval/零静态脚本构建（构建脚本会在 bundle 后扫描全部加载 JS 并写报告）
-node tools/build-firefox-extension.mjs --out dist/BridgeDeck-extension-firefox-<version>.xpi --report reports/firefox-zero-eval.json
+# 1) 零 eval/零静态脚本构建；AMO 提交包需加 --amo（保留 default_locale/_locales 与 data_collection_permissions）
+node tools/build-firefox-extension.mjs --out dist/BridgeDeck-extension-firefox-<version>.xpi --amo --report reports/firefox-zero-eval.json
 # 2) 生成 AMO 审核就绪包（扩展 ZIP + 源码 ZIP）
 npm run firefox:amo -- --xpi dist/BridgeDeck-extension-firefox-<version>.xpi --report reports/firefox-amo-package.json
 ```
 
 - 产物：`dist/amo/bridgedeck-firefox-<version>.zip`（AMO 扩展包）与 `dist/amo/bridgedeck-firefox-<version>-source.zip`（人工审核源码包）。
+- AMO 构建差异：`--amo` 保留 `default_locale:"en"` 与 `_locales/`，并写入 `browser_specific_settings.gecko.data_collection_permissions={required:["none"]}`；临时安装/E2E 构建删除 `_locales`（否则 Firefox 会以 `Extension is invalid` 拒绝）。XPI 由内置确定性 ZIP 写入器生成，条目统一 `/` 分隔（Windows Compress-Archive 的 `\` 会被 AMO 拒绝：`Invalid file name in archive: content\bootstrap.js`）。
 - 零 eval 证据：`reports/phase3/firefox-zero-eval.json`（`zeroEval:true`、`hits:[]`、`staticContentScripts:0`；扫描 background/offscreen bundle + page-lib + console hooks + bootstrap）。
-- **签名状态**：未签名。AMO 签名需要 AMO 开发者账号与 API 凭据；`npm run firefox:sign -- --xpi <xpi> --artifacts-dir dist/amo/signed` 会解包校验后调用 `web-ext sign`（凭据经 `AMO_JWT_ISSUER`/`AMO_JWT_SECRET` 或 `--api-key/--api-secret` 传入，不落盘）；`--dry-run` 仅校验包与解包；`--report <path>` 写 `bridge.firefox-amo-sign/1` 报告（`dryRun`/`credentialsPresent`/`signed`/sha/bytes）。无凭据时明确退出 2、不发起签名。当前通过 RemoteAgent 临时安装未签名 XPI，正式分发前需完成 AMO 提交审核与签名。
+- **签名状态**：未签名。AMO 签名需要 AMO 开发者账号与 API 凭据；`npm run firefox:sign -- --xpi <xpi> --artifacts-dir dist/amo/signed` 会解包校验后调用 `web-ext sign`（凭据经 `AMO_JWT_ISSUER`/`AMO_JWT_SECRET` 或 `--api-key/--api-secret` 传入，不落盘）；`--dry-run` 仅校验包与解包；`--report <path>` 写 `bridge.firefox-amo-sign/1` 报告（`dryRun`/`credentialsPresent`/`signed`/sha/bytes）。无凭据时明确退出 2、不发起签名。当前通过 RemoteAgent 临时安装未签名 XPI，正式分发前需完成 AMO 提交审核与签名。2026-12-26 已实际走 AMO 提交流程：账号完成 2FA、接受分发协议、修复 `_locales`/`default_locale` 与 ZIP 条目分隔；AMO 上传接口在多次重试中返回 503/连接重置（`空的响应；状态 503/0`），且 API 密钥页需邮箱确认链接（确认邮件已发送到账号邮箱），因此**尚未获得 AMO 签名产物**；待上传接口恢复或完成邮箱确认后继续。
 
 ## 未完成项（Firefox 对齐）
 
