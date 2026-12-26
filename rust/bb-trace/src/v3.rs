@@ -516,6 +516,7 @@ pub fn build_trace_v3(recording: &JsValue, options: &BuildOptions) -> JsValue {
     let mut current = initial_id;
     let mut steps: Vec<JsValue> = Vec::new();
     let mut step_ids: Vec<(i64, Vec<i64>)> = Vec::new();
+    let mut action_times: Vec<(f64, i64)> = Vec::new();
     let mut step_id: i64 = 0;
     for event in &events {
         let Some(op) = op_for(event.get("kind")) else {
@@ -660,6 +661,10 @@ pub fn build_trace_v3(recording: &JsValue, options: &BuildOptions) -> JsValue {
         }
         step_ids.push((step_id, deduped));
         steps.push(step);
+        let action_ts = js_number(event.get("ts").unwrap_or(&JsValue::Undefined));
+        if action_ts.is_finite() {
+            action_times.push((action_ts, step_id));
+        }
     }
 
     if let Some(final_observation) = recording
@@ -733,6 +738,67 @@ pub fn build_trace_v3(recording: &JsValue, options: &BuildOptions) -> JsValue {
         Some(value) => iso(Some(value)),
         None => iso(Some(&JsValue::Number(now_ms()))),
     };
+    // 录制网络采集（--capture-network）：按 500ms 窗口把请求关联到最近的前序动作步骤。
+    let mut requests: Option<Vec<JsValue>> = None;
+    let mut requests_dropped: i64 = 0;
+    if let Some(items) = recording.get("requests").and_then(JsValue::as_array) {
+        let mapped: Vec<JsValue> = items
+            .iter()
+            .map(|request| {
+                let started_at = js_number(
+                    request
+                        .get("startedAt")
+                        .or_else(|| request.get("started_at"))
+                        .unwrap_or(&JsValue::Undefined),
+                );
+                let mut step_match: Option<i64> = None;
+                let mut best = f64::NEG_INFINITY;
+                if started_at.is_finite() {
+                    for (action_ts, id) in &action_times {
+                        if *action_ts <= started_at
+                            && started_at - *action_ts <= 500.0
+                            && *action_ts > best
+                        {
+                            best = *action_ts;
+                            step_match = Some(*id);
+                        }
+                    }
+                }
+                let method: String = match request.get("method") {
+                    Some(value) => js_string(value).chars().take(32).collect(),
+                    None => String::new(),
+                };
+                let url = match request.get("url") {
+                    Some(value) => js_string(value),
+                    None => String::new(),
+                };
+                let status_raw = js_number(request.get("status").unwrap_or(&JsValue::Undefined));
+                let status = if status_raw.is_finite() && status_raw.fract() == 0.0 {
+                    JsValue::Number(status_raw)
+                } else {
+                    JsValue::Null
+                };
+                JsValue::object([
+                    (
+                        "step_id",
+                        step_match
+                            .map(|id| JsValue::Number(id as f64))
+                            .unwrap_or(JsValue::Null),
+                    ),
+                    ("method", JsValue::String(method)),
+                    ("url", JsValue::String(url)),
+                    ("status", status),
+                ])
+            })
+            .collect();
+        requests_dropped = js_number(
+            recording
+                .get("requestsDropped")
+                .or_else(|| recording.get("requests_dropped"))
+                .unwrap_or(&JsValue::Undefined),
+        ) as i64;
+        requests = Some(mapped);
+    }
     let mut trace = JsValue::object([
         ("version", JsValue::Number(TRACE_VERSION)),
         (
@@ -776,6 +842,12 @@ pub fn build_trace_v3(recording: &JsValue, options: &BuildOptions) -> JsValue {
         trace.insert("frames", frames_js.clone());
     }
     trace.insert("causalChains", build_causal_chains(&step_ids));
+    if let Some(requests) = requests {
+        trace.insert("requests", JsValue::Array(requests));
+    }
+    if requests_dropped > 0 {
+        trace.insert("requests_dropped", JsValue::Number(requests_dropped as f64));
+    }
 
     // CDP traceEvents: attach the span depth view.
     let trace_events: Option<Vec<JsValue>> = recording
@@ -1159,5 +1231,38 @@ mod tests {
             list[0].get("reason").and_then(JsValue::as_str),
             Some("no-explicit-causality")
         );
+    }
+
+    #[test]
+    fn requests_map_to_preceding_action_within_window() {
+        let recording = JsValue::from_json(&serde_json::json!({
+            "id": "r-net",
+            "url": "https://example.test/",
+            "startedAt": 1_700_000_000_000i64,
+            "endedAt": 1_700_000_005_000i64,
+            "events": [
+                {"kind": "click", "seq": 1, "ts": 1_700_000_001_000i64, "tag": "button", "text": "Go"},
+                {"kind": "click", "seq": 2, "ts": 1_700_000_003_000i64, "tag": "button", "text": "Save"}
+            ],
+            "requests": [
+                {"method": "GET", "url": "https://example.test/api?token=[redacted]", "status": 200, "startedAt": 1_700_000_001_200i64},
+                {"method": "POST", "url": "https://example.test/save", "status": 500, "startedAt": 1_700_000_001_400i64},
+                {"method": "POST", "url": "https://example.test/late", "status": null, "startedAt": 1_700_000_002_500i64},
+                {"method": "POST", "url": "https://example.test/save2", "status": 204, "startedAt": 1_700_000_003_100i64}
+            ],
+            "requestsDropped": 2
+        }));
+        let trace = build_trace_v3(&recording, &BuildOptions::default());
+        assert_eq!(
+            trace.get("requests_dropped").and_then(JsValue::as_f64),
+            Some(2.0)
+        );
+        let requests = trace.get("requests").and_then(JsValue::as_array).unwrap();
+        assert_eq!(requests.len(), 4);
+        assert_eq!(requests[0].get("step_id").and_then(JsValue::as_f64), Some(1.0));
+        assert_eq!(requests[1].get("step_id").and_then(JsValue::as_f64), Some(1.0));
+        assert!(requests[2].get("step_id").and_then(JsValue::as_f64).is_none());
+        assert_eq!(requests[3].get("step_id").and_then(JsValue::as_f64), Some(2.0));
+        assert_eq!(requests[0].get("status").and_then(JsValue::as_f64), Some(200.0));
     }
 }

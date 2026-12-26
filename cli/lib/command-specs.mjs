@@ -1505,7 +1505,7 @@ const RECORD_SPEC = Object.freeze({
   ],
   subs: Object.freeze({
     start: planSub('start', {
-      usage: 'bridge record start [--screenshots] [--include-agent] [--blocking] [--out <dir>] [--url <url>] [--purpose <text>] [--redact-values] [--max-page-tokens N] [--trace-version 2|3] [--session <id>] [--dry-run]',
+      usage: 'bridge record start [--screenshots] [--include-agent] [--capture-network] [--blocking] [--out <dir>] [--url <url>] [--purpose <text>] [--redact-values] [--max-page-tokens N] [--trace-version 2|3] [--session <id>] [--dry-run]',
       summary: '开始记录操作（--blocking：阻塞到用户在浏览器结束并导出 ./trace）',
       examples: [
         'bridge record start',
@@ -1519,6 +1519,7 @@ const RECORD_SPEC = Object.freeze({
       flags: mergeFlags({
         screenshots: bool('同时记录关键步骤截图'),
         'include-agent': bool('同时记录 Agent 动作（默认只记用户）'),
+        'capture-network': bool('录制时采集 HTTP 请求（脱敏 URL 与 step_id 写入 trace.requests）'),
         blocking: bool('阻塞式：启动后等到用户在浏览器结束录制，再导出 trace 目录'),
         out: pathFlag('阻塞式导出的 trace 目录（默认 ./trace）'),
         url: flag('url', { schemes: ['http:', 'https:'], desc: '录制前先导航到该 URL（需要已有 session）' }),

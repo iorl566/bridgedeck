@@ -379,6 +379,11 @@ fn view(args: &Args) -> Result<i32, ArgError> {
         Ok(text) => {
             let all: Vec<&str> = text.split('\n').collect();
             let total = all.len();
+            if let Some(find) = args.flags.text("find") {
+                if find.trim().is_empty() {
+                    return Err(ArgError::with_code("E_ARG_TYPE", "--find 需要非空文本"));
+                }
+            }
             let find = args.flags.text("find").unwrap_or("").to_string();
             let mut matched = 0_usize;
             let mut rows: Vec<usize> = Vec::new();

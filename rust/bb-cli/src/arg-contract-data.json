@@ -3714,7 +3714,7 @@
       "subs": {
         "start": {
           "aliases": [],
-          "usage": "bridge record start [--screenshots] [--include-agent] [--blocking] [--out <dir>] [--url <url>] [--purpose <text>] [--redact-values] [--max-page-tokens N] [--trace-version 2|3] [--session <id>] [--dry-run]",
+          "usage": "bridge record start [--screenshots] [--include-agent] [--capture-network] [--blocking] [--out <dir>] [--url <url>] [--purpose <text>] [--redact-values] [--max-page-tokens N] [--trace-version 2|3] [--session <id>] [--dry-run]",
           "offset": 2,
           "positionals": {
             "min": 0,
@@ -3731,6 +3731,10 @@
             },
             {
               "name": "include-agent",
+              "kind": "bool"
+            },
+            {
+              "name": "capture-network",
               "kind": "bool"
             },
             {

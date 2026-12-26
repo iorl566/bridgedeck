@@ -1532,8 +1532,9 @@ try {
   });
 
   await check('20d. record CLI：记录用户操作 → 事件 → 历史', async () => {
-    expectOk(await cliJson(['record', 'start', '--include-agent', '--session', sessionId]), 'record start');
+    expectOk(await cliJson(['record', 'start', '--include-agent', '--capture-network', '--session', sessionId]), 'record start');
     await cliJson(['click', '#submit-btn', '--session', sessionId]);
+    await cliJson(['evaluate', "fetch('/e2e-record-net?token=record-secret').then(r => r.status)", '--session', sessionId]);
     await sleep(900);
     const stopped = expectOk(await cliJson(['record', 'stop', '--session', sessionId]), 'record stop');
     assert(stopped.recording && stopped.recording.events >= 1, '没有记录到事件：' + JSON.stringify(stopped.recording));
@@ -1555,7 +1556,13 @@ try {
     assert(Array.isArray(trace.screenshots) && trace.screenshots.length === 1, 'trace 缺少截图');
     assert(/^data:image\//.test(String(trace.screenshots[0].dataUrl || '')), '截图不是 dataUrl');
     for (const state of trace.states || []) assert(existsSync(path.join(dir, 'states', state.id + '.txt')), '缺少 state 文件：' + state.id);
-    return 'steps=' + trace.steps.length + ' states=' + trace.states.length + ' shots=' + trace.screenshots.length;
+    const requests = Array.isArray(trace.requests) ? trace.requests : [];
+    const recordRequest = requests.find((item) => String(item.url || '').includes('/e2e-record-net'));
+    assert(recordRequest, 'trace 缺少录制网络请求：' + JSON.stringify(requests).slice(0, 300));
+    assert(recordRequest.method === 'GET', '录制请求 method 不对：' + JSON.stringify(recordRequest));
+    assert(!String(recordRequest.url).includes('record-secret'), '录制请求 URL 未脱敏：' + recordRequest.url);
+    assert(recordRequest.step_id === null || Number.isInteger(recordRequest.step_id), '录制请求 step_id 类型不对：' + JSON.stringify(recordRequest));
+    return 'steps=' + trace.steps.length + ' states=' + trace.states.length + ' shots=' + trace.screenshots.length + ' reqs=' + requests.length;
   });
 
   await check('20d3. record 记录切换步骤（tab-select）', async () => {

@@ -5,7 +5,7 @@
     "cli/main.mjs"
   ],
   "counts": {
-    "bools": 109,
+    "bools": 110,
     "values": 239,
     "overlap": 0
   },
@@ -21,6 +21,7 @@
     "blocking",
     "bodies",
     "bundle",
+    "capture-network",
     "cdp-frames",
     "check",
     "clear",
@@ -363,5 +364,5 @@
   ],
   "precedence": "bool-first",
   "overlapNames": [],
-  "hash": "624d8d7e120204791ffec9b5bd8e4e3ddd6823d241073f842a43c483720a2c0f"
+  "hash": "1d7908732264eaf80374243bc75b8a857b7611d38acf465afed88389db716cf0"
 }

@@ -7,6 +7,17 @@ use std::process::ExitCode;
 
 fn main() -> ExitCode {
     let argv: Vec<OsString> = std::env::args_os().collect();
+    // Constant-only cold-start fast path for the bare `--version` probe: print the embedded
+    // version without entering the CLI router/help-data initialization.
+    if argv.len() == 2
+        && argv
+            .get(1)
+            .and_then(|argument| argument.to_str())
+            .is_some_and(|argument| matches!(argument, "--version" | "-v" | "-V"))
+    {
+        println!("{}", env!("CARGO_PKG_VERSION"));
+        return ExitCode::SUCCESS;
+    }
     // Version fast path before building the clap command: `--version` / `-v` / `-V` / `version`
     // (optionally with --json / --quiet) is handled by bb-cli's constant-only path.
     let version_words = ["--version", "-v", "-V", "version"];

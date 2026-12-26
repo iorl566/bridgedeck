@@ -248,6 +248,7 @@ export function createCoreATools({ rpc, ensureSession, withSession, parseDuratio
   // 未提供的保持省略，不改变既有 purpose/max_page_tokens 的省略语义。
         if (args.screenshots !== undefined) params.screenshots = args.screenshots === true;
         if (args.include_agent !== undefined) params.includeAgent = args.include_agent === true;
+        if (args.capture_network !== undefined) params.captureNetwork = args.capture_network === true;
         if (args.url !== undefined) params.url = String(args.url);
         if (args.redact_values !== undefined) params.redactValues = args.redact_values === true;
         if (args.trace_version !== undefined) params.traceVersion = Number(args.trace_version);

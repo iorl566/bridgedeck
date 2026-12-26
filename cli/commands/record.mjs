@@ -113,6 +113,7 @@ export function createRecordCommand({
       const params = { ...session };
       if (flags.screenshots === true) params.screenshots = true;
       if (flags['include-agent'] === true) params.includeAgent = true;
+      if (flags['capture-network'] === true) params.captureNetwork = true;
       if (flags.purpose !== undefined) params.purpose = String(flags.purpose);
       if (flags['redact-values'] === true) params.redactValues = true;
       if (flags['max-page-tokens'] !== undefined) params.maxPageTokens = Number(flags['max-page-tokens']);

@@ -83,3 +83,33 @@ test('buildTraceV3：press 按事件顺序映射为 fill → press → click，�
   assert.deepEqual(escape.modifiers, ['ctrl', 'shift'], 'modifiers 只保留合法键并按固定顺序输出');
   assert.equal(Object.prototype.hasOwnProperty.call(escape, 'expects_navigation'), false, 'Escape 不标记导航');
 });
+
+test('buildTraceV3 maps capture-network requests to preceding steps within 500ms', () => {
+  const trace = buildTraceV3({
+    id: 'r-net',
+    url: 'https://example.com/',
+    startedAt: 1700000000000,
+    endedAt: 1700000005000,
+    events: [
+      { kind: 'click', ts: 1700000001000, tag: 'button', text: 'Go' },
+      { kind: 'click', ts: 1700000003000, tag: 'button', text: 'Save' },
+    ],
+    requests: [
+      { method: 'GET', url: 'https://example.com/api?token=%5Bredacted%5D', status: 200, startedAt: 1700000001200 },
+      { method: 'POST', url: 'https://example.com/save', status: 500, startedAt: 1700000001400 },
+      { method: 'POST', url: 'https://example.com/late', status: null, startedAt: 1700000002500 },
+      { method: 'POST', url: 'https://example.com/save2', status: 204, startedAt: 1700000003100 },
+    ],
+    requestsDropped: 2,
+  });
+  assert.equal(trace.requests_dropped, 2);
+  assert.equal(trace.requests.length, 4);
+  assert.equal(trace.requests[0].step_id, 1);
+  assert.equal(trace.requests[1].step_id, 1);
+  assert.equal(trace.requests[2].step_id, null);
+  assert.equal(trace.requests[3].step_id, 2);
+  assert.equal(trace.requests[0].method, 'GET');
+  assert.equal(trace.requests[0].status, 200);
+  const plain = buildTraceV3({ url: 'https://example.com/', events: [] });
+  assert.equal('requests' in plain, false);
+});

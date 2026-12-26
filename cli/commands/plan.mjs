@@ -368,6 +368,9 @@ export function createPlanCommands(ctx) {
     }
     const lines = text.split('\n');
     const find = flags.find !== undefined ? String(flags.find) : '';
+    if (flags.find !== undefined && find.trim() === '') {
+      throw new argError('E_ARG_TYPE', '--find 需要非空文本');
+    }
     const start = intFlag(flags, 'start-line', { min: 1 }) ?? 1;
     const count = intFlag(flags, 'line-count', { min: 1 }) ?? 200;
     let rows = [];

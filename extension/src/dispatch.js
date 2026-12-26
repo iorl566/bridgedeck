@@ -133,7 +133,7 @@ export const HANDLERS = {
   'video.prune': videoPrune,
  // url：录制起始 URL（协议 record.start.url）。显式传入优先，缺失时由 ops.startRecording
  // 回落到标签页当前 URL（currentUrl），不改变既有省略语义。
-  'record.start': (params) => startRecording({ tabId: params.tabId, url: params.url, screenshots: params.screenshots === true, includeAgent: params.includeAgent === true, purpose: params.purpose, redactValues: params.redactValues === true, maxPageTokens: params.maxPageTokens, traceVersion: params.traceVersion, supportsTabSwitchSteps: params.supportsTabSwitchSteps === true }),
+  'record.start': (params) => startRecording({ tabId: params.tabId, url: params.url, screenshots: params.screenshots === true, includeAgent: params.includeAgent === true, captureNetwork: params.captureNetwork === true, purpose: params.purpose, redactValues: params.redactValues === true, maxPageTokens: params.maxPageTokens, traceVersion: params.traceVersion, supportsTabSwitchSteps: params.supportsTabSwitchSteps === true }),
   'record.stop': (params) => stopRecording({ tabId: params.tabId }),
   'record.status': () => activeRecordings(),
   // record.await：等录制结束/落盘完成；recording 可选（指定录制 id），缺省等当前 tab。

@@ -6,6 +6,7 @@ import { showRecordOverlay, hideRecordOverlay } from './record-overlay.js';
 import { clearCooperationPassthroughs } from './cooperation.js';
 import { captureStepShot, MAX_SHOTS } from './lib/record-step-shot.js';
 import { recorderFunc } from './lib/record-injected-recorder.js';
+import { networkList, networkStart, networkStop } from './network.js';
 
 const RECORDINGS_KEY = 'bb.ops.recordings';
 const MAX_EVENTS = 500;
@@ -189,6 +190,9 @@ export async function startRecording(params = {}) {
     supportsTabSwitchSteps: params.supportsTabSwitchSteps === true,
     screenshots: params.screenshots === true,
     includeAgent: params.includeAgent === true,
+    captureNetwork: params.captureNetwork === true,
+    networkStarted: false,
+    networkError: '',
     shotCount: 0,
     pendingShots: new Set(),
     capture: 'injected',
@@ -209,9 +213,18 @@ export async function startRecording(params = {}) {
     active.delete(tabId);
     throw new Error('注入记录器失败：' + ((error && error.message) || error));
   }
+  if (active.get(tabId).captureNetwork) {
+    try {
+      await networkStart({ tabId, bodies: false });
+      active.get(tabId).networkStarted = true;
+    } catch (error) {
+      active.get(tabId).networkError = String((error && error.message) || error).slice(0, 300);
+      log('录制网络采集启动失败 tab=' + tabId + '：' + active.get(tabId).networkError);
+    }
+  }
   void clearCooperationPassthroughs(tabId);
   void showRecordOverlay(tabId, active.get(tabId).startedAt);
-  log('操作录制开始 tab=' + tabId + ' id=' + active.get(tabId).id);
+  log('操作录制开始 tab=' + tabId + ' id=' + active.get(tabId).id + (active.get(tabId).captureNetwork ? ' captureNetwork=true' : ''));
   // id 是 record.await（--recording）与 record.status 的稳定标识；startedAt 保持既有回包形状。
   return { ok: true, tabId, startedAt: Date.now(), id: active.get(tabId).id };
 }
@@ -270,6 +283,31 @@ export async function stopRecording(params = {}) {
       last.stateUrl = finalObservation.url || last.url || '';
     }
   }
+  let requests = null;
+  let requestsDropped = 0;
+  if (session.captureNetwork) {
+    requests = [];
+    try {
+      if (session.networkStarted) {
+        const listed = networkList({ tabId, limit: 1000 });
+        const entries = Array.isArray(listed && listed.entries) ? listed.entries : [];
+        const httpEntries = entries.filter((entry) => entry
+          && typeof entry.method === 'string'
+          && typeof entry.url === 'string'
+          && /^https?:\/\//i.test(entry.url));
+        requests = httpEntries.slice(-1000).map((entry) => ({
+          method: entry.method.slice(0, 32),
+          url: entry.url,
+          status: Number.isInteger(entry.status) ? entry.status : null,
+          startedAt: Number(entry.startedAt) || 0,
+        }));
+        requestsDropped = Math.max(0, Number(listed && listed.total ? listed.total : entries.length) - requests.length);
+      }
+    } catch (error) {
+      log('录制网络采集读取失败 tab=' + tabId + '：' + ((error && error.message) || error));
+    }
+    await networkStop({ tabId }).catch(() => {});
+  }
   active.delete(tabId);
   void hideRecordOverlay(tabId);
   const stored = await chrome.storage.local.get(RECORDINGS_KEY);
@@ -289,6 +327,8 @@ export async function stopRecording(params = {}) {
     maxPageTokens: session.maxPageTokens,
     traceVersion: session.traceVersion || 2,
     supportsTabSwitchSteps: session.supportsTabSwitchSteps === true,
+    ...(requests !== null ? { requests, ...(requestsDropped ? { requestsDropped } : {}) } : {}),
+    ...(session.captureNetwork && session.networkError ? { networkError: session.networkError } : {}),
   };
   list.unshift(recording);
  // 持久化失败（如配额不足）时重试一次并裁剪，确保已捕获的步骤不丢。

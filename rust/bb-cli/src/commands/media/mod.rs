@@ -972,6 +972,7 @@ fn record(args: &Args) -> Result<i32, ArgError> {
         call = call
             .bool_flag(args, "screenshots", "screenshots")
             .bool_flag(args, "include-agent", "includeAgent")
+            .bool_flag(args, "capture-network", "captureNetwork")
             .bool_flag(args, "redact-values", "redactValues")
             .text_flag(args, "purpose", "purpose")
             .int_flag(args, "max-page-tokens", "maxPageTokens")?

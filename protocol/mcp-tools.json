@@ -14,8 +14,8 @@
     "toolsWithoutMethod": 0,
     "listEntries": 100
   },
-  "schemaHash": "8f7a99992424e94946419a1461ce8fa669d00c98e82a40639b088ea523502e8f",
-  "listHash": "8c383eb6e181274af93e5130b5583f7e04bcc8aea5321c1d29179cd4b587376f",
+  "schemaHash": "0c9ddd7ec57387867312db2b6ba1cc5393782b9dadf13bd0e01182ae0f1dc9eb",
+  "listHash": "c8e921307b67b464102824d64662f1121889aa69a9d5ea6e61063fd15097184d",
   "methodsUsed": [
     [],
     [],
@@ -674,6 +674,9 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "capture_network": {
+            "type": "boolean"
+          },
           "include_agent": {
             "type": "boolean"
           },
@@ -5285,6 +5288,9 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "capture_network": {
+            "type": "boolean"
+          },
           "include_agent": {
             "type": "boolean"
           },
