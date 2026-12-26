@@ -72,12 +72,20 @@ function connectBiDi(port, timeoutMs = 15000) {
 async function main() {
   const profile = path.resolve(arg('profile', path.join(os.tmpdir(), 'bridge-firefox-enhanced-' + Date.now())));
   fs.mkdirSync(profile, { recursive: true });
-  fs.writeFileSync(path.join(profile, 'user.js'), [
+  const userJsPath = path.join(profile, 'user.js');
+  const userJsBackup = path.join(profile, 'user.js.bridge-backup');
+  const profileMarker = path.join(profile, '.bridge-enhanced-marker.json');
+  const previousUserJs = fs.existsSync(userJsPath) ? fs.readFileSync(userJsPath, 'utf8') : '';
+  if (previousUserJs && !fs.existsSync(userJsBackup)) fs.copyFileSync(userJsPath, userJsBackup);
+  fs.writeFileSync(userJsPath, previousUserJs + [
+    '// BridgeDeck Enhanced marker begin',
     'user_pref("browser.startup.page", 0);',
     'user_pref("browser.startup.homepage", "about:blank");',
     'user_pref("remote.prefs.recommended", false);',
     'user_pref("devtools.console.stdout.content", true);',
+    '// BridgeDeck Enhanced marker end',
   ].join('\n') + '\n');
+  fs.writeFileSync(profileMarker, JSON.stringify({ backup: fs.existsSync(userJsBackup), created: !previousUserJs }, null, 2));
   const firefox = spawn(firefoxBin, ['--no-remote', '--profile', profile, '--remote-debugging-port', String(biDiPort), ...(headless ? ['--headless'] : [])], { detached: true, stdio: 'ignore' });
   firefox.unref();
 

@@ -40,6 +40,24 @@ function killTree(pid) {
   } catch { /* ignore */ }
 }
 
+function restoreProfile(profile) {
+  if (!profile || typeof profile !== 'string') return;
+  try {
+    const markerPath = path.join(profile, '.bridge-enhanced-marker.json');
+    if (!fs.existsSync(markerPath)) return;
+    const marker = JSON.parse(fs.readFileSync(markerPath, 'utf8'));
+    const userJs = path.join(profile, 'user.js');
+    const backup = userJs + '.bridge-backup';
+    if (marker.backup && fs.existsSync(backup)) {
+      fs.copyFileSync(backup, userJs);
+      fs.rmSync(backup, { force: true });
+    } else if (marker.created) {
+      fs.rmSync(userJs, { force: true });
+    }
+    fs.rmSync(markerPath, { force: true });
+  } catch { /* ignore */ }
+}
+
 export function createBrowserCommands(ctx) {
   const { HOME_DIR, ArgError, outputJsonBody, print, isJson, callRpc } = ctx;
   const statePath = path.join(HOME_DIR, 'firefox-enhanced.json');
@@ -130,6 +148,7 @@ export function createBrowserCommands(ctx) {
     if (state) {
       killTree(state.pid);
       if (state.firefoxPid) killTree(state.firefoxPid);
+      restoreProfile(state.profile);
       try { fs.rmSync(statePath, { force: true }); } catch { /* ignore */ }
     }
     return emit('restore-normal', { ok: true, mode: 'normal', enhanced: false, restored: Boolean(state) }, state ? '已恢复标准模式（已停止 Enhanced helper/Firefox）' : '当前不在 Enhanced Mode');

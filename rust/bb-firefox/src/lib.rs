@@ -468,9 +468,19 @@ pub fn start(raw: &[String]) -> Result<(Value, Arc<AtomicBool>), String> {
         .ok_or_else(|| "find-firefox: 找不到 Firefox".to_string())?;
     let profile = args.values.get("profile").map(PathBuf::from).unwrap_or_else(|| std::env::temp_dir().join(format!("bridge-firefox-enhanced-{}", now_ms())));
     let _ = std::fs::create_dir_all(&profile);
+    // 保留已有 user.js：首次备份为 user.js.bridge-backup，追加标记块；restore 时恢复/清理。
+    let user_js = profile.join("user.js");
+    let user_js_backup = profile.join("user.js.bridge-backup");
+    let previous = std::fs::read_to_string(&user_js).unwrap_or_default();
+    if !previous.is_empty() && !user_js_backup.exists() {
+        let _ = std::fs::copy(&user_js, &user_js_backup);
+    }
+    let mut content = previous.clone();
+    content.push_str("// BridgeDeck Enhanced marker begin\nuser_pref(\"browser.startup.page\", 0);\nuser_pref(\"browser.startup.homepage\", \"about:blank\");\nuser_pref(\"remote.prefs.recommended\", false);\nuser_pref(\"devtools.console.stdout.content\", true);\n// BridgeDeck Enhanced marker end\n");
+    let _ = std::fs::write(&user_js, content);
     let _ = std::fs::write(
-        profile.join("user.js"),
-        "user_pref(\"browser.startup.page\", 0);\nuser_pref(\"browser.startup.homepage\", \"about:blank\");\nuser_pref(\"remote.prefs.recommended\", false);\nuser_pref(\"devtools.console.stdout.content\", true);\n",
+        profile.join(".bridge-enhanced-marker.json"),
+        json!({"backup": user_js_backup.exists(), "created": previous.is_empty()}).to_string(),
     );
     let mut command = Command::new(&firefox);
     command
@@ -562,6 +572,23 @@ pub fn start(raw: &[String]) -> Result<(Value, Arc<AtomicBool>), String> {
         }
     });
     Ok((state, stop))
+}
+
+/// 恢复 profile 的 user.js（恢复备份或移除创建的标记块）；供 restore-normal 调用。
+pub fn restore_profile(profile: &Path) {
+    let marker_path = profile.join(".bridge-enhanced-marker.json");
+    let user_js = profile.join("user.js");
+    let backup = profile.join("user.js.bridge-backup");
+    if let Ok(text) = std::fs::read_to_string(&marker_path) {
+        let marker: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
+        if marker.get("backup").and_then(Value::as_bool) == Some(true) && backup.exists() {
+            let _ = std::fs::copy(&backup, &user_js);
+            let _ = std::fs::remove_file(&backup);
+        } else if marker.get("created").and_then(Value::as_bool) == Some(true) {
+            let _ = std::fs::remove_file(&user_js);
+        }
+        let _ = std::fs::remove_file(&marker_path);
+    }
 }
 
 /// 隐藏子命令模式：启动并阻塞到进程被终止。

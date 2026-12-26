@@ -312,6 +312,9 @@ fn restore_normal(args: &Args) -> Result<i32, ArgError> {
         if let Some(pid) = value.get("firefoxPid").and_then(Value::as_u64) {
             kill_pid(pid);
         }
+        if let Some(profile) = value.get("profile").and_then(Value::as_str) {
+            bb_firefox::restore_profile(Path::new(profile));
+        }
         let _ = std::fs::remove_file(state_path());
     }
     let restored = state.is_some();

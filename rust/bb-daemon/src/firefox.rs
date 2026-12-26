@@ -155,6 +155,9 @@ pub fn restore(state: &DaemonState) -> Value {
     if let Some(existing) = guard.take() {
         existing.stop.store(true, Ordering::SeqCst);
         kill_pid(existing.firefox_pid);
+        if let Some(profile) = existing.state.get("profile").and_then(Value::as_str) {
+            bb_firefox::restore_profile(std::path::Path::new(profile));
+        }
     }
     let _ = std::fs::remove_file(state_path(state));
     json!({"ok": true, "mode": "normal", "enhanced": false, "restored": restored})
