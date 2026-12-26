@@ -7,6 +7,7 @@ import { acquire, onEvent, release, send as cdpSend } from '../debugger.js';
 import { currentCommand } from '../command-context.js';
 import { isCommandCancelled } from '../command-cancel.js';
 import { boundedTimeout, requireTabId } from './shared.js';
+import { isFirefoxBidiConnected } from '../firefox-bidi.js';
 
 /** 文件选择器拦截的自过期 TTL：到时仍没拿到 chooser 就主动关闭拦截，绝不留给用户一个被吞掉的原生选择器。 */
 export const CHOOSER_INTERCEPT_TTL_MS = 15000;
@@ -351,7 +352,7 @@ export async function upload(params = {}, options = {}) {
 
   // Firefox 标准模式没有 chrome.debugger 文件选择器拦截/Input 域：对按钮/标签目标，
   // 直接用内联文件内容赋值页面里的 input[type=file]（与外部实现标准模式的 input.files 口径一致）。
-  if (typeof chrome !== 'undefined' && typeof chrome.debugger === 'undefined'
+  if (typeof chrome !== 'undefined' && (typeof chrome.debugger === 'undefined' || isFirefoxBidiConnected())
     && Array.isArray(params.files) && params.files.length) {
     const fallback = await runPage(tabId, 'upload-first', { files: params.files }).catch(() => null);
     if (fallback && Array.isArray(fallback.names) && fallback.names.length) {
