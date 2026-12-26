@@ -744,7 +744,7 @@
   // 容器角色：名称只取 aria-label/labelledby/title，不能拿子节点文本（否则噪声很大）
   const CONTAINER_ROLES = new Set([
     'navigation', 'main', 'form', 'table', 'list', 'banner', 'contentinfo', 'complementary',
-    'dialog', 'group', 'region', 'toolbar',
+    'dialog', 'group', 'region', 'toolbar', 'search',
   ]);
   // 表单控件：名称不走 textContent（select 的 option 文本不是它的名字），优先 label
   const FORM_CONTROL_ROLES = new Set([
@@ -1406,6 +1406,15 @@
         && !cleanDisplayText(el.getAttribute('title') || '')
         && !cleanDisplayText(el.textContent || '')
         && !INTERACTIVE_ROLES.has(role)) {
+        return;
+      }
+      // 空 alert/status 占位容器（无内容无状态）裁掉；所有非空告警保留。
+      if ((role === 'alert' || role === 'status')
+        && el.children.length === 0 && !el.shadowRoot
+        && !cleanDisplayText(el.getAttribute('aria-label') || '')
+        && !el.hasAttribute('aria-labelledby')
+        && !cleanDisplayText(el.getAttribute('title') || '')
+        && !cleanDisplayText(el.textContent || '')) {
         return;
       }
       let emitted = false;
