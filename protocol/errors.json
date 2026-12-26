@@ -29,7 +29,7 @@
     "window_resize_unconfirmed": "E_EXEC_FAILED",
     "window_resize_viewport_unchanged": "E_EXEC_FAILED"
   },
-  "codeCount": 161,
+  "codeCount": 163,
   "codes": [
     "E_BAD_ARG",
     "E_NOT_FOUND",
@@ -59,6 +59,8 @@
     "E_COOPERATION_STALE",
     "E_CONTROL_CONTEXT_INVALID",
     "E_UNSUPPORTED_FEATURE",
+    "E_NOT_SUPPORTED",
+    "E_USER_ABORTED",
     "E_DEPENDS_FAILED",
     "E_EXPECT_FAILED",
     "E_OBSERVATION_CHANGED",

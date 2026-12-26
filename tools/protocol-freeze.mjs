@@ -32,7 +32,7 @@ const SCHEMA_VERSION = 1;
 // （不允许静默放过契约变化，也不允许为了让门禁变绿而放宽）。
 const EXPECTED_COUNTS = Object.freeze({
   aliases: 27,
-  errorCodes: 161,
+  errorCodes: 163,
   features: 15,
   methods: 166,
   tools: 100,

@@ -7,6 +7,9 @@ import { journalFields } from './video-record-fields.js';
 import { log } from './log.js';
 import { findBidiContextForTab, firefoxBidiPort, isFirefoxBidiConnected } from './firefox-bidi.js';
 import { listRecords, readRecord, deleteRecord, patchRecord, saveRecord } from './lib/video-store.js';
+import { uuid, nowMs, requireTabId, bitrateOf, base64ToBlob, readTrace } from './lib/video-utils.js';
+import { pruneExpired, videoPrune, listVideos, discardVideo } from './lib/video-list.js';
+export { videoPrune, listVideos, discardVideo };
 import { verifyRecording } from './lib/video-verify.js';
 import {
   createVideoStateMachine,
@@ -67,14 +70,6 @@ const pendingStops = new Map(); // id -> resolve
 let screencast = null;
 let recordingMachine = null;
 let persistenceSession = null;
-
-function uuid() {
-  return crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(16).slice(2);
-}
-
-function nowMs() {
-  return Date.now();
-}
 
 async function persistRecordingState(machine) {
   if (!machine) return;
@@ -156,8 +151,6 @@ async function persistSessionFields(recordingId, session) {
   return fields;
 }
 
-
-
 let firefoxOffscreenTabId = null;
 
 async function sendOffscreen(message) {
@@ -210,16 +203,6 @@ async function ensureOffscreen() {
   });
 }
 
-function requireTabId(params) {
-  const tabId = Number(params && params.tabId);
-  if (!Number.isInteger(tabId)) throw new Error('需要 tabId');
-  return tabId;
-}
-
-function bitrateOf(quality) {
-  return quality === 'high' ? 8000000 : 4000000;
-}
-
 /** 原生 BiDi screencast（Firefox 158+ 写 WebM 文件）：helper 负责文件，扩展经本地 HTTP 调用。 */
 async function nativeVideoStart(context, frameRate) {
   const port = await firefoxBidiPort();
@@ -243,13 +226,6 @@ async function nativeVideoStop(context, filePath, screencastId) {
   const body = await response.json().catch(() => ({}));
   if (!body || body.ok !== true) throw new Error((body && body.error) || '原生视频停止失败');
   return body;
-}
-
-function base64ToBlob(base64, mime) {
-  const binary = atob(String(base64 || ''));
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-  return new Blob([bytes], { type: mime || 'video/webm' });
 }
 
 /** 兜底录制：chrome.debugger 的 Page.startScreencast → offscreen canvas → MediaRecorder。 */
@@ -331,66 +307,6 @@ async function stopScreencast() {
   }
   await release(tabId, 'record').catch(() => {});
 }
-
-const VIDEO_TTL_MS = 24 * 60 * 60 * 1000;
-
-async function pruneExpired(ttlOverride) {
-  let ttl = Number(ttlOverride);
-  if (!Number.isFinite(ttl) || ttl < 0) {
-    ttl = VIDEO_TTL_MS;
-    try {
-      const stored = await chrome.storage.local.get('bb.video.ttlMs');
-      const custom = Number(stored && stored['bb.video.ttlMs']);
-      if (Number.isFinite(custom) && custom >= 0) ttl = custom;
-    } catch {
- // 用默认
-    }
-  }
-  const records = await listRecords();
-  const now = Date.now();
-  let removed = 0;
-  for (const record of records) {
-    const at = Number(record.endedAt) || Number(record.startedAt) || 0;
-    if (at > 0 && now - at > ttl) {
-      await deleteRecord(record.id);
-      removed += 1;
-    }
-  }
-  return { removed, ttlMs: ttl };
-}
-
-/** 过期清理：IDB 记录 + OPFS 残留分片目录（stalePartsPlan 决定去留，逐条核对后再删）。 */
-export async function videoPrune(params = {}) {
-  const pruned = await pruneExpired(params.ttlMs);
-  const removed = pruned.removed;
-  const records = await listRecords();
-  let cleanup = null;
-  let partsRemoved = 0;
-  let partsFailed = 0;
-  try {
-    const recordings = await scanEncodedRecordings();
-    if (recordings.length) {
-      const stale = stalePartsPlan(recordings, { now: Date.now(), ttlMs: pruned.ttlMs });
-      for (const item of stale.remove) {
-        const ok = await clearEncodedParts(item.recordingId).catch(() => false);
-        if (ok) partsRemoved += 1;
-        else partsFailed += 1;
-      }
-      cleanup = summarizeStaleCleanup(stale);
-    }
-  } catch {
-    cleanup = null;
-  }
-  if (removed) log('已清理过期录制 ' + removed + ' 条');
-  if (partsRemoved) log('已清理过期分片目录 ' + partsRemoved + ' 个');
-  return {
-    ok: true,
-    removed,
-    remaining: records.length,
-    ...(cleanup ? { cleanup, parts_removed: partsRemoved, ...(partsFailed ? { parts_failed: partsFailed } : {}) } : {}),
-  };
-}
-
 
 export async function startVideo(params = {}) {
   const normalized = normalizeBudget(budgetInputOf(params), { base: { maxDurationMs: MAX_DURATION_MS, maxTotalBytes: MAX_BYTES } });
@@ -962,64 +878,6 @@ export async function recoverVideo(params = {}) {
   };
 }
 
-export async function listVideos() {
-  await pruneExpired();
-  const records = await listRecords();
-  return {
-    ok: true,
-    recordings: records
-      .map((item) => ({
-        id: item.id,
-        tabId: item.tabId,
-        url: item.url,
-        title: item.title,
-        startedAt: item.startedAt,
-        endedAt: item.endedAt,
-        mime: item.mime,
-        bytes: item.bytes,
-        ...(item.completeness ? { completeness: item.completeness } : {}),
-        ...(item.stop_reason ? { stop_reason: item.stop_reason } : {}),
-        ...(Number.isInteger(item.chunk_count) ? { chunk_count: item.chunk_count } : {}),
-        ...(Array.isArray(item.fragments) ? { fragments: item.fragments } : {}),
-        ...(item.durability ? { durability: item.durability } : {}),
-        ...(Number.isInteger(item.durability_parts) ? { durability_parts: item.durability_parts } : {}),
-        ...(item.durability_policy ? { durability_policy: item.durability_policy } : {}),
-        ...(item.fsync_supported !== undefined ? { fsync_supported: item.fsync_supported === true } : {}),
-        ...(item.storage_persisted !== undefined ? { storage_persisted: item.storage_persisted === true } : {}),
-        ...(item.storage_quota != null ? { storage_quota: item.storage_quota } : {}),
-        recording_state: recordingStateOf(item),
-        ...(item.recovered === true ? { recovered: true } : {}),
-        ...(item.sealed === true && item.seal ? { seal: item.seal } : {}),
-        ...(item.sealed === true || item.seal ? { seal_check: summarizeSealCheck(inspectRecordSeal(item)) } : {}),
-        ...(item.budget_degradation ? { budget_degradation: item.budget_degradation } : {}),
-        ...(item.segment_manifest ? { segment_manifest: item.segment_manifest } : {}),
-        ...(item.recording_state_evidence ? { recording_state_evidence: stateEvidenceOf(item) } : {}),
-        ...(item.recovery ? { recovery: summarizeRecovery(item.recovery) } : {}),
-        ...journalFields(item),
- // 持久化会话摘要（只加字段；老记录没有 persist_* 时不出现在列表里）。
-        ...(item.persist_state
-          ? {
-            persistence: {
-              state: item.persist_state,
-              segments: Number(item.persist_segments) || 0,
-              bytes: Number(item.persist_bytes) || 0,
-              journal_entries: Number(item.persist_journal_entries) || 0,
-              journal_valid: Array.isArray(item.persist_journal_missing) ? item.persist_journal_missing.length === 0 : null,
-              frames: Number(item.persist_frames) || 0,
-              frames_playable: item.persist_frames_playable === true ? true : (item.persist_frames_playable === false ? false : null),
-              seal_ok: item.persist_seal_ok === true ? true : (item.persist_seal_ok === false ? false : null),
-            },
-          }
-          : {}),
-      }))
-      .sort((a, b) => (b.startedAt || 0) - (a.startedAt || 0)),
-  };
-}
-export async function discardVideo(params = {}) {
-  const id = String(params.recording || '');
-  await deleteRecord(id);
-  return { ok: true, recordingId: id };
-}
 export async function videoState() {
   const restored = await ensureRecordingMachine();
   let machine = restored.machine;
@@ -1149,14 +1007,6 @@ export function handleRecDone(message) {
   }
 }
 /** video.status：过了时长就先把录制停掉，返回 active 或 ready。 */
-async function readTrace() {
-  try {
-    const stored = await chrome.storage.local.get('bb.video.trace');
-    return Array.isArray(stored && stored['bb.video.trace']) ? stored['bb.video.trace'].slice(-10) : [];
-  } catch {
-    return [];
-  }
-}
 export async function videoStatus(params = {}) {
   await pruneExpired();
   let machine = null;
@@ -1171,7 +1021,6 @@ export async function videoStatus(params = {}) {
       await persistRecordingState(machine);
     }
     active.machine = machine;
- // 预算评估：时长到点 → stop（stop_reason='duration'）；接近上限 → 只报告策略，不擅自降级。
     budgetEvaluation = evaluateBudget({
       activeCount: 1,
       elapsedMs: machine.elapsedMs() || (Date.now() - active.startedAt),
@@ -1185,7 +1034,6 @@ export async function videoStatus(params = {}) {
         bitrate: active.bitrate || 0,
         maxDurationMs: active.deadline ? Math.max(1000, active.deadline - active.startedAt) : 0,
       }, active.budget, { evaluation: budgetEvaluation, now: nowMs() });
- // 轮询路径累积降级历史（同动作+原因只留一条，最多 8 条）。
       const merged = mergeDegradationHistory(active.degradationHistory, degradePlan);
       active.degradationHistory = merged.history;
     }
@@ -1212,7 +1060,6 @@ export async function videoStatus(params = {}) {
       ...(degradePlan && degradePlan.action !== 'continue' ? { budget_degradation: summarizeDegradation(degradePlan) } : {}),
       ...(Array.isArray(active.degradationHistory) && active.degradationHistory.length ? { budget_history: active.degradationHistory.slice(-8) } : {}),
       recording_state_evidence: machine ? machine.snapshot().transitions.slice(-8) : [],
- // 正在录制中的持久化会话摘要（日记条目/字节/预算闸门）。
       ...(persistenceSession && active && persistenceSession.recordingId === active.id
         ? { persistence: persistenceBrief(persistenceSession) }
         : {}),
@@ -1248,7 +1095,6 @@ export async function videoStatus(params = {}) {
     ...(Number.isInteger(record.chunk_count) ? { chunk_count: record.chunk_count } : {}),
     ...(Array.isArray(record.fragments) ? { fragments: record.fragments } : {}),
     ...journalFields(record),
- // 落盘持久化摘要（老记录没有 persist_* 时不出现）。
     ...(record.persist_state ? { persistence: persistSummaryOf(record) } : {}),
   };
 }

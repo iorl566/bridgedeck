@@ -3569,6 +3569,7 @@ export const METHOD_SCHEMA_KEYS = {
   "record.start": {
     "required": [],
     "properties": [
+      "captureNetwork",
       "includeAgent",
       "maxPageTokens",
       "purpose",
@@ -5169,6 +5170,7 @@ export const PARAM_ALIASES = {
     "timeout_ms": "timeoutMs"
   },
   "record.start": {
+    "capture_network": "captureNetwork",
     "include_agent": "includeAgent",
     "max_page_tokens": "maxPageTokens",
     "redact_values": "redactValues",

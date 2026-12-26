@@ -1,9 +1,9 @@
 {
   "artifacts": [
     {
-      "bytes": 11599,
+      "bytes": 11644,
       "path": "protocol/errors.json",
-      "sha256": "bbec4fb5354d9ae44ff840e83313183e2bd04ec61a9d528c8564664bd83d77e3"
+      "sha256": "f9ef1ebf2c1271f066d8a658b1c7a7331918aaee31f366ac7e4cd4a869dcef39"
     },
     {
       "bytes": 3596,
@@ -23,22 +23,22 @@
   ],
   "counts": {
     "aliases": 27,
-    "errorCodes": 161,
+    "errorCodes": 163,
     "features": 15,
     "methods": 166,
     "tools": 100
   },
   "documentedDrift": [],
-  "generatedAt": "2026-12-23T05:57:46.123Z",
+  "generatedAt": "2026-12-26T18:54:02.308Z",
   "generator": "tools/protocol-freeze.mjs",
   "minCompatible": "2.0",
   "protocolCurrent": "2.0",
   "schemaVersion": 1,
   "sources": [
     {
-      "bytes": 17905,
+      "bytes": 18019,
       "path": "lib/error-codes.mjs",
-      "sha256": "7a2bb460651b59466511d80e59a0cc632dbb8e87108700b69dbba75b4a44ae8b"
+      "sha256": "4f1fcb66be1467a8020a0ec41bb66a92e913a2890b48d7ca518dc0bb37d29d92"
     },
     {
       "bytes": 104879,

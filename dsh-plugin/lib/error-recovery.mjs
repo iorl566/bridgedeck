@@ -533,6 +533,8 @@ defineGroup(['E_SNAPSHOT_DISABLED', 'E_SNAPSHOT_WRITE', 'E_SNAPSHOT_CORRUPT'], {
   docs: ['references/debugging.md'],
 });
 define('E_UNSUPPORTED', { retry: 'no', steps: [human('按新能力改用 E_UNSUPPORTED_CAPABILITY 语义的出口，或升级 CLI/扩展')], docs: ['references/environment.md'] });
+define('E_NOT_SUPPORTED', { retry: 'no', steps: [human('当前环境/浏览器不支持该能力：换浏览器或升级扩展后重试')], docs: ['references/environment.md'] });
+define('E_USER_ABORTED', { retry: 'after-action', steps: [human('用户主动中止：确认是否需要重试该操作')], docs: ['references/cooperation.md'] });
 define('E_HUMAN_GATE', {
   retry: 'after-action',
   steps: [
