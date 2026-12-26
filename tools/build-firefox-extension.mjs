@@ -159,8 +159,11 @@ if (Number.isInteger(options.bidiPort) && options.bidiPort > 0) {
   if (!fs.existsSync(bidiPath)) throw new Error('缺少 src/firefox-bidi.js');
   const source = fs.readFileSync(bidiPath, 'utf8');
   const patched = source.replace(/const BIDI_PORT = \d+;/, `const BIDI_PORT = ${options.bidiPort};`);
-  if (patched === source) throw new Error('无法改写 src/firefox-bidi.js 的 BIDI_PORT');
-  fs.writeFileSync(bidiPath, patched);
+  if (patched === source) {
+    if (!source.includes(`const BIDI_PORT = ${options.bidiPort};`)) throw new Error('无法改写 src/firefox-bidi.js 的 BIDI_PORT');
+  } else {
+    fs.writeFileSync(bidiPath, patched);
+  }
 }
 
 // 背景页单文件 bundle

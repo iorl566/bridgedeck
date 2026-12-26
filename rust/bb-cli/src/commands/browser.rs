@@ -1,6 +1,7 @@
 //! `browser enhance|status|restore-normal`：Firefox Enhanced Mode（本地 BiDi 代理）。
 //!
-//! 单文件 CLI 不内置 Node；Enhanced Mode 需要仓库中的 `tools/firefox-enhance.mjs` 与 Node。
+//! 单文件 CLI 优先以自身隐藏子命令 `__firefox-enhance` 启动**内置 Rust helper**（无 Node 依赖；
+//! 需要 XPI，默认 `dist/bridge-firefox.xpi`）；失败时才回退仓库中的 `tools/firefox-enhance.mjs` + Node。
 //! 本模块负责启动/查询/停止 helper，并把状态写到 `<BB_HOME>/firefox-enhanced.json`。
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -78,7 +79,7 @@ fn enhance(args: &Args) -> Result<i32, ArgError> {
             }
         }
     }
-    let helper = find_helper().ok_or_else(|| ArgError::new("找不到 tools/firefox-enhance.mjs（Enhanced Mode 需要 Node 助手；请在完整仓库中运行）"))?;
+    let helper = find_helper();
     let node = std::env::var("NODE").unwrap_or_else(|_| "node".to_string());
     let daemon_port = args
         .flags
@@ -105,6 +106,56 @@ fn enhance(args: &Args) -> Result<i32, ArgError> {
         .map(PathBuf::from)
         .unwrap_or(default_xpi);
     let state = state_path();
+    // 首选内置 Rust helper（单 exe、无 Node 依赖）；不可用再回退 Node helper。
+    if xpi.is_file() {
+        if let Ok(exe) = std::env::current_exe() {
+            let mut command = Command::new(&exe);
+            command
+                .arg("__firefox-enhance")
+                .arg("--xpi").arg(&xpi)
+                .arg("--port").arg(bidi_port.to_string())
+                .arg("--proxy-port").arg(proxy_port.to_string())
+                .arg("--daemon-port").arg(daemon_port.to_string())
+                .arg("--state").arg(&state)
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null());
+            if args.flags.enabled("headless") { command.arg("--headless"); }
+            if let Some(firefox) = args.flags.text("firefox") { command.arg("--firefox").arg(firefox); }
+            #[cfg(windows)]
+            {
+                use std::os::windows::process::CommandExt;
+                command.creation_flags(0x0800_0000 | 0x0000_0008);
+            }
+            if let Ok(mut child) = command.spawn() {
+                let helper_pid = child.id();
+                let wait = args.flags.enabled("wait");
+                let deadline = Instant::now() + Duration::from_secs(if wait { 30 } else { 1 });
+                let mut reachable = false;
+                loop {
+                    std::thread::sleep(Duration::from_millis(300));
+                    if tcp_reachable(proxy_port) { reachable = true; break; }
+                    if Instant::now() >= deadline || child.try_wait().ok().flatten().is_some() { break; }
+                }
+                if reachable {
+                    let result = json!({
+                        "ok": true,
+                        "mode": "enhanced",
+                        "helper": "rust",
+                        "helperPid": helper_pid,
+                        "proxyPort": proxy_port,
+                        "biDiPort": bidi_port,
+                        "daemonPort": daemon_port,
+                    });
+                    let human = format!("Enhanced Mode 已就绪（Rust helper）：proxy={proxy_port} daemon={daemon_port}");
+                    return emit("enhance", result, &human, args);
+                }
+                let _ = child.kill();
+                let _ = std::fs::remove_file(&state);
+            }
+        }
+    }
+    let helper = helper.ok_or_else(|| ArgError::new("找不到 tools/firefox-enhance.mjs（Enhanced Mode 需要 Rust 或 Node 助手；请在完整仓库中运行）"))?;
     let mut command = Command::new(node);
     command
         .arg(&helper)

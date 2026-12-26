@@ -53,6 +53,7 @@
 
 pub mod arg_contract;
 pub mod args;
+pub mod firefox_helper;
 pub mod click;
 pub mod commands;
 pub mod control;
