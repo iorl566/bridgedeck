@@ -4,6 +4,7 @@ import { execPage, execPageAllFrames, evalByCdp, evalInMain, readConsole } from 
 import { isAttached } from '../debugger.js';
 import { readDocumentIdentity, sameDocumentIdentity } from '../document-identity.js';
 import { readBrowserConsole } from '../firefox-console.js';
+import { bidiSend, findBidiContextForTab, isFirefoxBidiConnected } from '../firefox-bidi.js';
 import { shadowRefRead } from './shadow.js';
 import { shadowRefs } from './state.js';
 import { pageAction } from './page-action.js';
@@ -180,6 +181,37 @@ export async function evaluate(params = {}) {
   if (typeof params.expression !== 'string' || !params.expression.trim()) {
     throw bridgeError('E_BAD_ARG', 'evaluate 需要非空 expression');
   }
+  // Firefox Enhanced Mode：任意 JS 求值走 BiDi script.evaluate（与外部实现一致，不在扩展内 eval）。
+  if (isFirefoxBidiConnected()) {
+    const tab = await chrome.tabs.get(tabId).catch(() => null);
+    const context = tab ? await findBidiContextForTab(tab).catch(() => null) : null;
+    if (context) {
+      try {
+        const res = await bidiSend('script.evaluate', {
+          expression: params.expression,
+          target: { context },
+          awaitPromise: params.awaitPromise !== false,
+          resultOwnership: 'none',
+        });
+        if (res && res.exceptionDetails) {
+          const text = res.exceptionDetails.text
+            || (res.exceptionDetails.exception && res.exceptionDetails.exception.value)
+            || 'evaluate 异常';
+          throw bridgeError('E_JS_ERROR', String(text));
+        }
+        const remote = res && res.result;
+        let value = null;
+        if (remote) {
+          if (remote.value !== undefined) value = remote.value;
+          else if (remote.type === 'undefined') value = null;
+        }
+        return params.unverified === true ? { value, verified: false, via: 'bidi' } : { value, via: 'bidi' };
+      } catch (error) {
+        if (error && error.code) throw error;
+        throw bridgeError('E_JS_ERROR', 'BiDi evaluate 失败：' + String((error && error.message) || error));
+      }
+    }
+  }
  // 会话标签页已挂 CDP：Runtime.evaluate 快路径（也天然绕过页面 CSP）。
  // 未挂载（借用 tab / 预挂失败）时退回注入式 eval，语义一致。
  // awaitPromise/returnByValue 是 CDP Runtime.evaluate 的协议开关（默认 true/true）。
@@ -192,6 +224,10 @@ export async function evaluate(params = {}) {
       if (error && error.data && error.data.phase === 'remote-object') throw error;
       return null;
     });
+  }
+  // Firefox 标准模式（无 chrome.debugger、无 Enhanced BiDi）：evaluate 必须走 Enhanced Mode。
+  if (!isAttached(tabId) && typeof chrome !== 'undefined' && typeof chrome.debugger === 'undefined') {
+    throw bridgeError('E_USER_ABORTED', 'evaluate 需要 Enhanced Mode（BiDi script.evaluate）');
   }
  // 注入路径不认这两个开关；但它的 CSP 回退仍是 Runtime.evaluate，把选项继续传下去。
   if (!result) result = await evalInMain(tabId, params.expression, undefined, options);

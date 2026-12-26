@@ -1,6 +1,6 @@
 # Firefox 支持
 
-BridgeDeck 对 Firefox 153+ MV3 提供 **标准模式（extension-only）**；并通过本地 Node 代理提供 **Enhanced Mode 的一部分**（可信指针输入、emulate viewport/DPR/UA）。daemon 原生的 `browser enhance/status/restore-normal`、原生 dialog/beforeunload、browser console、native video、原生文件选择器仍未实现，详见下方「未完成项」。
+BridgeDeck 对 Firefox 153+ MV3 提供 **标准模式（extension-only）**；并通过本地 Node BiDi 代理提供 **Enhanced Mode**（可信输入全项、原生对话框、emulate、BiDi evaluate、browser console 等）。daemon 原生的 `browser enhance/status/restore-normal`、原生 dialog/beforeunload、browser console、native video、原生文件选择器仍未实现，详见下方「未完成项」。
 
 ## 构建与安装
 
@@ -18,7 +18,7 @@ npm run build:extension:firefox -- --esbuild <esbuild> --port 52900 --out dist/b
 
 ## 标准模式已支持
 
-- 会话/窗口/标签页/导航/等待、VOM observe、snapshot、read、extract、get-html、evaluate（MAIN world）、screenshot；
+- 会话/窗口/标签页/导航/等待、VOM observe、snapshot、read、extract、get-html、screenshot；`evaluate` 在标准模式返回 `E_USER_ABORTED`，需 Enhanced Mode（BiDi `script.evaluate`）；
 - fill/click/hover/press/drag/wheel 等合成输入，结果带 `input_fidelity: "synthetic"`；
 - 显式 `--trusted` 返回 `E_USER_ABORTED`（需要 Enhanced Mode，不会静默伪造 isTrusted）；
 - console 页面级日志（`webNavigation.onCommitted` 尽早安装 MAIN hook；`<head>` 同步日志仍可能错过）；
@@ -43,14 +43,14 @@ npm run firefox:enhance -- --xpi dist/bridge-firefox.xpi --headless --port 9345 
 
 - `browser enhance` 会启动 `tools/firefox-enhance.mjs`（XPI 未提供时用 `--port <daemon-port> --bidi-port <proxy-port>` 构建）并等待代理就绪；`status` 显示 `enhanced/normal`、helper PID 与代理端口；`restore-normal` 停止 helper 与 Firefox。
 - Enhanced Mode 依赖 Node 与仓库内 `tools/firefox-enhance.mjs`（Rust 单文件 CLI 通过 Node 启动 helper；仅 exe 的发布物不能独立提供 Enhanced Mode）。
-- 已支持：`click/hover --trusted` 走 BiDi `input.performActions`（`isTrusted=true`、`input_fidelity: "trusted"`；未显式 `--trusted` 的默认 click 也会走 BiDi）；`fill --trusted`（BiDi 可信点击聚焦 + Control+A/退格 + 逐字符真实按键，读回 `actual_value`）与 `press --trusted`（常见按键/组合键映射为 WebDriver 键码）；`drag --trusted`（非 HTML5 的指针拖拽经 BiDi pointer actions，支持 `--modifiers` 与 `--duration`；pointerdown/pointerup `isTrusted=true`）；源元素为 HTML5 `draggable` 时自动识别并走页面库合成 `dragstart/dragover/drop` 回退（`--html5` 同样；非 trusted，实测 drop 触发）；`wheel --trusted`（BiDi wheel source `scroll`，真实 wheel 事件 `isTrusted=true`，返回 `scrollY/scrollX` 并在页面不可滚动时换点重试）；emulate 的 `viewport/deviceScaleFactor/userAgent`（真实 `browsingContext.setViewport` / `emulation.setUserAgentOverride`）与 `locale/timezone/geolocation`（Firefox 162 BiDi 不可用时回退页面级 hook：`navigator.language/languages`、`Intl.DateTimeFormat` locale/`timeZone`、`Date.prototype.getTimezoneOffset`、`navigator.geolocation` 回调；`applied.locale_via/timezone_via/geolocation_via:"page-hook"`；reset 恢复）；`console --include-browser` 合并 BiDi `log.entryAdded` 浏览器级日志（条目带 `source:"browser"`，结果带 `browser.mode:"bidi"`）；**原生对话框（alert/confirm/prompt/beforeunload）**经 BiDi `browsingContext.userPromptOpened` + `handleUserPrompt` 按 `dialog arm` 策略自动 accept/dismiss 并记入 `dialog list`（`auto:true`、`mode:"bidi"`；`session.new` 设置 `unhandledPromptBehavior: ignore` 以避免被自动 dismiss）；Enhanced 下不再安装页面 hook，标准模式仍使用页面 hook。
+- 已支持：`evaluate` 经 BiDi `script.evaluate`（`via:"bidi"`，Firefox 构建零 eval）；`click/hover --trusted` 走 BiDi `input.performActions`（`isTrusted=true`、`input_fidelity: "trusted"`；未显式 `--trusted` 的默认 click 也会走 BiDi）；`fill --trusted`（BiDi 可信点击聚焦 + Control+A/退格 + 逐字符真实按键，读回 `actual_value`）与 `press --trusted`（常见按键/组合键映射为 WebDriver 键码）；`drag --trusted`（非 HTML5 的指针拖拽经 BiDi pointer actions，支持 `--modifiers` 与 `--duration`；pointerdown/pointerup `isTrusted=true`）；源元素为 HTML5 `draggable` 时自动识别并走页面库合成 `dragstart/dragover/drop` 回退（`--html5` 同样；非 trusted，实测 drop 触发）；`wheel --trusted`（BiDi wheel source `scroll`，真实 wheel 事件 `isTrusted=true`，返回 `scrollY/scrollX` 并在页面不可滚动时换点重试）；emulate 的 `viewport/deviceScaleFactor/userAgent`（真实 `browsingContext.setViewport` / `emulation.setUserAgentOverride`）与 `locale/timezone/geolocation`（Firefox 162 BiDi 不可用时回退页面级 hook：`navigator.language/languages`、`Intl.DateTimeFormat` locale/`timeZone`、`Date.prototype.getTimezoneOffset`、`navigator.geolocation` 回调；`applied.locale_via/timezone_via/geolocation_via:"page-hook"`；reset 恢复）；`console --include-browser` 合并 BiDi `log.entryAdded` 浏览器级日志（条目带 `source:"browser"`，结果带 `browser.mode:"bidi"`）；**原生对话框（alert/confirm/prompt/beforeunload）**经 BiDi `browsingContext.userPromptOpened` + `handleUserPrompt` 按 `dialog arm` 策略自动 accept/dismiss 并记入 `dialog list`（`auto:true`、`mode:"bidi"`；`session.new` 设置 `unhandledPromptBehavior: ignore` 以避免被自动 dismiss）；Enhanced 下不再安装页面 hook，标准模式仍使用页面 hook。
 - 受 Firefox 162 限制：`emulation.setLocaleOverride` / `setTimezoneOverride` / `setGeolocationOverride` 返回 invalid argument；locale/timezone/geolocation 由页面级 hook 兜底（非浏览器级；非法时区不安装），成功时从 `errors` 移除对应项；touch 仿真明确 `E_NOT_SUPPORTED`。
 - 未支持：daemon 原生托管（`browser` 命令经 Node helper 实现）、原生 screencast 视频、原生文件选择器；HTML5 拖放的 trusted 原生 drop（`--html5`/自动回退为页面库合成，非 trusted）。
 
 ## 未完成项（Firefox 对齐）
 
 1. **Enhanced Mode 剩余项**：daemon 原生托管（当前 `browser enhance/status/restore-normal` 经 Node helper）；native screencast 视频、原生文件选择器；HTML5 trusted 原生 drop；locale/timezone/geolocation 为页面级而非浏览器级仿真。
-2. **零 eval / 零静态内容脚本**：标准模式通过 MAIN world 注入实现 evaluate/页面 hook，不完全满足外部实现的零 eval 约束。
+2. **零 eval / 零静态内容脚本**：Firefox 构建用零 eval stub 替换页面主世界 `eval`，构建时扫描 bundle 禁止 `eval`/`new Function`；Enhanced `evaluate` 走 BiDi `script.evaluate`；无静态 `content_scripts`。零 eval 源码约束已满足，**AMO 签名/正式分发仍未完成**（需 AMO 账号提交审核）。
 3. **安装与签名**：未签名临时 XPI 依赖 RemoteAgent（`navigator.webdriver=true`）；AMO/正式签名分发未完成。
 4. 网络规则映射（`debug.rule_add` 等）、WebSocket 帧捕获、长页面/后台标签截图与 `<head>` 同步日志的完整边界验证仍在待办。
 

@@ -110,6 +110,18 @@ for (const rel of flattened) {
   if (fs.existsSync(from)) fs.copyFileSync(from, path.join(staging, path.basename(rel)));
 }
 
+// Firefox 构建零 eval：页面主世界 evaluate 替换为零 eval stub；Enhanced 的 evaluate 走 BiDi script.evaluate。
+const evalStubPath = path.join(staging, 'src', 'eval-main.js');
+if (fs.existsSync(evalStubPath)) {
+  fs.writeFileSync(
+    evalStubPath,
+    "// Firefox build: zero-eval stub. Enhanced Mode evaluate uses BiDi script.evaluate.\n"
+    + "export function evalMainFunc() {\n"
+    + "  return { ok: false, error: { code: 'E_USER_ABORTED', message: 'evaluate 需要 Enhanced Mode（BiDi script.evaluate）' } };\n"
+    + "}\n",
+  );
+}
+
 // 重写脚本内对子目录文件的引用
 function walk(dir, files = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -164,6 +176,12 @@ const built = spawnSync(
 );
 if (built.status !== 0) {
   throw new Error('esbuild 打包失败：' + (built.stderr || built.stdout));
+}
+{
+  const bundleSource = fs.readFileSync(bundle, 'utf8');
+  if (/(^|[^A-Za-z0-9_$.])eval\s*\(|new\s+Function\s*\(/.test(bundleSource)) {
+    throw new Error('Firefox bundle 零 eval 检查失败：包含 eval/new Function');
+  }
 }
 
 // 视频编码承载页同样需要单文件 bundle（Firefox 临时安装不能加载子目录模块）

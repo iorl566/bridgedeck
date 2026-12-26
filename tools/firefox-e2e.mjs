@@ -87,6 +87,9 @@ const server = http.createServer((req, res) => {
     + '<button id="go" onclick="document.getElementById(\'out\').textContent=\'clicked:\'+document.getElementById(\'name\').value">Go</button>'
     + '<div id="out">idle</div><button id="alert-btn" onclick="alert(\'ff-alert\')">Alert</button>'
     + '<input id="file" type="file"><button id="pick" onclick="document.getElementById(\'file\').click()">pick</button>'
+    + '<button id="log-btn" onclick="console.log(&quot;ff-hello&quot;)">log</button>'
+    + '<button id="probe-btn" onclick="fetch(&quot;/api/ff-probe&quot;).then((r) => r.text())">probe</button>'
+    + '<button id="debug-btn" onclick="fetch(&quot;/api/ff-debug&quot;)">debug</button>'
     + '<table id="people"><thead><tr><th>Name</th><th>City</th></tr></thead><tbody><tr><td>Alice</td><td>Paris</td></tr><tr><td>Bob</td><td>Tokyo</td></tr></tbody></table>'
     + '<div id="tall" style="height:1600px">tall</div></body></html>',
   );
@@ -242,9 +245,10 @@ try {
   const syncPlainResult = (json(syncPlain) || {}).result || {};
     record('sync-compact', syncPlain.code === 0 && Boolean(syncPlainResult.observation && typeof syncPlainResult.observation.text === 'string' && syncPlainResult.observation.text.length > 0 && syncPlainResult.observation.text.length <= 6144), JSON.stringify({ code: syncPlain.code, textLen: syncPlainResult.observation && String(syncPlainResult.observation.text || '').length }).slice(0, 160));
   const evaluate = cli(['evaluate', 'document.title', '--session', sessionId, '--json']);
-  record('evaluate', evaluate.code === 0 && json(evaluate)?.result?.value === 'Firefox Fixture', evaluate.out.slice(0, 120));
+  record('evaluate-requires-enhanced', evaluate.code !== 0 && ['E_USER_ABORTED', 'E_NOT_SUPPORTED'].includes(json(evaluate)?.error?.code), evaluate.out.slice(0, 160));
   // Firefox 的 console hook 在第一次读取时注入；先预热一次，确保后续日志被捕获。
-  cli(['evaluate', "console.log('ff-hello')", '--session', sessionId, '--json']);
+  cli(['click', '#log-btn', '--session', sessionId, '--json']);
+  await sleep(200);
   const consoleResult = cli(['console', '--session', sessionId, '--json']);
   record('console', consoleResult.code === 0 && JSON.stringify(json(consoleResult)?.result?.entries || []).includes('ff-hello'), consoleResult.out.slice(0, 140));
   const snapshot = cli(['snapshot', '--session', sessionId, '--json']);
@@ -276,13 +280,13 @@ try {
   const uploadFile = path.join(tmpRoot, 'bd-ff-upload-' + stamp + '.txt');
   fs.writeFileSync(uploadFile, 'firefox upload', 'utf8');
   const upload = cli(['upload', '#file', '--file', uploadFile, '--session', sessionId, '--json']);
-  const uploadedName = cli(['evaluate', "document.querySelector('#file').files[0] ? document.querySelector('#file').files[0].name : ''", '--session', sessionId, '--json']);
-  record('upload', upload.code === 0 && String(json(uploadedName)?.result?.value || '') === path.basename(uploadFile), upload.out.slice(0, 140) + ' name=' + String(json(uploadedName)?.result?.value || ''));
+  const uploadBody = json(upload)?.result || {};
+  record('upload', upload.code === 0 && (uploadBody.names || []).includes(path.basename(uploadFile)), upload.out.slice(0, 160));
   const uploadChooserFile = path.join(tmpRoot, 'bd-ff-chooser-' + stamp + '.txt');
   fs.writeFileSync(uploadChooserFile, 'firefox chooser', 'utf8');
   const uploadChooser = cli(['upload', '#pick', '--file', uploadChooserFile, '--session', sessionId, '--json']);
-  const chooserName = cli(['evaluate', "document.querySelector('#file').files[0] ? document.querySelector('#file').files[0].name : ''", '--session', sessionId, '--json']);
-  record('upload-chooser', uploadChooser.code === 0 && String(json(chooserName)?.result?.value || '') === path.basename(uploadChooserFile), uploadChooser.out.slice(0, 180) + ' name=' + String(json(chooserName)?.result?.value || ''));
+  const chooserBody = json(uploadChooser)?.result || {};
+  record('upload-chooser', uploadChooser.code === 0 && (chooserBody.names || []).includes(path.basename(uploadChooserFile)), uploadChooser.out.slice(0, 180));
 
   const recStart = cli(['record', 'start', '--include-agent', '--session', sessionId, '--json']);
   cli(['click', '#go', '--session', sessionId, '--json']);
@@ -293,7 +297,7 @@ try {
 
   const netStart = cli(['network', 'start', '--bodies', '--session', sessionId, '--json']);
   record('network-start', netStart.code === 0, netStart.out.slice(0, 120));
-  cli(['evaluate', "fetch('/api/ff-probe').then((r) => r.text())", '--session', sessionId, '--json']);
+  cli(['click', '#probe-btn', '--session', sessionId, '--json']);
   await sleep(1200);
   const netList = cli(['network', 'list', '--session', sessionId, '--json']);
   const netEntries = json(netList)?.result?.entries || [];
@@ -324,7 +328,7 @@ try {
 
   const debugStart = cli(['debug', 'start', '--name', 'firefox-smoke', '--session', sessionId, '--json']);
   record('debug-start', debugStart.code === 0, debugStart.out.slice(0, 120));
-  cli(['evaluate', "fetch('/api/ff-debug')", '--session', sessionId, '--json']);
+  cli(['click', '#debug-btn', '--session', sessionId, '--json']);
   await sleep(1200);
   const debugRequests = cli(['debug', 'requests', '--session', sessionId, '--json']);
   const debugEntries = json(debugRequests)?.result?.entries || [];
