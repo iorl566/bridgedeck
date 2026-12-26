@@ -90,6 +90,7 @@ const server = http.createServer((req, res) => {
     + '<button id="log-btn" onclick="console.log(&quot;ff-hello&quot;)">log</button>'
     + '<button id="probe-btn" onclick="fetch(&quot;/api/ff-probe&quot;).then((r) => r.text())">probe</button>'
     + '<button id="debug-btn" onclick="fetch(&quot;/api/ff-debug&quot;)">debug</button>'
+    + '<button id="ping-btn" onclick="fetch(&quot;/api/ff-rule&quot;).then((r)=>r.text()).then((t)=>{document.getElementById(&quot;rule-out&quot;).textContent=t}).catch(()=>{document.getElementById(&quot;rule-out&quot;).textContent=&quot;error&quot;})">ping</button><div id="rule-out">idle</div>'
     + '<table id="people"><thead><tr><th>Name</th><th>City</th></tr></thead><tbody><tr><td>Alice</td><td>Paris</td></tr><tr><td>Bob</td><td>Tokyo</td></tr></tbody></table>'
     + '<div id="tall" style="height:1600px">tall</div></body></html>',
   );
@@ -336,6 +337,24 @@ try {
   const debugOperations = cli(['debug', 'operations', '--limit', '10', '--session', sessionId, '--json']);
   record('debug-operations', debugOperations.code === 0, debugOperations.out.slice(0, 140));
   record('debug-stop', cli(['debug', 'stop', '--session', sessionId, '--json']).code === 0, 'stop');
+
+  const ruleAdd = cli(['debug', 'rule_add', '--rule', JSON.stringify({ urlPattern: '*/api/ff-rule*', action: 'fulfill', status: 200, headers: { 'content-type': 'text/plain' }, body: 'bad' }), '--session', sessionId, '--json']);
+  record('rule-add', ruleAdd.code === 0, ruleAdd.out.slice(0, 140));
+  cli(['click', '#ping-btn', '--session', sessionId, '--json']);
+  await sleep(900);
+  const ruleFulfill = cli(['read', '#rule-out', '--session', sessionId, '--json']);
+  record('rule-fulfill', json(ruleFulfill)?.result?.fields?.[0]?.value === 'bad', ruleFulfill.out.slice(0, 160));
+  cli(['debug', 'rule_clear', '--session', sessionId, '--json']);
+  cli(['click', '#ping-btn', '--session', sessionId, '--json']);
+  await sleep(900);
+  const ruleClear = cli(['read', '#rule-out', '--session', sessionId, '--json']);
+  record('rule-clear', ruleClear.code === 0 && json(ruleClear)?.result?.fields?.[0]?.value !== 'bad', ruleClear.out.slice(0, 160));
+  cli(['debug', 'rule_add', '--rule', JSON.stringify({ urlPattern: '*/api/ff-rule*', action: 'block' }), '--session', sessionId, '--json']);
+  cli(['click', '#ping-btn', '--session', sessionId, '--json']);
+  await sleep(900);
+  const ruleBlock = cli(['read', '#rule-out', '--session', sessionId, '--json']);
+  record('rule-block', json(ruleBlock)?.result?.fields?.[0]?.value === 'error', ruleBlock.out.slice(0, 160));
+  cli(['debug', 'rule_clear', '--session', sessionId, '--json']);
 
   const knownGaps = results.filter((item) => !item.ok && item.knownGap);
   const failed = results.filter((item) => !item.ok && !item.knownGap);
