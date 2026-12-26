@@ -39,6 +39,7 @@ pub mod batch;
 pub mod bridge;
 pub mod catalog;
 pub mod cli;
+pub mod firefox;
 pub mod command_stats;
 pub mod control_context;
 pub mod crypto;

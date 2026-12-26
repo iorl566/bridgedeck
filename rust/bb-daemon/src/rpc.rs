@@ -270,6 +270,15 @@ fn dispatch(state: &DaemonState, method: &str, params: &Value) -> RpcResponse {
         },
         // 会话队列可观测性（L3 证据 queue-metrics 使用；非协议能力面方法，不进入 catalog）。
         "queue.metrics" => RpcResponse::ok(json!({"queues": state.session_queue_metrics()})),
+        // Firefox Enhanced Mode：daemon 进程内托管 BiDi helper（无外部 helper 进程）。
+        "browser.enhance" => match crate::firefox::enhance(state, params) {
+            Ok(value) => RpcResponse::ok(value),
+            Err(error) => RpcResponse::error(200, "E_INTERNAL", &error),
+        },
+        "browser.status" => RpcResponse::ok(crate::firefox::status(state)),
+        "browser.restore" | "browser.restore_normal" | "browser.restore-normal" => {
+            RpcResponse::ok(crate::firefox::restore(state))
+        }
         "session.start" | "session.start_tracked" => crate::bridge::start_session(state, params),
         "session.stop" => crate::bridge::stop_session(state, params, false),
         "session.stop_all" => crate::bridge::stop_session(state, params, true),

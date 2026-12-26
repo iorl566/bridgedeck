@@ -72,6 +72,7 @@ name = "bb-cli"
 version = "0.5.5"
 dependencies = [
  "bb-client",
+ "bb-firefox",
  "bb-media",
  "bb-quickjs",
  "bb-trace",
@@ -94,11 +95,19 @@ name = "bb-daemon"
 version = "0.5.5"
 dependencies = [
  "bb-audit",
+ "bb-firefox",
  "fs2",
  "rustls",
  "serde",
  "serde_json",
  "thiserror",
+]
+
+[[package]]
+name = "bb-firefox"
+version = "0.5.5"
+dependencies = [
+ "serde_json",
 ]
 
 [[package]]

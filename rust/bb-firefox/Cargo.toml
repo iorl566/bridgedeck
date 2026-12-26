@@ -1,0 +1,13 @@
+[package]
+name = "bb-firefox"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Firefox Enhanced Mode 的单文件 helper（std-only BiDi/WS 代理，daemon 进程内可托管）"
+
+[dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

@@ -1,8 +1,9 @@
 //! `browser enhance|status|restore-normal`：Firefox Enhanced Mode（本地 BiDi 代理）。
 //!
-//! 单文件 CLI 优先以自身隐藏子命令 `__firefox-enhance` 启动**内置 Rust helper**（无 Node 依赖；
-//! 需要 XPI，默认 `dist/bridge-firefox.xpi`）；失败时才回退仓库中的 `tools/firefox-enhance.mjs` + Node。
-//! 本模块负责启动/查询/停止 helper，并把状态写到 `<BB_HOME>/firefox-enhanced.json`。
+//! 单文件 CLI 优先经 daemon RPC `browser.enhance/status/restore` 由 **daemon 进程内**托管 helper
+//! （BiDi/代理在 daemon 内运行，不启动外部 helper 进程）；daemon 不可用时回退自身隐藏子命令
+//! `__firefox-enhance`（内置 helper，无 Node；需 XPI），再回退 `tools/firefox-enhance.mjs` + Node。
+//! 状态写到 `<BB_HOME>/firefox-enhanced.json`。
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
@@ -106,6 +107,29 @@ fn enhance(args: &Args) -> Result<i32, ArgError> {
         .map(PathBuf::from)
         .unwrap_or(default_xpi);
     let state = state_path();
+    // 首选 daemon 内建托管（daemon 进程内运行 BiDi helper；rust 单 exe 的 daemon 原生路径）。
+    let mut rpc_params = json!({
+        "xpi": xpi.to_string_lossy(),
+        "biDiPort": bidi_port,
+        "proxyPort": proxy_port,
+        "daemonPort": daemon_port,
+        "headless": args.flags.enabled("headless"),
+    });
+    if let Some(firefox) = args.flags.text("firefox") {
+        rpc_params["firefox"] = Value::String(firefox.to_string());
+    }
+    if let Ok(body) = crate::rpc::call("browser.enhance", &rpc_params, 60_000) {
+        if body.get("ok").and_then(Value::as_bool) == Some(true) {
+            let result = body.get("result").cloned().unwrap_or(Value::Null);
+            let proxy = result.get("proxyPort").and_then(Value::as_u64).unwrap_or(proxy_port as u64);
+            let human = if result.get("already").and_then(Value::as_bool) == Some(true) {
+                format!("Enhanced Mode 已在运行（daemon）：proxy={proxy}")
+            } else {
+                format!("Enhanced Mode 已就绪（daemon 内建 helper）：proxy={proxy} daemon={daemon_port}")
+            };
+            return emit("enhance", result, &human, args);
+        }
+    }
     // 首选内置 Rust helper（单 exe、无 Node 依赖）；不可用再回退 Node helper。
     if xpi.is_file() {
         if let Ok(exe) = std::env::current_exe() {
@@ -211,6 +235,18 @@ fn enhance(args: &Args) -> Result<i32, ArgError> {
 }
 
 fn status(args: &Args) -> Result<i32, ArgError> {
+    if let Ok(body) = crate::rpc::call("browser.status", &json!({}), 5_000) {
+        if body.get("ok").and_then(Value::as_bool) == Some(true) {
+            let result = body.get("result").cloned().unwrap_or(Value::Null);
+            let reachable = result.get("enhanced").and_then(Value::as_bool) == Some(true);
+            let human = if reachable {
+                format!("Enhanced Mode 运行中（daemon）：proxy={}", result.get("proxyPort").and_then(Value::as_u64).unwrap_or(0))
+            } else {
+                "Enhanced Mode 未运行（normal）".to_string()
+            };
+            return emit("status", result, &human, args);
+        }
+    }
     let state = read_state();
     let reachable = state
         .as_ref()
@@ -253,6 +289,14 @@ fn kill_pid(pid: u64) {
 }
 
 fn restore_normal(args: &Args) -> Result<i32, ArgError> {
+    if let Ok(body) = crate::rpc::call("browser.restore", &json!({}), 10_000) {
+        if body.get("ok").and_then(Value::as_bool) == Some(true) {
+            let result = body.get("result").cloned().unwrap_or(Value::Null);
+            let restored = result.get("restored").and_then(Value::as_bool) == Some(true);
+            let human = if restored { "已恢复标准模式（daemon 内建 helper/Firefox 已停止）" } else { "当前不在 Enhanced Mode" };
+            return emit("restore-normal", result, human, args);
+        }
+    }
     let state = read_state();
     if let Some(value) = &state {
         if let Some(pid) = value.get("pid").and_then(Value::as_u64) {

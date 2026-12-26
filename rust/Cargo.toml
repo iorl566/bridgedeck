@@ -4,6 +4,7 @@ members = [
   "bb-audit",
   "bb-client",
   "bb-cli",
+  "bb-firefox",
   "bb-daemon",
   "bb-mcp",
   "bb-media",

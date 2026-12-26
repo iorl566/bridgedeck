@@ -8,6 +8,7 @@ description = "bridge CLI: status command, argument parsing, JSON envelope / err
 
 [dependencies]
 bb-client = { version = "0.5.5", path = "../bb-client" }
+bb-firefox = { version = "0.5.5", path = "../bb-firefox" }
 bb-media = { version = "0.5.5", path = "../bb-media" }
 bb-quickjs = { version = "0.5.5", path = "../bb-quickjs" }
 bb-trace = { version = "0.5.5", path = "../bb-trace" }

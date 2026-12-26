@@ -10,7 +10,7 @@ use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -453,8 +453,8 @@ fn handle_connection(mut stream: TcpStream, shared: Arc<Shared>) {
     http_respond(&mut stream, "200 OK", &result);
 }
 
-/// 入口：`bridge __firefox-enhance ...`。
-pub fn run(raw: &[String]) -> i32 {
+/// 启动 helper 会话（供 daemon 进程内托管）：返回状态与停止标志；accept 线程后台运行。
+pub fn start(raw: &[String]) -> Result<(Value, Arc<AtomicBool>), String> {
     let args = Args::parse(raw);
     let bi_di_port = args.port("port", 9345);
     let proxy_port = args.port("proxy-port", 9346);
@@ -462,13 +462,10 @@ pub fn run(raw: &[String]) -> i32 {
     let xpi = PathBuf::from(args.text("xpi", "dist/bridge-firefox.xpi"));
     let xpi = if xpi.is_absolute() { xpi } else { std::env::current_dir().unwrap_or_default().join(xpi) };
     if !xpi.is_file() {
-        eprintln!("find-xpi: XPI 不存在：{}", xpi.display());
-        return 1;
+        return Err(format!("find-xpi: XPI 不存在：{}", xpi.display()));
     }
-    let firefox = match find_firefox(args.values.get("firefox").map(String::as_str)) {
-        Some(path) => path,
-        None => { eprintln!("find-firefox: 找不到 Firefox"); return 1; }
-    };
+    let firefox = find_firefox(args.values.get("firefox").map(String::as_str))
+        .ok_or_else(|| "find-firefox: 找不到 Firefox".to_string())?;
     let profile = args.values.get("profile").map(PathBuf::from).unwrap_or_else(|| std::env::temp_dir().join(format!("bridge-firefox-enhanced-{}", now_ms())));
     let _ = std::fs::create_dir_all(&profile);
     let _ = std::fs::write(
@@ -487,29 +484,22 @@ pub fn run(raw: &[String]) -> i32 {
         use std::os::windows::process::CommandExt;
         command.creation_flags(0x0800_0000 | 0x0000_0008);
     }
-    let mut firefox_child = match command.spawn() {
-        Ok(child) => child,
-        Err(error) => { eprintln!("spawn-firefox: {error}"); return 1; }
-    };
+    let mut firefox_child = command.spawn().map_err(|error| format!("spawn-firefox: {error}"))?;
     let firefox_pid = firefox_child.id();
     if !wait_port(bi_di_port, Duration::from_secs(35)) {
-        eprintln!("wait-bidi: RemoteAgent 端口未就绪");
-        return 1;
+        let _ = firefox_child.kill();
+        return Err("wait-bidi: RemoteAgent 端口未就绪".to_string());
     }
     if let Err(error) = install_xpi(bi_di_port, &xpi) {
-        eprintln!("install-xpi: {error}");
         let _ = firefox_child.kill();
-        return 1;
+        return Err(format!("install-xpi: {error}"));
     }
     thread::sleep(Duration::from_millis(500));
     let stream = match ws_client_connect(bi_di_port) {
         Ok(value) => value,
-        Err(error) => { eprintln!("connect-bidi: {error}"); let _ = firefox_child.kill(); return 1; }
+        Err(error) => { let _ = firefox_child.kill(); return Err(format!("connect-bidi: {error}")); }
     };
-    let writer_stream = match stream.try_clone() {
-        Ok(value) => value,
-        Err(error) => { eprintln!("clone-bidi: {error}"); return 1; }
-    };
+    let writer_stream = stream.try_clone().map_err(|error| format!("clone-bidi: {error}"))?;
     let remote = Arc::new(Remote {
         writer: Mutex::new(writer_stream),
         pending: Mutex::new(HashMap::new()),
@@ -518,7 +508,7 @@ pub fn run(raw: &[String]) -> i32 {
     let shared = Arc::new(Shared { remote: Arc::clone(&remote), clients: Mutex::new(Vec::new()) });
     // RemoteAgent 读取线程必须先启动：否则 session.new 的响应无人读取。
     let reader_shared = Arc::clone(&shared);
-    let mut reader_stream = match stream.try_clone() { Ok(value) => value, Err(error) => { eprintln!("clone-reader: {error}"); return 1; } };
+    let mut reader_stream = stream.try_clone().map_err(|error| format!("clone-reader: {error}"))?;
     thread::spawn(move || loop {
         let message = match read_ws_message(&mut reader_stream) { Some(value) => value, None => break };
         let value: Value = match serde_json::from_slice(&message) { Ok(value) => value, Err(_) => continue };
@@ -533,16 +523,15 @@ pub fn run(raw: &[String]) -> i32 {
     // 会话初始化（unhandledPromptBehavior=ignore 与 Node helper 对齐）
     let init_params = json!({"capabilities": {"alwaysMatch": {"unhandledPromptBehavior": {"default": "ignore", "alert": "ignore", "confirm": "ignore", "prompt": "ignore", "beforeUnload": "ignore"}}}});
     if let Err(error) = remote.call("session.new", init_params) {
-        eprintln!("session-new: {error}");
         let _ = firefox_child.kill();
-        return 1;
+        return Err(format!("session-new: {error}"));
     }
     let _ = remote.call("session.subscribe", json!({"events": ["browsingContext.userPromptOpened", "log.entryAdded", "browsingContext.contextCreated", "browsingContext.contextDestroyed"]}));
-    // 本地 HTTP/WS 代理
     let listener = match TcpListener::bind(("127.0.0.1", proxy_port)) {
         Ok(value) => value,
-        Err(error) => { eprintln!("bind-proxy: {error}"); let _ = firefox_child.kill(); return 1; }
+        Err(error) => { let _ = firefox_child.kill(); return Err(format!("bind-proxy: {error}")); }
     };
+    let _ = listener.set_nonblocking(true);
     let state_path = args.values.get("state").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("firefox-enhanced.json"));
     if let Some(parent) = state_path.parent() { let _ = std::fs::create_dir_all(parent); }
     let state = json!({
@@ -556,14 +545,32 @@ pub fn run(raw: &[String]) -> i32 {
         "startedAt": now_ms(),
     });
     let _ = std::fs::write(&state_path, state.to_string());
-    for incoming in listener.incoming() {
-        match incoming {
-            Ok(stream) => {
-                let shared = Arc::clone(&shared);
+    let stop = Arc::new(AtomicBool::new(false));
+    let accept_stop = Arc::clone(&stop);
+    let accept_shared = Arc::clone(&shared);
+    thread::spawn(move || loop {
+        if accept_stop.load(Ordering::SeqCst) { break; }
+        match listener.accept() {
+            Ok((stream, _)) => {
+                // Windows 上非阻塞监听 socket 的 accept 结果可能继承非阻塞；连接线程必须阻塞读取。
+                let _ = stream.set_nonblocking(false);
+                let shared = Arc::clone(&accept_shared);
                 thread::spawn(move || handle_connection(stream, shared));
             }
-            Err(_) => thread::sleep(Duration::from_millis(50)),
+            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => thread::sleep(Duration::from_millis(80)),
+            Err(_) => thread::sleep(Duration::from_millis(80)),
+        }
+    });
+    Ok((state, stop))
+}
+
+/// 隐藏子命令模式：启动并阻塞到进程被终止。
+pub fn run(raw: &[String]) -> i32 {
+    match start(raw) {
+        Ok(_) => loop { thread::sleep(Duration::from_secs(3600)); },
+        Err(error) => {
+            eprintln!("{error}");
+            1
         }
     }
-    0
 }

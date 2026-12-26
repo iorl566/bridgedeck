@@ -63,7 +63,7 @@ pub fn run_with(raw: Vec<OsString>) -> ExitCode {
 
     // 隐藏子命令：单文件 Enhanced helper（无 Node 依赖）；由 `browser enhance` 以自身 exe 启动。
     if argv.first().map(String::as_str) == Some("__firefox-enhance") {
-        return ExitCode::from(crate::firefox_helper::run(&argv[1..]) as u8);
+        return ExitCode::from(bb_firefox::run(&argv[1..]) as u8);
     }
 
     // 版本快路径：`--version` / `-v` / `-V` / `version` 可带 `--json` / `--quiet`。

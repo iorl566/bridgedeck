@@ -42,10 +42,10 @@ npm run firefox:enhance -- --xpi dist/bridge-firefox.xpi --headless --port 9345 
 ```
 
 - `browser enhance` 会启动 `tools/firefox-enhance.mjs`（XPI 未提供时用 `--port <daemon-port> --bidi-port <proxy-port>` 构建）并等待代理就绪；`status` 显示 `enhanced/normal`、helper PID 与代理端口；`restore-normal` 停止 helper 与 Firefox。
-- **Rust 单文件 CLI** 的 `browser enhance` 优先用自身隐藏子命令 `__firefox-enhance` 启动内置 Rust helper（不依赖 Node；需要 XPI，默认 `dist/bridge-firefox.xpi`）；失败时才回退 `tools/firefox-enhance.mjs` + Node。Node CLI 仍使用 Node helper。daemon 非原生 BiDi 托管（helper 由 CLI 启动）。
+- **Rust 单文件 CLI / daemon**：`browser enhance` 优先经 daemon RPC `browser.enhance` 由 **daemon 进程内**启动并托管内置 helper（BiDi/WS 代理、原生视频端点都在 daemon 内；无外部 helper 进程、无 Node；需要 XPI，默认 `dist/bridge-firefox.xpi`）；daemon 不可用时回退自身隐藏子命令 `__firefox-enhance`，再回退 `tools/firefox-enhance.mjs` + Node。Node CLI / Node daemon 路径仍使用 Node helper。
 - 已支持：`evaluate` 经 BiDi `script.evaluate`（`via:"bidi"`，Firefox 构建零 eval）；`click/hover --trusted` 走 BiDi `input.performActions`（`isTrusted=true`、`input_fidelity: "trusted"`；未显式 `--trusted` 的默认 click 也会走 BiDi）；`fill --trusted`（BiDi 可信点击聚焦 + Control+A/退格 + 逐字符真实按键，读回 `actual_value`）与 `press --trusted`（常见按键/组合键映射为 WebDriver 键码）；`drag --trusted`（非 HTML5 的指针拖拽经 BiDi pointer actions，支持 `--modifiers` 与 `--duration`；pointerdown/pointerup `isTrusted=true`）；源元素为 HTML5 `draggable` 时自动识别并走页面库合成 `dragstart/dragover/drop` 回退（`--html5` 同样；非 trusted，实测 drop 触发）；`wheel --trusted`（BiDi wheel source `scroll`，真实 wheel 事件 `isTrusted=true`，返回 `scrollY/scrollX` 并在页面不可滚动时换点重试）；**native screencast 视频**（Enhanced：BiDi `browsingContext.startScreencast` + `stopScreencast {screencast}`，helper 写 WebM 并通过本地 HTTP 回读；`video start/stop/save` 返回 `mode:"bidi-native"`、`mime:"video/webm"`；标准模式仍 captureTab 降级 MP4）；emulate 的 `viewport/deviceScaleFactor/userAgent`（真实 `browsingContext.setViewport` / `emulation.setUserAgentOverride`）与 `locale/timezone/geolocation`（Firefox 162 BiDi 不可用时回退页面级 hook：`navigator.language/languages`、`Intl.DateTimeFormat` locale/`timeZone`、`Date.prototype.getTimezoneOffset`、`navigator.geolocation` 回调；`applied.locale_via/timezone_via/geolocation_via:"page-hook"`；reset 恢复）；`console --include-browser` 合并 BiDi `log.entryAdded` 浏览器级日志（条目带 `source:"browser"`，结果带 `browser.mode:"bidi"`）；**原生对话框（alert/confirm/prompt/beforeunload）**经 BiDi `browsingContext.userPromptOpened` + `handleUserPrompt` 按 `dialog arm` 策略自动 accept/dismiss 并记入 `dialog list`（`auto:true`、`mode:"bidi"`；`session.new` 设置 `unhandledPromptBehavior: ignore` 以避免被自动 dismiss）；Enhanced 下不再安装页面 hook，标准模式仍使用页面 hook。
 - 受 Firefox 162 限制：`emulation.setLocaleOverride` / `setTimezoneOverride` / `setGeolocationOverride` 返回 invalid argument；locale/timezone/geolocation 由页面级 hook 兜底（非浏览器级；非法时区不安装），成功时从 `errors` 移除对应项；touch 仿真明确 `E_NOT_SUPPORTED`。
-- 未支持：daemon 原生托管（当前由 Rust/Node CLI 启动 helper；Rust CLI 内置 helper 无 Node；尚未由 daemon 托管）；原生文件选择器（Firefox 162 能收到 `input.fileDialogOpened` 事件，但 `input.setFiles` 返回 `unsupported operation`，无法原生注入；标准/Enhanced 均以隐藏 `input[type=file]` 回退赋值，上传实测通过）；HTML5 拖放的 trusted 原生 drop（`--html5`/自动回退为页面库合成，非 trusted）。
+- 未支持：Node daemon 路径的 daemon 内建 helper（仅 Rust 单文件 daemon 内建；Node CLI 经 Node helper）；原生文件选择器（Firefox 162 能收到 `input.fileDialogOpened` 事件，但 `input.setFiles` 返回 `unsupported operation`，无法原生注入；标准/Enhanced 均以隐藏 `input[type=file]` 回退赋值，上传实测通过）；HTML5 拖放的 trusted 原生 drop（`--html5`/自动回退为页面库合成，非 trusted）。
 
 ## AMO 提交包与零 eval 证据
 
@@ -62,7 +62,7 @@ npm run firefox:amo -- --xpi dist/BridgeDeck-extension-firefox-<version>.xpi --r
 
 ## 未完成项（Firefox 对齐）
 
-1. **Enhanced Mode 剩余项**：daemon 原生托管（当前由 CLI 启动 helper；Rust CLI 内置 helper 无 Node）；原生文件选择器（Firefox 162 不支持 BiDi `input.setFiles`，已用隐藏 input 回退）；HTML5 trusted 原生 drop；locale/timezone/geolocation 为页面级而非浏览器级仿真。
+1. **Enhanced Mode 剩余项**：Node CLI/Node daemon 路径仍经 Node helper（Rust 单文件 daemon 已内建托管）；原生文件选择器（Firefox 162 不支持 BiDi `input.setFiles`，已用隐藏 input 回退）；HTML5 trusted 原生 drop；locale/timezone/geolocation 为页面级而非浏览器级仿真。
 2. **零 eval / 零静态内容脚本**：Firefox 构建用零 eval stub 替换页面主世界 `eval`，构建时扫描 bundle 禁止 `eval`/`new Function`；Enhanced `evaluate` 走 BiDi `script.evaluate`；无静态 `content_scripts`。零 eval 源码约束已满足，**AMO 签名/正式分发仍未完成**（需 AMO 账号提交审核）。
 3. **安装与签名**：未签名临时 XPI 依赖 RemoteAgent（`navigator.webdriver=true`）；AMO/正式签名分发未完成。
 4. 网络规则映射（`debug.rule_add` 等）、WebSocket 帧捕获、长页面/后台标签截图与 `<head>` 同步日志的完整边界验证仍在待办。
