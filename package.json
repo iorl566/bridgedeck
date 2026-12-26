@@ -64,7 +64,8 @@
     "e2e:firefox:enhanced": "node tools/firefox-enhanced-e2e.mjs",
     "firefox:pair": "node tools/firefox-pair.mjs",
     "firefox:enhance": "node tools/firefox-enhance.mjs",
-    "firefox:amo": "node tools/firefox-amo-package.mjs"
+    "firefox:amo": "node tools/firefox-amo-package.mjs",
+    "firefox:sign": "node tools/firefox-amo-sign.mjs"
   },
   "engines": {
     "node": ">=20"
