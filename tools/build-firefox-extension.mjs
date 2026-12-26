@@ -159,6 +159,9 @@ for (const entry of fs.readdirSync(EXT)) {
 // 临时安装（非 AMO）不保留 _locales：manifest 删除 default_locale 后，_locales 存在会被
 // Firefox/AMO 判为无效（AMO 报 default_locale missing；Firefox 报 Extension is invalid）。
 if (!options.amo) fs.rmSync(path.join(staging, '_locales'), { recursive: true, force: true });
+// o200k 运行时优先加载 .bin；.tiktoken 仅兜底文本词表（~1.7MB 压缩）。AMO 上传在慢链路
+// 上会因 60s 网关超时返回 503，故省略 .tiktoken、保留 .bin（功能不变）。
+fs.rmSync(path.join(staging, 'vendor', 'o200k', 'o200k_base.tiktoken'), { force: true });
 
 // manifest：Firefox 适配
 const manifestPath = path.join(staging, 'manifest.json');
