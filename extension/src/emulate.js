@@ -33,7 +33,7 @@ async function trySend(tabId, method, params, errors) {
  */
 function firefoxEmulateLocaleHook(args = {}) {
   if (args.reset === true) {
-    const h = globalThis.__BB_EMU_LOCALE__;
+    const h = globalThis.__BB_EMU_HOOK__;
     if (h) {
       try {
         if (h.origLanguage !== undefined) Object.defineProperty(navigator, 'language', { get: () => h.origLanguage, configurable: true });
@@ -45,26 +45,48 @@ function firefoxEmulateLocaleHook(args = {}) {
           if (h.origResolved) h.origDTF.prototype.resolvedOptions = h.origResolved;
         } catch { /* ignore */ }
       }
-      delete globalThis.__BB_EMU_LOCALE__;
+      if (h.origGetTimezoneOffset) {
+        try { Date.prototype.getTimezoneOffset = h.origGetTimezoneOffset; } catch { /* ignore */ }
+      }
+      if (h.origGeo) {
+        try { Object.defineProperty(navigator, 'geolocation', { configurable: true, value: h.origGeo }); } catch { /* ignore */ }
+      }
+      delete globalThis.__BB_EMU_HOOK__;
     }
     return { ok: true };
   }
-  const h = globalThis.__BB_EMU_LOCALE__ || (globalThis.__BB_EMU_LOCALE__ = {});
-  if (h.origLanguage === undefined) {
-    h.origLanguage = navigator.language;
-    h.origLanguages = Array.isArray(navigator.languages) ? [...navigator.languages] : [navigator.language];
+  const h = globalThis.__BB_EMU_HOOK__ || (globalThis.__BB_EMU_HOOK__ = {});
+  if (args.locale) {
+    if (h.origLanguage === undefined) {
+      h.origLanguage = navigator.language;
+      h.origLanguages = Array.isArray(navigator.languages) ? [...navigator.languages] : [navigator.language];
+    }
+    h.locale = String(args.locale);
+    try {
+      Object.defineProperty(navigator, 'language', { get: () => h.locale, configurable: true });
+      Object.defineProperty(navigator, 'languages', { get: () => [h.locale], configurable: true });
+    } catch { /* ignore */ }
   }
-  h.locale = String(args.locale || 'en-US');
-  try {
-    Object.defineProperty(navigator, 'language', { get: () => h.locale, configurable: true });
-    Object.defineProperty(navigator, 'languages', { get: () => [h.locale], configurable: true });
-  } catch { /* ignore */ }
-  if (!h.origDTF && typeof Intl !== 'undefined' && Intl.DateTimeFormat) {
+  if (args.timezone) {
+    try {
+      new Intl.DateTimeFormat('en-US', { timeZone: String(args.timezone) });
+      h.timezone = String(args.timezone);
+    } catch {
+      // 非法时区不安装 hook
+    }
+  }
+  if (!h.origDTF && typeof Intl !== 'undefined' && Intl.DateTimeFormat && (h.locale || h.timezone)) {
     const Original = Intl.DateTimeFormat;
     h.origDTF = Original;
     h.origResolved = Original.prototype.resolvedOptions;
     function Patched(...params) {
-      return new Original(...(params.length ? params : [h.locale]));
+      let [locales, options] = params;
+      if (h.locale && locales === undefined) locales = h.locale;
+      if (h.timezone) {
+        options = { ...(options || {}) };
+        if (!options.timeZone) options.timeZone = h.timezone;
+      }
+      return new Original(locales, options);
     }
     Patched.prototype = Original.prototype;
     try { Object.setPrototypeOf(Patched, Original); } catch { /* ignore */ }
@@ -75,23 +97,71 @@ function firefoxEmulateLocaleHook(args = {}) {
     Original.prototype.resolvedOptions = function patchedResolvedOptions() {
       const result = h.origResolved.call(this);
       if (h.locale) result.locale = h.locale;
+      if (h.timezone) result.timeZone = h.timezone;
       return result;
     };
   }
-  return { ok: true, locale: h.locale };
+  if (h.timezone && h.origDTF && !h.origGetTimezoneOffset) {
+    h.origGetTimezoneOffset = Date.prototype.getTimezoneOffset;
+    Date.prototype.getTimezoneOffset = function patchedGetTimezoneOffset() {
+      try {
+        const now = Math.floor((Number(this) || Date.now()) / 60000) * 60000;
+        const fmt = new h.origDTF('en-US', {
+          timeZone: h.timezone, year: 'numeric', month: '2-digit', day: '2-digit',
+          hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+        });
+        const parts = {};
+        for (const part of fmt.formatToParts(new Date(now))) parts[part.type] = part.value;
+        const asUTC = Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day), Number(parts.hour), Number(parts.minute));
+        return Math.round((now - asUTC) / 60000);
+      } catch {
+        return h.origGetTimezoneOffset.call(this);
+      }
+    };
+  }
+  if (args.geolocation && typeof args.geolocation === 'object') {
+    const latitude = Number(args.geolocation.latitude);
+    const longitude = Number(args.geolocation.longitude);
+    const accuracy = Number(args.geolocation.accuracy);
+    if (Number.isFinite(latitude) && Number.isFinite(longitude)) {
+      if (!h.origGeo && navigator.geolocation) h.origGeo = navigator.geolocation;
+      h.geolocation = { latitude, longitude, accuracy: Number.isFinite(accuracy) && accuracy > 0 ? accuracy : 1 };
+      const coords = h.geolocation;
+      try {
+        Object.defineProperty(navigator, 'geolocation', {
+          configurable: true,
+          value: {
+            getCurrentPosition(success) {
+              setTimeout(() => {
+                if (typeof success === 'function') {
+                  success({
+                    coords: { latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy, altitude: null, altitudeAccuracy: null, heading: null, speed: null },
+                    timestamp: Date.now(),
+                  });
+                }
+              }, 0);
+            },
+            watchPosition(success) { this.getCurrentPosition(success); return 1; },
+            clearWatch() {},
+          },
+        });
+      } catch { /* ignore */ }
+    }
+  }
+  return { ok: true, locale: h.locale || null, timezone: h.timezone || null, geolocation: h.geolocation || null };
 }
 
-async function applyLocalePageHook(tabId, locale) {
-  if (!Number.isInteger(tabId) || !locale) return false;
+async function applyEmulatePageHook(tabId, args) {
+  if (!Number.isInteger(tabId) || !args || (!args.locale && !args.timezone && !args.geolocation)) return false;
   try {
-    const rows = await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, world: 'MAIN', func: firefoxEmulateLocaleHook, args: [{ locale }] });
+    const rows = await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, world: 'MAIN', func: firefoxEmulateLocaleHook, args: [args] });
     return Boolean(rows && rows[0] && rows[0].result && rows[0].result.ok === true);
   } catch {
     return false;
   }
 }
 
-async function resetLocalePageHook(tabId) {
+async function resetEmulatePageHook(tabId) {
   if (!Number.isInteger(tabId)) return;
   try {
     await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, world: 'MAIN', func: firefoxEmulateLocaleHook, args: [{ reset: true }] });
@@ -112,13 +182,18 @@ async function emulateBidi(context, params, tabId) {
       return null;
     }
   };
+  const clearErrors = (prefix) => {
+    for (let i = errors.length - 1; i >= 0; i -= 1) {
+      if (String(errors[i]).startsWith(prefix)) errors.splice(i, 1);
+    }
+  };
   if (params.reset === true) {
     await bidi('browsingContext.setViewport', { viewport: null, devicePixelRatio: null });
     await bidi('emulation.setUserAgentOverride', { userAgent: null });
     await bidi('emulation.setLocaleOverride', { locale: null });
     await bidi('emulation.setTimezoneOverride', { timezone: null });
     await bidi('emulation.setGeolocationOverride', { coordinates: null });
-    await resetLocalePageHook(tabId);
+    await resetEmulatePageHook(tabId);
     return { ok: true, reset: true, applied, errors, mode: 'bidi' };
   }
   if (params.viewport && typeof params.viewport === 'object') {
@@ -143,17 +218,6 @@ async function emulateBidi(context, params, tabId) {
     if (result !== null) {
       applied.locale = locale;
       if (acceptLanguage) applied.acceptLanguage = acceptLanguage;
-    } else {
-      // Firefox 162 BiDi 不支持 locale 覆盖：用页面级 hook 提供可观察的 locale 值。
-      const hooked = await applyLocalePageHook(tabId, locale);
-      if (hooked) {
-        applied.locale = locale;
-        applied.locale_via = 'page-hook';
-        if (acceptLanguage) applied.acceptLanguage = acceptLanguage;
-        for (let i = errors.length - 1; i >= 0; i -= 1) {
-          if (String(errors[i]).startsWith('emulation.setLocaleOverride:')) errors.splice(i, 1);
-        }
-      }
     }
   }
   if (typeof params.timezone === 'string' && params.timezone) {
@@ -174,6 +238,39 @@ async function emulateBidi(context, params, tabId) {
       coordinates: { latitude, longitude, accuracy: Number.isFinite(accuracy) && accuracy > 0 ? accuracy : 1 },
     });
     if (result !== null) applied.geolocation = { latitude, longitude };
+  }
+  // Firefox 162 的 BiDi locale/timezone/geolocation 覆盖不可用：对未生效项提供页面级可观察值。
+  const hookArgs = {};
+  if (locale && !applied.locale) hookArgs.locale = locale;
+  if (typeof params.timezone === 'string' && params.timezone && !applied.timezone) hookArgs.timezone = params.timezone;
+  if (params.geolocation && typeof params.geolocation === 'object' && !applied.geolocation) {
+    const latitude = Number(params.geolocation.latitude);
+    const longitude = Number(params.geolocation.longitude);
+    const accuracy = Number(params.geolocation.accuracy);
+    if (Number.isFinite(latitude) && Number.isFinite(longitude)) {
+      hookArgs.geolocation = { latitude, longitude, accuracy: Number.isFinite(accuracy) && accuracy > 0 ? accuracy : 1 };
+    }
+  }
+  if (Object.keys(hookArgs).length && tabId != null) {
+    const hooked = await applyEmulatePageHook(tabId, hookArgs);
+    if (hooked) {
+      if (hookArgs.locale) {
+        applied.locale = locale;
+        applied.locale_via = 'page-hook';
+        if (acceptLanguage) applied.acceptLanguage = acceptLanguage;
+        clearErrors('emulation.setLocaleOverride:');
+      }
+      if (hookArgs.timezone && hookArgs.timezone === params.timezone) {
+        applied.timezone = hookArgs.timezone;
+        applied.timezone_via = 'page-hook';
+        clearErrors('emulation.setTimezoneOverride:');
+      }
+      if (hookArgs.geolocation) {
+        applied.geolocation = { latitude: hookArgs.geolocation.latitude, longitude: hookArgs.geolocation.longitude };
+        applied.geolocation_via = 'page-hook';
+        clearErrors('emulation.setGeolocationOverride:');
+      }
+    }
   }
   if (params.touch === true) {
     // 与外部实现一致：Firefox 不支持 touch 仿真。

@@ -134,19 +134,26 @@ try {
   const stillHere = await cli(['evaluate', 'location.pathname', '--session', sessionId]);
   record('beforeunload-stayed', stillHere.body?.result?.value === '/', String(stillHere.body?.result?.value));
 
-  const em = await cli(['emulate', '--width', '390', '--height', '844', '--dpr', '2', '--ua', 'EnhancedUA/1.0', '--locale', 'de-DE', '--session', sessionId]);
-  record('emulate', em.code === 0 && em.body?.result?.applied?.viewport?.width === 390 && em.body?.result?.applied?.userAgent === 'EnhancedUA/1.0', em.out.slice(0, 220));
-  const probe = await cli(['evaluate', 'JSON.stringify({ua:navigator.userAgent,innerWidth:innerWidth,innerHeight:innerHeight,dpr:devicePixelRatio,lang:navigator.language})', '--session', sessionId]);
+  const em = await cli(['emulate', '--width', '390', '--height', '844', '--dpr', '2', '--ua', 'EnhancedUA/1.0', '--locale', 'de-DE', '--timezone', 'Asia/Tokyo', '--geolocation', '35.68,139.76', '--session', sessionId]);
+  record('emulate', em.code === 0 && em.body?.result?.applied?.viewport?.width === 390 && em.body?.result?.applied?.userAgent === 'EnhancedUA/1.0', em.out.slice(0, 240));
+  const probe = await cli(['evaluate', 'JSON.stringify({ua:navigator.userAgent,innerWidth:innerWidth,innerHeight:innerHeight,dpr:devicePixelRatio,lang:navigator.language,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,offset:new Date().getTimezoneOffset()})', '--session', sessionId]);
   let metrics = {};
   try { metrics = JSON.parse(String(probe.body?.result?.value || '{}')); } catch { metrics = {}; }
   record('emulate-applied', metrics.ua === 'EnhancedUA/1.0' && metrics.innerWidth === 390 && metrics.dpr === 2, JSON.stringify(metrics));
   record('emulate-locale', metrics.lang === 'de-DE', String(metrics.lang));
+  record('emulate-timezone', metrics.tz === 'Asia/Tokyo' && metrics.offset === -540, JSON.stringify({ tz: metrics.tz, offset: metrics.offset }));
+  await cli(['evaluate', 'navigator.geolocation.getCurrentPosition((p) => { window.__geo = JSON.stringify({ lat: p.coords.latitude, lon: p.coords.longitude }); }, () => { window.__geo = "err"; })', '--session', sessionId]);
+  await sleep(250);
+  const geoProbe = await cli(['evaluate', 'window.__geo || ""', '--session', sessionId]);
+  let geo = {};
+  try { geo = JSON.parse(String(geoProbe.body?.result?.value || '{}')); } catch { geo = {}; }
+  record('emulate-geolocation', geo.lat === 35.68 && geo.lon === 139.76, JSON.stringify(geo));
 
   const emReset = await cli(['emulate', '--reset', '--session', sessionId]);
-  const probe2 = await cli(['evaluate', 'JSON.stringify({innerWidth:innerWidth,dpr:devicePixelRatio,lang:navigator.language})', '--session', sessionId]);
+  const probe2 = await cli(['evaluate', 'JSON.stringify({innerWidth:innerWidth,dpr:devicePixelRatio,lang:navigator.language,tz:Intl.DateTimeFormat().resolvedOptions().timeZone})', '--session', sessionId]);
   let metrics2 = {};
   try { metrics2 = JSON.parse(String(probe2.body?.result?.value || '{}')); } catch { metrics2 = {}; }
-  record('emulate-reset', emReset.code === 0 && metrics2.innerWidth >= 1000 && metrics2.dpr === 1 && metrics2.lang !== 'de-DE', JSON.stringify(metrics2));
+  record('emulate-reset', emReset.code === 0 && metrics2.innerWidth >= 1000 && metrics2.dpr === 1 && metrics2.lang !== 'de-DE' && metrics2.tz !== 'Asia/Tokyo', JSON.stringify(metrics2));
 } catch (error) {
   record('fatal', false, String((error && error.stack) || error).slice(0, 240));
 } finally {
