@@ -27,6 +27,7 @@ else if (arg === '--bidi-port') out.bidiPort = Number(argv[++i]);
     else if (arg === '--esbuild') out.esbuild = argv[++i];
     else if (arg === '--dry-run') out.dryRun = true;
     else if (arg === '--force') out.force = true;
+    else if (arg === '--report') out.report = argv[++i];
     else throw new Error('未知参数：' + arg);
   }
   return out;
@@ -89,6 +90,8 @@ manifest.browser_specific_settings = {
   gecko: { id: 'bridge@bridgedeck.local', strict_min_version: '153.0' },
 };
 manifest.content_security_policy = { extension_pages: "script-src 'self'" };
+// 零静态内容脚本：Firefox 构建不声明 content_scripts，页面脚本全部按需经 scripting 注入。
+delete manifest.content_scripts;
 for (const contentScript of manifest.content_scripts || []) {
   contentScript.js = (contentScript.js || []).map((file) => path.basename(file));
   delete contentScript.world;
@@ -210,6 +213,24 @@ if (fs.existsSync(offscreenSource)) {
   }
 }
 
+// 零 eval 门：扫描所有会被 Firefox 加载的 JS（bundle + 注入脚本）。
+const zeroEvalScan = { scanned: [], hits: [] };
+const zeroEvalTargets = ['background-bundle.js', 'offscreen-bundle.js', 'page-lib.js', 'main-console.js', 'main-console-restore.js', 'bootstrap.js', 'content-bootstrap.js'];
+for (const name of zeroEvalTargets) {
+  const file = path.join(staging, name);
+  if (!fs.existsSync(file)) continue;
+  const source = fs.readFileSync(file, 'utf8');
+  zeroEvalScan.scanned.push(name);
+  const pattern = /(^|[^A-Za-z0-9_$.])eval\s*\(|new\s+Function\s*\(/g;
+  let match;
+  while ((match = pattern.exec(source))) {
+    zeroEvalScan.hits.push({ file: name, at: match.index, sample: source.slice(Math.max(0, match.index - 40), match.index + 60) });
+  }
+}
+if (zeroEvalScan.hits.length) {
+  throw new Error('Firefox 零 eval 检查失败：' + JSON.stringify(zeroEvalScan.hits.slice(0, 5)));
+}
+
 // 压缩为 XPI（zip 容器）
 fs.mkdirSync(path.dirname(out), { recursive: true });
 // Compress-Archive 只接受 .zip 扩展名；先压成 zip，再改名为 .xpi。
@@ -244,5 +265,23 @@ for (const required of ['manifest.json', 'background-bundle.js', 'page-lib.js', 
 }
 const sha256 = crypto.createHash('sha256').update(fs.readFileSync(out)).digest('hex');
 const bytes = fs.statSync(out).size;
+if (options.report) {
+  const report = {
+    schema: 'bridge.firefox-zero-eval/1',
+    generatedAt: new Date().toISOString(),
+    xpi: path.basename(out),
+    bytes,
+    sha256,
+    version: pkg.version,
+    zeroEval: zeroEvalScan.hits.length === 0,
+    scanned: zeroEvalScan.scanned,
+    hits: zeroEvalScan.hits,
+    staticContentScripts: Array.isArray(manifest.content_scripts) ? manifest.content_scripts.length : 0,
+    csp: manifest.content_security_policy && manifest.content_security_policy.extension_pages || null,
+    evaluate: 'Enhanced: BiDi script.evaluate; Standard: E_USER_ABORTED',
+  };
+  fs.mkdirSync(path.dirname(path.resolve(options.report)), { recursive: true });
+  fs.writeFileSync(path.resolve(options.report), JSON.stringify(report, null, 2) + '\n');
+}
 fs.rmSync(staging, { recursive: true, force: true });
 console.log(JSON.stringify({ ok: true, out: path.relative(ROOT, out).replace(/\\/g, '/'), bytes, sha256, version: pkg.version }, null, 2));
