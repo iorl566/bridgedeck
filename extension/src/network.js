@@ -161,6 +161,95 @@ function pushWebSocketFrame(state, socket, direction, event) {
   });
 }
 
+// Firefox 无 CDP Network.webSocket* 事件：在页面 MAIN world 包装 WebSocket，经 ISOLATED 桥回传帧。
+// 注入均使用静态函数（chrome.scripting.executeScript func），不引入 eval / 远程代码。
+function installPageWebSocketHook() {
+  if (window.__bbWsHookInstalled) return;
+  window.__bbWsHookInstalled = true;
+  const Native = window.WebSocket;
+  if (typeof Native !== 'function') return;
+  const post = (payload) => {
+    try { window.postMessage({ __bridgeWs: true, payload }, '*'); } catch { /* ignore */ }
+  };
+  let nextId = 1;
+  const ids = new WeakMap();
+  function idFor(ws) {
+    let id = ids.get(ws);
+    if (!id) {
+      id = 'ws' + nextId++;
+      ids.set(ws, id);
+      post({ wsId: id, event: 'created', url: String(ws.url || '') });
+    }
+    return id;
+  }
+  function WrappedWebSocket(url, protocols) {
+    const ws = protocols === undefined ? new Native(url) : new Native(url, protocols);
+    const id = idFor(ws);
+    try {
+      const nativeSend = ws.send.bind(ws);
+      ws.send = function send(data) {
+        try {
+          if (typeof data === 'string') post({ wsId: id, event: 'frame', direction: 'sent', payload: data, opcode: 1 });
+        } catch { /* ignore */ }
+        return nativeSend(data);
+      };
+    } catch { /* ignore */ }
+    ws.addEventListener('message', (event) => {
+      try {
+        if (typeof event.data === 'string') post({ wsId: id, event: 'frame', direction: 'received', payload: event.data, opcode: 1 });
+        else post({ wsId: id, event: 'frame', direction: 'received', payload: '[binary]', opcode: 2 });
+      } catch { /* ignore */ }
+    });
+    ws.addEventListener('close', () => post({ wsId: id, event: 'closed' }));
+    ws.addEventListener('error', () => post({ wsId: id, event: 'error', error: 'websocket error' }));
+    return ws;
+  }
+  WrappedWebSocket.prototype = Native.prototype;
+  for (const key of ['CONNECTING', 'OPEN', 'CLOSING', 'CLOSED']) {
+    try { Object.defineProperty(WrappedWebSocket, key, { value: Native[key], enumerable: true }); } catch { /* ignore */ }
+  }
+  window.WebSocket = WrappedWebSocket;
+}
+
+function installPageWebSocketBridge() {
+  if (window.__bbWsBridgeInstalled) return;
+  window.__bbWsBridgeInstalled = true;
+  window.addEventListener('message', (event) => {
+    if (event.source !== window) return;
+    const data = event.data;
+    if (!data || data.__bridgeWs !== true || !data.payload) return;
+    try { chrome.runtime.sendMessage({ type: 'bb.ws.event', ...data.payload }); } catch { /* ignore */ }
+  });
+}
+
+export function ingestPageWebSocketEvent(message, sender) {
+  const tabId = sender && sender.tab && Number.isInteger(sender.tab.id) ? sender.tab.id : null;
+  if (tabId == null) return { ok: false };
+  const state = captures.get(tabId);
+  if (!state || state.stopped) return { ok: true, ignored: true };
+  const wsId = String((message && message.wsId) || '');
+  if (!wsId) return { ok: false };
+  const requestId = 'page-ws:' + wsId;
+  if (message.event === 'created') {
+    if (!state.wsIndex.findByRequestId(requestId)) {
+      state.wsIndex.addSocket({ requestId, url: String(message.url || ''), createdAt: Date.now() });
+    }
+    return { ok: true };
+  }
+  const socket = state.wsIndex.findByRequestId(requestId);
+  if (!socket) return { ok: true, ignored: true };
+  if (message.event === 'frame') {
+    const direction = message.direction === 'received' ? 'received' : 'sent';
+    pushWebSocketFrame(state, socket, direction, { response: { payloadData: String(message.payload || ''), opcode: Number(message.opcode) || 1 } });
+  } else if (message.event === 'closed') {
+    state.wsIndex.closeSocket(socket.id, { at: Date.now() });
+  } else if (message.event === 'error') {
+    pushWebSocketFrame(state, socket, 'error', { response: { payloadData: '' }, errorMessage: String(message.error || 'websocket error') });
+    state.wsIndex.closeSocket(socket.id, { error: String(message.error || 'websocket error'), at: Date.now() });
+  }
+  return { ok: true };
+}
+
 function installDebuggerNetwork(state) {
   const dbg = state.dbg;
   state.unsubs = [
@@ -330,6 +419,15 @@ export async function networkStart(params = {}) {
   await send(tabId, 'Network.enable', { maxTotalBufferSize: 10 * 1024 * 1024, maxResourceBufferSize: 2 * 1024 * 1024, bodies });
  // Page 域用于 frame 归属（拿不到 frame 树时请求仍可采集，只是 frame 归属退化为 frameId）。
   await send(tabId, 'Page.enable').catch(() => {});
+  // Firefox 无 chrome.debugger / CDP webSocket* 事件：注入页面 WebSocket 包装 + 隔离世界桥。
+  if (typeof chrome === 'undefined' || typeof chrome.debugger === 'undefined') {
+    try {
+      await chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', func: installPageWebSocketHook });
+      await chrome.scripting.executeScript({ target: { tabId }, world: 'ISOLATED', func: installPageWebSocketBridge });
+    } catch (error) {
+      log('注入页面 WebSocket 捕获失败 tab=' + tabId + '：' + ((error && error.message) || error));
+    }
+  }
   try {
     const tree = await send(tabId, 'Page.getFrameTree');
     if (tree && tree.frameTree) seedFrameTree(state, tree.frameTree);

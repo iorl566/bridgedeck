@@ -29,6 +29,7 @@ import { ruleAdd, ruleClear, ruleExport, ruleImport, ruleList } from './rules.js
 
 import { activeRecordings, collectEvent, deleteRecording, listRecordings, reattach, recordTabSwitch, startRecording, stopRecording } from './ops.js';
 import { debugCurrent, debugDelete, debugHistory, debugHistoryDetail, debugPerformance, debugRequest, debugStart, debugStop } from './debug.js';
+import { ingestPageWebSocketEvent } from './network.js';
 import { discardVideo, fetchVideo, handleRecDone, listVideos, startVideo, stopVideo, videoState } from './video.js';
 import { log, warn } from './log.js';
 import { cancelCommand, isCommandCancelled, registerCommand, unregisterCommand } from './command-cancel.js';
@@ -552,6 +553,7 @@ const MESSAGE_HANDLERS = {
     void showTargetMarker(tabId, x, y).catch(() => {});
     return { ok: true };
   },
+  'bb.ws.event': (message, sender) => ingestPageWebSocketEvent(message, sender),
   'bb.human.input': (message, sender) => reportHumanEvent('human.input', message, sender),
   'bb.human.blur': (message, sender) => reportHumanEvent('human.blur', message, sender),
   // BFCache 恢复对账：页面整体从冻结快照回来时，按 probe 收起“请求已结束”的浮层，

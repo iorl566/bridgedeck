@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // tools/firefox-e2e.mjs — Firefox 真实浏览器冒烟：BiDi 安装临时 XPI + daemon + CLI 全链路。
 // 需要本机 Firefox（Firefox 153+）。
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
@@ -91,9 +92,34 @@ const server = http.createServer((req, res) => {
     + '<button id="probe-btn" onclick="fetch(&quot;/api/ff-probe&quot;).then((r) => r.text())">probe</button>'
     + '<button id="debug-btn" onclick="fetch(&quot;/api/ff-debug&quot;)">debug</button>'
     + '<button id="ping-btn" onclick="fetch(&quot;/api/ff-rule&quot;).then((r)=>r.text()).then((t)=>{document.getElementById(&quot;rule-out&quot;).textContent=t}).catch(()=>{document.getElementById(&quot;rule-out&quot;).textContent=&quot;error&quot;})">ping</button><div id="rule-out">idle</div>'
+    + '<button id="ws-btn" onclick="(()=>{const ws=new WebSocket(&quot;ws://&quot;+location.host+&quot;/ws&quot;);ws.onmessage=(e)=>{document.getElementById(&quot;ws-out&quot;).textContent=String(e.data)};ws.onopen=()=>ws.send(&quot;hello&quot;)})()">ws</button><div id="ws-out">idle</div>'
     + '<table id="people"><thead><tr><th>Name</th><th>City</th></tr></thead><tbody><tr><td>Alice</td><td>Paris</td></tr><tr><td>Bob</td><td>Tokyo</td></tr></tbody></table>'
     + '<div id="tall" style="height:1600px">tall</div></body></html>',
   );
+});
+server.on('upgrade', (req, socket) => {
+  try {
+    const key = req.headers['sec-websocket-key'];
+    const accept = crypto.createHash('sha1').update(String(key) + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
+    socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
+    const sendText = (text) => {
+      const payload = Buffer.from(text);
+      const head = payload.length < 126 ? Buffer.from([0x81, payload.length]) : Buffer.from([0x81, 126, payload.length >> 8, payload.length & 0xff]);
+      socket.write(Buffer.concat([head, payload]));
+    };
+    sendText('welcome');
+    socket.on('data', (chunk) => {
+      let offset = 2;
+      let len = chunk[1] & 0x7f;
+      if (len === 126) { len = chunk.readUInt16BE(2); offset = 4; }
+      const mask = chunk.slice(offset, offset + 4);
+      offset += 4;
+      const payload = Buffer.from(chunk.slice(offset, offset + len));
+      for (let i = 0; i < payload.length; i += 1) payload[i] ^= mask[i % 4];
+      sendText('echo:' + payload.toString('utf8'));
+    });
+    socket.on('error', () => {});
+  } catch { try { socket.destroy(); } catch { /* ignore */ } }
 });
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const url = `http://127.0.0.1:${server.address().port}/`;
@@ -336,6 +362,13 @@ try {
   record('debug-requests', debugEntries.some((item) => String(item.url || '').includes('/api/ff-debug')), debugRequests.out.slice(0, 140));
   const debugOperations = cli(['debug', 'operations', '--limit', '10', '--session', sessionId, '--json']);
   record('debug-operations', debugOperations.code === 0, debugOperations.out.slice(0, 140));
+  cli(['click', '#ws-btn', '--session', sessionId, '--json']);
+  await sleep(1400);
+  const wsPage = cli(['read', '#ws-out', '--session', sessionId, '--json']);
+  record('ws-page', String(json(wsPage)?.result?.fields?.[0]?.value || '').includes('echo:hello'), wsPage.out.slice(0, 160));
+  const wsDebug = cli(['debug', 'ws', '--session', sessionId, '--json']);
+  const wsJson = JSON.stringify(json(wsDebug)?.result || {});
+  record('ws-capture', wsDebug.code === 0 && wsJson.includes('hello') && wsJson.includes('echo:hello'), wsDebug.out.slice(0, 220));
   record('debug-stop', cli(['debug', 'stop', '--session', sessionId, '--json']).code === 0, 'stop');
 
   const ruleAdd = cli(['debug', 'rule_add', '--rule', JSON.stringify({ urlPattern: '*/api/ff-rule*', action: 'fulfill', status: 200, headers: { 'content-type': 'text/plain' }, body: 'bad' }), '--session', sessionId, '--json']);
