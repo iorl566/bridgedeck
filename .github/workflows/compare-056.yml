@@ -2,6 +2,8 @@ name: compare-056
 
 on:
   workflow_dispatch:
+  push:
+    branches: [verify/d8-056]
 
 permissions:
   contents: read
