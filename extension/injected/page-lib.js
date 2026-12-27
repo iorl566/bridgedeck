@@ -37,7 +37,7 @@
     ...INTERACTIVE_ROLES,
     'heading', 'paragraph', 'listitem', 'img', 'navigation', 'main', 'form', 'table', 'list',
     'banner', 'contentinfo', 'complementary', 'dialog', 'iframe', 'progressbar', 'separator',
-    'group', 'region', 'toolbar', 'document',
+    'group', 'region', 'toolbar', 'document', 'search',
     'tree', 'menu', 'menubar', 'tablist', 'row', 'rowheader', 'columnheader', 'gridcell', 'article', 'figure', 'status', 'alert', 'note', 'tooltip',
   ]);
   const TAG_ROLES = {

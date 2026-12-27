@@ -1,0 +1,20 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>VOM_NOISE_PENDING</title>
+<style>
+  body { margin: 0; padding: 20px; font-family: system-ui, sans-serif; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+</style></head>
+<body>
+<nav id="nav-with-text"><span>NAV CHILD TEXT</span></nav>
+<search id="search-with-text"><span>SEARCH CHILD TEXT</span></search>
+<div role="search" id="search-named" aria-label="Site search"><span>Inner search text</span></div>
+<div role="alert" id="empty-alert"></div>
+<div role="status" id="empty-status"></div>
+<div role="alert" id="real-alert">Warning: disk full</div>
+<main id="content">
+  <h1 id="title">VOM noise fixture</h1>
+  <button id="icon-btn" type="button" title="Save"><span class="sr-only">Save changes</span></button>
+</main>
+<script src="/extension/injected/page-lib.js"></script>
+<script type="module" src="./vom-noise-071.js"></script>
+</body></html>
