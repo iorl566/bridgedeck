@@ -1,4 +1,4 @@
-import fs from 'node:fs';
+﻿import fs from 'node:fs';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -34,3 +34,4 @@ for (const t of targets) {
 out.ratioP50 = out.targets.bridge.p50Ms / out.targets.baseline.p50Ms;
 fs.writeFileSync(path.join(ROOT, 'startup.json'), JSON.stringify(out, null, 2) + '\n');
 console.log(JSON.stringify(out, null, 2));
+
