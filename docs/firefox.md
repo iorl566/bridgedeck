@@ -24,7 +24,7 @@ npm run build:extension:firefox -- --esbuild <esbuild> --port 52900 --out dist/b
 - console 页面级日志（`webNavigation.onCommitted` 尽早安装 MAIN hook；`<head>` 同步日志仍可能错过）；
 - 网络抓包/正文（`webRequest` + `filterResponseData`）、debug 请求/操作流；
 - 文件上传、录制、对话框页面 hook（alert/confirm/prompt；`<head>` 同步与 `beforeunload` 不在标准 hook 范围）；
-- 视频：`video start` 降级为 `tabs.captureTab` 轮询（`degraded: true, degradation: "capture_tab_polling"`），输出 MP4；这是外部实现标准模式的 fallback 路径；
+- 视频：`video start` 降级为 `tabs.captureTab` 轮询（`degraded: true, degradation: "capture_tab_polling"`），输出 MP4；这是既有实现标准模式的 fallback 路径；
 - `sync --find/--start-line/--save-full`（复用 observe 检索/落盘）；`open`/`sync` 默认 compact（4 KiB 软限 / 6 KiB 硬限）。
 
 ## Enhanced Mode（本地 BiDi 代理，部分）
@@ -67,12 +67,12 @@ npm run firefox:amo -- --xpi dist/BridgeDeck-extension-firefox-<version>.xpi --r
   - AMO 侧为 **unlisted**，不在 AMO 公开上架；当前通过 RemoteAgent 临时安装已签名 XPI 仅用于测试；0.5.6 仍冻结未发布。
   - **0.5.6 listed 已提交审核**：version `6930612`、file `5474616`、channel `listed`、`fileStatus:"unreviewed"`、add-on status `nominated`、license `MIT`、category `web-development`；source ZIP 已上传（`downloads/source/6930612`，2,792,909 B，无 `\` 条目）；报告 `reports/phase3/firefox-amo-listed-056.json`。审核需 AMO 人工，通过后记录 listed 签名 XPI。
 
-## 未完成项（Firefox 对齐）
+## 未完成项（Firefox）
 
 1. **Enhanced Mode 剩余项**：Node daemon 路径仍经 Node helper（Rust 单文件 daemon 已内建；Node CLI 连接单文件 daemon 已走内建）；原生文件选择器（Firefox 162 不支持 BiDi `input.setFiles`，已用隐藏 input 回退）；HTML5 trusted 原生 drop；locale/timezone/geolocation 为页面级而非浏览器级仿真。
 2. **零 eval / 零静态内容脚本**：Firefox 构建用零 eval stub 替换页面主世界 `eval`，构建时扫描 bundle 禁止 `eval`/`new Function`；Enhanced `evaluate` 走 BiDi `script.evaluate`；无静态 `content_scripts`。零 eval 源码约束已满足，**AMO 签名/正式分发仍未完成**（需 AMO 账号提交审核）。
 3. **安装与签名**：未签名临时 XPI 依赖 RemoteAgent（`navigator.webdriver=true`）；AMO/正式签名分发未完成。
-4. 网络规则（`debug.rule_add` fulfill/block/clear）与 WebSocket 帧捕获已纳入标准 E2E（43/43）：Firefox 无 CDP websocket 事件，改用页面 MAIN world 包装 `WebSocket` + 隔离世界桥回传帧（`debug ws` 可见发送/接收帧；无 eval 静态函数注入）；长页面/后台标签截图已验证；`<head>` 同步日志与外部实现同为 early-head 边界；页面在 `network start` 之前建立的 WebSocket 不在捕获范围。
+4. 网络规则（`debug.rule_add` fulfill/block/clear）与 WebSocket 帧捕获已纳入标准 E2E（43/43）：Firefox 无 CDP websocket 事件，改用页面 MAIN world 包装 `WebSocket` + 隔离世界桥回传帧（`debug ws` 可见发送/接收帧；无 eval 静态函数注入）；长页面/后台标签截图已验证；`<head>` 同步日志与既有实现同为 early-head 边界；页面在 `network start` 之前建立的 WebSocket 不在捕获范围。
 
 ## 自测
 

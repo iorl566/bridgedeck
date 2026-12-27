@@ -275,7 +275,7 @@ CLI、daemon、扩展、DSH 插件应保持同一版本使用新功能。
 
 ### 0.5.5 → 0.5.6（Windows / macOS / Linux）
 
-0.5.6 是 0.5.5 的功能与对齐版本：补齐 外部 0.7.x 的增量 VOM diff（sync/step/plan）、sync --start-line、step/plan 默认 compact、record 网络采集（--capture-network，trace.requests/step_id/脱敏 URL）、diagnostics export、private_key/passphrase 脱敏、VOM 空告警/搜索容器降噪；Firefox 162 与 ESR 153 双版本标准 49/49 + Enhanced 34/34 + daemon 8/8；D10 222/222（Rust 单 exe）。AMO 已提交 listed 0.5.6（version 6930612，待审核）；0.5.5 的 unlisted 签名产物保留。
+0.5.6 是 0.5.5 的功能更新版本：新增增量 VOM diff（sync/step/plan）、sync --start-line、step/plan 默认 compact、record 网络采集（--capture-network，trace.requests/step_id/脱敏 URL）、diagnostics export、private_key/passphrase 脱敏、VOM 空告警/搜索容器降噪；Firefox 162 与 ESR 153 双版本标准 49/49 + Enhanced 34/34 + daemon 8/8；D10 222/222（Rust 单 exe）。
 
 ### 0.5.4 → 0.5.5（Windows / macOS / Linux）
 
@@ -393,7 +393,7 @@ node tools/commit-msg-check.mjs --all   # 提交信息与提交身份检查（CI
 git config core.hooksPath .githooks      # 可选：本地提交时自动检查提交信息
 ```
 
-提交信息保持中性：用 `feat/fix/docs/chore: 更新/修复 <模块>` 或 `release: BridgeDeck x.y.z`，不要写第三方名称、外部版本口径、内部编号或过程用语；文件内容另由命名与仓库卫生检查约束。
+提交信息保持中性：用 `feat/fix/docs/chore: 更新/修复 <模块>` 或 `release: BridgeDeck x.y.z`，不要写第三方名称、版本对比口径、内部编号或过程用语；文件内容另由命名与仓库卫生检查约束。
 
 CI 共 10 条流水线：`ci.yml`（三平台测试 + 交叉打包）、`quality.yml`、`real-browser-e2e.yml`、`publish-cli.yml`（手动预发布）、`release-all.yml`、`release-cli.yml`、`release-extension.yml`、`release-dsh-plugin.yml`、`release-store.yml`、`sign-release.yml`。
 
