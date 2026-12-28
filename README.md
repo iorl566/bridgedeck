@@ -275,7 +275,7 @@ CLI、daemon、扩展、DSH 插件应保持同一版本使用新功能。
 
 ### 0.5.6 → 0.5.7（Windows / macOS / Linux）
 
-0.5.7 是 0.5.6 的修复版本：修复 `bridge daemon start` 默认状态目录与端口（改到 `%LOCALAPPDATA%\BridgeDeck\state`，自动端口落在 52900–52909），使扩展可直接连接；补齐 VOM `search` 语义行与细节测试。Edge 商店扩展 0.5.6 已上架。详见 [0.5.7 更新日志](docs/releases/0.5.7.md)。
+0.5.7 是 0.5.6 的修复版本：修复 `bridge daemon start` 默认状态目录与端口（改到 `%LOCALAPPDATA%\BridgeDeck\state`，自动端口落在 52900–52909），使扩展可直接连接；补齐 VOM `search` 语义行与细节测试。Windows / Linux x64/arm64 / macOS arm64/x64 单文件包与 extension 0.5.7、DSH 插件同一次 Release 发布；Edge 商店扩展 0.5.6 已上架、0.5.7 审核中。详见 [0.5.7 更新日志](docs/releases/0.5.7.md)。
 
 ### 0.5.5 → 0.5.6（Windows / macOS / Linux）
 
