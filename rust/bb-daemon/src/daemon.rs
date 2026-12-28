@@ -44,6 +44,18 @@ pub enum DaemonError {
     DaemonJson { path: String, detail: String },
 }
 
+/// Production single-exe auto-start allows the extension discovery range (52900..=52909).
+/// Direct/dev daemon runs keep the red line and refuse that range unless explicitly enabled.
+fn default_ports_allowed() -> bool {
+    matches!(
+        std::env::var("BB_ALLOW_DEFAULT_PORTS")
+            .ok()
+            .as_deref()
+            .map(str::trim),
+        Some("1" | "true")
+    )
+}
+
 fn guard_home(home: &std::path::Path) -> Result<(), DaemonError> {
     let profile = std::env::var_os("USERPROFILE")
         .or_else(|| std::env::var_os("HOME"))
@@ -156,8 +168,9 @@ fn handle_connection(state: &DaemonState, stream: &mut TcpStream) -> bool {
 /// 前台运行 daemon，直到收到 `daemon.stop` 或监听被关闭。
 pub fn serve(options: RunOptions) -> Result<(), DaemonError> {
     guard_home(&options.home)?;
-    // 红线：绝不监听 Node 默认端口段；必须在 bind 之前拒绝，不能先 bind 再检查。
-    if crate::is_forbidden_node_port(options.port) {
+    let allow_default_ports = default_ports_allowed();
+    // 红线：直接/开发运行绝不监听 Node 默认端口段；单文件自动拉起由 CLI 显式放行。
+    if !allow_default_ports && crate::is_forbidden_node_port(options.port) {
         return Err(DaemonError::ForbiddenPort(options.port));
     }
     std::fs::create_dir_all(&options.home).map_err(|err| DaemonError::Home {
@@ -186,7 +199,32 @@ pub fn serve(options: RunOptions) -> Result<(), DaemonError> {
             });
         }
     };
-    let listener = bind_with_handover_wait(options.port)?;
+    let listener = if options.port == 0 && allow_default_ports {
+        // The browser extension discovers the daemon on 52900..=52909, so production
+        // auto-start picks the first free port in that range instead of an ephemeral port.
+        let mut found = None;
+        let mut last_error = None;
+        for candidate in 52_900..=52_909 {
+            match bind_with_handover_wait(candidate) {
+                Ok(listener) => {
+                    found = Some(listener);
+                    break;
+                }
+                Err(error) => last_error = Some(error),
+            }
+        }
+        match found {
+            Some(listener) => listener,
+            None => {
+                return Err(last_error.unwrap_or(DaemonError::Bind {
+                    port: 52_900,
+                    detail: "52900..=52909 内没有可用端口".to_string(),
+                }));
+            }
+        }
+    } else {
+        bind_with_handover_wait(options.port)?
+    };
     let port = listener
         .local_addr()
         .map_err(|err| DaemonError::Bind {
@@ -194,8 +232,8 @@ pub fn serve(options: RunOptions) -> Result<(), DaemonError> {
             detail: err.to_string(),
         })?
         .port();
-    // 双保险：即使 bind 后端口发生任何变化，也绝不继续监听 Node 默认端口段。
-    if crate::is_forbidden_node_port(port) {
+    // 双保险：直接/开发运行即使 bind 后端口发生任何变化，也绝不继续监听 Node 默认端口段。
+    if !allow_default_ports && crate::is_forbidden_node_port(port) {
         return Err(DaemonError::ForbiddenPort(port));
     }
 

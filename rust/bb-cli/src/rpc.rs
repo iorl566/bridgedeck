@@ -111,6 +111,7 @@ fn spawn_and_wait(home: &Path) -> Result<(), String> {
         .arg(port.to_string())
         .arg("--foreground")
         .env("BB_HOME_RS", home)
+        .env("BB_ALLOW_DEFAULT_PORTS", "1")
         .env("BB_DAEMON_DETACHED", "1");
     // Windows 用显式句柄继承列表，避免 daemon 继承 CLI 的 stdout/stderr 管道。
     crate::win_spawn::spawn_detached(&mut command)?;

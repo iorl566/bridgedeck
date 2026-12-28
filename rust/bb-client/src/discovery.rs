@@ -33,11 +33,26 @@ pub fn resolve_home() -> PathBuf {
             };
         }
     }
-    let base = std::env::var_os("USERPROFILE")
-        .or_else(|| std::env::var_os("HOME"))
-        .map(PathBuf::from)
-        .unwrap_or_default();
-    base.join(".browser-bridge")
+    // Single-exe default state dir: keep it separate from the legacy Node daemon's
+    // `~/.browser-bridge` (the Rust daemon deliberately refuses that directory).
+    default_home(
+        std::env::var_os("LOCALAPPDATA").as_deref(),
+        std::env::var_os("USERPROFILE")
+            .or_else(|| std::env::var_os("HOME"))
+            .as_deref(),
+    )
+}
+
+/// Pure default-home resolution (testable without mutating process env).
+fn default_home(local: Option<&std::ffi::OsStr>, profile: Option<&std::ffi::OsStr>) -> PathBuf {
+    if let Some(local) = local {
+        let path = PathBuf::from(local);
+        if !path.as_os_str().is_empty() {
+            return path.join("BridgeDeck").join("state");
+        }
+    }
+    let base = profile.map(PathBuf::from).unwrap_or_default();
+    base.join(".bridgedeck")
 }
 
 /// `daemon.json` 的完整路径。
@@ -360,5 +375,16 @@ mod tests {
         assert_eq!(info.protocol_version(), Some("2.0"));
         assert!(info.supports_feature("lease-v2"));
         assert!(!info.supports_feature("missing"));
+    }
+
+    #[test]
+    fn default_home_uses_localappdata_and_never_legacy_node_dir() {
+        let local = std::ffi::OsStr::new(r"C:\Users\tester\AppData\Local");
+        let profile = std::ffi::OsStr::new(r"C:\Users\tester");
+        let home = default_home(Some(local), Some(profile));
+        assert_eq!(home, std::path::PathBuf::from(r"C:\Users\tester\AppData\Local\BridgeDeck\state"));
+        assert!(!home.ends_with(".browser-bridge"));
+        let fallback = default_home(None, Some(profile));
+        assert_eq!(fallback, std::path::PathBuf::from(r"C:\Users\tester\.bridgedeck"));
     }
 }
