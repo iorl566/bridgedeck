@@ -17,5 +17,15 @@ if ($RemoveFromPath) {
     Write-Host "Removed from user PATH: $Bin"
   }
 }
+$startupLink = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Startup\BridgeDeck Daemon.lnk'
+if (Test-Path -LiteralPath $startupLink) {
+  Remove-Item -LiteralPath $startupLink -Force
+  Write-Host "Removed autostart: $startupLink"
+}
+$installedExe = Join-Path $Dest 'bridge.exe'
+if (Test-Path -LiteralPath $installedExe) {
+  try { & $installedExe daemon stop *> $null } catch { }
+  Start-Sleep -Milliseconds 500
+}
 Remove-Item -LiteralPath $Dest -Recurse -Force
 Write-Host "Removed: $Dest"

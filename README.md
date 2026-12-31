@@ -146,6 +146,16 @@ Linux 默认安装到 `${XDG_DATA_HOME:-$HOME/.local/share}/bridgedeck`，用 `-
 
 </details>
 
+### 登录自启动与连接排查
+
+- 0.5.7 的 Windows 在线安装脚本会启动 daemon，并创建登录自启动快捷方式 `BridgeDeck Daemon.lnk`（`bridge daemon start`）；卸载脚本会移除它。可用 `-NoAutostart` 跳过注册。
+- 如果扩展控制台持续出现 `ws://127.0.0.1:52900…` 的 `ERR_CONNECTION_REFUSED`，说明 **daemon 未运行**（扩展不会自行启动本地进程）：
+  1. 运行 `bridge daemon start`（或重新运行在线安装脚本）；
+  2. `bridge status` 应显示 `port 52900`、`browsers (1+)`；
+  3. 扩展会在下一次重试（约 3 秒）自动连上。
+- 52900–52909 全部 refused 时不要只重启扩展；先确认本机 52900 端口上的 daemon 在运行。
+- Edge 商店的 `_metadata` 是商店注入的校验目录，**不要**把商店安装目录再“加载解压的扩展”；商店安装/更新即可。
+
 ### 方案 D：让 Agent 自己装
 
 把下面这句话发给你的 Agent：

@@ -1,4 +1,4 @@
-﻿# BridgeDeck 在线安装（一行安装）
+# BridgeDeck 在线安装（一行安装）
 # 用法：
 #   irm https://raw.githubusercontent.com/iorl566/bridgedeck/main/install-online.ps1 | iex
 # 可选参数（高级）：
@@ -11,7 +11,8 @@
 #   - 旧 Release 不含 exe-only 包时，回退到 CLI 便携包 / CLI bundle，调用包内 install.ps1。
 param(
   [string]$Dest = (Join-Path $env:LOCALAPPDATA 'BridgeDeck'),
-  [switch]$AddToPath
+  [switch]$AddToPath,
+  [switch]$NoAutostart
 )
 
 $ErrorActionPreference = 'Stop'
@@ -61,6 +62,34 @@ function Stop-InstalledDaemon {
     } else {
       $env:BB_AUTO_START = $previousAutoStart
     }
+  }
+}
+
+function Register-Autostart {
+  param([string]$Exe)
+  $startup = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Startup'
+  New-Item -ItemType Directory -Path $startup -Force | Out-Null
+  $link = Join-Path $startup 'BridgeDeck Daemon.lnk'
+  $shell = New-Object -ComObject WScript.Shell
+  $shortcut = $shell.CreateShortcut($link)
+  $shortcut.TargetPath = $Exe
+  $shortcut.Arguments = 'daemon start'
+  $shortcut.WorkingDirectory = Split-Path -Parent $Exe
+  $shortcut.WindowStyle = 7
+  $shortcut.Description = 'BridgeDeck daemon (auto-start at login)'
+  $shortcut.Save()
+  return $link
+}
+
+function Start-InstalledDaemon {
+  param([string]$Exe)
+  try {
+    & $Exe daemon start *> $null
+    Start-Sleep -Milliseconds 700
+    $line = (& $Exe status 2>&1 | Select-Object -First 1)
+    if ($line) { Write-Host "  daemon: $line" }
+  } catch {
+    Write-Warning "daemon 未能自动启动；请运行 `"$Exe daemon start`"：$($_.Exception.Message)"
   }
 }
 
@@ -162,6 +191,16 @@ try {
     Write-Host "  bin\bridge.cmd --version: $launcherVersion"
 
     Update-InstallRecord -Dest $Dest -Version $reportedVersion
+
+    if (-not $NoAutostart) {
+      try {
+        $link = Register-Autostart -Exe $exe
+        Write-Host "  autostart: $link"
+      } catch {
+        Write-Warning "无法注册登录自启动：$($_.Exception.Message)"
+      }
+    }
+    Start-InstalledDaemon -Exe $exe
 
     # 旧布局残留（不自动删除；可用 0.5.0 迁移包或 bridge update migrate 备份后清理）。
     $legacyMarkers = @('bb-cli.exe', 'bb-daemon.exe', 'bb-mcp.exe', 'bb-remote.exe', 'cli\bridge.mjs', 'daemon\server.mjs', 'mcp\server.mjs', 'bin\node.exe')
